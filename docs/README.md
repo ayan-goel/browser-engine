@@ -1,0 +1,56 @@
+# Project documentation
+
+Start with [SPEC.md](../SPEC.md). It defines what the browser must do and when
+a capability can be enabled. Use this directory to understand how the design
+evolved and what has been demonstrated.
+
+| Question | Where the answer lives |
+| --- | --- |
+| What is the current contract? | [Specification](../SPEC.md) |
+| What happened, and what remains? | [Progress log](progress.md) |
+| Why was this design chosen? | [Decision index](decisions/README.md) |
+| How do we reproduce a result? | [Verification guide](verification.md) |
+| What must a contributor do? | [Agent and contributor rules](../AGENTS.md) |
+
+## Change workflow
+
+1. Read the current requirement and related decisions. Identify any conflict
+   between the requested change, existing behavior and the specification.
+2. Revise the relevant contract in SPEC.md before changing behavior. Preserve
+   requirement IDs so past evidence remains traceable. Mark retired IDs explicitly.
+3. Record each choice, its alternatives, why it was made and its cost. Small local
+   choices belong in the progress entry. Give durable decisions a numbered record.
+4. Make only the authorized changes. Keep examples, commands and diagrams aligned.
+5. Check the result. Add a dated progress entry and update the spec revision record
+   with a link to the evidence. If behavior is unchanged, state that and describe
+   what was verified. Update the README when the first-run experience changes.
+6. Review the entire change together. Missing evidence stays labeled unverified.
+   Never infer that reaching a milestone on one engine validates the other.
+
+## Progress entry template
+
+Use a unique heading suitable for a stable GitHub anchor. Put the newest entry first.
+
+> ### YYYY-MM-DD Short description
+> **State** — Planned, in progress, blocked, verified or reverted.
+>
+> **Scope** — Milestone, requirement IDs and spec revision.
+>
+> **Change** — Observable result and affected components.
+>
+> **Choices** — Rationale, alternatives, tradeoffs and decision links.
+>
+> **Evidence** — Checks, inputs, results and limitations.
+>
+> **Next** — Remaining work, blockers or the next authorized action.
+
+When a log becomes difficult to scan, move older entries into dated files under
+`docs/progress/`. Keep a summary and links in the main log and repair incoming
+anchors in the same change. Preserve historical failures and corrections.
+
+## Resolving disagreements
+
+The current spec governs intended behavior. A failing check exposes a gap. It
+does not silently redefine the requirement. If the design itself must change,
+revise the spec and document the decision. If owner direction is needed, record
+the unresolved question and keep the last agreed boundary.

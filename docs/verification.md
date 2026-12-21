@@ -1,0 +1,106 @@
+# Verification guide
+
+These are planned acceptance cases for the [milestones](../SPEC.md#milestones).
+Only D0 applies to the documentation baseline. Case IDs identify checks. Spec
+requirement IDs identify the behaviors they cover.
+
+## D0 · Documentation baseline
+
+Inspect the staged file list and diff. Check that every file is Markdown, local
+links and anchors resolve with exact case, heading levels are coherent, table rows
+have consistent columns and every gate references a defined case. Check that every
+decision is indexed and that the README, spec and log agree on project state.
+Run `git diff --cached --check`. Separately verify publication by comparing the
+remote main commit to the local commit and checking repository visibility.
+
+## Test environment for future builds
+
+Use a temporary profile, synthetic content, deterministic clock, pinned fonts,
+fixed locale and explicit scale. Disable unsolicited network access. Keep a
+stable fixture manifest with provenance, content hashes, expected outputs and
+license information. Use a controlled test broker for network scenarios. Never
+add a test exception to production certificate or destination policy.
+
+The first document links to a second page by a relative URL, contains a long
+paragraph, a heading with a fragment ID and enough text to scroll. The second
+page links back to that fragment. Include a missing resource and a malformed
+variant. Use a separate styled fixture for layout and a separate synthetic
+account for session tests. Never use a personal profile.
+
+## Reader cases
+
+| Case | Requirements | Exercise and pass condition |
+| --- | --- | --- |
+| R1 | R01–R04, G1 | Disable WebKit and network. Feed complete, single-byte and irregular chunks. Tokens and tree match across chunking. The visible text excludes metadata and script source. Invalid bytes yield stable replacement text. |
+| R2 | R04, R08, N01–N02 | Scroll, resize, follow the wrapped link, go Back and activate a fragment by keyboard. The right text reflows, scroll position returns and fragments require no new request. No clipped area activates a link. |
+| R3 | R05 | Compare computed values for conflicting specificity, importance, inheritance and source order. Invalid CSS leaves adjacent valid rules intact. Unsupported selectors never match extra nodes. |
+| R4 | R06–R07 | At 320 and 1024 CSS px, compare expected box positions, line breaks and intrinsic image sizes. A missing image displays its alternative text. Check missing glyph fallback and combining characters. |
+| R5 | R08–R09 | Replay scroll, zoom, scale change, recolor, text edit and resize. Compare full and incremental geometry and pixels. Scrolling produces no parse and recoloring leaves geometry intact. |
+| R6 | R02–R03, S03 | Try malformed tags, duplicate attributes, deep nesting and stale handles. Verify deterministic recovery within limits and a controlled error beyond each budget. A stale handle cannot resolve to a replacement node. |
+
+## Daily workflow cases
+
+| Case | Requirements | Exercise and pass condition |
+| --- | --- | --- |
+| B1 | B01–B05 | Operate two windows and several tabs using only shortcuts. Verify focus, find, zoom, screen-reader labels, tab closure, reopen and scale changes. Background updates leave the selected tab untouched. |
+| B2 | B06–B09, N01–N02 | Enter hosts, queries, forbidden URLs and malformed input. Delay A, complete B, then finish A. Only B commits. Inspect request counts, redirect display, history branching, stop and certificate failure. |
+| B3 | B10–B11 | Bookmark, rename, find and remove. Choose an upload. Download, cancel and retry with a duplicate filename. Only selected files are visible, no partial file survives cancellation and nothing launches automatically. |
+| B4 | B12 | Request access from foreground, background and unsupported contexts. Verify the displayed origin, single-use grant, revocation, pop-up blocking and confirmation before an external handoff. |
+| B5 | B13, A01–A02 | Terminate content during loading and during idle. Other tabs remain responsive. Recover manually, then simulate an unclean quit. No crash-loop reload occurs. |
+| B6 | G2, B01–B13 | In a fresh normal profile, search with a configured provider, read documentation, sign into a controlled web app, edit a form, play media, download and restart. Verify session continuity and record unsupported real-site workflows separately. |
+
+## Profile cases
+
+| Case | Requirements | Exercise and pass condition |
+| --- | --- | --- |
+| P1 | P01–P03 | Open the same controlled origin in normal and private windows. Verify separate state, empty private reopen history after closure and no private markers in application records, logs or restore data after restart. |
+| P2 | P02–P04 | Clear history during a pending save. Interrupt migration and snapshot replacement. Boot with a newer schema. No deleted entry returns, incomplete data never replaces the last valid snapshot and a newer profile remains untouched. |
+
+## Engine and resource cases
+
+| Case | Requirements | Exercise and pass condition |
+| --- | --- | --- |
+| N1 | N03–N05, G3 | Compare the same controlled fixture in each engine using the test harness. Exercise the switch policy with synthetic destinations. Denials issue zero requests. An eligible confirmed read issues one new top-level request without inherited credentials or history. |
+| N2 | F01–F03, N03–N05 | Check the live-mode gate, exact-origin rules, redirected requests and changed DNS answers using a controlled transport. Block disallowed addresses before connecting. Confirm a submitted form, callback or unsupported page never triggers fallback. |
+| N3 | F03–F04 | Stall a response, exceed decoded limits, cancel a navigation and return disallowed content types and policies. Verify typed failures, localization of missing resources, released queue slots and no persistent cache writes. |
+
+## Isolation and scripting cases
+
+| Case | Requirements | Exercise and pass condition |
+| --- | --- | --- |
+| S1 | S01–S02, A03 | For M2 inspect host entitlements and verify WebKit policy callbacks, denied file access and content-process recovery. For M4 and M5 also run a helper under the custom renderer restrictions. Unauthorized file, network and profile access fail. Renderer exit leaves the shell usable. |
+| S2 | S01–S03 | Reject invalid, obsolete, oversize and unauthorized IPC messages at the receiver. No grant, history write or visible frame can be created from a stale sender. |
+| S3 | S02–S04 | For each applicable budget check below, at and above its limit. Inspect peak allocation, cancellation and recovery. Record target OS, distribution settings, dependency review and any missing release checks. |
+| J1 | J01–J02 | In an isolated fixture, mutate a node through an event handler. Assert listener order, prevented defaults, promise order, timer order and final rendered text. |
+| J2 | J01–J02, S03 | Exhaust execution, stack, heap and queued-job budgets separately. Confirm interruption and responsive shell. Navigate during a timer and verify the old callback cannot affect the new document. |
+| J3 | J03, N04 | Submit synthetic GET and POST forms and run fixture fetches. Compare encoded requests with expected values. No socket opens and no body is persisted, replayed or transferred. |
+| X1 | V01–V02 | For each proposed feature, pin standards tests and a repro fixture. Publish expected and unexpected failures, skips and denominators. Require all declared cases and earlier regressions to pass before marking it supported. |
+| X2 | V03–V04, S01–S04 | Review the added capability, update the threat model, repeat relevant isolation and performance checks and document rollback. Public scripting stays off unless separately approved and verified. |
+
+## Comparing builds
+
+1. Use release builds, identical machine, OS, fonts, viewport and power settings.
+   Record commit IDs, toolchain, input sizes and cache state. Separate cold starts
+   from steady state. Do not pool WebKit and custom measurements.
+2. Use fixed local fixtures and synthetic 1,000, 10,000 and 100,000-node documents
+   within resource limits. Measure from bytes available to first contentful frame
+   separately from network and application startup. Record stage times, memory,
+   request counts and the number of nodes revisited per change.
+3. Start with three warm-up runs and 20 alternating paired samples for steady-state
+   medians. Alternating reduces drift and the median limits outlier influence.
+   Collect at least 100 observations before reporting a descriptive p95 for frame
+   latency. Retain the raw runs and label these sample counts as initial choices.
+4. Report absolute values, paired changes, dispersion and sample counts. Label
+   unavailable metrics. Repeat noisy results before drawing conclusions. Establish
+   a noise range on unchanged builds before selecting a regression threshold.
+5. For visual changes, check structure and geometry before pixels. Default to exact
+   output on a pinned software renderer. Document any platform tolerance with a
+   repeatable reason. Review differences before updating a reference image.
+
+## Recording results
+
+Record date, revision, case IDs, command or manual steps, environment, fixture
+revision, expected and observed results, failures, skips and evidence location in
+[progress](progress.md). Use sanitized local artifacts. When a case fails, preserve
+a minimal reproducer and the last passing version if known. Mark a case verified
+only for the configuration actually exercised.
