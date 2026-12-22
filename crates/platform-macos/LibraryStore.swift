@@ -1,0 +1,139 @@
+import Foundation
+
+@MainActor
+final class LibraryStore: NSObject {
+    typealias State = ProfileClient.State
+    typealias Edit = ProfileClient.Edit
+    typealias Failure = ProfileClient.Failure
+    static let changed = Notification.Name("LibraryStoreChanged")
+
+    private let worker = DispatchQueue(label: "local.browser-engine.library", qos: .userInitiated)
+    private let directory: () throws -> URL
+    private(set) var state: State?
+    private(set) var failure: Failure?
+    private(set) var busy = false
+    private var visits: [String] = []
+    private var clearing = false
+    private var idle: [() -> Void] = []
+
+    init(directory: @escaping () throws -> URL) {
+        self.directory = directory
+        super.init()
+        reload()
+    }
+
+    // Only ordinary application launch chooses this directory. Self-tests
+    // inject an owner-only temporary root, even when opening more windows.
+    nonisolated static func applicationDirectory() throws -> URL {
+        let manager = FileManager.default
+        let base = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                   appropriateFor: nil, create: true)
+        return try profileDirectory(in: base)
+    }
+
+    nonisolated static func profileDirectory(in base: URL) throws -> URL {
+        let root = base.appendingPathComponent("local.browser-engine.rust", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(
+                at: root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700]
+            )
+        } catch CocoaError.fileWriteFileExists {
+            // Rust verifies the existing directory's owner, mode and type.
+        }
+        return root
+    }
+
+    func whenIdle(_ action: @escaping () -> Void) {
+        if busy { idle.append(action) } else { action() }
+    }
+
+    func reload() {
+        guard !busy else { return }
+        // No edit may inherit a new revision while a reload is in flight.
+        state = nil
+        failure = nil
+        start(nil)
+    }
+
+    func search(_ query: String, completion: @escaping (Result<State, Failure>) -> Void) {
+        run({ try $0.read(search: query) }, completion: completion)
+    }
+
+    func visit(_ address: String) {
+        guard state?.recording == true, !clearing, failure == nil,
+              Self.canOffer(address) else { return }
+        // Only the last occurrence of each of the three keys affects recency.
+        // Retain no unbounded queue while disk sync is in flight.
+        if busy {
+            visits.removeAll { $0 == address }
+            if visits.count < 3 { visits.append(address) }
+        } else {
+            start(.visit(address))
+        }
+    }
+
+    static func canOffer(_ address: String) -> Bool {
+        // The offline reader can commit only bundled pages. Exclude decorations
+        // before review or queueing. Rust still validates exact membership.
+        !address.contains("#") && !address.contains("?") && address.utf8.count <= 128
+    }
+
+    func apply(_ edit: Edit, at revision: UInt64) -> Bool {
+        guard failure == nil, state?.revision == revision, !clearing else { return false }
+        if case .clearHistory = edit {
+            // Supersede queued visits. If a write has already left the main
+            // actor, clear its acknowledged successor before accepting more.
+            visits.removeAll()
+            clearing = true
+            if busy { return true }
+        } else if busy {
+            return false
+        }
+        start(edit)
+        return true
+    }
+
+    private func start(_ edit: Edit?) {
+        busy = true
+        let revision = state?.revision
+        run({ client in
+            if let edit, let revision { return try client.edit(edit, at: revision) }
+            return try client.read()
+        }) { [self] result in
+            switch result {
+            case .success(let snapshot):
+                state = snapshot
+                if case .clearHistory = edit { clearing = false }
+                if clearing { start(.clearHistory); return }
+                if !snapshot.recording { visits.removeAll() }
+                if !visits.isEmpty { start(.visit(visits.removeFirst())); return }
+            case .failure(let error):
+                // Never refresh a ticket and replay an intent after a competing
+                // edit or uncertain sync. Require a deliberate reload instead.
+                visits.removeAll()
+                clearing = false
+                failure = error
+                state = nil
+            }
+            busy = false
+            let callbacks = idle
+            idle.removeAll()
+            NotificationCenter.default.post(name: Self.changed, object: self)
+            callbacks.forEach { $0() }
+        }
+    }
+
+    private func run(_ operation: @escaping (ProfileClient) throws -> State,
+                     completion: @escaping (Result<State, Failure>) -> Void) {
+        worker.async { [directory] in
+            let result: Result<State, Failure>
+            do {
+                let client = ProfileClient(directory: try directory(), privateMode: false)
+                result = .success(try operation(client))
+            } catch {
+                result = .failure(error as? Failure ?? .io)
+            }
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
+}

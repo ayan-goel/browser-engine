@@ -304,6 +304,60 @@ cross-mode rejection, child supervision, discovery and exact raster parity.
 Strict all-feature protocol Clippy passed. Apple Silicon verification follows
 in the integrated suite.
 
+## Native offline Library
+
+The combined build passed 431 Rust tests on Linux x86_64 and 434 on
+Apple Silicon macOS 27.2.1, Rust 1.88. The Mac verified debug, optimized
+and signed host self-tests, controlled broker v2 delivery and three exact
+interpreted frame comparisons. Verified light and dark Library captures
+after integration. The signed self-tests still use temporary records.
+Manual VoiceOver and desktop checks remain open.
+
+**2026-12-21 · Revision 0.6-shellrecords.1 · M2 partial · B01–B03, B10, D01, P01–P04**
+
+The [native Library](decisions/044-native-library.md) connects ordinary
+windows to the existing Rust client. Private windows get no reference.
+⇧⌘L opens Library and ⌘D requests confirmation of the exact committed
+address. Record history and saving tabs start off separately. A reviewed
+snapshot of one window avoids overwriting the last session at launch or
+quit. Later changes require another save. Open selects just one key in a
+new tab. The coordinator drains pending edits before termination and
+discards queued visits when clearing.
+
+**D01.** Studied Chrome’s local Bookmarks and filtered History managers
+(search, grouped navigation and separate clear action), the existing
+offscreen reader and the macOS AppKit search and segmented control
+interfaces. Applied the frontend and Blob designs guidance to two local
+HTML mockups using synthetic keys. A sidebar consumed the space needed
+for full addresses. Chose a window sheet with single-selection segments,
+per-section search and an independent confirmation step. This blocks
+interaction in its owner during review. No published design or M7 change.
+
+Reviewed light and dark [captures](verification.md#native-library) of the
+bookmarks, history, saved list, empty, error and confirmation states.
+The first implementation drifted right and clipped Remove at minimum
+width. Aligned rows, moved narrow actions below the address and pinned
+confirmation outside the scroller. A provisional label constraint failed
+before both views were attached. Replaced it with a measured width.
+Rechecked the 440 and 520 point layouts and added a narrow visibility
+assertion.
+
+**Evidence.** Rust 1.88 on Linux passed all 14 locked offline browser
+profile tests. The documentation checker validated 46 documents. The
+single-engine guard and staged whitespace check passed. On arm64 macOS 27.2.1 with Swift 6.4.2 and Rust 1.88,
+`make native-test` and `make release && target/release/Reader --self-test`
+passed in an isolated copy with only browser, engine, resources and inflate
+as Cargo members. Both runs passed reader, shell, text, shortcut, Library
+storage and control checks, and profile checks. Temporary directories only.
+Covered stale edits, clear during save, opt-ins and reset, private exclusion,
+fragment refusal, canceled and confirmed bookmarks, invalid and valid names,
+search and removal, draft preservation, ordering and lazy reopen.
+
+The test creates unordered panels and windows. No actual sheet presentation,
+desktop focus, VoiceOver, personal profile, signed relaunch, full workspace
+verification or public browsing in this slice. Keep the [M2 checklist](gates.md#m2--shell-and-privacy)
+open for visible checks, interruption and privacy inspection.
+
 ## Signed host checks
 
 The combined Rust 1.88 suite passed 358 tests on Linux and 361 on macOS

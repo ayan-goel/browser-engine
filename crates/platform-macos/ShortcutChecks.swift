@@ -75,7 +75,7 @@ enum ShortcutChecks {
         print("Shortcut checks passed.")
     }
 
-    private static func press(_ key: String, _ code: UInt16, shift: Bool = false) throws {
+    static func press(_ key: String, _ code: UInt16, shift: Bool = false) throws {
         guard let event = NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: shift ? [.command, .shift] : .command,
             timestamp: 0, windowNumber: NSApp.keyWindow?.windowNumber ?? 0,

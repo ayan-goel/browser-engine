@@ -1,0 +1,179 @@
+import AppKit
+
+enum LibraryPrompt {
+    case bookmark(String), rename(String, String), remove(String)
+    case clear, reset, disable, save([String])
+
+    var title: String {
+        switch self {
+        case .bookmark: return "Save Bookmark"
+        case .rename: return "Rename Bookmark"
+        case .remove: return "Remove Bookmark"
+        case .clear: return "Clear History"
+        case .reset: return "Reset Preferences"
+        case .disable: return "Stop Saving Tabs"
+        case .save: return "Save This Window"
+        }
+    }
+}
+
+extension LibrarySheet {
+    func showRows(_ state: ProfileClient.State) {
+        let message: String
+        switch section {
+        case .bookmarks:
+            message = "Use ⌘D to bookmark a bundled page."
+            for (key, label) in state.bookmarks {
+                let rename = content.button("Rename") { [weak self] in self?.prompt(.rename(key, label)) }
+                let remove = content.button("Remove") { [weak self] in self?.prompt(.remove(key)) }
+                rename.setAccessibilityLabel("Rename " + key)
+                remove.setAccessibilityLabel("Remove " + key)
+                content.row([content.address(key, label: label), openButton(key), rename, remove])
+            }
+        case .history:
+            message = state.recording ? "No visits yet." : "Turn on Record history to keep future visits."
+            for key in state.history { content.row([content.address(key), openButton(key)]) }
+        case .tabs:
+            message = state.restoring ? "Choose Save This Window to keep up to 16 tabs."
+                : "Allow saving tabs to keep a window for later review."
+            for (index, key) in state.tabs.enumerated() {
+                content.row([content.address(key, label: "Tab \(index + 1)"), openButton(key)])
+            }
+        }
+        let empty = section == .bookmarks ? state.bookmarks.isEmpty
+            : section == .history ? state.history.isEmpty : state.tabs.isEmpty
+        if empty {
+            content.note(content.search.stringValue.isEmpty ? message : "No matches.")
+        } else {
+            content.note("Open a page in a new tab.")
+        }
+    }
+
+    private func openButton(_ key: String) -> NSButton {
+        let open = content.button("Open") { [weak self] in
+            guard let self, let owner, owner.tabCount > 0 else { return }
+            guard !store.busy, revision == store.state?.revision else {
+                content.note("Library is updating. Review the list before opening a page.")
+                return
+            }
+            // Only this specific selection goes through the reader's normal
+            // resolver. No saved key can replace the active tab or its draft.
+            dismiss()
+            owner.newTab()
+            owner.page.open(key)
+        }
+        open.setAccessibilityLabel("Open \(key) in a new tab")
+        return open
+    }
+
+    func requestBookmark() {
+        guard let owner, let frame = try? owner.page.snapshot(), frame.error == nil,
+              LibraryStore.canOffer(frame.url) else {
+            content.note("Open a bundled page without a fragment before bookmarking.")
+            return
+        }
+        if store.state?.bookmarks.contains(where: { $0.key == frame.url }) == true {
+            content.note("This page is already bookmarked.")
+            return
+        }
+        prompt(.bookmark(frame.url))
+    }
+
+    func requestTabs() {
+        guard let keys = owner?.savedAddresses, keys.allSatisfy(LibraryStore.canOffer) else {
+            content.note("Save up to 16 bundled pages without fragments. Nothing changed.")
+            return
+        }
+        prompt(.save(keys))
+    }
+
+    func prompt(_ intent: LibraryPrompt) {
+        guard revision != nil else { return }
+        pending = intent
+        searchID = UUID()
+        content.reset(prompt: intent.title)
+        switch intent {
+        case .bookmark(let key), .remove(let key):
+            content.row([content.address(key)])
+        case .rename(let key, let label):
+            content.name.stringValue = label
+            content.row([content.address(key)])
+            content.row([content.name])
+            content.note("Use letters, numbers, spaces, hyphens or apostrophes. Limit 64 UTF-8 bytes.")
+        case .clear:
+            content.note("Remove all visits and saved tabs. Bookmarks and preferences stay.")
+        case .reset:
+            content.note("Turn off history and tab saving and remove saved tabs. Keep visits and bookmarks.")
+        case .disable:
+            content.note("This also removes all saved tabs.")
+        case .save(let keys):
+            content.note("Replace the saved list with these tabs. Nothing opens automatically.")
+            for (i, key) in keys.enumerated() {
+                content.row([content.address(key, label: "Tab \(i + 1)")])
+            }
+        }
+        let confirm = content.button(intent.title) { [weak self] in self?.confirm() }
+        content.confirmation(confirm)
+        if case .rename = intent {
+            panel.makeFirstResponder(content.name)
+            content.name.currentEditor()?.selectAll(nil)
+        } else { panel.makeFirstResponder(nil) }
+    }
+
+    func confirm() {
+        switch pending {
+        case .bookmark(let key):
+            guard let frame = try? owner?.page.snapshot(), frame.url == key, frame.error == nil else {
+                content.note("The page changed. Cancel and review the address again.")
+                return
+            }
+            apply(.confirm(key))
+        case .rename(let key, _):
+            let name = content.name.stringValue
+            guard !name.isEmpty, name.utf8.count <= 64,
+                  name == name.trimmingCharacters(in: .whitespacesAndNewlines),
+                  name.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0)
+                      || " -'".unicodeScalars.contains($0) }) else {
+                content.note("Invalid name. Use 1–64 UTF-8 bytes with no outer spaces or URL punctuation.")
+                return
+            }
+            apply(.rename(key, name))
+        case .remove(let key): apply(.remove(key))
+        case .clear: apply(.clearHistory)
+        case .reset: apply(.clearPreferences)
+        case .disable: apply(.restore(false))
+        case .save(let keys):
+            guard owner?.savedAddresses == keys else {
+                content.note("Tabs changed. Cancel and review them again.")
+                return
+            }
+            apply(.tabs(keys))
+        case nil: break
+        }
+    }
+
+    func apply(_ edit: ProfileClient.Edit) {
+        guard let revision, store.apply(edit, at: revision) else {
+            display()
+            content.note("Library changed or is busy. Review the list before trying again.")
+            return
+        }
+        pending = nil
+        searchID = UUID()
+        content.search.stringValue = ""
+        content.reset()
+        content.note("Saving…")
+    }
+}
+
+extension ProfileClient.Failure {
+    var libraryMessage: String {
+        switch self {
+        case .damaged, .version: return "This library is damaged or uses an unsupported version. It was left untouched."
+        case .stale: return "Another window changed the library. Reload and review before trying again."
+        case .durabilityUnknown: return "The save could not be verified. Reload before editing."
+        case .invalid, .limit: return "Invalid name or address. Reload and check the entry."
+        default: return "Library unavailable. Reload to check the latest saved records."
+        }
+    }
+}

@@ -50,6 +50,8 @@ AI-default styling. Before UI work, read and apply `frontend-ui-engineering` and
 use `blob:designs` for mockups. Study real browsers and design systems, mock
 multiple options before building and compare the result with screenshots.
 Schedule the full visual redesign for M7. Keep current work focused on the engine.
+The M2 [Library review](docs/progress.md#native-offline-library) compares
+Chrome's local managers and AppKit controls with two fixture mockups.
 
 ## Browser behavior
 
@@ -597,10 +599,16 @@ recording and session saving start off independently. Keep one recent visit
 and one confirmed bookmark per key. Only a deliberate rename supplies a
 label (1–64 UTF-8 bytes of letters, numbers, spaces, hyphens or apostrophes).
 Search locally with at most 128 UTF-8 bytes. Save at most 16 ordered tab keys
-for lazy selection. Never open them automatically. Clearing history also
-removes restore candidates. Clearing preferences disables capture and drops
-the session. Reject stale writes even after a clear of empty history.
-The normal launch path remains memory-only until separate UI integration.
+for lazy selection. Never open them automatically. Clearing preferences
+disables capture and drops the session. Reject stale writes even after a clear of empty history.
+The ordinary shell uses a [native Library](docs/decisions/044-native-library.md)
+sheet. Keep the application profile out of self-tests and private windows.
+Record eligible address changes after successful navigation when enabled.
+Never use a draft, failed navigation, tab switch or reflow as a visit.
+Opting into Saved Tabs allows an explicit save of the current window.
+Review the ordered list in Library and open one selected address in a new tab.
+Never replace the saved list on launch or exit. Clearing history removes
+both visits and saved tabs without changing bookmarks or preferences.
 
 **Fixture transactions.** In an existing private app directory use a dedicated
 owner-only subdirectory and one versioned file of at most 256 bytes. Serialize
@@ -704,6 +712,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-shellrecords.1 | 2026-12-21 | B01–B03, B10, D01, P01–P04 [native offline Library](docs/progress.md#native-offline-library). |
 | 0.6-nav.1 | 2026-12-21 | B2, B5, N01–N02 [provisional reader navigation](docs/progress.md#provisional-reader-navigation) on bundled fixtures. |
 | 0.6-receipts.1 | 2026-12-21 | A03, B06–B09, F01–F04, N01–N02, S01–S03 [controlled broker receipts](docs/progress.md#controlled-broker-receipts). |
 | 0.6-ipc-broker.1 | 2026-12-21 | A03, F01–F04, N01–N02, S01–S03 [controlled broker process](docs/progress.md#controlled-broker-process). |

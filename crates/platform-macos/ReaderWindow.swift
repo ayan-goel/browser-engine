@@ -17,6 +17,13 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     )
 
     let privateMode: Bool
+    let library: LibraryStore?
+    var librarySheet: LibrarySheet?
+    var savedAddresses: [String]? {
+        // Never silently omit a missing, decorated or excess tab.
+        guard (1...16).contains(tabs.count) else { return nil }
+        return try? tabs.map { try $0.page.snapshot().url }
+    }
     var onClose: (() -> Void)?
     private let viewport = NSView()
     let text = ReaderText()
@@ -36,7 +43,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private(set) lazy var back = button("chevron.left", "Back", #selector(goBack))
     private(set) lazy var forward = button("chevron.right", "Forward", #selector(goForward))
 
-    init(privateMode: Bool = false) {
+    init(privateMode: Bool = false, library: LibraryStore? = nil) {
+        self.library = privateMode ? nil : library
         self.privateMode = privateMode
         super.init()
         window.isReleasedWhenClosed = false
@@ -151,6 +159,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        librarySheet?.dismiss()
         text.detach()
         resetFind()
         viewport.subviews.first?.removeFromSuperview()

@@ -15,9 +15,17 @@ final class ReaderTab {
         button.setButtonType(.pushOnPushOff)
         button.lineBreakMode = .byTruncatingTail
         button.widthAnchor.constraint(equalToConstant: 168).isActive = true
-        if let frame = try? page.snapshot() { updateTitle(frame.title) }
+        let initial = try? page.snapshot()
+        if let initial { updateTitle(initial.title) }
+        var committed = initial?.url
         page.onPresent = { [weak self, weak owner] frame in
             guard let self, let owner else { return }
+            // Generation also advances on scroll and resize. Only a successful
+            // address transition counts, including Back and Forward.
+            if frame.error == nil, committed != frame.url {
+                if committed != nil { owner.library?.visit(frame.url) }
+                committed = frame.url
+            }
             // Back can hide a fragment in forward history. Conservatively keep the
             // reader ineligible even after branching away from that history.
             if frame.url.contains("#") { visitedFragment = true }
@@ -47,6 +55,9 @@ final class TabStrip: NSStackView {
         scroll.documentView = buttons
         buttons.spacing = 4
         addArrangedSubview(scroll)
+        if owner.library != nil {
+            addArrangedSubview(owner.button("books.vertical", "Library", #selector(owner.showLibrary)))
+        }
         addArrangedSubview(owner.button("plus", "New Tab", #selector(owner.newTab)))
         addArrangedSubview(owner.button("xmark", "Close Tab", #selector(owner.closeTab)))
         edgeInsets = NSEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)

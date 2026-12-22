@@ -25,7 +25,7 @@ It has no network or user-selected file entitlement.
    [tabs](../crates/platform-macos/TabStrip.swift) and attaches the selected
    reader to a clipped viewport. [Menus](../crates/platform-macos/ReaderMenu.swift)
    route actions through the key window. The [address editor](../crates/platform-macos/ReaderAddress.swift)
-   hands submitted text to the Rust reader. No profile or window restoration.
+   hands submitted text to the Rust reader. AppKit window restoration stays off.
 
 7. [Text interaction](../crates/platform-macos/ReaderText.swift) uses a
    [UTF-16 projection](../crates/platform-macos/TextMap.swift) of the Rust
@@ -243,7 +243,13 @@ expected revision. The fixture allowlist shares constants with the document
 resolver. [ADR 024](decisions/024-offline-profile.md) explains what the shell
 must supply. The [store](../crates/browser/src/profile/storage.rs) locks the
 private directory and validates the current [encoding](../crates/browser/src/profile/codec.rs)
-before each change. No release UI invokes this component.
+before each change. The ordinary [Library sheet](../crates/platform-macos/LibrarySheet.swift)
+presents [controls](../crates/platform-macos/LibraryView.swift) and
+[confirmation actions](../crates/platform-macos/LibraryActions.swift).
+The [coordinator](../crates/platform-macos/LibraryStore.swift) serializes
+edits, coalesces visits and waits for writes before quitting.
+[ADR 044](decisions/044-native-library.md) explains manual snapshots,
+private exclusion and the application directory.
 
 ## Offline raster worker
 
@@ -285,7 +291,7 @@ explicitly and return a fixed mismatch status without printing form data.
 
 The [native client](../crates/platform-macos/ProfileClient.swift) copies
 the Rust-owned reply before release. Use it off the main thread and keep
-the observed revision with each edit. No regular launch or page calls it.
+the observed revision with each edit. Only trusted shell code and synthetic tests call it.
 
 The [end-to-end test](../crates/protocol/tests/support/pipeline.rs) supplies
 a closed synthetic server and drives an independent in-memory peer. It maps completed

@@ -804,3 +804,25 @@ input, generation exhaustion, history traversal, reload and resize during
 preparation. Verify that [synthetic failures](../crates/browser/src/reader/provisional/failures.rs)
 and an over-limit HTML token leave the visible document intact. These tests
 do not exercise asynchronous delivery through the native shell.
+
+### Native Library
+
+Run `make native-test`, then `make release && target/release/Reader --self-test`
+on the Mac. Require both `Library storage checks passed.` and
+`Library controls passed.` before the final profile result. The
+[coordinator checks](../crates/platform-macos/LibraryChecks.swift) use a
+temporary parent, reopen after clearing during an in-flight save and force
+a stale edit from a second coordinator. The [control checks](../crates/platform-macos/LibraryControlChecks.swift)
+use unordered windows, a simulated key window and sheet content without
+presenting a sheet. Inspect `target/library-*.png` for full keys, visible
+actions, readable validation and empty states at 440 and 520 points.
+Check the ordered duplicate keys and single-tab selection after reopening.
+
+For a separate visible check, use a clean disposable Mac account. Confirm
+that ⇧⌘L and ⌘D follow the active ordinary window, Esc cancels and ⌘L
+resumes a suspended draft. Try a 16-tab save and a 17th tab, a fragment,
+an unsuccessful navigation and a private window. Restart, inspect both
+preferences and review the saved list before opening just one entry.
+Clear history and verify the next launch retains bookmarks alone among
+the three lists. Check focus traversal, VoiceOver and the thin toolbar at
+minimum width. Never run this manual check against a personal profile.

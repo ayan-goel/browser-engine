@@ -22,6 +22,8 @@ extension ReaderWindow: NSMenuItemValidation {
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(showLibrary), #selector(bookmarkPage):
+            return library != nil && tabCount > 0 && librarySheet == nil
         case #selector(goBack): return back.isEnabled
         case #selector(goForward): return forward.isEnabled
         case #selector(reopenTab): return canReopen
@@ -61,6 +63,9 @@ extension ReaderWindow: NSMenuItemValidation {
         document.command("Zoom In", #selector(larger), "+")
         document.command("Zoom Out", #selector(smaller), "-")
         document.command("Actual Size", #selector(actualSize), "0")
+        let library = bar.section("Library")
+        library.command("Show Library", #selector(showLibrary), "L", shift: true)
+        library.command("Bookmark This Page…", #selector(bookmarkPage), "d")
         let windows = bar.section("Window")
         windows.command("Previous Tab", #selector(previousTab), "{")
         windows.command("Next Tab", #selector(nextTab), "}")
