@@ -169,6 +169,10 @@ never public renderer IPC.
 | 0.6-broker.3 | 2026-12-21 | [Scheduled static loads](docs/progress.md#scheduled-static-loads) for F01–F04, N01–N05, A03 and S03. |
 | 0.6-broker.2 | 2026-12-21 | [Document body accounting](docs/progress.md#document-body-accounting) for F03, S03 and N3. |
 | 0.6-broker.1 | 2026-12-21 | [Static response policy](docs/progress.md#static-response-policy) for F02–F04, N02 and N2–N3. |
+| 0.6-tls.4 | 2026-12-21 | F03 and S03 [intermediate path and negotiation checks](docs/progress.md#tls-path-evidence). |
+| 0.6-tls.3 | 2026-12-21 | F03 and S03 [application records and closure](docs/progress.md#tls-application-records). |
+| 0.6-tls.2 | 2026-12-21 | F03, S03 and S04 [authenticated TLS handshake](docs/progress.md#tls-handshake). |
+| 0.6-tls.1 | 2026-12-21 | F03 and S03 [TLS framing](docs/progress.md#tls-framing). |
 | 0.8 | 2026-12-21 | [Design workflow](docs/progress.md#design-workflow) and M7 acceptance. |
 | 0.7a | 2026-12-21 | [Rust frame presentation](docs/progress.md#rust-frame-presentation) for A02, R07–R09. |
 **Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
@@ -276,6 +280,21 @@ A trusted monotonic clock drives inclusive deadlines from initial enqueue
 for total time and from each dispatch for headers, including peer selection.
 Replace or close cancels the generation. Reject late events from an older
 hop, request or document. Subresource failures stay local.
+
+**Offline TLS profile (F03, S03).** A separate crate accepts bytes only.
+Bound records from the five-byte header before buffering. Admit handshake
+fragments up to 16,384 bytes, a one-byte compatibility change and protected
+records of 17–16,401 bytes for AES-128-GCM. See [ADR 020](docs/decisions/020-tls.md).
+Require TLS 1.3, P-256, HTTP/1.1 ALPN, verified DNS identity and server
+certificate path at the current time against an explicit trusted anchor.
+Authenticate CertificateVerify and Finished before returning client Finished.
+Cap the inbound handshake at 256 records, 128 KiB of handshake messages
+and eight certificates. Any failure consumes the exchange. No resumption,
+early data, client authentication, retry, socket or change to F02.
+After authentication, use distinct read and write keys for application
+records. Cap each direction at 4,096 protected records including closure.
+Require authenticated close_notify for clean EOF. Reject post-handshake
+messages. HTTP policy and body limits remain separate broker obligations.
 
 ## Scripting
 

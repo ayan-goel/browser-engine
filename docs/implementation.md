@@ -170,3 +170,24 @@ show how to supply a fake transport without changing the reader.
 5. Use `cancel` for an individual request or `close` for the generation.
    Discard external work on timeout, cancellation, replacement or closure.
    The broker owns no connection, persistent cache or renderer.
+
+## Offline TLS
+
+The standalone [TLS crate](../crates/tls/src/lib.rs) bounds a record from
+its header. The reader does not link it. See [ADR 020](decisions/020-tls.md)
+and [component checks](verification.md#offline-tls).
+
+[Handshake](../crates/tls/src/handshake.rs) takes an independent DNS name
+and DER root. Send the returned ClientHello and feed one complete record per
+call. [Hello negotiation](../crates/tls/src/hello.rs) precedes the
+[ring key schedule](../crates/tls/src/keys.rs) and [record protection](../crates/tls/src/record.rs).
+[Server authentication](../crates/tls/src/certificate.rs) checks the path,
+name and transcript signature before Finished. Drop to cancel. An incomplete
+handshake at EOF is failure. Success yields the protected client Finished.
+
+Send client Finished before using the returned [session](../crates/tls/src/session.rs).
+Each send protects one fragment, each receive takes one complete record.
+`Some(bytes)` is application data, including an empty fragment. `None` is
+authenticated peer closure. Call `close` once for outbound closure and consume
+the session with `eof` on stream end. Discard the session on transport failure.
+No parser or request scheduling is implicit in this API.

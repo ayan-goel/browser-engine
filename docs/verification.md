@@ -336,3 +336,26 @@ Check the fixture manifest before comparing bytes.
 
 No OS denial, real peer binding, cache persistence audit, target memory
 measurement, browser integration or TLS is demonstrated by these checks.
+
+## Offline TLS
+
+Run `cargo test --offline --locked -p tls` with the locked crates cached.
+[Framing](../crates/tls/tests/framing.rs) checks short headers, unknown
+types and payload bounds before allocation. No DNS, sockets or system roots.
+
+The [handshake tests](../crates/tls/tests/handshake.rs) exchange records with
+a [memory-only rustls server](../crates/tls/tests/support/mod.rs). Each run
+generates fresh synthetic ECDSA keys, a root, an intermediate and a leaf for
+`fixture.test`. No durable fixture, private key or network endpoint.
+Use a correct system clock. Check that the peer receives SNI and HTTP/1.1,
+accepts client Finished, and that wrong roots, names, expired leaves, absent
+intermediates, client-only usage, unoffered selections, missing ALPN and
+record corruption fail. Unit cases isolate transcript verification
+and declared limits. Verify `cargo tree --locked -p tls -e normal` excludes
+the rustls stack and rcgen. See [dependency scope](decisions/020-tls.md).
+
+[Application cases](../crates/tls/tests/application.rs) compare the exact
+synthetic request and response, exercise each shutdown order, reject unclean
+EOF, repeated records and KeyUpdate, and test payload and record ceilings.
+Repeat the package command with `--release`. These checks cover neither
+HTTP semantics nor live networking, isolation, elapsed time or peak memory.

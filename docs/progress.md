@@ -159,6 +159,70 @@ Package formatting, strict all-target Clippy and staged whitespace passed.
 No workspace, native or live checks. Next, bind each response to a scheduled
 request, check deadlines and account for document-wide decoded bytes.
 
+## M4 offline TLS
+
+### TLS path evidence
+
+**2026-12-21 · 0.6-tls.4 · F03, S03 · Partial N2 and S3**
+
+Extend the in-memory peer with an intermediate so path construction matters
+on every successful exchange. This costs another generated key per fixture
+and exercises chain fragmentation beyond the original direct issuer case.
+No production changes. Missing intermediate, client-only certificate usage,
+unexpected session ID, unoffered suite and compression were rejected.
+Linux x86_64 Rust 1.88.0 passed all 20 [offline cases](verification.md#offline-tls)
+in both debug and release, package rustfmt and strict all-target Clippy.
+RSA interoperability, independent review and Mac broker integration remain open.
+
+### TLS application records
+
+**2026-12-21 · 0.6-tls.3 · F03, S03 · Partial N2, N3 and S3**
+
+[ADR 020](decisions/020-tls.md) separates traffic keys, enforces a finite
+record budget and rejects post-handshake messages. Preserve a read direction
+after local shutdown to avoid discarding an outstanding response. Require
+authenticated peer closure even for an otherwise plausible body. This
+deliberately refuses peers that rely solely on transport EOF.
+
+Linux x86_64 Rust 1.88.0 passed all 18 [offline tests](verification.md#offline-tls)
+in both debug and release, package rustfmt, strict all-target Clippy and the
+single-engine guard. The memory-only peer received an exact synthetic GET.
+The client recovered the exact multi-record HTTP response. Both shutdown
+orders, premature EOF, repeated ciphertext, unsupported KeyUpdate, fragment
+sizes and the outbound record cap passed. No broker, HTTP parsing, live load,
+Mac, peak allocation or independent security review. All M4 gates remain open.
+
+### TLS handshake
+
+**2026-12-21 · 0.6-tls.2 · F03, S03, S04 · Partial N2 and S3**
+
+[ADR 020](decisions/020-tls.md) records the restricted client and dependency
+provenance. Buffer bounded fragments to handle legitimate record splits.
+A transcript hash avoids retaining the full flight. Record and message caps
+bound tiny-fragment and chain costs at the expense of large server flights.
+Take ownership on each step so failure cannot retry partially advanced keys.
+
+Linux x86_64 Rust 1.88.0 passed 12/12 [locked offline tests](verification.md#offline-tls),
+package rustfmt and strict all-target Clippy. The initial lint run flagged
+rustls's deprecated classical provider. A scoped test-only expectation records
+why the P-256 peer uses it. The server accepted client Finished even with
+one-byte ServerHello fragments. Negative checks include trust, DNS, expiry,
+ALPN, record protection, transcript tag, list and message budgets. Cargo's
+normal dependency tree excludes rustls and rcgen. No RSA interoperability,
+application exchange, external audit, Mac or public network checks. Next
+exercise protected data and clean closure.
+
+### TLS framing
+
+**2026-12-21 · 0.6-tls.1 · F03, S03 · Partial N2 and S3**
+
+[ADR 020](decisions/020-tls.md) keeps transport outside the protocol crate.
+Check the exact GCM allowance instead of the larger generic ciphertext cap
+to bound caller buffering earlier. This couples framing to the only suite.
+Linux x86_64 Rust 1.88.0 passed both [offline tests](verification.md#offline-tls),
+package rustfmt and strict all-target Clippy. Authentication, application
+data, Mac and broker checks remain open. No browser or entitlement change.
+
 ## Design workflow
 
 **2026-12-21 · Revision 0.8 · D01, D1 · Planned**
