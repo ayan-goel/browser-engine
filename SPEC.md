@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.60 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.61 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -109,6 +109,9 @@ HTTP error separately from transport failure. Prepare native fixture replacement
 off the main thread. Esc with page focus stops a pending replacement. Keep
 same-document moves local and publish only a current result on the main thread.
 See the [shell contract](docs/contracts/shell.md) for queue limits.
+For isolated pages, give a typed reason for each failure and offer one manual
+retry only where [repeating may help](docs/decisions/095-page-session.md#failure).
+Paint tall pages as bands and discard any that miss the current view or size.
 In a separate native test build, bind fixed synthetic redirects and certificate,
 HTTP and transport failures to dispatched fixture jobs. Count document dispatches
 and history commits on the reader. Keep the app free of these test controls.
@@ -132,6 +135,13 @@ Bound queues and coalesce obsolete resizes without reordering navigation or inpu
 Trusted bundled fixtures may run in process. Public documents require a fresh
 sandboxed renderer per document and broker-only networking. Validate version,
 sender, authority, IDs, sizes, offsets and variants before allocation or mutation.
+
+One pure [session](docs/decisions/095-page-session.md) per tab decides the
+order of broker and renderer work and performs no I/O. Issue document
+numbers once per process. Take renderer operations from the launcher
+connection's counter. Retire each opened document with exactly one cancel.
+Fetch only names from that document's own scans. The offline reader does
+not link this component.
 
 The [renderer contract](docs/contracts/isolation.md) requires fresh Wasmi
 instances with zero imports for isolated rendering. Ayan approved Wasmi
@@ -410,6 +420,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.61 | 2026-12-22 | Integrate the portable [page session](docs/decisions/095-page-session.md) (M4, A01–A03, B06–B09, N01–N05). The reader does not link it. |
+| 0.58-session.1 | 2026-12-22 | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03 [Page session](docs/progress.md#page-session) orders one tab's work over controlled services. No reader or gate change. |
 | 0.60 | 2026-12-22 | Integrate the unshipped [network child](docs/decisions/093-live-broker.md) with caller-bound broker delivery (F01–F04, N01–N05, S01–S04). No gate change. |
 | 0.59 | 2026-12-22 | Integrate [signed broker Stop](docs/decisions/090-broker-lease.md) with the page path contracts (A03, F03, N01–N02, S02–S03). |
 | 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |

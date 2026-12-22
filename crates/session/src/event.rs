@@ -1,0 +1,61 @@
+#![forbid(unsafe_code)]
+use crate::{BrokerFailure, Reason, Ticket, Viewport};
+use protocol::{RasterFrame, References};
+use resources::{MediaType, Url};
+
+/// A checked broker receipt. The caller must already have authenticated the
+/// service and matched the receipt to the ticket it was given.
+pub struct Received {
+    pub final_url: Url,
+    pub media: MediaType,
+    pub body: Vec<u8>,
+}
+
+/// A validated renderer reply. Still untrusted in meaning: a link is only
+/// a suggestion and the title is only text.
+pub struct Painted {
+    pub frame: RasterFrame,
+    /// Extent of the whole page at this width, not of the frame.
+    pub height: u32,
+    pub title: String,
+}
+
+pub enum Event {
+    /// Absolute address from trusted shell input, already classified there.
+    Navigate {
+        address: String,
+    },
+    /// A click in a published frame, in that frame's pixels.
+    Activate {
+        document: u64,
+        operation: u64,
+        x: u16,
+        y: u16,
+    },
+    Back,
+    Forward,
+    Reload,
+    Retry {
+        offer: u64,
+    },
+    Stop,
+    Close,
+    Resize(Viewport),
+    Scroll {
+        document: u64,
+        offset: u32,
+    },
+    /// Operation one answers the document. Later ones answer a fetch.
+    Broker {
+        ticket: Ticket,
+        result: Result<Received, BrokerFailure>,
+    },
+    Scanned {
+        ticket: Ticket,
+        result: Result<References, Reason>,
+    },
+    Painted {
+        ticket: Ticket,
+        result: Result<Painted, Reason>,
+    },
+}

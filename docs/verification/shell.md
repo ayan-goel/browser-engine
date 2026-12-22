@@ -393,3 +393,26 @@ fixture key are above the retained article. The host in the field stays
 readable. Require no button on a certificate refusal, no activation from
 a detached button and one new dispatch from Retry. Forward must still
 reach the original page. Never show rejected input in the failure label.
+
+## Page session
+
+Run `cargo test --locked --offline -p session` for the state machine and its
+C interface. The layout test needs `cc`. The [enumeration](../../crates/session/tests/interleaving.rs)
+replays every order of three choices out of 19 from 14 stages of a load,
+then 5,000 seeded walks of 60 choices. After each event the
+[rules](../../crates/session/tests/support/rules.rs) require:
+
+- no work or commit for a retired document and one cancel per opened document
+- no fetch of a name outside that document's scans, and none twice
+- at most one commit per document and no document opened by a reply
+- unchanged address and history flags on failure
+- no frame of an old size and no blank row once painting has finished
+
+Run `sh tests/session.sh` for all orders of four choices in an optimized
+build and the [service check](../../crates/session/examples/session-check.rs).
+It drives the C interface with the controlled broker and the interpreted
+renderer. Require 7,372,800 matching RGBA bytes after a redirect, one 404
+image left out, typed certificate, status, transport, policy and timeout
+failures with the page kept, and eight held replies ignored after Stop.
+The script also fails if the reader links the session or the session links
+the network stack. This is not evidence for macOS, XPC or a sandbox.

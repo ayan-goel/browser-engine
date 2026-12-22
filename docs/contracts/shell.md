@@ -33,6 +33,16 @@ metadata on user request without opening. Keep at most eight completed
 entries per mode, clear transfers independently and discard private entries
 on final private close. No host paths, OS quarantine claims or real transfers.
 
+**Page session (A01–A03, B06–B09, N01–N05).** The offline
+[session interface](../../crates/session/session.h) gives a shell one event
+call and a list of effects. Apply effects in order and take them all before
+the next event. Issue renderer calls from every tab on a launcher connection
+in the order taken. On cancel, stop both services for that document and
+release its frames. Report every service outcome, including a lost service,
+or the load waits forever. Enforce call deadlines in the shell, since the
+session has no clock. Never retry on the session's behalf. No Swift caller
+exists yet. [ADR 095](../decisions/095-page-session.md) gives the rules.
+
 **M2 provisional reader (B2, B5, N01–N02).** Keep at most one pending
 fixture destination per tab, separate from the committed snapshot.
 Display its path and origin beneath the address field without exposing

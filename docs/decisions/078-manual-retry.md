@@ -20,3 +20,4 @@ This is a private frame ABI change to version 3. Rebuild the Rust archive
 and all callers together. It does not change the renderer wire versions,
 grant network authority or authorize resubmission. A future public path
 will need its own policy for safe destination display and allowed methods.
+[ADR 095](095-page-session.md#failure) defines it for the page session.

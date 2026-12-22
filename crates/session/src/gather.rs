@@ -1,0 +1,178 @@
+#![forbid(unsafe_code)]
+use crate::{BrokerFailure, Counter, Effect, Packet, Reason, Received, Ticket, Viewport};
+use protocol::{Assembly, Error, Operation, Phase, References};
+use resources::{Get, MediaType, Subresource, Url};
+
+/// Both discovery passes and their fetches, one operation at a time.
+pub(crate) struct Gather {
+    document: u64,
+    pub base: Url,
+    assembly: Assembly,
+    phase: Phase,
+    waiting: Waiting,
+    /// The broker counts every fetch it receives, including failed ones.
+    sequence: u64,
+    renders: Counter,
+}
+
+#[derive(Clone, Copy)]
+enum Waiting {
+    /// The renderer's number and the manifest's own phase identity.
+    Names(u64, Operation),
+    Resource,
+    Nothing,
+}
+
+/// The guest owns its limits. Anything else wrong with names is its fault.
+fn names_refused(error: Error) -> Reason {
+    match error {
+        Error::Limit => Reason::TooLarge,
+        _ => Reason::Renderer,
+    }
+}
+
+impl Gather {
+    pub fn start(
+        tab: u64,
+        document: u64,
+        requested: &Url,
+        viewport: Viewport,
+        page: Received,
+        renders: Counter,
+    ) -> Result<(Self, Effect), Reason> {
+        // The broker decides this first. Checking again here means a broken
+        // broker cannot place one site's bytes under another's address.
+        if page.final_url.origin() != requested.origin() || page.final_url.fragment().is_some() {
+            return Err(Reason::Unavailable);
+        }
+        if page.media != MediaType::Html {
+            return Err(Reason::Unsupported);
+        }
+        let (width, height) = (viewport.width(), viewport.height());
+        let assembly =
+            Assembly::new(tab, document, width, height, page.body).map_err(|_| Reason::TooLarge)?;
+        let mut gather = Self {
+            document,
+            base: page.final_url,
+            assembly,
+            phase: Phase::Sheets,
+            waiting: Waiting::Nothing,
+            sequence: 1,
+            renders,
+        };
+        let scan = gather.scan(Phase::Sheets)?;
+        Ok((gather, scan))
+    }
+
+    pub fn names(&self, ticket: Ticket) -> Option<Phase> {
+        match self.waiting {
+            Waiting::Names(operation, _) if self.ticket(operation) == ticket => Some(self.phase),
+            _ => None,
+        }
+    }
+
+    pub fn resource(&self, ticket: Ticket) -> bool {
+        matches!(self.waiting, Waiting::Resource) && self.ticket(self.sequence) == ticket
+    }
+
+    fn ticket(&self, operation: u64) -> Ticket {
+        Ticket {
+            document: self.document,
+            operation,
+        }
+    }
+
+    fn scan(&mut self, phase: Phase) -> Result<Effect, Reason> {
+        let operation = self.renders.allocate().ok_or(Reason::Unavailable)?;
+        let (id, scan) = self.assembly.begin(phase).map_err(names_refused)?;
+        self.phase = phase;
+        self.waiting = Waiting::Names(operation, id);
+        Ok(Effect::Scan {
+            ticket: self.ticket(operation),
+            phase,
+            packet: Packet(scan.request),
+        })
+    }
+
+    /// Call only when `names` matched. The manifest admits every name before
+    /// one of them can be fetched.
+    pub fn accept(&mut self, names: References) -> Result<(), Reason> {
+        let Waiting::Names(_, id) = self.waiting else {
+            return Err(Reason::Renderer);
+        };
+        self.waiting = Waiting::Nothing;
+        self.assembly.accept(id, names).map_err(names_refused)
+    }
+
+    /// Call only when `resource` matched. A local failure leaves the page
+    /// without this sheet or image. Nothing asks for it again.
+    pub fn attach(
+        &mut self,
+        result: Result<Received, BrokerFailure>,
+    ) -> Result<Option<Effect>, Reason> {
+        self.waiting = Waiting::Nothing;
+        let name = self
+            .assembly
+            .next_name()
+            .ok_or(Reason::Unavailable)?
+            .to_owned();
+        let reason = match result {
+            Ok(part) if part.final_url.origin() != self.base.origin() => {
+                return Err(Reason::Unavailable);
+            }
+            Ok(part) => match self.assembly.attach(&name, part.media, part.body) {
+                Ok(()) => return Ok(None),
+                Err(Error::Limit) => Reason::TooLarge,
+                Err(_) => Reason::Unsupported,
+            },
+            Err(failure) if failure.local() => failure.reason(),
+            Err(failure) => return Err(failure.reason()),
+        };
+        self.omit(name, reason).map(Some)
+    }
+
+    fn omit(&mut self, name: String, reason: Reason) -> Result<Effect, Reason> {
+        self.assembly.omit(&name).map_err(|_| Reason::Unavailable)?;
+        Ok(Effect::Omit {
+            document: self.document,
+            name,
+            reason,
+        })
+    }
+
+    /// The next fetch or scan. False means the manifest is complete.
+    pub fn advance(&mut self, out: &mut Vec<Effect>) -> Result<bool, Reason> {
+        while let Some(name) = self.assembly.next_name().map(str::to_owned) {
+            let role = match self.phase {
+                Phase::Sheets => Subresource::Style,
+                Phase::Images => Subresource::Image,
+            };
+            // Refuse a bad join here. The broker would refuse it before
+            // sending and its sequence would no longer match this one.
+            let allowed = Get::document(self.base.clone())
+                .and_then(|page| page.subresource(role, &name))
+                .is_ok();
+            if !allowed {
+                out.push(self.omit(name, Reason::Address)?);
+                continue;
+            }
+            self.sequence += 1;
+            self.waiting = Waiting::Resource;
+            out.push(Effect::Fetch {
+                ticket: self.ticket(self.sequence),
+                role,
+                name,
+            });
+            return Ok(true);
+        }
+        if self.phase == Phase::Sheets {
+            out.push(self.scan(Phase::Images)?);
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    pub fn finish(self) -> Result<Packet, Reason> {
+        self.assembly.finish().map(Packet).map_err(names_refused)
+    }
+}

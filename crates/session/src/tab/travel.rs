@@ -1,0 +1,125 @@
+#![forbid(unsafe_code)]
+//! What a person asks for: addresses, links and movement through history.
+use super::Tab;
+use crate::effect::label;
+use crate::history::{History, Movement, Plan};
+use crate::load::Load;
+use crate::{Effect, Reason};
+use resources::{Get, Url};
+
+impl Tab {
+    pub(super) fn reload(&self) -> Option<Plan> {
+        let mut plan = self.history.reload()?;
+        plan.entry.scroll = self.page.as_ref()?.view().scroll;
+        Some(plan)
+    }
+
+    pub(super) fn activate(
+        &mut self,
+        document: u64,
+        frame: u64,
+        at: (u16, u16),
+        out: &mut Vec<Effect>,
+    ) {
+        // INVARIANT: only a frame the person can still see supplies a link.
+        // The reference resolves against the committed address, never a
+        // provisional one, and carries no authority of its own.
+        let page = self.page.as_ref().filter(|p| p.document() == document);
+        let link = page.and_then(|page| page.link(frame, at.0, at.1));
+        if let (Some(link), Some(base)) = (link, self.address()) {
+            let url = base.join(link).map_err(|_| None);
+            self.submit(url, out);
+        }
+    }
+
+    /// Even a refused address replaces the pending load. Otherwise a late
+    /// success could open a page the person had already moved on from.
+    pub(super) fn submit(&mut self, url: Result<Url, Option<String>>, out: &mut Vec<Effect>) {
+        let checked = url.and_then(|url| match Get::document(url.clone()) {
+            Ok(_) => Ok(url),
+            Err(_) => Err(Some(label(&url))),
+        });
+        match checked {
+            Ok(url) => self.travel(Some(History::append(url)), out),
+            Err(destination) => {
+                self.retire(out);
+                out.push(Effect::Fail {
+                    document: None,
+                    reason: Reason::Address,
+                    destination,
+                    retry: None,
+                });
+            }
+        }
+    }
+
+    /// An unavailable movement, such as Back on the first page, is ignored
+    /// and leaves any pending load running.
+    pub(super) fn travel(&mut self, plan: Option<Plan>, out: &mut Vec<Effect>) {
+        let Some(plan) = plan else { return };
+        self.retire(out);
+        if self.stays(&plan) {
+            return self.shift(plan, out);
+        }
+        match self.documents.allocate() {
+            Some(document) => {
+                let (load, open) = Load::open(document, plan);
+                self.load = Some(load);
+                out.push(open);
+            }
+            None => out.push(Effect::Fail {
+                document: None,
+                reason: Reason::Unavailable,
+                destination: Some(label(&plan.entry.url)),
+                retry: None,
+            }),
+        }
+    }
+
+    /// Cancel the provisional load and withdraw any retry. The committed
+    /// page keeps its frames and its own raster.
+    pub(super) fn retire(&mut self, out: &mut Vec<Effect>) {
+        self.offer = None;
+        let document = self.load.take().map(|load| load.document);
+        out.extend(document.map(|document| Effect::Cancel { document }));
+    }
+
+    fn stays(&self, plan: &Plan) -> bool {
+        let same = self.page.is_some()
+            && self
+                .address()
+                .is_some_and(|url| url.document_key() == plan.entry.url.document_key());
+        // Entering the same address without a fragment asks for a new copy.
+        same && match plan.movement {
+            Movement::Append => plan.entry.url.fragment().is_some(),
+            Movement::Back | Movement::Forward => true,
+            Movement::Reload => false,
+        }
+    }
+
+    fn shift(&mut self, mut plan: Plan, out: &mut Vec<Effect>) {
+        self.remember();
+        let Some(page) = &mut self.page else { return };
+        // A renderer reply has no anchor positions yet, so a new fragment
+        // keeps the current scroll. Back and Forward know where they were.
+        if plan.movement == Movement::Append {
+            plan.entry.scroll = page.view().scroll;
+        }
+        let discarded = page.scroll_to(plan.entry.scroll);
+        out.push(Effect::Move {
+            document: page.document(),
+            url: plan.entry.url.clone(),
+            view: page.view(),
+        });
+        out.extend(discarded);
+        self.history.commit(plan);
+        self.paint(out);
+    }
+
+    /// Record how far the person had read before an entry leaves the view.
+    pub(super) fn remember(&mut self) {
+        if let (Some(page), Some(entry)) = (&self.page, &mut self.history.current) {
+            entry.scroll = page.view().scroll;
+        }
+    }
+}

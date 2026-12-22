@@ -7,6 +7,37 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Page session
+
+**2026-12-22 · Revision 0.58-session.1 · M4 · A01–A03, B06–B09, F02–F03, N01–N05, S01–S03 · Portable part**
+
+[ADR 095](decisions/095-page-session.md) adds `crates/session`, the
+coordinator from the [page path](#page-path-contracts). One tab takes an
+address or link through the broker, both scans, the fetches and the raster to
+a commit. Back, forward, reload, stop, close and one manual retry keep the
+earlier page, scroll and history on failure. Tall pages use bands. A C
+interface with copied, bounded buffers is ready for Swift. No Swift, UI,
+ordinary reader or gate change.
+
+Enumerating short event orders found a real fault. Resizing and returning to
+the first size while its raster ran lost the page height, which left the
+lower part blank for good. Each frame now keeps the height of its size.
+Eight deliberate faults were then added one at a time. Seven failed the
+rules. The eighth reported an outdated frame as a renderer crash, so the
+rules now also refuse any failure caused by a valid reply, and catch it.
+
+On x86-64 Linux with Rust 1.88.0 the package tests passed, including the
+header layout compiled as C11. `tests/session.sh` passed 1,824,494 orders of
+four choices and the service check over real pipes: a redirected color page
+with 7,372,800 matching RGBA bytes, a 404 image, a certificate failure, seven
+other failures and eight replies held across Stop. The reader's dependency
+tree is unchanged.
+
+The renderer wire here is still v2 and v3, so more than one band is tested
+only with synthetic replies. Next, adopt page packets v4 in the wire module
+and compose the signed services. The [record](decisions/095-page-session.md#limits-of-this-record)
+lists what a person cannot see yet, including anchors and DNS failures.
+
 ## Network child
 
 **2026-12-22 · Revision 0.58-live-broker.1 · M4 · F01–F04, N01–N05, S01–S04 · Component**
