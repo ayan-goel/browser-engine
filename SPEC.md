@@ -134,12 +134,15 @@ one independently supplied operation, a reader and a writer. Process only
 the corresponding wire version. This separation alone grants no additional
 permission and does not isolate native code from storage.
 
-**Import-free module experiment.** Build the same stream renderer for
+**Import-free module.** Build the same stream renderer for
 `wasm32-unknown-unknown` with no WASI, storage, network or host functions.
 Only an exact locally built module may run in a test. Require no imports,
 one request per instance, bounded memory and the same parent-side reply
-validation. This experiment does not select a product runtime, alter the
-native sandbox, or authorize public loads.
+validation. On 2026-12-21 at 21:09 ET Ayan approved [Wasmi](docs/decisions/039-wasmi.md)
+solely for isolation inside the signed worker. No JIT, filesystem or
+network APIs. Admit bytes through bounded memory and return only validated
+results. No native fallback on failure. Require denial and exact parity
+checks before any public access. This does not authorize public loading.
 
 ## Rendering
 
@@ -636,6 +639,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
 | 0.12b | 2026-12-21 | [Stream-only renderer](docs/progress.md#stream-only-renderer) for A03 and S02. |
+| 0.13 | 2026-12-21 | [Isolation runtime approval](docs/progress.md#isolation-runtime-approval) for S01–S04. |
 | 0.12d | 2026-12-21 | [Signed child lifecycle](docs/progress.md#signed-child-lifecycle) for B5 and S1. |
 | 0.12c | 2026-12-21 | [Import-free module](docs/progress.md#import-free-module) experiment for A03, S1–S3. |
 | 0.12a | 2026-12-21 | [Signed host checks](docs/progress.md#signed-host-checks) for S1 host and P1–P2. |

@@ -31,6 +31,8 @@ a new runtime. Two questions determine feasibility before porting the renderer.
   exit. Reject this route unless supervision can preserve both and enforce
   [S03](../../SPEC.md#security) including XPC allocation costs.
 
+[ADR 039](039-wasmi.md) records the subsequent owner approval for an isolation-only runtime.
+
 ## Additional boundary for the renderer code
 
 [WebAssembly Core §1.1.3](https://www.w3.org/TR/wasm-core-2/) gives a module

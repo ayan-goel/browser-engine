@@ -87,6 +87,16 @@ the test-only ABI rejected stale IDs and truncated input. Mac menu recovery,
 freshness under normal launch, allocation before XPC decoding and the
 shared storage boundary remain open. This is no public loader.
 
+## Isolation runtime approval
+
+**2026-12-21 · 21:09 ET · Revision 0.13 · S01–S04**
+
+Ayan approved Wasmi as a narrow exception for renderer isolation. Updated
+[the build policy](decisions/013-one-engine.md) and [ADR 039](decisions/039-wasmi.md).
+The control worker still shares empty filenames. Verified the documentation
+links and approval boundary. Next test the module without any imports, bind
+only the local build, and compare signed output. Public loading stays disabled.
+
 ## Stream-only renderer
 
 **2026-12-21 · Revision 0.12b · A03, S02**

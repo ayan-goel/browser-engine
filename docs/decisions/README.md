@@ -26,6 +26,7 @@
 | [034 · Secondary promise budget](034-job-admission.md) | Offline | J01–J02 and S03 fixture admission and VM limits |
 | [038 · Renderer storage](038-renderer-storage.md) | Assessment only | Native extension limits and import-free WebAssembly |
 | [037 · Single-hop broker I/O](037-controlled-connector.md) | Offline | Numeric peers, cancellation and bounded waits |
+| [039 · Import-free Wasmi](039-wasmi.md) | Owner approved | Isolation only inside the signed renderer worker |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

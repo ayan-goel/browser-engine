@@ -14,6 +14,7 @@ standards tests. Live browsing is unavailable until the new isolation gate passe
 | HTML, DOM, CSS, layout, display lists, hit testing and paint | macOS windows, input and graphics presentation |
 | TrueType/OpenType parsing, glyph rasterization, Latin shaping | Complex shaping may use rustybuzz |
 | PNG, GIF, JPEG | Optional WebP and AVIF libraries |
+| Renderer confinement only | [Wasmi inside the signed worker](039-wasmi.md), no imports, WASI or JIT |
 | DOM bindings, events, jobs, timers, forms and fetch | QuickJS with rquickjs |
 
 QuickJS provides per-runtime memory and stack limits plus an interrupt callback.
