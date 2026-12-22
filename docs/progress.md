@@ -7,6 +7,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reopen shortcuts after clear
+
+**2026-12-22 · Revision 0.42 · M2 · B03, P01–P04**
+
+Extended the [native check](../crates/platform-macos/ReopenChecks.swift)
+to enable recording and Saved Tabs in a temporary Library. Both ordinary
+windows closed a guide visit. Clear queued behind a save, preserved the
+bookmark and removed visits, saved tabs and both guide reopen entries.
+AppKit declined to reopen either guide. A fresh close and ⇧⌘T worked
+in both windows. The arm64 macOS 27.2.1 debug self-test passed with
+offscreen key-window routing and no personal input or records.
+
 ## Shell evidence review
 
 **2026-12-22 · Revision 0.39-shell-gates.1 · M2 open · B1–B5, P1–P2, S1 host**

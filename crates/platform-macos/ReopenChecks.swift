@@ -43,6 +43,60 @@ extension LibraryChecks {
         first.closeTab()
         first.reopenTab()
         guard first.tabCount == 2 else { throw Failure("Fresh close was not eligible") }
+        first.closeTab()
+        try await checkRecordedClear(store, windows: [first, second])
         print("Cross-window history clear passed.")
+    }
+
+    private static func checkRecordedClear(_ store: LibraryStore, windows: [ReaderWindow]) async throws {
+        guard let app = NSApp as? ShellTestApplication, let menu = app.mainMenu else {
+            throw Failure("Missing shortcut host")
+        }
+        let previous = app.testWindow
+        defer { app.testWindow = previous }
+        for edit in [ProfileClient.Edit.history(true), .restore(true)] {
+            guard let rev = store.state?.revision, store.apply(edit, at: rev) else {
+                throw Failure("Missing opt-in")
+            }
+            await waitForWrites(store)
+        }
+        for window in windows {
+            app.testWindow = window.window
+            try ShortcutChecks.press("t", 17)
+            window.page.open(guide)
+            await window.page.settle()
+            guard try window.page.snapshot().url == guide else { throw Failure("Guide failed") }
+            try ShortcutChecks.press("w", 13)
+            guard window.canReopen else { throw Failure("No guide to clear") }
+        }
+        await waitForWrites(store)
+        guard let old = store.state, old.history.contains(guide),
+              store.apply(.tabs([home, guide]), at: old.revision),
+              store.apply(.clearHistory, at: old.revision) else {
+            throw Failure("Missing recorded clear")
+        }
+        await waitForWrites(store)
+        guard let cleared = store.state, cleared.revision == old.revision + 2,
+              cleared.history.isEmpty, cleared.tabs.isEmpty, cleared.bookmarks.first?.key == home else {
+            throw Failure("Clear lost a record or retained a visit")
+        }
+        for window in windows {
+            app.testWindow = window.window
+            // A disabled command may be rejected by AppKit before dispatch.
+            // Only the resulting tab state proves no page was restored.
+            guard let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [.command, .shift],
+                timestamp: 0, windowNumber: window.window.windowNumber, context: nil,
+                characters: "T", charactersIgnoringModifiers: "T", isARepeat: false, keyCode: 17
+            ) else { throw Failure("Cannot form reopen shortcut") }
+            _ = menu.performKeyEquivalent(with: event)
+            guard !window.canReopen, window.tabCount == 1, try window.page.snapshot().url == home else {
+                throw Failure("Cleared guide reopened")
+            }
+            try ShortcutChecks.press("t", 17)
+            try ShortcutChecks.press("w", 13)
+            try ShortcutChecks.press("T", 17, shift: true)
+            guard window.tabCount == 2 else { throw Failure("Fresh reopen failed") }
+        }
     }
 }
