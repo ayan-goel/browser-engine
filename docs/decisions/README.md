@@ -77,6 +77,7 @@
 | [097 · Broker service](097-broker-service.md) | Controlled component | M4, A03, F01–F04, N01–N05, S01–S03, public pipe contract, page budgets, response headers and the packaged service |
 | [098 · Script session](098-script-session.md) | Test only | M5, J01–J03, S02–S03, fixed inputs, frames per task and document replacement |
 | [099 · Page launcher](099-page-launcher.md) | Controlled M4 | A03, B13, N01–N02, S01–S03, bounded v4 calls, child receipts and recovery |
+| [100 · Local development identity](100-local-identity.md) | Opt-in offline | A03, S01–S04, authenticated signer and build pairing |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

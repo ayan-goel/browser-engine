@@ -239,6 +239,17 @@ See [ADR 049](../decisions/049-launch-study.md) for the test boundary and
 [raw results](../../tests/launch-study/measured.csv) for the reference run.
 Keep `make signed-host-test` separate.
 
+## Local development signing
+
+With explicit owner authorization and one existing Apple Development
+identity, run `make development-test` on an Apple Silicon Mac. The
+separate bundle in `target/development` is for the offline check only.
+Require the same sandbox grants, three matching replies, manual recovery,
+the static same-ID ad hoc refusal and a failed runtime connection when the
+service expects another certificate. Never accept a timeout as evidence.
+Keep signing material out of logs and source control.
+[ADR 100](../decisions/100-local-identity.md) defines the scope.
+
 ## Packaged renderer
 
 On arm64 macOS run `make packaged-test` after installing the Wasm target.

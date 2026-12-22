@@ -58,6 +58,26 @@ was syntax checked only. A real scale change is still open. The tests
 drive AppKit programmatically and check accessible names, without
 enabling spoken VoiceOver or granting actual file or external app access.
 
+## Local development identity
+
+**2026-12-22 · Revision 0.64 · M4 · A03, S01–S04**
+
+The [separate local signing check](decisions/100-local-identity.md)
+verified the existing developer certificate, team, application identity,
+build pair and nested pins. In the first namespace a differently signed
+control timed out, as did a later run there. Neither counts as a
+refusal. Keep the ad hoc comparison static. In an independent namespace
+the runtime case instead signs every participant with the same developer
+identity and changes only the service's expected leaf and the resulting
+outer seal.
+
+On Apple Silicon the three positive replies matched in 158.308, 15.636
+and 205.352 ms. The same launcher recovered after active Stop. The
+wrong leaf yielded an interrupted connection with zero matches. The
+signature and entitlement checks passed. No identity was created or
+account changed. No public loading, normal app changes or distribution.
+The full combined suites and general service checks remain separate.
+
 ## Guard the desktop clipboard
 
 **2026-12-22 · Revision 0.63 · M2 · B04–B05, P01**
