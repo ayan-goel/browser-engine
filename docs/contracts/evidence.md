@@ -20,7 +20,10 @@ fallback in Rust. Check box declaration acceptance separately before the
 cascade. Preserve units and compare all sides before layout for literal,
 validity and shorthand references. For explicit resolved pixel references,
 compare all sides using normal flow with the pinned containing width and
-font size. Count every selected vector once, including known gaps. Unexpected
-results in either direction fail the run. This measures fixture styles and
-normal-flow geometry only. No script execution,
+font size. For [line height](../decisions/108-line-height.md), check declaration
+acceptance and resolved pixels separately. Report the computed keyword
+as skipped while only pixels are observable. Count every selected vector
+once, including known gaps. Unexpected results in either direction fail
+the run. This measures fixture styles and normal-flow geometry only.
+No script execution,
 CSSOM serialization, public access or M6 qualification.

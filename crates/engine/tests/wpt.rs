@@ -7,6 +7,10 @@ mod box_cases;
 mod boxes;
 #[path = "wpt/corpus.rs"]
 mod corpus;
+#[path = "wpt/line_cases.rs"]
+mod line_cases;
+#[path = "wpt/line_height.rs"]
+mod line_height;
 
 use corpus::Case;
 

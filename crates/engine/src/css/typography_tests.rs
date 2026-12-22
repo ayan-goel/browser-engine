@@ -72,3 +72,28 @@ fn overflowing_relative_sizes_remain_finite() {
     let x = style(page, "x");
     assert!(x.font.size.is_finite() && x.line_height.is_finite());
 }
+
+#[path = "../../tests/wpt/line_cases.rs"]
+mod line_cases;
+
+#[test]
+fn pinned_line_height_declarations_before_cascade() {
+    // The cascade alone cannot distinguish parser rejection from a valid
+    // declaration whose value happens to equal the previous height.
+    let mut accepted = 0;
+    for case in line_cases::cases() {
+        let css = format!("line-height:{}", case.input);
+        let count = super::declaration::declarations(&css).len();
+        let expected_acceptance =
+            !matches!(case.reference, line_cases::Reference::Invalid) && !case.known_gap();
+        assert_eq!(
+            count,
+            usize::from(expected_acceptance),
+            "{}:{} {css}",
+            case.file,
+            case.line
+        );
+        accepted += count;
+    }
+    assert_eq!(accepted, 16);
+}
