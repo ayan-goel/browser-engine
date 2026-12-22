@@ -580,3 +580,27 @@ Repeat inline layout on one DOM with absent and decoded images. With two
 declared sides, compare the link bounds, ID, following text and total
 advance at both widths. With one side, check the transition from measured
 alt text to the decoded aspect ratio. Never emit an unavailable image index.
+
+### M2 foreground decisions
+
+Run `cargo test --locked --offline -p browser actions::tests` for B4.
+Check the committed origin, mode and fixed capability. Try unapproved,
+denied, unsolicited, background, unsupported, pop-up and duplicate requests.
+Replay a reply across owners and after deselection, stop, replacement,
+reload, failed navigation or closure. Only an approved current handoff
+may succeed once. Exercise 15, 16 and 17 documents and reuse capacity.
+The harness models trusted input. Mac prompt presentation, input provenance
+and shell event routing remain separate checks.
+
+### M2 synthetic transfers
+
+Run `cargo test --locked --offline -p browser actions::` in debug and with
+`--release`. For B3 and B4 verify one upload delivery, cancellation at the
+chooser or destination, wrong-capability refusal, safe names and explicit
+reveal after completion only. Check exact chunk contents and progress, then
+interrupt a partial transfer and retry the same name. Late events must leave
+the retry intact. Reject duplicates including case variants. Exercise
+63/64/65 byte names, 65,535/65,536/65,537 byte bodies and 7/8/9 completed
+entries. Check independent clears and private teardown with two private tabs
+and one ordinary tab. No host filesystem, network or viewer is involved.
+Keep actual OS quarantine, restart and native integration checks separate.

@@ -326,3 +326,14 @@ out inside its declared dimensions when decoding fails. A sized
 [inline image](../crates/engine/src/styled/replacement.rs) uses the same
 outer fragment for pixels and fallback. When one axis is unknown, a local
 pass measures the alternative text before placing the fragment.
+
+## M2 offline actions
+
+[Actions](../crates/browser/src/actions.rs) binds prompts and one-time replies to
+[registered fixture documents](../crates/browser/src/actions/documents.rs).
+The shell harness selects the foreground document and supplies the gesture.
+[ADR 033](decisions/033-offline-actions.md) defines the trust assumptions.
+The [chooser](../crates/browser/src/actions/chooser.rs) returns one selected
+compiled sample. [Downloads](../crates/browser/src/actions/downloads.rs)
+move from a revocable stage into a mode-specific in-memory collection.
+No reader or native entry point calls this model.

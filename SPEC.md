@@ -79,6 +79,28 @@ Schedule the full visual redesign for M7. Keep current work focused on the engin
   Cancel on stop. Isolate renderer failure to its tab, offer manual recovery,
   review after unclean exit and prevent crash loops.
 
+**M2 offline actions (B12, N01–N02, S01–S03).** In a separate Rust model,
+register up to 16 live bundled documents. The trusted shell supplies window
+mode, exact committed address, foreground selection and direct user intent.
+Deny unsolicited requests, pop-ups and unknown capabilities. Show the
+committed origin, mode and capability in one pending prompt. Require explicit
+one-use approval for a simulated handoff to a fixed mock viewer. Cancel
+pending work on deselection, stop, navigation or closure. No IPC, persistence,
+native launch or change in reader authority. See [ADR 033](docs/decisions/033-offline-actions.md).
+
+**Synthetic transfers (B11–B12, P01–P04, S01–S03).** In the offline model,
+require a separate one-use approval and explicit chooser or destination
+decision. Expose only the selected compiled sample, once. Accept only
+synthetic download chunks into one memory stage of up to 64 KiB. Require a
+1–60 character ASCII stem starting with a letter or digit and continuing
+with letters, digits, hyphens or underscores, followed by `.txt`. Compare
+names and extensions without ASCII case distinctions. Refuse collisions.
+Report byte progress. Discard partial data on cancellation, size mismatch
+or revocation. Only exact completion publishes a quarantined entry. Reveal
+metadata on user request without opening. Keep at most eight completed
+entries per mode, clear transfers independently and discard private entries
+on final private close. No host paths, OS quarantine claims or real transfers.
+
 ## Navigation
 
 **N01–N02.** Use stable, non-recycled tab, document and request identities.
@@ -506,6 +528,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-authority.2 | 2026-12-21 | B11–B12, P01–P04, S01–S03 [synthetic transfers](docs/progress.md#synthetic-transfers). |
+| 0.6-authority.1 | 2026-12-21 | B12, N01–N02, S01–S03 [offline decisions](docs/progress.md#foreground-decisions). |
 | 0.6-interaction.2 | 2026-12-21 | J03, N04, P01–P04 [silent request comparisons and fixture reopens](docs/progress.md#silent-request-comparisons). |
 | 0.6-interaction.1 | 2026-12-21 | J01–J03, N01–N02, S03 [navigation during a timer](docs/progress.md#navigation-during-a-timer). |
 | 0.6-inline.3 | 2026-12-21 | R07–R08 [pending inline images](docs/progress.md#pending-inline-images). |

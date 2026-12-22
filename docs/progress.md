@@ -687,6 +687,47 @@ Mac or whole-workspace checks. Next, bind
 the [pair to a broker ticket](implementation.md#offline-dns) and exercise
 cancellation and deadlines through the controlled TLS exchange.
 
+## Offline action policy
+
+### Synthetic transfers
+
+**2026-12-21 · Revision 0.6-authority.2 · B3–B4, B11–B12, P01–P04, S01–S03 · Partial M2**
+
+Extended [ADR 033](decisions/033-offline-actions.md#synthetic-transfers).
+Two compiled samples avoid path access. A single memory stage serializes
+collision checks and publication, trading concurrency for straightforward
+revocation and cleanup. A failed destination consumes the grant. Ordinary
+and private tabs share no completed entries. Only the shell can request
+metadata. No automatic opening, profile edits or host file authority.
+
+The transfer tests initially lacked chooser and download APIs. Linux
+x86_64 Rust 1.88 passed all 18 [action tests](verification.md#m2-synthetic-transfers)
+in both locked offline debug and release runs, including 12 transfer tests.
+They verified one selection, stale callback refusal, cancellation and retry,
+byte order and progress, duplicate refusal, name and capacity boundaries,
+independent clearing and final private close. Strict all-target browser
+Clippy, formatting, the single-engine guard and 35-document check passed.
+No Mac, native UI, filesystem quarantine or crash tests. B3 and B4 remain
+open for [shell evidence](gates.md#m2--shell-and-privacy).
+
+### Foreground decisions
+
+**2026-12-21 · Revision 0.6-authority.1 · B4, B12, N01–N02, S01–S03 · Partial M2**
+
+Added the [trusted shell model](decisions/033-offline-actions.md). One
+foreground slot avoids queuing intent across focus changes, at the cost of
+a fresh decision after interruption. Reference identities distinguish even
+same-address reloads and prompts across owners without global counters.
+The reader, native app and entitlements are unchanged.
+
+The six [decision tests](verification.md#m2-foreground-decisions) first
+failed to compile without the API. On Linux x86_64 with Rust 1.88, all
+six passed. They verify attributed prompts, default denials, a single inert
+handoff per confirmation, stale replies, revocation and the 16-document
+limit. Strict browser Clippy, formatting, documentation and single-engine
+checks passed. No Mac or UI tests. Next, exercise chooser and download
+decisions with synthetic bytes. B4 still needs native evidence.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**
