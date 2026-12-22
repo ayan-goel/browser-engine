@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.69 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.70-composed-pins.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -478,6 +478,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.70-composed-pins.1 | 2026-12-22 | M4, A03, S01–S03 [Composed caller checks](docs/progress.md#composed-caller-checks) isolate signer refusal at each service with the other path intact. |
 | 0.69 | 2026-12-22 | [Isolated heap measurements](docs/progress.md#isolated-heap-measurements) separate the allocator limit from full cycle scans in the fixed probes (J02, S03). |
 | 0.68-trial-review.1 | 2026-12-22 | [Independent pre-trial review](docs/progress.md#independent-pre-trial-review) of address exclusions, trust and candidate dependencies (M4, F02–F03, S04). No clock, policy or gate change. |
 | 0.68 | 2026-12-22 | [Signed page composition](docs/progress.md#signed-page-composition) runs one session through both controlled services (M4, A03, N01–N02, S02–S03). |

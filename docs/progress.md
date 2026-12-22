@@ -8,6 +8,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Composed caller checks
+
+**2026-12-22 · Revision 0.70-composed-pins.1 · M4 · A03, S01–S03**
+
+Added [two signer controls](decisions/107-composed-pins.md) to the existing
+opt-in [composition test](verification.md#signed-service-composition).
+Three Python tests passed on Linux, including wrong team, ambiguous
+pins, malformed values and wrong receipts. A local C driver against the
+release session at `258b29d` injected BrokerLost at open and RenderUnavailable
+at the first scan. Both produced Cancel then Unavailable with no page
+or history. Shell syntax and source checks passed. The Mac was offline.
+Swift compilation, real XPC refusal, cleanup and the signed build still
+need target execution. No authority or gate change.
+
 ## Isolated heap measurements
 
 **2026-12-22 · Revision 0.69 · M5 · J02, S03**

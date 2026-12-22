@@ -48,6 +48,10 @@ Manually test ⌘+/−/0 and moving the window between displays.
 On an Apple Silicon Mac with the Wasm target, run `make composition-test`
 separately or as part of `make verify`.
 With separate local signing approval, also run `make signed-composition-test`.
+Require distinct Broker and Launcher rejection receipts from the two
+[caller checks](decisions/107-composed-pins.md) after the success run.
+Run `python3 -B tests/composition/test_pins.py` for the metadata and
+receipt controls alone on either platform.
 [ADR 096](decisions/096-signed-pages.md) explains the boundary.
 Require independent signatures, sandbox grants and nested pins, two exact
 windows of the redirected page with its title and one missing image,
