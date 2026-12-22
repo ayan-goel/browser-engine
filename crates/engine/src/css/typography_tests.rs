@@ -1,0 +1,74 @@
+use super::{Display, tests::style};
+
+#[test]
+fn size_uses_parent_and_root_with_independent_line_metrics() {
+    let page = "<html style='font-size:1.25rem'><body style='font-size:150%'>
+        <div style='line-height:1.5; font-size:.5em'>
+        <span id=x style='font-size:2rem'></span>
+        <span id=y style='font-size:2em'></span></div></body>";
+    let x = style(page, "x");
+    assert_eq!(x.font.size, 40.);
+    assert_eq!(x.line_height, 60.);
+    assert_eq!(style(page, "y").font.size, 30.);
+}
+
+#[test]
+fn percentage_and_length_line_heights_inherit_pixels() {
+    for height in ["125%", "1.25em", "25px", "1.5625rem"] {
+        let html = format!(
+            "<div style='line-height:{height}; font-size:20px'>
+            <b id=x style='font-size:50%'></b></div>"
+        );
+        let b = style(&html, "x");
+        assert_eq!(b.font.size, 10.);
+        assert_eq!(b.line_height, 25.);
+    }
+}
+
+#[test]
+fn defaults_and_overrides_for_links_and_text() {
+    let page = "<a id=x href=next><b id=b></b></a><a id=y></a>
+        <pre id=p><i id=i style='font-family:Georgia; white-space:normal'></i></pre>
+        <h1 id=h>Heading</h1><a href=next id=z style='color:green;text-decoration:none'>";
+    let a = style(page, "x");
+    assert_eq!(a.font.size, 16.);
+    assert_eq!(a.line_height, 19.2);
+    assert_eq!(a.color, 0x0000eeff);
+    assert!(a.underline);
+    assert!(style(page, "b").underline);
+    assert!(!style(page, "y").underline);
+    assert!(!style(page, "z").underline);
+    assert_eq!(style(page, "z").color, 0x008000ff);
+    let pre = style(page, "p");
+    assert!(pre.pre && pre.font.mono);
+    let i = style(page, "i");
+    assert!(i.font.italic && !i.pre && !i.font.mono);
+    let h = style(page, "h");
+    assert_eq!(h.display, Display::Block);
+    assert!(h.font.bold);
+    assert_eq!(h.font.size, 32.);
+}
+
+#[test]
+fn invalid_values_cannot_erase_valid_text_declarations() {
+    let page = r#"<style>div {font:bogus; font-family:"Unknown", 'Menlo', serif;
+        font-size:12px; font-size:1e500px; font-size:-2em; font-size:20;
+        font-weight:600; font-weight:1001; font-style:italic; white-space:pre;
+        line-height:18px; line-height:-1; text-decoration:underline}</style>
+        <div id=x><span id=y style="font-weight:initial; font-family:serif; font-style:normal;
+        line-height:normal; font-size:initial; white-space:unset"></span></div>"#;
+    let x = style(page, "x");
+    assert_eq!(x.font.size, 12.);
+    assert!(x.font.bold && x.font.mono && x.font.italic && x.underline && x.pre);
+    assert_eq!(x.line_height, 18.);
+    let y = style(page, "y");
+    assert!(!y.font.bold && !y.font.mono && !y.font.italic && y.pre);
+    assert_eq!(y.line_height, 19.2);
+}
+
+#[test]
+fn overflowing_relative_sizes_remain_finite() {
+    let page = "<div id=x style='font-size:1e308em;line-height:1e308'>";
+    let x = style(page, "x");
+    assert!(x.font.size.is_finite() && x.line_height.is_finite());
+}

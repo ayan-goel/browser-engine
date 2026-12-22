@@ -129,6 +129,13 @@ sender, authority, IDs, sizes, offsets and variants before allocation or mutatio
   backing scale. Scroll without parsing. Compare recolor, text edit, resize and
   scale changes with full recomputation. Reject obsolete frames.
 
+**CSS subset.** [Fixture styles](docs/decisions/009-styles.md) resolve
+per element, with a 16 px serif initial font and normal line height of 1.2.
+Linked sheets come from a static lookup. Ignore missing sheets, imports,
+at-rules and unsupported selector lists. Support solid edges with one shared
+border color. Percentages are resolved during layout. Metadata stays hidden
+even with author display overrides.
+
 **PNG subset.** The [document store](docs/decisions/010-image-decoding.md)
 accepts noninterlaced 8-bit PNG with validated chunks, CRC, zlib and bounded
 DEFLATE. Publish straight RGBA8 only after all checks. Limit axes to 16,384
@@ -212,6 +219,9 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.5-images.1 | 2026-12-21 | M3 R07 and S03 [fixture decoding](docs/progress.md#image-decoding) with document-local budgets. |
+| 0.5-css.3 | 2026-12-21 | R05–R06 [box and color values](docs/progress.md#box-and-color-values) for layout. |
+| 0.5-css.2 | 2026-12-21 | R05–R06 [computed typography](docs/progress.md#computed-typography) and relative units. |
+| 0.5-css.1 | 2026-12-21 | R05 [fixture cascade](docs/progress.md#fixture-cascade) for display and colors. |
 | 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
 | 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |

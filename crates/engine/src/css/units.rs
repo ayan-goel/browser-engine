@@ -1,0 +1,45 @@
+use super::token::Token::{self, Number};
+
+#[derive(Clone, Copy)]
+pub(super) enum Measure {
+    Px(f64),
+    Em(f64),
+    Rem(f64),
+    Percent(f64),
+}
+
+impl Measure {
+    pub fn parse(token: Token<'_>) -> Option<Self> {
+        let Number(n, unit) = token else { return None };
+        match unit.to_ascii_lowercase().as_str() {
+            "" if n == 0. => Some(Self::Px(0.)),
+            "px" => Some(Self::Px(n)),
+            "em" => Some(Self::Em(n)),
+            "rem" => Some(Self::Rem(n)),
+            "%" => Some(Self::Percent(n)),
+            _ => None,
+        }
+    }
+
+    pub fn nonnegative(tokens: &[Token<'_>]) -> Option<Self> {
+        match tokens {
+            [token @ Number(n, _)] if *n >= 0. => Self::parse(*token),
+            _ => None,
+        }
+    }
+
+    pub fn pixels(self, em: f64, rem: f64) -> f64 {
+        match self {
+            Self::Px(n) => n,
+            Self::Em(n) => scale(n, em),
+            Self::Rem(n) => scale(n, rem),
+            Self::Percent(n) => scale(n / 100., em),
+        }
+    }
+}
+
+pub(super) fn scale(value: f64, base: f64) -> f64 {
+    // Both inputs are finite. Nested relative sizes can still overflow the
+    // product, so saturate at the representable extremes before inheritance.
+    (value * base).clamp(f64::MIN, f64::MAX)
+}

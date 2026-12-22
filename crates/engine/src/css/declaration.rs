@@ -1,0 +1,147 @@
+use super::{
+    Display,
+    border::{Border, BorderProperty},
+    color::Color,
+    dimensions::{DimensionProperty, Dimensions},
+    token::{
+        Token::{self, *},
+        tokenize, trim,
+    },
+    typography::{Text, TextProperty},
+};
+
+#[derive(Clone, Copy)]
+pub(super) enum Choice<T> {
+    Initial,
+    Inherit,
+    Value(T),
+}
+
+impl<T> Choice<T> {
+    pub(super) fn parse(
+        tokens: &[Token<'_>],
+        inherits: bool,
+        parse: impl FnOnce(&[Token<'_>]) -> Option<T>,
+    ) -> Option<Self> {
+        match tokens {
+            [Name(s)] if s.eq_ignore_ascii_case("inherit") => Some(Self::Inherit),
+            [Name(s)] if s.eq_ignore_ascii_case("initial") => Some(Self::Initial),
+            [Name(s)] if s.eq_ignore_ascii_case("unset") => Some(if inherits {
+                Self::Inherit
+            } else {
+                Self::Initial
+            }),
+            _ => parse(tokens).map(Self::Value),
+        }
+    }
+
+    pub(super) fn resolve<U>(self, initial: U, parent: U, compute: impl FnOnce(T) -> U) -> U {
+        match self {
+            Self::Initial => initial,
+            Self::Inherit => parent,
+            Self::Value(value) => compute(value),
+        }
+    }
+}
+
+pub(super) struct Specified {
+    pub display: Choice<Display>,
+    pub text: Text,
+    pub dimensions: Dimensions,
+    pub border: Border,
+    pub color: Choice<Color>,
+    pub background: Choice<Color>,
+}
+
+enum Property {
+    Dimension(DimensionProperty),
+    Border(BorderProperty),
+    Text(TextProperty),
+    Display(Choice<Display>),
+    Color(Choice<Color>),
+    Background(Choice<Color>),
+}
+
+fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
+    Some(match name {
+        "display" => Property::Display(Choice::parse(values, false, |v| {
+            let [Name(s)] = v else { return None };
+            match s.to_ascii_lowercase().as_str() {
+                "block" => Some(Display::Block),
+                "inline" => Some(Display::Inline),
+                "none" => Some(Display::None),
+                _ => None,
+            }
+        })?),
+        "color" => Property::Color(Choice::parse(values, true, Color::parse)?),
+        "background" | "background-color" => {
+            Property::Background(Choice::parse(values, false, Color::parse)?)
+        }
+        s if s.starts_with("border") => Property::Border(BorderProperty::parse(name, values)?),
+        s if s.starts_with("margin")
+            || s.starts_with("padding")
+            || matches!(s, "width" | "height") =>
+        {
+            Property::Dimension(DimensionProperty::parse(name, values)?)
+        }
+        _ => Property::Text(TextProperty::parse(name, values)?),
+    })
+}
+
+pub(super) struct Declaration {
+    important: bool,
+    property: Property,
+}
+
+impl Declaration {
+    pub(super) fn apply(&self, style: &mut Specified, important: bool) {
+        if important != self.important {
+            return;
+        }
+        match self.property {
+            Property::Dimension(ref value) => value.apply(&mut style.dimensions),
+            Property::Border(ref value) => value.apply(&mut style.border),
+            Property::Text(ref value) => value.apply(&mut style.text),
+            Property::Display(value) => style.display = value,
+            Property::Color(value) => style.color = value,
+            Property::Background(value) => style.background = value,
+        }
+    }
+}
+
+pub(super) fn declarations(css: &str) -> Vec<Declaration> {
+    tokenize(css)
+        .split(|t| *t == Delim(';'))
+        .filter_map(|part| {
+            let mut part = trim(part);
+            // Nested at-rules end at their block even without a semicolon.
+            while matches!(part.first(), Some(Delim('@'))) {
+                let end = part.iter().position(|t| matches!(t, Block(_)))?;
+                part = trim(&part[end + 1..]);
+            }
+            let [Name(name), tail @ ..] = part else {
+                return None;
+            };
+            let [Delim(':'), tail @ ..] = trim(tail) else {
+                return None;
+            };
+            let mut values = trim(tail);
+            let mut important = false;
+            if let [before @ .., Name(word)] = values {
+                if word.eq_ignore_ascii_case("important") {
+                    let [rest @ .., Delim('!')] = trim(before) else {
+                        return None;
+                    };
+                    values = trim(rest);
+                    important = true;
+                }
+            }
+            // A malformed declaration cannot displace a lower-priority valid one.
+            let property = property(&name.to_ascii_lowercase(), values)?;
+            Some(Declaration {
+                important,
+                property,
+            })
+        })
+        .collect()
+}

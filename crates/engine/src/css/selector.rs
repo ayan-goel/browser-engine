@@ -1,0 +1,128 @@
+use crate::html::{Document, NodeId, NodeKind};
+
+use super::token::{
+    Token::{self, *},
+    identifier, trim,
+};
+
+pub(super) type Specificity = (usize, usize, usize);
+
+pub(super) struct Selector<'a> {
+    // Each chain uses only child combinators. Whitespace separates chains.
+    chains: Vec<Vec<Compound<'a>>>,
+    specificity: Specificity,
+}
+
+#[derive(Default)]
+struct Compound<'a> {
+    tag: Option<&'a str>,
+    ids: Vec<&'a str>,
+    classes: Vec<&'a str>,
+}
+
+impl<'a> Compound<'a> {
+    fn parse(tokens: &mut &[Token<'a>], score: &mut Specificity) -> Option<Self> {
+        let mut part = Self::default();
+        let before = tokens.len();
+        match tokens {
+            [Name(tag), tail @ ..] => {
+                part.tag = Some(tag);
+                *tokens = tail;
+                score.2 += 1;
+            }
+            [Delim('*'), tail @ ..] => *tokens = tail,
+            _ => {}
+        }
+        loop {
+            match tokens {
+                [Delim('.'), Name(class), tail @ ..] => {
+                    part.classes.push(class);
+                    *tokens = tail;
+                    score.1 += 1;
+                }
+                [Hash(id), tail @ ..] if identifier(id) => {
+                    part.ids.push(id);
+                    *tokens = tail;
+                    score.0 += 1;
+                }
+                _ => break,
+            }
+        }
+        (before != tokens.len()).then_some(part)
+    }
+
+    fn matches(&self, doc: &Document, id: NodeId) -> bool {
+        let Some(NodeKind::Element { name, attributes }) = doc.get(id).map(|n| &n.kind) else {
+            return false;
+        };
+        self.tag.is_none_or(|tag| tag.eq_ignore_ascii_case(name))
+            && self
+                .ids
+                .iter()
+                .all(|id| attributes.get("id").map(String::as_str) == Some(*id))
+            && self.classes.iter().all(|class| {
+                attributes
+                    .get("class")
+                    .is_some_and(|list| list.split_ascii_whitespace().any(|c| c == *class))
+            })
+    }
+}
+
+impl<'a> Selector<'a> {
+    pub(super) fn list(tokens: &[Token<'a>]) -> Option<Vec<Self>> {
+        // INVARIANT: partial parsing would broaden invalid selectors to their
+        // supported prefixes. A single bad arm invalidates the entire list.
+        tokens
+            .split(|t| *t == Delim(','))
+            .map(Self::parse)
+            .collect()
+    }
+
+    fn parse(tokens: &[Token<'a>]) -> Option<Self> {
+        let mut tokens = trim(tokens);
+        let mut specificity = Specificity::default();
+        let mut chains = Vec::new();
+        loop {
+            let mut chain = vec![Compound::parse(&mut tokens, &mut specificity)?];
+            while let [Delim('>'), tail @ ..] = trim(tokens) {
+                tokens = trim(tail);
+                chain.push(Compound::parse(&mut tokens, &mut specificity)?);
+            }
+            chains.push(chain);
+            match tokens {
+                [] => break,
+                [Space, ..] => tokens = trim(tokens),
+                _ => return None,
+            }
+        }
+        Some(Self {
+            chains,
+            specificity,
+        })
+    }
+
+    pub(super) fn score(&self, doc: &Document, id: NodeId) -> Option<Specificity> {
+        let mut candidate = id;
+        for (index, chain) in self.chains.iter().rev().enumerate() {
+            loop {
+                // Retry a full child chain at the next ancestor. The nearest
+                // complete match leaves every higher ancestor available.
+                let matched = chain.iter().rev().try_fold(candidate, |id, part| {
+                    if !part.matches(doc, id) {
+                        return None;
+                    }
+                    doc.get(id)?.parent
+                });
+                if let Some(parent) = matched {
+                    candidate = parent;
+                    break;
+                }
+                if index == 0 {
+                    return None;
+                }
+                candidate = doc.get(candidate)?.parent?;
+            }
+        }
+        Some(self.specificity)
+    }
+}

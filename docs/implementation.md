@@ -33,3 +33,18 @@ the container and dimensions. [DEFLATE](../crates/engine/src/image/png/inflate.r
 streams into [row reconstruction](../crates/engine/src/image/png/rows.rs).
 This path runs independently of the host and layout. See
 [ADR 010](decisions/010-image-decoding.md) for the ownership and memory costs.
+
+## M3 fixture styles
+
+[CSS](../crates/engine/src/css.rs) collects stylesheets before visiting elements
+in parent-first order. The [cascade](../crates/engine/src/css/cascade.rs) sorts
+matches by specificity, preserving document order, then applies inline styles
+within each importance level. Only the fixture caller supplies linked CSS.
+The M1 layout path remains separate. See [ADR 009](decisions/009-styles.md).
+
+Each `Computed` entry contains a display mode, font and line height, whitespace
+and underline flags, colors, dimensions and edges. Box percentages stay in CSS
+units, so `Length::Percent(50.)` means half the relevant basis. Only layout
+can determine that basis. Border widths already account for suppressed sides.
+The fixture pass recognizes normal or pre whitespace, underline or none, and
+solid or absent borders. It omits per-side colors and font shorthand.

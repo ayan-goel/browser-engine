@@ -1,0 +1,187 @@
+//! Computed styles for trusted offline fixtures, independent of reader layout.
+
+use crate::html::{Document, NodeId, NodeKind};
+use std::collections::HashMap;
+
+mod border;
+#[cfg(test)]
+mod box_tests;
+mod cascade;
+mod color;
+mod declaration;
+mod dimensions;
+mod edges;
+mod selector;
+#[cfg(test)]
+mod tests;
+mod token;
+mod typography;
+#[cfg(test)]
+mod typography_tests;
+mod units;
+
+use crate::layout::Font;
+use border::Border;
+use color::Color;
+use declaration::{Choice::*, Specified};
+use dimensions::Dimensions;
+pub use dimensions::Length;
+pub use edges::Edges;
+use typography::{INITIAL_SIZE, NORMAL, Text};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Display {
+    Block,
+    Inline,
+    None,
+}
+
+/// Colors use 0xRRGGBBAA, including the alpha byte for transparent backgrounds.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Computed {
+    pub display: Display,
+    pub width: Length,
+    pub height: Length,
+    pub margin: Edges<Length>,
+    pub padding: Edges<Length>,
+    pub border_width: Edges<f64>,
+    pub border_color: u32,
+    pub font: Font,
+    pub line_height: f64,
+    pub underline: bool,
+    pub pre: bool,
+    pub color: u32,
+    pub background: u32,
+}
+
+impl Default for Computed {
+    fn default() -> Self {
+        Self {
+            display: Display::Inline,
+            width: Length::Auto,
+            height: Length::Auto,
+            margin: Edges::all(Length::Px(0.)),
+            padding: Edges::all(Length::Px(0.)),
+            border_width: Edges::all(0.),
+            border_color: 0x000000ff,
+            font: Font {
+                size: INITIAL_SIZE,
+                ..Font::default()
+            },
+            line_height: INITIAL_SIZE * NORMAL,
+            underline: false,
+            pre: false,
+            color: 0x000000ff,
+            background: 0,
+        }
+    }
+}
+
+fn defaults(name: &str, link: bool) -> Specified {
+    let display = match name {
+        "html" | "body" | "div" | "main" | "section" | "header" | "footer" | "aside"
+        | "article" | "nav" | "form" | "address" | "hr" | "p" | "pre" | "ol" | "ul" | "li"
+        | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Display::Block,
+        _ => Display::Inline,
+    };
+    Specified {
+        display: Value(display),
+        dimensions: Dimensions::defaults(name),
+        border: Border::initial(),
+        text: Text::defaults(name, link),
+        color: if link {
+            Value(Color::Rgba(0x0000eeff))
+        } else {
+            Inherit
+        },
+        background: Initial,
+    }
+}
+
+fn elements(doc: &Document) -> Vec<NodeId> {
+    let mut stack = vec![doc.root()];
+    let mut ids = Vec::new();
+    while let Some(id) = stack.pop() {
+        let node = doc.get(id).expect("tree owns every child handle");
+        if matches!(node.kind, NodeKind::Element { .. }) {
+            ids.push(id);
+        }
+        stack.extend(node.children.iter().rev());
+    }
+    ids
+}
+
+/// Resolve every element, including hidden ones. The lookup receives the raw
+/// href and must return only approved, embedded fixture content.
+pub fn compute(
+    doc: &Document,
+    linked: &dyn Fn(&str) -> Option<&'static str>,
+) -> HashMap<NodeId, Computed> {
+    let ids = elements(doc);
+    let sheets = cascade::stylesheets(doc, &ids, linked);
+    let initial = Computed::default();
+    let mut styles = HashMap::with_capacity(ids.len());
+    let mut rem = INITIAL_SIZE;
+    // Preorder keeps the inheritance stack bounded by HTML nesting depth.
+    // Keep only metadata that cannot be recovered from the public values.
+    let mut ancestors = vec![(doc.root(), Some(NORMAL), Edges::all(false))];
+    for id in ids {
+        let node = doc.get(id).unwrap();
+        let NodeKind::Element { name, attributes } = &node.kind else {
+            continue;
+        };
+        while ancestors
+            .last()
+            .is_some_and(|entry| Some(entry.0) != node.parent)
+        {
+            ancestors.pop();
+        }
+        let &(_, parent_factor, parent_solid) =
+            ancestors.last().expect("preorder includes every parent");
+        let root = node.parent == Some(doc.root());
+        let parent = node
+            .parent
+            .and_then(|id| styles.get(&id))
+            .unwrap_or(&initial);
+        let mut specified = defaults(name, name == "a" && attributes.contains_key("href"));
+        let inline = attributes.get("style").map_or("", String::as_str);
+        cascade::apply(doc, id, &sheets, inline, &mut specified);
+        // Source text must remain hidden even under a universal display rule.
+        let display = if attributes.contains_key("hidden")
+            || matches!(
+                name.as_str(),
+                "head" | "style" | "script" | "title" | "meta" | "link" | "base" | "template"
+            ) {
+            Display::None
+        } else {
+            specified
+                .display
+                .resolve(initial.display, parent.display, |v| v)
+        };
+        let color = specified
+            .color
+            .resolve(initial.color, parent.color, |c| c.resolve(parent.color));
+        let background = specified
+            .background
+            .resolve(0, parent.background, |c| c.resolve(color));
+        let mut result = Computed {
+            display,
+            color,
+            background,
+            ..initial.clone()
+        };
+        let factor = specified
+            .text
+            .resolve(parent, parent_factor, rem, root, &mut result);
+        if root {
+            rem = result.font.size;
+        }
+        specified.dimensions.resolve(parent, rem, &mut result);
+        let solid = specified
+            .border
+            .resolve(parent, parent_solid, rem, &mut result);
+        ancestors.push((id, factor, solid));
+        styles.insert(id, result);
+    }
+    styles
+}

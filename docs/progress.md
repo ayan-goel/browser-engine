@@ -41,6 +41,60 @@ JPEG decoding, layout, alternative text, compositing, cancellation across
 navigation and native Mac checks remain separate work. R4, S3 and M3 stay
 open. No network, script or distribution gate changed.
 
+## M3 fixture styles
+
+### Box and color values
+
+**2026-12-21 · 0.5-css.3 · R05 and R06 styles · R3 verified on synthetic
+fixtures** — The computed map includes dimensions, margins, padding, border
+widths and colors. Side shorthands parse as a unit before applying each side
+so malformed inputs cannot partially erase valid declarations. Separate border
+style metadata preserves solid style even at zero width. Layout receives
+numeric widths and a shared color. Resolving percentages here would require
+geometry, so the map retains CSS percentages.
+
+Linux x86_64, Rust 1.88.0, unchanged lock. The [R3 command](verification.md#m3-style-reproduction)
+passed 25 tests in this revision, including the independent cascade, relative
+units, side precedence, missing links and inheritance after a 240-element
+subtree. A regression test exposed a comment joining an identifier to a
+parenthesis. Function recognition now requires adjacency. Engine formatting,
+strict all-target Clippy, local Markdown links and staged whitespace passed.
+No external CSS libraries, live loads, native tests, layout checks, or public
+input budget review. R4–R6 and integration remain separate work.
+
+### Computed typography
+
+**2026-12-21 · 0.5-css.2 · R05–R06, R3 partial** — The fixture pass resolves
+font, line height, whitespace and underline, including heading, link and code
+defaults. The same Font type keeps host measurement compatible with M1. The
+fixture defaults override its 18 px size. A depth-bounded multiplier stack
+preserves unitless inheritance without exposing that metadata to layout.
+Length and percentage line heights instead inherit their computed pixels.
+Relative products saturate on overflow to avoid nonfinite inherited values.
+Two font faces and booleans approximate full font matching and decoration.
+
+Linux x86_64, Rust 1.88.0, unchanged lock, synthetic cases in this revision.
+All 15 tests passed with `cargo test --locked -p engine css:: --lib`. Engine
+format and strict Clippy checks passed. No native, metrics or geometry checks.
+Next, compute dimensions, margin, padding and borders.
+
+### Fixture cascade
+
+**2026-12-21 · 0.5-css.1 · R05, R3 partial** — The independent Rust pass
+applies display and colors across embedded, linked and inline rules. See
+[ADR 009](decisions/009-styles.md). A stable sort and two importance passes keep
+ties in source order at the cost of sorting per element. Iterative child chains
+can retry a higher ancestor without recursive backtracking. Opaque nested CSS
+blocks avoid splitting on quoted or nested delimiters. Unsupported selector
+lists are rejected intact. Metadata stays hidden under author overrides.
+
+Linux x86_64, Rust 1.88.0, unchanged lock, synthetic cases in this revision.
+A nested at-rule initially swallowed the following declaration. Recovery now
+resumes after its block. All 10 tests passed with
+`cargo test --locked -p engine css:: --lib`, plus `cargo fmt -p engine -- --check`
+and `cargo clippy --locked -p engine --all-targets -- -D warnings`. No native
+or layout checks. Next, resolve typography, relative units and box properties.
+
 ## Display list
 
 **2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**

@@ -144,3 +144,12 @@ Check failure leaves the prior index valid and budgets unchanged. The
 document limit test seeds the byte counter close to the ceiling, so it
 establishes accounting only. R4 layout, painting, navigation cancellation
 and S3 peak memory require separate integration checks.
+
+## M3 style reproduction
+
+Run `cargo test --locked -p engine css:: --lib` for R3. Synthetic HTML and CSS
+in [cascade](../crates/engine/src/css/tests.rs),
+[typography](../crates/engine/src/css/typography_tests.rs) and
+[box](../crates/engine/src/css/box_tests.rs) tests exercise the computed
+map without font measurement, disk resources or network access. Geometry and
+pixel checks remain separate.
