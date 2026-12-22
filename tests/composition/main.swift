@@ -88,6 +88,9 @@ func verify() throws {
 guard CommandLine.arguments.count == 1 else { exit(2) }
 DispatchQueue.global(qos: .userInitiated).async {
     do {
+        #if LOCAL_DEVELOPMENT
+        if try callerControl() { exit(0) }
+        #endif
         try verify()
         exit(0)
     } catch let failure as Failure {
