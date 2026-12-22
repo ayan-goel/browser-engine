@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.32 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.33 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -215,7 +215,8 @@ before public loading. This approval does not open the gate.
   Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
 - **F04** No persistent HTTP cache initially. Enforce applicable Fetch, CSP and
-  mixed-content restrictions before loads. Block unsupported required policies.
+  mixed-content restrictions before loads. Reject Fetch bad ports before DNS.
+  Block unsupported required policies.
 
 ## Scripting
 
@@ -299,6 +300,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.33 | 2026-12-22 | [Blocked ports](docs/progress.md#blocked-ports) before broker admission. |
 | 0.32 | 2026-12-22 | [Signed reader presentation](docs/progress.md#signed-reader-presentation) displays checked pixels in a native tab. |
 | 0.31 | 2026-12-22 | [Checked frame ownership](docs/progress.md#checked-frame-ownership) at the host presentation boundary. |
 | 0.30-image-admission.1 | 2026-12-22 | M4, R07, A03, S03 [interpreted image admission](docs/progress.md#interpreted-image-admission) for local fallback under the existing fuel ceiling. |

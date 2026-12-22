@@ -31,6 +31,11 @@ Check each neighbor against all overlapping ranges and the outer policy.
 Review reachability flags and footnotes separately before updating the
 offline cases. Never fetch registry data from a test or the browser engine.
 
+Check `cargo test --locked --offline -p resources --test ports` against
+the first column of [Fetch §2.9](https://fetch.spec.whatwg.org/#port-blocking).
+Review table changes independently of the planner's ranges. Verify no
+denied replacement can retire an earlier queued request.
+
 ## Offline DNS messages
 
 Run `cargo test --locked --offline -p resources --lib --test requests`

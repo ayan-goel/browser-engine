@@ -8,6 +8,8 @@ bytes. The caller bounds input and output and discards unverified bytes.
 
 **Controlled wire tests.** The [resource crate](../decisions/016-resource-boundary.md)
 bounds canonical ASCII URLs at 8 KiB. Reader drafts retain their smaller limit.
+Reject [Fetch bad ports](https://fetch.spec.whatwg.org/#port-blocking)
+at document admission before replacing a generation or dispatching DNS.
 Only a checked peer plan serializes an HTTP/1.1 GET. Keep advertising
 identity. Accept definite length, chunked or bodyless framing. Cap status, headers and
 chunk syntax at 64 KiB combined and 100 header fields. Reject conflicting

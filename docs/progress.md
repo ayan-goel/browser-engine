@@ -7,6 +7,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Blocked ports
+
+**2026-12-22 · Revision 0.33 · M4 · F01–F04, N02**
+
+[Fetch §2.9](https://fetch.spec.whatwg.org/#port-blocking) specifies
+83 blocked ports as of the 2026-12-21 standard. The URL parser already
+rejects zero. Reject the other 82 when forming a GET, before replacing
+a document or issuing DNS. Keeping this rule out of the general URL
+parser preserves valid address inspection. Same-origin checks bind the
+effective port on every dependent fetch and redirect.
+
+The [tests](../crates/resources/tests/ports.rs) first reproduced a plan
+on port 1 and a superseded ticket. They now compare all 65,535 nonzero
+ports against the independently extracted table and check padded ports
+with names and both literal families. All 128 resource, broker and
+transport tests and strict Clippy passed on Linux. No public request.
+
 ## Signed reader presentation
 
 **2026-12-22 · Revision 0.32 · M2/M4 · A03, B2, B5, D01, N01–N02, R08–R09**
