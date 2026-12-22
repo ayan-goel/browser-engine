@@ -46,6 +46,31 @@ fn only_the_three_dated_anchors_are_removed() {
 }
 
 #[test]
+fn public_identity_matches_the_independently_reviewed_subset() {
+    use crate::Moment;
+    use std::time::{Duration, UNIX_EPOCH};
+
+    // ADR 102 derives this digest from the public records after excluding
+    // dated keys. Fix the instant inside the original review window so a
+    // stale real clock cannot turn a membership check into a clock failure.
+    let at = UNIX_EPOCH + Duration::from_secs(1_798_000_000);
+    let trust = Trust::Public(Moment::check(at).unwrap());
+    let public = Identity::new("fixture.test", trust).unwrap();
+    let ordinary = Identity::new("fixture.test", Trust::Mozilla).unwrap();
+    assert_eq!(public.roots, ordinary.roots);
+    let digest = super::fingerprint(&public.roots);
+    let hex: String = digest
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert_eq!(
+        hex,
+        "426f75f36477a7dd48557b780ca31415e65cc9a9c7dd7c374fffc2a1b89b0745"
+    );
+}
+
+#[test]
 fn trust_sources_are_exclusive() {
     let der = rcgen::generate_simple_self_signed(vec!["fixture.test".into()]).unwrap();
     let private = Identity::new("fixture.test", Trust::Explicit(der.cert.der())).unwrap();

@@ -479,6 +479,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.69 | 2026-12-22 | [Isolated heap measurements](docs/progress.md#isolated-heap-measurements) separate the allocator limit from full cycle scans in the fixed probes (J02, S03). |
+| 0.68-trial-review.1 | 2026-12-22 | [Independent pre-trial review](docs/progress.md#independent-pre-trial-review) of address exclusions, trust and candidate dependencies (M4, F02–F03, S04). No clock, policy or gate change. |
 | 0.68 | 2026-12-22 | [Signed page composition](docs/progress.md#signed-page-composition) runs one session through both controlled services (M4, A03, N01–N02, S02–S03). |
 | 0.67 | 2026-12-22 | [Controlled 64 KiB path](docs/progress.md#controlled-64-kib-path) unifies wire 3 and v4 page limits (F03, S03). |
 | 0.66 | 2026-12-22 | [Resolver roadmap](docs/progress.md#resolver-roadmap) keeps system DNS for M4 and adds an optional in-house resolver to M6 (F02, X2). |

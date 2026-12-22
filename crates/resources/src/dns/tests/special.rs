@@ -112,6 +112,15 @@ fn boundaries() -> Vec<(IpAddr, Verdict)> {
 }
 
 #[test]
+fn connector_boundary_verdicts() {
+    // The socket adapter checks its numeric peer again immediately before
+    // connecting. Exercise that entry point without opening a socket.
+    for (ip, expected) in boundaries() {
+        assert_eq!(crate::permits_peer(ip), expected == Admit, "{ip}");
+    }
+}
+
+#[test]
 fn literal_boundary_verdicts() {
     for (ip, expected) in boundaries() {
         let host = match ip {

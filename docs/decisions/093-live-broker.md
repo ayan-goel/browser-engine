@@ -121,6 +121,8 @@ built artifact that contains the child. The app and study builds run it.
    choose a first page that sends none of them.
 7. **Trust review** as ADR 054 requires, repeated for the trial date, and a
    renewed address registry comparison.
+   [ADR 102](102-trial-review.md) records a partial independent comparison
+   without advancing the clock or clearing a trial.
 8. **First checks with the entitlement on the Mac.** A real lookup and
    public connection, a VPN and an encrypted DNS profile, and no local
    network prompt.
