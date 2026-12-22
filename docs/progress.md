@@ -105,6 +105,33 @@ The Linux run provides no OS sandbox evidence. Full workspace checks,
 native navigation with late frames and public scripting remain separate.
 No reader, permissions or distribution change.
 
+## Offline margin and padding vectors
+
+**2026-12-22 · Revision 0.52-more-standards.1 · M6 · X1, V01–V02, R05–R06 · Partial**
+
+The [box selection](../tests/wpt/README.md#margin-and-padding-selection)
+adds 56 of 72 calls from eight files at the existing WPT revision
+`b8217f317aaa5186cfff734334c4620f574481ce`. Each file matched its upstream
+Git blob ID. Following [ADR 027](decisions/027-offline-wpt.md), use the
+literal calls and named side expectations in fresh documents. Keeping
+the checks before layout preserves percentages and avoids simulating
+CSSOM. That excludes four resolved-percentage cases. Twelve more positive
+calls require unsupported `calc()`. All invalid calls remain in scope.
+
+On Linux x86_64 with Rust 1.88.0, the [offline runs](verification/rendering.md#offline-margin-and-padding-vectors)
+in debug and release each matched 12 computed, 19 valid, eight shorthand
+and 17 invalid box cases, plus the unchanged 90 color cases. Zero expected
+or unexpected failures, unexpected passes, skips, crashes or timeouts.
+All 27 CSS unit tests passed. Checking the parser separately confirmed
+39 single declarations and 17 rejections before the cascade. In disposable
+copies, changing a shorthand reference and making an invalid padding
+positive produced exactly two failures. An extra call stopped selection.
+
+All 13 hashes, strict engine test Clippy, engine formatting, the single-engine
+guard and documentation checks passed. No runtime code or gate changed.
+No workspace, Mac, JS harness or live run. Revisit the exclusions with
+calculation and resolved-value support. M6 still requires M4 and M5.
+
 ## Script task costs
 
 **2026-12-22 · Revision 0.52 · M5 · J02–J03, S03**

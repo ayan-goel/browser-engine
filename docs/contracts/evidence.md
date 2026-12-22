@@ -8,8 +8,10 @@ warm-up policy, medians, dispersion and process peak memory. This single-build
 [baseline](../../benchmarks/README.md) is partial M6 evidence. Paired target builds
 and end-to-end latency remain required.
 
-**Offline CSS color evidence (V02, X1).** Compare the [pinned WPT subset](../../tests/wpt/README.md)
-against computed RGBA8 and invalid declaration fallback in Rust. Count every
+**Offline CSS evidence (V01–V02, X1).** Compare the [pinned WPT subset](../../tests/wpt/README.md)
+against computed RGBA8, margin and padding edges and invalid declaration
+fallback in Rust. Check box declaration acceptance separately before the
+cascade. Preserve units and compare all sides before layout. Count every
 selected vector once, including known gaps. Unexpected results in either
 direction fail the run. This measures fixture styles only. No script execution,
 CSSOM serialization, public access or M6 qualification.

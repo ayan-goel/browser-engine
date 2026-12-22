@@ -1,6 +1,10 @@
 use engine::css;
 use engine::html::{self, NodeKind};
 
+#[path = "wpt/box_cases.rs"]
+mod box_cases;
+#[path = "wpt/boxes.rs"]
+mod boxes;
 #[path = "wpt/corpus.rs"]
 mod corpus;
 
@@ -58,6 +62,10 @@ fn computed(case: &Case) -> u32 {
            </div>"#,
         case.input
     );
+    target_style(&page).color
+}
+
+fn target_style(page: &str) -> css::Computed {
     let document = html::parse([page.as_bytes()], None).unwrap();
     let styles = css::compute(&document, &|_| panic!("unexpected stylesheet request"));
     styles
@@ -66,7 +74,7 @@ fn computed(case: &Case) -> u32 {
             let NodeKind::Element { attributes, .. } = &document.get(id)?.kind else {
                 return None;
             };
-            (attributes.get("id")? == "target").then_some(style.color)
+            (attributes.get("id")? == "target").then_some(style)
         })
         .expect("missing target")
 }

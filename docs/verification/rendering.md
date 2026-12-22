@@ -123,6 +123,16 @@ Report all selected rows, mismatches, unexpected passes and skips. Record any
 crash or external timeout as an incomplete run. There is no per-row watchdog.
 See [ADR 027](../decisions/027-offline-wpt.md) for the limits of this evidence.
 
+## Offline margin and padding vectors
+
+For R05–R06, V01–V02 and X1, use the [same commands](../../tests/wpt/README.md#reproduction).
+Require the separate box summary to match 56/56 in debug and release,
+alongside 90/90 colors. Check the [16 exclusions](../../tests/wpt/README.md#margin-and-padding-selection)
+against the pin before interpreting the totals. In the CSS unit run,
+require one parsed declaration for each of 39 positive calls and none
+for each of 17 invalid calls. Apply the same failure reporting rules as
+for color. These observations cover pre-layout styles only.
+
 ## Reader acceptance replay
 
 Use `cargo test --locked -p browser acceptance` to check navigation counters,
