@@ -7,6 +7,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed styled page replay
+
+**2026-12-21 · Revision 0.19 · A03, R07–R09, S02–S03 · Offline**
+
+The [signed launcher](decisions/049-launch-study.md#styled-fixture-replay)
+runs stylesheet discovery, image discovery and the final color page in
+separate children. Build-time inputs let the client check every reply
+against a native render without granting authority over paths or bytes.
+
+On arm64 macOS 27.2.1, `make launcher-test` passed with 30 different
+children. The two discovery replies matched in 15.234 and 12.415 ms.
+The final 7,373,277 bytes including 7,372,800 RGBA bytes and the link
+geometry matched in 203.510 ms. These are single observations. All
+36 protocol tests passed on Linux along with strict Clippy, formatting,
+fixture generation and documentation checks. Runtime broker delivery,
+access denials on this path and public use remain open.
+
 ## Full-size launch requests
 
 **2026-12-21 · Revision 0.18 · A03, R08–R09, S02–S03 · Offline**

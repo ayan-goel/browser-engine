@@ -23,6 +23,9 @@ app="$work/Study.app"
 service="$app/Contents/XPCServices/Launcher.xpc"
 tool="$service/Contents/MacOS/Raster"
 mkdir -p "$app/Contents/MacOS" "$service/Contents/MacOS"
+mkdir -p "$app/Contents/Resources" "$service/Contents/Resources"
+cargo run --locked --offline --release -p protocol --example launch-page -- \
+    "$service/Contents/Resources" "$app/Contents/Resources"
 identifier=local.browser-engine.launch-study
 sandbox=crates/protocol/macos/Worker.entitlements
 cp crates/protocol/macos/Info.plist "$app/Contents/Info.plist"

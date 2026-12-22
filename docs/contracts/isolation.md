@@ -105,7 +105,7 @@ path needs a different design without giving up single use.
 **Separate offline launch study.** Measure a persistent, sandbox-only XPC
 launcher with one test client. Only the launcher may spawn a signed tool
 inheriting its sandbox. Run the unmodified embedded Wasmi library once per
-fixed synthetic raster, close the pipes and require clean exit, a fresh PID
+fixed synthetic scan or raster, close the pipes and require clean exit, a fresh PID
 and exact parent agreement. Require the complete v2 payload budget to
 fit within the same deadline, including backpressure. Reject a surplus
 byte before launch. Keep the same worker budgets.

@@ -23,6 +23,13 @@ pub struct Discovery {
 }
 
 impl Discovery {
+    pub fn write(&self, output: impl Write, id: Operation) -> Result<(), Error> {
+        // A serialized scan carries the same phase restrictions as a
+        // supervised pipe exchange, even outside the process supervisor.
+        self.preflight()?;
+        self.request.write_as(output, id, VERSION, self.phase as u8)
+    }
+
     pub fn read(input: impl Read, id: Operation, phase: Phase) -> Result<Self, Error> {
         let request = RasterRequest::read_as(input, id, VERSION, phase as u8)?;
         let scan = Self { request, phase };
@@ -61,8 +68,7 @@ impl Exchange for Discovery {
         output: ChildStdout,
         id: Operation,
     ) -> Result<References, Error> {
-        self.request
-            .write_as(input, id, VERSION, self.phase as u8)?;
+        self.write(input, id)?;
         References::read(output, id, self.phase)
     }
 }

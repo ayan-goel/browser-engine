@@ -31,12 +31,30 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
             return
         }
         next += 1
-        let request = Series.request(id)
+        let request: Data
+        let job: RenderJob
+        let expected: Int
+        if let step = Series.page(id) {
+            guard let packet = Series.resource(step.sequence, "request", (1 << 20) + 32),
+                  let size = Series.resource(step.sequence, "size", 8),
+                  let length = Int(String(decoding: size, as: UTF8.self)),
+                  (32...((16 << 20) + (64 << 10) + 36)).contains(length) else {
+                reply(Data(), 0, 0, 0)
+                return
+            }
+            request = packet
+            job = RenderJob(tab: 2, document: 1, request: step.sequence, mode: step.mode)
+            expected = length
+        } else {
+            request = Series.request(id)
+            job = RenderJob(tab: 1, document: id, request: id, mode: 2)
+            expected = 36 + 320 * 240 * 4 + 30
+        }
         let cancel = id == Series.cancel
-        var frame = Data(count: 36 + 320 * 240 * 4 + 30)
+        var frame = Data(count: expected)
         let sample = request.withUnsafeBytes { input in
             frame.withUnsafeMutableBytes { output in
-                run_child(tool.path, id, cancel, input.baseAddress, input.count,
+                run_child(tool.path, job, cancel, input.baseAddress, input.count,
                           output.baseAddress, output.count)
             }
         }

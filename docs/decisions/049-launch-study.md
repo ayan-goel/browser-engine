@@ -53,6 +53,18 @@ The tradeoff is that future bidirectional streaming would need different
 scheduling. The fixed input, cancellation control and output oracle remain
 independent of content supplied by the client.
 
+## Styled fixture replay
+
+Revision 0.19 adds a second tab and three fresh workers for one document.
+Generate each message at build time through the same assembly and codec
+as the supervised pipe tests. The client sees the expected replies.
+The launcher receives the requests and expected lengths in its signed
+resources. Only the launcher determines the operation and mode. Replaying
+fixed requests keeps arbitrary content out of this experiment. It cannot
+demonstrate live resource selection or an independent rendering oracle.
+The separate [comparison](../../crates/protocol/tests/support/color.rs)
+uses the engine directly to verify the native reference pixels and link.
+
 ## What remains open
 
 A launcher and its children share sandbox authority and may share container

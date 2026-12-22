@@ -9,5 +9,12 @@ typedef struct {
     uint64_t child_ns;
 } Measurement;
 
-Measurement run_child(const char *path, uint64_t operation, bool cancel,
+typedef struct {
+    uint64_t tab;
+    uint64_t document;
+    uint64_t request;
+    uint32_t mode;
+} RenderJob;
+
+Measurement run_child(const char *path, RenderJob job, bool cancel,
                       const void *request, size_t length, void *output, size_t expected);

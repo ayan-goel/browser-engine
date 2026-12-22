@@ -13,7 +13,7 @@
 
 static uint64_t now(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC); }
 
-static int start(const char *path, uint64_t operation, int input, int output, pid_t *pid) {
+static int start(const char *path, RenderJob job, int input, int output, pid_t *pid) {
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t attributes;
     int error = posix_spawnattr_init(&attributes);
@@ -26,9 +26,12 @@ static int start(const char *path, uint64_t operation, int input, int output, pi
 
     // INVARIANT: No launcher descriptors, environment or XPC channel go to
     // the tool. Only the two private pipes and a discarded stderr are needed.
-    char id[21];
-    snprintf(id, sizeof id, "%" PRIu64, operation);
-    char *args[] = {"Raster", id, NULL};
+    char tab[21], document[21], request[21], mode[11];
+    snprintf(tab, sizeof tab, "%" PRIu64, job.tab);
+    snprintf(document, sizeof document, "%" PRIu64, job.document);
+    snprintf(request, sizeof request, "%" PRIu64, job.request);
+    snprintf(mode, sizeof mode, "%" PRIu32, job.mode);
+    char *args[] = {"Raster", tab, document, request, mode, NULL};
     char *environment[] = {NULL};
     error = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_CLOEXEC_DEFAULT);
     if (!error) error = posix_spawn_file_actions_adddup2(&actions, input, STDIN_FILENO);
@@ -103,7 +106,7 @@ static bool finish(pid_t pid, uint64_t deadline, bool complete, bool cancel) {
     return cancel && result == pid && WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL;
 }
 
-Measurement run_child(const char *path, uint64_t operation, bool cancel,
+Measurement run_child(const char *path, RenderJob job, bool cancel,
                       const void *request, size_t length, void *output, size_t expected) {
     Measurement failure = {0}, sample = {0};
     int input[2], output_pipe[2];
@@ -121,7 +124,7 @@ Measurement run_child(const char *path, uint64_t operation, bool cancel,
         return failure;
     }
     uint64_t before = now();
-    int error = start(path, operation, input[0], output_pipe[1], &sample.pid);
+    int error = start(path, job, input[0], output_pipe[1], &sample.pid);
     sample.spawn_ns = now() - before;
     if (error) failure.spawn_error = error;
     close(input[0]);

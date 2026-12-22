@@ -22,14 +22,40 @@ enum Series {
 
     static let belowLimit = recovery + 1
     static let atLimit = belowLimit + 1
-    static let overLimit = atLimit + 1
+    static let lastPage = atLimit + 3
+    static let overLimit = lastPage + 1
+
+    // Operations on the second tab belong to a single document. Bind the
+    // mode to the sequence here, independently of the request's header.
+    static func page(_ id: UInt64) -> (sequence: UInt64, mode: UInt32)? {
+        guard id > atLimit && id <= lastPage else { return nil }
+        let sequence = id - atLimit
+        return (sequence, sequence == 1 ? 3 : sequence == 2 ? 4 : 2)
+    }
+
+    static func resource(_ sequence: UInt64, _ kind: String, _ limit: Int) -> Data? {
+        guard let url = Bundle.main.url(forResource: "page-\(sequence)", withExtension: kind),
+              let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? file.close() }
+        guard let bytes = try? file.read(upToCount: limit + 1), bytes.count <= limit else {
+            return nil
+        }
+        return bytes
+    }
+
+    static func accepts(_ bytes: Data, for id: UInt64) -> Bool {
+        guard let step = page(id) else { return FixtureFrame.accepts(bytes, for: id) }
+        guard let expected = resource(step.sequence, "reply", (16 << 20) + (64 << 10) + 36)
+        else { return false }
+        return bytes == expected
+    }
 
     // An unreferenced image changes the pipe load without changing any
     // expected pixels or giving the client control of document contents.
     static func request(_ id: UInt64) -> Data {
         var packet = FixtureFrame.request(id)
         guard id >= belowLimit else { return packet }
-        let size = (1 << 20) + Int(id) - Int(atLimit)
+        let size = (1 << 20) + (id == belowLimit ? -1 : id == atLimit ? 0 : 1)
         let name = Data("unused.png".utf8)
         let count = size + 32 - packet.count - 7 - name.count
         withUnsafeBytes(of: UInt32(size).littleEndian) { packet.replaceSubrange(28..<32, with: $0) }

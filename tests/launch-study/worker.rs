@@ -23,8 +23,10 @@ fn check_peak() {
 
 fn paint() -> Option<()> {
     let mut args = std::env::args().skip(1);
-    let id = args.next()?.parse::<u64>().ok()?;
-    if id == 0 || args.next().is_some() {
+    let mut number = || args.next()?.parse::<u64>().ok().filter(|n| *n != 0);
+    let ids = [number()?, number()?, number()?];
+    let mode = args.next()?.parse::<u32>().ok()?;
+    if !(2..=4).contains(&mode) || args.next().is_some() {
         return None;
     }
     // Check for surplus even if the parent enforced the ceiling. No
@@ -35,7 +37,7 @@ fn paint() -> Option<()> {
         .take((isolator::MAX_REQUEST + 1) as u64)
         .read_to_end(&mut request)
         .ok()?;
-    let frame = isolator::serve(2, [1, id, id], &request).ok()?;
+    let frame = isolator::serve(mode, ids, &request).ok()?;
     check_peak();
     io::stdout().lock().write_all(&frame).ok()
 }

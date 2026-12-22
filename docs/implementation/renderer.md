@@ -86,5 +86,7 @@ request. The launcher writes up to 1 MiB plus the operation header through
 a nonblocking pipe, sharing one deadline with output and reap. The child
 reads to EOF before starting work. Only the tool runs Wasmi. The launcher checks the child exit
 and peak memory before returning a result. The client validates exact
-bytes, IDs and elapsed time. See [ADR 049](../decisions/049-launch-study.md)
+bytes, IDs and elapsed time. The styled page adds two v3 discovery
+requests and one v2 raster under a second tab identity. `Discovery::write`
+checks role constraints even for a serialized request. See [ADR 049](../decisions/049-launch-study.md)
 for the differences from the one-shot service and the remaining limits.

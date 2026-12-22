@@ -32,7 +32,7 @@ func run() throws {
     var seen: Set<Int32> = [launcher, getpid()]
     // Time through validation. The first render must also fit after paying
     // the full cold handshake. Never grant another five seconds on a timeout.
-    for id in 1...Series.atLimit {
+    for id in 1...Series.lastPage {
         let done = DispatchSemaphore(value: 0)
         var result: (Data, Int32, UInt64, UInt64)?
         let start = Series.now
@@ -49,7 +49,7 @@ func run() throws {
         require(pid > 0, "child failed at \(id), spawn error \(spawn)")
         require(connection.processIdentifier == launcher && seen.insert(pid).inserted,
                 "missing or repeated process at \(id)")
-        require(id == Series.cancel ? frame.isEmpty : FixtureFrame.accepts(frame, for: id),
+        require(id == Series.cancel ? frame.isEmpty : Series.accepts(frame, for: id),
                 "wrong output at \(id)")
         let finish = Series.now
         require(finish < deadline && spawn > 0 && spawn <= child && child <= finish - start,

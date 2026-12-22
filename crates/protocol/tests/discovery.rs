@@ -85,3 +85,25 @@ fn reply_authority_is_bound_to_identity_phase_and_complete_packet() {
     bytes[28..32].copy_from_slice(&u32::MAX.to_le_bytes());
     assert_eq!(read(&bytes), Err(Error::Limit));
 }
+
+#[test]
+fn encoded_discovery_validates_the_role_before_emitting_any_bytes() {
+    let id = Operation::new(2, 1, 2).unwrap();
+    let mut packet = Discovery {
+        phase: Phase::Images,
+        request: RasterRequest {
+            width: 320,
+            height: 240,
+            html: b"<p>doc".to_vec(),
+            resources: [("guide.css".into(), Resource::Sheet("p{color:red}".into()))].into(),
+        },
+    };
+    let mut bytes = Vec::new();
+    packet.write(&mut bytes, id).unwrap();
+    let decoded = Discovery::read(bytes.as_slice(), id, Phase::Images).unwrap();
+    assert_eq!(decoded.request, packet.request);
+    bytes.clear();
+    packet.phase = Phase::Sheets;
+    assert_eq!(packet.write(&mut bytes, id), Err(Error::Unauthorized));
+    assert!(bytes.is_empty());
+}
