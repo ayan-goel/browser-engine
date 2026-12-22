@@ -1,0 +1,89 @@
+use super::*;
+
+fn measure(text: &str, font: Font) -> f64 {
+    // Fixed advances keep line breaks independent of installed system fonts.
+    text.chars().count() as f64 * font.size * 0.52
+}
+
+fn open() -> Reader {
+    let mut reader = Reader::new().unwrap();
+    reader.event("resize", 360., 350., &measure);
+    reader
+}
+
+#[test]
+fn native_pipeline_excludes_metadata_and_reflows_without_reparsing() {
+    let mut reader = open();
+    let old = reader.doc.root();
+    let narrow = reader.scene.height;
+    let frame = reader.snapshot();
+    assert_eq!(frame.title, "Reading the web");
+    let visible: String = frame
+        .scene
+        .runs
+        .iter()
+        .map(|run| run.text.as_str())
+        .collect();
+    assert!(!visible.contains("unrendered"));
+    assert!(visible.contains("world"));
+    reader.event("resize", 1100., 700., &measure);
+    assert!(reader.scene.height < narrow);
+    assert_eq!(reader.doc.root(), old);
+}
+
+#[test]
+fn wrapped_link_only_responds_inside_visible_fragments() {
+    let mut reader = open();
+    let rects: Vec<_> = reader
+        .scene
+        .runs
+        .iter()
+        .filter(|run| run.link == Some(0))
+        .map(|r| (r.x, r.y, r.width))
+        .collect();
+    assert!(rects.len() >= 2);
+    for (x, y, width) in rects {
+        reader.event("scroll", y - reader.snapshot().scroll - 20., 0., &measure);
+        let scroll = reader.snapshot().scroll;
+        reader.event("click", x, -1., &measure);
+        reader.event("click", x + width + 1., y - scroll, &measure);
+        assert!(!reader.snapshot().can_back);
+        reader.event("click", x + 1., y - scroll + 1., &measure);
+        assert_eq!(reader.snapshot().title, "Where the line breaks");
+        reader.event("back", 0., 0., &measure);
+        assert_eq!(reader.snapshot().scroll, scroll);
+        assert!(reader.snapshot().can_forward);
+    }
+}
+
+#[test]
+fn keyboard_fragment_reuses_document_and_failure_preserves_position() {
+    let mut reader = open();
+    let doc = reader.doc.root();
+    for command in ["next", "next", "activate"] {
+        reader.event(command, 0., 0., &measure);
+    }
+    assert!(reader.snapshot().url.ends_with("#navigation"));
+    assert_eq!(reader.doc.root(), doc);
+    assert!(reader.snapshot().scroll > 0.);
+    reader.event("previous", 0., 0., &measure);
+    reader.event("previous", 0., 0., &measure);
+    let prior = reader.snapshot().scroll;
+    reader.event("activate", 0., 0., &measure);
+    assert!(reader.snapshot().error.is_some());
+    assert_eq!(reader.snapshot().scroll, prior);
+    reader.event("back", 0., 0., &measure);
+    assert!(reader.snapshot().error.is_none());
+    assert_eq!(reader.doc.root(), doc);
+}
+
+#[test]
+fn showing_the_error_banner_cannot_clear_its_own_error() {
+    let mut reader = open();
+    for command in ["previous", "previous", "activate"] {
+        reader.event(command, 0., 0., &measure);
+    }
+    assert!(reader.snapshot().error.is_some());
+    reader.event("resize", 360., 324., &measure);
+    assert!(reader.snapshot().error.is_some());
+}

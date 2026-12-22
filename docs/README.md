@@ -7,6 +7,7 @@ evolved and what has been demonstrated.
 | Question | Where the answer lives |
 | --- | --- |
 | What is the current contract? | [Specification](../SPEC.md) |
+| Where is each feature implemented? | [Implementation map](implementation.md) |
 | What happened, and what remains? | [Progress log](progress.md) |
 | Why was this design chosen? | [Decision index](decisions/README.md) |
 | How do we reproduce a result? | [Verification guide](verification.md) |

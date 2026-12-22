@@ -1,8 +1,53 @@
 # Verification guide
 
-These are planned acceptance cases for the [milestones](../SPEC.md#milestones).
-Only D0 applies to the documentation baseline. Case IDs identify checks. Spec
-requirement IDs identify the behaviors they cover.
+These are acceptance cases for the [milestones](../SPEC.md#milestones).
+Use the [progress log](progress.md#final-verification) for observed outcomes.
+A passing executable test suite covers only the assertions implemented in it.
+
+## M1 reproduction
+
+Run `shasum -a 256 -c tests/fixtures/SHA256SUMS`, then `make check`,
+`make native-test` and `make release`. Run `./target/release/Reader --self-test`
+for optimized native coverage. Check `otool -L target/debug/Reader` for the
+absence of a direct WebKit dependency. The native harness creates its own
+AppKit window and writes the initial bitmap to `target/reader.png`.
+
+The two Field Notes pages are original project fixtures with no third-party
+content or separate license. The manifest pins their bytes. Expect Reading the
+web to open Where the line breaks, then return to the navigation experiment.
+The missing link must preserve the visible address and scroll position.
+Synthetic malformed inputs live alongside the parser tests.
+
+## M2 reproduction
+
+Run from the repository root on a logged-in Apple Silicon Mac. Keep the test
+window on the active desktop. The suite creates temporary files and a local
+test container. It does not need a personal WebKit profile or credentials.
+
+```sh
+make browser
+codesign --verify --strict --verbose=2 target/Browser.app
+codesign --display --entitlements - target/Browser.app
+plutil -lint target/Browser.app/Contents/Info.plist
+make web-test
+```
+
+The test bundle uses `local.browser-engine.tests`. The application uses
+`local.browser-engine.development`. The Makefile prepares an outside sentinel,
+starts a signed process to save a synthetic profile and cookie, verifies them
+in a fresh process, then runs the integrated checks. Look for exit status 0
+and `All integrated browser checks passed.` The shell checks print temporary
+paths for the native start page and the WebKit article snapshots.
+
+If playback stalls, record active Space, activation, occlusion, WebKit visibility
+and media time. Keep the test window visible when rerunning. A successful
+offline decode does not establish real-time playback. Preserve failed results
+alongside successful runs.
+
+For a separate live check, `make network-smoke` contacts example.com over
+HTTPS in an ephemeral browser window. It expects the title `Example Domain`
+and visible text containing `documentation`. External content can change.
+A failure here needs investigation separately from the synthetic suite.
 
 ## D0 · Documentation baseline
 
@@ -13,7 +58,7 @@ decision is indexed and that the README, spec and log agree on project state.
 Run `git diff --cached --check`. Separately verify publication by comparing the
 remote main commit to the local commit and checking repository visibility.
 
-## Test environment for future builds
+## Test environment
 
 Use a temporary profile, synthetic content, deterministic clock, pinned fonts,
 fixed locale and explicit scale. Disable unsolicited network access. Keep a

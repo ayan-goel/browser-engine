@@ -1,17 +1,17 @@
 # Browser Engine specification
 
-**Revision 0.1 · 2026-12-21 · Proposed design · M0 documentation baseline**
+**Revision 0.4 · 2026-12-21 · M1 verified · M2 partially verified**
 
 This is the project’s source of truth for scope, behavior, architecture and acceptance.
-It describes the intended system. **No browser code exists.** Implementation requires
-a separate owner instruction. [Progress](docs/progress.md) records verified work.
+It describes the intended system. The owner has authorized incremental implementation. [Progress](docs/progress.md) records verified work.
 [Decisions](docs/decisions/README.md) preserve the reasons behind the current design.
 
 [Goals](#goals) · [Milestones](#milestones) · [Browser behavior](#browser-behavior) ·
 [Navigation](#navigation) · [Architecture](#architecture) · [Rendering](#rendering) ·
 [Networking](#networking) · [Scripting](#scripting) · [Data](#data) ·
 [Security](#security) · [Verification](#verification) · [Development](#development) ·
-[Open questions](#open-questions) · [Revision record](#revision-record)
+[Open questions](#open-questions) · [M1 implementation](#m1-implementation-contract) ·
+[M2 implementation](#m2-implementation-contract) · [Revision record](#revision-record)
 
 ## Goals
 
@@ -42,7 +42,8 @@ backend is required. No promise of compatibility with a specific login provider.
 
 These are verification gates, not calendar estimates. A milestone passes only after
 its dependencies pass and the linked [acceptance cases](docs/verification.md) have
-recorded evidence. Partial support stays labeled partial. M1–M6 are unstarted.
+recorded evidence. Partial support stays labeled partial. M1 passed on the recorded Mac. M2 has a working development build. Remaining
+[acceptance gaps](docs/progress.md#remaining-m2-checks) keep it open. M3–M6 are unstarted.
 
 | Gate | Depends on | Required result | Cases |
 | --- | --- | --- | --- |
@@ -442,23 +443,30 @@ negative and regression coverage appropriate to its risk.
 
 ## Development
 
-At M0 only documentation checks apply. Run `git diff --cached --check` after staging
+For staged documentation changes run `git diff --cached --check` after staging
 and inspect `git diff --cached --stat`. Resolve relative paths and anchors with exact
 case. Review rendered tables, milestone references and all status claims.
 
-After a Cargo workspace exists, the proposed root commands are:
+Use these commands from the repository root.
 
-| Purpose | Planned command |
+| Purpose | Command |
 | --- | --- |
 | Format check | `cargo fmt --all -- --check` |
 | Lint | `cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | Tests | `cargo test --workspace --locked` |
 | Release build | `cargo build --workspace --release --locked` |
-| Local development | `cargo run --locked -p browser` |
+| Full Rust checks | `make check` |
+| Signed WebKit development app | `make browser` |
+| Signed browser checks | `make web-test` |
+| Optional public HTTPS test in an ephemeral window | `make network-smoke` |
+| Open the reader | `make run` |
+| Native workflow check | `make native-test` |
+| Optimized reader | `make release` |
 
-These commands require future manifests, a committed lockfile and a macOS toolchain.
-Record verified versions and adjust commands when selecting the bindings and build
-system. A native app bundle and sandbox checks require additional release procedures.
+Rust 1.88 with rustfmt and Clippy, Apple Swift 6.4.2 in Swift 5 language mode
+and Command Line Tools were used on arm64 macOS 27.2.1. Cargo builds the Rust
+libraries. Make also compiles and links the AppKit executable. A logged-in
+graphical session is needed to run native checks.
 
 **Engineering rules.** Follow [AGENTS.md](AGENTS.md). Prefer small cohesive modules,
 typed identifiers such as `DocumentId`, descriptive operations such as
@@ -467,7 +475,7 @@ Document the reason for constraints, state changes and non-obvious tradeoffs.
 
 - **Always** update this spec and [progress](docs/progress.md) in each change set,
   document decisions, test relevant behavior and disclose missing verification.
-- **Confirm first** before starting implementation, expanding platform scope,
+- **Confirm first** before expanding platform scope,
   changing privacy defaults, adding privileged capabilities or shipping a release.
 - **Never** commit secrets or personal browsing data, hide failures, weaken a
   security gate silently or treat a proposed component as already implemented.
@@ -476,17 +484,58 @@ Document the reason for constraints, state changes and non-obvious tradeoffs.
 
 | Decision still needed | Current default | Resolve by |
 | --- | --- | --- |
-| Minimum macOS release, host bindings and packaging | Apple Silicon macOS, AppKit host with a narrow Rust boundary | Before M1 toolchain selection |
-| Text shaping and CPU raster libraries | Evaluate cosmic-text and tiny-skia against native alternatives | Before M1 reference images |
-| Search provider, history retention and restore default | No remote suggestions, local history, restore off, search unconfigured | Before M2 daily trials |
 | HTTP, TLS, runtime and isolation details | Evaluate Hyper, rustls and Tokio behind the broker. No public custom traffic yet. | Before M4 review |
 | JavaScript binding and maintenance policy | Evaluate QuickJS only in isolated fixtures | Before M5 |
 | First advanced layout feature and performance budgets | Select from measured compatibility gaps and profiles | Before M6 |
+
+## M1 implementation contract
+
+See [ADR 007](docs/decisions/007-reader.md) for ownership and tradeoffs.
+The initial build targets macOS 14 or newer on Apple Silicon. Swift owns AppKit
+views, font measurement and drawing. Rust owns HTML, DOM, wrapping, positioned
+runs, hit testing, the in-memory resolver and navigation. Use a small C interface
+to a Rust static library, with owned JSON snapshots and a synchronous font-width
+callback. Coordinates are logical points measured from the top left. Swift never
+receives a raw DOM pointer. The reader only resolves two embedded HTML documents
+under `fixture://reader/`. Only `index.html` and `guide.html` resolve after URL
+normalization and fragment removal.
+No filesystem navigation, sockets or WebKit are needed. Failed loads preserve
+both history stacks. Same-document fragment moves reuse the existing scene.
+
+## M2 implementation contract
+
+The current development build uses two windows with different capabilities.
+WebKit handles live navigation in browser tabs. File → Open Offline Reader
+opens a separate Rust reader window. The per-origin engine rules and cross-engine
+reopening in N03–N05 remain planned. See [ADR 008](docs/decisions/008-webkit-host.md)
+and the [implementation map](docs/implementation.md).
+
+- **B01–B09, N01–N02.** AppKit owns controls and tab selection. Each WebKit
+  adapter checks navigation identity and generation. The committed address
+  changes at commit. Write an eligible normal visit only after finish, using
+  the observed title or a bounded fallback. Keep search disabled until the user
+  supplies an HTTPS endpoint. Never send address edits to a provider.
+- **B10–B13.** Bookmarks and normal history live in SQLite. Transfers use a
+  confirmed destination and temporary staging. Recent download records currently
+  last only for the running session. Upload selection is limited to the active
+  HTTPS main frame. Camera and microphone access are denied. Process loss
+  exposes manual recovery. Actual process termination still needs verification.
+- **P01–P04.** Keep normal history until cleared. Session restore is off by
+  default. Save eligible HTTPS tabs, order, selection, zoom and sampled scroll
+  positions when enabled. Use a shared ephemeral WebKit store for each private
+  session. Never put private visits in the normal database.
+- **S01–S02.** Use separate signed development and test bundle identifiers.
+  Verify container restrictions before any public navigation test. The default
+  suite uses synthetic content. Only the explicit network smoke test contacts
+  example.com. Passing the automated suite establishes no distribution approval.
 
 ## Revision record
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.4 | 2026-12-21 | Recorded the [development build and verification results](docs/progress.md#webkit-host), including playback retries, restart and live HTTPS evidence. Further work paused at owner request. |
+| 0.3 | 2026-12-21 | R1 and R2 passed. [WebKit host](docs/progress.md#webkit-host) underway. |
+| 0.2 | 2026-12-21 | M1 implementation authorized. [Reader evidence](docs/progress.md#offline-reader). |
 | 0.1 | 2026-12-21 | Initial design, behavior contracts, stage gates, documentation rules and proposed tests. [M0 record](docs/progress.md#m0-design-baseline). No runtime results. |
 
 Keep the current contract here. Record superseded reasoning in decision records and

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Reading the web</title>
+  <style>unrendered-style-marker</style>
+  <script>unrendered-script-marker</script>
+</head>
+<body>
+<main id="top">
+<p><strong>FIELD NOTES  /  01</strong></p>
+<h1>Reading the web</h1>
+<p>Drag the edge of this window slowly. Watch the last word of this line. At some
+point it disappears from one row and becomes the first word of the next.</p>
+<p>That small jump is a decision your browser just made. This page lives inside
+the app, so you can try it even with Wi-Fi turned off.</p>
+<p><a href="./guide.html">Turn the page to see how a line of text finds its place in a browser window →</a></p>
+<h2>From bytes to words</h2>
+<p>The page starts as a stream of numbers. Some characters fit into one byte.
+The arrow on the link above takes three. If the first two arrive in one chunk
+and the third in another, the decoder needs to wait.</p>
+<pre>&lt;p&gt;Hello, &lt;em&gt;world&lt;/em&gt;.&lt;/p&gt;</pre>
+<p>A parser turns that line into a small tree. The paragraph has three children.
+The middle one carries emphasis. In the window they read as a single sentence.</p>
+<p>Hello, <em>world</em>.</p>
+<p><a href="#navigation">Jump to the navigation experiment ↓</a></p>
+<h2>How wide is a word?</h2>
+<p>Try comparing <strong>minimum</strong> with <strong>WWWWWWW</strong>. Both
+have seven letters. One takes up considerably more room in a proportional font.</p>
+<p>With a fixed-width font, the difference disappears.</p>
+<pre>minimum    7
+WWWWWWW    7</pre>
+<h2 id="navigation">Navigation experiment</h2>
+<ol>
+<li>Remember the first line you can see here.</li>
+<li><a href="guide.html">Follow this link to the next page.</a></li>
+<li>Use Back. The browser should return to the same spot.</li>
+</ol>
+<p>Now press Tab to move between links. Press Return to visit the focused
+destination. Shift and Tab move in reverse.</p>
+<h2>Where the page ends</h2>
+<p>Only these two pages are bundled. Try the <a href="missing.html">missing page</a>.
+The reader should keep your place and explain what went wrong.</p>
+<p><a href="#top">Back to the beginning ↑</a></p>
+</main>
+</body>
+</html>

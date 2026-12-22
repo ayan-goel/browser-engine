@@ -1,0 +1,15 @@
+[package]
+name = "browser"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json = "1"
+url = "2.5"
+engine = { path = "../engine" }
+
+[lib]
+crate-type = ["rlib", "staticlib"]

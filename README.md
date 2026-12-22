@@ -1,35 +1,52 @@
 # Browser Engine
 
-A macOS browser with two ways to open a page. The goal is to use the browser
-for everyday work while building an independent rendering engine in Rust.
+A macOS browser for exploring how the web works. Browse live websites in
+WebKit or open the offline reader to see an independent Rust engine turn
+HTML into text, links and scrollable pages.
 
-**Design stage** · [Specification](SPEC.md) · [Progress](docs/progress.md) · [Decisions](docs/decisions/README.md)
+**M1 verified · M2 in progress** · [Specification](SPEC.md) · [Progress](docs/progress.md) · [Architecture](docs/implementation.md)
 
-There is no executable yet. The repository currently contains the design, acceptance
-criteria and contribution rules.
+## Run the browser
 
-## One window, two engines
+Use an Apple Silicon Mac with Rust 1.88 or newer and Apple Command Line Tools.
+The current build targets macOS 14 and later. Testing so far covers macOS 27.2.1.
 
-**WebKit** is the planned default for everyday browsing. The application owns
-the tabs, address bar, shortcuts, history and session recovery.
+```sh
+make browser
+open target/Browser.app
+```
 
-**The Rust engine** will turn HTML and CSS into pixels. Its first target is a
-small offline website where you can read a page, resize the window, follow a
-link and go back. Later milestones cover styles, images and JavaScript.
+Press **⌘L** and enter an address. Bare hosts use HTTPS. To enable search,
+open **Browser → Settings** and enter an HTTPS search endpoint that accepts
+a `q` parameter. Search and session restoration are off by default.
 
-The active engine will be visible in each tab. Switching engines will open a
-fresh page with separate site data. An unsupported page will never silently
-send a second request through another engine.
-
-## Where to start
-
-| If you want to… | Read |
+| Action | Shortcut |
 | --- | --- |
-| Understand the scope and milestones | [SPEC.md](SPEC.md#milestones) |
-| See what has actually been completed | [Progress log](docs/progress.md) |
-| Understand the engineering tradeoffs | [Design decisions](docs/decisions/README.md) |
-| Check how a feature will be evaluated | [Verification guide](docs/verification.md) |
-| Make a change | [AGENTS.md](AGENTS.md) and the [documentation workflow](docs/README.md) |
+| New tab, close tab, reopen eligible tab | ⌘T · ⌘W · ⇧⌘T |
+| New window, new private window | ⌘N · ⇧⌘N |
+| Back, forward, reload | ⌘[ · ⌘] · ⌘R |
+| Find, bookmark, downloads | ⌘F · ⌘D · ⌘J |
+| History, bookmarks | ⌘Y · ⇧⌘B |
 
-The specification is the source of truth. Every project change must update it
-and the progress log together. Implementation is awaiting a separate go-ahead.
+This is a locally signed development build. [Open checks](docs/progress.md#remaining-m2-checks)
+include real process-loss recovery and manual file-panel workflows.
+
+## Try the Rust engine
+
+Choose **File → Open Offline Reader** or run `make run` for the standalone
+reader. Resize the window, follow a wrapped link, then go back. Tab and Return
+also work. Try the missing link to see how navigation failures preserve the page.
+
+The Rust engine currently reads two bundled documents. Public websites, author
+CSS, images and JavaScript are outside its implemented subset.
+
+## Verify and contribute
+
+Run `make check` for Rust formatting, Clippy and unit tests. Run
+`make native-test` and `make web-test` from a logged-in graphical session.
+Keep the playback window visible. The separate `make network-smoke` target
+visits example.com in a temporary private WebKit window.
+
+See the [verification guide](docs/verification.md), [decision records](docs/decisions/README.md)
+and [contributor rules](AGENTS.md). Update [SPEC.md](SPEC.md) and the
+[progress log](docs/progress.md) together with every change.

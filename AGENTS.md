@@ -6,11 +6,10 @@ before changing this repository. These rules apply throughout the tree.
 
 ## Current boundary
 
-This is a documentation-only baseline. Wait for the owner to explicitly start
-implementation. Until then, do not scaffold a workspace, install dependencies,
-create source files, add build automation or run prototype experiments.
-When implementation is authorized, update this boundary and the project status
-in the same change. A roadmap item alone never authorizes work.
+The owner authorized implementation on 2026-12-21. Build and verify one slice
+at a time. Record the actual results before advancing. Preserve the public
+network, scripting, privacy and distribution gates in SPEC.md. A roadmap
+item alone never authorizes weakening a gate or publishing a release.
 
 ## Keep the specification and documentation current
 

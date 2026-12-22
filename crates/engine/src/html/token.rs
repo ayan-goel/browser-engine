@@ -1,0 +1,177 @@
+use super::{ParseError, references::expand};
+use std::collections::BTreeMap;
+
+type Attributes = BTreeMap<String, String>;
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Token {
+    Start(String, Attributes),
+    End(String),
+    Text(String),
+    Comment(String),
+    Doctype(String),
+    Eof,
+}
+
+pub(super) struct Tokens<'a> {
+    rest: &'a str,
+    raw: Option<String>,
+}
+
+fn space(c: char) -> bool {
+    matches!(c, '\t' | '\n' | '\x0c' | '\r' | ' ')
+}
+
+fn delimiter(c: char) -> bool {
+    space(c) || matches!(c, '/' | '>')
+}
+
+fn is_markup(rest: &str) -> bool {
+    let bytes = rest.as_bytes();
+    matches!(bytes.get(1), Some(b'!' | b'?'))
+        || bytes
+            .get(1 + usize::from(bytes.get(1) == Some(&b'/')))
+            .is_some_and(u8::is_ascii_alphabetic)
+}
+
+impl<'a> Tokens<'a> {
+    pub(super) fn new(rest: &'a str) -> Self {
+        Self { rest, raw: None }
+    }
+
+    pub(super) fn next(&mut self) -> Result<Token, ParseError> {
+        if let Some(name) = self.raw.take() {
+            // A tag-like string inside script/style cannot create visible
+            // nodes. Only this element's matching end tag exits raw mode.
+            let end = self
+                .rest
+                .match_indices("</")
+                .find_map(|(i, _)| {
+                    let tag = &self.rest[i + 2..];
+                    let (prefix, tail) = tag.split_at_checked(name.len())?;
+                    (prefix.eq_ignore_ascii_case(&name) && tail.starts_with(delimiter)).then_some(i)
+                })
+                .unwrap_or(self.rest.len());
+            if end != 0 {
+                let text = self.take(end)?;
+                return Ok(Token::Text(
+                    if matches!(name.as_str(), "title" | "textarea") {
+                        expand(text)
+                    } else {
+                        text.to_owned()
+                    },
+                ));
+            }
+        }
+        if self.rest.is_empty() {
+            return Ok(Token::Eof);
+        }
+        let end = self
+            .rest
+            .match_indices('<')
+            .find(|(i, _)| is_markup(&self.rest[*i..]))
+            .map_or(self.rest.len(), |(i, _)| i);
+        if end != 0 {
+            return Ok(Token::Text(expand(self.take(end)?)));
+        }
+        if self.rest.starts_with("<!--") {
+            let (text, count) = match self.rest[4..].split_once("-->") {
+                Some((text, _)) => (text, text.len() + 7),
+                None => (&self.rest[4..], self.rest.len()),
+            };
+            self.take(count)?;
+            return Ok(Token::Comment(text.to_owned()));
+        }
+        if self.rest.starts_with("<!") || self.rest.starts_with("<?") {
+            let end = self.rest.find('>').map_or(self.rest.len(), |i| i + 1);
+            let content = self.take(end)?[2..].trim_end_matches('>');
+            if content
+                .get(..7)
+                .is_some_and(|s| s.eq_ignore_ascii_case("doctype"))
+            {
+                return Ok(Token::Doctype(content[7..].trim().to_owned()));
+            }
+            return Ok(Token::Comment(content.to_owned()));
+        }
+        self.tag()
+    }
+
+    fn take(&mut self, bytes: usize) -> Result<&'a str, ParseError> {
+        // Check the source span before allocating owned strings. Otherwise
+        // a single malformed tag or comment could exhaust the token budget.
+        if bytes > 1 << 20 {
+            return Err(ParseError::Limit("token bytes"));
+        }
+        let (prefix, rest) = self.rest.split_at(bytes);
+        self.rest = rest;
+        Ok(prefix)
+    }
+
+    fn tag(&mut self) -> Result<Token, ParseError> {
+        let closing = self.rest.starts_with("</");
+        let mut rest = &self.rest[if closing { 2 } else { 1 }..];
+        let name = until(&mut rest, delimiter);
+        let mut attributes = Attributes::new();
+        let mut count = 0;
+        loop {
+            rest = rest.trim_start_matches(|c| space(c) || c == '/');
+            if rest.is_empty() || rest.starts_with('>') {
+                break;
+            }
+            // Include duplicates in the work budget even though the first
+            // occurrence wins. Always consume one character on malformed input.
+            count += 1;
+            if count > 256 {
+                return Err(ParseError::Limit("attributes"));
+            }
+            let key = until(&mut rest, |c| delimiter(c) || c == '=');
+            if key.is_empty() {
+                rest = &rest[1..];
+                continue;
+            }
+            rest = rest.trim_start_matches(space);
+            let value = if let Some(tail) = rest.strip_prefix('=') {
+                rest = tail.trim_start_matches(space);
+                attribute(&mut rest)
+            } else {
+                ""
+            };
+            if self.rest.len() - rest.len() > 1 << 20 {
+                return Err(ParseError::Limit("token bytes"));
+            }
+            attributes
+                .entry(key.to_ascii_lowercase())
+                .or_insert_with(|| expand(value));
+        }
+        self.take(self.rest.len() - rest.len() + usize::from(!rest.is_empty()))?;
+        if rest.is_empty() {
+            return Ok(Token::Eof);
+        }
+        let name = name.to_ascii_lowercase();
+        if closing {
+            return Ok(Token::End(name));
+        }
+        if matches!(name.as_str(), "style" | "script" | "title" | "textarea") {
+            self.raw = Some(name.clone());
+        }
+        Ok(Token::Start(name, attributes))
+    }
+}
+
+fn until<'a>(rest: &mut &'a str, stop: impl Fn(char) -> bool) -> &'a str {
+    let end = rest.find(stop).unwrap_or(rest.len());
+    let (prefix, tail) = rest.split_at(end);
+    *rest = tail;
+    prefix
+}
+
+fn attribute<'a>(rest: &mut &'a str) -> &'a str {
+    if let Some(quote @ ('\'' | '"')) = rest.chars().next() {
+        *rest = &rest[1..];
+        let value = until(rest, |c| c == quote);
+        *rest = rest.strip_prefix(quote).unwrap_or(rest);
+        value
+    } else {
+        until(rest, |c| space(c) || c == '>')
+    }
+}
