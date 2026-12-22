@@ -54,7 +54,7 @@ pub struct Outcome {
     pub other_timeouts: Vec<Failure>,
 }
 
-/// Drive a controlled ticket with only the compiled Mozilla server roots.
+/// Drive a controlled ticket with only the reviewed Mozilla root subset.
 /// After a redirect, dispatch again with new controls. Run off the UI thread.
 pub fn drive(
     broker: &mut Broker,

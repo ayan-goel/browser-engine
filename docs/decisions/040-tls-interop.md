@@ -41,6 +41,8 @@ the exact version and checksum, check the license and rerun offline cases.
 This snapshot alone does not implement a browser root program.
 [ADR 054](054-broker-trust.md) records the source comparison, three missing
 issuance cutoffs and the remaining work before a first static read.
+[ADR 056](056-trust-filter.md) narrows both ordinary broker and standalone
+Mozilla trust to 109 of these anchors for offline tests.
 
 ## Certificate signatures
 

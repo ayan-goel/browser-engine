@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.20 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.20-trust-filter.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -184,7 +184,10 @@ before public loading. This approval does not open the gate.
 - **F03** Implement the scheduler, HTTP framing, decompression and TLS 1.3 handshake
   and records here. Use audited libraries for **all cryptographic primitives and
   certificate validation**. Verify chain, hostname, time and protocol state.
-  Fail closed. Prioritize documents, critical CSS then visible images. Bound
+  Fail closed. For ordinary offline broker tests, use only the
+  [reviewed Mozilla subset](docs/decisions/056-trust-filter.md)
+  and reject a changed trust set before ClientHello.
+  Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
 - **F04** No persistent HTTP cache initially. Enforce applicable Fetch, CSP and
   mixed-content restrictions before loads. Block unsupported required policies.
@@ -271,6 +274,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.20-trust-filter.1 | 2026-12-22 | M4, F03, S04 [offline trust filter](docs/progress.md#offline-trust-filter) excludes the three dated root keys. Public loading stays blocked. |
 | 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
 | 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](docs/progress.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |
 | 0.19 | 2026-12-21 | [Signed styled page replay](docs/progress.md#signed-styled-page-replay) through discovery and raster children. |

@@ -5,6 +5,8 @@ use std::borrow::Cow;
 use std::time::{SystemTime, UNIX_EPOCH};
 use webpki::{EndEntityCert, KeyUsage, ring as algorithms};
 
+mod roots;
+
 const P256_SHA256: u16 = 0x0403;
 const P384_SHA384: u16 = 0x0503;
 const PSS_RSAE_SHA256: u16 = 0x0804;
@@ -47,7 +49,7 @@ impl Identity {
                     webpki::anchor_from_trusted_cert(&der).map_err(|_| Error::Certificate)?;
                 Cow::Owned(vec![root.to_owned()])
             }
-            Trust::Mozilla => Cow::Borrowed(webpki_roots::TLS_SERVER_ROOTS),
+            Trust::Mozilla => Cow::Borrowed(roots::mozilla()?),
         };
         Ok(Self {
             host: ServerName::DnsName(dns.to_owned()),
@@ -145,18 +147,6 @@ fn invalid_proof_and_certificate_count_are_distinct_failures() {
         };
         assert_eq!(identity.validate(&body).err(), Some(expected));
     }
-}
-
-#[test]
-fn trust_sources_are_exclusive() {
-    let der = rcgen::generate_simple_self_signed(vec!["fixture.test".into()]).unwrap();
-    let private = Identity::new("fixture.test", Trust::Explicit(der.cert.der())).unwrap();
-    let bundled = Identity::new("fixture.test", Trust::Mozilla).unwrap();
-    assert_eq!(private.roots.len(), 1);
-    // Updating the snapshot requires a separate review of root changes.
-    assert_eq!(bundled.roots.len(), 112);
-    assert_eq!(&*bundled.roots, webpki_roots::TLS_SERVER_ROOTS);
-    assert!(!bundled.roots.contains(&private.roots[0]));
 }
 
 #[cfg(test)]

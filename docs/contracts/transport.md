@@ -65,12 +65,7 @@ Bound records from the five-byte header before buffering. Admit handshake
 fragments up to 16,384 bytes, a one-byte compatibility change and protected
 records of 17–16,401 bytes for AES-128-GCM. See [ADR 020](../decisions/020-tls.md).
 Require TLS 1.3, P-256, HTTP/1.1 ALPN, verified DNS identity and server
-certificate path at the current time. Select either a single trusted DER
-anchor or the [pinned Mozilla set](../decisions/040-tls-interop.md)
-from webpki-roots 1.0.12. Never combine sources, consult system trust or
-fall back. The default broker driver accepts only compiled roots. The
-in-memory fixture driver requires one explicit DER anchor. IPC and
-per-hop controls cannot change that choice.
+certificate path at the current time.
 Allow ECDSA P-256/SHA-256 and P-384/SHA-384 or RSA-PSS with RSAE keys
 and SHA-256 or SHA-384. Permit RSA PKCS#1 v1.5 with those hashes on
 certificate paths only. Require 2,048–8,192 bit RSA keys for verification.
@@ -90,6 +85,16 @@ Accept split and coalesced tickets. Reject interleaving, lifetimes over
 seven days, empty tickets, malformed or duplicate extensions and all other
 post-handshake messages. Never retain completed tickets or derive resumption
 keys. HTTP policy and body limits remain separate broker obligations.
+
+**Offline trust selection (F03, S04).** The ordinary broker uses only the
+[reviewed subset](../decisions/056-trust-filter.md) of webpki-roots 1.0.12.
+Require the same 112 subjects, keys and optional
+constraints regardless of list order. Exclude the Izenpe.com, emSign Root
+CA - G1 and Firmaprofesional CIF A62634068 keys for all issuance dates.
+Pass the other 109 anchors unchanged to webpki. Refuse any mismatch before
+ClientHello. Keep the in-memory fixture driver on one explicit DER anchor.
+IPC and per-hop controls cannot change the source. Never combine trust
+sources, consult system trust or fall back.
 
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from
