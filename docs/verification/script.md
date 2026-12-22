@@ -3,7 +3,8 @@
 ## M5 script experiments
 
 Use Rust 1.88 and a C compiler. Fetch locked dependencies before going offline.
-Run `cargo test --offline --locked -p script -- --nocapture` for the
+Verify all four files with `shasum -a 256 -c crates/script/fixtures/SHA256SUMS`
+before building. Run `cargo test --offline --locked -p script -- --nocapture` for the
 [worker suite](../../crates/script/tests/supervisor/mod.rs). On Apple Silicon
 run `sh crates/script/macos/check.sh` to exercise a signed release copy.
 Require strict signature verification, only App Sandbox, no system renderer,
@@ -23,9 +24,7 @@ For R03 and J02 run `cargo test --locked -p engine --lib html::`.
 Check [edits](../../crates/engine/src/html/dom/edits.rs) for retained handles,
 reciprocal links, stale documents and atomic rejection at resource limits.
 
-Verify project-authored HTML using
-`shasum -a 256 -c crates/script/fixtures/SHA256SUMS`. The
-[event case](../../crates/script/fixtures/event.html) starts at Go and idle.
+The project-authored [event case](../../crates/script/fixtures/event.html) starts at Go and idle.
 Require CTUP for capture, target, upward bubbling and promise, plus end
 from the appended span. The prevented action and cancelled timeout add
 nothing. Two equal deadlines and one later timer produce CTUPAMBL with the
@@ -56,10 +55,37 @@ Reopening the fixture immediately, after a different page and in a fresh
 worker must restore default values with no submissions. In form-mismatch,
 change only the observed POST copy. Require status 15 with both streams empty.
 
+## MDN prevent default
+
+Both suites must report `mdn-prevent-default passed` for the
+[unchanged page](../../crates/script/fixtures/mdn/index.html) from
+[ADR 080](../decisions/080-offline-page.md). The signed check repeats the
+checksum step. The [driver](../../crates/script/src/page/mdn.rs) requires
+a silent exit with status zero. Check first-match identity across case
+and ID lookups, a missing tag and five rejected selector strings.
+
+1. Start with only “First name:” and “Last name:” visible. Set both
+   fields to synthetic letters. Dispatch a cancelable submit event.
+   Require no cancellation and no dirty frame.
+2. Empty the last field and dispatch again. Require cancellation and
+   the additional text “You need to fill in both names!”.
+3. Drop the original VM and require the DOM owner to expire. Open the
+   same bytes again. Require the initial frame and a stale edit error
+   for the old paragraph handle without another paint.
+4. Fill only the last field. Require the listener to cancel
+   `requestSubmit()` and render the same warning. An uncancelled attempt
+   would fail the existing action check. Require zero fixture reads or
+   recorded submissions and no pending timer or redundant paint.
+
+Compare all text runs and 256,000 RGBA bytes per frame at 320×200 and
+scale one against separately parsed, script-free HTML. The two references
+must differ in pixels. The original event case stays at 320×100.
+Native control appearance and live form use remain outside this check.
+
 ## Offline request observation
 
 For additional Linux x86_64 evidence after the script tests, run each of
-forms, form-mismatch, form-reopen, form-bounds, fetch, denied, timer-control
+mdn-prevent-default, forms, form-mismatch, form-reopen, form-bounds, fetch, denied, timer-control
 and replacement as `$name` below. Use strace 6.8 summary mode only, with
 an empty environment. Never log arguments, buffers or worker output.
 

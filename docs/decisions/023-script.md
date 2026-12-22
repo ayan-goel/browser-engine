@@ -4,6 +4,7 @@
 
 [ADR 013](013-one-engine.md) permits QuickJS. Keep it in a separate development
 binary with no dependency from the browser. Use named, project-authored cases.
+[ADR 080](080-offline-page.md) permits one of these cases to embed a pinned, reviewed MDN page.
 No path accepts document bytes, source, URLs or callback handles from the reader.
 A case returns a fixed status to the supervisor. The
 [mid-timer test](../progress/2026-12-21-script.md#navigation-during-a-timer) adds one fixed

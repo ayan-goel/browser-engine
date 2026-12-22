@@ -1,5 +1,5 @@
 use engine::html::{Document, NodeId, NodeKind};
-use rquickjs::{Ctx, Function, Object, Result};
+use rquickjs::{Ctx, Exception, Function, Object, Result};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -92,6 +92,23 @@ pub fn install(ctx: Ctx<'_>, shared: Shared) -> Result<()> {
                 .walk(dom.document.root())
                 .find(|id| dom.attr(*id, "id") == Some(&key))?;
             Some(dom.register(id))
+        })?,
+    )?;
+    let state = shared.clone();
+    api.set(
+        "firstTag",
+        Function::new(ctx.clone(), move |ctx: Ctx<'_>, name: String| {
+            // Matching a prefix of an unsupported selector could put the
+            // listener or its mutation on a different element.
+            if name.is_empty() || !name.bytes().all(|c| c.is_ascii_alphabetic()) {
+                return Err(Exception::throw_syntax(&ctx, "expected one tag name"));
+            }
+            let mut dom = state.borrow_mut();
+            let id = dom.walk(dom.document.root()).find(|id| {
+                dom.tag(*id)
+                    .is_some_and(|tag| tag.eq_ignore_ascii_case(&name))
+            });
+            Ok(id.map(|id| dom.register(id)))
         })?,
     )?;
     let state = shared.clone();

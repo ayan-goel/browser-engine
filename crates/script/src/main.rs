@@ -44,6 +44,7 @@ fn exercise(case: &str) -> Result<(), Failure> {
         "heap-below" => runtime::boundaries::heap_below(),
         "stack-edges" => runtime::boundaries::stack_edges(),
         "interaction" => page::interaction(),
+        "mdn-prevent-default" => page::mdn::check(),
         "navigate" => page::navigate(),
         "timer-control" => navigation::timer(false),
         "active-timer" => navigation::timer(true),

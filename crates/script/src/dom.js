@@ -111,6 +111,7 @@
     });
     globalThis.Event = Event;
     globalThis.document = {
+        querySelector: selector => wrap(api.firstTag(selector)),
         getElementById: key => wrap(api.lookup(key)),
         createElement: name => wrap(checked(api.create(name)))
     };

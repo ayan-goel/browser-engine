@@ -24,6 +24,14 @@ wrapper indices to the [element and event subset](../../crates/script/src/dom.js
 sources and check text and pixels at explicit task boundaries. An uncaught
 script or render error terminates the case with a fixed failure status.
 
+The [MDN case](../../crates/script/src/page/mdn.rs) runs a [pinned page](../decisions/080-offline-page.md)
+through that same parser and VM. For `document.querySelector`, accept one
+tag of ASCII letters, scan the connected tree in document order and reuse
+the first matching element's wrapper. Compare HTML tag names without
+case distinctions. Missing elements yield null and unsupported selector
+strings throw SyntaxError. The driver keeps only a weak owner reference
+and a generation-bound paragraph handle across replacement.
+
 [Offline bindings](../../crates/script/src/offline.rs) store synthetic edits
 by node handle. Charge the full edit before stripping line breaks. Borrow
 unchanged input values while encoding. Serialize named, enabled

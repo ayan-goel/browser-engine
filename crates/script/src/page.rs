@@ -6,6 +6,8 @@ use engine::paint::{Painter, View};
 use engine::{css, styled};
 use std::rc::Rc;
 
+pub mod mdn;
+
 pub struct Page {
     pub vm: Vm,
     pub dom: Shared,
@@ -32,11 +34,15 @@ impl Page {
     }
 
     pub fn paint(&mut self) -> Result<Option<Frame>, Failure> {
+        self.paint_at_height(100)
+    }
+
+    fn paint_at_height(&mut self, height: usize) -> Result<Option<Frame>, Failure> {
         let mut dom = self.dom.borrow_mut();
         if !dom.document.take_dirty() {
             return Ok(None);
         }
-        render(&mut self.painter, &dom.document).map(Some)
+        render(&mut self.painter, &dom.document, height).map(Some)
     }
 }
 
@@ -46,14 +52,14 @@ pub struct Frame {
     pixels: Vec<u8>,
 }
 
-fn render(painter: &mut Painter, document: &Document) -> Result<Frame, Failure> {
+fn render(painter: &mut Painter, document: &Document, height: usize) -> Result<Frame, Failure> {
     let styles = css::compute(document, &|_| None);
     let scene = styled::layout(document, &styles, 320., &|text, font| {
         painter.measure(text, font)
     });
     let view = View {
         width: 320,
-        height: 100,
+        height,
         scale: 1.,
         scroll: 0.,
         focus: None,
@@ -88,7 +94,7 @@ pub fn interaction() -> Result<(), Failure> {
     // The same pinned fonts and software rasterizer permit exact channel
     // comparison. A reused stale frame must also differ from this reference.
     assert!(before.pixels != last.pixels);
-    assert!(last == render(&mut Painter::new().unwrap(), &document)?);
+    assert!(last == render(&mut Painter::new().unwrap(), &document, 100)?);
     Ok(())
 }
 

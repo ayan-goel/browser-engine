@@ -1,2 +1,4 @@
 7dad6b05a24efacca16d1ab42fa02d71f60d4735fa2963ba0a9d6bbb052c61d7  crates/script/fixtures/event.html
 23d0166c0949a3afe7eb2abddb1de868427007a460302515c71b9079e9ec1987  crates/script/fixtures/forms.html
+c75ea3e74830d761e1dc9730930a0c15e025a0b16e277c5f670dff7482657b3b  crates/script/fixtures/mdn/index.html
+36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673  crates/script/fixtures/mdn/LICENSE

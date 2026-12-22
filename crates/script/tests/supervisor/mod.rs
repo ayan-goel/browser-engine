@@ -50,6 +50,7 @@ pub fn exercise(worker: &Path) {
         ("no-io", Code(0)),
         ("recovered", Code(0)),
         ("interaction", Code(0)),
+        ("mdn-prevent-default", Code(0)),
         ("navigate", Code(0)),
         ("forms", Code(0)),
         ("form-mismatch", Code(15)),
