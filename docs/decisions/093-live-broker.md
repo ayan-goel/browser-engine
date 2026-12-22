@@ -51,7 +51,8 @@ What follows from that choice:
   private answer from a split VPN is refused like any other.
 - **Hosts file.** The service honors it. A local override is refused.
 - **Sandbox.** The installed profile denies the service's socket without the
-  network client entitlement, so one entitlement controls lookup and TCP.
+  network client entitlement, so one entitlement controls lookup and TCP. A
+  signed lookup of local records without it was refused on macOS 27.2.1.
 
 Ask for each family separately. The header leaves the address undefined on
 an error, so a joint request could not say which family was empty. End the

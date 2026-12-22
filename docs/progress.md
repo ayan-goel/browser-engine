@@ -37,7 +37,18 @@ full accept queue, so that case now dials an unowned `127/8` address, which
 routes to `lo0`. Its deadline and stop assertions are unchanged.
 
 On x86-64 Linux with Rust 1.88.0 the broker, resources, tls and transport
-suites passed, and the socket and driver cases passed twelve repeat runs.
+suites passed 212 tests, and the socket and driver cases passed twelve
+repeat runs. On arm64 macOS 27.2.1 the same suites passed 214 at `6b2e21f`,
+with twelve clean repeats. The two extra cases asked the real system service
+for `localhost` from the Mac's own records and stopped a lookup early.
+
+Signed ad hoc with App Sandbox alone, that same lookup failed to reach the
+service. The child under the same signature denied loopback and private URLs
+and reported a transport failure for an `.invalid` name, each within 0.2 s.
+It links the same two system libraries as the controlled child. The app,
+broker study, packaged app and page study built and passed with the guard at
+`dae3ee2`. The later fix touches only flagged and test code.
+
 The guard refused the real child, a stripped copy, a flagged library, a rogue
 recipe and an app dependency on the broker. It passed the ordinary library
 and controlled example. No public address or resolver was contacted, so a
