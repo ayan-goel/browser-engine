@@ -13,6 +13,8 @@ mod cascade;
 mod color;
 mod declaration;
 mod dimensions;
+#[cfg(test)]
+mod display_tests;
 mod edges;
 mod lengths;
 mod selector;

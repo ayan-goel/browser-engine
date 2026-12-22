@@ -90,6 +90,7 @@
 | [109 · Five-role isolation matrix](109-isolation-matrix.md) | Assessment only | M4, A03, F02, S01–S03, signed composition versus offline reader, denials, bounds and missing controls |
 | [110 · Calculated line height](110-line-calc.md) | Offline fixtures | M6, X1, V01–V02, R05–R06, bounded sums resolved before inheritance |
 | [111 · Broker receipt freshness](111-broker-freshness.md) | Offline | M4, A03, N01–N02, S02–S03, Rust session admission before URL and body copies |
+| [116 · Offline WPT display](116-display-vectors.md) | Partial M6 evidence | X1, V01–V02, R05–R06, paired display calls, declaration rejection and scripted skips |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

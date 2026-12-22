@@ -3,10 +3,11 @@
 Upstream [web-platform-tests/wpt at b8217f317aaa5186cfff734334c4620f574481ce](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce)
 supplies four unmodified HTML files from [css/css-color/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-color/parsing)
 plus eight from [css/css-box/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-box/parsing)
-and three from [css/css-inline/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-inline/parsing).
+plus three from [css/css-inline/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-inline/parsing)
+and three from [css/css-display/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-display/parsing).
 The [BSD 3-Clause license](LICENSE.md) comes from the repository root.
 The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
-16 files. No upstream code runs and none ships in the reader.
+19 files. No upstream code runs and none ships in the reader.
 
 ## Color selection
 
@@ -101,8 +102,40 @@ a following 73 px width.
   No container query context is implemented.
 
 [ADR 108](../../docs/decisions/108-line-height.md) requires review on any
-change to those results. Across all three selections, 189 of 193 calls or
-array rows match, three are known failures and one is skipped.
+change to those results. Across the color, box and line height selections,
+189 of 193 calls or array rows match, three are known failures and one
+is skipped.
+
+## Display selection
+
+Count all 275 top-level test calls in these files. The [selection](../../crates/engine/tests/wpt/display_cases.rs)
+checks the 108 positive inputs and references in each file against the
+other file in source order. Keep each call in its own file's denominator.
+Two prior styles and a declaration check still count as one observation.
+
+| Source | Lines | Selected | Matched | Known failures | Skipped |
+| --- | --- | --- | --- | --- | --- |
+| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 3 | 105 | 0 |
+| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 3 | 105 | 4 |
+| [display-invalid.html](display-invalid.html) | 17–71 | 55 | 55 | 0 | 0 |
+| Total | | 275 | 61 | 210 | 4 |
+
+The [parser check](../../crates/engine/src/css/display_tests.rs) requires
+one declaration for `inline`, `block` and `none` on valid lines 23, 24
+and 37 and computed lines 26, 27 and 40. The [runner](../../crates/engine/tests/wpt/display.rs)
+compares the computed display keyword to the third argument when present,
+otherwise to the input. For valid calls this is a local control in addition
+to checking acceptance. All 210 other positive calls are known failures,
+including `flow`, `block flow`, `flow block`, `inline flow` and `flow inline`.
+Require zero declarations and exact preservation of both prior styles
+(`none` and `inline` in separate documents) for each failure and each
+invalid call. A following 73 px width must survive every literal input.
+
+Computed lines 187–190 each register a scripted test of display changes
+under absolute or fixed positioning or a left or right float. Skip each
+whole call, including its internal loop. [ADR 116](../../docs/decisions/116-display-vectors.md)
+records the limits and review policy. Keep the display tally separate
+from the other selections.
 
 ## Reproduction
 

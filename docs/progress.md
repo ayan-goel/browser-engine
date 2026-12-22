@@ -8,6 +8,45 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline display vectors
+
+**2026-12-22 · Revision 0.71-wpt-expand.1 · M6 · X1, V01–V02, R05–R06**
+
+The [display selection](../tests/wpt/README.md#display-selection) adds
+275 calls at the existing WPT pin. [ADR 116](decisions/116-display-vectors.md)
+keeps every positive call, including inputs with no native display type.
+Checking only the supported keywords would conceal those gaps. Two
+documents per literal cost an extra style pass but distinguish a dropped
+declaration from a matching prior value. No runtime, dependency or gate
+changes. The previous selections retain their own results.
+
+The initial parser comparison required 216 positive declarations and
+found six. The engine accepts only `inline`, `block` and `none` in each
+positive file. The other 210 calls remain known failures. All 55 invalid
+calls were rejected.
+The [runner](../crates/engine/tests/wpt/display.rs) checks both prior
+values and a following width, and counts each call once. Four scripted
+position and float groups are skipped.
+
+On x86-64 Linux with Rust 1.88.0, the three upstream files and the
+existing license matched their Git blob IDs. All 19 checksums passed.
+A standalone selection check accepted the original files and refused
+temporary copies with a missing call, a changed reference, an altered
+skip or an embedded declaration separator.
+
+All six WPT integration tests and 38 CSS unit tests passed in debug
+and release. Both runs reported 61 display matches, 210 known failures,
+four skips and zero unexpected results, crashes or timeouts. Checked the
+guide's line ranges against all three files and the failure and skip logs
+against the calls.
+Workspace formatting, strict all-target engine Clippy, the source guard,
+documentation checks and staged whitespace checks passed.
+
+Next review the five flow spellings with existing block or inline
+references separately from support for new layout types. This remains
+partial compatibility evidence. No workspace, Mac, script, CSSOM or
+public loading checks ran.
+
 ## Combined offline checks
 
 **2026-12-22 · Revision 0.70 · M4 and M6 · F03, S01–S04, V03, X1**
