@@ -106,7 +106,9 @@ pub fn with_images(
                         picture::block(&mut flow, style, attributes, image, link);
                         continue;
                     }
-                    let (start, child) = BoxStart::open(&mut flow.block, style, &flow.scene);
+                    let dimensions = flow.block.dimensions(style);
+                    let (start, child) =
+                        BoxStart::open(&mut flow.block, style, &flow.scene, dimensions);
                     let parent = std::mem::replace(&mut flow.block, child);
                     // A block can split an inline. Keep its children out of
                     // the suspended ancestor fragments until the block closes.

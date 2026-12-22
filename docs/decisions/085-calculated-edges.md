@@ -37,3 +37,6 @@ Continue the [literal WPT adaptation](027-offline-wpt.md) with normal-flow
 geometry for the nine explicit pixel references. It verifies the used
 values without implementing CSSOM or the upstream positioned layout.
 See the [selection and limitations](../../tests/wpt/README.md#margin-and-padding-selection).
+
+[ADR 091](091-compact-edges.md) replaces the per-field storage with grouped
+unit tags and records the follow-up Linux comparison.

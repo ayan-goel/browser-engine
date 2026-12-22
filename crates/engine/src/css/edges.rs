@@ -16,6 +16,15 @@ impl<T: Copy> Edges<T> {
         [value; 4].into()
     }
 
+    pub(super) fn map<U>(self, convert: impl Fn(T) -> U) -> Edges<U> {
+        Edges {
+            top: convert(self.top),
+            right: convert(self.right),
+            bottom: convert(self.bottom),
+            left: convert(self.left),
+        }
+    }
+
     pub(super) fn resolve<U: Copy, V: Copy>(
         self,
         parent: Edges<U>,

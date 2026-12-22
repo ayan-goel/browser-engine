@@ -7,8 +7,8 @@ fn sums_resolve_before_inheritance_and_clamp_only_the_final_padding() {
         padding:calc(-2em + 1rem) calc(2rem - 3em)'>
         <p id=x style='font-size:30px;margin:inherit;padding:inherit;padding-left:2px'>";
     let x = style(html, "x");
-    assert_eq!(x.margin, Edges::from([Px(-16.), Auto, Px(1.), Auto]));
-    assert_eq!(x.padding, Edges::from([Px(0.), Px(4.), Px(0.), Px(2.)]));
+    assert_eq!(x.margin(), Edges::from([Px(-16.), Auto, Px(1.), Auto]));
+    assert_eq!(x.padding(), Edges::from([Px(0.), Px(4.), Px(0.), Px(2.)]));
 }
 
 #[test]
@@ -18,7 +18,7 @@ fn mixed_edges_retain_their_range_and_resolved_font_terms_through_the_cascade() 
         style='margin:inherit;padding:inherit;font-size:10px'>";
     let x = style(page, "x");
     assert_eq!(
-        x.margin,
+        x.margin(),
         Edges::all(Calc {
             px: -20.,
             percent: 25.,
@@ -26,7 +26,7 @@ fn mixed_edges_retain_their_range_and_resolved_font_terms_through_the_cascade() 
         })
     );
     assert_eq!(
-        x.padding,
+        x.padding(),
         Edges::all(Calc {
             px: 20.,
             percent: -25.,
@@ -85,9 +85,9 @@ fn calc_is_scoped_to_edges_and_rejects_incomplete_or_unsupported_sums() {
         padding:calc(.5em /*x*/ + /*y*/ 2px);width:9px'>",
         "x",
     );
-    assert_eq!(x.margin, Edges::all(Px(5.)));
-    assert_eq!(x.padding, Edges::all(Px(10.)));
-    assert_eq!(x.width, Px(9.));
+    assert_eq!(x.margin(), Edges::all(Px(5.)));
+    assert_eq!(x.padding(), Edges::all(Px(10.)));
+    assert_eq!(x.width(), Px(9.));
 }
 
 #[test]
@@ -105,6 +105,51 @@ fn over_budget_sums_leave_the_prior_edge_and_following_declaration_intact() {
 fn check_limit(args: &str, expected: f64) {
     let page = format!("<div id=x style='margin:7px;margin:calc({args});padding:5px'>");
     let x = style(&page, "x");
-    assert_eq!(x.margin, Edges::all(Px(expected)));
-    assert_eq!(x.padding, Edges::all(Px(5.)));
+    assert_eq!(x.margin(), Edges::all(Px(expected)));
+    assert_eq!(x.padding(), Edges::all(Px(5.)));
+}
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn computed_storage_fits_the_pre_calc_style_budget() {
+    // At the node limit, each extra byte also widens unoccupied map buckets.
+    // Use the 64-bit fixture baseline as a ceiling, independent of field order.
+    let bytes = size_of::<super::Computed>();
+    assert!(bytes <= 232, "computed style uses {bytes} bytes");
+}
+
+#[test]
+fn distinct_edge_units_and_fractional_coefficients_survive_parent_removal() {
+    // The helper drops the DOM and the remaining styles before returning.
+    // A clone must still own both coefficients after its source is dropped.
+    let html = "<div style='width:31.123456789%;height:8.000000001px;
+        margin:auto 12.345678901% calc(3.000000001% - 4.000000001px) -2px;
+        padding:calc(1px - 2%) 3px 4% calc(5.000000001px + 6.000000001%)'>
+        <p id=x style='width:inherit;height:inherit;margin:inherit;padding:inherit'>";
+    let x = style(html, "x").clone();
+    assert_eq!(x.width(), Percent(31.123456789));
+    assert_eq!(x.height(), Px(8.000000001));
+    let calc = |px, percent, nonnegative| Calc {
+        px,
+        percent,
+        nonnegative,
+    };
+    assert_eq!(
+        x.margin(),
+        Edges::from([
+            Auto,
+            Percent(12.345678901),
+            calc(-4.000000001, 3.000000001, false),
+            Px(-2.)
+        ])
+    );
+    assert_eq!(
+        x.padding(),
+        Edges::from([
+            calc(1., -2., true),
+            Px(3.),
+            Percent(4.),
+            calc(5.000000001, 6.000000001, true)
+        ])
+    );
 }

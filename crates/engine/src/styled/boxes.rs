@@ -50,6 +50,15 @@ impl Block {
         }
     }
 
+    pub(super) fn dimensions(&self, style: &Computed) -> (Option<f64>, Option<f64>) {
+        // An indefinite parent height cannot resolve a percentage height.
+        let height = match style.height() {
+            percent @ Length::Percent(_) => self.height.and_then(|h| px(percent, h)),
+            value => px(value, 0.),
+        };
+        (px(style.width(), self.width), height)
+    }
+
     pub fn gap(&mut self) {
         self.y += self.pending;
         self.pending = 0.;
@@ -65,11 +74,16 @@ pub(super) struct BoxStart {
 }
 
 impl BoxStart {
-    pub fn open(parent: &mut Block, style: &Computed, scene: &Scene) -> (Self, Block) {
+    pub fn open(
+        parent: &mut Block,
+        style: &Computed,
+        scene: &Scene,
+        (declared_width, height): (Option<f64>, Option<f64>),
+    ) -> (Self, Block) {
         let width = parent.width;
         let length = |n| px(n, width).unwrap_or(0.);
-        let m = style.margin;
-        let p = style.padding;
+        let m = style.margin();
+        let p = style.padding();
         let b = style.border_width;
         // Opposing signs add. Like signs collapse to the larger magnitude.
         let a = parent.pending;
@@ -81,16 +95,12 @@ impl BoxStart {
         let top = length(p.top) + b.top;
         let bottom = length(p.bottom) + b.bottom;
         let available = width - length(m.left) - length(m.right) - left - right;
-        let inner = px(style.width, width).unwrap_or(available).max(0.);
+        let inner = declared_width.unwrap_or(available).max(0.);
         let spare = (available - inner).max(0.);
         let offset = match (m.left, m.right) {
             (Length::Auto, Length::Auto) => spare / 2.,
             (Length::Auto, _) => spare,
             _ => length(m.left),
-        };
-        let height = match style.height {
-            Length::Percent(_) => parent.height.and_then(|h| px(style.height, h)),
-            _ => px(style.height, 0.),
         };
         let outside = Rect {
             x: parent.x + offset,
@@ -153,7 +163,7 @@ pub(super) fn decorate(
     // Avoid a second item for plain links whose text already owns its hits.
     if style.background & 255 == 0
         && b == crate::css::Edges::all(0.)
-        && (link.is_none() || style.padding == crate::css::Edges::all(Length::Px(0.)))
+        && (link.is_none() || style.padding() == crate::css::Edges::all(Length::Px(0.)))
     {
         return;
     }

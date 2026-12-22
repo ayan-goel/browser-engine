@@ -10,7 +10,9 @@ warm-up policy, medians, dispersion and process peak memory. This single-build
 The [paired Apple Silicon study](../../benchmarks/style-memory.md) covers
 native child peak RSS for the calculated-edge change. Paired steady-state
 timing, end-to-end latency, actual allocation counts and signed worker
-pressure for this change remain open.
+pressure for this change remain open. The [follow-up Linux comparison](../../benchmarks/compact-edges.md)
+isolates computed storage and layout on synthetic literal, sparse and dense
+trees with fixed visibility. It does not measure worker headroom.
 
 **Offline CSS evidence (V01–V02, X1).** Compare the [pinned WPT subset](../../tests/wpt/README.md)
 against computed RGBA8, margin and padding edges and invalid declaration

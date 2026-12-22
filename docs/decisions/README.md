@@ -68,6 +68,7 @@
 | [087 · Controlled broker stop](087-broker-stop.md) | Offline | M4, A03, F03, N01–N02, S02–S03, bounded pipe waits, terminal status and capacity |
 | [088 · Active packaged stop](088-active-stop.md) | Controlled M4 | A03, B13, S02–S03, client deadline and explicit termination receipt |
 | [089 · Calculated style memory](089-style-memory.md) | Assessment only | M6, V03, S03, R05–R06, paired native release RSS and value sizes |
+| [091 · Compact computed edges](091-compact-edges.md) | Offline fixtures | M6, R05–R06, S03, V01–V03, inline coefficients and grouped unit tags |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

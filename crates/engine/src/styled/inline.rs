@@ -15,17 +15,17 @@ impl InlineBox<'_> {
         self.anchor.is_some()
             || style.background & 255 != 0
             || style.border_width != Edges::all(0.)
-            || style.padding != Edges::all(Length::Px(0.))
+            || style.padding() != Edges::all(Length::Px(0.))
             || self.margin().left != 0.
             || self.margin().right != 0.
     }
 
     pub fn margin(self) -> Edges<f64> {
-        self.resolve(self.style.margin, Edges::all(0.))
+        self.resolve(self.style.margin(), Edges::all(0.))
     }
 
     pub fn inset(self) -> Edges<f64> {
-        self.resolve(self.style.padding, self.style.border_width)
+        self.resolve(self.style.padding(), self.style.border_width)
     }
 
     fn resolve(self, values: Edges<Length>, extra: Edges<f64>) -> Edges<f64> {

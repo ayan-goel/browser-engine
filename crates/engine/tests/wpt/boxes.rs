@@ -19,13 +19,17 @@ fn pinned_margin_and_padding() {
             resolved += 1;
             used_edges(case)
         } else {
-            (style.margin, style.padding)
+            (style.margin(), style.padding())
         };
-        if actual != expected || style.width != Px(73.) {
+        if actual != expected || style.width() != Px(73.) {
             failures += 1;
             println!(
                 "{}:{} {}:{} expected {expected:?} and 73px, got {actual:?} and {:?}",
-                case.file, case.line, case.property, case.input, style.width
+                case.file,
+                case.line,
+                case.property,
+                case.input,
+                style.width()
             );
         }
     }
