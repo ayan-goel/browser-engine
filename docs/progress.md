@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Page limit alignment
+
+**2026-12-22 · Revision 0.65 · M4 · F03–F04, S03**
+
+The [integrated budget check](../crates/protocol/tests/page_budget.rs)
+failed with 524,288 broker bytes and 16,384 renderer bytes. The controlled
+broker now applies the smaller ceiling. Keep it in sync with measured
+renderer changes. A test checks both constants because the import-free
+guest must not link the broker. The wire 3 policy and v4 decoder are
+still separate components pending session integration. All three packet
+budget checks, five broker weight checks and six policy tests passed
+on Linux with Rust 1.88.
+
 ## Attended desktop checks
 
 **2026-12-22 · Revision 0.63-sidecar.1 · M2 · B01–B05, B10–B12**
@@ -187,6 +200,39 @@ The renderer wire here is still v2 and v3, so more than one band is tested
 only with synthetic replies. Next, adopt page packets v4 in the wire module
 and compose the signed services. The [record](decisions/095-page-session.md#limits-of-this-record)
 lists what a person cannot see yet, including anchors and DNS failures.
+
+## Broker service
+
+**2026-12-22 · Revision 0.61-broker-service.1 · M4 · A03, F01–F04, N01–N05, S01–S03 · In progress**
+
+[ADR 097](decisions/097-broker-service.md) records the choices.
+
+**Public pipe.** Wire 3 carries any named HTTPS origin, allows 35 s per
+exchange and names a DNS failure. Wire 2 and every study keep their rules.
+A second [synthetic child](../crates/broker/examples/public-broker.rs) speaks
+wire 3 over the same in-memory peers. Its self-check covers a DNS name with
+no address and six stalled loads beside a working one. A load over a capacity
+ceiling now waits in the app's pool, where the studies refuse it.
+
+**Page weight.** The initial branch allowed 512 KiB of HTML and leaves out a sheet
+or image that is too heavy, which on wire 2 ends the page. The numbers live in
+one place and tests compare two of the three with the existing renderer.
+
+**Static policy.** Wire 3 discards reviewed inert metadata, applies header
+CSP to each resource and carries two inline restrictions with the document.
+The first regression run admitted an opaque sandbox. It now refuses the
+document before accepting its origin. Keep meta pragmas refused and omit
+nonce or hash exceptions until the guest can prove them. The alternative
+of passing nonces would lose the original markup needed for that check.
+Separate the pool client from admission so receipt state stays with its
+document. [Threat review](decisions/097-broker-service.md#static-response-policy)
+and [reproduction](verification/network.md#wire-3-static-policy).
+
+Linux x86-64, Rust 1.88.0, passed 102 resources tests, 41 broker IPC and
+pool tests, the synthetic public-broker self-check, strict all-target
+Clippy for both crates, formatting, documentation, source and diff checks.
+No live reads, shell, renderer or signed integration checks here. Next
+connect the controlled service and verify policy propagation in composition.
 
 ## Network child
 

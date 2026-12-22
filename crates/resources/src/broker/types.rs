@@ -109,6 +109,8 @@ pub enum BrokerError {
     Transport,
     Request(RequestError),
     Response(StaticError),
+    /// The accepted document forbids this load.
+    Forbidden,
 }
 
 impl From<StaticError> for BrokerError {

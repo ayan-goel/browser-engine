@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.63-sidecar.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.65 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -309,9 +309,12 @@ before public loading. This approval does not open the gate.
   mixed-content restrictions before loads. Reject Fetch bad ports before DNS.
   Block unsupported required policies. Omit linked sheets whose integrity
   metadata cannot be verified.
-  Carry the trusted inline style restrictions in every v4 scan and raster
-  request. Reject unknown bits and continue to reject meta http-equiv. Keep
-  blocked style elements and attributes out of the cascade independently.
+  On wire 3, enforce [document CSP](docs/decisions/097-broker-service.md#static-response-policy)
+  before scheduling each resource. Carry the document's two inline style
+  restrictions in every v4 scan and raster. Reject unknown bits. Block
+  unverified nonce and hash exceptions. Refuse opaque sandbox documents
+  and meta http-equiv. Discard cookies, preload hints and reporting fields
+  without side effects.
   In [controlled responses](docs/contracts/transport.md), validate any redirect
   media declaration before the next hop. Reject HTML and CSS with a UTF-16
   byte order mark before releasing text to the UTF-8-only path.
@@ -379,6 +382,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | macOS fixture worker (v1–v3) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
+| Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 16 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 Reserve 16 KiB of the script stack ceiling for native callbacks below
@@ -431,6 +435,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.65 | 2026-12-22 | [Page limit alignment](docs/progress.md#page-limit-alignment) between the broker and renderer (F03–F04, S03). |
 | 0.63-sidecar.1 | 2026-12-22 | [Attended desktop checks](docs/progress.md#attended-desktop-checks) separate a real screen move from a change of scale (B01–B05, B10–B12). |
 | 0.63 | 2026-12-22 | [Guard the desktop clipboard](docs/progress.md#guard-the-desktop-clipboard) before access and preserve intervening changes (B04–B05, P01). |
 | 0.62 | 2026-12-22 | Enforce the [whole script stack ceiling](docs/progress.md#script-stack-ceiling) and integrate [app access checks](docs/progress.md#desktop-shell-evidence) (M2, M5, J01–J03, B01–B05, S01–S03). |
@@ -438,6 +443,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.58-script-evidence.1 | 2026-12-22 | M5, J01–J03, S02–S03 [Script session evidence](docs/progress.md#script-session-evidence) closes J1–J3 on the signed worker. S1–S3 keep M5 open. |
 | 0.61 | 2026-12-22 | Integrate the portable [page session](docs/decisions/095-page-session.md) (M4, A01–A03, B06–B09, N01–N05). The reader does not link it. |
 | 0.58-session.1 | 2026-12-22 | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03 [Page session](docs/progress.md#page-session) orders one tab's work over controlled services. No reader or gate change. |
+| 0.61-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N05, S01–S03 [Broker service](docs/progress.md#broker-service) gains the public pipe contract, shared page budgets and static response checks. Not activated and no gate change. |
 | 0.60 | 2026-12-22 | Integrate the unshipped [network child](docs/decisions/093-live-broker.md) with caller-bound broker delivery (F01–F04, N01–N05, S01–S04). No gate change. |
 | 0.59 | 2026-12-22 | Integrate [signed broker Stop](docs/decisions/090-broker-lease.md) with the page path contracts (A03, F03, N01–N02, S02–S03). |
 | 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |

@@ -19,6 +19,7 @@ impl Error {
             Self::Missing
                 | Self::HttpStatus(_)
                 | Self::Policy
+                | Self::Oversize
                 | Self::Certificate
                 | Self::Transport
         )
@@ -41,7 +42,8 @@ impl From<Driver> for Error {
         // Never forward a peer's diagnostic, certificate, headers or body.
         match error {
             Driver::Cancelled => Self::Cancelled,
-            Driver::Io(ErrorKind::TimedOut) => Self::Timeout,
+            Driver::Io(ErrorKind::TimedOut) | Driver::Lookup(ErrorKind::TimedOut) => Self::Timeout,
+            Driver::Lookup(_) => Self::Dns,
             Driver::Io(_) => Self::Transport,
             Driver::PeerMismatch => Self::Policy,
             Driver::DatagramSize => Self::Protocol,
@@ -71,18 +73,18 @@ impl From<BrokerError> for Error {
             // Report exhausted budgets without sending response details.
             // All framing failures retire the generation, including limits.
             BrokerError::Response(StaticError::Framing(cause)) => match cause {
-                HttpError::FieldLimit
-                | HttpError::MetadataLimit
-                | HttpError::BodyLimit
-                | HttpError::DecodedLimit
-                | HttpError::DocumentLimit => Self::Limit,
+                HttpError::BodyLimit | HttpError::DecodedLimit => Self::Oversize,
+                HttpError::FieldLimit | HttpError::MetadataLimit | HttpError::DocumentLimit => {
+                    Self::Limit
+                }
                 HttpError::Cancelled => Self::Cancelled,
                 _ => Self::Protocol,
             },
             BrokerError::Response(_)
             | BrokerError::Request(_)
+            | BrokerError::Forbidden
             | BrokerError::Dns(dns::Error::Request(_)) => Self::Policy,
-            BrokerError::Dns(_) => Self::Protocol,
+            BrokerError::Dns(_) => Self::Dns,
             BrokerError::Stale => Self::Stale,
             _ => Self::Malformed,
         }

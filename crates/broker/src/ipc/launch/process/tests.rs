@@ -1,12 +1,15 @@
 use super::*;
-use crate::ipc::{launch, wire::Id};
+use crate::ipc::{Contract, launch, wire::Id};
 
 #[test]
 fn abnormal_exit_is_reported_even_when_already_waitable() {
     // The unit test harness refuses the fixed broker arguments. Observe
     // exit without consuming the owner's wait or racing its shutdown.
-    let mut child =
-        launch::spawn(&std::env::current_exe().unwrap(), Id::first(1, 1).unwrap()).unwrap();
+    let mut child = launch::spawn(
+        &std::env::current_exe().unwrap(),
+        Id::first(Contract::Fixture, 1, 1).unwrap(),
+    )
+    .unwrap();
     let Some(Child::Owned(pid)) = child.process.child else {
         unreachable!()
     };

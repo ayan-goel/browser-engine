@@ -1,29 +1,28 @@
+use super::contract::Contract;
 use super::reply::Content;
-use super::wire::{Id, TOTAL, check_body};
-use super::{Delivery, Error, Subresource};
+use super::wire::Id;
+use super::{Error, Subresource};
 use crate::Outcome;
 use resources::Url;
 use resources::broker::{Broker, Completion, Dispatch, DocumentId, Intent, RequestId};
 use std::io::{BufRead, Write};
 use std::time::Instant;
 
-/// What one child may load. Fixed by its entry point, never by a message.
-pub(crate) struct Rules {
-    pub intent: Intent,
-    pub broker: fn() -> Broker,
-    pub admits: fn(&Url) -> bool,
-    /// Characters that keep a name off the pipe before it is parsed.
-    pub refused: &'static [char],
-}
+impl Contract {
+    fn broker(self) -> Broker {
+        match self {
+            Self::Fixture => Broker::default(),
+            Self::Public => Broker::public(),
+        }
+    }
 
-// Fragments belong to the caller. Queries could carry state from a
-// previous action. Neither belongs on this controlled pipe.
-const CONTROLLED: Rules = Rules {
-    intent: Intent::Controlled,
-    broker: Broker::default,
-    admits: Delivery::permits_fixture,
-    refused: &['?', '#'],
-};
+    fn intent(self) -> Intent {
+        match self {
+            Self::Fixture => Intent::Controlled,
+            Self::Public => Intent::Live,
+        }
+    }
+}
 
 /// The test launcher supplies both identities separately from the inherited
 /// streams. Only the test executable owns the synthetic peer and trust root.
@@ -34,21 +33,33 @@ pub fn serve(
     output: impl Write,
     drive: impl FnMut(&mut Broker, Dispatch, &Instant) -> Outcome,
 ) -> Result<(), Error> {
-    serve_with(&CONTROLLED, tab, document, input, output, drive)
+    serve_as(Contract::Fixture, tab, document, input, output, drive)
 }
 
-pub(crate) fn serve_with(
-    rules: &Rules,
+/// The app's side of the pipe, for any driver. This selects rules and
+/// grants no I/O. Only the caller decides whether a peer is synthetic.
+pub fn serve_public(
+    tab: u64,
+    document: u64,
+    input: impl BufRead,
+    output: impl Write,
+    drive: impl FnMut(&mut Broker, Dispatch, &Instant) -> Outcome,
+) -> Result<(), Error> {
+    serve_as(Contract::Public, tab, document, input, output, drive)
+}
+
+fn serve_as(
+    rules: Contract,
     tab: u64,
     document: u64,
     mut input: impl BufRead,
     mut output: impl Write,
     mut drive: impl FnMut(&mut Broker, Dispatch, &Instant) -> Outcome,
 ) -> Result<(), Error> {
-    let mut id = Id::first(tab, document)?;
-    let mut broker = (rules.broker)();
+    let mut id = Id::first(rules, tab, document)?;
+    let mut broker = rules.broker();
     let mut base = None;
-    let mut remaining = TOTAL;
+    let mut remaining = rules.total();
     let start = Instant::now();
     loop {
         let (kind, name) = id.read_request(&mut input)?;
@@ -61,13 +72,16 @@ pub(crate) fn serve_with(
             let delivery = load(rules, &mut broker, request, kind, |b, dispatch| {
                 drive(b, dispatch, &start)
             })?;
-            check_body(delivery.media, delivery.body.len(), remaining)?;
+            rules
+                .check_body(delivery.media, delivery.body.len(), remaining)
+                .map_err(|_| Error::Oversize)?;
             remaining -= delivery.body.len();
             // Keep only the internal document handle. The scheduler owns the
             // final canonical base, including any accepted redirect.
             base = Some(request.document());
             Ok(delivery)
         });
+        let result = result.map_err(|error| rules.report(kind.is_none(), error));
         let retire = result
             .as_ref()
             .is_err_and(|err| kind.is_none() || !err.local());
@@ -80,22 +94,20 @@ pub(crate) fn serve_with(
 }
 
 fn queue(
-    rules: &Rules,
+    rules: Contract,
     broker: &mut Broker,
     base: Option<DocumentId>,
     kind: Option<Subresource>,
     name: &str,
 ) -> Result<RequestId, Error> {
-    if name.contains(rules.refused) {
+    if name.contains(rules.refused()) {
         return Err(Error::Denied);
     }
     match (base, kind) {
         (None, None) => {
             let url = Url::parse(name).map_err(|_| Error::Denied)?;
-            if !(rules.admits)(&url) {
-                return Err(Error::Denied);
-            }
-            broker.navigate(None, rules.intent, url)
+            rules.admit(&url)?;
+            broker.navigate(None, rules.intent(), url)
         }
         (Some(document), Some(role)) => broker.enqueue(document, role, name),
         _ => return Err(Error::Malformed),
@@ -104,7 +116,7 @@ fn queue(
 }
 
 fn load(
-    rules: &Rules,
+    rules: Contract,
     broker: &mut Broker,
     request: RequestId,
     role: Option<Subresource>,
@@ -119,7 +131,7 @@ fn load(
         }
         // A Location may introduce a query even when the first request
         // was clean. Cancel a refused hop before its next DNS question.
-        if !(rules.admits)(&work.url) {
+        if rules.admit(&work.url).is_err() {
             broker.cancel(request)?;
             return Err(Error::Policy);
         }
@@ -134,6 +146,11 @@ fn load(
                 if resource.request == request && resource.url == target =>
             {
                 return Ok(Content {
+                    style_blocks: if role.is_none() {
+                        broker.style_blocks(request.document())?
+                    } else {
+                        0
+                    },
                     url: resource.url,
                     media: resource.media,
                     body: resource.body,

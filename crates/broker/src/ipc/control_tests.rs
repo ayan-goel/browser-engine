@@ -1,4 +1,5 @@
-use super::wire::{Id, TOTAL};
+use super::contract::{Contract, TOTAL};
+use super::wire::Id;
 use super::{Error, Url, serve, worker::Worker};
 use crate::Outcome;
 use resources::Subresource::Image;
@@ -13,7 +14,7 @@ const PAGE: &str = "https://fixture.test/color.html";
 
 #[test]
 fn every_timeout_stops_the_child_before_a_queued_followup() {
-    let doc = Id::first(7, 11).unwrap();
+    let doc = Id::first(Contract::Fixture, 7, 11).unwrap();
     let image = doc.next().unwrap();
     for delay in [0, 11, 31] {
         let mut requests = vec![];
@@ -97,7 +98,7 @@ fn stop_during_blocked_control_read_reaps_child() {
     super::launch::nonblocking(&input).unwrap();
     super::launch::nonblocking(&output).unwrap();
     let worker = Worker {
-        id: Id::first(10, 1).unwrap(),
+        id: Id::first(Contract::Fixture, 10, 1).unwrap(),
         child: super::launch::Child {
             process: super::launch::Process::adopt(child),
             input,

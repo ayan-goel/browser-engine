@@ -35,13 +35,13 @@ impl Recheck {
         assert_eq!(work.ticket.request(), self.first.request());
         if work.ticket == self.first {
             assert_eq!(ids, [1, 2]);
-            return super::redirect("/color.html");
+            return super::fixtures::redirect("/color.html");
         }
         // A third dispatch or a replay of the first ticket fails before
         // it can create a replacement peer.
         assert_eq!(ids, [3, 4]);
         assert_eq!(work.url.as_str(), "https://fixture.test/color.html");
-        super::fixture("/color.html").unwrap()
+        super::fixtures::fixture("/color.html").unwrap()
     }
 
     pub(super) fn configure(&self, ticket: Ticket, memory: &mut Memory) {
@@ -66,7 +66,7 @@ impl Recheck {
                 if url.as_str() == "https://fixture.test/color.html"));
             assert_eq!(memory.connections, ["93.184.216.34:443".parse().unwrap()]);
             assert!(memory.stream_dropped);
-            super::verify_get(memory, work.url.request_target());
+            super::verify_get(memory, "fixture.test", work.url.request_target());
             return;
         }
         // Both refusals map to Policy over IPC. Require the precise cause
@@ -81,7 +81,7 @@ impl Recheck {
             assert_eq!(memory.connections, ["93.184.216.35:443".parse().unwrap()]);
             assert!(memory.stream_dropped);
             if matches!(self.scenario, Scenario::Valid) {
-                super::verify_get(memory, "/color.html");
+                super::verify_get(memory, "fixture.test", "/color.html");
                 return;
             }
             assert_eq!(outcome.result.as_ref().unwrap_err(), &Error::PeerMismatch);

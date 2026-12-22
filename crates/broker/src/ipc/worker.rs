@@ -1,11 +1,13 @@
 use super::launch::{self, Child};
 use super::wire::Id;
-use super::{Delivery, Error, Subresource};
+use super::{Contract, Delivery, Error, Subresource};
 use resources::Origin;
 use std::io::{self, Read, Write};
 use std::os::fd::AsFd;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+#[cfg(test)]
+use std::time::Duration;
+use std::time::Instant;
 
 pub(super) struct Worker {
     pub id: Id,
@@ -31,11 +33,15 @@ pub struct Budget<'a> {
 
 impl<'a> Budget<'a> {
     pub(crate) fn new(stop: &'a AtomicBool) -> Self {
+        Self::within(stop, Contract::Fixture)
+    }
+
+    pub(crate) fn within(stop: &'a AtomicBool, contract: Contract) -> Self {
         Self {
             stop,
             caller: None,
             partial: false,
-            deadline: Instant::now() + Duration::from_secs(5),
+            deadline: Instant::now() + contract.exchange(),
             #[cfg(test)]
             blocked: None,
         }
@@ -48,6 +54,15 @@ impl<'a> Budget<'a> {
         Self {
             caller: Some(caller),
             ..Self::new(stop)
+        }
+    }
+
+    /// The same caller clock for the app's longer exchanges. The deadline
+    /// here is an independent upper bound, never an extension of the caller's.
+    pub fn leased_public(stop: &'a AtomicBool, caller: &'a dyn Fn(bool) -> LeaseState) -> Self {
+        Self {
+            caller: Some(caller),
+            ..Self::within(stop, Contract::Public)
         }
     }
 
@@ -88,7 +103,7 @@ impl Worker {
         target: &str,
         initial: &Origin,
         budget: &mut Budget<'_>,
-    ) -> Result<Delivery, Error> {
+    ) -> Result<(Delivery, u8), Error> {
         budget.check()?;
         let request = Pipe {
             end: &mut self.child.input,
@@ -101,7 +116,8 @@ impl Worker {
             received: false,
             budget,
         };
-        self.id.read_reply(response, kind, self.remaining, initial)
+        self.id
+            .read_receipt(response, kind, self.remaining, initial)
     }
 }
 

@@ -8,6 +8,7 @@ mod types;
 use std::collections::HashMap;
 use std::time::Duration;
 
+use crate::policy::Demands;
 use crate::{DocumentBudget, Get, ResponseDecoder, Subresource, Url};
 
 pub use types::*;
@@ -38,6 +39,8 @@ enum Mode {
 struct Document {
     base: Option<Get>,
     budget: DocumentBudget,
+    /// Empty on the controlled path, which refuses every policy field.
+    demands: Demands,
 }
 
 struct Fetch {
@@ -112,20 +115,30 @@ impl Broker {
         kind: Subresource,
         reference: &str,
     ) -> Result<RequestId, BrokerError> {
-        let base = self
-            .document(document)?
-            .base
-            .as_ref()
-            .ok_or(BrokerError::NotReady)?;
+        let parent = self.document(document)?;
+        let base = parent.base.as_ref().ok_or(BrokerError::NotReady)?;
         if self.full() {
             return Err(BrokerError::Capacity);
         }
         let get = base
             .subresource(kind, reference)
             .map_err(BrokerError::Request)?;
+        // INVARIANT: The page's own policy decides before anything outside
+        // this process, including a resolver, can learn of the request.
+        let page = base.url().origin();
+        if !parent.demands.permits(kind, get.url(), page, false) {
+            return Err(BrokerError::Forbidden);
+        }
         let id = RequestId::allocate(Some(document))?;
         self.queue(id, get);
         Ok(id)
+    }
+
+    /// What the renderer may do with styles written in the page itself.
+    pub fn style_blocks(&self, document: DocumentId) -> Result<u8, BrokerError> {
+        let doc = self.document(document)?;
+        doc.base.as_ref().ok_or(BrokerError::NotReady)?;
+        Ok(doc.demands.style_blocks())
     }
 
     pub fn decoded_bytes(&self, document: DocumentId) -> Result<usize, BrokerError> {

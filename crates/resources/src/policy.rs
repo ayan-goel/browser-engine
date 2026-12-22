@@ -1,5 +1,8 @@
 mod date;
 mod metadata;
+mod public;
+
+pub(crate) use public::Demands;
 
 use std::{collections::HashSet, fmt};
 
@@ -93,24 +96,47 @@ impl ResponseDecoder {
                 .map_err(StaticError::Request)?;
             return Ok(StaticResponse::Redirect(next));
         }
-        let media = declared
-            .filter(|media| media.destination() == request.kind())
-            .ok_or(StaticError::MediaType)?;
-        // A byte order mark overrides even an explicit HTTP charset. Refuse
-        // unsupported encodings before discovery can interpret policy as UTF-8.
-        if matches!(media, MediaType::Html | MediaType::Css)
-            && matches!(
-                response.body.as_slice(),
-                [0xfe, 0xff, ..] | [0xff, 0xfe, ..]
-            )
-        {
-            return Err(StaticError::MediaType);
-        }
+        let media = declared.ok_or(StaticError::MediaType)?;
+        check_content(media, request, &response.body)?;
         Ok(StaticResponse::Content {
             media,
             body: response.body,
         })
     }
+}
+
+struct Fields<'a>(&'a [(String, String)]);
+
+impl<'a> Fields<'a> {
+    fn all(&self, name: &str) -> impl Iterator<Item = &'a str> {
+        self.0
+            .iter()
+            .filter(move |(known, _)| known == name)
+            .map(|(_, value)| value.as_str())
+    }
+
+    fn redirect(&self, request: &Get) -> Result<Get, StaticError> {
+        let mut targets = self.all("location");
+        let (Some(target), None) = (targets.next(), targets.next()) else {
+            return Err(StaticError::Location);
+        };
+        if target.is_empty() {
+            return Err(StaticError::Location);
+        }
+        request.redirect(target).map_err(StaticError::Request)
+    }
+}
+
+fn check_content(media: MediaType, request: &Get, body: &[u8]) -> Result<(), StaticError> {
+    // A byte order mark overrides even an explicit HTTP charset. Refuse
+    // unsupported encodings before discovery can interpret policy as UTF-8.
+    let text = matches!(media, MediaType::Html | MediaType::Css);
+    if media.destination() != request.kind()
+        || (text && matches!(body, [0xfe, 0xff, ..] | [0xff, 0xfe, ..]))
+    {
+        return Err(StaticError::MediaType);
+    }
+    Ok(())
 }
 
 fn media_type(value: &str) -> Option<MediaType> {

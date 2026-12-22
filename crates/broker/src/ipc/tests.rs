@@ -1,3 +1,4 @@
+use super::contract::TOTAL;
 use super::reply::Content;
 use super::wire::*;
 use super::*;
@@ -5,6 +6,7 @@ use resources::Subresource::{Image, Style};
 use std::io::Cursor;
 
 const DOC: Id = Id {
+    contract: Contract::Fixture,
     tab: 12,
     document: 14,
     sequence: 1,
@@ -30,6 +32,7 @@ fn identity_role_and_size_precede_payload_reads() {
             &mut bytes,
             Some(Style),
             Ok(Content {
+                style_blocks: 0,
                 url: initial(),
                 media: MediaType::Css,
                 body: vec![9],
@@ -53,6 +56,7 @@ fn receiver_refuses_stale_wrong_media_and_truncated_replies() {
         &mut bytes,
         Some(Style),
         Ok(Content {
+            style_blocks: 0,
             url: initial(),
             media: MediaType::Css,
             body: vec![0],
@@ -100,8 +104,8 @@ fn receiver_refuses_stale_wrong_media_and_truncated_replies() {
 
 #[test]
 fn request_body_and_attempt_ceilings_are_inclusive() {
-    assert!(Id::first(0, 1).is_err());
-    assert!(Id::first(1, 0).is_err());
+    assert!(Id::first(Contract::Fixture, 0, 1).is_err());
+    assert!(Id::first(Contract::Fixture, 1, 0).is_err());
     assert!(DOC.write_request(Vec::new(), Some(Image), "x").is_err());
     assert!(CSS.write_request(Vec::new(), None, "x").is_err());
     for (id, role, limit) in [(DOC, None, 8192), (CSS, Some(Style), 256)] {
@@ -122,7 +126,10 @@ fn request_body_and_attempt_ceilings_are_inclusive() {
         (MediaType::Gif, TOTAL),
     ] {
         for size in [cap - 1, cap, cap + 1] {
-            assert_eq!(check_body(media, size, TOTAL).is_ok(), size <= cap);
+            assert_eq!(
+                Contract::Fixture.check_body(media, size, TOTAL).is_ok(),
+                size <= cap
+            );
         }
     }
     for sequence in [64, 65, 66] {
@@ -165,6 +172,7 @@ fn expired_and_stopped_operations_discard_buffered_success() {
             writer,
             None,
             Ok(Content {
+                style_blocks: 0,
                 url: initial(),
                 media: MediaType::Html,
                 body: vec![1],

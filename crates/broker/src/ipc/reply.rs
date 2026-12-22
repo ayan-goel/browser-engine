@@ -1,9 +1,11 @@
-use super::wire::{Id, URL_LIMIT, check_body};
-use super::{Delivery, Error, MediaType, Subresource, Url, controlled};
+use super::contract::Contract;
+use super::wire::{Id, URL_LIMIT};
+use super::{Delivery, Error, MediaType, Subresource, Url};
 use resources::Origin;
 use std::io::{Read, Write};
 
 pub(super) struct Content {
+    pub style_blocks: u8,
     pub url: Url,
     pub media: MediaType,
     pub body: Vec<u8>,
@@ -30,6 +32,14 @@ impl Id {
         match result {
             Ok(content) => {
                 let media = match content.media {
+                    // Use distinct tags so an older peer cannot silently
+                    // render a restricted document with no policy.
+                    MediaType::Html if self.contract == Contract::Public => {
+                        match content.style_blocks {
+                            bits @ 0..=3 => 21 + bits,
+                            _ => return Err(Error::Malformed),
+                        }
+                    }
                     MediaType::Html => 4,
                     MediaType::Css => 5,
                     MediaType::Png => 6,
@@ -56,6 +66,11 @@ impl Id {
                     Error::Protocol => 17,
                     Error::Malformed => return Err(error),
                     Error::Stale => 18,
+                    Error::Dns if self.contract == Contract::Public => 19,
+                    Error::Oversize if self.contract == Contract::Public => 20,
+                    // INVARIANT: The child reduces failures to its contract
+                    // first. Never write a code the other end must refuse.
+                    Error::Dns | Error::Oversize => return Err(error),
                     Error::Io(_) | Error::Cleanup { .. } => return Err(error),
                 };
                 let status = match error {
@@ -73,25 +88,42 @@ impl Id {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(super) fn read_reply(
+        self,
+        input: impl Read,
+        role: Option<Subresource>,
+        remaining: usize,
+        initial: &Origin,
+    ) -> Result<Delivery, Error> {
+        self.read_receipt(input, role, remaining, initial)
+            .map(|(receipt, _)| receipt)
+    }
+
+    pub(super) fn read_receipt(
         self,
         mut input: impl Read,
         role: Option<Subresource>,
         remaining: usize,
         initial: &Origin,
-    ) -> Result<Delivery, Error> {
+    ) -> Result<(Delivery, u8), Error> {
         let (tag, length) = self.read_header(&mut input)?;
         if tag & 0xc0 != role_bits(role) || (self.sequence == 1) != role.is_none() {
             return Err(Error::Malformed);
         }
+        let mut blocks = 0;
         let media = match (tag & 0x3f, role) {
-            (4, None) => MediaType::Html,
+            (4, None) if self.contract == Contract::Fixture => MediaType::Html,
+            (code @ 21..=24, None) if self.contract == Contract::Public => {
+                blocks = code - 21;
+                MediaType::Html
+            }
             (5, Some(Subresource::Style)) => MediaType::Css,
             (6, Some(Subresource::Image)) => MediaType::Png,
             (7, Some(Subresource::Image)) => MediaType::Jpeg,
             (8, Some(Subresource::Image)) => MediaType::Gif,
             (10, _) if length == 2 => return Err(Error::status(read_u16(&mut input)?)),
-            (9..=18, _) if length != 0 => return Err(Error::Malformed),
+            (9..=20, _) if length != 0 => return Err(Error::Malformed),
             (9, _) => return Err(Error::Denied),
             (11, _) => return Err(Error::Policy),
             (12, _) => return Err(Error::Limit),
@@ -101,11 +133,14 @@ impl Id {
             (16, _) => return Err(Error::Transport),
             (17, _) => return Err(Error::Protocol),
             (18, _) => return Err(Error::Stale),
+            (19, None) if self.contract == Contract::Public => return Err(Error::Dns),
+            (20, Some(_)) if self.contract == Contract::Public => return Err(Error::Oversize),
             _ => return Err(Error::Malformed),
         };
         // Even a maximum URL cannot account for excess payload. Bound the
         // frame before reading the prefix and both fields before allocating.
-        check_body(media, length.saturating_sub(URL_LIMIT + 2), remaining)?;
+        let limits = self.contract;
+        limits.check_body(media, length.saturating_sub(URL_LIMIT + 2), remaining)?;
         if length < 3 {
             return Err(Error::Malformed);
         }
@@ -114,7 +149,7 @@ impl Id {
             return Err(Error::Malformed);
         }
         let size = length - 2 - url_len;
-        check_body(media, size, remaining)?;
+        limits.check_body(media, size, remaining)?;
         let mut bytes = vec![0; url_len];
         input.read_exact(&mut bytes)?;
         let name = std::str::from_utf8(&bytes).map_err(|_| Error::Malformed)?;
@@ -123,21 +158,24 @@ impl Id {
         // a new authority or change the interpretation of subsequent names.
         if final_url.document_key() != name
             || final_url.origin() != initial
-            || controlled(&final_url).is_err()
+            || self.contract.admit(&final_url).is_err()
         {
             return Err(Error::Malformed);
         }
         let mut body = vec![0; size];
         input.read_exact(&mut body)?;
-        Ok(Delivery {
-            tab: self.tab,
-            document: self.document,
-            sequence: self.sequence,
-            role,
-            final_url,
-            media,
-            body,
-        })
+        Ok((
+            Delivery {
+                tab: self.tab,
+                document: self.document,
+                sequence: self.sequence,
+                role,
+                final_url,
+                media,
+                body,
+            },
+            blocks,
+        ))
     }
 }
 

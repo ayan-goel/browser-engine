@@ -1,6 +1,7 @@
 use std::net::IpAddr;
 
-use super::{Broker, BrokerError, Completion, Failure, Resource, Ticket};
+use super::{Broker, BrokerError, Completion, Failure, Fetch, Mode, Resource, Ticket};
+use crate::policy::Demands;
 use crate::{PinnedGet, ResponseDecoder, StaticError, StaticResponse};
 
 impl Broker {
@@ -152,18 +153,18 @@ impl Broker {
             .take()
             .ok_or(BrokerError::NotPinned)?;
         let mut fetch = self.active.swap_remove(index).fetch;
-        match decoder.finish_static(&fetch.get) {
+        match self.classify(decoder, &fetch) {
             Err(error) => {
                 self.retire_unready(fetch.id);
-                Err(error.into())
+                Err(error)
             }
-            Ok(StaticResponse::Redirect(next)) => {
+            Ok((StaticResponse::Redirect(next), _)) => {
                 let url = next.url().clone();
                 fetch.get = next;
                 self.pending.push(fetch);
                 Ok(Completion::Redirect(url))
             }
-            Ok(StaticResponse::Content { media, body }) => {
+            Ok((StaticResponse::Content { media, body }, demands)) => {
                 let url = fetch.get.url().clone();
                 if fetch.get.kind().is_none() {
                     let doc = self
@@ -171,6 +172,7 @@ impl Broker {
                         .get_mut(&fetch.id.document())
                         .ok_or(BrokerError::Stale)?;
                     doc.base = Some(fetch.get);
+                    doc.demands = demands;
                 }
                 Ok(Completion::Loaded(Resource {
                     request: fetch.id,
@@ -180,5 +182,28 @@ impl Broker {
                 }))
             }
         }
+    }
+
+    fn classify(
+        &self,
+        decoder: ResponseDecoder,
+        fetch: &Fetch,
+    ) -> Result<(StaticResponse, Demands), BrokerError> {
+        if matches!(self.mode, Mode::Controlled) {
+            let response = decoder.finish_static(&fetch.get)?;
+            return Ok((response, Demands::default()));
+        }
+        let Some(kind) = fetch.get.kind() else {
+            return Ok(decoder.finish_public(&fetch.get)?);
+        };
+        let demands = &self.document(fetch.id.document())?.demands;
+        let (response, next) = decoder.finish_public(&fetch.get)?;
+        // A redirect stays on one origin, so the hop it left names the page.
+        if let StaticResponse::Redirect(get) = &response
+            && !demands.permits(kind, get.url(), fetch.get.url().origin(), true)
+        {
+            return Err(BrokerError::Forbidden);
+        }
+        Ok((response, next))
     }
 }

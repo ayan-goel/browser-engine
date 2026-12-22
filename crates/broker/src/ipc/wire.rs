@@ -1,25 +1,26 @@
-use super::{Error, MediaType, Subresource};
+use super::contract::Contract;
+use super::{Error, Subresource};
 use std::io::{Read, Write};
 
 pub(super) const ATTEMPTS: u64 = 64;
-pub(super) const TOTAL: usize = 1024 * 1024;
 pub(super) const URL_LIMIT: usize = 8192;
 pub(super) const REFERENCE_LIMIT: usize = 256;
-const VERSION: &[u8; 3] = b"BR\x02";
 
 #[derive(Clone, Copy)]
 pub(super) struct Id {
+    pub contract: Contract,
     pub tab: u64,
     pub document: u64,
     pub sequence: u64,
 }
 
 impl Id {
-    pub fn first(tab: u64, document: u64) -> Result<Self, Error> {
+    pub fn first(contract: Contract, tab: u64, document: u64) -> Result<Self, Error> {
         if tab == 0 || document == 0 {
             return Err(Error::Stale);
         }
         Ok(Self {
+            contract,
             tab,
             document,
             sequence: 1,
@@ -40,7 +41,7 @@ impl Id {
 
     pub(super) fn header(self, tag: u8, length: usize) -> [u8; 32] {
         let mut bytes = [0; 32];
-        bytes[..3].copy_from_slice(VERSION);
+        bytes[..3].copy_from_slice(self.contract.version());
         bytes[3] = tag;
         bytes[4..12].copy_from_slice(&self.tab.to_le_bytes());
         bytes[12..20].copy_from_slice(&self.document.to_le_bytes());
@@ -52,7 +53,7 @@ impl Id {
     pub(super) fn read_header(self, input: &mut impl Read) -> Result<(u8, usize), Error> {
         let mut header = [0; 32];
         input.read_exact(&mut header)?;
-        if &header[..3] != VERSION {
+        if &header[..3] != self.contract.version() {
             return Err(Error::Malformed);
         }
         // INVARIANT: Only the dedicated pipe identifies the sender. Compare
@@ -118,18 +119,4 @@ impl Id {
             String::from_utf8(bytes).map_err(|_| Error::Malformed)?,
         ))
     }
-}
-
-pub(super) fn check_body(media: MediaType, length: usize, remaining: usize) -> Result<(), Error> {
-    // Apply the renderer's tighter fixture limits to both ends of this pipe.
-    // The complete raster packet still needs its own framing and name checks.
-    let limit = match media {
-        MediaType::Html => 16 * 1024,
-        MediaType::Css => 64 * 1024,
-        _ => TOTAL,
-    };
-    if length > limit.min(remaining) {
-        return Err(Error::Limit);
-    }
-    Ok(())
 }

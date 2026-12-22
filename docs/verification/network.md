@@ -570,3 +570,13 @@ See [ADR 077](../decisions/077-page-pressure.md) for the worker overlap
 proof and measurement windows. The summed peaks do not give simultaneous
 physical footprint. The paired run ends before drawing. Keep
 `make page-test` for the serial reader and recovery checks.
+
+### Wire 3 static policy
+
+Run `cargo test --offline --locked -p resources --test public_policy`,
+`cargo test --offline --locked -p broker --lib -- ipc:: pool::` and
+`cargo test --offline --locked -p broker --example public-broker`.
+Require zero dispatch on CSP refusal, intersected inline restrictions,
+no cookie or referrer in a later GET, no preload, and a stale policy
+read after close. Wire 2 must still reject unsupported fields. See
+[ADR 097](../decisions/097-broker-service.md#static-response-policy).

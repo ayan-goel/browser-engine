@@ -1,5 +1,6 @@
+use super::contract::{Contract, TOTAL};
 use super::launch::{Child, nonblocking};
-use super::wire::{Id, TOTAL};
+use super::wire::Id;
 use super::worker::Worker;
 use super::{Budget, Cleanup, Error, Process, Subresource, Tab};
 use std::cell::Cell;
@@ -50,7 +51,7 @@ fn blocked(writing: bool, cancel: bool) {
         Ok(Some(ExitStatus::from_raw(0))),
     ]);
     let worker = Worker {
-        id: Id::first(1, 1).unwrap(),
+        id: Id::first(Contract::Fixture, 1, 1).unwrap(),
         child: Child {
             input,
             output,
@@ -105,7 +106,11 @@ fn blocked(writing: bool, cancel: bool) {
         assert!(bytes.iter().all(|&b| b == 0));
     } else {
         assert_eq!(
-            Id::first(1, 1).unwrap().read_request(&bytes[..]).unwrap().1,
+            Id::first(Contract::Fixture, 1, 1)
+                .unwrap()
+                .read_request(&bytes[..])
+                .unwrap()
+                .1,
             PAGE
         );
     }
@@ -127,7 +132,7 @@ fn cleanup_evidence_is_local_and_cannot_be_omitted_or_sent() {
     assert!(!failure.local());
     assert!(!failure.can_omit_resource());
     let mut bytes = Vec::new();
-    let id = Id::first(1, 1).unwrap().next().unwrap();
+    let id = Id::first(Contract::Fixture, 1, 1).unwrap().next().unwrap();
     assert!(matches!(
         id.write_reply(&mut bytes, Some(Subresource::Image), Err(failure)),
         Err(Error::Cleanup { .. })

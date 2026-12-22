@@ -32,6 +32,8 @@ pub enum Error {
     PeerMismatch,
     DatagramSize,
     Io(ErrorKind),
+    /// The system resolver failed or knows no address for the name.
+    Lookup(ErrorKind),
 }
 
 impl From<BrokerError> for Error {

@@ -1,4 +1,6 @@
 use super::*;
+use resources::{Subresource, Url};
+use std::sync::atomic::AtomicBool;
 
 #[test]
 fn per_origin_and_global_slots_return_after_cancellation() {
@@ -133,4 +135,51 @@ fn confirmed_abnormal_wait_releases_capacity_only_once() {
     tab.close().unwrap();
     drop(tab);
     assert_eq!(pool.active.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_public_load_waits_for_a_slot_inside_its_own_deadline() {
+    use crate::ipc::LeaseState;
+    use std::cell::Cell;
+    let pool = Pool::public(Path::new("/nonexistent-child")).unwrap();
+    let url = Url::parse("https://docs.example.org/").unwrap();
+    let mut held: Vec<_> = (0..8).map(|_| pool.enter(url.origin()).unwrap()).collect();
+    let stop = AtomicBool::new(false);
+    for (state, expected) in [
+        (LeaseState::Stopped as i32, Error::Cancelled),
+        (LeaseState::Expired as i32, Error::Timeout),
+    ] {
+        // Live twice, then ended while still waiting. No child ever starts.
+        let polls = Cell::new(0);
+        let caller = |_: bool| {
+            polls.set(polls.get() + 1);
+            match polls.get() {
+                1..=3 => LeaseState::Live,
+                _ if state == LeaseState::Stopped as i32 => LeaseState::Stopped,
+                _ => LeaseState::Expired,
+            }
+        };
+        let mut tab = pool.client(state as u64 + 1).unwrap();
+        let budget = Budget::leased_public(&stop, &caller);
+        let result = tab.navigate_with(1, url.as_str(), budget);
+        assert_eq!(result.err(), Some(expected));
+        assert!(polls.get() > 3 && !tab.occupied());
+        assert_eq!(pool.active.lock().unwrap().len(), 8);
+    }
+    // A refused address does not queue behind the full origin.
+    let mut tab = pool.client(9).unwrap();
+    assert_eq!(
+        tab.navigate(1, "https://127.0.0.1/", &stop).err(),
+        Some(Error::Denied)
+    );
+    // Once a slot returns, the waiting load goes on to its launch.
+    let result = std::thread::scope(|scope| {
+        let waiting = scope.spawn(|| tab.navigate(2, url.as_str(), &stop).err());
+        std::thread::sleep(Duration::from_millis(30));
+        assert!(!waiting.is_finished());
+        held.pop();
+        waiting.join().unwrap()
+    });
+    assert!(matches!(result, Some(Error::Io(_))));
+    assert_eq!(pool.active.lock().unwrap().len(), 7);
 }

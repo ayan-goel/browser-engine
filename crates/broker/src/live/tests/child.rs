@@ -6,7 +6,7 @@ const POLICY: u8 = 0x40 | 11;
 const CERTIFICATE: u8 = 0x40 | 15;
 
 fn frame(target: &str) -> Vec<u8> {
-    let mut bytes = b"BR\x02\x01".to_vec();
+    let mut bytes = b"BR\x03\x01".to_vec();
     for id in [7u64, 3, 1] {
         bytes.extend(id.to_le_bytes());
     }
@@ -98,4 +98,10 @@ fn a_launch_without_exact_arguments_is_refused() {
         let args = args.iter().map(|a| (*a).to_owned());
         assert_eq!(super::super::main(args), ExitCode::FAILURE);
     }
+}
+
+#[test]
+fn a_name_without_addresses_is_reported_as_dns() {
+    let (tag, lookups) = ask("https://absent.example.org/", &[], plausible);
+    assert_eq!((tag, lookups.len()), (0x40 | 19, 1));
 }
