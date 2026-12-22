@@ -108,9 +108,13 @@ enum ProfileWindows {
         try navigate(ordinary, to: guide) {
             try checkFreshPrivateWindow()
             let sheet = try savedTabs(ordinary)
-            guard store.state?.tabs == saved, ordinary.savedAddresses == [home] else {
+            let frame = try ordinary.page.snapshot()
+            guard store.state?.tabs == saved, ordinary.savedAddresses == [home],
+                  !ordinary.window.isRestorable, ordinary.page.lastDelivery == nil,
+                  frame.pending == nil, frame.error == nil, !frame.canBack, !frame.canForward else {
                 throw Failure("Relaunch changed saved order or opened tabs automatically")
             }
+            print("No automatic restore passed")
             try Controls.click(sheet, "Open", index: 1)
         }
         try DispatchQueue.main.sync {

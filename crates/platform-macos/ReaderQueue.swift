@@ -14,8 +14,14 @@ final class ReaderQueue {
         weak var page: ReaderPage?
         let job: ReaderJobHandle
         let finished = DispatchGroup()
+        #if HOST_PROBE
+        let fixture: FixtureLifetime?
+        #endif
     }
 
+    #if HOST_PROBE
+    var nextFixture: FixtureLifetime?
+    #endif
     private var waiting: [Request] = []
     private var running = 0
     // Self-tests suspend delivery after real preparation without sleeping
@@ -32,7 +38,12 @@ final class ReaderQueue {
 
     func submit(_ job: ReaderJobHandle, for page: ReaderPage) -> DispatchGroup {
         removeWaiting(for: page)
+        #if HOST_PROBE
+        let request = Request(page: page, job: job, fixture: nextFixture)
+        nextFixture = nil
+        #else
         let request = Request(page: page, job: job)
+        #endif
         request.finished.enter()
         // Keep one queued intent per tab. At capacity fail this ticket now,
         // without evicting another tab's work or accumulating dispatch blocks.
@@ -52,13 +63,22 @@ final class ReaderQueue {
         guard running < 2, !waiting.isEmpty else { return }
         let request = waiting.removeFirst()
         running += 1
+        #if HOST_PROBE
+        let fixture = request.fixture
+        #endif
         Task { [beforeDelivery] in
             await Task.detached(priority: .userInitiated) { [job = request.job] in
                 precondition(!Thread.isMainThread)
+                #if HOST_PROBE
+                if let fixture, await !fixture.admit() { return }
+                #endif
                 reader_prepare(job.pointer)
             }.value
             await beforeDelivery?()
             request.page?.deliver(request.job)
+            #if HOST_PROBE
+            fixture?.watch(request.page, delivery: request.finished)
+            #endif
             request.finished.leave()
             running -= 1
             startNext()

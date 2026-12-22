@@ -26,4 +26,5 @@ signed-host-test: browser
 	done
 	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
 		tests/macos/AccessChecks.swift tests/macos/control/main.swift -o $(ACCESS_CONTROL)
-	python3 tests/macos/verify-host.py
+	sh tests/macos/recovery/build.sh
+	python3 -B tests/macos/verify-host.py

@@ -7,6 +7,42 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed fixture loss and recovery
+
+**2026-12-22 · Revision 0.20-host-recovery.1 · M2 · B5, B13, A01–A02, N01–N02**
+
+The [signed host checks](verification/shell.md#signed-fixture-loss-and-recovery)
+attach four real helper lifetimes to asynchronous ReaderPage jobs. A direct
+nested launch with separate App Sandbox signing exited 5. The driver now
+starts a fixed, independently sandboxed fixture executable and acknowledges
+loss only after reaping it. This avoids inheriting the host profile and
+leaves the renderer verification path untouched. The cost is a trusted test
+controller and duplicate preparation for idle jobs. [ADR 057](decisions/057-host-recovery.md)
+records the boundary.
+
+On `6b9fdc7` plus this change, arm64 macOS 27.2.1, Swift 6.4.2 and Rust
+1.88.0, built only the release browser library and optimized Swift reader
+with the Makefile flags, then ran `make -o release browser` and
+`make -o browser signed-host-test` offline. Signatures and sandbox checks
+passed. All four helpers exited 79. Failed Back and idle loss preserved
+the guide scene, focus, scroll and both history destinations. Sibling
+navigation, explicit reload without automatic resubmission, stop, late
+success and stale loading and idle exits passed. Three host launches
+(76, 77, 0) verified no automatic restore before saved-tab selection,
+profile checks and four one-shot renderer exits. The normal binary string
+scan found none of the test pipe name, attachment type or success marker.
+
+Separate signed helper controls rejected an unknown phase (2), bad release
+and EOF (both 8). On x86_64 Linux, Rust 1.88.0 passed 31/31 with
+`cargo test --locked --offline -p browser -- bridge:: reader::` (38 filtered,
+none ignored). Documentation validation (81 files), the single-engine guard,
+helper build script syntax and staged whitespace checks passed.
+
+The [remaining B5 check](gates.md) requires a shell-owned renderer that
+supplies actual frames. The helper prepares compiled fixtures, while the
+offscreen host renders its own scenes. No production recovery, visible
+window, public input, full workspace or distribution check. M2 remains open.
+
 ## Native delivery and relaunch
 
 **2026-12-22 · Revision 0.20 · M2 · B2, B5, P01–P04, N01–N02**

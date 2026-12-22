@@ -48,6 +48,7 @@ enum HostChecks {
         let records = RelaunchRecords(root: root, nonce: CommandLine.arguments[3])
         if preparing {
             try ProfileWindows.save(records)
+            try RecoveryChecks.run()
             finish("Private isolation and save passed", status: 76)
         }
         if CommandLine.arguments[2] == "review" {

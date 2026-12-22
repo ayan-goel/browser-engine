@@ -6,6 +6,8 @@ import socket
 import subprocess
 import tempfile
 
+from recovery import run_with_helpers
+
 worker = Path("target/HostChecks.app/Contents/MacOS/Browser").resolve()
 control = Path("target/access-control").resolve()
 nonce = secrets.token_hex(12)
@@ -36,7 +38,10 @@ def launch(stage, expected, required):
     command = [worker, "--self-test", stage, nonce, str(root), str(listener.getsockname()[1])]
     # macOS spaces relaunches of an exited XPC service about ten seconds apart.
     # Allow for five such waits without hiding a client that never finishes.
-    result = subprocess.run(command, cwd="/", env={}, capture_output=True, timeout=150)
+    if stage == "prepare":
+        result = run_with_helpers(command)
+    else:
+        result = subprocess.run(command, cwd="/", env={}, capture_output=True, timeout=150)
     error = launch_error(result, expected, required)
     if error:
         raise SystemExit(f"{stage} {error}")
@@ -92,8 +97,12 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
         listener.setblocking(False)
         untouched = snapshot()
         print("Signed host external file and socket controls passed", flush=True)
-        launch("prepare", 76, [b"Host denials passed", b"Private isolation and save passed"])
-        launch("review", 77, [b"Host denials passed", b"Lazy selection and queued clear passed"])
+        launch("prepare", 76, [
+            b"Host denials passed", b"Private isolation and save passed", b"Fixture exits passed",
+        ])
+        launch("review", 77, [
+            b"Host denials passed", b"Lazy selection and queued clear passed", b"No automatic restore passed",
+        ])
         output = launch("recover", 0, [
             b"Host denials passed", b"Restart checks passed", b"Invalid profiles preserved",
             b"Signed child checks passed", b"Profile checks passed",
@@ -102,4 +111,5 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
         require_exit(output, 4)
         print("Signed host denials, private exclusion and restart checks passed")
         print("Three launches verified lazy selection, queued clear, staging and invalid records")
+        print("Fixture exits, cancellation, manual recovery and unclean restart passed")
         print("Four one-shot renderers denied access and exited")

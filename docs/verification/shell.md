@@ -105,6 +105,36 @@ stdout and stderr on every launch. These checks cover test storage and
 captured streams only. Use the Rust child test above for actual interruption
 between file sync and rename. No simulated power loss or migration.
 
+## Signed fixture loss and recovery
+
+For B5 run `make signed-host-test` as above. Require the fixture exits,
+cancellation, manual recovery and unclean restart result. The
+[driver](../../tests/macos/recovery.py) requires four signed
+[helpers](../../tests/macos/recovery/fixture.c) in order, each exiting
+79 within five seconds. Its private exit acknowledgement follows process
+reaping. The [host checks](../../tests/macos/RecoveryChecks.swift) run
+after the manual profile save and before the first host's abrupt exit.
+
+1. Hold Back to index while a second tab commits guide. Exit before
+   delivery. Require the error only on the affected tab, intact guide
+   text and geometry, links, scroll, focus, history and no new submission.
+2. Reload explicitly. After a real guide paint in the helper, lose it
+   while another tab is selected. Check sibling navigation and focus,
+   the Reload diagnostic and the same preservation checks.
+3. Recover manually, then hold a prepared Back while another reload wins.
+   Release the old success and exit the old idle helper. Neither may
+   change the winning generation, even at the same URL.
+4. Stop during a held Back. Reload before releasing the helper and
+   reject the late failure. Traverse color, guide and index with no
+   extra entry. On launch two require a single home tab, no pending or
+   dispatched replacement, no history and native restoration disabled
+   before explicitly selecting the saved guide.
+
+[ADR 057](../decisions/057-host-recovery.md) describes why this tests
+process lifetime separately from frame delivery. These are offscreen
+checks with a test controller and synthetic profile. Keep B5 open for
+shell-owned isolated rendering.
+
 ## M2 provisional navigation
 
 Run `cargo test --offline --locked -p browser reader::` with the bundled

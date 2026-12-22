@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.20 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.20-host-recovery.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -271,6 +271,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.20-host-recovery.1 | 2026-12-22 | M2, B5, B13, N01–N02, A01–A02 [signed fixture loss and recovery](docs/progress.md#signed-fixture-loss-and-recovery). Test-only helper exits during replacement and idle. No change to normal navigation or gates. |
 | 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
 | 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](docs/progress.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |
 | 0.19 | 2026-12-21 | [Signed styled page replay](docs/progress.md#signed-styled-page-replay) through discovery and raster children. |
