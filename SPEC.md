@@ -414,6 +414,17 @@ retire both questions. Accept only one resolution method per hop, and
 authenticate TLS against the original hostname. The test harness supplies
 DNS bytes and synthetic IDs. It issues no real lookup, retry or socket call.
 
+**Controlled broker I/O (F01–F04, N02, S01–S03).** Drive one dispatched
+named hop through in-memory peers in a separate package. Require an explicit
+numeric resolver, distinct synthetic query IDs and a trusted DER anchor.
+Exchange one UDP datagram per question and reply, A then AAAA. Reject
+truncation, wrong endpoints and short sends. Connect TCP only to the exact
+validated peer. Drain each outbound flight before reading again. Check
+cancellation and advance broker time around each I/O call. Limit each
+wait to one second, without retry or fallback. Discard partial work on
+any failure. Return redirects to the scheduler for a fresh hop. No network
+permissions, live loader, ambient trust or change to [ADR 036](docs/decisions/036-broker-authority.md).
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -576,6 +587,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-connector.1 | 2026-12-21 | F01–F04, N02, S01–S03 [controlled broker I/O](docs/progress.md#controlled-broker-io). |
 | 0.6-containment.1 | 2026-12-21 | A03, S01–S04 [renderer storage assessment](docs/progress.md#renderer-storage-assessment). S1 remains blocked. |
 | 0.6-interaction.4 | 2026-12-21 | J01–J02, S03 [time, heap and stack probes](docs/progress.md#script-budget-boundaries). No limit change. |
 | 0.6-interaction.3 | 2026-12-21 | J01–J02, S03 [fixture job accounting](docs/progress.md#fixture-job-accounting). |

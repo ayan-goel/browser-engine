@@ -362,3 +362,14 @@ all three identities independently. A successful result encodes the output
 offset in the upper 32 bits and length below. Validate both before copying,
 then validate the reply through the existing protocol. Zero or a trap is
 terminal. The standalone interpreter smoke check grants no app capability.
+
+### Controlled connector
+
+Use [broker::drive](../crates/broker/src/lib.rs) after dispatch of one
+controlled named ticket. Pass the trusted resolver, query IDs, DER anchor,
+elapsed clock and cancellation flag in `Controls`. Implement
+[ControlledIo](../crates/broker/src/channel.rs) with exclusive in-memory
+UDP and TCP channels. Consume both `Outcome.result` and `other_timeouts`.
+A redirect needs a new dispatch and controls. The
+[example harness](../crates/broker/tests/support/mod.rs) uses the TLS
+test peer. No application linkage or live mode. See [ADR 037](decisions/037-controlled-connector.md).

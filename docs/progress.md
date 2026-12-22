@@ -971,6 +971,31 @@ gate change. No Mac, isolation experiment or public load.
 Next, establish whether a signed helper can deny metadata and preserve
 fresh processes, resource controls and verified exit before integration.
 
+## M4 broker connector
+
+### Controlled broker I/O
+
+**2026-12-21 · Revision 0.6-connector.1 · F01–F04, N02, S01–S03 · Partial N2–N3**
+
+The separate [broker library](../crates/broker/src/lib.rs) drives one
+controlled hop over injected peers. [ADR 037](decisions/037-controlled-connector.md)
+records ownership, waits and cancellation. Reuse the DNS parser, scheduler,
+exchange and test TLS peer. A synchronous driver simplifies cleanup but
+serializes work. A sentinel byte detects oversized datagrams. An 8 KiB
+scratch buffer keeps individual TCP reads fixed across record boundaries.
+Only the test build needs the independent server and certificate generator.
+
+Initial tests lacked a driver. Two more tests caught a duplicate call
+cancelling a resolution and a stale hop claiming its successor's timeout.
+Claim the pair before ticking and leave a preexisting owner alone. All
+15 [controlled cases](verification.md#controlled-connector) then passed
+in locked offline debug and release on Linux x86_64 with Rust 1.88.
+A debug test binary replay under `strace -f -qq -e trace=%network` recorded
+zero network calls. Package formatting, strict all-target Clippy, dependency
+inspection, documentation and single-engine checks passed. No browser
+linkage, live operation, Mac checks or workspace suite. Next type-check
+the socket boundary separately while keeping activation closed.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

@@ -681,3 +681,16 @@ library and Node 24 with the Wasm interpreter, run `sh tests/module.sh`.
 The [smoke test](../tests/module.mjs) checks imports, lifetime, growth and
 separate memory, layout, image and sheet discovery, a solid pixel and a
 link reply. It takes no remote input. The test tool is never packaged.
+
+### Controlled connector
+
+Run `cargo test --locked --offline -p broker` and repeat with `--release`.
+Use the [memory channels](../crates/broker/tests/support/mod.rs) only.
+Check [peer binding](../crates/broker/tests/driver.rs), the exact GET after
+one-byte writes and reads, both DNS answers, datagram limits, explicit
+trust, authenticated EOF and policy refusal. [Lifecycle tests](../crates/broker/tests/driver/lifecycle.rs)
+exercise cancellation before and during I/O, redirects, duplicate owners,
+sibling expiry and inclusive operation, header and total deadlines.
+Check `cargo tree --locked --offline -p broker -e normal` excludes rustls
+and rcgen as direct or transitive server dependencies. No OS sockets,
+actual resolver verification or target isolation evidence in these tests.
