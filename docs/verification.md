@@ -16,8 +16,9 @@ and worker tests, signature validation, plist lint and framework inspection.
 The [offscreen action checks](verification/shell.md#offscreen-action-workflows)
 use a separate executable with synthetic input.
 The [launcher check](verification/renderer.md#disposable-renderer-launcher)
-measures first-frame latency and fresh child lifetimes separately and
-requires three controlled signing mismatches to fail closed.
+measures first-frame latency and fresh child lifetimes separately. It
+requires invalid styled packets and three controlled signing mismatches
+to fail before launch.
 The suite also runs the [signed broker study](verification/network.md#signed-offline-broker)
 for synthetic v2 delivery and file and loopback denials in the service.
 Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.app`.

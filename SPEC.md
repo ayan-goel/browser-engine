@@ -125,6 +125,10 @@ before processing messages. Verify the nested raster executable against
 its signed parent’s pin before every spawn. Reject mismatches without a
 frame. Ad hoc checks assume a trusted, unchanged test bundle and confer
 no distribution or public loading authority.
+For rows 28–30 only, forward the signed client's bounded discovery and
+raster packets after exact comparison with the launcher's signed fixtures.
+Refuse wrong roles, sequence, sizes or bytes before spawning. Foundation
+decodes the packet before these checks, so keep both peers test-only.
 
 For the [offline broker study](docs/decisions/058-broker-service.md), bind
 both XPC peers and check the nested controlled broker before each launch.
@@ -292,6 +296,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.26 | 2026-12-22 | [Controlled page driver](docs/progress.md#controlled-page-driver) for a two-service fixture host. |
 | 0.25 | 2026-12-22 | [External raster receipts](docs/progress.md#external-raster-receipts) for bounded single-use replies. |
 | 0.24-broker-pictures.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed image receipts and access checks](docs/progress.md#signed-image-receipts-and-access-checks) for the offline broker. |
+| 0.24-renderer-requests.1 | 2026-12-22 | M4, A03, S01–S03 [signed renderer requests](docs/progress.md#signed-renderer-requests) on fixed fixtures only. |
 | 0.24 | 2026-12-22 | [Document receipts](docs/progress.md#document-receipts) through discovery and the final frame. |
 | 0.23-record-sync.1 | 2026-12-22 | M2, P02–P04 [native Library recovery](docs/progress.md#native-library-recovery) after an uncertain commit. Test coverage only. |
 | 0.23-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed offline broker](docs/progress.md#signed-offline-broker) with controlled v2 pipes. |

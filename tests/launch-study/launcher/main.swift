@@ -38,32 +38,47 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     }
 
     func measure(_ id: UInt64, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void) {
-        // The sole connection delivers these synchronous methods serially.
-        // Consume the operation before spawning, even if it fails.
-        guard id > 0, id == next, id <= Series.overLimit else {
+        guard id > 0, id == next, id <= Series.overLimit, Series.page(id) == nil else {
             reply(Data(), 0, 0, 0)
             return
         }
-        next += 1
-        let request: Data
-        let job: RenderJob
-        let expected: Int
-        if let step = Series.page(id) {
-            guard let packet = Series.resource(step.sequence, "request", (1 << 20) + 32),
-                  let size = Series.resource(step.sequence, "size", 8),
-                  let length = Int(String(decoding: size, as: UTF8.self)),
-                  (32...((16 << 20) + (64 << 10) + 36)).contains(length) else {
-                reply(Data(), 0, 0, 0)
-                return
-            }
-            request = packet
-            job = RenderJob(tab: 2, document: 1, request: step.sequence, mode: step.mode)
-            expected = length
-        } else {
-            request = Series.request(id)
-            job = RenderJob(tab: 1, document: id, request: id, mode: 2)
-            expected = 36 + 320 * 240 * 4 + 30
+        let job = RenderJob(tab: 1, document: id, request: id, mode: 2)
+        launch(id, job: job, request: Series.request(id), expected: 36 + 320 * 240 * 4 + 30, reply: reply)
+    }
+
+    func render(_ id: UInt64, packet: Data, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void) {
+        guard id == next, let step = Series.page(id) else {
+            reply(Data(), Series.packetRefusal, UInt64(EINVAL), 0)
+            return
         }
+        // NSXPCConnection has already decoded Data. This check bounds
+        // subsequent work only, so the signed local client must be trusted.
+        guard (32...Series.maxRequest).contains(packet.count) else {
+            reply(Data(), Series.packetRefusal, UInt64(EMSGSIZE), 0)
+            return
+        }
+        // INVARIANT: Only the exact signed bytes for this row may reach
+        // the tool. The packet cannot select its role, IDs or reply size.
+        guard let reference = Series.resource(step.sequence, "request", Series.maxRequest),
+              packet == reference else {
+            reply(Data(), Series.packetRefusal, UInt64(EBADMSG), 0)
+            return
+        }
+        guard let size = Series.resource(step.sequence, "size", 8),
+              let length = Int(String(decoding: size, as: UTF8.self)),
+              (32...Series.maxReply).contains(length) else {
+            reply(Data(), 0, 0, 0)
+            return
+        }
+        let job = RenderJob(tab: 2, document: 1, request: step.sequence, mode: step.mode)
+        launch(id, job: job, request: packet, expected: length, reply: reply)
+    }
+
+    private func launch(_ id: UInt64, job: RenderJob, request: Data, expected: Int,
+                        reply: (Data, Int32, UInt64, UInt64) -> Void) {
+        // The sole connection dispatches these methods serially. Refusals
+        // leave the row pending, but an admitted launch consumes it on failure.
+        next += 1
         let cancel = id == Series.cancel
         var frame = Data(count: expected)
         // INVARIANT: Verify the same fixed path passed to spawn every time.

@@ -25,8 +25,8 @@ of a separate, synthetic test. Give each render a new child and new pipes.
 
 ## Study boundary
 
-One client sends serial operation numbers. The launcher constructs
-the fixed request internally. It passes one operation argument, an empty
+In the original study one client sent serial operation numbers. The launcher constructed
+the fixed request internally. It passed one operation argument, an empty
 environment and private stdin and stdout with other descriptors closed or
 redirected. The [study entry point](../../tests/launch-study/worker.rs)
 uses [the same limits](../../crates/protocol/src/bin/fixture-worker/limits.rs)
@@ -64,6 +64,8 @@ fixed requests keeps arbitrary content out of this experiment. It cannot
 demonstrate live resource selection or an independent rendering oracle.
 The separate [comparison](../../crates/protocol/tests/support/color.rs)
 uses the engine directly to verify the native reference pixels and link.
+[ADR 062](062-renderer-requests.md) replaces selection by number for these
+three rows with exact signed packets sent by the client.
 
 ## Cross-tab storage control
 

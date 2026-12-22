@@ -17,6 +17,12 @@ func waitForReply(_ signal: DispatchSemaphore, until deadline: UInt64, _ reason:
     require(signal.wait(timeout: .now() + remaining) == .success && Series.now < deadline, reason)
 }
 
+func pagePacket(_ sequence: UInt64) throws -> Data {
+    guard let packet = Series.resource(sequence, "request", Series.maxRequest),
+          packet.count >= 32 else { throw ReaderChecks.Failure("Invalid signed request") }
+    return packet
+}
+
 func run() throws {
     let control = CommandLine.arguments.dropFirst().first
     try FixtureFrame.checkRejections()
@@ -87,13 +93,19 @@ func run() throws {
     // Time through validation. The first render must also fit after paying
     // the full cold handshake. Never grant another five seconds on a timeout.
     for id in 1...Series.lastPage {
+        try checkRequests(proxy, before: id)
         let done = DispatchSemaphore(value: 0)
         var result: (Data, Int32, UInt64, UInt64)?
         let start = Series.now
         let deadline = id == 1 ? firstDeadline : start + 5_000_000_000
-        proxy.measure(id) { frame, pid, spawn, child in
+        let receive = { (frame: Data, pid: Int32, spawn: UInt64, child: UInt64) in
             result = (frame, pid, spawn, child)
             done.signal()
+        }
+        if let step = Series.page(id) {
+            proxy.render(id, packet: try pagePacket(step.sequence), reply: receive)
+        } else {
+            proxy.measure(id, reply: receive)
         }
         waitForReply(done, until: deadline, "timeout at \(id)")
         guard let (frame, pid, spawn, child) = result else { throw ReaderChecks.Failure("No reply") }

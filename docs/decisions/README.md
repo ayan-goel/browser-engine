@@ -44,6 +44,7 @@
 | [058 · Signed offline broker](058-broker-service.md) | Test only | Mutual XPC signing checks and controlled v2 delivery in a separate sandbox |
 | [060 · Document receipts](060-document-receipts.md) | Offline | Redirect address, delivery sequence and checked raster commitment |
 | [061 · Broker image receipts](061-broker-pictures.md) | Test only | Fixed image actions, caller and tab selection, service access checks |
+| [062 · Signed renderer requests](062-renderer-requests.md) | Test only | Fixed discovery and raster packets through the signed client |
 | [063 · Controlled page host](063-controlled-page.md) | Test only | One owner for fixed broker and renderer receipts |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

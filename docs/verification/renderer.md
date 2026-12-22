@@ -186,6 +186,17 @@ operations across three probe instances in each worker. Fail if the
 launcher cannot remove its marker. The last three rows include these
 checks. A missing reply, late result or signature failure fails the run.
 
+The [packet controls](../../tests/launch-study/client/RequestChecks.swift)
+run outside the timed rows. Require refusal of a packet on row 27 and
+a number alone on rows 28–30. At row 28 send the valid row 29 packet
+early, a 31-byte prefix and one byte over the 32-byte header plus 1 MiB
+ceiling. On each styled row change the role, tab, document, request and
+last body byte individually. Require an empty reply and no child. Packet
+refusals return PID −2, zero child time and `EINVAL` for row errors,
+`EMSGSIZE` for size errors or `EBADMSG` for byte differences. The correct
+row must still succeed. [These checks](../decisions/062-renderer-requests.md)
+run after Foundation decodes the packet.
+
 Require three separate signed controls on stderr before accepting the CSV.
 Each changes one identity expectation in the same local build. All retain
 the exact entitlement checks. Require no result row from any control.
@@ -203,7 +214,8 @@ unchanged build. See the [recorded run](../../tests/launch-study/identity.csv).
 All columns ending in `_ns` use the monotonic clock. The first row separates
 connection creation through handshake from time to the first validated
 frame including that handshake. Each request spans the call through client
-validation, including the per-request signature check. Child time spans
+validation, including the per-request signature check. Rows 28–30 also
+include loading and comparing the signed packets. Child time spans
 pipe setup through reap and includes spawn setup through return from
 `posix_spawn`. These times nest. Do not sum them.
 See [ADR 049](../decisions/049-launch-study.md) for the test boundary and
