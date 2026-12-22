@@ -114,22 +114,28 @@ impl Case {
         let Reference::Keyword(expected) = self.reference else {
             return false;
         };
-        // Only these six calls succeeded at the pin. Aliases such as
-        // "flow" still fail even when their reference is "block".
+        // Pin input and reference separately because aliases compute to a
+        // different spelling. All other positive calls still require review.
         let supported = match (self.file, self.line) {
-            (VALID, 23) | (COMPUTED, 26) => "inline",
-            (VALID, 24) | (COMPUTED, 27) => "block",
-            (VALID, 37) | (COMPUTED, 40) => "none",
+            (VALID, 23) | (COMPUTED, 26) => ("inline", "inline"),
+            (VALID, 24) | (COMPUTED, 27) => ("block", "block"),
+            (VALID, 37) | (COMPUTED, 40) => ("none", "none"),
+            (VALID, 47) | (COMPUTED, 49) => ("flow", "block"),
+            (VALID, 58) | (COMPUTED, 60) => ("block flow", "block"),
+            (VALID, 59) | (COMPUTED, 61) => ("flow block", "block"),
+            (VALID, 85) | (COMPUTED, 87) => ("inline flow", "inline"),
+            (VALID, 86) | (COMPUTED, 88) => ("flow inline", "inline"),
             (
                 VALID,
                 19..=20
                 | 25..=36
                 | 40..=41
                 | 43
-                | 46..=51
+                | 46
+                | 48..=51
                 | 53..=56
-                | 58..=83
-                | 85..=110
+                | 60..=83
+                | 87..=110
                 | 112..=137,
             )
             | (
@@ -138,15 +144,16 @@ impl Case {
                 | 28..=39
                 | 43..=44
                 | 46
-                | 48..=53
+                | 48
+                | 50..=53
                 | 55..=58
-                | 60..=85
-                | 87..=112
+                | 62..=85
+                | 89..=112
                 | 114..=139,
             ) => return true,
             _ => panic!("unreviewed display call {self:?}"),
         };
-        assert_eq!((self.input, expected), (supported, supported));
+        assert_eq!((self.input, expected), supported);
         false
     }
 }

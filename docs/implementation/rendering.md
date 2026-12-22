@@ -15,6 +15,11 @@ can determine that basis. Border widths already account for suppressed sides.
 The fixture pass recognizes normal or pre whitespace, underline or none, and
 solid or absent borders. It omits per-side colors and font shorthand.
 
+The [declaration parser](../../crates/engine/src/css/declaration.rs)
+maps [flow aliases](../decisions/118-display-flow.md) directly to
+`Display::Block` or `Display::Inline`. The tokenizer retains escaped
+names separately so decoding a display keyword cannot extend selector matching.
+
 The [calculation parser](../../crates/engine/src/css/calc.rs) collects
 length and percentage terms without recursion. [Typography](../../crates/engine/src/css/typography.rs)
 resolves [line height](../decisions/110-line-calc.md) to pixels using the

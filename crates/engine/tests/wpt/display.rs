@@ -72,5 +72,5 @@ fn pinned_display() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known, skipped), (61, 210, 4));
+    assert_eq!((passed, known, skipped), (71, 200, 4));
 }

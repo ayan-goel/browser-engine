@@ -27,6 +27,6 @@ check declaration counts and computed keywords against two prior values.
 Count each scripted position or float group as one skip.
 Count every selected vector once, including known gaps. Unexpected
 results in either direction fail the run.
-This measures fixture styles and normal-flow geometry only.
-No script execution,
-CSSOM serialization, public access or M6 qualification.
+Separately compare [flow aliases](../decisions/118-display-flow.md)
+with the canonical block and inline scenes and CPU frames on a local fixture.
+No script execution, CSSOM serialization, public access or M6 qualification.

@@ -1,7 +1,8 @@
 # Rendering and fixture formats
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
-RGBA function names, including a single optional whitespace terminator.
+RGBA function names and the display keywords `flow`, `block` and `inline`.
+Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
 
 **CSS subset.** [Fixture styles](../decisions/009-styles.md) resolve
@@ -10,6 +11,13 @@ Linked sheets use a document-scoped lookup. Ignore missing sheets, imports,
 at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Box percentages resolve during layout. Metadata stays hidden
 even with author display overrides.
+
+**Normal flow display.** Match [flow aliases](../decisions/118-display-flow.md)
+as ASCII case-insensitive identifiers. Comments can separate two keywords
+without spaces. A comment inside one keyword splits it into distinct tokens.
+Reject extra tokens, duplicate keywords and unsupported modes including
+`flow-root` and `inline-block`. Preserve earlier declarations and continue
+at the next declaration boundary.
 
 ## Calculated edges
 

@@ -5,7 +5,7 @@ use super::{
     dimensions::{DimensionProperty, Dimensions},
     token::{
         Token::{self, *},
-        tokenize, trim,
+        escaped, tokenize, trim,
     },
     typography::{Text, TextProperty},
 };
@@ -62,17 +62,32 @@ enum Property {
     Background(Choice<Color>),
 }
 
+fn display(values: &[Token<'_>]) -> Option<Display> {
+    let [Name(first) | EscapedName(first), rest @ ..] = values else {
+        return None;
+    };
+    // CSS Display allows either order. Only flow can omit the outer type
+    // here, and no unrecognized token may survive as a partial override.
+    let outside = match trim(rest) {
+        [] if first.eq_ignore_ascii_case("none") => return Some(Display::None),
+        [] if escaped::matches(first, "flow") => return Some(Display::Block),
+        [] => first,
+        [Name(second) | EscapedName(second)] if escaped::matches(first, "flow") => second,
+        [Name(second) | EscapedName(second)] if escaped::matches(second, "flow") => first,
+        _ => return None,
+    };
+    if escaped::matches(outside, "block") {
+        Some(Display::Block)
+    } else if escaped::matches(outside, "inline") {
+        Some(Display::Inline)
+    } else {
+        None
+    }
+}
+
 fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
     Some(match name {
-        "display" => Property::Display(Choice::parse(values, false, |v| {
-            let [Name(s)] = v else { return None };
-            match s.to_ascii_lowercase().as_str() {
-                "block" => Some(Display::Block),
-                "inline" => Some(Display::Inline),
-                "none" => Some(Display::None),
-                _ => None,
-            }
-        })?),
+        "display" => Property::Display(Choice::parse(values, false, display)?),
         "color" => Property::Color(Choice::parse(values, true, Color::parse)?),
         "background" | "background-color" => {
             Property::Background(Choice::parse(values, false, Color::parse)?)

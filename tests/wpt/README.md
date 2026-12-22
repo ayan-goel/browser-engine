@@ -115,18 +115,26 @@ Two prior styles and a declaration check still count as one observation.
 
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 3 | 105 | 0 |
-| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 3 | 105 | 4 |
+| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 8 | 100 | 0 |
+| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 8 | 100 | 4 |
 | [display-invalid.html](display-invalid.html) | 17–71 | 55 | 55 | 0 | 0 |
-| Total | | 275 | 61 | 210 | 4 |
+| Total | | 275 | 71 | 200 | 4 |
 
 The [parser check](../../crates/engine/src/css/display_tests.rs) requires
-one declaration for `inline`, `block` and `none` on valid lines 23, 24
-and 37 and computed lines 26, 27 and 40. The [runner](../../crates/engine/tests/wpt/display.rs)
+one declaration for each of these positive calls. The [runner](../../crates/engine/tests/wpt/display.rs)
 compares the computed display keyword to the third argument when present,
 otherwise to the input. For valid calls this is a local control in addition
-to checking acceptance. All 210 other positive calls are known failures,
-including `flow`, `block flow`, `flow block`, `inline flow` and `flow inline`.
+to checking acceptance.
+
+| Valid lines | Computed lines | Inputs in order | Computed keyword |
+| --- | --- | --- | --- |
+| 23, 85–86 | 26, 87–88 | `inline`, `inline flow`, `flow inline` | `inline` |
+| 24, 47, 58–59 | 27, 49, 60–61 | `block`, `flow`, `block flow`, `flow block` | `block` |
+| 37 | 40 | `none` | `none` |
+
+The [flow aliases](../../docs/decisions/118-display-flow.md) account for ten
+matches across the two files. All 200 other positive calls outside the table
+remain known failures, including `flow-root`, `inline-block` and list items.
 Require zero declarations and exact preservation of both prior styles
 (`none` and `inline` in separate documents) for each failure and each
 invalid call. A following 73 px width must survive every literal input.

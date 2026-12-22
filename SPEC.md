@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.71-wpt-expand.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.71-display-flow.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -286,6 +286,10 @@ session. Never load the socket child or grant network access in this build.
   importance, inline style, specificity, order, inheritance, initial values and
   relative units. Recover at declaration boundaries. Invalid selectors cannot
   broaden a match. Follow the [cascade](https://www.w3.org/TR/css-cascade-5/).
+  For [normal flow](docs/decisions/118-display-flow.md), compute `display:flow`
+  as `block`. Combine `flow` with either `block` or `inline` in either order
+  to select that existing display mode. Reject the whole declaration for
+  unsupported combinations.
 - **R06** Normal block, inline, hidden and anonymous line boxes. Content width,
   auto sizing, explicit height, margins, borders, padding, background, color,
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
@@ -504,6 +508,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.71-display-flow.1 | 2026-12-22 | [Normal flow display aliases](docs/progress.md#normal-flow-display-aliases) resolve five spellings to existing block and inline layout (M6, X1, V01–V02, R05–R06). |
 | 0.71-wpt-expand.1 | 2026-12-22 | [Offline display vectors](docs/progress.md#offline-display-vectors) track declaration acceptance, computed display and skipped position and float cases at the existing WPT pin (M6, X1, V01–V02, R05–R06). No runtime or gate change. |
 | 0.70 | 2026-12-22 | M4 and M6 [Combined offline checks](docs/progress.md#combined-offline-checks) verify certificate fixtures, signer controls and measured stage summaries (F03, S01–S04, V03, X1). |
 | 0.70-query-history.1 | 2026-12-22 | M4, B06–B09, F02, P01 [Navigation without query replay](docs/progress.md#navigation-without-query-replay) keeps query-bearing addresses out of Back and Forward stacks. |
