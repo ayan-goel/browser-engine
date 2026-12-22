@@ -4,6 +4,31 @@ pub(crate) const HOME: &str = "fixture://reader/index.html";
 pub(crate) const COLOR: &str = "fixture://reader/color.html";
 pub(crate) const GUIDE: &str = "fixture://reader/guide.html";
 
+pub(crate) const INVALID: &str = "Invalid reader address.";
+pub(crate) const UNAVAILABLE: &str = "Page unavailable. This reader only opens bundled pages.";
+
+const DOCUMENTS: [(&str, &[u8]); 3] = [
+    (COLOR, include_bytes!("../../../tests/fixtures/color.html")),
+    (HOME, include_bytes!("../../../tests/fixtures/index.html")),
+    (GUIDE, include_bytes!("../../../tests/fixtures/guide.html")),
+];
+
+pub(crate) fn document_name(path: &str) -> bool {
+    DOCUMENTS
+        .iter()
+        .any(|(key, _)| key.rsplit('/').next() == Some(path))
+}
+
+pub(crate) fn checked_reference(target: &str) -> Option<&str> {
+    // Bound submissions, links and synthetic redirects before trimming.
+    // Controls must never normalize into a permitted fixture address.
+    if target.len() > 4096 || target.chars().any(char::is_control) {
+        return None;
+    }
+    let trimmed = target.trim_matches(' ');
+    (!trimmed.is_empty()).then_some(trimmed)
+}
+
 #[derive(Clone, Debug)]
 pub struct Page {
     pub url: Url,
@@ -16,28 +41,15 @@ impl Page {
     }
 
     pub fn destination(&self, target: &str) -> Result<Self, &'static str> {
-        // Bound both drafts and synthetic redirects before trimming. Controls
-        // must never normalize into a permitted fixture address.
-        if target.len() > 4096 || target.chars().any(char::is_control) {
-            return Err("Invalid reader address.");
-        }
-        let trimmed = target.trim_matches(' ');
-        if trimmed.is_empty() {
-            return Err("Invalid reader address.");
-        }
-        self.resolve(trimmed)
+        self.resolve(checked_reference(target).ok_or(INVALID)?)
     }
 
     pub fn resolve(&self, target: &str) -> Result<Self, &'static str> {
-        let url = self
-            .url
-            .join(target)
-            .map_err(|_| "Invalid reader address.")?;
-        Self::from_url(url)
+        Self::from_url(self.url.join(target).map_err(|_| INVALID)?)
     }
 
     pub fn same_document(&self, other: &Self) -> bool {
-        document_key(&self.url) == document_key(&other.url)
+        self.url.document_key() == other.url.document_key()
     }
 
     pub fn styled(&self) -> bool {
@@ -68,21 +80,16 @@ impl Page {
         }
     }
 
-    fn from_url(url: Url) -> Result<Self, &'static str> {
+    pub(crate) fn from_url(url: Url) -> Result<Self, &'static str> {
         // INVARIANT: Only exact embedded addresses have bytes. Unknown targets
         // cannot become disk paths, network requests or implicit engine switches.
-        let html: &[u8] = match document_key(&url) {
-            COLOR => include_bytes!("../../../tests/fixtures/color.html"),
-            HOME => include_bytes!("../../../tests/fixtures/index.html"),
-            GUIDE => include_bytes!("../../../tests/fixtures/guide.html"),
-            _ => return Err("Page unavailable. This reader only opens bundled pages."),
-        };
+        let document = url.document_key();
+        let html = DOCUMENTS
+            .iter()
+            .find_map(|&(key, html)| (key == document).then_some(html))
+            .ok_or(UNAVAILABLE)?;
         Ok(Self { url, html })
     }
-}
-
-fn document_key(url: &Url) -> &str {
-    url.document_key()
 }
 
 #[cfg(test)]

@@ -1,5 +1,16 @@
 # Shell, navigation and records
 
+## Address entry
+
+Pass the committed URL, text and trusted event to
+[`entry::classify`](../../crates/browser/src/entry.rs). `Editing` returns
+immediately. `Submit` uses no provider. Only the offline Rust harness uses
+`SubmitWithProvider`. It supplies the window mode and endpoint for one
+decision. [ADR 072](../decisions/072-entry-policy.md) defines the query
+subset and fixture precedence. The reader maps a fixture to a provisional
+history append and rejects every other result with an existing local error.
+Links and redirects continue to use `Page::destination`.
+
 ## Provisional reader
 
 The [reader input path](../../crates/browser/src/reader/event.rs) accepts

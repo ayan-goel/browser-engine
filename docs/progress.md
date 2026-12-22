@@ -7,6 +7,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline address classification
+
+**2026-12-22 · Revision 0.35-entry-policy.1 · M2 partial · B2, B06–B09, N01–N05, P01–P04**
+
+On base `f20c1fd` the new reader test saw one dispatch and one commit
+for `example.org/../guide.html`. Joining the input as a relative path
+erased the host. [ADR 072](decisions/072-entry-policy.md) reserves bundled
+names and explicit references before using the shared address and GET
+checks. A directory path now needs an explicit prefix such as `./`.
+The reader accepts only fixtures. An offline Rust harness checks plain
+multiword search intent with a one-call ordinary HTTPS provider opt-in.
+Private mode refuses search. No query construction, persistence, shell
+change or network authority.
+
+On x86_64 Linux with Rust 1.88.0, the [focused browser command](verification/shell.md#offline-address-classification)
+passed 45/45 tests with 34 filtered out and none ignored. The host case
+now produces zero dispatches and commits. The explicit relative control
+produces one of each. Denials retire pending work and preserve forward
+history. Browser formatting, strict library and test Clippy, the
+single-engine guard and validation of 99 documents passed.
+No workspace, Mac, DNS, TLS or live provider checks.
+Repeat native denials on the Mac and keep [B2](gates.md#m2--shell-and-privacy)
+open for visible indicators and separate integration review.
+
 ## Static document admission
 
 **2026-12-22 · Revision 0.35 · M4 · R01, F02–F04, N2–N3, S02**

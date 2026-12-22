@@ -1,5 +1,12 @@
 # Shell, records and privacy
 
+**M2 address entry (B06–B09, N03–N05).** Keep edits inert. Use the
+[offline entry rules](../decisions/072-entry-policy.md) only for submitted
+address text. An HTTPS candidate or a search decision grants no navigation
+authority. The native reader accepts only the fixture result. Treat all
+other submissions as denials under the provisional reader rules below.
+Keep queries and providers out of profiles and history.
+
 **M2 offline actions (B12, N01–N02, S01–S03).** In a separate Rust model,
 register up to 16 live bundled documents. The trusted shell supplies window
 mode, exact committed address, foreground selection and direct user intent.

@@ -74,7 +74,14 @@ fn late_a_cannot_replace_b_or_add_a_second_history_entry() {
 
 #[test]
 fn stop_and_denied_replacement_retire_queued_and_ready_work() {
-    for command in ["stop", "open:https://example.com", "open:guide.\nhtml"] {
+    for command in [
+        "stop",
+        "open:https://example.com",
+        "open:example.org/../guide.html",
+        "open:example.org:25",
+        "open:two words",
+        "open:guide.\nhtml",
+    ] {
         let mut reader = open();
         reader.event("open:guide.html", 0., 0., &measure);
         reader.event("back", 0., 0., &measure);
@@ -85,7 +92,9 @@ fn stop_and_denied_replacement_retire_queued_and_ready_work() {
             .unwrap();
         let queued = start(&mut reader, "forward");
         let ready = start(&mut reader, "forward").prepare(&measure).unwrap();
+        let counts = reader.fixture_counts();
         reader.event(command, 0., 0., &measure);
+        assert_eq!(reader.fixture_counts(), counts);
         assert_eq!(reader.pending(), None);
         assert!(reader.dispatch(waiting, None).is_none());
         assert!(queued.prepare(&measure).is_none());

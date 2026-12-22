@@ -1,4 +1,5 @@
 use super::{Measure, NodeId, Page, Reader, navigation::Ticket};
+use crate::entry;
 use crate::history::Navigation;
 
 impl Reader {
@@ -77,7 +78,11 @@ impl Reader {
                 }
                 None
             }
-            _ if action.starts_with("open:") => self.plan(&action["open:".len()..]),
+            _ if action.starts_with("open:") => {
+                let text = &action["open:".len()..];
+                let page = entry::reader_page(&self.history.current.page, text);
+                self.admit(page.map(Navigation::append))
+            }
             _ => {
                 self.error = Some("Unknown reader command or invalid dimensions.".into());
                 None
@@ -87,15 +92,15 @@ impl Reader {
     }
 
     fn follow(&mut self) -> Option<Navigation> {
-        let target = self.scene.links.get(self.focus?)?.clone();
-        self.plan(&target)
+        let target = self.scene.links.get(self.focus?)?;
+        self.admit(self.history.plan(target))
     }
 
-    fn plan(&mut self, target: &str) -> Option<Navigation> {
+    fn admit(&mut self, plan: Result<Navigation, &'static str>) -> Option<Navigation> {
         // Even a denied submission supersedes the last navigation. A delayed
         // success must not dismiss the denial or overwrite the visible page.
         self.pending = None;
-        match self.history.plan(target) {
+        match plan {
             Ok(nav) => Some(nav),
             Err(reason) => {
                 self.error = Some(reason.to_owned());

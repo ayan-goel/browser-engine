@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.35 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.35-entry-policy.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -70,7 +70,11 @@ covers test-only approval, sample selection and transfer controls.
   shortcuts take priority. Clear matches on navigation.
 - **B06–B09** Parse addresses locally. Bare hosts use HTTPS. Reject unsupported
   schemes, credentials and malformed URLs without searching. Only submit a search
-  on Enter with an opted-in HTTPS provider. Preserve drafts during redirects.
+  on Enter with an opted-in HTTPS provider. In the [offline classifier](docs/decisions/072-entry-policy.md),
+  ignore edits and recognize only plain multiword queries. Keep the provider
+  opt-in local to one ordinary submission. Never construct a search URL or
+  send a query. The reader has no provider and opens only bundled pages.
+  Preserve drafts during redirects.
   Show provisional destinations separately. Commit content and origin together.
   Preserve history on failure, branch on successful reads, reuse fragments, replace
   on reload and never resubmit a form. Show actionable trusted errors without
@@ -102,8 +106,10 @@ and history commits on the reader. Keep the app free of these test controls.
 **N03–N05.** Only exact bundled destinations resolve before M4. Address
 submission accepts a relative or absolute fixture reference up to 4,096 UTF-8
 bytes. Trim outer spaces, reject control characters and never treat address
-text as a command. Deny other
-destinations locally and visibly. No automatic retries, engine switching or
+text as a command. Reserve bundled filenames, fragments and explicit relative
+paths for fixture lookup. Classify a bare host before normalizing its path
+so parent segments cannot turn it into a fixture. Deny other destinations
+locally and visibly. No automatic retries, engine switching or
 credential transfer. A denied action issues zero requests. Previous switch
 preferences and method conversion rules are retired.
 
@@ -311,6 +317,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.35-entry-policy.1 | 2026-12-22 | M2, B06–B09, N03–N05 [offline address classification](docs/progress.md#offline-address-classification) with fixture-only reader dispatch. |
 | 0.35 | 2026-12-22 | [Static document admission](docs/progress.md#static-document-admission) before discovery and rasterization. |
 | 0.34 | 2026-12-22 | [Integrity metadata](docs/progress.md#integrity-metadata) on linked sheets blocks unverified use. |
 | 0.33 | 2026-12-22 | [Blocked ports](docs/progress.md#blocked-ports) before broker admission. |

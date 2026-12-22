@@ -19,6 +19,13 @@ enum Movement {
 }
 
 impl Navigation {
+    pub fn append(page: Page) -> Self {
+        Self {
+            entry: Entry { page, scroll: 0. },
+            movement: Movement::Append,
+        }
+    }
+
     pub fn reloading(&self) -> bool {
         matches!(self.movement, Movement::Reload)
     }
@@ -65,11 +72,10 @@ impl History {
     }
 
     pub fn plan(&self, target: &str) -> Result<Navigation, &'static str> {
-        let page = self.current.page.destination(target)?;
-        Ok(Navigation {
-            entry: Entry { page, scroll: 0. },
-            movement: Movement::Append,
-        })
+        self.current
+            .page
+            .destination(target)
+            .map(Navigation::append)
     }
 
     pub fn commit(&mut self, navigation: Navigation, scroll: f64) {
