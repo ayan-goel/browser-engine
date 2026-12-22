@@ -7,6 +7,41 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed renderer requests
+
+**2026-12-22 · Revision 0.24-renderer-requests.1 · M4 · A03, S01–S03 · Test only**
+
+The signed client now sends the two discovery packets and the raster
+packet for tab 2, document 1. [ADR 062](decisions/062-renderer-requests.md)
+keeps a signed copy in each bundle. This costs a comparison and extra
+storage but tests transfer through XPC while admitting only the three
+known inputs. The launcher forwards the received bytes and keeps the
+reply lengths private.
+
+On arm64 macOS 27.2.1 with Rust 1.88.0 and Swift 6.4.2, the new
+number-only check first failed on the original launcher at row 28.
+In a private source subset of `9e1f7f7` plus this change, all 16 fixture
+checksums and `make launcher-test` passed. The 22 [request controls](verification/renderer.md#disposable-renderer-launcher)
+rejected wrong methods, an early row, short and excess data and individual
+role, ID and body changes before spawn. Each valid row still ran.
+
+One launcher returned 30 distinct child PIDs, including the pre-input
+cancellation. Recovery, exact replies, access denials, marker checks,
+entitlements and all three signing mismatches passed. Client and launcher
+mismatches gave 4097 and 4102. The tool mismatch returned PID −1 with
+zero timings. The two scans took 28.135 and 27.548 ms and the final
+1024 × 1800 raster took 259.765 ms. These are single observations.
+
+The Mac went offline during a follow-up with additional stale and
+boundary packets. Kept the exact sources from the completed run.
+Shell syntax, the single-engine guard, documentation validation and
+staged whitespace checks passed on Linux.
+
+Foundation decodes data before both peers apply their limits. Keep this
+path restricted to trusted local builds. Broker handoff, shell integration,
+the one-shot service and full workspace verification were outside this
+check. Public access remains blocked.
+
 ## Document receipts
 
 **2026-12-22 · Revision 0.24 · A03, B06–B09, F02, N01–N02, S02**

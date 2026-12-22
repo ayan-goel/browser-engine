@@ -8,17 +8,21 @@ enum ReaderChecks {
     }
 }
 
-// Only a sequence number crosses to the service. No request can specify a
-// program, path, module, document, pipe, launch flag or environment variable.
+// Only the three signed page fixtures may cross as packets. The launcher
+// always selects the executable, mode and operation independently.
 @objc protocol Study {
     func start(reply: @escaping (Int32) -> Void)
     func measure(_ id: UInt64, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void)
+    func render(_ id: UInt64, packet: Data, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void)
 }
 
 enum Series {
     // Reserve a distinct non-PID so a generic spawn failure cannot satisfy
     // the controlled raster signing mismatch.
     static let identityRefusal: Int32 = -1
+    static let packetRefusal: Int32 = -2
+    static let maxRequest = 32 + (1 << 20)
+    static let maxReply = 36 + (16 << 20) + (64 << 10)
     static let warmups: UInt64 = 3
     static let cancel = warmups + 21
     static let recovery = cancel + 1
@@ -48,7 +52,7 @@ enum Series {
 
     static func accepts(_ bytes: Data, for id: UInt64) -> Bool {
         guard let step = page(id) else { return FixtureFrame.accepts(bytes, for: id) }
-        guard let expected = resource(step.sequence, "reply", (16 << 20) + (64 << 10) + 36)
+        guard let expected = resource(step.sequence, "reply", maxReply)
         else { return false }
         return bytes == expected
     }

@@ -87,6 +87,9 @@ denial of native storage shared across tabs. Production identity, atomic
 launch verification, concurrency and mid-paint cancellation remain open.
 [Native access checks](progress.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
+[Signed client packets](progress.md#signed-renderer-requests) test exact
+fixture admission on the second tab. Foundation decodes data before
+the length checks, leaving S2 open for untrusted senders.
 
 ## M4 · Static browsing
 

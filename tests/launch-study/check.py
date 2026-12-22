@@ -28,8 +28,8 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
         listener.listen()
         listener.settimeout(2)
         port = str(listener.getsockname()[1])
-        # Only the build sees these values. The test child has an empty
-        # environment and the client protocol accepts just an operation ID.
+        # Only the build supplies these values. Neither the client packet
+        # nor the child's empty environment can choose the probe endpoints.
         env = dict(os.environ, STUDY_ROOT=directory, STUDY_PORT=port)
         out = Path("target/launch-control")
         subprocess.run(["rustc", "--edition=2024", "-Dwarnings", "-O",

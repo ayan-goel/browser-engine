@@ -30,6 +30,11 @@ mkdir -p "$app/Contents/MacOS" "$service/Contents/MacOS"
 mkdir -p "$app/Contents/Resources" "$service/Contents/Resources"
 cargo run --locked --offline --release -p protocol --example launch-page -- \
     "$service/Contents/Resources" "$app/Contents/Resources"
+# Seal matching packets in both bundles. Only the launcher needs the
+# independent output lengths and only the client needs the reply oracle.
+for sequence in 1 2 3; do
+    cp "$service/Contents/Resources/page-$sequence.request" "$app/Contents/Resources/"
+done
 identifier=local.browser-engine.launch-study
 sandbox=crates/protocol/macos/Worker.entitlements
 cp crates/protocol/macos/Info.plist "$app/Contents/Info.plist"
@@ -51,7 +56,7 @@ compile_study() {
 }
 compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
-compile_study "$study/client/main.swift" -o "$app/Contents/MacOS/Study"
+compile_study "$study/client/main.swift" "$study/client/RequestChecks.swift" -o "$app/Contents/MacOS/Study"
 
 # The two independent sandboxes have no grants. Only their innermost
 # executable inherits, and its direct parent must be the launcher.

@@ -90,7 +90,12 @@ reads to EOF before starting work. Only the tool runs Wasmi.
 The launcher verifies the tool before every spawn and checks the child exit
 and peak memory before returning a result. The client validates exact
 bytes, IDs and elapsed time. The styled page adds two v3 discovery
-requests and one v2 raster under a second tab identity. `Discovery::write`
+requests and one v2 raster under a second tab identity. The signed
+[client](../../tests/launch-study/client/main.swift) sends these packets
+via `Study.render`. The [launcher](../../tests/launch-study/launcher/main.swift)
+compares them against its own signed `.request` files and pipes the received
+bytes to the tool. Its `.size` files bound reply allocation. The remaining
+rows use `Study.measure` with just an operation number. `Discovery::write`
 checks role constraints even for a serialized request. A separate
 [probe build](../../tests/build-probe.sh) checks guest storage denial
 inside the three signed workers. See [ADR 049](../decisions/049-launch-study.md)
