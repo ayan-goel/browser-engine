@@ -417,3 +417,32 @@ This checks S3 only on the serial signed fixture. Test concurrent tabs,
 child allocation peaks, framework and control-message costs, sustained
 limits, cancellation during work, visible failure and manual recovery
 under pressure separately. Keep public loading disabled.
+
+## Concurrent signed pages
+
+Run this separate M4 S3 check in a fresh temporary checkout on a logged-in
+Apple Silicon Mac with the same offline dependencies and Wasm target as
+the serial test. The first command also runs on Linux.
+
+```sh
+python3 -B tests/page-study/pressure/test_pair.py
+mkdir -p target
+python3 tests/launch-study/check.py --pressure >target/pairs.log 2>&1
+cat target/pairs.log
+```
+
+Require exit zero, three identity refusals, the external access checks,
+both pair totals and `page-pressure-passed`. Each ready tuple names the
+host, launcher, broker and two completed scan PIDs. Each result contains
+the raster PID (zero only on cancellation), CPU µs, high-water RSS,
+sampled heap, accepted bulk and counted host buffer bytes. Require two
+complete pages, then one complete page after the second client cancels
+on its sixth exchange. A late synthetic 404 must leave that client retired.
+The valid pair totals for bulk and buffers are 29,544,132 and 59,075,336
+bytes, then 14,789,304 and 29,570,853 bytes. Each pair must finish within
+five seconds, including cold startup. No retry or averaging.
+
+See [ADR 077](../decisions/077-page-pressure.md) for the worker overlap
+proof and measurement windows. The summed peaks do not give simultaneous
+physical footprint. This optional run ends before drawing. Keep
+`make page-test` for the serial reader and recovery checks.

@@ -4,6 +4,8 @@ test "$(uname -s -m)" = "Darwin arm64"
 export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$PWD/target"
 study=tests/launch-study
 mode_arg=${1:-}
+page_build=false
+case "$mode_arg" in --page|--pressure) page_build=true ;; esac
 build=$(uuidgen)
 export BROWSER_LAUNCH_BUILD="$build"
 sh tests/build-renderer.sh
@@ -49,8 +51,11 @@ plutil -replace CFBundleExecutable -string Launcher "$service/Contents/Info.plis
 cp "$sandbox" "$work/tool.plist"
 /usr/libexec/PlistBuddy -c 'Add :com.apple.security.inherit bool true' "$work/tool.plist"
 
-rustc --edition 2024 -O -D warnings "$study/worker.rs" -L dependency=target/release/deps \
-    --extern libc="$libc" --extern isolator=target/release/libisolator.rlib -o "$tool"
+compile_worker() {
+    rustc --edition 2024 -O -D warnings "$study/worker.rs" -L dependency=target/release/deps \
+        --extern libc="$libc" --extern isolator=target/release/libisolator.rlib -o "$tool"
+}
+compile_worker
 clang -O2 -Wall -Wextra -Werror -c "$study/launcher/Child.c" -o "$work/Child.o"
 clang -O2 -Wall -Wextra -Werror "$study/pipe-check/Progress.c" -o "$work/progress-check"
 "$work/progress-check" >&2
@@ -62,21 +67,25 @@ swiftc -swift-version 5 -warnings-as-errors -O "$study/MessagePipe.swift" \
     tests/broker-study/BrokerStudy.swift "$study/pipe-check/main.swift" -o "$work/pipe-check"
 "$work/pipe-check" >&2
 set --
-if test "$mode_arg" = --page; then
+if "$page_build"; then
     swiftc -swift-version 5 -warnings-as-errors -O tests/page-study/PageBudget.swift \
         tests/page-study/resource-check/main.swift -o "$work/resource-check"
     "$work/resource-check" >&2
     set -- -D PAGE_STUDY tests/page-study/PageMeter.swift tests/page-study/TabRaster.swift
+    if test "$mode_arg" = --pressure; then set -- "$@" -D PAGE_PRESSURE; fi
 fi
 compile_study "$@" -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
-if test "$mode_arg" = --page; then
+if "$page_build"; then
     sh tests/page-study/build.sh
     set --
     for src in crates/platform-macos/*.swift; do
         case "$src" in */main.swift|*Checks.swift) continue ;; esac
         set -- "$@" "$src"
     done
+    if test "$mode_arg" = --pressure; then
+        set -- "$@" -D PAGE_PRESSURE tests/page-study/pressure/Pressure.swift
+    fi
     # The signed client supplies its own application entry and test harness.
     compile_study -D PAGE_STUDY -import-objc-header tests/page-study/Page.h "$@" \
         "$study/client/"*.swift \
@@ -109,7 +118,7 @@ code_hash() {
     codesign -dvvv "$1" 2> "$work/signature.txt"
     sed -n 's/^CDHash=//p' "$work/signature.txt"
 }
-if test "$mode_arg" = --page; then
+if "$page_build"; then
     . tests/page-study/embed.sh
     embed_broker
 fi
@@ -118,11 +127,27 @@ fi
 template=$app
 raster_hash=$(code_hash "$tool")
 wrong=0000000000000000000000000000000000000000
-for mode in normal client launcher raster; do
+set -- normal client launcher raster
+if test "$mode_arg" = --pressure; then set -- "$@" peer; fi
+for mode do
     app="$work/$mode/Study.app"
     service="$app/Contents/XPCServices/Launcher.xpc"
     mkdir "$work/$mode"
     cp -R "$template" "$app"
+    if test "$mode" = peer; then
+        # Keep the same sandbox identities. Distinct sealed build UUIDs
+        # give each launcher exclusive ownership of its own empty marker.
+        build=$(uuidgen)
+        export BROWSER_LAUNCH_BUILD="$build"
+        tool="$service/Contents/MacOS/Raster"
+        compile_worker
+        sign_study "$tool" "$identifier.launcher.raster" "$work/tool.plist"
+        raster_hash=$(code_hash "$tool")
+        broker="$app/Contents/XPCServices/Broker.xpc"
+        plutil -replace ClientBuild -string "$build" "$broker/Contents/Info.plist"
+        sign_study "$broker" local.browser-engine.broker-study.service "$sandbox"
+        plutil -replace BrokerCDHash -string "$(code_hash "$broker")" "$app/Contents/Info.plist"
+    fi
     client_build=$build
     if test "$mode" = client; then client_build=$(uuidgen); fi
     plutil -replace StudyBuild -string "$client_build" "$app/Contents/Info.plist"
@@ -151,7 +176,11 @@ for mode in normal client launcher raster; do
     plutil -replace NestedCDHash -string "$expected" "$app/Contents/Info.plist"
     sign_study "$app" "$identifier" "$sandbox"
     codesign --verify --deep --strict "$app"
-    if test "$mode" = normal; then
+    if test "$mode" = peer; then
+        python3 tests/page-study/pressure/pair.py "$work/normal/Study.app/Contents/MacOS/Study" \
+            "$app/Contents/MacOS/Study"
+    elif test "$mode" = normal; then
+        if test "$mode_arg" = --pressure; then continue; fi
         "$app/Contents/MacOS/Study"
     else
         "$app/Contents/MacOS/Study" "$mode"

@@ -35,6 +35,20 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     private var childRSS = 0
     private var measured = 0
 
+    #if PAGE_PRESSURE
+    // Only a final, explicit stop can terminate the two-scan path. Burn
+    // the raster slot and require cleanup before releasing either reading.
+    func stopScans(reply: @escaping PageUsageReply) {
+        guard let meter, next == Series.lastPage, measured == 2, marker.remove() else {
+            reply(0, 0, 0, 0, 0)
+            return
+        }
+        next = UInt64.max
+        self.meter = nil
+        meter.send(ProcessUsage(cpu: childCPU, rss: childRSS), reply: reply)
+    }
+    #endif
+
     func pageUsage(reply: @escaping PageUsageReply) {
         guard let meter, next == Series.overLimit, measured == 3 else {
             reply(0, 0, 0, 0, 0)
@@ -72,7 +86,13 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
               let port = UInt16(raw),
               let attempts = AccessChecks.attempts(root, port: port),
               AccessChecks.denied(attempts) else { reply(0); return }
-        #if PAGE_STUDY
+        #if PAGE_PRESSURE
+        // The paired study starts directly at the document and seals a
+        // separate marker UUID into each worker before either client runs.
+        guard marker.create() else { reply(0); return }
+        meter = PageMeter(fromLaunch: true)
+        next = Series.atLimit + 1
+        #elseif PAGE_STUDY
         next = spare ? TabRaster.replacement.rawValue : 1
         #else
         next = 1

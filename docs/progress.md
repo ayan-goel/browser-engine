@@ -7,6 +7,64 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Concurrent signed pages
+
+**2026-12-22 · Revision 0.45-load-pressure.1 · M4 · A03, S03, V03 · Partial S3**
+
+The [paired study](verification/network.md#concurrent-signed-pages)
+on `243cdf9` with these changes uses separate signed clients to keep
+one document per service. [ADR 077](decisions/077-page-pressure.md)
+uses a pipe barrier in place of a timed delay. Separate sealed UUIDs cost
+a second signed tool build but preserve independent marker ownership
+under the original sandbox identities. Both clients must finish their
+two discovery scans and first five deliveries before either proceeds.
+The next exchange on each original pipe proves the controlled workers
+overlapped. No broker admission, viewer, permission or gate change.
+
+An initial Mac run passed both pairs. Two subsequent negative tests
+exposed acceptance of underscores in decimal fields and mutation of
+the caller's PID set. Require ASCII digits and check each pair against
+a private set. Also reject a late 404 after the cancellation, and require
+one explicit completion from the coordinator to pass the outer driver.
+
+On arm64 macOS 27.2.1 (26B131), Rust 1.88.0 and Swift 6.4.2, the final
+optimized ad hoc build in a private temporary checkout matched 478 input
+hashes. `python3 tests/launch-study/check.py --pressure` passed both
+five-second pairs. Each barrier saw ten distinct host, service and
+completed scan PIDs. Three fresh rasters matched the signed frames.
+The fourth client returned the injected read cancellation with no bytes,
+rejected the late 404 and exited before its sibling resumed and finished.
+Both launchers refused early and repeated reports. All three signing
+mismatches, five isolator tests, four adapter tests, resource boundaries,
+bounded pipes and external access checks passed.
+
+| Final run | CPU µs | RSS peaks B | Sampled heap B | Bulk B | Host buffers B |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pair 1 first | 315,714 | 128,286,720 | 34,336,432 | 14,772,066 | 29,537,668 |
+| Pair 1 second | 309,363 | 127,975,424 | 34,339,328 | 14,772,066 | 29,537,668 |
+| Pair 1 sum | 625,077 | 256,262,144 | 68,675,760 | 29,544,132 | 59,075,336 |
+| Pair 2 survivor | 306,912 | 128,008,192 | 34,341,824 | 14,772,066 | 29,537,668 |
+| Pair 2 cancelled | 85,079 | 60,506,112 | 1,108,544 | 17,238 | 33,185 |
+| Pair 2 sum | 391,991 | 188,514,304 | 35,450,368 | 14,789,304 | 29,570,853 |
+
+The serial `make page-test` and `make launcher-test` each passed with
+32 distinct measured children, paint stop and recovery, external access
+checks and signing controls. The serial page retained 14,772,066 bulk
+and 29,537,668 host bytes and passed signed tab recovery. Five
+[coordinator checks](../tests/page-study/pressure/test_pair.py) passed
+on macOS and Linux. Linux also passed the source guard, 16 fixture
+hashes, shell syntax, 109 document checks and staged whitespace review.
+Rechecked the 478 inputs and removed the Mac checkout including its
+543 MiB build cache. No full workspace or distribution run.
+
+These are single observations ending at copy or retirement. Keep worker
+CPU, deadline, memory and message controls in force. Per-page verdicts
+and sums come after the work. Peak sums include different instants and
+potentially shared pages. Concurrent raster execution, shared-shell tabs,
+child heap peaks, graphics costs, sustained pressure, live aggregate
+enforcement and visible recovery remain open. No live delivery or gate
+change.
+
 ## Reader action controls
 
 **2026-12-22 · Revision 0.42-actions-shell.1 · M2 partial · B3–B4, B11–B12, D01, N01–N02, S01**
