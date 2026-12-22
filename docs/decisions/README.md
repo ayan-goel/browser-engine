@@ -18,6 +18,7 @@
 | [025 · Single-use raster exchange](025-raster-ipc.md) | Adopted for offline M4 | Document resources, viewport pixels and inert hit metadata |
 | [027 · Offline WPT color observations](027-offline-wpt.md) | Adopted for X1 component checks | Source pin, computed style observations and failure review |
 | [028 · Controlled content coding](028-content-coding.md) | Accepted for M4 component tests | Shared DEFLATE, HTTP decoding and cumulative budgets |
+| [032 · Resource discovery](032-discovery.md) | Offline | Two isolated passes before rasterization |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

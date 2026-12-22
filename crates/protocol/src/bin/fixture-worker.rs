@@ -5,6 +5,8 @@ use protocol::{Error, Failure, Frame, Operation, Reply, Request, TextRun};
 use std::io::{self, Write};
 use std::process::ExitCode;
 
+#[path = "fixture-worker/discover.rs"]
+mod discover;
 #[path = "fixture-worker/raster.rs"]
 mod raster;
 
@@ -50,6 +52,8 @@ fn serve() -> Result<(), Error> {
     // The trusted launcher selects a single decoder before any bytes arrive.
     match (args.next().as_deref(), args.next()) {
         (None, None) => {}
+        (Some("--sheets"), None) => return discover::serve(expected, protocol::Phase::Sheets),
+        (Some("--images"), None) => return discover::serve(expected, protocol::Phase::Images),
         (Some("--raster"), None) => return raster::serve(expected),
         _ => return Err(Error::Unauthorized),
     }

@@ -26,8 +26,8 @@ impl<F: Send + 'static> Worker<F> {
             .args(id.ids().map(|n| n.to_string()))
             .env_clear()
             .current_dir("/");
-        if request.raster() {
-            command.arg("--raster");
+        if let Some(mode) = request.mode() {
+            command.arg(mode);
         }
         let (stop, receiver) = mpsc::channel();
         let task = thread::Builder::new()

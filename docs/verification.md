@@ -504,3 +504,11 @@ Run `cargo test --locked -p protocol --test color -- --nocapture` for both
 deliveries and `make verify` for the signed Mac worker. Expect one localized
 404 and two exact color comparisons. Inspect normal dependencies of the worker
 and browser separately to ensure the peer and signing probes remain test-only.
+
+## Isolated discovery
+
+Run `cargo test --locked -p protocol --test discovery --test color -- --nocapture`.
+The worker must reject base or policy changes, unsafe or duplicate reply names,
+stale operations and more than 64 distinct names. A hidden image must produce
+no candidate. Compare the received document and assets with the local table
+before the raster checks. The same pipeline runs during signed verification.

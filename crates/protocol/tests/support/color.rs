@@ -42,7 +42,7 @@ pub fn check(worker: &Path) {
         html: HTML.to_vec(),
         resources,
     };
-    let response = pipeline::fetch();
+    let response = pipeline::fetch(worker);
     assert_eq!(response, request);
     check_request(worker, request);
     check_request(worker, response);

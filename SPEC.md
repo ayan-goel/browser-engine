@@ -334,8 +334,15 @@ Neither version accepts public documents or grants access.
 stylesheet and three image responses over independent in-memory TLS sessions
 through the broker. Localize the missing image. Match the signed raster
 worker's output against the in-process reference, including link geometry.
-Use a test-authored resource manifest. No page parsing in the driver and no
-ambient network access.
+Discover references in isolated processes before scheduling resources.
+The driver neither parses pages nor opens sockets.
+
+**Offline discovery v3.** First request linked CSS through the stylesheet
+pass. Then use the supplied sheets to find visible image references.
+Accept at most 64 distinct local names of up to 256 bytes per reply. Reject
+base changes, unsupported document policy directives, version mismatches
+and cross-role replies. Use the v2 request budget and expansion checks.
+The broker alone authorizes a subsequent request.
 
 ## Scripting
 
@@ -485,6 +492,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.3 | 2026-12-21 | [Controlled HTTP content coding](docs/progress.md#controlled-http-coding) for F01–F04 and S03. |
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
+| 0.11 | 2026-12-21 | [Isolated discovery](docs/progress.md#isolated-discovery) for N03 and F01–F04. |
 | 0.10 | 2026-12-21 | [HTTPS to pixels](docs/progress.md#https-to-pixels) for F01–F04, R07–R09 and A03. |
 | 0.9a | 2026-12-21 | [Evidence index and structural checks](docs/progress.md#evidence-index). |
 | 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |

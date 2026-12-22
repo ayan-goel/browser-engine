@@ -5,7 +5,7 @@ use std::process::{ChildStdin, ChildStdout};
 // cannot select a decoder by changing the version in its response.
 pub(crate) trait Exchange: Send + 'static {
     type Output;
-    fn raster(&self) -> bool;
+    fn mode(&self) -> Option<&'static str>;
     fn preflight(&self) -> Result<(), Error>;
     fn exchange(
         self,
@@ -18,8 +18,8 @@ pub(crate) trait Exchange: Send + 'static {
 impl Exchange for Request {
     type Output = Frame;
 
-    fn raster(&self) -> bool {
-        false
+    fn mode(&self) -> Option<&'static str> {
+        None
     }
 
     fn preflight(&self) -> Result<(), Error> {
@@ -43,8 +43,8 @@ impl Exchange for Request {
 impl Exchange for RasterRequest {
     type Output = RasterFrame;
 
-    fn raster(&self) -> bool {
-        true
+    fn mode(&self) -> Option<&'static str> {
+        Some("--raster")
     }
 
     fn preflight(&self) -> Result<(), Error> {

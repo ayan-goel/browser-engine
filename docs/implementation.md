@@ -252,7 +252,7 @@ and `Resource::Image(Vec<u8>)` keyed by exact raw references such as
 lays out with decoded images and returns a `RasterFrame` with `rgba` and
 `hits`. Call `hit_test(x, y)` for a pixel's untrusted local reference.
 The parent must check pending navigation identity, policy and user intent
-before acting. No resource discovery or live network path is provided.
+before acting. See [discovery](#isolated-discovery) for how the controlled driver finds resources.
 
 The [bindings](../crates/script/src/dom.rs) expose only document-local
 wrapper indices to the [element and event subset](../crates/script/src/dom.js).
@@ -271,7 +271,7 @@ the Rust-owned reply before release. Use it off the main thread and keep
 the observed revision with each edit. No regular launch or page calls it.
 
 The [end-to-end test](../crates/protocol/tests/support/pipeline.rs) supplies
-a closed manifest and drives an independent in-memory peer. It maps completed
+a closed synthetic server and drives an independent in-memory peer. It maps completed
 broker resources into a raster request and hands it to the supervised child.
 The browser and worker link neither the test peer nor a network stack.
 
@@ -282,3 +282,10 @@ format and `Response.body` is already decoded. Unsupported codings yield
 `HttpError::UnsupportedEncoding`. Malformed or incomplete streams inside
 a complete HTTP message yield `HttpError::InvalidEncoding`. Premature
 HTTP EOF remains `HttpError::Truncated`. See [ADR 028](decisions/028-content-coding.md).
+
+## Isolated discovery
+
+[Version 3](../crates/protocol/src/discovery.rs) validates sheet and image
+requests separately. The [child](../crates/protocol/src/bin/fixture-worker/discover.rs)
+uses the stylesheet lookup to collect active sheets and the computed map to
+suppress hidden images. See [ADR 032](decisions/032-discovery.md).

@@ -66,8 +66,18 @@ impl RasterRequest {
         Ok(size)
     }
 
-    pub fn write(&self, mut output: impl Write, id: Operation) -> Result<(), Error> {
-        output.write_all(&id.header(VERSION, RENDER, self.payload_len()?))?;
+    pub fn write(&self, output: impl Write, id: Operation) -> Result<(), Error> {
+        self.write_as(output, id, VERSION, RENDER)
+    }
+
+    pub(crate) fn write_as(
+        &self,
+        mut output: impl Write,
+        id: Operation,
+        version: u8,
+        tag: u8,
+    ) -> Result<(), Error> {
+        output.write_all(&id.header(version, tag, self.payload_len()?))?;
         for value in [self.width, self.height, self.html.len() as u16] {
             output.write_all(&value.to_le_bytes())?;
         }
@@ -83,9 +93,18 @@ impl RasterRequest {
         Ok(())
     }
 
-    pub fn read(mut input: impl Read, id: Operation) -> Result<Self, Error> {
-        let (tag, size) = id.check(VERSION, &mut input)?;
-        if tag != RENDER {
+    pub fn read(input: impl Read, id: Operation) -> Result<Self, Error> {
+        Self::read_as(input, id, VERSION, RENDER)
+    }
+
+    pub(crate) fn read_as(
+        mut input: impl Read,
+        id: Operation,
+        version: u8,
+        role: u8,
+    ) -> Result<Self, Error> {
+        let (tag, size) = id.check(version, &mut input)?;
+        if tag != role {
             return Err(Error::Unauthorized);
         }
         if size > MAX_REQUEST {

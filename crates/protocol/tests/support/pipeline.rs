@@ -1,17 +1,18 @@
-//! Drive the real broker, TLS client and renderer with a closed fixture manifest.
+//! Drive the real broker, TLS client and renderer with isolated reference discovery.
 #[path = "../../../tls/tests/support/mod.rs"]
 mod support;
 
 use super::{HEIGHT, HTML, PICTURES, SHEET, WIDTH};
-use protocol::{RasterRequest, Resource};
+use protocol::{Discovery, DiscoveryTab, Operation, Phase, RasterRequest, Resource};
 use resources::broker::{Broker, BrokerError, Completion, Intent, RequestId};
 use resources::{MediaType, StaticError, Subresource, Url};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
+use std::path::Path;
 use support::{NAME, Peer};
 use transport::{Error, Exchange};
 
-pub(super) fn fetch() -> RasterRequest {
+pub(super) fn fetch(worker: &Path) -> RasterRequest {
     // First verify the independent peer accepts the client's authenticated
     // handshake without the broker. Subsequent requests use fresh sessions.
     Peer::new(false, true).connect(NAME).unwrap();
@@ -26,55 +27,89 @@ pub(super) fn fetch() -> RasterRequest {
     let page = deliver(&mut broker, doc, "/color.html", "text/html", HTML).unwrap();
     assert_eq!(page.media, MediaType::Html);
     let id = doc.document();
-    // Enqueue images first to verify the broker promotes critical CSS. Only
-    // the fixture author identifies resources in this controlled experiment.
-    let pictures = PICTURES.map(|(name, data)| {
-        let request = broker.enqueue(id, Subresource::Image, name).unwrap();
-        (request, name, data)
-    });
-    let missing = broker
-        .enqueue(id, Subresource::Image, "absent.png")
+    // Only the child parses the document. Even references found there are
+    // untrusted input to the broker, which rechecks each destination and role.
+    let mut packet = RasterRequest {
+        width: WIDTH,
+        height: HEIGHT,
+        html: page.body,
+        resources: BTreeMap::new(),
+    };
+    let mut count = 0;
+    for (sequence, phase) in [(1, Phase::Sheets), (2, Phase::Images)] {
+        let mut tab = DiscoveryTab::new(11, worker).unwrap();
+        let op = Operation::new(11, 1, sequence).unwrap();
+        let scan = RasterRequest {
+            width: WIDTH,
+            height: HEIGHT,
+            html: packet.html.clone(),
+            resources: packet
+                .resources
+                .iter()
+                .map(|(name, sheet)| {
+                    let Resource::Sheet(css) = sheet else {
+                        panic!("images cannot precede discovery")
+                    };
+                    (name.clone(), Resource::Sheet(css.clone()))
+                })
+                .collect(),
+        };
+        tab.start(
+            op,
+            Discovery {
+                phase,
+                request: scan,
+            },
+        )
         .unwrap();
-    let style = broker
-        .enqueue(id, Subresource::Style, "./color.css")
-        .unwrap();
-    let css = deliver(
-        &mut broker,
-        style,
-        "/color.css",
-        "text/css",
-        SHEET.as_bytes(),
-    )
-    .unwrap();
-    assert_eq!(css.media, MediaType::Css);
-    let sheet = Resource::Sheet(String::from_utf8(css.body).unwrap());
-    let mut resources = BTreeMap::from([("./color.css".into(), sheet)]);
-    for ((request, name, bytes), (mime, media)) in pictures.into_iter().zip([
-        ("image/png", MediaType::Png),
-        ("image/jpeg", MediaType::Jpeg),
-        ("image/gif", MediaType::Gif),
-    ]) {
-        let image = deliver(&mut broker, request, &format!("/{name}"), mime, bytes).unwrap();
-        assert_eq!(image.media, media);
-        resources.insert(name.into(), Resource::Image(image.body));
+        tab.finish(op).unwrap();
+        let role = if phase == Phase::Sheets {
+            Subresource::Style
+        } else {
+            Subresource::Image
+        };
+        for name in &tab.frame().unwrap().names {
+            let request = broker.enqueue(id, role, name).unwrap();
+            let path = page.url.join(name).unwrap().request_target().to_owned();
+            let (mime, body): (&str, &[u8]) = match path.as_str() {
+                "/color.css" => ("text/css", SHEET.as_bytes()),
+                "/pattern.png" => ("image/png", PICTURES[0].1),
+                "/pattern.jpg" => ("image/jpeg", PICTURES[1].1),
+                "/pattern.gif" => ("image/gif", PICTURES[2].1),
+                "/absent.png" => ("image/png", b""),
+                _ => panic!("unexpected synthetic resource"),
+            };
+            count += 1;
+            let result = deliver(&mut broker, request, &path, mime, body);
+            if path == "/absent.png" {
+                assert!(matches!(
+                    result,
+                    Err(Error::Broker(BrokerError::Response(StaticError::Status(
+                        404
+                    ))))
+                ));
+                continue;
+            }
+            let response = result.unwrap();
+            let resource = match (role, response.media) {
+                (Subresource::Style, MediaType::Css) => {
+                    Resource::Sheet(String::from_utf8(response.body).unwrap())
+                }
+                (Subresource::Image, MediaType::Png | MediaType::Jpeg | MediaType::Gif) => {
+                    Resource::Image(response.body)
+                }
+                _ => panic!("wrong resource destination"),
+            };
+            assert!(packet.resources.insert(name.clone(), resource).is_none());
+        }
     }
-    assert!(matches!(
-        deliver(&mut broker, missing, "/absent.png", "image/png", b""),
-        Err(Error::Broker(BrokerError::Response(StaticError::Status(
-            404
-        ))))
-    ));
+    assert_eq!(count, 5);
     assert!(broker.dispatch().is_none());
     let count = HTML.len() + SHEET.len() + PICTURES.iter().map(|(_, b)| b.len()).sum::<usize>();
     assert_eq!(broker.decoded_bytes(id).unwrap(), count);
     broker.close(id).unwrap();
     println!("Controlled HTTPS delivered {count} document bytes and one localized 404");
-    RasterRequest {
-        width: WIDTH,
-        height: HEIGHT,
-        html: page.body,
-        resources,
-    }
+    packet
 }
 
 fn deliver(

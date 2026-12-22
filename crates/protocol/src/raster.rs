@@ -21,7 +21,7 @@ fn segment(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || b"-._~".contains(&byte)
 }
 
-fn path(name: &str) -> bool {
+pub(crate) fn path(name: &str) -> bool {
     let relative = name.strip_prefix('/').unwrap_or(name);
     !relative.is_empty()
         && relative

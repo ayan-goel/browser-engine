@@ -1,0 +1,87 @@
+use protocol::{Discovery, DiscoveryTab, Error, Operation, Phase, RasterRequest, Resource};
+use std::path::Path;
+
+fn scan(html: &str, phase: Phase) -> Result<Vec<String>, Error> {
+    let mut tab = DiscoveryTab::new(3, Path::new(env!("CARGO_BIN_EXE_fixture-worker")))?;
+    let id = Operation::new(3, 5, 7)?;
+    let mut request = RasterRequest {
+        width: 320,
+        height: 240,
+        html: html.as_bytes().to_vec(),
+        resources: Default::default(),
+    };
+    if phase == Phase::Images {
+        request.resources.insert(
+            "site.css".into(),
+            Resource::Sheet(".gone { display: none }".into()),
+        );
+    }
+    tab.start(id, Discovery { request, phase })?;
+    tab.finish(id)?;
+    Ok(tab.frame().unwrap().names.clone())
+}
+
+#[test]
+fn stylesheet_eligibility_precedes_image_visibility() {
+    let html = r#"<link rel=stylesheet href=site.css>
+        <link disabled rel=stylesheet href="disabled.css">
+        <link rel="alternate stylesheet" href=alt.css>
+        <link rel=stylesheet href="https://other.test/leak.css">
+        <img src=a.png><img src=a.png><img hidden src=b.png>
+        <p class=gone><img src=hidden.gif></p><img src="file:///image.jpg">
+        <img src="../outside.png"><img src="//outside.test/foo.png">
+        <img src="sub/c.jpg"><script>fetch('bad')</script>"#;
+    assert_eq!(scan(html, Phase::Sheets).unwrap(), ["site.css"]);
+    assert_eq!(scan(html, Phase::Images).unwrap(), ["a.png", "sub/c.jpg"]);
+}
+
+#[test]
+fn reject_unsupported_policy_and_excessive_reference_counts() {
+    for html in [
+        "<base href=https://elsewhere.test/>",
+        "<meta http-equiv=Content-Security-Policy content=x>",
+    ] {
+        assert!(scan(html, Phase::Sheets).is_err());
+        assert!(scan(html, Phase::Images).is_err());
+    }
+    let mut source = (0..64)
+        .map(|i| format!("<img src='{i}.png'>"))
+        .collect::<String>();
+    assert_eq!(scan(&source, Phase::Images).unwrap().len(), 64);
+    source.push_str("<img src=excess.png>");
+    assert!(scan(&source, Phase::Images).is_err());
+}
+
+#[test]
+fn reply_authority_is_bound_to_identity_phase_and_complete_packet() {
+    use protocol::References;
+    let id = Operation::new(1, 2, 3).unwrap();
+    let mut names = References::default();
+    names.add("./sheet.css").unwrap();
+    assert!(names.add("./sheet.css").is_err());
+    assert!(names.add("https://elsewhere.test/style.css").is_err());
+    assert!(names.add(&"a".repeat(257)).is_err());
+    let mut bytes = Vec::new();
+    names.write(&mut bytes, id, Phase::Sheets).unwrap();
+    let read = |raw: &[u8]| References::read(raw, id, Phase::Sheets);
+    assert_eq!(read(&bytes), Ok(names));
+    for end in 0..bytes.len() {
+        assert!(read(&bytes[..end]).is_err());
+    }
+    assert_eq!(
+        References::read(bytes.as_slice(), id, Phase::Images),
+        Err(Error::Unauthorized)
+    );
+    assert_eq!(
+        References::read(
+            bytes.as_slice(),
+            Operation::new(1, 2, 4).unwrap(),
+            Phase::Sheets
+        ),
+        Err(Error::Unauthorized)
+    );
+    bytes.push(1);
+    assert!(read(&bytes).is_err());
+    bytes[28..32].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert_eq!(read(&bytes), Err(Error::Limit));
+}

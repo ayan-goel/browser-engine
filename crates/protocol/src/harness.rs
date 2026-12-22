@@ -3,6 +3,14 @@ use crate::supervisor::Worker;
 use crate::{Error, Frame, Operation, RasterFrame, RasterRequest, Request};
 use std::path::{Path, PathBuf};
 
+pub type DiscoveryTab = Tab<crate::References>;
+
+impl DiscoveryTab {
+    pub fn start(&mut self, id: Operation, request: crate::Discovery) -> Result<(), Error> {
+        self.replace(id, request)
+    }
+}
+
 pub type FixtureTab = Tab<Frame>;
 pub type RasterTab = Tab<RasterFrame>;
 

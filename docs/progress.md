@@ -7,6 +7,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Isolated discovery
+
+**2026-12-21 · Revision 0.11 · A03, N03, F01–F04 · Partial M4**
+
+[ADR 032](decisions/032-discovery.md) replaces the driver-supplied manifest
+with separate sheet and image discovery passes. The test server still owns
+its static response table. No host-side DOM parser or direct renderer requests.
+Reparsing costs two child launches but avoids exposing network handles.
+
+The first test could not construct a discovery operation. On Linux Rust 1.88
+three discovery tests now pass, covering hidden resources, duplicate and
+unsafe names, limits, authority, packet truncation and policy rejection.
+The controlled HTTPS test matched the same 4,027 decoded bytes, missing image
+and 7,372,800 RGBA bytes after worker-driven discovery. Strict all-feature
+protocol Clippy passed. Combined Linux and macOS checks passed all 307 tests,
+including signed discovery and pixel parity on arm64 macOS 27.2.1. Broader
+URL forms and public traffic stay disabled.
+
 ## HTTPS to pixels
 
 **2026-12-21 · Revision 0.10 · F01–F04, R07–R09, A03 · Partial M4**
