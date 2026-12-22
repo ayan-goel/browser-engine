@@ -375,6 +375,43 @@ passed both the reader and shell checks on arm64 macOS 27.2.1. The full Linux
 workspace passed 159 tests after the preceding font integration. Native image
 presentation is still pending.
 
+### Reader text interaction
+
+Integration on arm64 macOS 27.2.1 with the Rust font bridge first failed a
+drag immediately after scrolling. Prefix widths were bound to the preceding
+frame. Refreshing the text projection on each event preserves the selected
+range on scroll and uses the current generation. This adds a bounded copy of
+fixture text. The reader, shell, text and shortcut checks then passed with
+`make native-test`. The post-scroll drag stays in the regression suite.
+
+**2026-12-21 · Revision 0.6-shell.3 · B01–B05, B07, P01 · Partial B1 and P1**
+
+Find, drag selection, copy and ordered accessibility elements use a shared
+projection of the painted fixture runs. This keeps AppKit ranges aligned with
+Rust bounds without another layout pass. The projection approximates whitespace
+between lines and discards selection on reflow. A wrapped link has one action.
+Detaching a tab retires the old accessibility tree. A drag consumes its click.
+Any fragment visit makes a tab ineligible for reopen, even after branching,
+because a retained reader can still have fragment entries in its history.
+
+Offscreen tests reproduced a missed ⇧⌘T, hidden forward fragments surviving
+close, stale selection after Home and reload leaving focus on a hidden field. Matching AppKit's
+uppercase key equivalents, tracking fragment visits, clearing same-address
+selections and returning focus before hiding the editor corrected them. An offscreen key window exercises actual menu
+dispatch without activating the desktop. The synthetic checks also cover ⌘N,
+⇧⌘N, ⌘T/W, tab switching, ⌘L, zoom, ⌘A, ⌘F/G, ⇧⌘G, Esc, find misses, a
+separate pasteboard, link click versus drag, labels and stale actions.
+
+On arm64 macOS 27.2.1, Swift 6.4.2 and Rust 1.88, `make native-test` and
+the Swift `-O` self-test linked to the debug library passed using the
+`5bf6bcf` integration copy. A temporary prefix-width helper outside the
+repository used that revision's metrics. The committed shell calls
+`ReaderSnapshot.Run.width(ofPrefix:)` supplied by the Rust font integration.
+The single-engine guard and fixture checksums passed. Recheck with the final
+Rust bridge. VoiceOver, physical displays, desktop clipboard, post-restart
+inspection and the remaining workflow and isolation cases are still open.
+
+
 ### Address editing
 
 **2026-12-21 · Revision 0.6-shell.2 · B01–B04, B07, N03 · Partial B1 and B2**

@@ -3,6 +3,7 @@ import AppKit
 @MainActor
 final class ReaderTab {
     var draft: String?
+    private(set) var visitedFragment = false
     let page: ReaderPage
     let button: NSButton
 
@@ -17,6 +18,9 @@ final class ReaderTab {
         if let frame = try? page.snapshot() { updateTitle(frame.title) }
         page.onPresent = { [weak self, weak owner] frame in
             guard let self, let owner else { return }
+            // Back can hide a fragment in forward history. Conservatively keep the
+            // reader ineligible even after branching away from that history.
+            if frame.url.contains("#") { visitedFragment = true }
             updateTitle(frame.title)
             if owner.page === self.page { owner.present(frame) }
         }

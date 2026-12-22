@@ -3,8 +3,17 @@ import AppKit
 extension ReaderWindow: NSMenuItemValidation {
     @objc func goBack() { page.send("back") }
     @objc func goForward() { page.send("forward") }
-    @objc func goHome() { page.send("home") }
-    @objc func refresh() { page.send("reload") }
+    @objc func goHome() {
+        // Home can replace the current entry without changing its address.
+        resetFind()
+        page.send("home")
+    }
+
+    @objc func refresh() {
+        resetFind()
+        text.invalidateDocument()
+        page.send("reload")
+    }
     @objc func larger() { page.send("zoom-in") }
     @objc func smaller() { page.send("zoom-out") }
     @objc func actualSize() { page.send("zoom-reset") }
@@ -39,6 +48,9 @@ extension ReaderWindow: NSMenuItemValidation {
         edit.command("Copy", #selector(NSText.copy(_:)), "c")
         edit.command("Paste", #selector(NSText.paste(_:)), "v")
         edit.command("Select All", #selector(NSText.selectAll(_:)), "a")
+        edit.command("Find on Page", #selector(showFind), "f")
+        edit.command("Find Next", #selector(findNext), "g")
+        edit.command("Find Previous", #selector(findPrevious), "g", shift: true)
         let document = bar.section("Document")
         document.command("Open Location", #selector(editAddress), "l")
         document.command("Back", #selector(goBack), "[")
@@ -65,7 +77,9 @@ private extension NSMenu {
     }
 
     func command(_ title: String, _ selector: Selector, _ key: String, shift: Bool = false) {
-        let item = addItem(withTitle: title, action: selector, keyEquivalent: key)
+        // AppKit matches the shifted character as well as its modifier mask.
+        let equivalent = shift ? key.uppercased() : key
+        let item = addItem(withTitle: title, action: selector, keyEquivalent: equivalent)
         if shift { item.keyEquivalentModifierMask = [.command, .shift] }
     }
 }

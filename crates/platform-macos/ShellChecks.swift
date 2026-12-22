@@ -48,6 +48,15 @@ enum ShellChecks {
         guard try normal.page.snapshot().url.contains("#") else {
             throw Failure("Expected a fragment before closing")
         }
+        normal.goBack()
+        normal.closeTab()
+        guard !normal.canReopen else { throw Failure("Reopened a tab containing fragment history") }
+
+        normal.newTab()
+        normal.page.open("fixture://reader/index.html#navigation")
+        guard try normal.page.snapshot().url.hasSuffix("#navigation") else {
+            throw Failure("Missing address fragment")
+        }
         normal.closeTab()
         guard !normal.canReopen else { throw Failure("Reopened a fragment") }
 
@@ -67,7 +76,8 @@ enum ShellChecks {
         guard didClose, other.tabCount == 0 else { throw Failure("Last tab left a window open") }
         for _ in 0..<8 { normal.newTab() }
         normal.window.contentView?.layoutSubtreeIfNeeded()
-        guard let strip = normal.window.contentView?.subviews.compactMap({ $0 as? TabStrip }).first,
+        guard let chrome = normal.window.contentView?.subviews.first,
+              let strip = chrome.subviews.compactMap({ $0 as? TabStrip }).first,
               let scroll = strip.arrangedSubviews.first as? NSScrollView,
               let buttons = scroll.documentView as? NSStackView,
               let last = buttons.arrangedSubviews.last as? NSButton,

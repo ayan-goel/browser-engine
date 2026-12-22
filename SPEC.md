@@ -296,6 +296,7 @@ mod tests;
 | 0.6-fonts.3 | 2026-12-21 | [Bounded run masks](docs/progress.md#font-masks). |
 | 0.6-fonts.2 | 2026-12-21 | [TrueType control bounds](docs/progress.md#font-outlines). |
 | 0.6-fonts.1 | 2026-12-21 | [Pinned face and Latin metrics](docs/progress.md#font-metrics). |
+| 0.6-shell.3 | 2026-12-21 | [Reader text interaction](docs/progress.md#reader-text-interaction) and shortcut checks for B01–B05, B07 and P01. |
 | 0.6-shell.2 | 2026-12-21 | [Address editing](docs/progress.md#address-editing) for B01–B04, B07 and N03. |
 | 0.6-shell.1 | 2026-12-21 | [Fixture windows and tabs](docs/progress.md#fixture-windows-and-tabs) for B01–B05 and P01. |
 | 0.6-paint.1 | 2026-12-21 | M3 R07–R09 and S03–S04 [CPU compositing](docs/progress.md#cpu-compositing). |

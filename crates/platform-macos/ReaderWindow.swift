@@ -19,6 +19,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     let privateMode: Bool
     var onClose: (() -> Void)?
     private let viewport = NSView()
+    let text = ReaderText()
+    lazy var find = ReaderFind(owner: self)
     private var tabs: [ReaderTab] = []
     private var selected = 0
     private var closedPage: ReaderPage?
@@ -56,18 +58,21 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         issue.lineBreakMode = .byTruncatingTail
         issue.isHidden = true
 
-        for view in [strip, toolbar, issue, divider, viewport] {
+        let chrome = NSStackView(views: [strip, toolbar, find])
+        chrome.orientation = .vertical
+        chrome.alignment = .width
+        chrome.spacing = 0
+        for view in [chrome, issue, divider, viewport] {
             root.addSubview(view)
             view.translatesAutoresizingMaskIntoConstraints = false
             view.leadingAnchor.constraint(equalTo: root.leadingAnchor).isActive = true
             view.trailingAnchor.constraint(equalTo: root.trailingAnchor).isActive = true
         }
         NSLayoutConstraint.activate([
-            strip.topAnchor.constraint(equalTo: root.topAnchor),
+            chrome.topAnchor.constraint(equalTo: root.topAnchor),
             strip.heightAnchor.constraint(equalToConstant: 36),
-            toolbar.topAnchor.constraint(equalTo: strip.bottomAnchor),
             toolbar.heightAnchor.constraint(equalToConstant: 48),
-            issue.topAnchor.constraint(equalTo: toolbar.bottomAnchor),
+            issue.topAnchor.constraint(equalTo: chrome.bottomAnchor),
             issueHeight,
             divider.topAnchor.constraint(equalTo: issue.bottomAnchor),
             divider.heightAnchor.constraint(equalToConstant: 1),
@@ -98,6 +103,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private func select(_ index: Int) {
         // Only the active view participates in focus, reflow and chrome updates.
         // Detaching inactive pages also keeps their links out of the accessibility tree.
+        text.detach()
+        resetFind()
         viewport.subviews.first?.removeFromSuperview()
         window.makeFirstResponder(nil)
         selected = index
@@ -106,6 +113,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         strip.reveal(tab.button)
         viewport.addSubview(page)
         page.autoresizingMask = [.width, .height]
+        text.attach(to: page)
         page.frame = viewport.bounds
         if let frame = try? page.snapshot() { present(frame) }
         else { showIssue(ReaderBridge.Failure.unavailable.localizedDescription) }
@@ -113,6 +121,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     }
 
     func present(_ snapshot: ReaderSnapshot) {
+        if text.address != snapshot.url { resetFind() }
+        text.present(snapshot)
         let title = snapshot.title.isEmpty ? "Offline Reader" : snapshot.title
         window.title = privateMode ? "Private · " + title : title
         if location.currentEditor() == nil { location.stringValue = snapshot.url }
@@ -128,7 +138,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         strip.remove(removed.button)
         // Retain one ordinary fixture reader in RAM. Never retain private pages
         // or fragments, which can carry user-entered data.
-        if !privateMode, let frame = try? removed.page.snapshot(), !frame.url.contains("#") {
+        if !privateMode, !removed.visitedFragment, (try? removed.page.snapshot()) != nil {
             closedPage = removed.page
         }
         select(min(selected, tabs.count - 1))
@@ -141,40 +151,14 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        text.detach()
+        resetFind()
         viewport.subviews.first?.removeFromSuperview()
         window.makeFirstResponder(nil)
         location.stringValue = ""
         tabs.removeAll()
         closedPage = nil
         onClose?()
-    }
-
-    private func makeToolbar() -> NSStackView {
-        let home = button("house", "Home", #selector(goHome))
-        let reload = button("arrow.clockwise", "Reload", #selector(refresh))
-        location.target = self
-        location.action = #selector(submitAddress)
-        location.delegate = self
-        location.cell?.sendsActionOnEndEditing = false
-        location.usesSingleLineMode = true
-        location.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        location.textColor = .secondaryLabelColor
-        location.lineBreakMode = .byTruncatingMiddle
-        location.setAccessibilityLabel("Document address")
-        location.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        location.setContentHuggingPriority(.defaultLow, for: .horizontal)
-
-        let engine = NSTextField(labelWithString: privateMode ? "Private · Offline" : "Rust · Offline")
-        engine.font = .systemFont(ofSize: 12, weight: .semibold)
-        engine.textColor = .systemTeal
-        engine.setContentHuggingPriority(.required, for: .horizontal)
-        let bar = NSStackView(views: [back, forward, home, location, reload, engine])
-        bar.distribution = .fill
-        bar.edgeInsets = NSEdgeInsets(top: 0, left: 14, bottom: 0, right: 18)
-        bar.spacing = 6
-        bar.setCustomSpacing(16, after: home)
-        bar.setCustomSpacing(16, after: reload)
-        return bar
     }
 
     var visibleIssue: String? {

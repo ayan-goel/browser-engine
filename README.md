@@ -19,7 +19,9 @@ Press ⌘L, type `color.html` and press Return to compare three image formats.
 Esc discards a draft. Leaving the field shows the committed address.
 
 Tab focuses a link and Return opens it. Use ⌘[ and ⌘] for history, ⌘R to
-reload and ⌘+, ⌘− or ⌘0 for zoom. Public browsing and scripts are disabled.
+reload and ⌘+, ⌘− or ⌘0 for zoom. Drag across text to select it or use ⌘A,
+then ⌘C to copy. Find with ⌘F and move between matches with ⌘G or ⇧⌘G.
+Public browsing and scripts are disabled.
 
 Run `make check` for portable tests or `make verify` on a logged-in Mac for
 the full suite. The app is locally signed for development.

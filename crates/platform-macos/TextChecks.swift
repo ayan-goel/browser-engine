@@ -1,0 +1,93 @@
+import AppKit
+
+@MainActor
+enum TextChecks {
+    typealias Failure = ReaderChecks.Failure
+
+    static func run() throws {
+        let host = ReaderWindow()
+        defer { host.window.close() }
+        let page = host.page
+        let text = host.text
+        let start = try page.snapshot()
+        try checkDrag(host)
+        host.showFind()
+        host.window.contentView?.layoutSubtreeIfNeeded()
+        host.find.field.stringValue = "navigation"
+        host.findNext()
+        let first = text.selection
+        guard text.selectedText?.lowercased() == "navigation", first != nil,
+              try page.snapshot().scroll > 0 else {
+            throw Failure("Find did not select and reveal a match")
+        }
+        host.findNext()
+        guard text.selection != first else { throw Failure("Find did not advance") }
+        host.findPrevious()
+        guard text.selection == first else { throw Failure("Reverse find did not return") }
+        host.find.field.stringValue = "absent-123"
+        host.findNext()
+        guard text.selection == nil, host.find.result.stringValue == "No matches" else {
+            throw Failure("Missing text left a stale match")
+        }
+        host.find.field.stringValue = "the"
+        host.findNext()
+        host.refresh()
+        guard text.selection == nil else { throw Failure("Reload kept a stale match") }
+        host.dismissFind()
+        host.selectAll(nil)
+        host.goHome()
+        guard text.selection == nil else { throw Failure("Home kept a stale selection") }
+        host.selectAll(nil)
+        guard let all = text.selectedText, all.contains("Reading the web"),
+              !all.contains("unrendered-script-marker") else {
+            throw Failure("Select All exposed hidden content or lost visible text")
+        }
+        // Never replace the user's clipboard in a self-test.
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        text.copySelection(to: board)
+        guard board.string(forType: .string) == all else { throw Failure("Copy changed the text") }
+
+        guard let elements = page.accessibilityChildren() as? [NSAccessibilityElement],
+              let link = elements.first(where: { $0.accessibilityRole() == .link }),
+              link.accessibilityLabel()?.contains("Turn the page") == true,
+              link.accessibilityPerformPress(),
+              try page.snapshot().url != start.url, text.selection == nil,
+              !link.accessibilityPerformPress() else {
+            throw Failure("Accessible link activation or stale link rejection failed")
+        }
+        print("Text interaction checks passed.")
+    }
+
+    private static func checkDrag(_ host: ReaderWindow) throws {
+        let text = host.text
+        let page = host.page
+        page.send("scroll", 1)
+        let frame = try page.snapshot()
+        guard let run = frame.scene.runs.first(where: { $0.link == 0 }) else {
+            throw Failure("Missing drag target")
+        }
+        let rect = frame.viewRect(run.bounds)
+        func mouse(_ kind: NSEvent.EventType, _ x: CGFloat) throws -> NSEvent {
+            let point = text.convert(NSPoint(x: x, y: rect.midY), to: nil)
+            guard let event = NSEvent.mouseEvent(
+                with: kind, location: point, modifierFlags: [], timestamp: 0,
+                windowNumber: host.window.windowNumber, context: nil, eventNumber: 1,
+                clickCount: 1, pressure: 1
+            ) else { throw Failure("Could not create pointer event") }
+            return event
+        }
+        let center = page.convert(NSPoint(x: rect.midX, y: rect.midY), to: page.superview)
+        guard page.hitTest(center) === text else { throw Failure("Selection missed the page") }
+        text.mouseDown(with: try mouse(.leftMouseDown, rect.minX))
+        text.mouseDragged(with: try mouse(.leftMouseDragged, rect.maxX))
+        text.mouseUp(with: try mouse(.leftMouseUp, rect.maxX))
+        guard text.selectedText == run.text, try page.snapshot().url == frame.url else {
+            throw Failure("Dragging a link navigated or lost text")
+        }
+        text.mouseDown(with: try mouse(.leftMouseDown, rect.midX))
+        text.mouseUp(with: try mouse(.leftMouseUp, rect.midX))
+        guard try page.snapshot().url != frame.url else { throw Failure("Overlay blocked a click") }
+        host.goBack()
+    }
+}

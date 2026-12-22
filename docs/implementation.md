@@ -27,6 +27,12 @@ It has no network or user-selected file entitlement.
    route actions through the key window. The [address editor](../crates/platform-macos/ReaderAddress.swift)
    hands submitted text to the Rust reader. No profile or window restoration.
 
+7. [Text interaction](../crates/platform-macos/ReaderText.swift) uses a
+   [UTF-16 projection](../crates/platform-macos/TextMap.swift) of the Rust
+   display list for drag selection, [find](../crates/platform-macos/ReaderFind.swift)
+   and [accessible links](../crates/platform-macos/ReaderAccessibility.swift).
+   The reader supplies prefix widths for selection boundaries.
+
 See [progress](progress.md) for demonstrated behavior and [the spec](../SPEC.md)
 for remaining work.
 

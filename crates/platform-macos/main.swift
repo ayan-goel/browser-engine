@@ -10,6 +10,8 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
             do {
                 try ReaderChecks.run(host)
                 try ShellChecks.run()
+                try TextChecks.run()
+                try ShortcutChecks.run()
                 exit(EXIT_SUCCESS)
             } catch {
                 FileHandle.standardError.write(Data("Reader checks failed: \(error)\n".utf8))
@@ -33,7 +35,11 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
         host.onClose = { [weak self, weak host] in
             self?.readers.removeAll { $0 === host }
         }
-        host.window.makeKeyAndOrderFront(nil)
+        if let test = NSApp as? ShellTestApplication {
+            test.testWindow = host.window
+        } else {
+            host.window.makeKeyAndOrderFront(nil)
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -41,8 +47,9 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
     }
 }
 
-let app = NSApplication.shared
+let selfTest = CommandLine.arguments.contains("--self-test")
+let app = selfTest ? ShellTestApplication.shared : NSApplication.shared
 let delegate = ReaderApp()
 app.delegate = delegate
-app.setActivationPolicy(CommandLine.arguments.contains("--self-test") ? .accessory : .regular)
+app.setActivationPolicy(selfTest ? .accessory : .regular)
 app.run()

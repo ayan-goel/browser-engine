@@ -236,3 +236,9 @@ paint cases exercise masks for all eight faces, fractional clips, negative
 bearings, scroll across zero, focus, alpha, cancellation and resource limits.
 Before distribution, verify the [license](../crates/engine/src/font/fixture/OFL.txt)
 is present in the built bundle. These tests do not exercise presentation.
+
+[Shortcut checks](../crates/platform-macos/ShortcutChecks.swift) supply an
+offscreen key window for native menu dispatch. [Text checks](../crates/platform-macos/TextChecks.swift)
+exercise find, link drag versus click, a separate test pasteboard, accessibility
+labels and stale action rejection. Verify VoiceOver reading order, wrapped link
+activation and normal copy and paste with synthetic text on the desktop.
