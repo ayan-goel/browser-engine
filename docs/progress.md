@@ -5,6 +5,30 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Controlled HTTPS
+
+**2026-12-21 · Revision 0.9 · F01–F04, N02–N03, S01–S03 · Partial M4**
+
+[Exchange](../crates/transport/src/lib.rs) binds a broker ticket to one
+pinned peer and TLS identity. No handshake may release a GET after timeout.
+Complete TLS shutdown and HTTP framing are both required. One connection per
+hop avoids stale state across redirects at the cost of another handshake.
+The reader itself does not link the transport. See [TLS](decisions/020-tls.md)
+and [broker policy](decisions/022-offline-broker.md).
+
+The first integration test had no exchange implementation. After wiring,
+the synthetic peer saw an exact GET with the query but no fragment, and
+the complete color study body returned byte-for-byte. Wrong identity and
+trust anchor, timeout, cancellation, premature EOF and data after closure
+were rejected. The Linux x86_64 `make check` and arm64 macOS 27.2.1
+`make verify` passed 241 tests with Rust 1.88. Both native builds passed
+reader, shell, text and shortcuts. The signed fixture worker passed its
+positive controls and all six denials. The license copy matched.
+
+No live DNS, sockets, ambient trust, application traffic or public rendering.
+Next, exercise the complete controlled path into isolated pixels, bound
+aggregate work and review the public security gate separately.
+
 ## M4 offline process boundary
 
 The integrated `make verify` target now requires the signed worker checks.

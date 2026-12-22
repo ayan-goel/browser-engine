@@ -191,3 +191,11 @@ Each send protects one fragment, each receive takes one complete record.
 authenticated peer closure. Call `close` once for outbound closure and consume
 the session with `eof` on stream end. Discard the session on transport failure.
 No parser or request scheduling is implicit in this API.
+
+## Controlled HTTPS
+
+[Exchange](../crates/transport/src/lib.rs) starts from a broker dispatch ticket
+and a complete supplied address set. Its caller supplies the trusted anchor.
+Feed each complete TLS record to `receive` and return any outbound records to
+the same peer. The driver advances broker time before each delivery. A clean
+`eof` produces a broker completion. Cancellation or failure retires the hop.

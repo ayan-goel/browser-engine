@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.8 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.9 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -173,6 +173,7 @@ never public renderer IPC.
 | 0.6-tls.3 | 2026-12-21 | F03 and S03 [application records and closure](docs/progress.md#tls-application-records). |
 | 0.6-tls.2 | 2026-12-21 | F03, S03 and S04 [authenticated TLS handshake](docs/progress.md#tls-handshake). |
 | 0.6-tls.1 | 2026-12-21 | F03 and S03 [TLS framing](docs/progress.md#tls-framing). |
+| 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |
 | 0.8 | 2026-12-21 | [Design workflow](docs/progress.md#design-workflow) and M7 acceptance. |
 | 0.7a | 2026-12-21 | [Rust frame presentation](docs/progress.md#rust-frame-presentation) for A02, R07–R09. |
 **Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
@@ -295,6 +296,13 @@ After authentication, use distinct read and write keys for application
 records. Cap each direction at 4,096 protected records including closure.
 Require authenticated close_notify for clean EOF. Reject post-handshake
 messages. HTTP policy and body limits remain separate broker obligations.
+
+**Controlled HTTPS exchange.** One broker ticket owns one authenticated
+connection. Derive the peer and name from the pinned request, never from
+transport metadata. Check ticket freshness before each incoming record.
+Send one GET only after TLS authentication. Require authenticated closure,
+clean EOF and HTTP policy acceptance before releasing bytes. No socket or
+public load is enabled by this component.
 
 ## Scripting
 

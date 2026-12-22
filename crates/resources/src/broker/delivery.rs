@@ -13,6 +13,17 @@ impl Broker {
             .ok_or(BrokerError::Stale)
     }
 
+    /// Check the generation and redirect hop even before HTTP has bytes.
+    /// A late handshake must not authorize a GET after cancellation.
+    pub fn check_pinned(&self, ticket: Ticket) -> Result<(), BrokerError> {
+        let index = self.slot(ticket)?;
+        self.active[index]
+            .decoder
+            .as_ref()
+            .map(|_| ())
+            .ok_or(BrokerError::NotPinned)
+    }
+
     /// Supply all synthetic answers for this hop. A rejected answer set
     /// terminates the request without exposing a serialized GET.
     pub fn pin(&mut self, ticket: Ticket, answers: &[IpAddr]) -> Result<PinnedGet, BrokerError> {
