@@ -1,0 +1,40 @@
+"""Exercise the report checker without requiring either benchmark host."""
+from pathlib import Path
+import unittest
+
+from native import check_report
+
+ROOT = Path(__file__).parent
+RAW = (ROOT / "results/linux-6c96917-a.txt").read_text()
+REVISION = RAW.split()[1].split("=")[1]
+
+
+class Baseline(unittest.TestCase):
+    def test_reference(self):
+        cases = check_report(RAW, REVISION)
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(cases["index"], (6650174, 1083288, 522326, 7756 * 1024))
+
+    def test_darwin_units(self):
+        converted = RAW.replace("# os=Linux ", "# os=Darwin ").replace("peak_rss_kib", "peak_rss_bytes")
+        self.assertEqual(check_report(converted, REVISION)["index"][3], 7756)
+        with self.assertRaises(ValueError):
+            check_report(RAW.replace("# os=Linux ", "# os=Darwin "), REVISION)
+
+    def test_corrupt(self):
+        for old, new in [
+            ("tree=clean", "tree=dirty"), ("6c96917", "7c96917"),
+            ("nodes=1000 ", "nodes=2000 "), ("index,warmup,2", "index,sample,2"),
+            ("index,sample,2", "index,sample,1"), ("6507657", "6507658"),
+            ("html,20", "html,19"), ("43787.5", "43787"), ("3213.5", "3213"),
+            ("index,css", "index,html"), ("peak_rss_kib=7756", "peak_rss_kib=0"),
+            ("# complete", ""), ("# complete", "# complete\nother"),
+        ]:
+            with self.subTest(field=old):
+                self.assertIn(old, RAW)
+                with self.assertRaises(ValueError):
+                    check_report(RAW.replace(old, new, 1), REVISION)
+
+
+if __name__ == "__main__":
+    unittest.main()

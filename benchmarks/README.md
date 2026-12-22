@@ -72,6 +72,40 @@ IPC and paired changes are unavailable. Follow [Comparing builds](../docs/verifi
 for alternating pairs, noise controls and sample requirements before
 reporting changes. No speed threshold or milestone pass follows from a run.
 
+## Replay a default run
+
+From the repository root, verify the recorded [first](results/linux-258b29d-a.txt)
+and [second](results/linux-258b29d-b.txt) shared Linux runs. Use the full
+expected source revision, obtained independently of the report.
+
+```sh
+python3 -B benchmarks/test_native.py
+python3 -B benchmarks/native.py 258b29dc6c6c9a90577195e3be196e5885a63ea9 benchmarks/results/linux-258b29d-*.txt
+```
+
+[Replay](native.py) checks case order, fixture sizes, geometry, iteration
+sequence, the six-stage frame partition, all median and MAD values, RSS
+units and completion. It handles the default six cases with 3 + 20 runs
+only. Replay detects reporting errors. It cannot authenticate a timing
+file or replace the example's pixel checks.
+
+For [Apple Silicon](native-mac.py), copy both Python scripts into ignored
+`target/` in a clean checkout of that measured revision. Keep the operating
+system and toolchain unchanged between repetitions. The source tree check
+also works with a matching staged archive. Measure from its root.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0-aarch64-apple-darwin
+for run in a b
+do
+    nice -n 15 python3 -B target/native-mac.py > "target/mac-258b29d-$run.txt" || exit 1
+done
+```
+
+Darwin time reports bytes for the whole process. Each case uses its own
+process as on Linux. Compare neither clock times nor RSS across the two
+platforms. See [ADR 106](../docs/decisions/106-native.md).
+
 ## Recorded observations
 
 See [calculated style memory](style-memory.md) for a separate paired

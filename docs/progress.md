@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Native baseline replay
+
+**2026-12-22 · Revision 0.70-native.1 · M6 · V03**
+
+The six release checks and both six-case [Linux runs](../benchmarks/README.md#replay-a-default-run)
+at `258b29d` passed. [ADR 106](decisions/106-native.md) records why the
+shared VM is unsuitable for a speed comparison. All 276 iterations
+partitioned correctly and 96 median/MAD pairs matched. The checker also
+accepted the two earlier reports and rejected malformed controls.
+The Mac was offline for this slice. Its new collector still needs a real
+run. No engine change or gate decision.
+
 ## Isolated heap measurements
 
 **2026-12-22 · Revision 0.69 · M5 · J02, S03**
