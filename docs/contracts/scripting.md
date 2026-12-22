@@ -1,10 +1,11 @@
 # Script experiments
 
 **M5 component experiment.** The [script worker](../decisions/023-script.md)
-accepts only compiled case names. One [reviewed MDN page](../decisions/080-offline-page.md)
-runs with synthetic field values and events. A separate test supervisor kills and
-reaps stalled children. Test QuickJS limits and denial probes before interaction
-fixtures. No reader linkage, runtime document input or public script mode.
+accepts only compiled case names. The [MDN form](../decisions/080-offline-page.md)
+and [MDN tiles](../decisions/084-mdn-delegation.md) run with synthetic input.
+A separate test supervisor kills and reaps stalled children. Test QuickJS
+limits and denial probes before interaction fixtures. No reader linkage,
+runtime document input or public script mode.
 
 **Fixture DOM edits.** Keep detached nodes addressable only by the original
 document until teardown. Check cycles, subtree depth and arena budgets before

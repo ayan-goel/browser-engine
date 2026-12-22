@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.53 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.53-mdn-interaction.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -279,9 +279,12 @@ content, attributes, create, append and remove. No modules, privileged globals,
 native filesystem, process or network APIs. Interrupt over-budget tasks, enforce
 an independent watchdog and retire old callbacks and roots on navigation.
 
-For J1 only, compile the [reviewed MDN example](docs/decisions/080-offline-page.md)
-unchanged alongside the authored cases. Permit a single ASCII-letter tag in
-fixture document queries. Check submit cancellation, text and exact pixels,
+For J1 only, compile the reviewed MDN [form](docs/decisions/080-offline-page.md)
+and [event delegation](docs/decisions/084-mdn-delegation.md) examples unchanged
+alongside the authored cases. Permit one tag or ID made of ASCII letters in
+fixture document queries, first and last element child lookup and a single
+inline RGB background color. Check submit cancellation, delegated clicks,
+propagation stops independent of default prevention, text and exact pixels,
 including replacement with a fresh copy. Accept no runtime page input.
 
 ## Data
@@ -373,6 +376,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.53-mdn-interaction.1 | 2026-12-22 | M5, J01–J02, R03, R05, R08, S04 [MDN event delegation](docs/progress.md#mdn-event-delegation) in the compiled worker. |
 | 0.53 | 2026-12-22 | [Packaged renderer](docs/progress.md#packaged-renderer) checks a signed offline build with the ordinary interpreter (A03, S01–S03). |
 | 0.52-broker-stdio.1 | 2026-12-22 | M4, A03, S01–S03 [Controlled broker descriptors](docs/progress.md#controlled-broker-descriptors) at child launch. |
 | 0.52-offline-pages.1 | 2026-12-22 | M5, J01–J02, R03, S04 [Offline MDN page](docs/progress.md#offline-mdn-page) in the compiled worker suite. |
