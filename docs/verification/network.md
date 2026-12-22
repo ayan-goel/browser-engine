@@ -269,3 +269,27 @@ Runtime observation alone cannot establish OS denials or signed renderer parity.
 Run `cargo test --locked -p broker --lib pool` and check that 32 concurrent
 contenders cannot exceed one origin's eight slots. The separate-process
 harness tests actual control children, denial, cancellation and reuse.
+
+## Signed offline broker
+
+On a logged-in arm64 Mac with Rust 1.88.0, cached dependencies, Python 3
+and the Swift toolchain, run `sh tests/broker-study/run.sh` at the root.
+This check also runs in `make verify` and builds the locked release example offline. Require
+five fixture checksums, nine URL/body size combinations around 64 and
+2,048 bytes, strict nested signatures and exact entitlement dictionaries.
+
+The [client checks](../../tests/broker-study/client/Checks.swift) require
+a distinct stable service PID, exact redirected HTML and relative CSS,
+recovery after 404, foreign origin denial, cancellation during TLS and
+before dispatch, certificate failure and a 257-byte reference refusal.
+Check stale generations, invalid owners, duplicate calls, the last two
+admitted serials and refusal at 33. Each reply must arrive and validate
+within five seconds including setup for the first. Record the monotonic
+elapsed times as individual observations only.
+
+Require three independent [identity controls](../decisions/058-broker-service.md).
+The client mismatch must also fail static validation against the normal
+service's caller requirement before the interrupted handshake counts.
+Require a signing error for the wrong service pin and a specific empty
+identity refusal for the wrong nested executable pin. No OS access probes,
+live networking or reader activity are part of this run.

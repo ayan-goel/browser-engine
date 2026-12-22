@@ -186,3 +186,22 @@ sequential fetch. Only a matching 404 may call `missing`. Drop the pending
 load on cancellation or terminal failure. Call `paint` off-main. Pass the
 owner's current operation to `PreparedPage::commit` to obtain the final
 address and corresponding pixels in one step.
+
+## Signed offline broker
+
+[BrokerStudy](../../tests/broker-study/Study.swift) is a test-only XPC
+interface. Call `start(reply:)` once and match the independent service PID.
+Then call `exchange(tab, document, serial, operation, reply:)` serially.
+Use tab 7, increasing nonzero generations for navigation and admitted
+serials 1–32 across generations. The reply is
+`(tab, document, serial, status, finalURLBytes, bodyBytes)`. Match all
+three IDs and the service PID before consuming anything. For success
+require the expected HTML or CSS status, canonical URL and exact body.
+All other statuses require empty data.
+
+The [bridge](../../tests/broker-study/service/bridge.rs) maps `page` to
+`/old/start`, `sheet` to `./color.css` and `missing` to `absent.png`.
+Other actions select fixed error controls. Only the service owns a
+[controlled broker process](#controlled-broker-process). The signed
+client neither spawns it nor interprets the v2 pipe. See
+[ADR 058](../decisions/058-broker-service.md) for limits and lifetime.

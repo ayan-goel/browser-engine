@@ -59,6 +59,41 @@ Synthetic temporary records only. No signed launches, full workspace run,
 physical disk fault or power loss. Migration remains absent and untested.
 No change to permissions, capture defaults or acceptance gates.
 
+## Signed offline broker
+
+**2026-12-22 · Revision 0.23-broker-service.1 · M4 · A03, F01–F04, N01–N02, S01–S03 · Test only**
+
+The [broker study](verification/network.md#signed-offline-broker) in `make verify`
+uses a separate XPC service to own the Rust v2 tab and launch the signed
+example. [ADR 058](decisions/058-broker-service.md) keeps the private pipes
+and synthetic trust outside the host at the cost of a bounded extra copy.
+The initial run checked the tool on navigation. The final build checks
+every admitted operation to keep signing independent of action dispatch.
+
+On arm64 macOS 27.2.1, Swift 6.4.2 and Rust 1.88.0 in a private temporary
+source subset at `d2bba3a` plus this study, `sh tests/broker-study/run.sh`
+passed five fixture checksums, strict nested signatures, exact entitlements
+and three mismatches. Wrong client and service pins yielded 4097 and 4102.
+The wrong tool pin returned an empty identity refusal. In the normal run,
+32 admitted operations and four envelope refusals passed. One service PID
+survived all five generations. The handshake took 112.949 ms and the first
+validated HTML took 123.435 ms including startup. The local 404 took
+2.414 ms and subsequent CSS 2.200 ms. These are single observations.
+
+Exact `/color.html` and `/color.css` URLs and bodies matched after the
+redirect. Foreign origin, bad certificate, stale work and excess input
+failed. Injected TLS cancellation and pre-dispatch stop retired their
+generations. The nine bridge size combinations passed on Mac and x86_64
+Linux. On Linux, the locked offline release example passed under
+`strace -f -qq -e trace=%network` with zero network calls. Bridge rustfmt,
+strict Clippy, shell syntax, source guard, documentation and staged
+whitespace checks passed.
+
+The signed host trusts the pinned service's output bounds before Foundation
+decoding. No concurrent interrupt, target OS access probes, storage or
+descriptor audit, browser integration or workspace-wide run. Keep the
+[public gates](gates.md#before-adding-network-privilege) closed.
+
 ## Evidence by component
 
 **2026-12-22 · Revision 0.23 · D0, G4**

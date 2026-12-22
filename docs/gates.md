@@ -90,6 +90,10 @@ synthetic files, profile records and IPv4 loopback on this route.
 
 ## M4 · Static browsing
 
+The [signed offline broker](verification/network.md#signed-offline-broker)
+checks a separate sandboxed service, identity mismatches and fixed synthetic
+receipts. OS denial checks for this route and integrated shell delivery remain open.
+
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |
 | N2 | [Private document pipes](verification/network.md#controlled-broker-process) check delivery and stale replies. [Broker tests](verification/network.md#controlled-broker) reject live intent, callbacks, submissions and bad peers. [IANA boundary tests](verification/network.md#special-purpose-addresses) cover literals and supplied DNS replies. [Controlled I/O](verification/network.md#controlled-connector) verifies the DNS source and numeric TCP pin in memory. [HTTPS](verification/network.md#controlled-https) uses supplied answers and trust. | Repeat changed-answer and redirect cases across shell and broker. Count zero connections on rejection and verify no fallback. Actual resolver, pinned connection and TLS identity together require the privilege review below. |

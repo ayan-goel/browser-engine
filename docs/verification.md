@@ -18,6 +18,8 @@ use a separate executable with synthetic input.
 The [launcher check](verification/renderer.md#disposable-renderer-launcher)
 measures first-frame latency and fresh child lifetimes separately and
 requires three controlled signing mismatches to fail closed.
+The suite also runs the [signed broker study](verification/network.md#signed-offline-broker)
+for synthetic v2 delivery through a sandboxed service.
 Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.app`.
 
 The original Field Notes fixtures are project-authored. The native test writes
