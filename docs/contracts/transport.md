@@ -110,6 +110,10 @@ before ClientHello. Veto any verified path with a listed leaf or intermediate
 by exact DER or full SPKI fingerprint. Preserve anchor selection, every
 webpki check and the clock. No issuer, revocation or CT network requests.
 
+Keep the [embedded CT model](../decisions/113-ct-model.md) confined to
+integration tests. No model output, SCT identifier or timestamp may
+stand in for authenticated evidence on a server path.
+
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from
 transport metadata. Check ticket freshness before each incoming record.

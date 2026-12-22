@@ -163,6 +163,9 @@ rechecked IANA, Mozilla trust and dependency records at `0583628`.
 [Path exclusions](decisions/103-certificate-status.md) now cover all
 15 missing fingerprints. Their DER, fresh status, CT, audit coverage
 and signed integration remain open. Repeat on the trial date. The clock did not move.
+[Embedded CT counts](verification/network.md#embedded-ct-counts) exercise
+policy arithmetic only. [Authenticated evidence](decisions/113-ct-model.md#authenticated-integration)
+is still required on every hop.
 The [audit comparison](decisions/105-audit-scope.md) found no report
 covering the exact candidate build. Recheck webpki support before February 24,
 2027 even inside the root window. The [offline inventory](verification/network.md#audit-coverage)
