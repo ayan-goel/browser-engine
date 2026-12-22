@@ -44,6 +44,10 @@ completion the [fragment stack](../../crates/engine/src/styled/fragments.rs)
 places each background and border ahead of its contents. Continuations
 reuse the same computed style without duplicating horizontal edges.
 Both reverse hits and fragment navigation use the resulting geometry.
+At a [block boundary](../../crates/engine/src/styled/lines/blocks.rs)
+the formatter finishes the line and swaps the pending and active edges.
+The next context can reuse the two drained span buffers within the
+[capacity bound](../decisions/120-layout-storage.md).
 
 The [image formatter](../../crates/engine/src/styled/picture.rs) resolves CSS
 and HTML dimensions against the containing block before applying intrinsic

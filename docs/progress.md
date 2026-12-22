@@ -63,6 +63,51 @@ new whitespace modes. The new checks stop before text layout. No runtime,
 dependency or gate changes. No workspace suite, Mac, CSSOM, upstream
 script or live browser checks.
 
+## Block layout storage
+
+**2026-12-22 · Revision 0.73-layout-storage.1 · M6 · R06, R08–R09, S03, V01–V04**
+
+[ADR 120](decisions/120-layout-storage.md) reuses small word and line
+buffers within one traversal. Suspending only pending and active edges
+avoids a pair of vector allocations for each short block after the first.
+Discard larger buffers at block boundaries to bound spare capacity.
+Longer lines may allocate again. No cross-document pool, API change,
+new dependency or change to formatting, gates or resource limits.
+
+A temporary release check on 256 single-word sections expected fewer
+than two calls per section, leaving room for output strings and scene
+growth. On Linux x86_64 with Rust 1.88.0, `d9835dd` failed with 787
+requests for 395,728 bytes. The change passed with 277 for 215,440.
+The [nested block test](../crates/engine/src/styled/tests/fragments.rs)
+passed before and after the change. All 28 styled tests passed in debug,
+including the new seven, eight and nine slot checks.
+
+The [comparison probe](../benchmarks/compact-edges.md#reproduction)
+matched HTML, both full scenes and all RGBA bytes for twelve cases
+at 1024 and 320 px, 1800 rows. A separate temporary probe matched
+both scenes and all three 480-row frames for each of the six retained
+workloads against the same baseline. Both used the release engine and
+compared serialized scenes and raw buffers byte for byte.
+
+The [four clean captures](../benchmarks/README.md#block-layout-storage)
+at `d9835dd` and `931f4ff` reproduced the working tree comparison.
+All 1,236 paired cycles reduced both layout measures. At 100,000 nodes
+the count fell from 150,027 to 50,035 and requested bytes from
+97,742,797 to 62,544,845. Scroll and repaint requests were identical.
+All reports replayed and both Python allocation controls passed.
+These counts give no timing or peak memory result.
+
+With one job and locked offline inputs, debug and release each passed
+191 engine library tests, six allocation example tests and six WPT
+tests. Both revisions matched the [468 observations](../tests/wpt/README.md#combined-observations)
+in both profiles, including 263 matches, 200 known display failures,
+five skips and no unexpected results, crashes or timeouts. Engine
+formatting, strict all-target Clippy, fixture and WPT hashes, source
+guard, 154 documents and staged whitespace checks passed. The release
+Wasm smoke test under Node 24.22.1 passed with no imports, single-use
+layout, raster and both discovery modes. Target hardware, signed workers
+and full workspace verification remain separate.
+
 ## Classify terminal failures
 
 **2026-12-22 · Revision 0.72 · M5 · J02, S03**

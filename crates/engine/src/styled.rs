@@ -68,10 +68,10 @@ pub fn with_images(
                 continue;
             }
             Visit::Close(start, mut parent, style, link) => {
-                lines.finish(&mut flow, None);
+                let resume = suspended.pop().expect("every block suspends its parent");
+                lines.finish_block(&mut flow, resume);
                 start.close(flow.block, &mut parent, style, &mut flow.scene, link);
                 flow.block = parent;
-                lines = suspended.pop().expect("every block suspends its parent");
                 continue;
             }
         };
@@ -101,18 +101,16 @@ pub fn with_images(
                     .flatten()
                     .filter(|p| p.width > 0 && p.height > 0);
                 if style.display == Display::Block {
-                    lines.finish(&mut flow, None);
                     if name == "img" {
+                        lines.finish(&mut flow, None);
                         picture::block(&mut flow, style, attributes, image, link);
                         continue;
                     }
+                    suspended.push(lines.finish_block(&mut flow, Default::default()));
                     let dimensions = flow.block.dimensions(style);
                     let (start, child) =
                         BoxStart::open(&mut flow.block, style, &flow.scene, dimensions);
                     let parent = std::mem::replace(&mut flow.block, child);
-                    // A block can split an inline. Keep its children out of
-                    // the suspended ancestor fragments until the block closes.
-                    suspended.push(std::mem::take(&mut lines));
                     pending.push(Visit::Close(start, parent, style, link));
                     if let Some(anchor) = id_attr {
                         flow.scene

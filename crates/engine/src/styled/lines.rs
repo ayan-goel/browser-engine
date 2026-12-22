@@ -1,3 +1,5 @@
+mod blocks;
+
 use super::*;
 use fragments::Fragment;
 use inline::{Part, Span};
