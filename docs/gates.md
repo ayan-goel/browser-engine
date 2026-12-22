@@ -55,6 +55,12 @@ authority to turn on disabled capabilities.
 
 ## M4 and M5 · Shared isolation
 
+For the M4 wire 3 and v4 composition, use the
+[five-role evidence matrix](decisions/109-isolation-matrix.md) to trace
+each measurement to its executable. The signed run verified grants and
+delivery. Denials, active Stop and aggregate costs need separate evidence
+on the intended path. S1 host above stays scoped to the ordinary reader.
+
 [Recorded Mac probes](progress/2026-12-21-pipeline.md#raster-parity) used a distinct ad hoc signed
 [test bundle](../tests/protocol-sandbox.sh) with only App Sandbox and only
 libSystem linked directly. The [driver](../crates/protocol/examples/sandbox-check.rs)

@@ -8,6 +8,38 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Five-role isolation review
+
+**2026-12-22 · Revision 0.70-isolation-matrix.1 · M4 · A03, F02, S01–S03 · Open**
+
+[ADR 109](decisions/109-isolation-matrix.md) traces the reader and both
+signed compositions at `258b29d`. Keep exact grant checks distinct from
+access denials in other builds. A held success after Stop checks stale
+delivery. Active cancellation through both services, rejection before
+copying stale broker data, launch integrity and shared-shell pressure
+remain open. Review the scope of F02 for in-memory Back and Forward URLs
+before integrating the session. No change to runtime, grants or gates.
+
+The [source guard](verification.md#signed-service-composition) resolves
+six locked, offline dependency graphs separately. This catches transitive
+crate and feature drift missed by scanning direct manifest names, at the
+cost of requiring cached Cargo dependencies and review on graph changes.
+It also checks the two source entitlement sets. Keep signed checks separate.
+
+On x86-64 Linux with Rust 1.88.0 and Python 3.12.3,
+`cargo test --offline --locked -p session
+--features protocol/page-abi --lib --test policy --test bands --test navigation
+--test failures` passed 26/26. The debug `public-broker` self-check and
+both [service bridge tests](../tests/packaged-broker/bridge.sh) passed.
+The source guard and artifact scans on the synthetic child and broker
+library passed. Seven in-memory guard controls rejected an
+extra broker, probe feature, reference peer dependency, interpreter, integer
+grant, extra grant and missing grant. Formatting and locked offline strict
+all-target Clippy passed for browser, session, broker, isolator and
+render-module with protocol/page-abi. Shell syntax, 137 documents and
+staged whitespace passed. No Mac run, full workspace suite,
+public request or distribution check.
+
 ## Isolated heap measurements
 
 **2026-12-22 · Revision 0.69 · M5 · J02, S03**

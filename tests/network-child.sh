@@ -30,6 +30,12 @@ if [ "$claims" != 2 ]; then
     exit 1
 fi
 
+# Check transitive dependencies once in the source suite. Artifact scans
+# run repeatedly during packaging and have a separate purpose.
+if [ "$#" -eq 0 ]; then
+    python3 -B tests/isolation_roles.py
+fi
+
 # The launch refusal in live.rs is reachable from every linked child, so its
 # text survives optimization and stripping. Libraries carry it as well.
 mark='browser-engine network child'
