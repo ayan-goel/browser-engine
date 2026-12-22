@@ -5,25 +5,53 @@ pub(super) struct Case {
     pub expected: Option<u32>,
 }
 
+const RGB: &str = "color-computed-rgb.html";
+const VALID: &str = "color-valid-rgb.html";
+
+impl Case {
+    pub(super) fn known_gap(&self) -> bool {
+        self.file == RGB
+            && matches!(self.line, 96..=111 | 113..=114 | 117..=124 | 126..=133 | 135..=136)
+    }
+}
+
 pub(super) fn cases() -> Vec<Case> {
     let mut cases = Vec::new();
     // The reviewed line spans are inclusive. Missing or malformed rows must
     // fail the run rather than silently reduce its denominator.
-    macro_rules! select {
-        ($file:literal, $lines:expr) => {{
-            let source = include_str!(concat!("../../../../tests/wpt/", $file));
-            let lines = source.lines().collect::<Vec<_>>();
-            for line in $lines {
-                cases.push(row($file, line, lines[line - 1]));
-            }
-        }};
-    }
-
-    select!("color-computed-hex-color.html", 25..=30);
-    select!("color-computed-rgb.html", 48..=91);
-    select!("color-invalid-hex-color.html", 17..=26);
-    select!("color-invalid-rgb.html", 17..=20);
-    select!("color-invalid-rgb.html", 22..=47);
+    let mut select = |file, source: &str, ranges: &[std::ops::RangeInclusive<usize>]| {
+        let lines = source.lines().collect::<Vec<_>>();
+        for line in ranges.iter().cloned().flatten() {
+            cases.push(row(file, line, lines[line - 1]));
+        }
+    };
+    let computed = include_str!("../../../../tests/wpt/color-computed-rgb.html");
+    select(
+        "color-computed-hex-color.html",
+        include_str!("../../../../tests/wpt/color-computed-hex-color.html"),
+        &[25..=30],
+    );
+    select(RGB, computed, &[48..=91]);
+    select(
+        "color-invalid-hex-color.html",
+        include_str!("../../../../tests/wpt/color-invalid-hex-color.html"),
+        &[17..=26],
+    );
+    select(
+        "color-invalid-rgb.html",
+        include_str!("../../../../tests/wpt/color-invalid-rgb.html"),
+        &[17..=20, 22..=47],
+    );
+    select(
+        RGB,
+        computed,
+        &[96..=111, 113..=114, 117..=124, 126..=133, 135..=136],
+    );
+    select(
+        VALID,
+        include_str!("../../../../tests/wpt/color-valid-rgb.html"),
+        &[34..=45, 48..=49, 53..=54],
+    );
     cases
 }
 
@@ -38,6 +66,7 @@ fn row(file: &'static str, line: usize, source: &str) -> Case {
 
     let expected = match fields.as_slice() {
         [_, color, _] if file.starts_with("color-computed-") => Some(rgba(color)),
+        [_, color] if file == VALID || (file == RGB && line >= 117) => Some(rgba(color)),
         [_, _] if file.starts_with("color-invalid-") => None,
         _ => panic!("unexpected fields at {file}:{line}"),
     };

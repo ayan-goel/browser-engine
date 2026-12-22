@@ -18,7 +18,7 @@ mod white_space;
 
 use corpus::Case;
 
-const FALLBACK: u32 = 0x123456ff;
+const PRIOR: [u32; 2] = [0xff0000ff, 0x123456ff];
 
 #[test]
 fn escaped_names_use_the_same_reference_as_the_literal_name() {
@@ -26,51 +26,59 @@ fn escaped_names_use_the_same_reference_as_the_literal_name() {
     for (case, name) in cases[6..9].iter().zip(["rgb", r"r\gb", r"r\67 b"]) {
         assert_eq!(case.input, format!("{name}(00, 51, 102)"));
         assert_eq!(case.expected, Some(0x003366ff));
-        assert_eq!(computed(case), 0x003366ff);
+        assert_eq!(computed(case, ""), 0x003366ff);
     }
 }
 
 #[test]
 fn pinned_css_colors() {
     let cases = corpus::cases();
-    assert_eq!(cases.len(), 90);
+    assert_eq!(cases.len(), 142);
     let mut selected = std::collections::HashSet::new();
-    let mut failures = 0;
+    let mut passed = 0;
+    let mut known = 0;
+    let mut unexpected = 0;
     for case in &cases {
         assert!(selected.insert((case.file, case.line)), "duplicate vector");
-        let actual = computed(case);
-        let expected = case.expected.unwrap_or(FALLBACK);
-        if actual != expected {
-            failures += 1;
-            println!(
-                "{}:{} {:?} expected #{expected:08x}, got #{actual:08x}",
-                case.file, case.line, case.input
-            );
+        let id = format!("{}:{} {:?}", case.file, case.line, case.input);
+        // Red is the pinned parent's color and also the reference on lines 96
+        // and 113. A distinct prior value exposes a dropped red declaration.
+        let actual = [computed(case, ""), computed(case, "color:#123456;")];
+        let expected = case.expected.map_or(PRIOR, |rgba| [rgba; 2]);
+        if case.known_gap() && actual == PRIOR {
+            known += 1;
+            println!("{id} known failure: expected {expected:08x?}, retained {actual:08x?}");
+        } else if !case.known_gap() && actual == expected {
+            passed += 1;
+        } else {
+            unexpected += 1;
+            println!("{id} unexpected result: expected {expected:08x?}, got {actual:08x?}");
         }
     }
     println!(
-        "CSS color vectors: selected={}, passed={}, failed={failures}, skipped=0",
-        cases.len(),
-        cases.len() - failures
+        "CSS color vectors: selected={}, passed={passed}, known failures={known}, \
+         unexpected results={unexpected}, skipped=0",
+        cases.len()
     );
-    assert_eq!(failures, 0);
+    assert_eq!((passed, known, unexpected), (106, 36, 0));
 }
 
-fn computed(case: &Case) -> u32 {
-    // Invalid values must preserve a distinct prior declaration. Inheriting
-    // the parent's red or resetting to initial black would both be errors.
-    let fallback = if case.expected.is_none() {
-        "color:#123456;"
-    } else {
-        ""
-    };
-    let page = format!(
-        r#"<div id="container" style="color:rgb(255, 0, 0)">
-             <div id="target" style="{fallback}color:{}"></div>
-           </div>"#,
+fn computed(case: &Case, fallback: &str) -> u32 {
+    let target = format!(
+        r#"<div id="target" style="{fallback}color:{};width:73px">"#,
         case.input
     );
-    target_style(&page).color
+    let page = if case.file == "color-computed-rgb.html" {
+        let source = include_str!("../../../tests/wpt/color-computed-rgb.html");
+        let marker = r#"<div id="target">"#;
+        assert_eq!(source.matches(marker).count(), 1);
+        source.replace(marker, &target)
+    } else {
+        format!(r#"<div style="color:rgb(255, 0, 0)">{target}</div></div>"#)
+    };
+    let style = target_style(&page);
+    assert_eq!(style.width(), css::Length::Px(73.), "{}", case.input);
+    style.color
 }
 
 fn target_style(page: &str) -> css::Computed {

@@ -102,6 +102,7 @@
 | [121 · Historical SCT signatures](121-ct-reference.md) | Linux test only | M4, F03, S04, three pinned keys and OpenSSL controls on the Amazon path |
 | [122 · Offline WPT white-space](122-white-space-vectors.md) | Partial M6 evidence | X1, V01–V02, R05–R06, direct keyword and shorthand calls with two prior whitespace states |
 | [123 · White-space aliases](123-space-flow.md) | Offline | M6, X1, R05–R06, V01–V02, collapse with wrapping and preserve without wrapping |
+| [125 · Modern RGB literals](125-modern-rgb.md) | Offline | M6, X1, R05–R06, R08, V01–V02, solid sRGB literals, expression gaps and byte-exact paint |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

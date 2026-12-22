@@ -11,6 +11,8 @@ mod calc;
 mod calc_tests;
 mod cascade;
 mod color;
+#[cfg(test)]
+mod color_tests;
 mod container;
 mod declaration;
 mod dimensions;

@@ -8,6 +8,48 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Modern RGB literals
+
+**2026-12-22 · Revision 0.74-modern-rgb.1 · M6 · X1, R05–R06, R08, V01–V02**
+
+[ADR 125](decisions/125-modern-rgb.md) adds space-separated RGB and
+RGBA literals with mixed units and slash alpha. One parser distinguishes
+comma lists by their tokens so legacy separators and units stay strict.
+A 1,024-byte cap bounds the second token buffer at the cost of rejecting
+longer comma lists too. Keep RGBA8 precision and reject expressions and
+missing channels. No changes to UI, dependencies, scripting or public gates.
+
+The [selection](../tests/wpt/README.md#color-selection) retains all 90
+earlier cases and adds 36 computed rows and 16 literal validity rows.
+At WPT `b8217f317aaa5186cfff734334c4620f574481ce`, the validity file
+and existing BSD license matched the upstream Git blob IDs. On the
+`ae8c64b` parser the initial debug comparison matched 92 of 142 rows.
+All 14 modern literals and 36 expressions failed. A second color exposed
+false matches on computed lines 96 and 113 from inherited red. The new
+local tests also reproduced failed mixed declarations, inheritance,
+a rejected 1,023-byte modern input and a missing painted border.
+
+Independently checked the line ranges against the raw arrays. Of 212
+array rows and three standalone calls across five color files, 70 rows
+and three calls are excluded. On Linux x86-64 with Rust 1.88.0 and one
+build job, [debug and release](verification/rendering.md#offline-css-color-vectors)
+each passed 56 CSS unit tests, seven WPT integration tests and one exact
+scene and pixel comparison. The 66 accepted positives and 40 invalid
+rejections matched. All 36 expression rows remained known failures with
+zero declarations and both controls intact. The following width survived
+every case. No unexpected results, skips, crashes or timeouts for color.
+Across the [combined sample](../tests/wpt/README.md#combined-observations)
+there were 307 matches, 280 known failures and five skips in 592 observations.
+
+All 24 WPT checksums, scoped formatting, strict all-target engine Clippy,
+the source guard and the release Wasm build passed. The embedded Wasmi
+release tests for modern RGB and page style passed. At (10, 10), the
+four style masks yielded blue over white twice, red over white and white
+as expected. Strict release Clippy for the new guest test, documentation
+validation and staged diff checks passed. No workspace suite, Mac, signed
+app, live browsing, JS or CSSOM checks. A future expression review must
+keep the rejection controls until each expected result is observable.
+
 ## White-space aliases
 
 **2026-12-22 · Revision 0.73-space-flow.1 · M6 · X1, R05–R06, V01–V02**

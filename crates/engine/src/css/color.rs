@@ -69,28 +69,56 @@ fn expand(short: u32) -> u32 {
 }
 
 fn rgb(args: &str) -> Option<u32> {
-    let values = tokenize(args);
-    let mut channels = values.split(|v| *v == Delim(',')).map(trim);
-    let mut rgb = 0;
+    // Bound the secondary token buffer even for malformed or comment-heavy
+    // arguments. Refuse the declaration before allocating for either syntax.
+    if args.len() > 1024 {
+        return None;
+    }
+    let tokens = tokenize(args);
+    let mut rest = trim(&tokens);
+    // A comma anywhere commits the whole function to legacy syntax.
+    // Mixing separators or channel units there must never partially apply.
+    let legacy = rest.contains(&Delim(','));
     let mut unit = None;
-    for _ in 0..3 {
-        let [Number(n, u @ ("" | "%"))] = channels.next()? else {
+    let mut rgb = 0;
+    for i in 0..3 {
+        if i > 0 {
+            rest = if legacy {
+                trim(trim(rest).strip_prefix(&[Delim(',')])?)
+            } else {
+                trim(rest.strip_prefix(&[Space])?)
+            };
+        }
+        let [Number(n, u @ ("" | "%")), tail @ ..] = rest else {
             return None;
         };
-        if unit.replace(u).is_some_and(|prev| prev != u) {
+        if legacy && unit.replace(u).is_some_and(|prev| prev != u) {
             return None;
         }
-        let byte = if *u == "%" { n / 100. * 255. } else { *n };
-        rgb = rgb << 8 | byte.clamp(0., 255.).round() as u32;
+        let byte = if *u == "%" {
+            percentage(*n)
+        } else {
+            n.clamp(0., 255.)
+        };
+        rgb = rgb << 8 | byte.round() as u32;
+        rest = tail;
     }
-    let alpha = match channels.next() {
-        None => 1.,
-        Some([Number(n, "")]) => *n,
-        Some([Number(n, "%")]) => n / 100.,
+
+    let alpha_separator = if legacy { ',' } else { '/' };
+    let alpha = match trim(rest) {
+        [] => 255,
+        [Delim(separator), tail @ ..] if *separator == alpha_separator => match trim(tail) {
+            [Number(n, "")] => (n.clamp(0., 1.) * 255.).round() as u32,
+            [Number(n, "%")] => percentage(*n).round() as u32,
+            _ => return None,
+        },
         _ => return None,
     };
-    channels
-        .next()
-        .is_none()
-        .then_some(rgb << 8 | (alpha.clamp(0., 1.) * 255.).round() as u32)
+    Some(rgb << 8 | alpha)
+}
+
+fn percentage(n: f64) -> f64 {
+    // Clamp before scaling to prevent overflow. Keep half-byte ties intact
+    // until the final rounding into the engine's RGBA8 representation.
+    n.clamp(0., 100.) * 255. / 100.
 }

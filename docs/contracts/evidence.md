@@ -26,7 +26,10 @@ trees with fixed visibility. It does not measure worker headroom.
 
 **Offline CSS evidence (V01–V02, X1).** Compare the [pinned WPT subset](../../tests/wpt/README.md)
 against computed RGBA8, margin and padding edges and invalid declaration
-fallback in Rust. Check box declaration acceptance separately before the
+fallback in Rust. For [colors](../decisions/125-modern-rgb.md), check
+declaration counts and both inherited red and a prior explicit color.
+Count unsupported expressions as failures even if a prior color matches.
+Check box declaration acceptance separately before the
 cascade. Preserve units and compare all sides before layout for literal,
 validity and shorthand references. For explicit resolved pixel references,
 compare all sides using normal flow with the pinned containing width and

@@ -12,6 +12,17 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Box percentages resolve during layout. Metadata stays hidden
 even with author display overrides.
 
+**Solid sRGB.** For [RGB literals](../decisions/125-modern-rgb.md),
+accept finite numbers or percentages with either function name. Separate
+the three channels with CSS whitespace and allow optional whitespace
+around the alpha slash. Comments alone do not supply whitespace. With
+commas, use only numbers or only percentages for the first three channels
+and a comma for optional alpha. Clamp numeric RGB to 0–255, numeric alpha
+to 0–1 and percentages to 0–100%. Default alpha to opaque. Round to the
+nearest byte with ties up. Count all argument bytes including comments
+against the 1,024-byte limit. Reject the entire unsupported, malformed
+or oversized declaration. Preserve earlier values and following declarations.
+
 **Normal flow display.** Match [flow aliases](../decisions/118-display-flow.md)
 as ASCII case-insensitive identifiers. Comments can separate two keywords
 without spaces. A comment inside one keyword splits it into distinct tokens.

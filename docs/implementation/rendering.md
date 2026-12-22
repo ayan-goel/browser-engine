@@ -20,6 +20,12 @@ maps [flow aliases](../decisions/118-display-flow.md) directly to
 `Display::Block` or `Display::Inline`. The tokenizer retains escaped
 names separately so decoding a display keyword cannot extend selector matching.
 
+The [color parser](../../crates/engine/src/css/color.rs) uses the same
+escaped function names and RGBA8 conversion for [modern and legacy
+literals](../decisions/125-modern-rgb.md). Resolve `currentcolor` on
+`color` from the parent, then use the winning foreground for backgrounds
+and [borders](../../crates/engine/src/css/border.rs).
+
 The [edge parser](../../crates/engine/src/css/calc.rs) collects flat sums.
 The [line parser](../../crates/engine/src/css/line_calc/parser.rs) checks
 types and precedence with bounded nesting. [Container state](../../crates/engine/src/css/container.rs)
