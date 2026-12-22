@@ -5,6 +5,7 @@
 | [006 · Project maintenance](006-maintenance.md) | Accepted | Documentation, module size and comments |
 | [010 · Fixture image decoding](010-image-decoding.md) | Adopted for M3 | Document budgets and safe Rust PNG and DEFLATE |
 | [009 · Fixture styles](009-styles.md) | Adopted for M3 fixtures | Independent Rust CSS and in-memory lookup |
+| [015 · Baseline JPEG](015-baseline-jpeg.md) | Accepted | Single-scan storage, inverse transform and sampling |
 | [013 · One browser engine](013-one-engine.md) | Accepted | Owner-approved build policy and migration |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

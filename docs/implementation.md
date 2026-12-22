@@ -53,3 +53,10 @@ The M3 [GIF decoder](../crates/engine/src/image/gif.rs) parses the screen,
 extensions and first image. Its [LZW reader](../crates/engine/src/image/gif/lzw.rs)
 streams palette indices into frame order. [Calibration](verification.md#gif-calibration)
 covers decoding independently of placement.
+
+The [JPEG decoder](../crates/engine/src/image/jpeg.rs) combines a
+[marker and table parser](../crates/engine/src/image/jpeg/header.rs),
+[entropy reader](../crates/engine/src/image/jpeg/entropy.rs) and
+[integer pixel transform](../crates/engine/src/image/jpeg/transform.rs).
+[ADR 015](decisions/015-baseline-jpeg.md) explains its memory bounds
+and scan restrictions.

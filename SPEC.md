@@ -143,6 +143,10 @@ adjacent vertical block margins. Inline content creates anonymous lines with
 soft breaks at ASCII whitespace. Preformatted lines preserve explicit newlines.
 No clipping at a fixed-height block unless a separate clip applies.
 
+**JPEG subset.** Decode one 8-bit baseline Huffman scan in grayscale or
+YCbCr (4:4:4, 4:2:2 or 4:2:0). Check restart markers and require a complete
+scan and end marker. See [ADR 015](docs/decisions/015-baseline-jpeg.md).
+
 **GIF subset.** Decode the first GIF87a or GIF89a image with interlacing,
 palette selection, offsets and transparency. Require exact LZW output and
 a terminated stream. Later frames and animation remain unsupported.
@@ -235,6 +239,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.5-css.2 | 2026-12-21 | R05–R06 [computed typography](docs/progress.md#computed-typography) and relative units. |
 | 0.5-css.1 | 2026-12-21 | R05 [fixture cascade](docs/progress.md#fixture-cascade) for display and colors. |
 | 0.6-gif.1 | 2026-12-21 | M3 R07 and S03 [first GIF frame](docs/progress.md#first-gif-frame) in isolation. |
+| 0.6-jpeg.1 | 2026-12-21 | [Baseline JPEG](docs/progress.md#baseline-jpeg) for R07 and S03. |
 | 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
 | 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |

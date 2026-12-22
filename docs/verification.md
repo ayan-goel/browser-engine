@@ -136,7 +136,7 @@ separate license. Pillow 10.2.0 encoded the initial synthetic RGB matrices.
 The PNG is 120 × 60 with three solid 20-row bands, RGB (239,106,68),
 (249,200,78) and (30,118,138) from the top. Require exact opaque RGBA for
 every pixel. The 90 × 60 baseline JPEG reverses the order (quality 95,
-no chroma subsampling). This slice checks JPEG rejection pending its decoder.
+no chroma subsampling). The decoder checks describe its expected pixels below.
 
 Exercise all five PNG filters, transparency, invalid chunks, checksums,
 truncation, bad codes and compressed output shorter or longer than declared.
@@ -167,3 +167,14 @@ black dots. The hand-packed LZW codes are 4, 0, 1, 2 at three bits then
 Verify the screen dimensions and exact channels before layout. Synthetic
 cases cover clipped or empty rectangles, both palettes, pass order, extensions,
 dictionary limits, malformed streams, truncation and remaining RGBA bytes.
+
+### Baseline JPEG component (R4 and S3)
+
+With the image store, JPEG dispatch and pinned `pattern.jpg` in place, run
+`cargo test --locked -p engine image::jpeg` and repeat with `--release`.
+Check that the [JPEG tests](../crates/engine/src/image/jpeg/tests.rs)
+actually ran. Compare all 90×60 RGBA pixels exactly. Row 19 uses the direct
+cosine result documented in the test. The hand-coded scans cover grayscale,
+subsampling, clipping, padding and restart markers. Verify that truncated,
+unsupported and over-budget frames never yield partial pixels. Check store
+accounting and layout separately after integration.

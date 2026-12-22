@@ -27,7 +27,7 @@ fn original_stripes_are_top_down_with_intrinsic_size() {
 fn malformed_inputs_never_publish_partial_output() {
     let mut images = Images::default();
     assert_eq!(images.decode(PNG), Ok(0));
-    for bytes in [JPEG, b"GIF00a", b"<svg/>", b""] {
+    for bytes in [b"bad jpeg".as_slice(), b"GIF00a", b"<svg/>", b""] {
         assert_eq!(images.decode(bytes), Err(DecodeError::Unsupported));
     }
     assert_eq!(images.decode(b"GIF89a"), Err(DecodeError::Malformed));
@@ -112,4 +112,18 @@ fn tiny_images_cannot_exhaust_document_slots() {
     assert_eq!(images.decode(PNG), Ok(99_999));
     assert_eq!(images.decode(PNG), Err(DecodeError::Limit("image count")));
     assert!(images.get(100_000).is_none());
+}
+
+#[test]
+fn mixed_formats_share_one_budget_and_rejected_scans_do_not_consume_ids() {
+    let mut images = Images::default();
+    assert_eq!(images.decode(PNG), Ok(0));
+    assert_eq!(
+        images.decode(&JPEG[..JPEG.len() - 1]),
+        Err(DecodeError::Malformed)
+    );
+    assert_eq!(images.decode(JPEG), Ok(1));
+    let gif = include_bytes!("../../../../tests/fixtures/pattern.gif");
+    assert_eq!(images.decode(gif), Ok(2));
+    assert_eq!(images.live_bytes, (120 * 60 + 90 * 60 + 4 * 3) * 4);
 }

@@ -152,6 +152,38 @@ All 95 workspace tests passed under `make check` on Linux, including the
 11 GIF cases. A truncated recognized header returns a malformed-data error.
 Placement, cancellation and native presentation remain separate checks.
 
+## Baseline JPEG
+
+**2026-12-21 · Revision 0.6-jpeg.1 · M3 · R07, S03 · Partial R4 and S3**
+
+The [decoder](../crates/engine/src/image/jpeg.rs) handles one baseline
+grayscale or YCbCr scan, including subsampling and restart intervals.
+[ADR 015](decisions/015-baseline-jpeg.md) records the storage, rounding
+and compatibility choices. Hand-coded scans isolate individual coefficient
+and marker cases without adding encoded fixtures for every variation.
+
+On Linux x86_64, Rust 1.88.0, the first eight cases failed with an unsupported
+stub. The initial implementation disagreed with Pillow 10.2.0 at row 19
+of the 90×60 fixture. Independent evaluation of the vertical Cr coefficients
+gave 81.48575, rounding to 81. The exact test uses RGB (28, 119, 138) there
+and matches Pillow on every other row. No pixel tolerance was introduced.
+
+Using temporary copies of the image store interface and `pattern.jpg`
+(SHA-256 `676349703cd29c03e15e7dc7c0eece237ddc3a047613f1421c7bae4b2a75c620`),
+all 11 [component tests](verification.md#baseline-jpeg-component-r4-and-s3)
+passed in debug and release with locked offline Cargo. Targeted rustfmt and
+strict engine Clippy with tests passed. Separate local probes decoded 20
+synthetic Pillow images across all four layouts, including optimized tables
+and restarts. Flipping each fixture bit once with overflow checks enabled
+gave 5,144 complete opaque frames and 4,912 errors with no stored frame.
+The probe checks containment only. Pixel accuracy on corrupted inputs remains untested.
+
+Integrated the shared store and dispatch. The mixed-format regression first
+reported unsupported for a truncated scan. After dispatch, all 107 tests passed
+under `make check`, including precise slot and byte accounting. Navigation
+cancellation, layout, peak memory and native checks remain open. No change
+to network, scripting, privacy or distribution gates.
+
 ## Display list
 
 **2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**
