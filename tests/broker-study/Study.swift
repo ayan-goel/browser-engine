@@ -9,11 +9,14 @@ import Foundation
 enum Action: Int32 {
     case page = 1, sheet = 2, missing = 3, foreign = 4, cancelRead = 5
     case stop = 6, badCertificate = 7, excess = 8
+    case png = 9, jpeg = 10, gif = 11
 }
 
 enum Status: Int32 {
     case failed = 0, html = 1, css = 2, denied = 3, stale = 4, cancelled = 5
-    case certificate = 6, limit = 7, missing = 404, refused = -1, identity = -2
+    case certificate = 6, limit = 7
+    case png = 8, jpeg = 9, gif = 10
+    case missing = 404, refused = -1, identity = -2
 }
 
 enum Pins {
@@ -24,8 +27,12 @@ enum Pins {
     // Pin the signed build attribute to avoid a circular app/service hash.
     // The temporary ad hoc bundle must stay trusted and unchanged.
     static func caller(_ bundle: Bundle) -> String? {
+        #if PAGE_STUDY
+        return Identity.clientRequirement(from: bundle)
+        #else
         guard let raw = bundle.object(forInfoDictionaryKey: "ClientBuild") as? String,
               let build = UUID(uuidString: raw) else { return nil }
         return "identifier \"\(client)\" and info[StudyBuild] = \"\(build.uuidString)\""
+        #endif
     }
 }

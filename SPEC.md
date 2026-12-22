@@ -131,8 +131,13 @@ both XPC peers and check the nested controlled broker before each launch.
 Keep the host and service under distinct App Sandbox identities without
 grants. Only the service may launch the sandbox-inheriting example. Accept
 fixed synthetic operations on one serial connection. Require bounded
-generation-bound replies, exact final destinations and bodies, local 404
-recovery and retirement on cancellation. No browser integration or live I/O.
+generation-bound replies, exact final URLs, media and bytes for the color
+page, stylesheet and PNG, JPEG and GIF, local 404 recovery and retirement
+on cancellation. [Both study builds](docs/decisions/061-broker-pictures.md)
+must check six external file and loopback denials before opening a tab.
+Fix the caller identity and tab at build time. Reject a mismatch between
+the service and bridge tab before startup succeeds. No browser integration,
+live resource loads or extra privileges.
 
 ## Rendering
 
@@ -286,6 +291,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.26 | 2026-12-22 | [Controlled page driver](docs/progress.md#controlled-page-driver) for a two-service fixture host. |
 | 0.25 | 2026-12-22 | [External raster receipts](docs/progress.md#external-raster-receipts) for bounded single-use replies. |
+| 0.24-broker-pictures.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed image receipts and access checks](docs/progress.md#signed-image-receipts-and-access-checks) for the offline broker. |
 | 0.24 | 2026-12-22 | [Document receipts](docs/progress.md#document-receipts) through discovery and the final frame. |
 | 0.23-record-sync.1 | 2026-12-22 | M2, P02–P04 [native Library recovery](docs/progress.md#native-library-recovery) after an uncertain commit. Test coverage only. |
 | 0.23-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed offline broker](docs/progress.md#signed-offline-broker) with controlled v2 pipes. |

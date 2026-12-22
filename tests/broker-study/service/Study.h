@@ -12,6 +12,6 @@ typedef struct {
     uint8_t body[2048];
 } StudyReply;
 
-StudyTab *study_open(const char *executable);
+StudyTab *study_open(const char *executable, uint64_t owner);
 StudyReply study_exchange(StudyTab *tab, uint64_t document, int32_t action);
 void study_close(StudyTab *tab);

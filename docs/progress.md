@@ -36,6 +36,42 @@ All six document tests and strict protocol Clippy passed on Linux. The
 new case rejected ten changed header, shape and opacity fields, a short
 reply and a surplus byte. No new authority or native activation.
 
+## Signed image receipts and access checks
+
+**2026-12-22 · Revision 0.24-broker-pictures.1 · M4 partial · A03, F01–F04, N01–N02, S01–S03**
+
+The [signed broker study](verification/network.md#signed-offline-broker)
+uses three spare stale calls for the PNG, JPEG and GIF. [ADR 061](decisions/061-broker-pictures.md)
+keeps the 32-call limit, local failures and signing controls. The service
+uses the existing Swift access probe before opening a tab. Keeping the
+control listener open across signing costs a separate driver and avoids
+treating an unreachable endpoint as evidence of isolation.
+
+On `9e1f7f7` plus this change, a temporary Linux Rust 1.88.0 test against
+the locked offline release example first got `Malformed` for PNG and
+tab 7 in the page configuration. After the change both configurations
+returned the expected tab, generation, image statuses, URLs and bodies.
+A C driver against Study.h checked both builds through cancellation and
+stale refusal. `strace -f -qq -e trace=%network` showed only cancellation
+signals and no network calls. Both bridge tests passed in each build,
+including nine size combinations and refusal of the other tab. Rustfmt,
+strict Clippy, shell and Python syntax, five checksums, source guard,
+89-document validation and staged whitespace checks passed.
+
+On arm64 macOS 27.2.1 with Swift 6.4.2 and Rust 1.88.0, an initial signed
+test deliberately compiled only Rust for the page study. The six positive
+controls and service denials passed with unchanged files and no extra
+connections. The mismatched build still passed 32 operations, four envelope
+refusals and three signing controls (4097, 4102 and empty identity refusal).
+Serials 5–7 matched 239 PNG, 1,257 JPEG and 52 GIF bytes, media and URLs.
+This exposed an unchecked tab mismatch. The bridge now checks the fixed
+Swift owner before returning a tab.
+
+The Mac went offline during the final signed runs. Verify the default
+build, rejection of the mixed build and the page configuration on return.
+No direct child access checks, integrated renderer, workspace-wide run,
+privilege changes or public loads.
+
 ## Document receipts
 
 **2026-12-22 · Revision 0.24 · A03, B06–B09, F02, N01–N02, S02**

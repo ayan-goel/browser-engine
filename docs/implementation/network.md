@@ -195,19 +195,49 @@ checked reply to `PendingFrame::read` before that same commit.
 [BrokerStudy](../../tests/broker-study/Study.swift) is a test-only XPC
 interface. Call `start(reply:)` once and match the independent service PID.
 Then call `exchange(tab, document, serial, operation, reply:)` serially.
-Use tab 7, increasing nonzero generations for navigation and admitted
+Use the build's fixed tab, increasing nonzero generations for navigation and admitted
 serials 1–32 across generations. The reply is
 `(tab, document, serial, status, finalURLBytes, bodyBytes)`. Match all
 three IDs and the service PID before consuming anything. For success
-require the expected HTML or CSS status, canonical URL and exact body.
+require the expected media status, canonical URL and exact body.
 All other statuses require empty data.
 
 The [bridge](../../tests/broker-study/service/bridge.rs) maps `page` to
 `/old/start`, `sheet` to `./color.css` and `missing` to `absent.png`.
+The image actions use the final document as their base.
+
+| Action | Reference | Status | Body bytes |
+| --- | --- | --- | --- |
+| png (9) | `pattern.png` | png (8) | 239 |
+| jpeg (10) | `pattern.jpg` | jpeg (9) | 1,257 |
+| gif (11) | `pattern.gif` | gif (10) | 52 |
+
 Other actions select fixed error controls. Only the service owns a
 [controlled broker process](#controlled-broker-process). The signed
 client neither spawns it nor interprets the v2 pipe. See
 [ADR 058](../decisions/058-broker-service.md) for limits and lifetime.
+
+The default client is `local.browser-engine.broker-study` on tab 7.
+For `local.browser-engine.launch-study` on tab 2, compile the Swift
+study with `-D PAGE_STUDY` and the bridge with `--cfg page_study`.
+Link [AccessChecks.swift](../../tests/macos/AccessChecks.swift) into
+the service and [Identity.swift](../../tests/launch-study/Identity.swift)
+into both peers. [ADR 061](../decisions/061-broker-pictures.md) requires
+the same denial checks in either build. A denied startup check returns PID zero.
+
+Keep `local.browser-engine.broker-study.service` for Broker.xpc and append
+`.controlled` for its Controlled tool. Before signing the service, set
+these Info.plist strings.
+
+- `ClientBuild` must match the caller's signed `StudyBuild` UUID.
+- `NestedCDHash` pins Controlled with 40 lowercase hexadecimal characters.
+- `AccessRoot` names the control's fresh `/private/tmp/be-host.*` directory
+  with empty `document` and `profile/history` files.
+- `AccessPort` is the live IPv4 loopback listener's decimal port above 1024.
+
+The caller must pin the signed broker service's own CDHash and identifier.
+The standalone caller stores this hash in its own `NestedCDHash`. A caller
+with two services needs distinct pins for each.
 
 ## Controlled page driver
 

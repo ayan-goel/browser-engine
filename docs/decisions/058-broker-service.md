@@ -2,6 +2,9 @@
 
 **Test only · 2026-12-22 · M4 · A03, F01–F04, N01–N02, S01–S03**
 
+[ADR 061](061-broker-pictures.md) extends this original build with images,
+a separate caller and tab configuration, and service access checks.
+
 The [host](../../tests/broker-study/client/main.swift) and
 [service](../../tests/broker-study/service/main.swift) have distinct local
 identities and only App Sandbox. Apply [ADR 050](050-launch-identity.md)
