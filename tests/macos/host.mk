@@ -45,3 +45,13 @@ fixture-actions-test:
 		-module-cache-path "$(CURDIR)/$(ACTION_OUT)/swift-cache" -import-objc-header $(ACTIONS)/Fixture.h \
 		$(ACTIONS)/*.swift $(ACTION_OUT)/libfixture.a -o $(ACTION_OUT)/checks
 	$(ACTION_OUT)/checks
+
+# Use a separate archive so parallel native builds cannot pick up probe symbols.
+.PHONY: navigation-test
+verify: navigation-test
+navigation-test:
+	cargo build --offline --locked -p browser --features navigation-probe --target-dir target/navigation
+	swiftc $(SWIFT_FLAGS) -D NAVIGATION_PROBE -Xcc -DNAVIGATION_PROBE \
+		$(HOST)/*.swift tests/macos/navigation/*.swift target/navigation/debug/libbrowser.a \
+		-o target/navigation/Reader
+	cd target/navigation && mkdir -p target && ./Reader --self-test

@@ -67,6 +67,17 @@ final class ReaderBridge {
         return ReaderJobHandle(job)
     }
 
+    #if NAVIGATION_PROBE
+    func respond(_ reply: FixtureReply, to job: ReaderJobHandle) throws -> (ReaderSnapshot, ReaderJobHandle?)? {
+        var next: OpaquePointer?
+        guard let handle, let frame = reader_probe_reply(handle, job.pointer, reply.rawValue, &next) else {
+            return nil
+        }
+        let replacement = next.map(ReaderJobHandle.init)
+        return (try copy(frame), replacement)
+    }
+    #endif
+
     func deliver(_ job: ReaderJobHandle) throws -> ReaderSnapshot? {
         var frame: UnsafePointer<ReaderHeader>?
         guard let handle, reader_deliver(handle, job.pointer, &frame) else { return nil }

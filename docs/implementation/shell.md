@@ -31,6 +31,14 @@ at queue capacity reports a loading failure. The view stops pending work on
 Esc and the window does so before retaining or dropping a closed tab.
 [ADR 051](../decisions/051-native-navigation.md) records ownership and limits.
 
+[ADR 064](../decisions/064-navigation-proof.md) adds a separate
+[Mac test build](../../tests/macos/host.mk). Only that build attaches a
+fixed reply to a job before queue submission. The main actor passes the
+returned job to Rust before trying normal delivery. Successful redirects
+use the same provisional snapshot copy, presentation and queue as input.
+Read the [test counters](../../crates/browser/src/bridge/navigation/probe.rs)
+between events, including after a stale result has returned.
+
 ## M2 offline records
 
 The [profile](../../crates/browser/src/profile.rs) derives a new normal snapshot

@@ -13,6 +13,8 @@ For `make verify`, use a logged-in Apple Silicon Mac and the
 [additional Rust target](verification/renderer.md#interpreted-worker).
 This also runs debug and optimized native checks, independent signed host
 and worker tests, signature validation, plist lint and framework inspection.
+The [native navigation proof](verification/shell.md#native-fixture-replies)
+runs the self-tests again with fixed fixture replies and Rust counters.
 The [offscreen action checks](verification/shell.md#offscreen-action-workflows)
 use a separate executable with synthetic input.
 The [launcher check](verification/renderer.md#disposable-renderer-launcher)

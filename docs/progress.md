@@ -75,6 +75,39 @@ Current policy, alternate paths, clock, revocation, CT, signed broker
 integration and [other reviews](decisions/054-broker-trust.md#maintenance-and-scope)
 remain open. No permissions or gates changed.
 
+## Native navigation proof
+
+**2026-12-22 · Revision 0.28-navigation-proof.1 · M2 partial · B2, B06–B09, N01–N02**
+
+[ADR 064](decisions/064-navigation-proof.md) keeps fixed replies in a
+separate build. Bind the reply to the prepared job and count in Rust so
+layout events cannot inflate the totals. An initial probe accepted an
+unstarted job and could mask queue refusal. A regression reproduced it.
+The probe now requires a prepared result.
+
+On Linux with Rust 1.88.0, 33 reader and bridge tests passed with 38
+unrelated tests filtered out. Browser formatting, strict all-target
+Clippy with and without `navigation-probe`, 16 fixture checksums, the
+single-engine guard and validation of 92 documents passed.
+On arm64 macOS 27.2.1 with Swift 6.4.2 and Rust 1.88.0,
+209 source, fixture and build inputs matched by SHA-256. The ordinary
+`make native-test`, [`make navigation-test`](verification/shell.md#native-fixture-replies)
+and an optimized browser-only Rust and Swift self-test passed. Only the
+probe executable exported the two test functions.
+
+Twelve rejected inputs produced zero dispatches and commits. Delayed A
+after B and guide redirected to color each produced two dispatches and
+one commit. The editor retained its draft while blur showed home. Stop
+and a same-address restart rejected the old error and completion without
+republishing. Certificate, 404, transport and foreign redirect refusals
+preserved both history stacks. After explicit reload, traversal and a local
+fragment the combined scenario ended at 15 dispatches and 10 commits.
+
+The bundled pages share one origin. Visible provisional indicators, bare
+host conversion, opt-in search and integrated certificate checks remain
+open. No live traffic, permission changes, signed host run or full workspace
+verification in this slice.
+
 ## Combined Swift build
 
 **2026-12-22 · Revision 0.28 · M4 · A03, F02, N01–N02, S01–S03**

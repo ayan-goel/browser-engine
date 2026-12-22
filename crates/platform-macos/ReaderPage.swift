@@ -4,6 +4,10 @@ final class ReaderPage: NSView {
     private let bridge = ReaderBridge()
     private let navigation: ReaderQueue
     private(set) var lastDelivery: DispatchGroup?
+    #if NAVIGATION_PROBE
+    var nextReply: FixtureReply?
+    var probeCounts: ReaderCounts { reader_probe_counts(bridge.handle) }
+    #endif
 
     init(navigation: ReaderQueue) {
         self.navigation = navigation
@@ -38,6 +42,10 @@ final class ReaderPage: NSView {
             if frame.pending == nil { navigation.removeWaiting(for: self) }
             present(frame)
             if let job = bridge.dispatch() {
+                #if NAVIGATION_PROBE
+                job.reply = nextReply
+                nextReply = nil
+                #endif
                 lastDelivery = navigation.submit(job, for: self)
             }
         } catch {
@@ -59,6 +67,14 @@ final class ReaderPage: NSView {
 
     func deliver(_ job: ReaderJobHandle) {
         do {
+            #if NAVIGATION_PROBE
+            // Attempt normal delivery even after a synthetic reply retires
+            // this job. The original result must fail the Rust ticket check.
+            if let reply = job.reply, let (frame, next) = try bridge.respond(reply, to: job) {
+                present(frame)
+                if let next { lastDelivery = navigation.submit(next, for: self) }
+            }
+            #endif
             // A retired result cannot even invalidate the displayed bitmap.
             if let frame = try bridge.deliver(job) { present(frame) }
         } catch {

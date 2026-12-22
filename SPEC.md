@@ -95,6 +95,9 @@ HTTP error separately from transport failure. Prepare native fixture replacement
 off the main thread. Esc with page focus stops a pending replacement. Keep
 same-document moves local and publish only a current result on the main thread.
 See the [shell contract](docs/contracts/shell.md) for queue limits.
+In a separate native test build, bind fixed synthetic redirects and certificate,
+HTTP and transport failures to dispatched fixture jobs. Count document dispatches
+and history commits on the reader. Keep the app free of these test controls.
 
 **N03–N05.** Only exact bundled destinations resolve before M4. Address
 submission accepts a relative or absolute fixture reference up to 4,096 UTF-8
@@ -296,6 +299,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.30 | 2026-12-22 | [Broker reply pipes](docs/progress.md#broker-reply-pipes) validate both lengths before receiving bytes. |
 | 0.29 | 2026-12-22 | [Bounded renderer pipes](docs/progress.md#bounded-renderer-pipes) check sizes before copying bulk data. |
 | 0.28-chain-evidence.1 | 2026-12-22 | M4, F03, S04 [retained root paths](docs/progress.md#retained-root-paths) with historical server certificates and fixed times in offline tests only. |
+| 0.28-navigation-proof.1 | 2026-12-22 | M2, B2, B06–B09, N01–N02 [native navigation proof](docs/progress.md#native-navigation-proof) with test-only fixture replies and exact counters. |
 | 0.28 | 2026-12-22 | [Combined Swift build](docs/progress.md#combined-swift-build) separates the two service interfaces. |
 | 0.27 | 2026-12-22 | [Signed page client](docs/progress.md#signed-page-client) for the two offline services. |
 | 0.26 | 2026-12-22 | [Controlled page driver](docs/progress.md#controlled-page-driver) for a two-service fixture host. |
