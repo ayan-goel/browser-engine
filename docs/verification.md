@@ -78,7 +78,9 @@ typed certificate, HTTP and connection failures, a stale response after Stop,
 both inline CSP restrictions through every phase, and a restored Back frame.
 All destinations are fixed synthetic inputs. No normal reader or personal
 profile is involved. Compare the [reviewed inputs](verification/network.md#audit-coverage)
-with the actual signed artifacts. See [signing limits](decisions/105-audit-scope.md#signed-build-and-closure).
+with the actual signed artifacts. The separate [Linux replay](decisions/114-audit-evidence.md#compiler-observations)
+checks registry and generated sources. Keep [signing evidence](decisions/105-audit-scope.md#signed-build-and-closure)
+specific to the target build.
 
 ## Launch binding check
 

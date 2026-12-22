@@ -235,6 +235,7 @@ For [ADR 105](../decisions/105-audit-scope.md), run from the repository
 root with Python 3.11+, Cargo 1.88 and a populated standard crates.io cache.
 
 ```sh
+python3 -B -m unittest discover -s tests/audit-scope
 python3 -B tests/audit-scope/check.py
 ```
 
@@ -245,16 +246,36 @@ enabled features (dash for none), roles and archive SHA-256 or workspace
 origin. Resolve each role separately. A build suffix means present only
 when including build edges. Verify all 20 cached archives against the
 lock and six packaged revision claims including ring's dirty flag.
-Missing cache entries or changes require investigation. Preserve a
-reviewed baseline until differences are explained.
+[ADR 114](../decisions/114-audit-evidence.md) also requires the 1,642
+unpacked files after resolution to match. Use a quiescent standard cache.
+The synthetic tests change only temporary files. Expect refusal for
+changed, missing, extra or linked inputs, ambiguous archive members and
+malformed compiler evidence. Preserve the reviewed baseline until
+differences are explained.
+
+For the separate [compiler replay](../../tests/audit-scope/linux.py),
+use the recorded x86_64 Linux toolchain with GCC 13.3.0 and the
+wasm32-unknown-unknown Rust target already installed. Use a trusted checkout,
+default Cargo configuration and no build overrides or compiler wrappers.
+
+```sh
+python3 -B tests/audit-scope/linux.py
+```
+
+This repeats the inventory, then builds the broker library, release guest
+and embedded isolator library offline in a fresh temporary target. Require
+both compiler path sets and all four Wasmi IR hashes to match the
+[Linux record](../../tests/audit-scope/linux.txt). Inspect mismatches
+locally. Never publish raw dep-info, Cargo diagnostics or cache paths.
+These checks run separately from `make check`.
 
 - Apple arm64 target, normal and build edges only. The reader has no
   external crates. The session with protocol/page-abi adds libc. The
   broker has nine normal and three build-only external packages. The
   embedded isolator has nine normal packages. The wasm32 guest adds none.
-  The sets overlap. Feature and package membership does not prove graph
-  topology, source contents after unpacking, effective compiler flags or
-  linkage. Check the signed example's dev edges separately with
+  The sets overlap. The inventory and Linux replay leave Apple target
+  graph topology, effective compiler flags and linkage unverified.
+  Check the signed example's dev edges separately with
   `cargo tree --locked --offline --target aarch64-apple-darwin -p broker -e normal,build,dev`.
 - Inspect both entitlement inputs, then verify actual grants, hardening,
   identity and pins in the [Mac composition](../verification.md#signed-service-composition).

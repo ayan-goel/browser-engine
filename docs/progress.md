@@ -121,6 +121,43 @@ references separately from support for new layout types. This remains
 partial compatibility evidence. No workspace, Mac, script, CSSOM or
 public loading checks ran.
 
+## Unpacked dependency evidence
+
+**2026-12-22 · Revision 0.71-audit-evidence.1 · M4 · A03, F03, S04 · Public use blocked**
+
+At `36e6072`, [ADR 114](decisions/114-audit-evidence.md) extends the
+[offline inventory](verification/network.md#audit-coverage) to the source
+trees Cargo actually selected. All five graphs, 20 archives, 1,642
+unpacked files, six revision claims and both entitlement inputs matched.
+An empty extra directory matters because ring uses the presence of
+`.git` to select its build path. The full comparison costs a read of
+every packaged file and depends on Cargo 1.88's exact marker format.
+
+A fresh Linux dev build of the broker and embedded isolator libraries
+reported 677 packaged rustc inputs and 54 packaged GCC inputs. The first
+comparison exposed four generated Wasmi IR files outside the archives.
+Record their hashes separately and check the cc flag probe explicitly.
+Ignoring the entire output directory would miss changes in compiled code.
+The isolator dependency record included the 3,177,689-byte release Wasm
+guest, SHA-256 `1e04c765c161638c80da5cdaf17c4b9267ef32304866230fc8476eed41a54294`.
+This is an observation on this revision, outside the registry baseline.
+A second clean [Linux build](../tests/audit-scope/linux.py) matched both
+compiler path sets, the probe and all four generated IR hashes.
+
+Python 3.12.3 passed 18 synthetic tests including altered native bytes,
+missing files, unexpected directories, symbolic and hard links, unsafe
+archive names, missing native dependency records and generated IR drift.
+Workspace formatting and locked offline strict Clippy for broker, tls
+and isolator libraries and tests passed on Rust 1.88.0. The single-engine
+and network source guards, 146 documents and staged diff checks passed.
+
+No runtime, build recipe for the product, dependency or gate change.
+No full suite, Apple compilation, signing, public requests or new
+external report review. Published evidence still leaves exact versions,
+features, native target and signed images unverified. Obtain independent
+coverage and repeat on a supported target as [ADR 105](decisions/105-audit-scope.md#signed-build-and-closure)
+requires before considering a trial.
+
 ## Combined offline checks
 
 **2026-12-22 · Revision 0.70 · M4 and M6 · F03, S01–S04, V03, X1**

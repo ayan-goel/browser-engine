@@ -1,13 +1,13 @@
 """Compare offline target inputs with ADR 105. This never builds or launches a child."""
 from collections import defaultdict
 from difflib import unified_diff
-from hashlib import sha256
 import json
 from pathlib import Path
 import plistlib
 import subprocess
-import tarfile
 import tomllib
+
+from sources import SourceError, verify_source
 
 ROOT = Path(__file__).resolve().parents[2]
 MAC = "aarch64-apple-darwin"
@@ -26,9 +26,14 @@ REVISIONS = {
 
 
 def cargo(command, *args):
-    return subprocess.check_output(
-        ["cargo", command, "--locked", "--offline", *args], cwd=ROOT, text=True
-    )
+    # Diagnostics may include local paths or unreviewed manifest content.
+    try:
+        return subprocess.check_output(
+            ["cargo", command, "--locked", "--offline", *args],
+            cwd=ROOT, text=True, stderr=subprocess.PIPE,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        raise SystemExit(f"Offline cargo {command} failed. Check the toolchain and cache.") from None
 
 
 def tree(package, target, features, edges):
@@ -78,19 +83,18 @@ def verify_archives(archives):
     metadata = json.loads(cargo("metadata", "--format-version", "1", "--filter-platform", MAC))
     sources = {(p["name"], p["version"]): Path(p["manifest_path"]).parent
                for p in metadata["packages"] if p["source"] == REGISTRY}
+    verified = {}
     for (name, version), digest in archives.items():
         source = sources[name, version]
         registry = source.parents[2]
         archive = registry / "cache" / source.parent.name / f"{name}-{version}.crate"
-        if sha256(archive.read_bytes()).hexdigest() != digest:
-            raise SystemExit(f"Unexpected archive for {name}")
-        if name in REVISIONS:
-            # Read only the metadata member from the checked archive in memory.
-            with tarfile.open(archive) as crate:
-                member = crate.extractfile(f"{name}-{version}/.cargo_vcs_info.json")
-                git = json.load(member)["git"]
-            if (git["sha1"], git.get("dirty", False)) != REVISIONS[name]:
-                raise SystemExit(f"Unexpected VCS metadata for {name}")
+        try:
+            verified[source] = verify_source(
+                source, archive, f"{name}-{version}", digest, REVISIONS.get(name)
+            )
+        except SourceError as error:
+            raise SystemExit(f"{name} {version} failed verification ({error}).") from None
+    return verified
 
 
 def verify_grants():
@@ -112,9 +116,12 @@ def main():
     reviewed = Path(__file__).with_name("reviewed.txt").read_text().splitlines()
     if rows != reviewed:
         raise SystemExit("\n".join(unified_diff(reviewed, rows, "reviewed", "current", lineterm="")))
-    verify_archives(archives)
+    verified = verify_archives(archives)
     verify_grants()
-    print(f"Matched five target trees, {len(archives)} archives and two entitlement inputs.")
+    count = sum(map(len, verified.values()))
+    print(f"Matched five target trees, {len(archives)} archives, {count} unpacked files "
+          "and two entitlement inputs.")
+    return verified
 
 
 if __name__ == "__main__":
