@@ -89,10 +89,19 @@ Serials 5–7 matched 239 PNG, 1,257 JPEG and 52 GIF bytes, media and URLs.
 This exposed an unchecked tab mismatch. The bridge now checks the fixed
 Swift owner before returning a tab.
 
-The Mac went offline during the final signed runs. Verify the default
-build, rejection of the mixed build and the page configuration on return.
-No direct child access checks, integrated renderer, workspace-wide run,
-privilege changes or public loads.
+Recovered the final signed results after the Mac reconnected. All nine
+study source files matched `d30840d`. On the same Mac, `sh tests/broker-study/run.sh`
+passed with tab 7. A temporary copy with the [page flags and caller](implementation/network.md#signed-offline-broker)
+and tab 2 passed the same checks, including refusal of tab 7. Both runs
+required the exact image receipts, 32 admitted calls, four envelope refusals,
+three signing controls and six service denials. Compiling only the Rust
+static library with `--cfg page_study` now failed the service PID check
+before the first exchange. The driver exited successfully after checking
+that rejection. Timing output was unavailable after reconnection.
+
+The page test used the broker client with the launch study identity.
+No renderer integration, direct child access checks, workspace-wide run,
+privilege changes or public loads in this study.
 
 ## Signed renderer requests
 
