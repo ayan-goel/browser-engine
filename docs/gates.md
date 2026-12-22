@@ -89,13 +89,13 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
 The [launcher study](progress/2026-12-21-launcher.md#offline-launch-study) demonstrates a way
 to meet the 5 s deadline for a fixed raster. [Signing controls](progress/2026-12-21-launcher.md#launcher-identities)
 exercise both XPC peers and the nested executable in a trusted test build.
-The [marker control](progress.md#launcher-storage-controls) verifies guest
+The [marker control](progress/2026-12-22-isolation.md#launcher-storage-controls) verifies guest
 denial of native storage shared across tabs. Production identity, atomic
 launch verification, concurrency and mid-paint cancellation remain open.
-[Native access checks](progress.md#launcher-access-checks) cover external
+[Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
-[Signed client packets](progress.md#signed-renderer-requests) test exact
-fixture admission on the second tab. [Bounded renderer pipes](progress.md#bounded-renderer-pipes)
+[Signed client packets](progress/2026-12-22-services.md#signed-renderer-requests) test exact
+fixture admission on the second tab. [Bounded renderer pipes](progress/2026-12-22-services.md#bounded-renderer-pipes)
 avoid archived renderer bodies. Sender and descriptor provenance still
 need review for real deployments.
 
@@ -103,7 +103,7 @@ need review for real deployments.
 
 The [signed offline broker](verification/network.md#signed-offline-broker)
 checks a separate sandboxed service, identity mismatches and fixed HTML,
-CSS and image receipts. [Service access checks](progress.md#signed-image-receipts-and-access-checks)
+CSS and image receipts. [Service access checks](progress/2026-12-22-services.md#signed-image-receipts-and-access-checks)
 cover external file and IPv4 loopback denials. The [child entry](decisions/061-broker-pictures.md#direct-child-controls)
 checks the inherited offline sandbox separately. Review the production
 broker, descriptor inheritance and service lifetime before public use.
@@ -112,7 +112,7 @@ broker, descriptor inheritance and service lifetime before public use.
 | --- | --- | --- |
 | N2 | [Private document pipes](verification/network.md#controlled-broker-process) check delivery and stale replies. [Broker tests](verification/network.md#controlled-broker) reject live intent, callbacks, submissions and bad peers. [IANA boundary tests](verification/network.md#special-purpose-addresses) cover literals and supplied DNS replies. [Controlled I/O](verification/network.md#controlled-connector) verifies the DNS source and numeric TCP pin in memory. [HTTPS](verification/network.md#controlled-https) uses supplied answers and trust. | Repeat changed-answer and redirect cases across shell and broker. Count zero connections on rejection and verify no fallback. Actual resolver, pinned connection and TLS identity together require the privilege review below. |
 | N3 | [Scheduling and coding](../crates/resources/tests/broker.rs) cover deadlines, accounting and slot reuse. [Policy](../crates/resources/tests/static_policy.rs) rejects unsupported fields and checks [inert metadata](verification/network.md#static-response-policy) on 200 responses. | Drive stalls, cancellation during decoding, excess output, wrong media and unsupported policy through integrated loading. Check underlying work stops, slots return, missing images stay local and no persistent HTTP cache appears. |
-| B6 static | [In-memory delivery](../crates/protocol/tests/support/pipeline.rs) supplies HTML, CSS, three images and a localized 404. Worker discovery now runs in the test harness. The [combined signed client](progress.md#combined-swift-build) checks the final URL and complete styled frame across both services. The [signed offscreen tab](progress.md#signed-reader-presentation) displays the final address and pixels. No public shell browsing. | **Mac** Use a fresh synthetic profile and approved isolated transport. Read static documentation, verify discovered resources against policy and check visible origin, navigation and failures. Keep the M6 workflow separate. |
+| B6 static | [In-memory delivery](../crates/protocol/tests/support/pipeline.rs) supplies HTML, CSS, three images and a localized 404. Worker discovery now runs in the test harness. The [combined signed client](progress/2026-12-22-presentation.md#combined-swift-build) checks the final URL and complete styled frame across both services. The [signed offscreen tab](progress/2026-12-22-presentation.md#signed-reader-presentation) displays the final address and pixels. No public shell browsing. | **Mac** Use a fresh synthetic profile and approved isolated transport. Read static documentation, verify discovered resources against policy and check visible origin, navigation and failures. Keep the M6 workflow separate. |
 
 The [offline review of `f7572a4`](network-readiness.md) prioritizes the
 remaining checks. It grants no authority and closes no acceptance case.

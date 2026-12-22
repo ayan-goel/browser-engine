@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.36 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.37 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -52,7 +52,7 @@ multiple options before building and compare the result with screenshots.
 Schedule the full visual redesign for M7. Keep current work focused on the engine.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
-The [offscreen action review](docs/progress.md#offscreen-action-workflows)
+The [offscreen action review](docs/progress/2026-12-22-native.md#offscreen-action-workflows)
 covers test-only approval, sample selection and transfer controls.
 
 ## Browser behavior
@@ -311,38 +311,14 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.37 | 2026-12-22 | [Signed delivery checkpoint](docs/progress.md#signed-delivery-checkpoint) and linked component evidence. |
 | 0.36 | 2026-12-22 | [Broker child checks](docs/progress.md#broker-child-checks) cover the exact signed tool before dispatch. |
 | 0.35 | 2026-12-22 | [Static document admission](docs/progress.md#static-document-admission) before discovery and rasterization. |
 | 0.34 | 2026-12-22 | [Integrity metadata](docs/progress.md#integrity-metadata) on linked sheets blocks unverified use. |
 | 0.33 | 2026-12-22 | [Blocked ports](docs/progress.md#blocked-ports) before broker admission. |
 | 0.32-response-review.1 | 2026-12-22 | M4, F02–F04, R01 [static response review](docs/progress.md#static-response-review) covers redirect metadata, text encoding and remaining policy gaps. |
 | 0.32-resource-envelope.1 | 2026-12-22 | M4, A03, S03, V03 [signed page resources](docs/progress.md#signed-page-resources) for the controlled two-service path. |
-| 0.32 | 2026-12-22 | [Signed reader presentation](docs/progress.md#signed-reader-presentation) displays checked pixels in a native tab. |
-| 0.31 | 2026-12-22 | [Checked frame ownership](docs/progress.md#checked-frame-ownership) at the host presentation boundary. |
-| 0.30-image-admission.1 | 2026-12-22 | M4, R07, A03, S03 [interpreted image admission](docs/progress.md#interpreted-image-admission) for local fallback under the existing fuel ceiling. |
-| 0.30 | 2026-12-22 | [Broker reply pipes](docs/progress.md#broker-reply-pipes) validate both lengths before receiving bytes. |
-| 0.29 | 2026-12-22 | [Bounded renderer pipes](docs/progress.md#bounded-renderer-pipes) check sizes before copying bulk data. |
-| 0.28-chain-evidence.1 | 2026-12-22 | M4, F03, S04 [retained root paths](docs/progress.md#retained-root-paths) with historical server certificates and fixed times in offline tests only. |
-| 0.28-navigation-proof.1 | 2026-12-22 | M2, B2, B06–B09, N01–N02 [native navigation proof](docs/progress.md#native-navigation-proof) with test-only fixture replies and exact counters. |
-| 0.28-image-review.1 | 2026-12-22 | M4, R07, A03, S03 [image decoder costs](docs/progress.md#image-decoder-costs) and mixed-format store boundaries. No change to limits or public gates. |
-| 0.28 | 2026-12-22 | [Combined Swift build](docs/progress.md#combined-swift-build) separates the two service interfaces. |
-| 0.27 | 2026-12-22 | [Signed page client](docs/progress.md#signed-page-client) for the two offline services. |
-| 0.26 | 2026-12-22 | [Controlled page driver](docs/progress.md#controlled-page-driver) for a two-service fixture host. |
-| 0.25 | 2026-12-22 | [External raster receipts](docs/progress.md#external-raster-receipts) for bounded single-use replies. |
-| 0.24-renderer-requests.1 | 2026-12-22 | M4, A03, S01–S03 [signed renderer requests](docs/progress.md#signed-renderer-requests) on fixed fixtures only. |
-| 0.24-broker-pictures.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed image receipts and access checks](docs/progress.md#signed-image-receipts-and-access-checks) passed on both signed broker builds. Mixed tabs refused at startup. |
-| 0.24 | 2026-12-22 | [Document receipts](docs/progress.md#document-receipts) through discovery and the final frame. |
-| 0.23-record-sync.1 | 2026-12-22 | M2, P02–P04 [native Library recovery](docs/progress.md#native-library-recovery) after an uncertain commit. Test coverage only. |
-| 0.23-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed offline broker](docs/progress.md#signed-offline-broker) with controlled v2 pipes. |
-| 0.23 | 2026-12-22 | [Evidence by component](docs/progress.md#evidence-by-component) for the latest shell and launch changes. |
-| 0.22 | 2026-12-22 | [Launcher access checks](docs/progress.md#launcher-access-checks) in the service and disposable tools. |
-| 0.21 | 2026-12-22 | [Launcher storage controls](docs/progress.md#launcher-storage-controls) across signed child processes. |
-| 0.20-trust-filter.1 | 2026-12-22 | M4, F03, S04 [offline trust filter](docs/progress.md#offline-trust-filter) excludes the three dated root keys. Public loading stays blocked. |
-| 0.20-host-recovery.1 | 2026-12-22 | M2, B5, B13, N01–N02, A01–A02 [signed fixture loss and recovery](docs/progress.md#signed-fixture-loss-and-recovery). Test-only helper exits during replacement and idle. No change to normal navigation or gates. |
-| 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
-| 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](docs/progress.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |
-| 0.19-fixture-actions.1 | 2026-12-22 | M2, B11–B12, D01, S01 [offscreen action workflows](docs/progress.md#offscreen-action-workflows) use the offline Rust model in a separate Mac test executable. No change to product authority. |
-| 0.19 and earlier | 2026-12-21 | [Revision history](docs/contracts/revisions.md) |
+| 0.32 and earlier | 2026-12-22 | [Revision history](docs/contracts/revisions.md) |
 
 ## Component guides
 
@@ -355,4 +331,4 @@ the matching requirement and record each revision above.
 - [Static resource delivery](docs/contracts/transport.md)
 - [Script experiments](docs/contracts/scripting.md)
 - [Compatibility and performance](docs/contracts/evidence.md)
-- [Revisions through 0.19](docs/contracts/revisions.md)
+- [Revisions through 0.32](docs/contracts/revisions.md)

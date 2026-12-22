@@ -51,5 +51,5 @@ chains, clock, revocation, CT, protocol and dependencies under
 [ADR 054](054-broker-trust.md#maintenance-and-scope). The [public gate](../gates.md#before-adding-network-privilege)
 remains closed.
 
-[Offline path evidence](../progress.md#retained-root-paths) now covers
+[Offline path evidence](../progress/2026-12-22-trust.md#retained-root-paths) now covers
 two retained anchors, including the constrained one, at historical times.

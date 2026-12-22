@@ -1,9 +1,34 @@
-# Revisions through 0.19
+# Revisions through 0.32
 
 ## Revision record
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.32 | 2026-12-22 | [Signed reader presentation](../progress/2026-12-22-presentation.md#signed-reader-presentation) displays checked pixels in a native tab. |
+| 0.31 | 2026-12-22 | [Checked frame ownership](../progress/2026-12-22-presentation.md#checked-frame-ownership) at the host presentation boundary. |
+| 0.30-image-admission.1 | 2026-12-22 | M4, R07, A03, S03 [interpreted image admission](../progress/2026-12-22-isolation.md#interpreted-image-admission) for local fallback under the existing fuel ceiling. |
+| 0.30 | 2026-12-22 | [Broker reply pipes](../progress/2026-12-22-services.md#broker-reply-pipes) validate both lengths before receiving bytes. |
+| 0.29 | 2026-12-22 | [Bounded renderer pipes](../progress/2026-12-22-services.md#bounded-renderer-pipes) check sizes before copying bulk data. |
+| 0.28-chain-evidence.1 | 2026-12-22 | M4, F03, S04 [retained root paths](../progress/2026-12-22-trust.md#retained-root-paths) with historical server certificates and fixed times in offline tests only. |
+| 0.28-navigation-proof.1 | 2026-12-22 | M2, B2, B06–B09, N01–N02 [native navigation proof](../progress/2026-12-22-native.md#native-navigation-proof) with test-only fixture replies and exact counters. |
+| 0.28-image-review.1 | 2026-12-22 | M4, R07, A03, S03 [image decoder costs](../progress/2026-12-22-isolation.md#image-decoder-costs) and mixed-format store boundaries. No change to limits or public gates. |
+| 0.28 | 2026-12-22 | [Combined Swift build](../progress/2026-12-22-presentation.md#combined-swift-build) separates the two service interfaces. |
+| 0.27 | 2026-12-22 | [Signed page client](../progress/2026-12-22-presentation.md#signed-page-client) for the two offline services. |
+| 0.26 | 2026-12-22 | [Controlled page driver](../progress/2026-12-22-presentation.md#controlled-page-driver) for a two-service fixture host. |
+| 0.25 | 2026-12-22 | [External raster receipts](../progress/2026-12-22-presentation.md#external-raster-receipts) for bounded single-use replies. |
+| 0.24-renderer-requests.1 | 2026-12-22 | M4, A03, S01–S03 [signed renderer requests](../progress/2026-12-22-services.md#signed-renderer-requests) on fixed fixtures only. |
+| 0.24-broker-pictures.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed image receipts and access checks](../progress/2026-12-22-services.md#signed-image-receipts-and-access-checks) passed on both signed broker builds. Mixed tabs refused at startup. |
+| 0.24 | 2026-12-22 | [Document receipts](../progress/2026-12-22-presentation.md#document-receipts) through discovery and the final frame. |
+| 0.23-record-sync.1 | 2026-12-22 | M2, P02–P04 [native Library recovery](../progress/2026-12-22-native.md#native-library-recovery) after an uncertain commit. Test coverage only. |
+| 0.23-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed offline broker](../progress/2026-12-22-services.md#signed-offline-broker) with controlled v2 pipes. |
+| 0.23 | 2026-12-22 | [Evidence by component](../progress/2026-12-22-native.md#evidence-by-component) for the latest shell and launch changes. |
+| 0.22 | 2026-12-22 | [Launcher access checks](../progress/2026-12-22-isolation.md#launcher-access-checks) in the service and disposable tools. |
+| 0.21 | 2026-12-22 | [Launcher storage controls](../progress/2026-12-22-isolation.md#launcher-storage-controls) across signed child processes. |
+| 0.20-trust-filter.1 | 2026-12-22 | M4, F03, S04 [offline trust filter](../progress/2026-12-22-trust.md#offline-trust-filter) excludes the three dated root keys. Public loading stays blocked. |
+| 0.20-host-recovery.1 | 2026-12-22 | M2, B5, B13, N01–N02, A01–A02 [signed fixture loss and recovery](../progress/2026-12-22-native.md#signed-fixture-loss-and-recovery). Test-only helper exits during replacement and idle. No change to normal navigation or gates. |
+| 0.20 | 2026-12-22 | [Native delivery and relaunch](../progress/2026-12-22-native.md#native-delivery-and-relaunch) in the signed profile harness. |
+| 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](../progress/2026-12-22-trust.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |
+| 0.19-fixture-actions.1 | 2026-12-22 | M2, B11–B12, D01, S01 [offscreen action workflows](../progress/2026-12-22-native.md#offscreen-action-workflows) use the offline Rust model in a separate Mac test executable. No change to product authority. |
 | 0.19 | 2026-12-21 | [Signed styled page replay](../progress/2026-12-21-launcher.md#signed-styled-page-replay) through discovery and raster children. |
 | 0.18 | 2026-12-21 | [Full-size launch requests](../progress/2026-12-21-launcher.md#full-size-launch-requests) under the existing v2 and worker limits. |
 | 0.17 | 2026-12-21 | [Broker trust selection](../progress/2026-12-21-peer-review.md#broker-trust-selection) through the controlled DNS and TLS path. |
