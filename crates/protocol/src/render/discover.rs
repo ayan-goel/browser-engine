@@ -1,10 +1,13 @@
-use crate::{Discovery, Error, Operation, Phase, References, Resource};
+use crate::{
+    Discovery, Error, Failure, Operation, PageFrame, PageScan, Phase, References, Resource,
+};
 use engine::{
     css::{self, Display},
     html::NodeKind,
 };
 use std::{
     cell::RefCell,
+    collections::BTreeMap,
     io::{Read, Write},
 };
 
@@ -15,7 +18,31 @@ pub(super) fn serve(
     output: impl Write,
 ) -> Result<(), Error> {
     let packet = Discovery::read(input, id, phase)?.request;
-    let doc = super::static_document(&packet.html).map_err(Error::Rejected)?;
+    references(&packet.html, &packet.resources, phase)?.write(output, id, phase)
+}
+
+pub(super) fn page(
+    id: Operation,
+    phase: Phase,
+    input: impl Read,
+    output: impl Write,
+) -> Result<(), Error> {
+    let packet = PageScan::read(input, id, phase)?.request;
+    match references(&packet.html, &packet.resources, phase) {
+        Ok(names) => PageScan::write_names(&names, output, id, phase),
+        // Unlike v3, name the reason. The coordinator can then show a page
+        // that cannot be read differently from a renderer that crashed.
+        Err(Error::Rejected(reason)) => PageFrame::write_failure(output, id, &reason),
+        Err(_) => PageFrame::write_failure(output, id, &Failure::Layout),
+    }
+}
+
+fn references(
+    html: &[u8],
+    resources: &BTreeMap<String, Resource>,
+    phase: Phase,
+) -> Result<References, Error> {
+    let doc = super::static_document(html).map_err(Error::Rejected)?;
     let names = RefCell::new(References::default());
     let record = |name: &str| -> Result<(), Error> {
         let mut list = names.borrow_mut();
@@ -32,7 +59,7 @@ pub(super) fn serve(
             }
             return None;
         }
-        let Resource::Sheet(css) = packet.resources.get(name)? else {
+        let Resource::Sheet(css) = resources.get(name)? else {
             return None;
         };
         remaining.set(remaining.get()?.checked_sub(css.len()));
@@ -54,5 +81,5 @@ pub(super) fn serve(
         }
         stack.extend(node.children.iter().rev().map(|child| (*child, visible)));
     }
-    names.into_inner().write(output, id, phase)
+    Ok(names.into_inner())
 }

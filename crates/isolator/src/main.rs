@@ -22,6 +22,9 @@ fn execute() -> Option<()> {
         (Some("--raster"), None) => 2,
         (Some("--sheets"), None) => 3,
         (Some("--images"), None) => 4,
+        (Some("--page-sheets"), None) => 6,
+        (Some("--page-images"), None) => 7,
+        (Some("--page"), None) => 8,
         _ => return None,
     };
     let mut packet = Vec::new();

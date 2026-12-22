@@ -1,14 +1,17 @@
 use crate::Error;
 
 mod frame;
+pub(crate) mod hits;
+pub(crate) mod records;
 mod request;
-pub use frame::{HitRegion, RasterFrame};
+pub use frame::RasterFrame;
+pub use hits::HitRegion;
 pub use request::{RasterRequest, Resource};
 
 const VERSION: u8 = 2;
 const MAX_NAME: usize = 256;
 
-fn pixel_bytes(width: u16, height: u16) -> Result<usize, Error> {
+pub(crate) fn pixel_bytes(width: u16, height: u16) -> Result<usize, Error> {
     // Validate both axes first. Even the largest reply needs at most 16 MiB
     // for its pixels and the product fits on a 32-bit host.
     if !(1..=2048).contains(&width) || !(1..=2048).contains(&height) {
@@ -45,16 +48,23 @@ pub fn local_target(name: &str) -> bool {
     }
 }
 
-fn take<'a>(bytes: &mut &'a [u8], size: usize) -> Result<&'a [u8], Error> {
+pub(crate) fn take<'a>(bytes: &mut &'a [u8], size: usize) -> Result<&'a [u8], Error> {
     let (field, rest) = bytes.split_at_checked(size).ok_or(Error::Malformed)?;
     *bytes = rest;
     Ok(field)
 }
 
-fn word(bytes: &mut &[u8]) -> Result<u16, Error> {
+pub(crate) fn word(bytes: &mut &[u8]) -> Result<u16, Error> {
     Ok(u16::from_le_bytes(take(bytes, 2)?.try_into().unwrap()))
 }
 
-fn text(bytes: &[u8]) -> Result<&str, Error> {
+pub(crate) fn text(bytes: &[u8]) -> Result<&str, Error> {
     std::str::from_utf8(bytes).map_err(|_| Error::Malformed)
+}
+
+pub(crate) fn opaque(bytes: &[u8]) -> Result<(), Error> {
+    if bytes.iter().skip(3).step_by(4).any(|&alpha| alpha != 255) {
+        return Err(Error::Malformed);
+    }
+    Ok(())
 }

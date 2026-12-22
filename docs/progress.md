@@ -14,7 +14,16 @@ See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [ADR 094](decisions/094-page-packets.md) and the
 [v4 contract](contracts/isolation.md#page-packets-v4) fix the wire format, the
 launcher call and the Rust and C signatures before the code, so the coordinator
-can build against them. Nothing below is implemented by this first entry.
+can build against them.
+
+**Tall pages.** The [v4 reader and writer](../crates/protocol/src/page.rs)
+and three new guest modes render any window of a page. Paint and hit regions
+round in document rows and then subtract the offset. Eight uneven frames
+across a page of half-pixel edges matched one 2,048 px frame in every pixel
+and link. The first frame also matched v2 on the color page. Subtracting the
+offset before rounding was the simpler choice but can move an edge by one
+row between frames. v1–v3 keep their bytes and limits. Record coding moved
+into shared modules, and one manifest now serves the fixture and page formats.
 
 ## Page path contracts
 

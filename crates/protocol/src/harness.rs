@@ -11,6 +11,20 @@ impl DiscoveryTab {
     }
 }
 
+impl DiscoveryTab {
+    pub fn scan(&mut self, id: Operation, request: crate::PageScan) -> Result<(), Error> {
+        self.replace(id, request)
+    }
+}
+
+pub type PageTab = Tab<crate::PageFrame>;
+
+impl PageTab {
+    pub fn start(&mut self, id: Operation, request: crate::PageRequest) -> Result<(), Error> {
+        self.replace(id, request)
+    }
+}
+
 pub type FixtureTab = Tab<Frame>;
 pub type RasterTab = Tab<RasterFrame>;
 
@@ -62,11 +76,16 @@ impl<F: Send + 'static> Tab<F> {
     }
 
     fn replace(&mut self, id: Operation, request: impl Exchange<Output = F>) -> Result<(), Error> {
+        // Another window of a v4 page belongs to the same document. Fixture
+        // versions draw a document once, so a repeat there is a stale job.
+        let repeats = request.repeats();
         let [tab, document, sequence] = id.ids();
         if tab != self.tab
             || self.last.is_some_and(|previous| {
                 let [_, old_document, old_sequence] = previous.ids();
-                document <= old_document || sequence <= old_sequence
+                document < old_document
+                    || (document == old_document && !repeats)
+                    || sequence <= old_sequence
             })
         {
             return Err(Error::Unauthorized);

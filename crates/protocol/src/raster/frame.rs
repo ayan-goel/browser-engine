@@ -1,4 +1,5 @@
-use super::{VERSION, local_target, pixel_bytes, take, text, word};
+use super::hits::{self, HitRegion, MAX_HIT_BYTES};
+use super::{VERSION, opaque, pixel_bytes, word};
 use crate::wire::read_exact_message;
 use crate::{Error, Failure, Operation};
 use std::io::{Read, Write};
@@ -6,37 +7,6 @@ use std::io::{Read, Write};
 const FRAME: u8 = 2;
 const DOCUMENT_ERROR: u8 = 3;
 const LAYOUT_ERROR: u8 = 4;
-const MAX_HIT_BYTES: usize = 64 * 1024;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HitRegion {
-    pub left: u16,
-    pub top: u16,
-    pub right: u16,
-    pub bottom: u16,
-    /// An inert foreground item still blocks hits on earlier items.
-    pub target: Option<String>,
-}
-
-impl HitRegion {
-    fn validate(&self, width: u16, height: u16) -> Result<(), Error> {
-        if self.left >= self.right
-            || self.right > width
-            || self.top >= self.bottom
-            || self.bottom > height
-        {
-            return Err(Error::Limit);
-        }
-        if self
-            .target
-            .as_deref()
-            .is_some_and(|value| !local_target(value))
-        {
-            return Err(Error::Malformed);
-        }
-        Ok(())
-    }
-}
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct RasterFrame {
@@ -46,52 +16,25 @@ pub struct RasterFrame {
     pub hits: Vec<HitRegion>,
 }
 
-fn opaque(bytes: &[u8]) -> Result<(), Error> {
-    if bytes.iter().skip(3).step_by(4).any(|&alpha| alpha != 255) {
-        return Err(Error::Malformed);
-    }
-    Ok(())
-}
-
 impl RasterFrame {
-    pub const MAX_HITS: usize = 1024;
+    pub const MAX_HITS: usize = hits::MAX_HITS;
 
     /// Return an untrusted reference at a viewport pixel, never a grant.
     pub fn hit_test(&self, x: u16, y: u16) -> Option<&str> {
-        self.hits
-            .iter()
-            .rev()
-            .find(|r| (r.left..r.right).contains(&x) && (r.top..r.bottom).contains(&y))
-            .and_then(|r| r.target.as_deref())
+        hits::test(&self.hits, x, y)
     }
 
     pub fn write(&self, mut output: impl Write, id: Operation) -> Result<(), Error> {
-        if pixel_bytes(self.width, self.height)? != self.rgba.len()
-            || self.hits.len() > Self::MAX_HITS
-        {
+        if pixel_bytes(self.width, self.height)? != self.rgba.len() {
             return Err(Error::Limit);
         }
         opaque(&self.rgba)?;
-        let mut storage = [0; MAX_HIT_BYTES];
-        let mut remaining = storage.as_mut_slice();
-        for hit in &self.hits {
-            hit.validate(self.width, self.height)?;
-            let name = hit.target.as_deref().unwrap_or("");
-            for n in [hit.left, hit.top, hit.right, hit.bottom, name.len() as u16] {
-                remaining
-                    .write_all(&n.to_le_bytes())
-                    .map_err(|_| Error::Limit)?;
-            }
-            remaining
-                .write_all(name.as_bytes())
-                .map_err(|_| Error::Limit)?;
-        }
-        let used = MAX_HIT_BYTES - remaining.len();
-        output.write_all(&id.header(VERSION, FRAME, 4 + self.rgba.len() + used))?;
+        let hits = hits::encode(&self.hits, self.width, self.height)?;
+        output.write_all(&id.header(VERSION, FRAME, 4 + self.rgba.len() + hits.len()))?;
         output.write_all(&self.width.to_le_bytes())?;
         output.write_all(&self.height.to_le_bytes())?;
         output.write_all(&self.rgba)?;
-        output.write_all(&storage[..used])?;
+        output.write_all(&hits)?;
         Ok(())
     }
 
@@ -146,32 +89,7 @@ impl RasterFrame {
         input.read_exact(&mut rgba)?;
         read_exact_message(input, bytes)?;
         opaque(&rgba)?;
-        let mut data: &[u8] = bytes;
-        let mut hits = Vec::new();
-        while !data.is_empty() {
-            if hits.len() == Self::MAX_HITS {
-                return Err(Error::Limit);
-            }
-            let left = word(&mut data)?;
-            let top = word(&mut data)?;
-            let right = word(&mut data)?;
-            let bottom = word(&mut data)?;
-            let size = usize::from(word(&mut data)?);
-            if size > super::MAX_NAME {
-                return Err(Error::Limit);
-            }
-            let name = text(take(&mut data, size)?)?;
-            let target = (!name.is_empty()).then(|| name.to_owned());
-            let hit = HitRegion {
-                left,
-                top,
-                right,
-                bottom,
-                target,
-            };
-            hit.validate(width, height)?;
-            hits.push(hit);
-        }
+        let hits = hits::decode(bytes, width, height)?;
         Ok(Self {
             width,
             height,

@@ -1,4 +1,7 @@
-use crate::{Error, Frame, Operation, RasterFrame, RasterRequest, Reply, Request};
+use crate::{
+    Error, Frame, Operation, PageFrame, PageRequest, PageScan, Phase, RasterFrame, RasterRequest,
+    References, Reply, Request,
+};
 use std::process::{ChildStdin, ChildStdout};
 
 // Keep the chosen worker mode, validator and reply type together. The sender
@@ -7,6 +10,9 @@ pub(crate) trait Exchange: Send + 'static {
     type Output;
     fn mode(&self) -> Option<&'static str>;
     fn preflight(&self) -> Result<(), Error>;
+    fn repeats(&self) -> bool {
+        false
+    }
     fn exchange(
         self,
         input: ChildStdin,
@@ -59,5 +65,60 @@ impl Exchange for RasterRequest {
     ) -> Result<RasterFrame, Error> {
         self.write(input, id)?;
         RasterFrame::read(output, id, self.width, self.height)
+    }
+}
+
+impl Exchange for PageRequest {
+    type Output = PageFrame;
+
+    fn repeats(&self) -> bool {
+        true
+    }
+
+    fn mode(&self) -> Option<&'static str> {
+        Some("--page")
+    }
+
+    fn preflight(&self) -> Result<(), Error> {
+        self.payload_len().map(|_| ())
+    }
+
+    fn exchange(
+        self,
+        input: ChildStdin,
+        output: ChildStdout,
+        id: Operation,
+    ) -> Result<PageFrame, Error> {
+        self.write(input, id)?;
+        PageFrame::read(output, id, self.window)
+    }
+}
+
+impl Exchange for PageScan {
+    type Output = References;
+
+    fn repeats(&self) -> bool {
+        true
+    }
+
+    fn mode(&self) -> Option<&'static str> {
+        Some(match self.phase {
+            Phase::Sheets => "--page-sheets",
+            Phase::Images => "--page-images",
+        })
+    }
+
+    fn preflight(&self) -> Result<(), Error> {
+        PageScan::preflight(self)
+    }
+
+    fn exchange(
+        self,
+        input: ChildStdin,
+        output: ChildStdout,
+        id: Operation,
+    ) -> Result<References, Error> {
+        self.write(input, id)?;
+        PageScan::read_names(output, id, self.phase)
     }
 }

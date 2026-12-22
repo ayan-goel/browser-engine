@@ -16,6 +16,9 @@ pub enum Mode {
     Raster,
     Sheets,
     Images,
+    PageSheets,
+    PageImages,
+    Page,
 }
 
 fn static_document(bytes: &[u8]) -> Result<Document, Failure> {
@@ -88,6 +91,9 @@ pub fn serve(
         Mode::Sheets => return discover::serve(expected, Phase::Sheets, input, output),
         Mode::Images => return discover::serve(expected, Phase::Images, input, output),
         Mode::Raster => return raster::serve(expected, input, output),
+        Mode::PageSheets => return discover::page(expected, Phase::Sheets, input, output),
+        Mode::PageImages => return discover::page(expected, Phase::Images, input, output),
+        Mode::Page => return raster::page(expected, input, output),
         Mode::Layout => {}
     }
     let request = Request::read(input, expected)?;

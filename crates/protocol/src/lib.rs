@@ -5,6 +5,7 @@ mod discovery;
 mod exchange;
 mod frame;
 mod harness;
+mod page;
 mod raster;
 pub mod render;
 mod supervisor;
@@ -13,7 +14,8 @@ mod wire;
 pub use discovery::{Discovery, Phase, References};
 pub use frame::{Frame, TextRun};
 pub use harness::DiscoveryTab;
-pub use harness::{FixtureTab, RasterTab};
+pub use harness::{FixtureTab, PageTab, RasterTab};
+pub use page::{PageFrame, PageRequest, PageScan, Window};
 pub use raster::{HitRegion, RasterFrame, RasterRequest, Resource, local_target};
 pub use wire::{Operation, Reply, Request};
 
@@ -47,7 +49,7 @@ impl From<std::io::Error> for Error {
 #[cfg(not(target_family = "wasm"))]
 mod assembly;
 #[cfg(not(target_family = "wasm"))]
-pub use assembly::Assembly;
+pub use assembly::{Assembly, PageAssembly};
 
 #[cfg(not(target_family = "wasm"))]
 mod document;

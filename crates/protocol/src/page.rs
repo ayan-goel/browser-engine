@@ -1,0 +1,61 @@
+//! Wire version 4. General pages use larger documents and vertical windows.
+use crate::Error;
+use crate::raster::pixel_bytes;
+
+mod frame;
+mod request;
+mod scan;
+pub use frame::PageFrame;
+pub use request::PageRequest;
+pub use scan::PageScan;
+
+const VERSION: u8 = 4;
+/// Matches the extent already allowed for v1 geometry.
+const MAX_EXTENT: u32 = 1 << 20;
+
+/// Pixels of one frame at unit scale. The offset counts whole document rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Window {
+    pub width: u16,
+    pub height: u16,
+    pub offset: u32,
+}
+
+impl Window {
+    const BYTES: usize = 8;
+
+    pub(crate) fn pixel_bytes(self) -> Result<usize, Error> {
+        if self.offset > MAX_EXTENT {
+            return Err(Error::Limit);
+        }
+        pixel_bytes(self.width, self.height)
+    }
+
+    fn encode(self) -> [u8; Self::BYTES] {
+        let mut bytes = [0; Self::BYTES];
+        bytes[..2].copy_from_slice(&self.width.to_le_bytes());
+        bytes[2..4].copy_from_slice(&self.height.to_le_bytes());
+        bytes[4..].copy_from_slice(&self.offset.to_le_bytes());
+        bytes
+    }
+
+    fn decode(bytes: &[u8; Self::BYTES]) -> Self {
+        let [a, b, c, d, offset @ ..] = *bytes;
+        Self {
+            width: u16::from_le_bytes([a, b]),
+            height: u16::from_le_bytes([c, d]),
+            offset: u32::from_le_bytes(offset),
+        }
+    }
+}
+
+/// Request and reply roles share one namespace, so neither direction can
+/// be mistaken for the other.
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+enum Tag {
+    Raster = 3,
+    Frame = 6,
+    Document = 7,
+    Layout = 8,
+}

@@ -1,0 +1,74 @@
+use super::{PageRequest, VERSION, frame::failure};
+use crate::raster::records::MAX_REQUEST;
+use crate::{Error, Operation, Phase, References, Resource, wire::read_exact_message};
+use std::io::{Read, Write};
+
+pub struct PageScan {
+    pub phase: Phase,
+    pub request: PageRequest,
+}
+
+impl PageScan {
+    pub fn write(&self, output: impl Write, id: Operation) -> Result<(), Error> {
+        self.preflight()?;
+        self.request.write_as(output, id, self.phase as u8)
+    }
+
+    pub fn read(input: impl Read, id: Operation, phase: Phase) -> Result<Self, Error> {
+        let request = PageRequest::read_as(input, id, phase as u8)?;
+        let scan = Self { phase, request };
+        scan.preflight()?;
+        Ok(scan)
+    }
+
+    pub(crate) fn preflight(&self) -> Result<(), Error> {
+        // The same phase rule as v3. Neither scan ever needs image bytes,
+        // and the first scan must not see a sheet it did not ask for.
+        self.phase.admits(&self.request.resources)?;
+        self.request.payload_len().map(|_| ())
+    }
+
+    pub fn write_names(
+        names: &References,
+        mut output: impl Write,
+        id: Operation,
+        phase: Phase,
+    ) -> Result<(), Error> {
+        let bytes = names.encode()?;
+        output.write_all(&id.header(VERSION, phase as u8 + 3, bytes.len()))?;
+        output.write_all(&bytes)?;
+        Ok(())
+    }
+
+    pub fn read_names(
+        mut input: impl Read,
+        id: Operation,
+        phase: Phase,
+    ) -> Result<References, Error> {
+        let (tag, size) = id.check(VERSION, &mut input)?;
+        failure(tag, size, &mut input)?;
+        if tag != phase as u8 + 3 {
+            return Err(Error::Unauthorized);
+        }
+        if size > References::MAX_BYTES.min(MAX_REQUEST) {
+            return Err(Error::Limit);
+        }
+        let mut bytes = vec![0; size];
+        read_exact_message(input, &mut bytes)?;
+        References::decode(&bytes)
+    }
+}
+
+impl Phase {
+    pub(crate) fn admits(
+        self,
+        resources: &std::collections::BTreeMap<String, Resource>,
+    ) -> Result<(), Error> {
+        let allowed = |r: &Resource| self == Phase::Images && matches!(r, Resource::Sheet(_));
+        if resources.values().all(allowed) {
+            Ok(())
+        } else {
+            Err(Error::Unauthorized)
+        }
+    }
+}
