@@ -5,6 +5,7 @@ pub(super) fn decode(
     format: Format<'_>,
     width: usize,
     size: usize,
+    filtered: usize,
 ) -> Result<Vec<u8>> {
     let mut rgba = Vec::new();
     rgba.try_reserve_exact(size)
@@ -16,8 +17,7 @@ pub(super) fn decode(
     let mut previous = vec![0; stride];
     let mut row = Vec::with_capacity(stride);
     let mut filter = None;
-    let height = size / 4 / width;
-    inflate::decode(compressed, (stride + 1) * height, |byte| {
+    inflate::decode(compressed, filtered, |byte| {
         let Some(kind) = filter else {
             if byte > 4 {
                 return Err(Malformed);

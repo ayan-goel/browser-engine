@@ -13,6 +13,18 @@ const MAX_PIXELS: usize = 16_000_000;
 const MAX_AXIS: u32 = 16_384;
 const MAX_IMAGES: usize = 100_000;
 
+/// The RGBA8 store can hold this many pixels across completed images.
+pub const MAX_DOCUMENT_PIXELS: usize = MAX_LIVE / 4;
+
+/// Expansion counts from validated headers. Compressed length alone cannot
+/// distinguish a sparse GIF screen from a full one or include JPEG padding.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Expansion {
+    PngFilteredBytes(usize),
+    GifIndices(usize),
+    JpegBlocks(usize),
+}
+
 pub struct Image {
     pub width: u32,
     pub height: u32,
@@ -48,6 +60,17 @@ pub struct Images {
 
 impl Images {
     pub fn decode(&mut self, bytes: &[u8]) -> Result<usize, DecodeError> {
+        self.decode_if(bytes, |_, _| true)
+    }
+
+    /// Offer output pixels and codec work once before expansion and RGBA
+    /// allocation. Refusal leaves the store untouched. An admitted stream
+    /// can still fail validation, so callers must account for attempted work.
+    pub fn decode_if(
+        &mut self,
+        bytes: &[u8],
+        admit: impl FnOnce(usize, Expansion) -> bool,
+    ) -> Result<usize, DecodeError> {
         // Bound input work before parsing. Tiny images also need a slot limit
         // because their metadata can outweigh the pixels.
         if bytes.len() > MAX_ENCODED {
@@ -58,12 +81,17 @@ impl Images {
             return Err(DecodeError::Limit("image count"));
         }
         let remaining = MAX_LIVE - self.live_bytes;
+        let check = |rgba_bytes: usize, expansion| {
+            admit(rgba_bytes / 4, expansion)
+                .then_some(())
+                .ok_or(DecodeError::Limit("decode work"))
+        };
         let image = if bytes.starts_with(png::SIGNATURE) {
-            png::decode(bytes, remaining)?
+            png::decode_with(bytes, remaining, check)?
         } else if bytes.starts_with(jpeg::SIGNATURE) {
-            jpeg::decode(bytes, remaining)?
+            jpeg::decode_with(bytes, remaining, check)?
         } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
-            gif::decode(bytes, remaining)?
+            gif::decode_with(bytes, remaining, check)?
         } else {
             return Err(DecodeError::Unsupported);
         };

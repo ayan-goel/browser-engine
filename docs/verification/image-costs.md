@@ -1,10 +1,11 @@
 # M4 image cost reproduction
 
 Use an offline checkout, Rust 1.88.0 with the wasm32-unknown-unknown target,
-Python 3 and Node 24. The [assessment](../decisions/065-image-costs.md)
-records the observed failures at `fb96163`. These are comparison cases for
-that build. A different result requires review. Successful execution of
-this reproducer does not qualify any decoder for public input.
+Python 3 and, for the standalone Wasm comparison, Node 24.
+[ADR 065](../decisions/065-image-costs.md) records the failures at
+`fb96163`. Use `git show 8345fc9:docs/verification/image-costs.md`
+for the old trap reproducer on that checkout. The current [admission policy](../decisions/068-image-admission.md)
+requires local fallback instead. Neither experiment qualifies public input.
 
 ## Real document budget
 
@@ -15,6 +16,36 @@ reach 15,999,999 and 16,000,000 pixels and reject 16,000,002. No factor
 pair of 16,000,001 fits both axis limits. With four bytes left, reject
 two pixels and a truncated one-pixel image, accept one complete pixel
 and reject another. Check earlier indices and pixels after refusal.
+
+## Native Wasmi host
+
+Build the ordinary locked guest first. Run the [regression suite](../../crates/isolator/tests/image_admission.rs)
+on Linux with the exact module embedded in the native host. The Mac
+verification suite also runs these cases via `sh tests/isolated.sh`. Use one test
+thread to avoid overlapping large allocations.
+
+```sh
+set -eu
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --locked --offline --release -p engine --lib image::
+cargo test --locked --offline --release -p protocol --lib render::raster::
+cargo test --locked --offline --release -p protocol --test raster_process
+cargo test --locked --offline --release -p isolator --features embedded --test image_admission -- --test-threads=1
+```
+
+For each [synthetic solid](../../tests/protocol-images.py) at 4000 × 4000,
+require native paint in the reference color. In a fresh guest require the
+complete 156 × 72 frame to match the missing-resource control, including
+both link targets, text, alt text, later PNG and every hit rectangle.
+Check the 500 × 500 PNG, 240 × 240 JPEG and 510 × 510 GIF still paint
+individually. Two distinct 300 × 300 GIFs and a repeat must paint, while
+a third name for the same bytes must fall back. Remove the first GIF's
+trailer and verify that the second name still paints and the third still
+falls back. Repeat the mixed 128 MiB case. Unit checks use remaining
+balances just below, at and above the work and screen charges, including
+a malformed trailer.
 
 ## Fixed interpreter profile
 
@@ -35,6 +66,7 @@ python3 tests/protocol-images.py "$CASES"
 python3 - "$CASES" <<'PY'
 import sys
 from pathlib import Path
+from runpy import run_path
 from struct import pack
 
 out = Path(sys.argv[1])
@@ -53,38 +85,8 @@ def packet(name, *images):
     body = pack("<HHH", 10, 10, len(html)) + html + records
     (out / name).write_bytes(b"BE\x02\x01" + pack("<QQQI", 1, 2, 3, len(body)) + body)
 
-def segment(tag, data):
-    return pack(">BBH", 255, tag, len(data) + 2) + data
-
-def gray(n):
-    # One zero bit for a zero DC difference and one for end of block.
-    table = b"\x01" + bytes(16)
-    return (b"\xff\xd8" + segment(219, b"\0" + bytes([1]) * 64)
-            + segment(192, pack(">BHHBBBB", 8, n, n, 1, 1, 17, 0))
-            + segment(196, b"\0" + table + b"\x10" + table)
-            + segment(218, bytes([1, 1, 0, 0, 63, 0]))
-            + bytes((n // 8) ** 2 // 4) + b"\xff\xd9")
-
-def red(w, h, sparse=False):
-    # Emit successively longer runs of index zero. Clear before the table fills.
-    left = 1 if sparse else w * h
-    bits, length = "001", 1
-    while left:
-        count = min(left, length)
-        code = 0 if count == 1 else 4 + count
-        bits += bin(code)[2:].zfill((4 + length).bit_length())[::-1]
-        left -= count
-        length += 1
-        if length > 4000:
-            bits += "001000000000"
-            length = 1
-    bits += "101".ljust((4 + length).bit_length(), "0")
-    data = int(bits[::-1], 2).to_bytes((len(bits) + 7) // 8, "little")
-    blocks = [data[i:i+255] for i in range(0, len(data), 255)]
-    rect = (1, 1) if sparse else (w, h)
-    return (b"GIF89a" + pack("<HH", w, h) + bytes([128, 0, 0, 255, 0, 0, 0, 0, 0])
-            + b"," + bytes(4) + pack("<HH", *rect) + bytes([0, 2])
-            + b"".join(bytes([len(b)]) + b for b in blocks) + b"\0;")
+samples = run_path("tests/protocol-images.py")
+gray, red = samples["gray"], samples["red"]
 
 def corner(w, h):
     return red(w, h, True)
@@ -110,9 +112,10 @@ incorrect inputs or pixels from an interpreter cutoff. Then check the
 complete pixel region of each small viewport through Wasmi. Only the seventh mixed
 row should paint red. Its predecessor needs eight bytes with four left,
 and the following distinct name costs a new decode even for identical bytes.
-The three traps below reproduce a limitation. The ordinary host collapses
-all interpreter traps into one error, so check the interpreter error
-separately before attributing a new failure to fuel.
+The three full solids now have no alt text in this control and should
+return white frames. A trap fails the check. The ordinary host collapses
+interpreter traps into one error, so check the interpreter error separately
+before attributing a new failure to fuel.
 
 ```sh
 rustc --target wasm32-unknown-unknown --edition 2024 -O --crate-name inflate \
@@ -142,7 +145,7 @@ RS
 lib="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release"
 rustc --edition 2024 --target wasm32-unknown-unknown --test -O -L "dependency=$lib/deps" \
   --extern isolator="$lib/libisolator.rlib" -o "$CASES/check.wasm" - <<'RS'
-use isolator::{Reject, serve};
+use isolator::serve;
 
 macro_rules! raster {
     ($name:literal) => {
@@ -165,11 +168,11 @@ fn reproduce() {
     let png = 0xf9c84eff;
     let jpg = 0xf9c84fff;
     let red = 0xff0000ff;
-    assert_eq!(raster!("large_png"), Err(Reject::Trap));
+    check(raster!("large_png").unwrap(), &[]);
     check(raster!("png").unwrap(), &[(0, png)]);
-    assert_eq!(raster!("large_jpg"), Err(Reject::Trap));
+    check(raster!("large_jpg").unwrap(), &[]);
     check(raster!("jpg").unwrap(), &[(0, jpg)]);
-    assert_eq!(raster!("large_gif"), Err(Reject::Trap));
+    check(raster!("large_gif").unwrap(), &[]);
     check(raster!("gif").unwrap(), &[]);
     check(raster!("red").unwrap(), &[(0, red)]);
     check(raster!("gray").unwrap(), &[(0, 0x808080ff)]);
@@ -184,6 +187,6 @@ for (const path of process.argv.slice(2)) {
     assert.deepEqual(WebAssembly.Module.imports(mod), []);
     assert.equal(new WebAssembly.Instance(mod, {}).exports.main(0, 0), 0);
 }
-console.log("Seven frames matched and three large-image traps reproduced.");
+console.log("All ten frames matched, including three large-image fallbacks.");
 JS
 ```

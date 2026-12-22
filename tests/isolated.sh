@@ -6,6 +6,10 @@ export CARGO_TARGET_DIR="$PWD/target"
 sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/renderer.wasm"
 export BROWSER_PROBE_MODULE="$CARGO_TARGET_DIR/probe.wasm"
+# Keep the full-store workload serial so peak allocations from unrelated
+# test cases cannot change whether a case fits the worker memory budget.
+cargo test --locked --offline --release -p isolator --features embedded \
+    --test image_admission -- --test-threads=1
 sh tests/build-probe.sh
 cargo build --offline --locked --release -p isolator --features denial-probe
 cargo build --offline --locked --release -p protocol --example isolated-check

@@ -175,6 +175,9 @@ live resource loads or extra privileges.
   Implement PNG, GIF and JPEG decoding here. WebP and AVIF may use libraries.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
+  In the controlled interpreted v2 renderer only, [preflight image work](docs/decisions/068-image-admission.md)
+  and cumulative pixels before expansion. On refusal use the missing-image
+  path and continue layout. Preserve native decoding and all S03 ceilings.
 - **R08–R09** Generate ordered rectangles, borders, images, glyphs and clips.
   Use a CPU painting path. Store the effective intersection of ancestor clips
   per display item. Hit test that same list in reverse, respecting both the
@@ -298,6 +301,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.32 | 2026-12-22 | [Signed reader presentation](docs/progress.md#signed-reader-presentation) displays checked pixels in a native tab. |
 | 0.31 | 2026-12-22 | [Checked frame ownership](docs/progress.md#checked-frame-ownership) at the host presentation boundary. |
+| 0.30-image-admission.1 | 2026-12-22 | M4, R07, A03, S03 [interpreted image admission](docs/progress.md#interpreted-image-admission) for local fallback under the existing fuel ceiling. |
 | 0.30 | 2026-12-22 | [Broker reply pipes](docs/progress.md#broker-reply-pipes) validate both lengths before receiving bytes. |
 | 0.29 | 2026-12-22 | [Bounded renderer pipes](docs/progress.md#bounded-renderer-pipes) check sizes before copying bulk data. |
 | 0.28-chain-evidence.1 | 2026-12-22 | M4, F03, S04 [retained root paths](docs/progress.md#retained-root-paths) with historical server certificates and fixed times in offline tests only. |

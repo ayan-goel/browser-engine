@@ -8,7 +8,7 @@ mod samples;
 mod tests;
 mod transform;
 
-use super::{DecodeError, Image, rgba_len};
+use super::{DecodeError, Expansion, Image, rgba_len};
 use DecodeError::{Limit, Malformed, Unsupported};
 use entropy::Bits;
 use header::Scan;
@@ -18,9 +18,24 @@ type Result<T> = std::result::Result<T, DecodeError>;
 
 pub(super) const SIGNATURE: &[u8; 2] = &[0xff, 0xd8];
 
-pub(super) fn decode(bytes: &[u8], remaining: usize) -> Result<Image> {
+#[cfg(test)]
+fn decode(bytes: &[u8], remaining: usize) -> Result<Image> {
+    decode_with(bytes, remaining, |_, _| Ok(()))
+}
+
+pub(super) fn decode_with(
+    bytes: &[u8],
+    remaining: usize,
+    check: impl FnOnce(usize, Expansion) -> Result<()>,
+) -> Result<Image> {
     let (scan, data) = header::parse(bytes)?;
     let size = rgba_len(scan.width, scan.height, remaining)?;
+    // Charge padded edge units and both chroma blocks even when very
+    // few output pixels survive clipping. The axis limits bound the product.
+    let columns = (scan.width as usize).div_ceil(8 * scan.horizontal);
+    let rows = (scan.height as usize).div_ceil(8 * scan.vertical);
+    let blocks = scan.horizontal * scan.vertical + if scan.chroma.is_some() { 2 } else { 0 };
+    check(size, Expansion::JpegBlocks(columns * rows * blocks))?;
     let mut rgba = Vec::new();
     rgba.try_reserve_exact(size)
         .map_err(|_| Limit("allocation"))?;

@@ -227,9 +227,10 @@ Keep `make signed-host-test` separate.
 
 ## Interpreted worker
 
-See the [image cost reproduction](image-costs.md) for separate offline
-checks of the fixed profile. The signed native worker's three PNGs cannot
-be assumed to fit the interpreted worker's fuel budget.
+Run the [native Wasmi checks](image-costs.md#native-wasmi-host) separately
+for image admission under the fixed profile. The signed native worker
+still decodes its three large PNGs. The guest should refuse their expansion
+locally and preserve the rest of the raster.
 
 Install the Rust 1.88 `wasm32-unknown-unknown` standard library with
 `rustup target add wasm32-unknown-unknown` for the selected toolchain. Fetch

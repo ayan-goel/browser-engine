@@ -6,13 +6,22 @@ mod rows;
 #[cfg(test)]
 mod tests;
 
-use super::{DecodeError, Image, rgba_len};
+use super::{DecodeError, Expansion, Image, rgba_len};
 use DecodeError::{Limit, Malformed, Unsupported};
 
 type Result<T> = std::result::Result<T, DecodeError>;
 pub(super) const SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
-pub(super) fn decode(bytes: &[u8], remaining_bytes: usize) -> Result<Image> {
+#[cfg(test)]
+fn decode(bytes: &[u8], remaining: usize) -> Result<Image> {
+    decode_with(bytes, remaining, |_, _| Ok(()))
+}
+
+pub(super) fn decode_with(
+    bytes: &[u8],
+    remaining: usize,
+    check: impl FnOnce(usize, Expansion) -> Result<()>,
+) -> Result<Image> {
     let mut chunks = &bytes[SIGNATURE.len()..];
     let (b"IHDR", mut header) = chunk(&mut chunks)? else {
         return Err(Malformed);
@@ -22,13 +31,15 @@ pub(super) fn decode(bytes: &[u8], remaining_bytes: usize) -> Result<Image> {
     let [depth, color, compression, filter, interlace] = *header else {
         return Err(Malformed);
     };
-    let size = rgba_len(width, height, remaining_bytes)?;
+    let size = rgba_len(width, height, remaining)?;
     if (depth, compression, filter, interlace) != (8, 0, 0, 0) {
         return Err(Unsupported);
     }
     let mut format = Format::new(color)?;
+    let filtered = (width as usize * format.channels + 1) * height as usize;
+    check(size, Expansion::PngFilteredBytes(filtered))?;
     let compressed = image_data(chunks, &mut format)?;
-    let rgba = rows::decode(&compressed, format, width as usize, size)?;
+    let rgba = rows::decode(&compressed, format, width as usize, size, filtered)?;
     Ok(Image {
         width,
         height,

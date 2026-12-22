@@ -47,6 +47,46 @@ saw no borrowed frame during any of the nine exchanges. After commit,
 the URL and all 7,372,800 pixel bytes matched the reference, and a later
 rejected call retired the borrow. Native presentation remains separate.
 
+## Interpreted image admission
+
+**2026-12-22 · Revision 0.30-image-admission.1 · M4 · A03, R07, S03 · Partial S3**
+
+The wasm32 v2 raster now asks the engine for validated output pixels and
+expansion counts during the existing parse. [ADR 068](decisions/068-image-admission.md)
+keeps sparse GIFs eligible and counts padded JPEG blocks and PNG filter
+bytes. A blanket reduction of decoder dimensions would break the mixed
+store control. A guest refusal now uses ordinary missing-image layout.
+The native path, 500 million fuel, 192 MiB guest memory and public gates
+are unchanged.
+
+At `8345fc9` the new Linux host tests reproduced three traps and the
+third alias still painted. With admission, the [release checks](verification/image-costs.md#native-wasmi-host)
+passed on x86_64 Linux with Rust 1.88.0, Python 3.12.3 and zlib 1.3.
+Engine image tests passed 41/41, protocol admission 3/3, native raster
+process 5/5 and embedded Wasmi 2.0.6 host 6/6. The two filtered suites
+excluded 118 and 3 unrelated cases respectively. None ignored.
+Each 4000 × 4000 solid matched the missing-image control across all
+44,928 RGBA bytes and all hit regions, including text, alt text, two
+links and a later PNG. Native controls painted the solids. The mixed
+128 MiB raster, exact-name reuse, aliases and late failure charges passed.
+An initial 510 × 510 PNG cost 262,222 units, 78 above the estimate,
+and correctly fell back. Use 500 × 500 for the positive control to leave
+compression margin. The near-limit JPEG and GIF also painted.
+
+Release guest SHA-256
+`43b4f16ee61e704c2cee495cecf8449e005083a82bc99716ee5f5ec45b87d05b`.
+The [standalone comparison](verification/image-costs.md#fixed-interpreter-profile)
+under Node 24.22.1 with `--wasm-jitless` checked every pixel of all three
+solids outside Wasmi and matched 10/10 frames through Wasmi. Three pattern
+checksums, scoped formatting, strict release Clippy for engine and protocol
+libraries and tests, the embedded test and wasm32 module, the source guard,
+validation of 96 documents and staged whitespace checks passed.
+
+The estimate can reject valid images and cannot guarantee remaining fuel
+for arbitrary streams or the rest of a page. No Mac, full workspace, signed
+launcher, live traffic, mid-decode cancellation, timing or concurrent memory
+checks. Verify those resource and recovery cases before public use.
+
 ## Broker reply pipes
 
 **2026-12-22 · Revision 0.30 · A03, F02, S01–S03 · Test only**

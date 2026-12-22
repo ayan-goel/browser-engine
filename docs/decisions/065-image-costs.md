@@ -11,6 +11,11 @@ little work per GIF screen succeeded. Keep both limits and the no-retry
 rule. Increasing fuel would change the isolation budget without evidence
 that the CPU and wall deadlines allow more work.
 
+[ADR 068](068-image-admission.md) subsequently added local admission
+for the interpreted raster. The observations below describe the earlier
+guest. The [current checks](../verification/image-costs.md#native-wasmi-host)
+require all three dense images to fall back locally.
+
 ## Which bytes coexist
 
 [Images](../../crates/engine/src/image.rs) checks the input and slot limits

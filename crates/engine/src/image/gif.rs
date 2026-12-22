@@ -7,12 +7,21 @@ mod lzw;
 #[cfg(test)]
 mod tests;
 
-use super::{DecodeError, Image, rgba_len};
+use super::{DecodeError, Expansion, Image, rgba_len};
 use DecodeError::{Limit, Malformed};
 
 type Result<T> = std::result::Result<T, DecodeError>;
 
-pub(super) fn decode(mut bytes: &[u8], remaining: usize) -> Result<Image> {
+#[cfg(test)]
+fn decode(bytes: &[u8], remaining: usize) -> Result<Image> {
+    decode_with(bytes, remaining, |_, _| Ok(()))
+}
+
+pub(super) fn decode_with(
+    mut bytes: &[u8],
+    remaining: usize,
+    check: impl FnOnce(usize, Expansion) -> Result<()>,
+) -> Result<Image> {
     if !matches!(take(&mut bytes, 6)?, b"GIF87a" | b"GIF89a") {
         return Err(Malformed);
     }
@@ -39,6 +48,9 @@ pub(super) fn decode(mut bytes: &[u8], remaining: usize) -> Result<Image> {
         return Err(Malformed);
     }
 
+    // The validated rectangle bounds the number of LZW indices. The
+    // logical screen still determines the full output allocation.
+    check(size, Expansion::GifIndices((columns * rows) as usize))?;
     let mut rgba = Vec::new();
     rgba.try_reserve_exact(size)
         .map_err(|_| Limit("allocation"))?;
