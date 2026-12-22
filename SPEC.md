@@ -369,6 +369,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-safety.2 | 2026-12-21 | M6 G4, V03 [two Linux baseline runs](docs/progress.md#linux-rendering-baseline) at one revision. |
 | 0.6-safety.1 | 2026-12-21 | M6 G4, V03 [offline benchmark](docs/progress.md#offline-benchmark). |
 mod tests;
 | 0.7 | 2026-12-21 | [Styled fixture](docs/progress.md#styled-fixture) for R05–R09 and N1. |

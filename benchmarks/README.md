@@ -68,3 +68,10 @@ This is a single-build baseline. Cold launch, presentation, input latency,
 IPC and paired changes are unavailable. Follow [Comparing builds](../docs/verification.md#comparing-builds)
 for alternating pairs, noise controls and sample requirements before
 reporting changes. No speed threshold or milestone pass follows from a run.
+
+## Recorded observations
+
+Two sequential runs on the same Linux VM at `6c96917` are preserved
+in [A](results/linux-6c96917-a.txt) and [B](results/linux-6c96917-b.txt).
+The [log](../docs/progress.md#linux-rendering-baseline) summarizes the
+dispersion and shared-host limitations. Both used the default counts.

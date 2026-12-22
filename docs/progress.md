@@ -7,6 +7,39 @@ Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 
 ## M6 offline performance evidence
 
+### Linux rendering baseline
+
+**2026-12-21 · 0.6-safety.2 · G4, V03 · Partial M6**
+
+Ran `sh benchmarks/run.sh` twice in series on clean release build `6c96917`
+with Rust 1.88.0 on Linux x86_64. Three warm-ups and 20 measurements per
+case per run. [Run A](../benchmarks/results/linux-6c96917-a.txt) showed
+substantial spread, so [run B](../benchmarks/results/linux-6c96917-b.txt)
+repeated the identical build. Keep both sets separate to expose drift.
+Frame columns show median milliseconds with unscaled MAD in parentheses.
+Resize columns show median layout milliseconds. Peaks cover the entire
+process per case including the validation frame and both scenes.
+
+| Case | Frame A | Frame B | Resize A / B | Peak RSS KiB A / B |
+| --- | ---: | ---: | ---: | ---: |
+| index | 6.650 (1.083) | 5.250 (0.239) | 0.522 / 0.501 | 7,756 / 7,640 |
+| guide | 6.092 (1.020) | 4.017 (0.157) | 0.371 / 0.240 | 7,632 / 7,636 |
+| color | 4.454 (1.271) | 3.172 (0.230) | 0.299 / 0.225 | 7,444 / 7,584 |
+| 1000 | 0.594 (0.077) | 0.496 (0.016) | 0.111 / 0.107 | 10,056 / 9,924 |
+| 10000 | 5.955 (0.725) | 5.106 (0.197) | 1.977 / 1.695 | 16,516 / 16,364 |
+| 100000 | 66.403 (4.949) | 55.500 (3.637) | 34.543 / 28.472 | 91,540 / 91,360 |
+
+All 276 iterations passed output checks. An independent calculation from
+the raw rows confirmed each frame equaled its six stages, all 96 stage
+summaries excluded warm-ups and all 12 process reports included positive
+RSS. No failures, timeouts, crashes or skips. No network calls in this path.
+The shared VM reported one-minute load averages of 4.78–5.47 on four CPUs
+and no power governor. Differences between runs indicate variability at
+one revision. No speed claim, regression threshold or p95. Next, repeat
+under controlled load on target hardware with alternating builds, instrument
+actual traversal and allocation counts and measure native input latency.
+No Mac, paired comparison or full workspace checks here. M6 remains open.
+
 ### Offline benchmark
 
 **2026-12-21 · 0.6-safety.1 · G4, V03 · Partial M6**
