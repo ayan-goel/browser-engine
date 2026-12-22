@@ -110,6 +110,44 @@ This checks compiled inputs only. No workspace run, Mac syscall trace,
 reader integration or public scripting. Keep M5 open for isolated input
 and late-frame checks. No changes to runtime limits, scheduling or grants.
 
+## Calculated box edges
+
+**2026-12-22 · Revision 0.53-calc-edges.1 · M6 · X1, V01–V02, R05–R06 · Partial**
+
+The original 146 observations passed at `e610ba1`. Enabling the remaining
+box calls first failed at margin-computed line 30, where the parser dropped
+`calc(0.5em + 10px)`. Five synthetic cases also exposed missing sums and
+their effects on reflow and inline hit regions. [ADR 085](decisions/085-calculated-edges.md)
+keeps fixed coefficients instead of retaining an expression tree. This lets
+one style map cross the padding minimum on resize. Computed styles cost
+80 more bytes each on this Linux build. The style pass uses the CSS half-em
+fallback for ex. Only flat addition and subtraction on edges are supported.
+
+The [offline selection](../tests/wpt/README.md#margin-and-padding-selection)
+now includes 12 more calculations and four plain percentage cases. Nine
+explicit pixel references use normal-flow blocks so all sides are observable
+without CSSOM or absolute positioning. Other calls retain pre-layout checks.
+On x86-64 Linux with Rust 1.88.0, debug and release each matched all 90 colors
+and all 72 box calls (21 computed, 26 valid, eight shorthand, 17 invalid).
+No expected or unexpected failures, unexpected passes, skips, timeouts or
+crashes. The parser admitted 55 single declarations and rejected 17.
+Changing two pixel expectations, one percentage expectation and one invalid
+input in disposable copies produced exactly four mismatches.
+
+Locked offline engine runs in each profile passed 166 library tests
+(including 31 CSS and 23 styled), four WPT tests and six serial
+[benchmark checks](verification/rendering.md#offline-rendering-baseline).
+The release engine built for wasm32-unknown-unknown. A temporary Linux
+comparison against `e610ba1` used the offline example's color fixture,
+pinned painter and scale one. Display items, runs, links and all RGBA bytes
+matched at 320 × 1800 (2,304,000 bytes) and 1024 × 1800 (7,372,800 bytes).
+Strict all-target engine Clippy, formatting, the source guard, 13 WPT and
+16 fixture hashes, documentation and staged whitespace checks passed.
+
+No workspace, Mac, interpreted worker, upstream harness or performance
+timing run. Repeat integrated resource checks before expanding support.
+M4 and M5 remain prerequisites for M6. No gate change.
+
 ## Packaged renderer
 
 **2026-12-22 · Revision 0.53 · M4 · A03, S01–S03**

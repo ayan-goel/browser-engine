@@ -214,7 +214,11 @@ live resource loads or extra privileges.
 - **R06** Normal block, inline, hidden and anonymous line boxes. Content width,
   auto sizing, explicit height, margins, borders, padding, background, color,
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
-  rem and percentage widths. Collapse ordinary sibling margins. Verify empty
+  rem and percentage widths. For margin and padding only, support
+  [bounded additive calculations](docs/contracts/rendering.md#calculated-edges).
+  Resolve font units during style computation and percentage terms against
+  the containing width on each layout. Clamp calculated padding to zero
+  only after resolving the sum. Collapse ordinary sibling margins. Verify empty
   blocks, overflow, long words and fragmented inlines. Defer floats, tables,
   positioning, complex collapse, Flexbox, Grid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
@@ -386,6 +390,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.54 | 2026-12-22 | [Signed renderer tab delivery](docs/progress.md#signed-renderer-tab-delivery) covers committed, stopped and refused packaged reads (B5, N01–N02, S02). |
 | 0.53-launch-review.1 | 2026-12-22 | M4, A03, S01–S04 [Signed launch review](docs/progress.md#signed-launch-review) of caller identity, child execution and cancellation. No gate change. |
 | 0.53-mdn-interaction.1 | 2026-12-22 | M5, J01–J02, R03, R05, R08, S04 [MDN event delegation](docs/progress.md#mdn-event-delegation) in the compiled worker. |
+| 0.53-calc-edges.1 | 2026-12-22 | M6, X1, V01–V02, R05–R06 [Calculated box edges](docs/progress.md#calculated-box-edges) in computed styles and normal flow. |
 | 0.53 | 2026-12-22 | [Packaged renderer](docs/progress.md#packaged-renderer) checks a signed offline build with the ordinary interpreter (A03, S01–S03). |
 | 0.52-broker-stdio.1 | 2026-12-22 | M4, A03, S01–S03 [Controlled broker descriptors](docs/progress.md#controlled-broker-descriptors) at child launch. |
 | 0.52-offline-pages.1 | 2026-12-22 | M5, J01–J02, R03, S04 [Offline MDN page](docs/progress.md#offline-mdn-page) in the compiled worker suite. |

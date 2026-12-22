@@ -126,12 +126,21 @@ See [ADR 027](../decisions/027-offline-wpt.md) for the limits of this evidence.
 ## Offline margin and padding vectors
 
 For R05–R06, V01–V02 and X1, use the [same commands](../../tests/wpt/README.md#reproduction).
-Require the separate box summary to match 56/56 in debug and release,
-alongside 90/90 colors. Check the [16 exclusions](../../tests/wpt/README.md#margin-and-padding-selection)
-against the pin before interpreting the totals. In the CSS unit run,
-require one parsed declaration for each of 39 positive calls and none
-for each of 17 invalid calls. Apply the same failure reporting rules as
-for color. These observations cover pre-layout styles only.
+Require the separate box summary to match 72/72 in debug and release,
+alongside 90/90 colors. Check the [observation types](../../tests/wpt/README.md#margin-and-padding-selection)
+against the pin. Nine computed calls use normal-flow geometry and 63 calls
+use pre-layout styles. In the CSS unit run, require one parsed declaration
+for each of 55 positive calls and none for each of 17 invalid calls.
+Apply the same failure reporting rules as for color.
+
+For [calculated edges](../decisions/085-calculated-edges.md), run the
+[CSS tests](../../crates/engine/src/css/calc_tests.rs) with the CSS filter
+above and the [geometry tests](../../crates/engine/src/styled/tests/calculations.rs)
+with `cargo test --offline --locked -p engine --lib styled::`. Repeat both
+with `--release`. Check spaces around operators, invalid units, atomic
+fallback, inheritance and both sides of the 32-term and 1,024-byte limits.
+Reuse one style map at 320 and 1024 px, checking the signed margin and the
+padding crossing zero. Verify inline wrap and hit boundaries separately.
 
 ## Reader acceptance replay
 
