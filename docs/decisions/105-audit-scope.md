@@ -81,6 +81,11 @@ uses the public-broker **example** with synthetic trust and a reference
 rustls 0.23.49 and rcgen 0.13.2. Do not substitute its graph
 or successful exchanges for evidence of the dormant binary.
 
+[ADR 114](114-audit-evidence.md) adds a repeatable comparison of all
+unpacked registry files and records Linux compiler inputs separately.
+The [later path callback](103-certificate-status.md) changes the local
+verifier integration described above. Neither extends report coverage.
+
 ## Maintenance and advisory gaps
 
 Checked the three maintainer policies, releases, repository advisories,

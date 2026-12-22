@@ -14,6 +14,7 @@ evolved and what has been demonstrated.
 | Which roots does the offline broker exclude? | [Reviewed Mozilla subset](decisions/056-trust-filter.md) |
 | What did the independent public-record check establish? | [Pre-trial review and remaining blockers](decisions/102-trial-review.md) |
 | Which library versions and signed builds do the audits cover? | [Candidate scope and gaps](decisions/105-audit-scope.md) |
+| Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |

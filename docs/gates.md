@@ -166,7 +166,8 @@ and signed integration remain open. Repeat on the trial date. The clock did not 
 The [audit comparison](decisions/105-audit-scope.md) found no report
 covering the exact candidate build. Recheck webpki support before February 24,
 2027 even inside the root window. The [offline inventory](verification/network.md#audit-coverage)
-checks inputs only.
+now compares [unpacked sources](decisions/114-audit-evidence.md) too.
+Linux compiler inputs cannot establish the Apple build or close F03.
 
 The [offline review of `f7572a4`](network-readiness.md) prioritizes the
 remaining checks. It grants no authority and closes no acceptance case.
