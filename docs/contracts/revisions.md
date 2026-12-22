@@ -1,9 +1,23 @@
-# Revisions through 0.13f
+# Revisions through 0.19
 
 ## Revision record
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.19 | 2026-12-21 | [Signed styled page replay](../progress/2026-12-21-launcher.md#signed-styled-page-replay) through discovery and raster children. |
+| 0.18 | 2026-12-21 | [Full-size launch requests](../progress/2026-12-21-launcher.md#full-size-launch-requests) under the existing v2 and worker limits. |
+| 0.17 | 2026-12-21 | [Broker trust selection](../progress/2026-12-21-peer-review.md#broker-trust-selection) through the controlled DNS and TLS path. |
+| 0.16-address-review.1 | 2026-12-21 | M4, F01–F02, N2 [special-purpose address review](../progress/2026-12-21-peer-review.md#special-purpose-address-review) for literals and supplied DNS answers. |
+| 0.16-launch-identity.1 | 2026-12-21 | M4, A03, S01–S03, V03 [launcher identities](../progress/2026-12-21-launcher.md#launcher-identities) for the offline test only. |
+| 0.16-relaunch.1 | 2026-12-21 | M2, P01–P04 [signed profile relaunch](../progress/2026-12-21-shell-integration.md#signed-profile-relaunch) checks for same-origin privacy, opt-in tabs, clear, interrupted replacement, uncertain directory sync and invalid records. No change to capture defaults or gates. |
+| 0.16-async-shell.1 | 2026-12-21 | M2, B2, B5, A01–A02, N01–N02 [native fixture replacement](../progress/2026-12-21-shell-integration.md#native-fixture-replacement) and cancellation. |
+| 0.16 | 2026-12-21 | [Launcher integration](../progress/2026-12-21-launcher.md#launcher-integration) in the complete Mac verification suite. |
+| 0.6-launch-study.1 | 2026-12-21 | M4, A03, R08–R09, S02–S03, V03 [offline launch study](../progress/2026-12-21-launcher.md#offline-launch-study). Measure only a dedicated sandboxed launcher and fresh signed children. Existing gates and one-shot checks stand. |
+| 0.15a | 2026-12-21 | [Resident memory review](../progress/2026-12-21-launcher.md#resident-memory-review) for S03–S04. |
+| 0.15 | 2026-12-21 | [One-shot verification](../progress/2026-12-21-launcher.md#one-shot-signed-renderer). XPC relaunch exceeds the production deadline. |
+| 0.6-signed-xpc.2 | 2026-12-21 | B5, A03, S01–S03 [one-shot signed renderer](../progress/2026-12-21-launcher.md#one-shot-signed-renderer) with access denials in each painting process. |
+| 0.6-signed-xpc.1 | 2026-12-21 | A03, R08–R09, S02–S03 [signed frame comparison](../progress/2026-12-21-launcher.md#signed-frame-comparison). |
+| 0.14 | 2026-12-21 | [Current state and acceptance evidence](../progress/2026-12-21-shell-integration.md#integrated-checkpoint). Reorganized the component contracts without changing the release gates. |
 | 0.6-shellrecords.1 | 2026-12-21 | B01–B03, B10, D01, P01–P04 [native offline Library](../progress/2026-12-21-records.md#native-offline-library). |
 | 0.6-nav.1 | 2026-12-21 | B2, B5, N01–N02 [provisional reader navigation](../progress/2026-12-21-records.md#provisional-reader-navigation) on bundled fixtures. |
 | 0.6-receipts.1 | 2026-12-21 | A03, B06–B09, F01–F04, N01–N02, S01–S03 [controlled broker receipts](../progress/2026-12-21-pipeline.md#controlled-broker-receipts). |

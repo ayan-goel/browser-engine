@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.22 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.23 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -276,27 +276,14 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.23 | 2026-12-22 | [Evidence by component](docs/progress.md#evidence-by-component) for the latest shell and launch changes. |
 | 0.22 | 2026-12-22 | [Launcher access checks](docs/progress.md#launcher-access-checks) in the service and disposable tools. |
 | 0.21 | 2026-12-22 | [Launcher storage controls](docs/progress.md#launcher-storage-controls) across signed child processes. |
 | 0.20-trust-filter.1 | 2026-12-22 | M4, F03, S04 [offline trust filter](docs/progress.md#offline-trust-filter) excludes the three dated root keys. Public loading stays blocked. |
 | 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
 | 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](docs/progress.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |
 | 0.19-fixture-actions.1 | 2026-12-22 | M2, B11–B12, D01, S01 [offscreen action workflows](docs/progress.md#offscreen-action-workflows) use the offline Rust model in a separate Mac test executable. No change to product authority. |
-| 0.19 | 2026-12-21 | [Signed styled page replay](docs/progress.md#signed-styled-page-replay) through discovery and raster children. |
-| 0.18 | 2026-12-21 | [Full-size launch requests](docs/progress.md#full-size-launch-requests) under the existing v2 and worker limits. |
-| 0.17 | 2026-12-21 | [Broker trust selection](docs/progress.md#broker-trust-selection) through the controlled DNS and TLS path. |
-| 0.16-address-review.1 | 2026-12-21 | M4, F01–F02, N2 [special-purpose address review](docs/progress.md#special-purpose-address-review) for literals and supplied DNS answers. |
-| 0.16-launch-identity.1 | 2026-12-21 | M4, A03, S01–S03, V03 [launcher identities](docs/progress.md#launcher-identities) for the offline test only. |
-| 0.16-relaunch.1 | 2026-12-21 | M2, P01–P04 [signed profile relaunch](docs/progress.md#signed-profile-relaunch) checks for same-origin privacy, opt-in tabs, clear, interrupted replacement, uncertain directory sync and invalid records. No change to capture defaults or gates. |
-| 0.16-async-shell.1 | 2026-12-21 | M2, B2, B5, A01–A02, N01–N02 [native fixture replacement](docs/progress.md#native-fixture-replacement) and cancellation. |
-| 0.16 | 2026-12-21 | [Launcher integration](docs/progress.md#launcher-integration) in the complete Mac verification suite. |
-| 0.6-launch-study.1 | 2026-12-21 | M4, A03, R08–R09, S02–S03, V03 [offline launch study](docs/progress.md#offline-launch-study). Measure only a dedicated sandboxed launcher and fresh signed children. Existing gates and one-shot checks stand. |
-| 0.15a | 2026-12-21 | [Resident memory review](docs/progress.md#resident-memory-review) for S03–S04. |
-| 0.15 | 2026-12-21 | [One-shot verification](docs/progress.md#one-shot-signed-renderer). XPC relaunch exceeds the production deadline. |
-| 0.6-signed-xpc.2 | 2026-12-21 | B5, A03, S01–S03 [one-shot signed renderer](docs/progress.md#one-shot-signed-renderer) with access denials in each painting process. |
-| 0.6-signed-xpc.1 | 2026-12-21 | A03, R08–R09, S02–S03 [signed frame comparison](docs/progress.md#signed-frame-comparison). |
-| 0.14 | 2026-12-21 | [Current state and acceptance evidence](docs/progress.md#integrated-checkpoint). Reorganized the component contracts without changing the release gates. |
-| 0.13f and earlier | 2026-12-21 | [Revision history](docs/contracts/revisions.md) |
+| 0.19 and earlier | 2026-12-21 | [Revision history](docs/contracts/revisions.md) |
 
 ## Component guides
 
@@ -309,4 +296,4 @@ the matching requirement and record each revision above.
 - [Static resource delivery](docs/contracts/transport.md)
 - [Script experiments](docs/contracts/scripting.md)
 - [Compatibility and performance](docs/contracts/evidence.md)
-- [Revisions through 0.13f](docs/contracts/revisions.md)
+- [Revisions through 0.19](docs/contracts/revisions.md)

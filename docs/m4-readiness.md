@@ -75,7 +75,7 @@ assessment describes the original snapshot.
   Sampling can miss peaks. The [existing sampler](decisions/035-worker-limits.md#production-constraint)
   calls a private Darwin API. Require a supported whole-process control
   before production use.
-  **Update.** The [one-shot service](progress.md#one-shot-signed-renderer)
+  **Update.** The [one-shot service](progress/2026-12-21-launcher.md#one-shot-signed-renderer)
   now refuses repeat calls, exits after each reply and passes the full fixture
   comparison and six denials in each painting process. Relaunch takes about
   10 s, so this launch path cannot meet the 5 s deadline. Caller identity,

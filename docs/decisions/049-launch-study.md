@@ -2,7 +2,7 @@
 
 **Offline assessment only · 2026-12-21 · M4 · A03, S02–S03, R08–R09, V03**
 
-The [one-shot service](../progress.md#one-shot-signed-renderer) takes about
+The [one-shot service](../progress/2026-12-21-launcher.md#one-shot-signed-renderer) takes about
 10 seconds to restart. Keeping its interpreter alive would share native
 process state between documents. Raising the five-second deadline would
 hide a launch cost. Instead, keep just one trusted launcher for the duration
@@ -101,4 +101,4 @@ that assumption. The study exercises
 one cancellation before input, without testing caller loss during painting,
 overlapping tabs or launch after launcher failure. The existing one-shot
 test and [public gates](../gates.md) remain required. See the
-[measurements](../progress.md#offline-launch-study).
+[measurements](../progress/2026-12-21-launcher.md#offline-launch-study).

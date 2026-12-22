@@ -43,4 +43,4 @@ Static validation and path-based spawn are separate operations. Require
 a trusted local build that stays unchanged through execution. This study
 does not establish race-free execution, a trusted team, notarization or
 resistance to re-signing. Keep [public access and distribution](../gates.md)
-closed. See [controls and results](../progress.md#launcher-identities).
+closed. See [controls and results](../progress/2026-12-21-launcher.md#launcher-identities).
