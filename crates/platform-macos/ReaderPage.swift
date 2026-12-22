@@ -38,17 +38,22 @@ final class ReaderPage: NSView {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.fill()
         guard let current else { return }
-        for run in current.scene.runs {
-            let box = run.bounds.offsetBy(dx: 0, dy: -current.scroll)
-            if box.intersects(dirtyRect) {
-                draw(run, in: box, focus: current.focus)
-            }
+        // Work in document coordinates. AppKit already handles the backing
+        // scale, so the transform must contain only reader zoom and scroll.
+        NSGraphicsContext.saveGraphicsState()
+        let transform = NSAffineTransform()
+        transform.scale(by: current.zoom)
+        transform.translateX(by: 0, yBy: -current.scroll)
+        transform.concat()
+        for run in current.scene.runs where current.viewRect(run.bounds).intersects(dirtyRect) {
+            draw(run, in: run.bounds, focus: current.focus)
         }
+        NSGraphicsContext.restoreGraphicsState()
 
-        let height = current.scene.height
+        let height = current.scene.height * current.zoom
         if height > bounds.height {
             let thumb = max(25, bounds.height * bounds.height / height)
-            let top = (bounds.height - thumb) * current.scroll / (height - bounds.height)
+            let top = (bounds.height - thumb) * current.scroll * current.zoom / (height - bounds.height)
             let rect = NSRect(x: bounds.maxX - 8, y: top, width: 5, height: thumb)
             NSColor.tertiaryLabelColor.setFill()
             NSBezierPath(roundedRect: rect, xRadius: 2.5, yRadius: 2.5).fill()
@@ -75,7 +80,7 @@ final class ReaderPage: NSView {
     override func resetCursorRects() {
         guard let current else { return }
         for run in current.scene.runs where run.link != nil {
-            let box = run.bounds.offsetBy(dx: 0, dy: -current.scroll).intersection(visibleRect)
+            let box = current.viewRect(run.bounds).intersection(visibleRect)
             if !box.isEmpty { addCursorRect(box, cursor: .pointingHand) }
         }
     }
@@ -103,9 +108,16 @@ final class ReaderPage: NSView {
         case 116: send("scroll", -page)
         case 121: send("scroll", page)
         case 49: send("scroll", event.modifierFlags.contains(.shift) ? -page : page)
-        case 115: send("scroll", -(current?.scroll ?? 0))
-        case 119: send("scroll", current?.scene.height ?? 0)
+        case 115: send("scroll", -(current?.scroll ?? 0) * (current?.zoom ?? 1))
+        case 119: send("scroll", (current?.scene.height ?? 0) * (current?.zoom ?? 1))
         default: super.keyDown(with: event)
         }
+    }
+}
+
+extension ReaderSnapshot {
+    func viewRect(_ rect: NSRect) -> NSRect {
+        NSRect(x: rect.minX * zoom, y: (rect.minY - scroll) * zoom,
+               width: rect.width * zoom, height: rect.height * zoom)
     }
 }

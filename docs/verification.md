@@ -12,6 +12,11 @@ for optimized native coverage. Check `otool -L target/debug/Reader` for the
 absence of a direct WebKit dependency. The native harness creates its own
 AppKit window and writes the initial bitmap to `target/reader.png`.
 
+The self-test doubles the reader zoom, activates a scrolled link at its
+transformed position and checks that resetting zoom restores original geometry.
+For manual verification, use ⌘+, ⌘− and ⌘0 in each reader host. Move the
+window between displays and check that clicks still land on the same text.
+
 The two Field Notes pages are original project fixtures with no third-party
 content or separate license. The manifest pins their bytes. Expect Reading the
 web to open Where the line breaks, then return to the navigation experiment.

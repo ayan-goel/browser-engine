@@ -1,9 +1,22 @@
 # Project progress
 
-**Current stage** · M1 verified on the development Mac. M2 partially verified. M3 planned alongside the remaining M2 checks.
+**Current stage** · M1 verified on the development Mac. M2 partially verified. M3 underway.
 
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
+
+## Reader zoom
+
+**2026-12-21 · Revision 0.5a · B05, R08–R09 · Partial R5**
+
+Standalone reader zoom now reflows at the CSS viewport width. Integer zoom
+steps avoid drift. Keeping history offsets in CSS pixels simplifies reflow,
+at the cost of transforming viewport input, cursor rectangles and scrolling.
+Display scaling remains independent. The focused Rust test first failed on
+unchanged geometry. After implementation, `make check` passed 34 tests on
+Linux Rust 1.88.0 and `make native-test` passed on arm64 macOS 27.2.1,
+including a zoomed link click after scrolling and reset to original geometry.
+Physical display switching and pixel comparisons remain open.
 
 ## Restart baseline
 

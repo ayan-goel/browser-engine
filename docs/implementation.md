@@ -28,7 +28,9 @@ results from remaining acceptance work.
    breaks. A scene contains positioned text, anchors and link identities.
    Reverse hit testing uses the painted run bounds rather than the whole line.
 4. [The reader](../crates/browser/src/reader.rs) handles resize, scrolling,
-   keyboard focus, clicks and traversal. A fragment keeps the existing document.
+   keyboard focus, clicks and traversal. The [viewport](../crates/browser/src/reader/viewport.rs)
+   maps window points to document CSS pixels before hit testing. AppKit applies
+   the inverse transform while drawing, leaving backing scale to the system. A fragment keeps the existing document.
    The [history model](../crates/browser/src/history.rs) commits only after a
    replacement is ready, preserving both stacks on failure.
 5. [The C bridge](../crates/browser/src/bridge.rs) returns a Rust-owned JSON

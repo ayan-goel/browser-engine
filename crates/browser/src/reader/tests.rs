@@ -87,3 +87,32 @@ fn showing_the_error_banner_cannot_clear_its_own_error() {
     reader.event("resize", 360., 324., &measure);
     assert!(reader.snapshot().error.is_some());
 }
+
+#[test]
+fn zoom_reflows_and_inverts_pointer_coordinates_without_reparsing() {
+    let mut reader = open();
+    let root = reader.doc.root();
+    let narrow = reader.scene.height;
+    for _ in 0..10 {
+        reader.event("zoom-in", 0., 0., &measure);
+    }
+    assert!(reader.scene.height > narrow);
+    assert_eq!(reader.doc.root(), root);
+    let run = reader
+        .scene
+        .runs
+        .iter()
+        .find(|r| r.link == Some(0))
+        .unwrap();
+    let (x, y) = (run.x + 2., run.y + 2.);
+    reader.event("scroll", (y - 10.) * 2., 0., &measure);
+    assert_eq!(reader.snapshot().scroll, y - 10.);
+    reader.event("click", x * 2., -1., &measure);
+    assert_eq!(reader.doc.root(), root);
+    reader.event("click", x * 2., 20., &measure);
+    assert_eq!(reader.snapshot().title, "Where the line breaks");
+    reader.event("back", 0., 0., &measure);
+    assert_eq!(reader.snapshot().scroll, y - 10.);
+    reader.event("zoom-reset", 0., 0., &measure);
+    assert_eq!(reader.scene.height, narrow);
+}

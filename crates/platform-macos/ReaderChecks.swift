@@ -20,6 +20,27 @@ enum ReaderChecks {
 
         try checkPaint(page)
         try capture(root, back: reader.back)
+        for _ in 0..<10 { page.send("zoom-in") }
+        let zoomed = try page.snapshot()
+        guard zoomed.zoom == 2, zoomed.scene.height > start.scene.height else {
+            throw Failure("Zoom did not reflow the reader")
+        }
+        page.send("next")
+        let focusedZoom = try page.snapshot()
+        guard let target = focusedZoom.scene.runs.first(where: { $0.link == 0 }) else {
+            throw Failure("Missing link after zoom")
+        }
+        let rect = focusedZoom.viewRect(target.bounds)
+        page.send("click", rect.midX, rect.midY)
+        guard try page.snapshot().title == "Where the line breaks" else {
+            throw Failure("Zoomed pointer did not reach the first link")
+        }
+        page.send("back")
+        page.send("zoom-reset")
+        page.send("scroll", -start.scene.height)
+        guard try page.snapshot().scene.height == start.scene.height else {
+            throw Failure("Reset did not recover original geometry")
+        }
 
         // Exercise a real width change so stale geometry cannot pass the input checks.
         window.setContentSize(NSSize(width: 490, height: 420))

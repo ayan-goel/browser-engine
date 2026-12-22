@@ -131,6 +131,10 @@ final class ReaderWindow: NSObject {
     @objc private func goHome() { page.send("home") }
     @objc private func refresh() { page.send("reload") }
 
+    @objc private func larger() { page.send("zoom-in") }
+    @objc private func smaller() { page.send("zoom-out") }
+    @objc private func actualSize() { page.send("zoom-reset") }
+
     func menu() -> NSMenu {
         let bar = NSMenu()
         let app = NSMenu()
@@ -142,6 +146,9 @@ final class ReaderWindow: NSObject {
             ("Back", #selector(goBack), "["),
             ("Forward", #selector(goForward), "]"),
             ("Reload", #selector(refresh), "r"),
+            ("Zoom In", #selector(larger), "+"),
+            ("Zoom Out", #selector(smaller), "-"),
+            ("Actual Size", #selector(actualSize), "0"),
             ("Home", #selector(goHome), ""),
         ] {
             document.addItem(withTitle: title, action: action, keyEquivalent: key).target = self

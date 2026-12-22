@@ -1,8 +1,10 @@
+mod viewport;
 use crate::history::{History, Navigation};
 use crate::site::Page;
 use engine::html::{self, Document, NodeKind};
 use engine::layout::{Font, Scene, layout};
 use serde::Serialize;
+use viewport::Viewport;
 
 type Measure<'a> = &'a dyn Fn(&str, Font) -> f64;
 
@@ -12,6 +14,7 @@ pub struct Snapshot<'a> {
     url: &'a str,
     title: &'a str,
     scroll: f64,
+    zoom: f64,
     focus: Option<usize>,
     can_back: bool,
     can_forward: bool,
@@ -24,8 +27,7 @@ pub struct Reader {
     doc: Document,
     title: String,
     scene: Scene,
-    width: f64,
-    height: f64,
+    viewport: Viewport,
     focus: Option<usize>,
     error: Option<String>,
 }
@@ -39,8 +41,7 @@ impl Reader {
             title: document_title(&doc),
             doc,
             scene: Scene::default(),
-            width: 0.,
-            height: 0.,
+            viewport: Viewport::default(),
             focus: None,
             error: None,
         })
@@ -51,6 +52,7 @@ impl Reader {
             url: self.history.current.page.url.as_str(),
             title: &self.title,
             scroll: self.history.current.scroll,
+            zoom: self.viewport.zoom(),
             focus: self.focus,
             can_back: self.history.back().is_some(),
             can_forward: self.history.forward().is_some(),
@@ -71,16 +73,17 @@ impl Reader {
         }
         let destination = match action {
             "resize" if a > 0. && b > 0. => {
-                if self.width != a {
-                    self.width = a;
-                    self.scene = layout(&self.doc, a, measure);
-                }
-                self.height = b;
-                self.scroll_to(self.history.current.scroll);
+                let reflow = self.viewport.resize(a, b);
+                self.refresh(reflow, measure);
+                None
+            }
+            "zoom-in" | "zoom-out" | "zoom-reset" => {
+                let reflow = self.viewport.adjust(action);
+                self.refresh(reflow, measure);
                 None
             }
             "scroll" => {
-                self.scroll_to(self.history.current.scroll + a);
+                self.scroll_to(self.history.current.scroll + a / self.viewport.zoom());
                 None
             }
             "next" | "previous" => {
@@ -88,12 +91,10 @@ impl Reader {
                 None
             }
             "click" => {
-                // Reject clipped coordinates before converting viewport points
-                // to document space. An offscreen link cannot receive a click.
-                if !(0.0..self.width).contains(&a) || !(0.0..self.height).contains(&b) {
+                let Some((x, y)) = self.viewport.point(a, b, self.history.current.scroll) else {
                     return;
-                }
-                self.focus = self.scene.hit_test(a, b + self.history.current.scroll);
+                };
+                self.focus = self.scene.hit_test(x, y);
                 self.follow()
             }
             "activate" => self.follow(),
@@ -114,6 +115,13 @@ impl Reader {
         }
     }
 
+    fn refresh(&mut self, reflow: bool, measure: Measure<'_>) {
+        if reflow {
+            self.scene = layout(&self.doc, self.viewport.width(), measure);
+        }
+        self.scroll_to(self.history.current.scroll);
+    }
+
     fn move_focus(&mut self, forward: bool) {
         let count = self.scene.links.len();
         if count == 0 {
@@ -128,8 +136,8 @@ impl Reader {
         self.focus = Some(index);
         if let Some(run) = self.scene.runs.iter().find(|r| r.link == self.focus) {
             let top = self.history.current.scroll;
-            if run.y < top || run.y + run.height > top + self.height {
-                self.scroll_to(run.y - self.height * 0.25);
+            if run.y < top || run.y + run.height > top + self.viewport.height() {
+                self.scroll_to(run.y - self.viewport.height() * 0.25);
             }
         }
     }
@@ -146,7 +154,8 @@ impl Reader {
     }
 
     fn scroll_to(&mut self, y: f64) {
-        self.history.current.scroll = y.clamp(0., (self.scene.height - self.height).max(0.));
+        self.history.current.scroll =
+            y.clamp(0., (self.scene.height - self.viewport.height()).max(0.));
     }
 
     fn navigate(&mut self, nav: Navigation, reload: bool, measure: Measure<'_>) {
@@ -161,7 +170,7 @@ impl Reader {
                     return;
                 }
             };
-            self.scene = layout(&doc, self.width, measure);
+            self.scene = layout(&doc, self.viewport.width(), measure);
             self.title = document_title(&doc);
             self.doc = doc;
         }

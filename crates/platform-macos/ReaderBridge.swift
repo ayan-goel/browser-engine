@@ -18,7 +18,7 @@ struct ReaderSnapshot: Decodable {
 
     let url, title: String
     let canBack, canForward: Bool
-    let scroll: Double
+    let scroll, zoom: Double
     let focus: Int?
     let error: String?
     let scene: Scene

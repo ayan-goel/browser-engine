@@ -4,7 +4,7 @@ A macOS browser for exploring how the web works. Browse live websites in
 WebKit or open the offline reader to see an independent Rust engine turn
 HTML into text, links and scrollable pages.
 
-**M1 verified · M2 in progress** · [Specification](SPEC.md) · [Progress](docs/progress.md) · [Architecture](docs/implementation.md)
+**M1 verified · M2 and M3 in progress** · [Specification](SPEC.md) · [Progress](docs/progress.md) · [Architecture](docs/implementation.md)
 
 ## Run the browser
 
@@ -35,7 +35,7 @@ include real process-loss recovery and manual file-panel workflows.
 
 Choose **File → Open Offline Reader** or run `make run` for the standalone
 reader. Resize the window, follow a wrapped link, then go back. Tab and Return
-also work. Try the missing link to see how navigation failures preserve the page.
+also work. Use ⌘+, ⌘− and ⌘0 to zoom in, zoom out and reset. Try the missing link to see how navigation failures preserve the page.
 
 The Rust engine currently reads two bundled documents. Public websites, author
 CSS, images and JavaScript are outside its implemented subset.
