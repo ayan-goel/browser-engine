@@ -27,6 +27,8 @@ The suite also runs the [signed broker study](verification/network.md#signed-off
 for synthetic v2 delivery and file and loopback denials in the service.
 The [combined client](verification/network.md#combined-page) must also pass,
 including [signed tab recovery](verification/shell.md#signed-tab-recovery).
+The [paired signed clients](verification/network.md#concurrent-signed-pages)
+run under `make pressure-test` and in `make verify`.
 Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.app`.
 
 The original Field Notes fixtures are project-authored. The native test writes

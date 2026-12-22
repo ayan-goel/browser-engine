@@ -21,14 +21,21 @@ def snapshot(root):
 def run_study(env):
     # Accept only the two test-authored PNGs. Neither a page nor an XPC
     # reply may choose a destination. Keep captures out of the timing CSV.
-    remaining = {b"capture-top": "page-top.png", b"capture-end": "page-end.png"} if sys.argv[1:] else {}
+    remaining = {}
+    if sys.argv[1:] == ["--page"]:
+        remaining = {b"capture-top": "page-top.png", b"capture-end": "page-end.png"}
+    needs_pressure = sys.argv[1:] == ["--pressure"]
     needs_recovery = bool(remaining)
     command = ["sh", "tests/launch-study/run.sh", *sys.argv[1:]]
     with subprocess.Popen(command, env=env, stdout=subprocess.PIPE) as process:
         for line in iter(lambda: process.stdout.readline(12 << 20), b""):
             if not line.endswith(b"\n"):
                 raise SystemExit("Invalid launcher output length")
-            # Only the combined client runs the signed tab checks. Require
+            if line == b"page-pressure-passed\n":
+                if not needs_pressure:
+                    raise SystemExit("Unexpected pressure result")
+                needs_pressure = False
+            # Only the serial combined client runs the signed tab checks. Require
             # exactly one completion after both losses and manual reloads.
             if line == b"tab-recovery-passed\n":
                 if not needs_recovery:
@@ -47,12 +54,14 @@ def run_study(env):
             (Path("target") / remaining.pop(name)).write_bytes(png)
     if process.returncode or remaining:
         raise SystemExit("Incomplete launcher run")
+    if needs_pressure:
+        raise SystemExit("Missing paired page results")
     if needs_recovery:
         raise SystemExit("Missing signed tab recovery")
 
 
-if sys.argv[1:] not in ([], ["--page"]):
-    raise SystemExit("Expected no argument or --page")
+if sys.argv[1:] not in ([], ["--page"], ["--pressure"]):
+    raise SystemExit("Expected no argument, --page or --pressure")
 
 with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as directory:
     root = Path(directory)
@@ -79,7 +88,7 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
                         "-o", swift], check=True)
         subprocess.run([swift, root, port], stdout=sys.stderr, check=True, timeout=5)
         listener.accept()[0].close()
-        if sys.argv[1:] == ["--page"]:
+        if sys.argv[1:]:
             subprocess.run(["sh", "tests/broker-study/child.sh"], env=env, check=True)
             listener.accept()[0].close()
         run_study(env)

@@ -278,6 +278,13 @@ as CPU sum and largest RSS. The host checks aggregate totals after
 presentation. Only the combined build has these test methods.
 [ADR 069](../decisions/069-page-resources.md) defines the counted bytes.
 
+The separate [paired build](../decisions/077-page-pressure.md) adds
+`PAGE_PRESSURE` to the signed host and launcher. Each host reaches a
+[barrier](../../tests/page-study/pressure/Pressure.swift) before the last
+broker exchange. Only this launcher can retire two completed scans before
+rasterization through `stopScans`. The broker build and admission path
+are identical to those of the serial study.
+
 The signed service runs a [checked wrapper](../../crates/broker/examples/checked-broker.rs)
 before entering the controlled broker. The ordinary example remains
 separate and performs no access probes. Both XPC studies build the

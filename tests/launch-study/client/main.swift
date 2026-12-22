@@ -84,15 +84,23 @@ func run() throws {
             "wrong launcher")
     if control == "raster" {
         let rejected = DispatchSemaphore(value: 0)
-        proxy.measure(1) { frame, pid, spawn, child in
+        let expectRejection: StudyClient.Reply = { frame, pid, spawn, child in
             require(frame.isEmpty && pid == Series.identityRefusal && spawn == 0 && child == 0,
                     "expected raster requirement failure before spawn")
             rejected.signal()
         }
+        #if PAGE_PRESSURE
+        proxy.render(Series.atLimit + 1, packet: try pagePacket(1), reply: expectRejection)
+        #else
+        proxy.measure(1, reply: expectRejection)
+        #endif
         waitForReply(rejected, until: firstDeadline, "missing raster refusal")
         fputs("Rejected raster identity\n", stderr)
         return
     }
+    #if PAGE_PRESSURE
+    try Pressure.run(connection, proxy, launcher, firstDeadline)
+    #else
     print("operation,child_pid,spawn_ns,child_ns,request_ns,cold_ns,first_total_ns")
     #if PAGE_STUDY
     var page: PageDriver?
@@ -177,6 +185,7 @@ func run() throws {
     #if PAGE_STUDY
     try TabRecovery.run(TabLauncher(connection: connection, remote: remote, pid: launcher), seen: &seen)
     #endif
+    #endif
 }
 
 func exercise() {
@@ -187,7 +196,7 @@ func exercise() {
     }
 }
 
-#if PAGE_STUDY
+#if PAGE_STUDY && !PAGE_PRESSURE
 // Keep AppKit available while the signed services run. All exercise windows
 // remain unordered, with no activation, profile or user session restoration.
 let app = NSApplication.shared

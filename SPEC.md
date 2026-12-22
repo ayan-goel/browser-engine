@@ -309,8 +309,12 @@ For the [signed color-page study](docs/decisions/069-page-resources.md)
 only, reject missing readings or a run above 3 aggregate CPU seconds,
 512 MiB combined RSS high-water marks, 256 MiB sampled parent heap,
 16 MiB accepted bulk traffic or 32 MiB counted host buffers. Keep the
-existing process, message and deadline limits. These study checks do
-not establish live limits or concurrent coverage.
+existing process, message and deadline limits. In a separate
+[paired study](docs/decisions/077-page-pressure.md), require two signed
+clients with distinct services and admitted document workers at a bounded
+barrier. Check both complete pages and a cancelled read beside a completing
+peer. Apply the same ceilings independently, including to the stopped path,
+then report sums. Post-run accounting establishes no live aggregate limit.
 
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
 public use. **S04.** Track dependency provenance, licenses, updates and OS support.
@@ -342,6 +346,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.47 | 2026-12-22 | [Trusted retry controls](docs/progress.md#trusted-retry-controls) show the failed fixture separately. |
 | 0.46 | 2026-12-22 | [Failed reads](docs/progress.md#failed-reads) preserve the eligible history movement for a manual retry. |
+| 0.45-load-pressure.1 | 2026-12-22 | M4, A03, S03, V03 [Concurrent signed pages](docs/progress.md#concurrent-signed-pages) with fixed offline workers. |
 | 0.45 | 2026-12-22 | [Host and display review](docs/progress.md#host-and-display-review) on the development Mac. |
 | 0.44 | 2026-12-22 | [Directory lock lifetime](docs/progress.md#directory-lock-lifetime) during concurrent launches. |
 | 0.43 | 2026-12-22 | [Recovery layout boundary](docs/progress.md#recovery-layout-boundary) before releasing stale callbacks. |

@@ -3,7 +3,7 @@ import Foundation
 final class PageReport {
     let host = PageMeter()
     var traffic = PageTraffic()
-    private var totals = PageTotals()
+    private(set) var totals = PageTotals()
 
     func expectRefusal(until deadline: UInt64, request: (@escaping PageUsageReply) -> Void) {
         let ready = DispatchSemaphore(value: 0)
@@ -37,6 +37,20 @@ final class PageReport {
 
     func finish() {
         require(traffic.matchesFixture, "unexpected page byte counts")
+        finishReadings()
+    }
+
+    #if PAGE_PRESSURE
+    func finishCancellation() {
+        // Six deliveries and two scans remain chargeable after retirement.
+        // ADR 077 subtracts only the final raster traffic and pixel copies.
+        require(traffic.bulk.total == 17_238 && traffic.buffers.total == 33_185,
+                "wrong cancelled traffic")
+        finishReadings()
+    }
+    #endif
+
+    private func finishReadings() {
         guard let sample = host.reading() else {
             require(false, "missing host usage")
             return

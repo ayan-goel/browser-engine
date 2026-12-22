@@ -13,6 +13,7 @@ run: build
 
 check:
 	python3 tests/documentation.py
+	python3 -B tests/page-study/pressure/test_pair.py
 	sh tests/single-engine.sh
 	shasum -a 256 -c tests/fixtures/SHA256SUMS
 	shasum -a 256 -c tests/wpt/SHA256SUMS
@@ -35,7 +36,7 @@ BUNDLE := $(HOST)/Bundle
 APP := target/Browser.app
 BINARY := $(APP)/Contents/MacOS/Browser
 
-.PHONY: browser verify launcher-test page-test
+.PHONY: browser verify launcher-test page-test pressure-test
 browser: release
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp crates/engine/src/font/fixture/OFL.txt $(APP)/Contents/Resources/OFL.txt
@@ -52,6 +53,7 @@ verify: check native-test signed-host-test
 	$(MAKE) launcher-test
 	sh tests/broker-study/run.sh
 	$(MAKE) page-test
+	$(MAKE) pressure-test
 	./target/release/Reader --self-test
 	@nm -gjU target/actions-shell/checks > target/action-symbols.txt
 	@nm -gjU $(BINARY) > target/browser-symbols.txt
@@ -73,5 +75,9 @@ page-test:
 	python3 tests/launch-study/check.py --page > target/page.csv.partial
 	mv target/page.csv.partial target/page.csv
 	cat target/page.csv
+
+pressure-test:
+	mkdir -p target
+	python3 tests/launch-study/check.py --pressure
 
 include tests/macos/host.mk

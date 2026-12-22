@@ -85,7 +85,9 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
   to concurrent shell and broker CPU, IPC, allocations and peak memory.
   [Signed page accounting](verification/network.md#signed-page-resources)
   covers a serial fixture, selected host copies and sampled parent heaps.
-  Verify live bounds, child allocations and aggregate pressure separately.
+  [Paired accounting](verification/network.md#concurrent-signed-pages)
+  tests two independent signed clients and a cancelled broker read.
+  Verify shared-shell pressure, live bounds and child allocations separately.
   [Mixed images](verification/image-costs.md) filled the 128 MiB store.
   With [worker admission](decisions/068-image-admission.md) the three dense
   controls that exhausted fuel now match missing-image frames on Linux. Check
