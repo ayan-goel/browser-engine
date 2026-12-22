@@ -1,9 +1,24 @@
 # Project progress
 
-**Current stage** · M1 verified on the development Mac. M2 partially verified. Implementation paused at the owner’s request.
+**Current stage** · M1 verified on the development Mac. M2 partially verified. M3 planned alongside the remaining M2 checks.
 
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
+
+## Restart baseline
+
+**2026-12-21 · Revision 0.5 · Planned** — G1–G4, M2–M6.
+
+The owner resumed implementation. The [plan](../SPEC.md#implementation-plan)
+separates portable reader checks from native host verification. This lets R3 and
+image decoding proceed without treating an unfinished WebKit workflow as a
+reader dependency. Integration still needs a logged-in Mac.
+
+Fresh main at `ff739d5` contains the referenced sources and fixtures. Both
+SHA-256 checks passed, local documentation links and anchors resolved and
+`make check` passed on Linux x86_64 with Rust 1.88.0 (9 browser and 23 engine
+tests, locked dependencies). No native checks rerun in this baseline.
+Next, exercise M2 recovery and develop M3 against deterministic local inputs.
 
 ## WebKit host
 

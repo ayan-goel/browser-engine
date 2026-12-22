@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.4 · 2026-12-21 · M1 verified · M2 partially verified**
+**Revision 0.5 · 2026-12-21 · M1 verified · M2 partially verified**
 
 This is the project’s source of truth for scope, behavior, architecture and acceptance.
 It describes the intended system. The owner has authorized incremental implementation. [Progress](docs/progress.md) records verified work.
@@ -11,7 +11,7 @@ It describes the intended system. The owner has authorized incremental implement
 [Networking](#networking) · [Scripting](#scripting) · [Data](#data) ·
 [Security](#security) · [Verification](#verification) · [Development](#development) ·
 [Open questions](#open-questions) · [M1 implementation](#m1-implementation-contract) ·
-[M2 implementation](#m2-implementation-contract) · [Revision record](#revision-record)
+[M2 implementation](#m2-implementation-contract) · [Implementation plan](#implementation-plan) · [Revision record](#revision-record)
 
 ## Goals
 
@@ -43,7 +43,7 @@ backend is required. No promise of compatibility with a specific login provider.
 These are verification gates, not calendar estimates. A milestone passes only after
 its dependencies pass and the linked [acceptance cases](docs/verification.md) have
 recorded evidence. Partial support stays labeled partial. M1 passed on the recorded Mac. M2 has a working development build. Remaining
-[acceptance gaps](docs/progress.md#remaining-m2-checks) keep it open. M3–M6 are unstarted.
+[acceptance gaps](docs/progress.md#remaining-m2-checks) keep it open. M3 is planned in parallel with M2. M4–M6 are unstarted.
 
 | Gate | Depends on | Required result | Cases |
 | --- | --- | --- | --- |
@@ -529,10 +529,27 @@ and the [implementation map](docs/implementation.md).
   suite uses synthetic content. Only the explicit network smoke test contacts
   example.com. Passing the automated suite establishes no distribution approval.
 
+## Implementation plan
+
+Verify each row before integrating it. Independent work may proceed once its
+listed prerequisites are met. Preserve the [milestone gates](#milestones).
+
+| Work | Prerequisite | Evidence required |
+| --- | --- | --- |
+| M2 recovery and privacy | M1 | Check WebKit navigation, crash and session transitions with synthetic data. Keep real process loss, file panels, accessibility and daily use separately evidenced in B1–B6, P1–P2 and S1. |
+| M3 styles | M1 | R3 computed values from linked, embedded and inline rules. Check invalid declarations and selector lists, inheritance, cascade and relative units. |
+| M3 images | M1 | R4 PNG and JPEG decode, intrinsic dimensions, malformed input and S03 budget checks with original fixtures. |
+| M3 flow and display | M3 styles and images for integration | R4–R6 at both reference widths. Check boxes, wrapped links, alternative text, zoom, edits and full rebuild comparisons in Rust and AppKit. |
+| M3 comparison | M3 flow and display for integration | N1 denied and confirmed synthetic transfers, compare a single pinned fixture through both independent engines. |
+| M4 static isolation | M2 and M3 | Demonstrate denied capabilities, message validation, cancellation and broker policy in controlled tests. Require the target Mac security review before live use. |
+| M5 offline interaction | M3 | Demonstrate isolated termination before running J1–J3. Keep submissions and fetch inside the in-memory harness. |
+| M6 compatibility | M4 and M5 | Pin a measured gap, standards corpus and performance baseline. Run X1–X2 before graduating a feature. Public scripting requires separate approval. |
+
 ## Revision record
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.5 | 2026-12-21 | [Resumed work](docs/progress.md#restart-baseline) with a dependency-ordered plan and a fresh Rust baseline. |
 | 0.4 | 2026-12-21 | Recorded the [development build and verification results](docs/progress.md#webkit-host), including playback retries, restart and live HTTPS evidence. Further work paused at owner request. |
 | 0.3 | 2026-12-21 | R1 and R2 passed. [WebKit host](docs/progress.md#webkit-host) underway. |
 | 0.2 | 2026-12-21 | M1 implementation authorized. [Reader evidence](docs/progress.md#offline-reader). |
