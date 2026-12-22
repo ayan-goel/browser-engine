@@ -3,7 +3,7 @@ set -eu
 test "$(uname -s -m)" = "Darwin arm64"
 export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$PWD/target"
 study=tests/broker-study
-cargo build --release --locked --offline -p broker -p resources --lib --example controlled-broker
+cargo build --release --locked --offline -p broker -p resources --lib
 grep -E 'tests/fixtures/(color|pattern)\.' tests/fixtures/SHA256SUMS | shasum -a 256 -c -
 work=$(mktemp -d "$PWD/target/broker-study.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -13,7 +13,6 @@ mkdir -p "$template/Contents/MacOS" "$template/Contents/Resources" "$service/Con
 cp tests/fixtures/color.html tests/fixtures/color.css \
     tests/fixtures/pattern.png tests/fixtures/pattern.jpg tests/fixtures/pattern.gif \
     "$template/Contents/Resources/"
-cp target/release/examples/controlled-broker "$service/Contents/MacOS/Controlled"
 compile_bridge() {
     rustc --edition 2024 -O -D warnings "$study/service/bridge.rs" \
         -L dependency=target/release/deps --extern broker=target/release/libbroker.rlib \

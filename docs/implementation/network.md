@@ -277,3 +277,8 @@ and cannot reopen it. The launcher retains three renderer reap measurements
 as CPU sum and largest RSS. The host checks aggregate totals after
 presentation. Only the combined build has these test methods.
 [ADR 069](../decisions/069-page-resources.md) defines the counted bytes.
+
+The signed service runs a [checked wrapper](../../crates/broker/examples/checked-broker.rs)
+before entering the controlled broker. The ordinary example remains
+separate and performs no access probes. Both XPC studies build the
+wrapper after the harness has created its private synthetic endpoints.

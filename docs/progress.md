@@ -7,6 +7,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Broker child checks
+
+**2026-12-22 · Revision 0.36 · M4 · A03, S01–S03 · Test only**
+
+The [checked child](decisions/061-broker-pictures.md#direct-child-controls)
+requires six permission errors before entering the ordinary controlled
+broker. Previously the Swift service alone checked denials. Compiling
+the synthetic coordinates into a dedicated example avoids placing them
+on the control channel. No browser or network privilege change.
+
+An unconfigured Linux build rejected both entry points with zero network
+calls under `strace`. All 35 broker tests, strict Clippy, formatting, script syntax and local
+documentation checks passed. The target runs still need to confirm that
+the same controlled child succeeds before signing and refuses those
+operations inside the service sandbox. No outbound broker is enabled.
+
 ## Static document admission
 
 **2026-12-22 · Revision 0.35 · M4 · R01, F02–F04, N2–N3, S02**

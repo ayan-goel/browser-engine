@@ -344,7 +344,12 @@ synthetic document and profile history for reading and writing, connect to
 its IPv4 loopback listener and bind another socket. Require EPERM or EACCES
 for all six operations in the signed service before any tab opens. Check
 unchanged files and no extra connections. No payload crosses the listener.
-This checks the service only. No public resource requests or reader activity.
+Run the same positive control through the [test child](../../tests/broker-study/child.sh)
+before signing. Each signed child must verify denial before serving the
+first request. Repeat in the combined client. Require no additional
+connection or file change and no public request. A normal build of
+`checked-broker` without the two build inputs must fail both the control
+and child entry points.
 
 ## Controlled page driver
 

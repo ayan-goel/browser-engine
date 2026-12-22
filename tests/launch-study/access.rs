@@ -7,14 +7,20 @@ use std::path::Path;
 use std::time::Duration;
 
 pub fn check(expected: Option<ErrorKind>) -> bool {
-    let root = Path::new(env!("STUDY_ROOT"));
-    let Ok(port) = env!("STUDY_PORT").parse::<u16>() else {
+    // A generic Cargo build has no approved endpoints. Only the test
+    // build may bind a fixed path and port, never an incoming message.
+    let (Some(directory), Some(number)) = (option_env!("STUDY_ROOT"), option_env!("STUDY_PORT"))
+    else {
+        return false;
+    };
+    let root = Path::new(directory);
+    let Ok(port) = number.parse::<u16>() else {
         return false;
     };
     // Only the temporary fixture and loopback listener owned by the
     // build driver are eligible. Both files must already exist.
     if root.parent() != Some(Path::new("/private/tmp"))
-        || !env!("STUDY_ROOT").starts_with("/private/tmp/be-host.")
+        || !directory.starts_with("/private/tmp/be-host.")
         || port <= 1024
     {
         return false;

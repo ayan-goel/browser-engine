@@ -29,3 +29,21 @@ to the cold deadline. It establishes denial only for those operations in
 the service. The controlled child retains its original entry point and
 sandbox inheritance. Direct child access, storage, descriptor and
 concurrency checks remain open. [ADR 036](036-broker-authority.md) applies.
+
+## Direct child controls
+
+Revision 0.36 adds a [dedicated example](../../crates/broker/examples/checked-broker.rs)
+around the original in-memory peer for the two signed studies. The build
+driver supplies its own fresh control directory and loopback port while
+compiling. The compiled tool must first succeed on all six operations in
+the unsigned control role. The driver observes its connection. The service
+then inherits no additional rights and verifies a signed copy of the tool
+before launch. Each tool must receive six permission errors before accepting
+any document message. A missing endpoint or inconclusive result ends the
+process. The driver checks for further connections and file changes.
+
+This costs a per-run build of the wrapper. It keeps the controlled protocol,
+the ordinary example and the isolated transport unchanged. No document can
+select an endpoint. This test only covers the two external files and IPv4
+loopback under the offline sandbox. It cannot qualify a broker carrying an
+outbound entitlement.

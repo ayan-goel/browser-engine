@@ -17,7 +17,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 use support::{Fault, Memory, Peer};
 
-fn main() -> ExitCode {
+pub(crate) fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
     // Cargo forwards test filters to harness-free examples. Run the whole
     // self-check in that case and keep child launch syntax exact.

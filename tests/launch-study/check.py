@@ -69,6 +69,9 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
                         "-o", swift], check=True)
         subprocess.run([swift, root, port], stdout=sys.stderr, check=True, timeout=5)
         listener.accept()[0].close()
+        if sys.argv[1:] == ["--page"]:
+            subprocess.run(["sh", "tests/broker-study/child.sh"], env=env, check=True)
+            listener.accept()[0].close()
         run_study(env)
         listener.setblocking(False)
         try:

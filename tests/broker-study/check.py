@@ -1,5 +1,7 @@
 """Keep external controls live through signing and the broker XPC checks."""
 from pathlib import Path
+import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -31,6 +33,11 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
         # The unsigned control must complete all six operations first.
         subprocess.run([work / "control", root, port], check=True, timeout=5)
         listener.accept()[0].close()
+        env = dict(os.environ, STUDY_ROOT=directory, STUDY_PORT=port)
+        subprocess.run(["sh", "tests/broker-study/child.sh"], env=env, check=True)
+        listener.accept()[0].close()
+        service = work / "Host.app/Contents/XPCServices/Broker.xpc"
+        shutil.copy("target/release/examples/checked-broker", service / "Contents/MacOS/Controlled")
         subprocess.run(["sh", "tests/broker-study/sign.sh", work, root, port], check=True)
         listener.setblocking(False)
         try:
@@ -41,4 +48,4 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
             raise SystemExit("Unexpected broker connection")
     if snapshot(root) != original:
         raise SystemExit("External test files changed")
-    print("Broker service external access checks passed")
+    print("Broker service and child external access checks passed")

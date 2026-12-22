@@ -104,8 +104,9 @@ need review for real deployments.
 The [signed offline broker](verification/network.md#signed-offline-broker)
 checks a separate sandboxed service, identity mismatches and fixed HTML,
 CSS and image receipts. [Service access checks](progress.md#signed-image-receipts-and-access-checks)
-cover external file and IPv4 loopback denials. Direct child probes and
-integrated shell delivery remain open.
+cover external file and IPv4 loopback denials. The [child entry](decisions/061-broker-pictures.md#direct-child-controls)
+checks the inherited offline sandbox separately. Review the production
+broker, descriptor inheritance and service lifetime before public use.
 
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |
