@@ -14,6 +14,13 @@ final class ReaderPage: NSView {
         return current
     }
 
+    func open(_ address: String) {
+        // The C boundary truncates at NUL. Reject the entire input through
+        // the normal invalid-address path instead of opening a valid prefix.
+        let invalid = address.utf8.count > 4096 || address.utf8.contains(0)
+        send(invalid ? "open:" : "open:" + address)
+    }
+
     func send(_ action: String, _ a: Double = 0, _ b: Double = 0) {
         do {
             let frame = try bridge.send(action, a, b)

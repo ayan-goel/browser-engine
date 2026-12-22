@@ -73,7 +73,10 @@ Check identity before accepting redirects, responses, titles, writes or frames.
 Commit only a prepared replacement. Preserve the prior page on precommit failure.
 Invalidate work on close. Treat an HTTP error separately from transport failure.
 
-**N03–N05.** Only exact bundled destinations resolve before M4. Deny other
+**N03–N05.** Only exact bundled destinations resolve before M4. Address
+submission accepts a relative or absolute fixture reference up to 4,096 UTF-8
+bytes. Trim outer spaces, reject control characters and never treat address
+text as a command. Deny other
 destinations locally and visibly. No automatic retries, engine switching or
 credential transfer. A denied action issues zero requests. Previous switch
 preferences and method conversion rules are retired.
@@ -201,6 +204,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |
 | 0.5a | 2026-12-21 | [Reader zoom](docs/progress.md#reader-zoom) and viewport input. |
 | 0.5 | 2026-12-21 | [Restart baseline](docs/progress.md#restart-baseline) and original plan. |

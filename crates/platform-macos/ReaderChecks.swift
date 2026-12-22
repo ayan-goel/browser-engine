@@ -108,6 +108,17 @@ enum ReaderChecks {
               try page.snapshot().url == second.url else {
             throw Failure("Recovering from a missing page did not restore the viewport")
         }
+        let address = try page.snapshot().url
+        page.open("index.html\0outside")
+        let rejected = try page.snapshot()
+        guard rejected.error != nil, rejected.url == address else {
+            throw Failure("Invalid address opened its truncated prefix")
+        }
+        page.open("index.html")
+        let home = try page.snapshot()
+        guard home.error == nil, home.url == start.url else {
+            throw Failure("Typed local reference failed")
+        }
         print("Reader checks passed. Captured target/reader.png")
     }
 

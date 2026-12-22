@@ -1,7 +1,9 @@
+mod title;
+use title::document_title;
 mod viewport;
 use crate::history::{History, Navigation};
 use crate::site::Page;
-use engine::html::{self, Document, NodeKind};
+use engine::html::{self, Document};
 use engine::layout::{Font, Scene, layout};
 use serde::Serialize;
 use viewport::Viewport;
@@ -105,6 +107,7 @@ impl Reader {
                 .history
                 .plan(self.history.current.page.url.as_str())
                 .ok(),
+            _ if action.starts_with("open:") => self.plan(&action["open:".len()..]),
             _ => {
                 self.error = Some("Unknown reader command or invalid dimensions.".into());
                 None
@@ -143,8 +146,19 @@ impl Reader {
     }
 
     fn follow(&mut self) -> Option<Navigation> {
-        let target = self.scene.links.get(self.focus?)?;
-        match self.history.plan(target) {
+        let target = self.scene.links.get(self.focus?)?.clone();
+        self.plan(&target)
+    }
+
+    fn plan(&mut self, target: &str) -> Option<Navigation> {
+        // Keep the URL parser from silently normalizing a control character
+        // into a different address. Bound draft size before normalization.
+        let trimmed = target.trim_matches(' ');
+        if trimmed.is_empty() || target.len() > 4096 || target.chars().any(char::is_control) {
+            self.error = Some("Invalid reader address.".into());
+            return None;
+        }
+        match self.history.plan(trimmed) {
             Ok(nav) => Some(nav),
             Err(reason) => {
                 self.error = Some(reason.to_owned());
@@ -188,27 +202,6 @@ impl Reader {
         self.scroll_to(y);
         self.focus = None;
     }
-}
-
-fn document_title(doc: &Document) -> String {
-    let mut stack = vec![doc.root()];
-    while let Some(id) = stack.pop() {
-        let Some(node) = doc.get(id) else { continue };
-        if let NodeKind::Element { name, .. } = &node.kind
-            && name == "title"
-        {
-            return node
-                .children
-                .iter()
-                .filter_map(|id| match &doc.get(*id)?.kind {
-                    NodeKind::Text(text) => Some(text.as_str()),
-                    _ => None,
-                })
-                .collect();
-        }
-        stack.extend(node.children.iter().rev());
-    }
-    "Offline reader".into()
 }
 
 #[cfg(test)]

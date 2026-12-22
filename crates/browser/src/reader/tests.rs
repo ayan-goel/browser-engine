@@ -116,3 +116,37 @@ fn zoom_reflows_and_inverts_pointer_coordinates_without_reparsing() {
     reader.event("zoom-reset", 0., 0., &measure);
     assert_eq!(reader.scene.height, narrow);
 }
+
+#[test]
+fn typed_references_commit_once_and_denied_navigation_keeps_forward_history() {
+    let mut reader = open();
+    reader.event("open: guide.html ", 0., 0., &measure);
+    assert_eq!(reader.snapshot().url, "fixture://reader/guide.html");
+    reader.event("back", 0., 0., &measure);
+    let doc = reader.doc.root();
+    for text in [
+        "",
+        "back",
+        "forward",
+        "https://example.com",
+        "guide.\nhtml",
+        "file:///index.html",
+        "fixture://user@reader/guide.html",
+        "guide.html?q=1",
+        &format!("guide.html#{}", "a".repeat(4096)),
+    ] {
+        reader.event(&format!("open:{text}"), 0., 0., &measure);
+        assert!(reader.snapshot().error.is_some(), "{text}");
+        assert!(reader.snapshot().can_forward);
+        assert_eq!(reader.doc.root(), doc);
+    }
+    reader.event(
+        "open:fixture://reader/index.html#navigation",
+        0.,
+        0.,
+        &measure,
+    );
+    assert_eq!(reader.doc.root(), doc);
+    assert!(reader.snapshot().scroll > 0.);
+    assert!(!reader.snapshot().can_forward);
+}

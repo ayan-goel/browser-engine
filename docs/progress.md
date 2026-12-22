@@ -5,6 +5,19 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Local address submission
+
+**2026-12-21 · Revision 0.6a · B06–B09, N03–N05 · Partial B2**
+
+The native view accepts local references through the same provisional history
+path as links. A command prefix keeps input separate from control actions
+without widening the C interface. The host rejects embedded NUL before C
+conversion. A 4 KiB cap bounds normalization and excludes very long fragments.
+The first regression reproduced ignored addresses. Afterward, `make check`
+passed 35 tests on Linux with Rust 1.88 and `make native-test` passed on arm64
+macOS 27.2.1, including a NUL-suffixed address followed by a valid read.
+The editable chrome and multi-tab submission workflow remain separate work.
+
 ## Single engine
 
 **2026-12-21 · Revision 0.6 · G1–G4, N03–N05, S01–S02**
