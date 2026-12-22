@@ -749,7 +749,7 @@ Install the Rust 1.88 `wasm32-unknown-unknown` standard library with
 locked dependencies, then run `sh tests/isolated.sh`. It builds only a local
 module. On macOS it signs a fresh worker bundle and verifies its entitlements.
 Check denied host imports, separate memories, fuel, cancellation, restart
-and two exact frame and hit comparisons. Inspect `target/interpreter-tree.txt`.
+and three exact frame and hit comparisons including a separate broker process. Inspect `target/interpreter-tree.txt`.
 The separate native metadata probe must still run.
 
 Check that the signed interpreter reports seven denied operations in each

@@ -417,3 +417,8 @@ assembled packet, raster and hits with the existing reference.
 [ADR 042](decisions/042-broker-ipc.md) describes the wire and lifetime.
 The [child](../crates/broker/src/ipc/child.rs) has no renderer connection.
 Do not include this executable, its synthetic peer or test trust in the app.
+
+The [separate delivery path](../crates/protocol/examples/isolated-check/delivery.rs)
+keeps the controlled peer inside an independently launched example. The
+parent retains operation IDs, references and typed bodies. Each discovery or
+painting request uses a fresh interpreter instance in its own process.

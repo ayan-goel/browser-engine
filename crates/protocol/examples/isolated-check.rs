@@ -1,5 +1,7 @@
-//! The driver runs only the locally built interpreter executable supplied
-//! by the test script. No module bytes or executable paths originate in HTML.
+#[path = "isolated-check/delivery.rs"]
+mod delivery;
+// The driver runs only the locally built interpreter executable supplied
+// by the test script. No module bytes or executable paths originate in HTML.
 #[path = "../tests/support/color.rs"]
 mod color;
 
@@ -35,4 +37,8 @@ fn main() {
     assert_eq!(tab.frame().unwrap().runs[0].text, "fresh");
     println!("Interpreted worker cancellation and clean replacement passed");
     color::check(worker);
+    let path = std::env::args_os().nth(2).expect("separate broker");
+    let request = delivery::fetch(worker, Path::new(&path));
+    color::check_request(worker, request);
+    println!("Broker process and interpreted renderer matched the pinned frame");
 }

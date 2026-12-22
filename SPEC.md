@@ -485,6 +485,13 @@ and protocol failure retire the child and its state. Local resource failures
 may leave the document usable. No grants, ambient lookup, public input or
 OS isolation claim. See [ADR 042](docs/decisions/042-broker-ipc.md).
 
+**Separated delivery test.** Give the controlled broker and Wasmi renderer
+different signed identities. The test driver passes only accepted bodies,
+typed resource references and operation IDs across pipes. Deny a foreign
+origin and an obsolete generation before retrieving a stylesheet. Require
+an exact pixel and hit comparison after the same-origin redirect. No
+public authority or external test harness in the app.
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -699,6 +706,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
 | 0.12b | 2026-12-21 | [Stream-only renderer](docs/progress.md#stream-only-renderer) for A03 and S02. |
+| 0.13d | 2026-12-21 | [Separate process delivery](docs/progress.md#separate-process-delivery) for A03, N02 and F02. |
 | 0.13c | 2026-12-21 | [Signed host isolation](docs/progress.md#signed-host-isolation) with Wasmi for B5 and S1. |
 | 0.13b | 2026-12-21 | [Guest storage denial](docs/progress.md#guest-storage-denial) with positive native control. |
 | 0.13a | 2026-12-21 | [Interpreted worker](docs/progress.md#interpreted-worker) for A03 and S01–S04. |

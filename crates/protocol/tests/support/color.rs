@@ -48,7 +48,7 @@ pub fn check(worker: &Path) {
     check_request(worker, response);
 }
 
-fn check_request(worker: &Path, request: RasterRequest) {
+pub fn check_request(worker: &Path, request: RasterRequest) {
     let mut tab = RasterTab::new(20, worker).unwrap();
     let id = Operation::new(20, 21, 22).unwrap();
     tab.start(id, request).unwrap();

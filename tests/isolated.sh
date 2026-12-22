@@ -17,6 +17,8 @@ if grep -Eq 'wasi |wasmtime |engine |protocol |browser |resources |tls |broker '
     echo 'Unexpected interpreter dependency' >&2
     exit 1
 fi
+cargo build --locked --offline --release -p broker --example controlled-broker
+broker="$CARGO_TARGET_DIR/release/examples/controlled-broker"
 worker="$CARGO_TARGET_DIR/release/isolated-renderer"
 if [ "$(uname -s)" = Darwin ]; then
     app=$(mktemp -d "$CARGO_TARGET_DIR/isolator.XXXXXXXX")
@@ -33,9 +35,22 @@ if [ "$(uname -s)" = Darwin ]; then
     codesign -d --entitlements - --xml "$worker" > "$app/signed.plist"
     test "$(plutil -convert json -o - "$app/signed.plist")" = '{"com.apple.security.app-sandbox":true}'
     otool -L "$worker"
+    # The synthetic broker has no real network authority. It must not share
+    # the interpreter identity, even for this in-memory exchange.
+    other="$app/ControlledBroker.app"
+    mkdir -p "$other/Contents/MacOS"
+    cp crates/protocol/macos/Info.plist "$other/Contents/Info.plist"
+    plutil -replace CFBundleIdentifier -string local.browser-engine.controlled-broker "$other/Contents/Info.plist"
+    plutil -replace CFBundleExecutable -string controlled-broker "$other/Contents/Info.plist"
+    cp "$broker" "$other/Contents/MacOS/"
+    broker="$other/Contents/MacOS/controlled-broker"
+    codesign --force --sign - --entitlements crates/protocol/macos/Worker.entitlements "$other"
+    codesign --verify --strict "$other"
+    codesign -d --entitlements - --xml "$broker" > "$app/broker.plist"
+    test "$(plutil -convert json -o - "$app/broker.plist")" = '{"com.apple.security.app-sandbox":true}'
 fi
 # A process with a zero file-size ceiling must report through a pipe, even
 # if the enclosing build redirects stdout to a log file.
 report=$("$worker" --denial-probe)
 printf "%s\n" "$report"
-"$CARGO_TARGET_DIR/release/examples/isolated-check" "$worker"
+"$CARGO_TARGET_DIR/release/examples/isolated-check" "$worker" "$broker"

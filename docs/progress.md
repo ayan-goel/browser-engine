@@ -87,6 +87,24 @@ the test-only ABI rejected stale IDs and truncated input. Mac menu recovery,
 freshness under normal launch, allocation before XPC decoding and the
 shared storage boundary remain open. This is no public loader.
 
+## Separate process delivery
+
+**2026-12-21 · Revision 0.13d · F01–F04, N02, A03 · Offline**
+
+A [test driver](../crates/protocol/examples/isolated-check/delivery.rs)
+now uses a separate controlled broker process for the redirected color
+page. Wasmi discovers the stylesheet and visible image references before
+the broker delivers them. The driver checks a stale ID, a foreign origin,
+a missing image and retirement, then compares the resulting third frame
+with the original. No production binary links the synthetic peer.
+
+The first test build lacked a process delivery client. On Linux x86_64
+and Apple Silicon macOS 27.2.1, Rust 1.88, `sh tests/isolated.sh` passed
+all three exact 7,372,800-byte comparisons and link hits. The Mac test
+signed two independent identities with App Sandbox only. Strict protocol
+Clippy passed on Linux. No real address resolution, remote document,
+privileged broker or application-level redirect was exercised.
+
 ## Signed host isolation
 
 **2026-12-21 · Revision 0.13c · B5 and S1 · Controlled XPC path**

@@ -16,6 +16,7 @@ name = "sandbox-check"
 required-features = ["sandbox-test"]
 
 [dev-dependencies]
+broker = { path = "../broker" }
 resources = { path = "../resources" }
 transport = { path = "../transport" }
 tls = { path = "../tls" }
