@@ -513,3 +513,10 @@ The worker must reject base or policy changes, unsafe or duplicate reply names,
 stale operations and more than 64 distinct names. A hidden image must produce
 no candidate. Compare the received document and assets with the local table
 before the raster checks. The same pipeline runs during signed verification.
+
+## Reader acceptance replay
+
+Use `cargo test --locked -p browser acceptance` to check navigation counters,
+the independently derived reference-width geometry and retained document
+updates. Use `cargo test --locked -p engine --lib malformed_recovery` for
+split recovery and budget failures. Compare physical display behavior separately.

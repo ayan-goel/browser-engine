@@ -7,6 +7,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reader acceptance replay
+
+**2026-12-21 · Revision 0.11a · R4–R6, N1**
+
+Added [browser assertions](../crates/browser/src/reader/acceptance.rs) that
+compute header positions from the authored containing width, margins, padding,
+line-height and font size. At both 320 and 1024 CSS pixels the real font path
+matched expected line breaks, link edges and three independently selected
+background pixels. Test-only counters distinguish document parses from commits
+without instrumenting the production build. Denied URLs produced neither.
+A typed read parsed and committed once. Resizing, scrolling and zoom kept the
+parse count fixed and a fragment committed without another parse.
+
+Edited the same DOM for color and text and compared both full scenes and all
+pixels against new documents. Recolor retained geometry. The longer paragraph
+moved the next line down. Malformed HTML with duplicate attributes, broken
+UTF-8 and NUL recovered identically at every split, and four chunkings of
+excess depth or attributes produced the expected errors. Linux Rust 1.88
+passed all four new tests and strict browser and engine Clippy. No Mac run
+in this slice. Inline decoration and pending image placement remain separate.
+
 ## Isolated discovery
 
 **2026-12-21 · Revision 0.11 · A03, N03, F01–F04 · Partial M4**

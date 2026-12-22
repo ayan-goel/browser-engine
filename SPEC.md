@@ -493,6 +493,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.3 | 2026-12-21 | [Controlled HTTP content coding](docs/progress.md#controlled-http-coding) for F01–F04 and S03. |
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
+| 0.11a | 2026-12-21 | [Reader acceptance replay](docs/progress.md#reader-acceptance-replay) at pinned widths for R4–R6 and N1. |
 | 0.11 | 2026-12-21 | [Isolated discovery](docs/progress.md#isolated-discovery) for N03 and F01–F04. |
 | 0.10 | 2026-12-21 | [HTTPS to pixels](docs/progress.md#https-to-pixels) for F01–F04, R07–R09 and A03. |
 | 0.9a | 2026-12-21 | [Evidence index and structural checks](docs/progress.md#evidence-index). |

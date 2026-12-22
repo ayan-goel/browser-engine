@@ -69,3 +69,29 @@ fn normalized_tree(doc: &Document) -> Vec<(String, usize)> {
     }
     tree
 }
+
+#[test]
+fn malformed_recovery_and_rejection_are_independent_of_every_split() {
+    let page = b"<!doctype html>\r\n<p A=first a=last>1 &amp; 2</bogus>\xF0\x9F<p><b>y\0<";
+    let baseline = snapshot(&[page]);
+    assert!(
+        baseline
+            .tree
+            .iter()
+            .any(|(node, _)| node.contains("first") && !node.contains("last"))
+    );
+    assert_eq!(baseline.runs.join(" "), "1 & 2� y�<");
+    for i in 0..=page.len() {
+        assert_eq!(snapshot(&[&page[..i], b"", &page[i..]]), baseline);
+    }
+    let deep = "<div>".repeat(255);
+    let attrs = format!("<p{}>", " id=x".repeat(257));
+    for (bad, reason) in [(deep, "nesting"), (attrs, "attributes")] {
+        for size in [1, 7, 31, bad.len()] {
+            assert_eq!(
+                parse(bad.as_bytes().chunks(size), None).unwrap_err(),
+                ParseError::Limit(reason)
+            );
+        }
+    }
+}

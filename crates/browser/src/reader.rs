@@ -27,6 +27,10 @@ pub struct Reader {
     history: History,
     doc: Document,
     assets: Assets,
+    // Count document parses and history commits independently. A reused
+    // fragment changes history without touching the parser.
+    #[cfg(test)]
+    navigation_counts: (usize, usize),
     title: String,
     scene: Scene,
     viewport: Viewport,
@@ -39,6 +43,8 @@ impl Reader {
         let page = Page::home();
         let doc = html::parse([page.html], None)?;
         Ok(Self {
+            #[cfg(test)]
+            navigation_counts: (0, 0),
             assets: Assets::prepare(&page, &doc),
             history: History::new(page),
             title: document_title(&doc),
@@ -188,6 +194,10 @@ impl Reader {
         // Fragment navigation keeps the current document identity and scene.
         // Cross-document changes prepare the replacement before mutating history.
         if reload || !page.same_document(&self.history.current.page) {
+            #[cfg(test)]
+            {
+                self.navigation_counts.0 += 1;
+            }
             let doc = match html::parse([page.html], None) {
                 Ok(doc) => doc,
                 Err(reason) => {
@@ -212,6 +222,10 @@ impl Reader {
             }
         };
         self.history.commit(nav, y);
+        #[cfg(test)]
+        {
+            self.navigation_counts.1 += 1;
+        }
         self.scroll_to(y);
         self.focus = None;
     }
@@ -222,3 +236,6 @@ mod tests;
 
 #[cfg(test)]
 mod color_tests;
+
+#[cfg(test)]
+mod acceptance;
