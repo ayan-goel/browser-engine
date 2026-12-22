@@ -127,3 +127,56 @@ fn mixed_formats_share_one_budget_and_rejected_scans_do_not_consume_ids() {
     assert_eq!(images.decode(gif), Ok(2));
     assert_eq!(images.live_bytes, (120 * 60 + 90 * 60 + 4 * 3) * 4);
 }
+
+// A single red pixel on a transparent screen exercises real RGBA allocations
+// without generating a screen-sized compressed fixture. The LZW codes are
+// clear, index zero and end, packed least significant bit first.
+fn red_corner(width: u16, height: u16) -> Vec<u8> {
+    let mut bytes = b"GIF89a".to_vec();
+    bytes.extend(width.to_le_bytes());
+    bytes.extend(height.to_le_bytes());
+    bytes.extend([0x80, 0, 0, 255, 0, 0, 0, 0, 0]);
+    bytes.extend([b',', 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0, b';']);
+    bytes
+}
+
+#[test]
+fn mixed_frames_reach_the_real_store_limit_one_pixel_at_a_time() {
+    let mut images = Images::default();
+    // The nearest representable screen above 16 million is two pixels over.
+    assert_eq!(
+        images.decode(&red_corner(1206, 13267)),
+        Err(DecodeError::Limit("pixels"))
+    );
+    // The first two screens are one pixel below and exactly at the pixel cap.
+    // The third leaves room for the JPEG, PNG and one more RGBA pixel.
+    for (index, (width, height)) in [(3999, 4001), (4000, 4000), (3779, 408)]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(images.decode(&red_corner(width, height)), Ok(index));
+        let rgba = &images.get(index).unwrap().rgba;
+        assert_eq!(rgba.len(), usize::from(width) * usize::from(height) * 4);
+        assert_eq!(&rgba[..4], &[255, 0, 0, 255]);
+        assert_eq!(&rgba[rgba.len() - 4..], &[0; 4]);
+    }
+    assert_eq!(images.decode(JPEG), Ok(3));
+    assert_eq!(images.decode(PNG), Ok(4));
+    assert_eq!(images.live_bytes, (128 << 20) - 4);
+
+    let full = Err(DecodeError::Limit("document bytes"));
+    assert_eq!(images.decode(&red_corner(2, 1)), full);
+    let last = red_corner(1, 1);
+    assert_eq!(
+        images.decode(&last[..last.len() - 1]),
+        Err(DecodeError::Malformed)
+    );
+    assert_eq!(images.decode(&last), Ok(5));
+    assert_eq!(images.live_bytes, 128 << 20);
+    for bytes in [last.as_slice(), JPEG, PNG] {
+        assert_eq!(images.decode(bytes), full);
+    }
+    assert!(images.get(6).is_none());
+    assert_eq!(&images.get(0).unwrap().rgba[..4], &[255, 0, 0, 255]);
+    assert_eq!(&images.get(4).unwrap().rgba[..4], &[239, 106, 68, 255]);
+}

@@ -38,7 +38,9 @@ the container and dimensions. [DEFLATE](../../crates/inflate/src/lib.rs)
 streams into [row reconstruction](../../crates/engine/src/image/png/rows.rs).
 The [asset table](../../crates/browser/src/reader/resources.rs) retains images
 across reflow and binds them to the owning document. See
-[ADR 010](../decisions/010-image-decoding.md) for the ownership and memory costs.
+[ADR 010](../decisions/010-image-decoding.md) for ownership and
+[ADR 065](../decisions/065-image-costs.md) for overlapping buffers and
+the independent interpreter limits.
 
 The M3 [GIF decoder](../../crates/engine/src/image/gif.rs) parses the screen,
 extensions and first image. Its [LZW reader](../../crates/engine/src/image/gif/lzw.rs)

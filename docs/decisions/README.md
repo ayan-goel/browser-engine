@@ -46,6 +46,7 @@
 | [061 · Broker image receipts](061-broker-pictures.md) | Test only | Fixed image actions, caller and tab selection, service access checks |
 | [062 · Signed renderer requests](062-renderer-requests.md) | Test only | Fixed discovery and raster packets through the signed client |
 | [063 · Controlled page host](063-controlled-page.md) | Test only | One owner for fixed broker and renderer receipts |
+| [065 · Image decoder costs](065-image-costs.md) | Assessment only | M4, R07, A03, S03, live RGBA accounting, scratch and whole-raster fuel exhaustion |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -76,6 +76,8 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
   across every applicable [ceiling](../SPEC.md#security) below, at and above.
   Extend [worker samples](verification/renderer.md#signed-worker-resource-samples)
   to shell and broker CPU, IPC, allocations and peak memory including host copies.
+  [Mixed images](verification/image-costs.md) filled the 128 MiB store, but
+  each dense 16-million-pixel control exhausted the fixed guest fuel.
   Exercise cancellation, visible failure and recovery under concurrent load.
   Record dependency review, OS, signing and outstanding release checks.
 
@@ -125,7 +127,8 @@ redirect checks at the reviewed revision.
    broker. Before public use, require M2 and M3 acceptance, verified target
    isolation and independent M4 reviews of
    [address exclusions and peer binding](decisions/016-resource-boundary.md#review),
-   [TLS](decisions/020-tls.md), [trust and dependencies](decisions/054-broker-trust.md), decoder costs and
+   [TLS](decisions/020-tls.md), [trust and dependencies](decisions/054-broker-trust.md),
+   [decoder costs](decisions/065-image-costs.md) and
    [response policy](decisions/022-offline-broker.md) including the
    [metadata assumptions](decisions/041-inert-metadata.md#threat-review). Record N2–N3, S1–S3
    and B6 static before claiming M4. Missing evidence keeps the gate closed.

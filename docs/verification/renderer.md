@@ -224,6 +224,10 @@ Keep `make signed-host-test` separate.
 
 ## Interpreted worker
 
+See the [image cost reproduction](image-costs.md) for separate offline
+checks of the fixed profile. The signed native worker's three PNGs cannot
+be assumed to fit the interpreted worker's fuel budget.
+
 Install the Rust 1.88 `wasm32-unknown-unknown` standard library with
 `rustup target add wasm32-unknown-unknown` for the selected toolchain. Fetch
 locked dependencies, then run `sh tests/isolated.sh`. It builds only a local

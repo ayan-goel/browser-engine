@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.28 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.28-image-review.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -293,6 +293,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.28-image-review.1 | 2026-12-22 | M4, R07, A03, S03 [image decoder costs](docs/progress.md#image-decoder-costs) and mixed-format store boundaries. No change to limits or public gates. |
 | 0.28 | 2026-12-22 | [Combined Swift build](docs/progress.md#combined-swift-build) separates the two service interfaces. |
 | 0.27 | 2026-12-22 | [Signed page client](docs/progress.md#signed-page-client) for the two offline services. |
 | 0.26 | 2026-12-22 | [Controlled page driver](docs/progress.md#controlled-page-driver) for a two-service fixture host. |

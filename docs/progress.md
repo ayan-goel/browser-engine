@@ -7,6 +7,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Image decoder costs
+
+**2026-12-22 · Revision 0.28-image-review.1 · M4 · R07, A03, S03 · Partial S3**
+
+[ADR 065](decisions/065-image-costs.md) reviews the three decoders at
+`fb96163`. The new [mixed test](../crates/engine/src/image/tests.rs)
+uses sparse GIF screens to reach the real store limit without large
+encoded fixtures. JPEG and PNG share that budget. A truncated final
+image and a one-pixel excess consumed no slots. Unlike a seeded counter,
+this requires 128 MiB of live pixels. No retained-byte discrepancy found.
+Keep temporary storage visible separately and preserve existing limits.
+
+On Linux x86_64 with Rust 1.88.0, the optimized standalone wasm32 image
+suite returned zero (40 tests). The three pattern hashes, targeted
+rustfmt and strict wasm32 engine Clippy with tests passed. All 93
+documents validated. A separate standalone run also checked every pixel
+of three 4000 × 4000 solid images. All matched. Python and zlib 1.3
+generated these locally using the [reproduction](verification/image-costs.md).
+
+The release renderer SHA-256 was
+`e517a8983ea5fc384ab6065e013cd8ebe99f9a308e14ae832f61fcfdd7008eef`.
+Node 24.22.1 with `--wasm-jitless` ran the wasm32 test host, which used
+Wasmi 2.0.6 with the unchanged profile. Seven of ten v2 cases matched
+all 400 RGBA bytes each, including the full store. The three full solid
+images each exhausted fuel with no frame. The documented reproduction
+matched these outcomes. Fresh small requests succeeded after each trap.
+No native builds, signed launches, live traffic, timing, peak RSS,
+mid-decode stop or integrated recovery checks. Verify those limits and
+local failure handling before public input. All gates remain unchanged.
+
 ## Combined Swift build
 
 **2026-12-22 · Revision 0.28 · M4 · A03, F02, N01–N02, S01–S03**
