@@ -67,6 +67,11 @@ fn paint(deadline: Instant) -> Option<()> {
         isolator::verify_launcher(env!("BROWSER_LAUNCH_BUILD")).ok()?;
     }
     check_peak();
+    // This signed test job finishes rendering but dies before publishing.
+    // Only its exact wait status and empty output can fail the pending reload.
+    if mode == 2 && ids == [3, 3, 3] {
+        process::exit(73);
+    }
     io::stdout().lock().write_all(&frame).ok()
 }
 

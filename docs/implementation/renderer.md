@@ -95,7 +95,7 @@ requests and one v2 raster under a second tab identity. The signed
 via `Study.render`. The [channel](../../tests/launch-study/MessagePipe.swift)
 sends only a read end and size through XPC for each bulk transfer. The [launcher](../../tests/launch-study/launcher/main.swift)
 compares them against its own signed `.request` files and pipes the received
-bytes to the tool. Its `.size` files bound reply allocation. The remaining
+bytes to the tool. Its `.size` files bound reply allocation. Other CSV
 rows use `Study.measure` with just an operation number. `Discovery::write`
 checks role constraints even for a serialized request. A separate
 [probe build](../../tests/build-probe.sh) checks guest storage denial
@@ -108,3 +108,9 @@ Only this child sends progress over a separate private pipe.
 The [launcher](../../tests/launch-study/launcher/Child.c) checks growth,
 termination status, usage and both EOFs. The client requests the replacement
 separately and checks its complete frame through the original oracle.
+
+Only the combined build runs [tab recovery](../decisions/074-tab-recovery.md)
+after this series. The original launcher accepts 34–37 on a separate
+scalar method. Its separately pinned replacement accepts only 38.
+The request source is the sealed color raster fixture with fresh tab 3
+operation IDs. No extra operation accepts packets or a process target.

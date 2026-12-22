@@ -7,6 +7,29 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     private var next: UInt64 = 0
 
     #if PAGE_STUDY
+    private var spare: Bool { Bundle.main.bundleIdentifier == TabRaster.spare }
+
+    func reloadTab(_ id: UInt64, reply: @escaping WireReply) {
+        guard id == next, let row = TabRaster(rawValue: id),
+              spare == (row == .replacement), let packet = row.packet("request"),
+              let size = Series.resource(3, "size", 8),
+              let length = Int(String(decoding: size, as: UTF8.self)),
+              (36...Series.maxReply).contains(length) else {
+            reply(nil, 0, 0, 0, 0)
+            return
+        }
+        let job = RenderJob(tab: 3, document: row.generation, request: row.generation, mode: 2)
+        let stop = row == .loadingExit ? ExpectEarlyExit : RunNormally
+        launch(id, job: job, request: packet, expected: length, stop: stop, reply: reply)
+    }
+
+    func retireIdleLauncher() {
+        // Only this service may exit, once the caller has the checked frame.
+        // Every disposable child has already been reaped by the serial owner.
+        guard !spare, next == TabRaster.replacement.rawValue else { return }
+        _exit(0)
+    }
+
     private var meter: PageMeter?
     private var childCPU = 0
     private var childRSS = 0
@@ -49,7 +72,11 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
               let port = UInt16(raw),
               let attempts = AccessChecks.attempts(root, port: port),
               AccessChecks.denied(attempts) else { reply(0); return }
+        #if PAGE_STUDY
+        next = spare ? TabRaster.replacement.rawValue : 1
+        #else
         next = 1
+        #endif
         reply(getpid())
     }
 
@@ -59,7 +86,10 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
             return
         }
         let job = RenderJob(tab: 1, document: id, request: id, mode: 2)
-        launch(id, job: job, request: Series.request(id), expected: 36 + 320 * 240 * 4 + 30, reply: reply)
+        let stop = id == Series.cancel ? StopBeforeInput :
+            id == Series.paintStop ? StopDuringPaint : RunNormally
+        launch(id, job: job, request: Series.request(id), expected: 36 + 320 * 240 * 4 + 30,
+               stop: stop, reply: reply)
     }
 
     func render(_ id: UInt64, source: FileHandle?, count: Int, reply: @escaping WireReply) {
@@ -93,12 +123,10 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     }
 
     private func launch(_ id: UInt64, job: RenderJob, request: Data, expected: Int,
-                        reply: WireReply) {
+                        stop: StopPoint = RunNormally, reply: WireReply) {
         // The sole connection dispatches these methods serially. Refusals
         // leave the row pending, but an admitted launch consumes it on failure.
         next += 1
-        let stop = id == Series.cancel ? StopBeforeInput :
-            id == Series.paintStop ? StopDuringPaint : RunNormally
         var frame = Data(count: expected)
         // INVARIANT: Verify the same fixed path passed to spawn every time.
         // The private test bundle must remain unchanged through execution.

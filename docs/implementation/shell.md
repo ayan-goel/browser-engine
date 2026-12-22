@@ -109,3 +109,10 @@ validates the entire frame, process identity and access results, and waits
 for exit. The [cases](../../tests/macos/ChildChecks.swift) choose recovery.
 The test host, service and control share one [probe](../../tests/macos/AccessChecks.swift).
 The browser target embeds neither the test client nor the service.
+
+In the distinct signed page build, [TabReload](../../tests/page-study/TabReload.swift)
+holds the actual color reload ticket while [TabLauncher](../../tests/page-study/TabLauncher.swift)
+obtains a signed raster or observes premature exit. Only the matched
+delivery can replace the displayed bitmap. An idle interruption belongs
+to that successful job, independent of scroll. [ADR 074](../decisions/074-tab-recovery.md)
+describes the boundary between trusted scene preparation and signed paint.

@@ -22,11 +22,19 @@ def run_study(env):
     # Accept only the two test-authored PNGs. Neither a page nor an XPC
     # reply may choose a destination. Keep captures out of the timing CSV.
     remaining = {b"capture-top": "page-top.png", b"capture-end": "page-end.png"} if sys.argv[1:] else {}
+    needs_recovery = bool(remaining)
     command = ["sh", "tests/launch-study/run.sh", *sys.argv[1:]]
     with subprocess.Popen(command, env=env, stdout=subprocess.PIPE) as process:
         for line in iter(lambda: process.stdout.readline(12 << 20), b""):
             if not line.endswith(b"\n"):
                 raise SystemExit("Invalid launcher output length")
+            # Only the combined client runs the signed tab checks. Require
+            # exactly one completion after both losses and manual reloads.
+            if line == b"tab-recovery-passed\n":
+                if not needs_recovery:
+                    raise SystemExit("Unexpected recovery result")
+                needs_recovery = False
+                continue
             if not line.startswith(b"capture-"):
                 sys.stdout.buffer.write(line)
                 continue
@@ -39,6 +47,8 @@ def run_study(env):
             (Path("target") / remaining.pop(name)).write_bytes(png)
     if process.returncode or remaining:
         raise SystemExit("Incomplete launcher run")
+    if needs_recovery:
+        raise SystemExit("Missing signed tab recovery")
 
 
 if sys.argv[1:] not in ([], ["--page"]):

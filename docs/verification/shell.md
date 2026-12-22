@@ -222,8 +222,8 @@ after the manual profile save and before the first host's abrupt exit.
 
 [ADR 057](../decisions/057-host-recovery.md) describes why this tests
 process lifetime separately from frame delivery. These are offscreen
-checks with a test controller and synthetic profile. Keep B5 open for
-shell-owned isolated rendering.
+checks with a test controller and synthetic profile. Pair them with
+[signed tab recovery](#signed-tab-recovery) for shell-owned isolated pixels.
 
 ## M2 provisional navigation
 
@@ -303,3 +303,33 @@ preferences and review the saved list before opening just one entry.
 Clear history and verify the next launch retains bookmarks alone among
 the three lists. Check focus traversal, VoiceOver and the thin toolbar at
 minimum width. Never run this manual check against a personal profile.
+
+## Signed tab recovery
+
+For B5 also run `make page-test` on the same kind of isolated Apple Silicon
+test account as the [combined page](network.md#combined-page). In addition
+to all earlier controls, require the [five tab operations](../../tests/page-study/TabRecovery.swift)
+on stderr after accounting. Each needs a fresh child under a five-second
+deadline. The Python driver requires one completion and keeps these cases
+out of the timing CSV. The windows stay unordered. No profile is opened.
+
+1. Navigate index → color → guide → Back in the offscreen reader. Bind an
+   explicit Reload to operation 34. Hold the checked pixels and prepared
+   scene, Stop, then deliver 35. Reject the stopped success without changing
+   the new image or generation. After focus and scroll, capture a 1,024 × 400
+   point region in memory and check which image the view actually drew.
+2. During the next reload commit guide in a sibling tab. Require a confirmed
+   exit 73 on operation 36 with no output. Check the sibling selection,
+   focus and input, then the original tab's loading error and unchanged
+   pixels, text, geometry, links, scroll, focus and history.
+3. Request 37 explicitly. Require a new image with identical visible
+   contents. With a sibling selected, retire the idle launcher that
+   supplied this frame. Require XPC interruption, sibling navigation and
+   input, the Reload diagnostic on the original tab and the same checks.
+4. Reload explicitly through a cold, independently pinned launcher at 38.
+   Require new pixels, reject late results and idle loss, traverse Forward
+   to guide, Back to color and Back to index with no earlier entry.
+
+See [ADR 074](../decisions/074-tab-recovery.md) for what the model exercises.
+The [signed host](#signed-fixture-loss-and-recovery) still tests unclean
+quit and manual selection separately. No production interruption claim.

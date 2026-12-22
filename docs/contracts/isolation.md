@@ -147,6 +147,13 @@ send these counts over a private progress pipe. Stop and reap the
 owned child with empty frame output. Require a distinct explicit request
 and a new worker for the exact replacement. Neither stop may auto-retry.
 
+In the combined study only, run [signed tab recovery](../decisions/074-tab-recovery.md)
+after those controls. Bind five scalar operations to the third fixture tab
+with fresh document and request IDs. Use only the sealed color raster
+request and a complete matching reply. Require exit 73 and zero output
+for the loading failure, then an XPC interruption of the idle owner.
+Apply the same peer, tool, access and deadline checks to the replacement.
+
 For this test only, sample the child's own RSS high-water mark every 5 ms
 and independently require its kernel-reported peak at reap within 256 MiB.
 A failed measurement invalidates the result. Distinguish

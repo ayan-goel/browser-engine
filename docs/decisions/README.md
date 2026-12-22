@@ -54,6 +54,7 @@
 | [070 · Static response review](070-static-response-review.md) | Controlled M4 | F02–F04, R01, redirect declarations, text encoding and pre-dispatch gaps |
 | [071 · Disposable paint checkpoint](071-paint-checkpoint.md) | Test only | M4, A03, B13, R08–R09, S03, verified partial fill, stop and explicit recovery |
 | [072 · Offline address classification](072-entry-policy.md) | Adopted for M2 fixtures | B06–B09, N03–N05, submitted hosts, fixture precedence and transient search intent |
+| [074 · Signed tab recovery](074-tab-recovery.md) | Test only | M2, B5, B13, A01–A03, N01–N02, signed reloads, premature exit and idle owner loss |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

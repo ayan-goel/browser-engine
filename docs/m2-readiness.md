@@ -13,7 +13,9 @@ excludes live scripts, login, submissions and downloads.
 
 **After this snapshot.** The [pending address line](progress.md#provisional-addresses)
 and [cross-window clear](progress.md#clear-recently-closed-tabs) now have
-offscreen native evidence. The original findings below describe `0f30be3`.
+offscreen native evidence. [Signed tab recovery](progress.md#signed-tab-recovery)
+connects premature exit and idle launcher interruption to the reader that
+displays the checked fixture pixels. The original findings below describe `0f30be3`.
 Use the [gate checklist](gates.md) for current remaining checks.
 
 ## Acceptance and integration
@@ -169,7 +171,9 @@ Require only App Sandbox and review all direct dependencies against the
 [single-engine boundary](decisions/013-one-engine.md). Record both bundle
 identities. The [source audit](#p1-application-destinations)
 explains which destinations to recheck. None of these commands requires
-personal input or a public connection. B5 manual recovery means explicit
+personal input or a public connection. For B5, pair this with
+[`make page-test`](verification/shell.md#signed-tab-recovery) in a fresh
+temporary checkout. B5 manual recovery means explicit
 Reload, which the test can invoke. Desktop checks need an isolated display
 session and a tester or equivalent authorized automation. They do not
 require the owner to operate the browser.
