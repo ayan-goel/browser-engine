@@ -80,6 +80,16 @@ impl Load {
         }
     }
 
+    /// Broker and launcher numbers can coincide. Only an open or an
+    /// outstanding resource fetch owns a broker ticket.
+    pub fn awaiting_broker(&self, ticket: Ticket) -> bool {
+        match &self.stage {
+            Stage::Opening => ticket.document == self.document && ticket.operation == 1,
+            Stage::Gathering(gather) => gather.resource(ticket),
+            Stage::Painting { .. } => false,
+        }
+    }
+
     /// A mismatched ticket is a late reply. It changes nothing.
     pub fn broker(
         &mut self,
@@ -88,8 +98,12 @@ impl Load {
         context: &Context,
         out: &mut Vec<Effect>,
     ) -> Result<(), Reason> {
+        // Rust callers can deliver events without the C admission check.
+        if !self.awaiting_broker(ticket) {
+            return Ok(());
+        }
         match &mut self.stage {
-            Stage::Opening if (ticket.document, ticket.operation) == (self.document, 1) => {
+            Stage::Opening => {
                 let page = result.map_err(BrokerFailure::reason)?;
                 let (gather, scan) = Gather::start(
                     context.tab,
@@ -103,11 +117,11 @@ impl Load {
                 out.push(scan);
                 Ok(())
             }
-            Stage::Gathering(gather) if gather.resource(ticket) => {
+            Stage::Gathering(gather) => {
                 out.extend(gather.attach(result)?);
                 self.advance(context, out)
             }
-            _ => Ok(()),
+            Stage::Painting { .. } => Ok(()),
         }
     }
 

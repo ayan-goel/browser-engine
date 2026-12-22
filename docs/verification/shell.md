@@ -521,3 +521,35 @@ Check each scan and raster effect's width, height and offset against the
 outgoing packet. Both broker examples use in-memory peers. The script checks binary markers
 and fails if the reader links the session or the session links the network
 stack. This is not evidence for macOS, XPC or a sandbox.
+
+### Broker receipt freshness
+
+Run these focused checks with a C11 compiler and cached dependencies.
+
+```sh
+cargo test --offline --locked -p session --features protocol/page-abi \
+    --lib --test broker_freshness --test failures --test navigation --test bands --test policy
+cargo test --offline --locked --release -p session --features protocol/page-abi \
+    --lib --test broker_freshness --test failures --test navigation --test bands --test policy
+```
+
+The [receipt tests](../../crates/session/tests/broker_freshness/main.rs)
+call `session_broker` with readable URL and body ranges. Require zero
+[Rust allocations](../../crates/session/tests/broker_freshness/allocations.rs)
+on the calling thread for busy, foreign, duplicate, future and retired
+successes. Confirm the counter sees allocations for current opens and
+fetches. Exercise equal operation numbers across tabs, replacements
+and renderer phases. Check Stop, Close, cancellation order, an undrained
+fetch, a malformed current mask, one exact frame and unchanged history
+flags. The counter observes this call only. Review buffer access order
+separately in [the adapter](../../crates/session/src/ffi/input.rs).
+
+For a linked C smoke check on Linux, build with
+`cargo rustc --locked --offline -p session --lib --features protocol/page-abi --crate-type staticlib`.
+Compile a C11 caller against [session.h](../../crates/session/session.h)
+and the debug libsession.a with `-lm -ldl -lpthread`. Start the launcher at
+zero, navigate to a synthetic page and deliver a receipt before taking
+Open. Expect Busy. Take Open, deliver its HTML success with mask 3 and
+repeat while Scan waits. Expect Busy again. Take Scan, then repeat the
+success before and after Close with its Cancel drained. Both duplicates
+must be accepted without effects.

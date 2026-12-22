@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.70-isolation-matrix.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.70-broker-freshness.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -143,7 +143,11 @@ connection's counter. Retire each opened document with exactly one cancel.
 Fetch only names from that document's own scans. Use one launcher operation
 for the manifest and its v4 scan. Require a [broker receipt](docs/decisions/101-session-v4.md)
 with a two-bit style mask on HTML success and zero on all other outcomes.
-Keep that policy through every scan, band and resize. Expose the trusted
+At [Rust receipt admission](docs/decisions/111-broker-freshness.md), check
+for undrained effects first. Require the current document and outstanding
+broker operation in its open or fetch phase before reading either buffer
+or allocating. Recheck the ticket when applying the result.
+Keep the style mask through every scan, band and resize. Expose the trusted
 request window on both scan and raster effects so the shell can bound
 replies before reading them. Match each reply to
 its operation and expected phase or exact window. Commit the validated
@@ -478,6 +482,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.70-broker-freshness.1 | 2026-12-22 | [Broker receipt freshness](docs/progress.md#broker-receipt-freshness) before URL and body copies in the Rust session (M4, A03, N01–N02, S02–S03). No gate change. |
 | 0.70-isolation-matrix.1 | 2026-12-22 | [Five-role isolation review](docs/progress.md#five-role-isolation-review) separates signed composition evidence from reader and probe results and checks offline build boundaries (M4, A03, F02, S01–S03). No gate change. |
 | 0.69 | 2026-12-22 | [Isolated heap measurements](docs/progress.md#isolated-heap-measurements) separate the allocator limit from full cycle scans in the fixed probes (J02, S03). |
 | 0.68-trial-review.1 | 2026-12-22 | [Independent pre-trial review](docs/progress.md#independent-pre-trial-review) of address exclusions, trust and candidate dependencies (M4, F02–F03, S04). No clock, policy or gate change. |

@@ -8,6 +8,42 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Broker receipt freshness
+
+**2026-12-22 · Revision 0.70-broker-freshness.1 · M4 · A03, N01–N02, S02–S03 · Verified offline**
+
+[ADR 111](decisions/111-broker-freshness.md) addresses the Rust part of
+[ADR 109](decisions/109-isolation-matrix.md). Delay receipt decoding
+until the effect queue drains and the pending load matches the document,
+operation and broker phase. Reuse that check when applying the event.
+This costs a second comparison and avoids synchronizing a separate
+ticket cache across cancellations. Keep the existing copy lifetime,
+failure retirement, history rules and final frame check.
+
+With the original code at `4812a91`, each of the first four
+[regressions](verification/shell.md#broker-receipt-freshness) counted seven
+allocations on its first ignored success. Isolate the counter in one test
+binary and measure the calling thread so parallel tests cannot add noise.
+Valid synthetic buffers keep the pointer contract intact. The counter
+measures Rust allocations. Source inspection places both buffer borrows
+inside the decoder after admission.
+
+On x86-64 Linux with Rust 1.88.0 and GCC 13.3, the focused debug and release
+checks each passed 31/31 with no skips, including C layout. The five
+receipt cases saw zero allocations for ignored and busy successes
+and positive counts for matching calls.
+A current fetch with a misplaced policy bit cancelled and failed once.
+The valid path committed the exact pixel with both history flags clear.
+A temporary C11 caller linked the debug static library and passed busy,
+open, duplicate scan-number delivery, Close and retired delivery checks.
+Formatting, source guard, 138 documents and staged whitespace passed.
+Locked offline all-target Clippy passed for session with protocol/page-abi
+and warnings denied.
+
+No Swift, Mac, full workspace, live traffic or distribution checks.
+Verify Swift freshness before reading and exercise both signed connections
+separately. S2 remains open. Public loading stays disabled.
+
 ## Five-role isolation review
 
 **2026-12-22 · Revision 0.70-isolation-matrix.1 · M4 · A03, F02, S01–S03 · Open**

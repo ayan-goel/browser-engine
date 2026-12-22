@@ -88,6 +88,9 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
   endpoints. Bind sender and authority independently of numeric IDs. Reject
   malformed, oversized, foreign or obsolete messages before allocation or
   mutation. Verify zero grants, history writes and frame changes on rejection.
+  [Rust receipt checks](verification/shell.md#broker-receipt-freshness)
+  cover the session boundary only. Check freshness before Swift reads
+  and verify both signed connections separately.
 - [ ] **S3 · Mac** Extend [boundary tests](verification/network.md#decoded-body-budgets)
   across every applicable [ceiling](../SPEC.md#security) below, at and above.
   Extend [worker samples](verification/renderer.md#signed-worker-resource-samples)
