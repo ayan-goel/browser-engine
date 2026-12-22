@@ -164,6 +164,8 @@ with role-matched media and a complete body. Bind successes and failures to
 the exact tab, document, sequence and role. Resolve subsequent references
 against the accepted document only. Separate certificate, HTTP status,
 transport, policy, timeout and protocol errors without peer diagnostics.
+Report field, metadata, encoded, decoded and aggregate document ceilings
+as `Limit`. Preserve decoder cancellation as `Cancelled`. Both are terminal.
 A local 404 permits another reference. Any transport, scheduler or control
 deadline retires the generation. See [ADR 047](../decisions/047-broker-receipts.md).
 

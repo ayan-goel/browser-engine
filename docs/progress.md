@@ -7,6 +7,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Budget failures in broker replies
+
+**2026-12-22 · Revision 0.50 · M4 · N3, F03, S03**
+
+The [broker tests](verification/network.md#decoded-body-budgets) first
+reported `Protocol` for an encoded limit and for a real DEFLATE body
+that expanded one byte beyond 16 MiB. HTTP ceilings now use the existing
+[limit reply](decisions/047-broker-receipts.md#wire-v2). Decoder cancellation
+uses its own terminal reply. Neither exposes payload or diagnostics.
+The two tests passed on Linux in debug and release. The decoded prefix
+stayed charged, the image ticket retired, the reply was exactly 32 bytes
+and the next queued request remained unread. The test shares the original
+decoder fixture and uses in-memory IPC. No live input or gate change.
+
+In the first workspace run, the unrelated QuickJS `timers-below` case
+hit the 100 ms wall deadline. The focused script suite passed immediately
+afterward with unchanged limits. The cause of the deadline miss is unknown.
+With two Cargo build jobs, `make check` passed 491 Linux Rust tests and
+five coordinator cases. Mac verification remains separate.
+
 ## Signed scene stability
 
 **2026-12-22 · Revision 0.49 · M2 · B5, B13, A03**

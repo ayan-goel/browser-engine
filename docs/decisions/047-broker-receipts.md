@@ -56,6 +56,12 @@ failure. Keep 404 as `Missing` for existing callers. Other HTTP failures
 carry `HttpStatus(code)`. Network `Protocol` remains distinct from malformed
 IPC. No peer diagnostics, headers, certificate data or failed bodies.
 
+Use existing codes 12 and 13 for HTTP budget exhaustion and decoder
+cancellation. Reporting all framing errors as protocol failures hid
+resource exhaustion from the receiving tab. No extra wire field or
+diagnostic is necessary. This keeps the individual exhausted budget
+private to the broker. Malformed framing still uses code 17.
+
 A document error always retires the child. Complete subresource denials,
 policy, certificate, transport and status failures allow another request.
 Other failures, including I/O stalls and both scheduler deadlines, retire

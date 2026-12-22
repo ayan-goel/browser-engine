@@ -1,7 +1,7 @@
 use super::Error;
 use crate::Error as Driver;
 use resources::broker::BrokerError;
-use resources::{StaticError, dns};
+use resources::{HttpError, StaticError, dns};
 use std::io::ErrorKind;
 
 impl Error {
@@ -60,7 +60,17 @@ impl From<BrokerError> for Error {
             BrokerError::Transport => Self::Transport,
             BrokerError::Capacity | BrokerError::IdExhausted => Self::Limit,
             BrokerError::Response(StaticError::Status(code)) => Self::status(code),
-            BrokerError::Response(StaticError::Framing(_)) => Self::Protocol,
+            // Report exhausted budgets without sending response details.
+            // All framing failures retire the generation, including limits.
+            BrokerError::Response(StaticError::Framing(cause)) => match cause {
+                HttpError::FieldLimit
+                | HttpError::MetadataLimit
+                | HttpError::BodyLimit
+                | HttpError::DecodedLimit
+                | HttpError::DocumentLimit => Self::Limit,
+                HttpError::Cancelled => Self::Cancelled,
+                _ => Self::Protocol,
+            },
             BrokerError::Response(_)
             | BrokerError::Request(_)
             | BrokerError::Dns(dns::Error::Request(_)) => Self::Policy,

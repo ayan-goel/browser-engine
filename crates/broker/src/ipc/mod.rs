@@ -1,5 +1,7 @@
 //! Offline broker protocol. Only the trusted harness may choose the child
 //! executable and assign tab and document identities.
+#[cfg(test)]
+mod budget_tests;
 mod child;
 #[cfg(test)]
 mod control_tests;

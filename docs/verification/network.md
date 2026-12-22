@@ -95,6 +95,13 @@ inside a match. [Broker cases](../../crates/resources/tests/broker/coding.rs)
 check failed and redirected output stays charged and cannot bypass policy.
 These checks do not establish peak memory or worst-case CPU time.
 
+Run `cargo test --locked --offline -p broker --lib budget_tests`. The
+[receipt checks](../../crates/broker/src/ipc/budget_tests.rs) feed a
+DEFLATE response one byte beyond 16 MiB to the controlled scheduler.
+Require a terminal header-only limit reply and an unread follow-up
+request. Check malformed content and cancellation separately. These
+in-memory checks do not exercise the pipe watchdog or TLS.
+
 ### Controlled broker
 
 Run `cargo test --locked --offline -p resources --test broker` for the

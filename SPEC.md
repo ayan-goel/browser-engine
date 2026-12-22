@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.49 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.50 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -243,6 +243,8 @@ before public loading. This approval does not open the gate.
   and reject a changed trust set before ClientHello.
   Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
+  In controlled broker IPC, distinguish an exhausted HTTP budget from
+  malformed HTTP framing. Retire the generation on either failure.
 - **F04** No persistent HTTP cache initially. Enforce applicable Fetch, CSP and
   mixed-content restrictions before loads. Reject Fetch bad ports before DNS.
   Block unsupported required policies. Omit linked sheets whose integrity
@@ -350,6 +352,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.50 | 2026-12-22 | [Budget failures in broker replies](docs/progress.md#budget-failures-in-broker-replies) for N3, F03 and S03. |
 | 0.49 | 2026-12-22 | [Signed scene stability](docs/progress.md#signed-scene-stability) while the toolbar changes height. |
 | 0.48 | 2026-12-22 | [Reader quick start](docs/progress.md#reader-quick-start) with history controls and build requirements. |
 | 0.47 | 2026-12-22 | [Trusted retry controls](docs/progress.md#trusted-retry-controls) show the failed fixture separately. |
