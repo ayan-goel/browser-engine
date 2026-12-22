@@ -202,7 +202,9 @@ a terminated stream. Later frames and animation remain unsupported.
 
 **PNG subset.** The [document store](docs/decisions/010-image-decoding.md)
 accepts noninterlaced 8-bit PNG with validated chunks, CRC, zlib and bounded
-DEFLATE. Publish straight RGBA8 only after all checks. Limit axes to 16,384
+DEFLATE. Use one dependency-free Rust decoder with bounded history and a
+fallible streaming sink. Require the exact filtered byte count for PNG.
+Publish straight RGBA8 only after all checks. Limit axes to 16,384
 pixels and stored images to 100,000 per document in addition to S03.
 
 ## Networking
@@ -222,10 +224,16 @@ pixels and stored images to 100,000 per document in addition to S03.
 - **F04** No persistent HTTP cache initially. Enforce applicable Fetch, CSP and
   mixed-content restrictions before loads. Block unsupported required policies.
 
+**Compression formats.** Recognize a single zlib stream without a preset
+dictionary or a single gzip member. Validate DEFLATE and Adler-32 or
+CRC-32 and uncompressed size. Validate the optional gzip header checksum
+and skip optional fields without storing their contents. Reject trailing
+bytes. The caller bounds input and output and discards unverified bytes.
+
 **Controlled wire tests.** The [resource crate](docs/decisions/016-resource-boundary.md)
 bounds canonical ASCII URLs at 8 KiB. Reader drafts retain their smaller limit.
-Only a checked peer plan serializes an HTTP/1.1 GET. Accept identity responses
-with a definite length, chunked or bodyless framing. Cap status, headers and
+Only a checked peer plan serializes an HTTP/1.1 GET. Keep advertising
+identity. Accept definite length, chunked or bodyless framing. Cap status, headers and
 chunk syntax at 64 KiB combined and 100 header fields. Reject conflicting
 framing, nonempty trailers, truncation and surplus bytes. No socket authority.
 
@@ -254,7 +262,16 @@ delivery or redirect. Follow only 301, 302, 303, 307 and 308 with one
 nonempty same-origin Location. Preserve other statuses as typed failures.
 See [ADR 022](docs/decisions/022-offline-broker.md).
 
-**Controlled body accounting.** Count decoded HTTP payload bytes before
+**Controlled HTTP content coding.** Allow identity, gzip and zlib-wrapped
+deflate in supplied responses. Reject unknown and stacked codings, raw
+DEFLATE and incomplete or invalid wrappers. Keep wire headers in the
+framing result and return only the decoded body. Bodyless statuses carry
+no stream. Validate a coded body before reporting a complete boundary,
+including on errors and redirects. Release it only on successful finish.
+See [ADR 028](docs/decisions/028-content-coding.md).
+
+**Controlled body accounting.** Limit encoded payload across all chunks,
+including compression headers and checksums. Count decoded HTTP bytes before
 buffering, excluding framing. Share one cumulative allowance across the
 document and all its resources, including partial, rejected and redirected
 responses. Cancellation cannot refund work. For identity coding the
@@ -465,6 +482,9 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-safety.1 | 2026-12-21 | M6 G4, V03 [offline benchmark](docs/progress.md#offline-benchmark). |
 | 0.9c | 2026-12-21 | [Escaped color functions](docs/progress.md#escaped-color-functions) for R05, X1. |
 | 0.9b | 2026-12-21 | [Stream assembly](docs/progress.md#stream-assembly) for F03 and S03. |
+| 0.6-coding.3 | 2026-12-21 | [Controlled HTTP content coding](docs/progress.md#controlled-http-coding) for F01–F04 and S03. |
+| 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
+| 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
 | 0.10 | 2026-12-21 | [HTTPS to pixels](docs/progress.md#https-to-pixels) for F01–F04, R07–R09 and A03. |
 | 0.9a | 2026-12-21 | [Evidence index and structural checks](docs/progress.md#evidence-index). |
 | 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |

@@ -38,8 +38,8 @@ mod tests {
 
     #[test]
     fn decoded_limit_applies_before_copy_even_for_expanding_output() {
-        // Identity coding cannot exceed the smaller wire ceiling. Exercise
-        // the accounting boundary directly without enabling another coding.
+        // A single expanding span and separate reads must exhaust the
+        // same allowance, independent of decoder buffering.
         let mut budget = DocumentBudget::default();
         budget.charge(0, DECODED_LIMIT - 1).unwrap();
         budget.charge(DECODED_LIMIT - 1, 1).unwrap();

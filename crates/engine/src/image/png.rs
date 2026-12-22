@@ -140,12 +140,9 @@ fn chunk<'a>(chunks: &mut &'a [u8]) -> Result<(&'a [u8; 4], &'a [u8])> {
 }
 
 fn crc(tag: &[u8], data: &[u8]) -> u32 {
-    let mut crc = u32::MAX;
+    let mut crc = ::inflate::Crc32::default();
     for &byte in tag.iter().chain(data) {
-        crc ^= u32::from(byte);
-        for _ in 0..8 {
-            crc = (crc >> 1) ^ if crc & 1 == 1 { 0xedb88320 } else { 0 };
-        }
+        crc.update(byte);
     }
-    !crc
+    crc.value()
 }

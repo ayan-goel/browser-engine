@@ -100,6 +100,7 @@ fn refuse_malformed_heads_under_whole_and_byte_feeds() {
         "content-length: 1",
         "Transfer-Encoding: chunked",
         "Content-Encoding: gzip",
+        "Content-Encoding: br",
         "Trailer: X-Test",
     ] {
         let wire = format!("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n{field}\r\n\r\n");

@@ -5,6 +5,8 @@ use resources::{
     broker::{Broker, BrokerError, Completion, DocumentId, Intent, RequestId, Ticket},
 };
 
+#[path = "broker/coding.rs"]
+mod coding;
 #[path = "broker/scheduling.rs"]
 mod scheduling;
 #[path = "broker/static_page.rs"]

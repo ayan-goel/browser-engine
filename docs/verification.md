@@ -131,11 +131,14 @@ only for the configuration actually exercised.
 
 Run `shasum -a 256 -c tests/fixtures/SHA256SUMS` and
 `cargo test --locked -p engine --lib image::` at the repository root.
-To verify the decoder in isolation without any Cargo dependencies, run
+Run `cargo test --locked --offline -p inflate` for shared codec tests including
+the Huffman checks and [gzip vectors](../crates/inflate/tests/gzip.rs).
+To verify image decoding without Cargo, run
 
 ```sh
 mkdir -p target
-(cd crates/engine/src && printf 'pub mod image;\n' | rustc --edition 2024 --test -O -o ../../../target/standalone-image-tests -)
+rustc --edition 2024 -O --crate-name inflate --crate-type lib crates/inflate/src/lib.rs -o target/libinflate.rlib
+(cd crates/engine/src && printf 'pub mod image;\n' | rustc --edition 2024 --extern inflate=../../../target/libinflate.rlib --test -O -o ../../../target/standalone-image-tests -)
 ./target/standalone-image-tests
 ```
 
@@ -306,8 +309,19 @@ Run `cargo test --locked --offline -p resources --lib --test decoded`.
 The [integration tests](../crates/resources/tests/decoded.rs) feed
 64 MiB of identity payload and try another byte across concurrent decoders.
 Verify framing is free, discarded output stays charged and a different
-document has an independent balance. Unit tests check the 16 MiB decoded
-ceiling by arithmetic only. No decompression or peak memory evidence.
+document has an independent balance.
+
+Run `cargo test --locked --offline -p inflate -p resources` and repeat with
+`--release`. The [content coding tests](../crates/resources/tests/coding.rs)
+try every split of fixed and chunked gzip and deflate messages, cancellation,
+invalid checksum, raw DEFLATE, unknown and stacked codings and surplus
+bytes. Check the original wire headers alongside decoded output.
+[Boundary cases](../crates/resources/tests/coding_limits.rs) straddle the
+8 MiB encoded and 16 MiB decoded limits with a skipped gzip name and repeated
+dynamic blocks. Cancel previous responses and run out of document budget
+inside a match. [Broker cases](../crates/resources/tests/broker/coding.rs)
+check failed and redirected output stays charged and cannot bypass policy.
+These checks do not establish peak memory or worst-case CPU time.
 
 ### Controlled broker
 

@@ -31,6 +31,72 @@ reads and writes, connecting and listening. All 22 script cases and the
 native debug and optimized profile, reader, text, shell and shortcut checks
 passed. The OFL notice matched. No private profile was opened.
 
+## Content coding
+
+### Controlled HTTP coding
+
+**2026-12-21 · Revision 0.6-coding.3 · F01–F04, S03 · Partial M4**
+
+The [broker](decisions/028-content-coding.md) now accepts synthetic gzip
+and zlib-wrapped deflate. Encoded size follows dechunked wire bytes.
+Charging each emitted byte before storage adds a check per byte but keeps
+partial work charged on cancellation or failure. Headers retain wire
+values and the body is already decoded. GET still requests identity.
+The old zero-length gzip rejection still runs because a valid empty
+representation requires a complete stream. Added explicit unsupported
+coding cases and retained the static rejection of duplicate identity fields.
+
+The five new HTTP cases initially failed on the old identity-only parser.
+On Linux x86_64 with Rust 1.88, locked offline debug and release runs each
+passed 59 resources, eight inflate and 39 engine image tests. The
+[limit cases](verification.md#decoded-body-budgets) accepted 8 MiB encoded
+and 16 MiB decoded, rejected one byte more and stopped mid-match at 64 MiB
+cumulative. Cancelled, corrupt, redirected and policy-rejected output
+remained charged. Compressed 404 preserved its status. Formatting, all-target
+Clippy with warnings denied, fixture checksums and the 27-document check
+passed. The resources dependency tree contained only local inflate.
+No live traffic, Mac testing, asynchronous interruption or peak memory measurement.
+Review aggregate cost, isolation and public gates separately.
+
+### Gzip wrapper
+
+**2026-12-21 · Revision 0.6-coding.2 · F03, R07, S03 · M4 component**
+
+Added [gzip](../crates/inflate/src/gzip.rs) to the same decoder. To avoid
+retaining peer-controlled names or comments, consume optional fields in
+order and discard their contents. Limit the controlled subset to one member
+so a second stream is a terminal error. This excludes concatenated archives.
+PNG and gzip share a CRC-32 table costing 1 KiB instead of separate bit loops.
+No HTTP acceptance change yet.
+
+The initial gzip test had no constructor. On Linux x86_64 with Rust 1.88,
+all eight inflate cases and 39 engine image cases passed, including optional
+fields, split input, every truncated prefix, bad checksums, size and surplus
+data. Locked offline all-target Clippy passed with warnings denied on both
+packages. The temporary 1,000-stream comparison below also matched with
+gzip framing. No public or Mac checks. Next, exercise broker integration.
+
+### Shared zlib
+
+**2026-12-21 · Revision 0.6-coding.1 · R07, F03, S03 · M3 regression and M4 preparation**
+
+Moved PNG's DEFLATE and zlib validation to [inflate](../crates/inflate/src/lib.rs),
+an I/O-free workspace crate. PNG still enforces the exact row count and
+[image budgets](decisions/010-image-decoding.md). Keeping a bit cursor and
+partial dynamic trees across reads costs parser state but avoids replaying
+compressed prefixes or storing a second body. A sink error stops even an
+overlapping match. HTTP behavior is unchanged.
+
+On Linux x86_64 with Rust 1.88 the baseline had 40 image tests. The new
+API tests first failed to compile without the decoder. All 39 image tests
+passed under Cargo and the [standalone build](verification.md#m3-image-decoding).
+The moved Huffman test and three new incremental cases passed in inflate.
+Fixture hashes and locked offline all-target Clippy with warnings denied
+passed for both packages. A temporary cross-check reproduced all original
+bytes from 1,000 synthetic Python zlib streams (seed 20261221, levels 0–9,
+five strategies, windows 9–15, varied flushes and input splits). No target
+memory or Mac checks. Next, add gzip and connect HTTP accounting.
+
 ## Stream assembly
 
 **2026-12-21 · Revision 0.9b · F03, S03 · Controlled transport**

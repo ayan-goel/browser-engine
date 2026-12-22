@@ -1,5 +1,6 @@
 mod budget;
 mod chunk;
+mod coding;
 mod head;
 
 use std::fmt;
@@ -17,6 +18,7 @@ pub enum HttpError {
     FieldLimit,
     MetadataLimit,
     UnsupportedEncoding,
+    InvalidEncoding,
     InvalidFraming,
     InvalidChunk,
     UnsupportedTrailer,
@@ -33,7 +35,9 @@ pub enum HttpError {
 #[derive(Default)]
 pub struct Response {
     pub status: u16,
+    /// Original wire fields, including encoded length and coding.
     pub headers: Vec<(String, String)>,
+    /// Decoded bytes. Do not reapply the wire content coding.
     pub body: Vec<u8>,
 }
 
@@ -105,6 +109,7 @@ impl ResponseDecoder {
 struct Parser {
     phase: Phase,
     response: Response,
+    payload: coding::Payload,
     metadata: usize,
     line: Vec<u8>,
 }
@@ -128,12 +133,9 @@ impl Parser {
             match self.phase {
                 Phase::Done => return Err(HttpError::Surplus),
                 Phase::Fixed(remaining) | Phase::Chunk(remaining) => {
-                    // Both declarations were checked against the remaining budget.
-                    // Only allocate for received data, never the advertised length.
                     let count = remaining.min(bytes.len());
-                    // With identity coding the payload is already decoded.
-                    budget.charge(self.response.body.len(), count)?;
-                    self.response.body.extend_from_slice(&bytes[..count]);
+                    self.payload
+                        .push(&bytes[..count], &mut self.response.body, budget)?;
                     bytes = &bytes[count..];
                     let left = remaining - count;
                     self.phase = match (self.phase, left) {
@@ -147,6 +149,11 @@ impl Parser {
                     self.line_byte(bytes[0])?;
                     bytes = &bytes[1..];
                 }
+            }
+            // HTTP may end before the compressed stream or its checksum.
+            // Never signal a legal boundary until both formats agree.
+            if matches!(self.phase, Phase::Done) {
+                self.payload.finish()?;
             }
         }
         Ok(())
@@ -181,12 +188,16 @@ impl Parser {
                 self.response.status = head::status(line)?;
                 Ok(Phase::Fields)
             }
-            Phase::Fields if line.is_empty() => head::framing(&self.response),
+            Phase::Fields if line.is_empty() => {
+                let (phase, coding) = head::framing(&self.response)?;
+                self.payload = coding::Payload::new(coding);
+                Ok(phase)
+            }
             Phase::Fields => {
                 head::field(line, &mut self.response.headers)?;
                 Ok(Phase::Fields)
             }
-            Phase::Size => chunk::size(line, BODY_LIMIT - self.response.body.len()),
+            Phase::Size => chunk::size(line, self.payload.remaining()),
             Phase::ChunkEnd if line.is_empty() => Ok(Phase::Size),
             Phase::ChunkEnd => Err(HttpError::InvalidChunk),
             Phase::Trailer if line.is_empty() => Ok(Phase::Done),

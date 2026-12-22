@@ -1,4 +1,4 @@
-use super::{BODY_LIMIT, HttpError, Phase, Response};
+use super::{BODY_LIMIT, HttpError, Phase, Response, coding::Coding};
 
 pub(super) fn status(line: &str) -> Result<u16, HttpError> {
     let (code, reason) = line
@@ -39,7 +39,8 @@ fn valid_text(value: &str) -> bool {
     value.bytes().all(|b| matches!(b, b'\t' | b' '..=b'~'))
 }
 
-pub(super) fn framing(response: &Response) -> Result<Phase, HttpError> {
+pub(super) fn framing(response: &Response) -> Result<(Phase, Coding), HttpError> {
+    let mut coding = Coding::default();
     let mut length = None;
     let mut chunked = false;
     // INVARIANT: Never pick a winner among conflicting framing instructions.
@@ -62,26 +63,25 @@ pub(super) fn framing(response: &Response) -> Result<Phase, HttpError> {
                 chunked = true;
             }
             "content-length" | "transfer-encoding" => return Err(HttpError::InvalidFraming),
-            "content-encoding" if !value.eq_ignore_ascii_case("identity") => {
-                return Err(HttpError::UnsupportedEncoding);
-            }
+            "content-encoding" => coding.declare(value)?,
             "trailer" => return Err(HttpError::UnsupportedTrailer),
             _ => (),
         }
     }
     // A 304 length describes a selected representation, never a payload.
     match response.status {
-        204 if length.is_none() && !chunked => return Ok(Phase::Done),
-        205 if length == Some(0) => return Ok(Phase::Done),
-        304 if !chunked => return Ok(Phase::Done),
+        204 if length.is_none() && !chunked => return Ok((Phase::Done, Coding::Absent)),
+        205 if length == Some(0) => return Ok((Phase::Done, Coding::Absent)),
+        304 if !chunked => return Ok((Phase::Done, Coding::Absent)),
         204 | 205 | 304 => return Err(HttpError::InvalidFraming),
         _ => (),
     }
-    match length {
-        Some(0) => Ok(Phase::Done),
-        Some(n) if n <= BODY_LIMIT => Ok(Phase::Fixed(n)),
-        Some(_) => Err(HttpError::BodyLimit),
-        None if chunked => Ok(Phase::Size),
-        None => Err(HttpError::InvalidFraming),
-    }
+    let phase = match length {
+        Some(0) => Phase::Done,
+        Some(n) if n <= BODY_LIMIT => Phase::Fixed(n),
+        Some(_) => return Err(HttpError::BodyLimit),
+        None if chunked => Phase::Size,
+        None => return Err(HttpError::InvalidFraming),
+    };
+    Ok((phase, coding))
 }

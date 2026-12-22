@@ -40,7 +40,7 @@ for remaining work.
 
 [Images](../crates/engine/src/image.rs) owns each document's pixel budget and
 stores complete frames. [PNG](../crates/engine/src/image/png.rs) validates
-the container and dimensions. [DEFLATE](../crates/engine/src/image/png/inflate.rs)
+the container and dimensions. [DEFLATE](../crates/inflate/src/lib.rs)
 streams into [row reconstruction](../crates/engine/src/image/png/rows.rs).
 The [asset table](../crates/browser/src/reader/resources.rs) retains images
 across reflow and binds them to the owning document. See
@@ -274,3 +274,11 @@ The [end-to-end test](../crates/protocol/tests/support/pipeline.rs) supplies
 a closed manifest and drives an independent in-memory peer. It maps completed
 broker resources into a raster request and hands it to the supervised child.
 The browser and worker link neither the test peer nor a network stack.
+
+The [content decoder](../crates/resources/src/response/coding.rs) feeds
+dechunked bytes incrementally to [inflate](../crates/inflate/src/lib.rs)
+for gzip and zlib-wrapped deflate. `Response.headers` describes the wire
+format and `Response.body` is already decoded. Unsupported codings yield
+`HttpError::UnsupportedEncoding`. Malformed or incomplete streams inside
+a complete HTTP message yield `HttpError::InvalidEncoding`. Premature
+HTTP EOF remains `HttpError::Truncated`. See [ADR 028](decisions/028-content-coding.md).

@@ -7,6 +7,10 @@ Keep them in a dependency-free Rust crate with no I/O. A parsed URL represents
 a destination, never permission to read it. The browser retains its exact
 fixture allowlist. Live loads still require broker review and isolation.
 
+[ADR 028](028-content-coding.md) supersedes the identity-only response
+rule below. The local inflate crate is now shared with PNG. Neither crate
+uses external dependencies or I/O.
+
 ## Address subset
 
 Accept ASCII URI syntax with well-formed percent escapes. Preserve escaped bytes

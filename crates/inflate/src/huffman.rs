@@ -6,7 +6,7 @@ pub(super) struct Table {
 }
 
 impl Table {
-    fn build(lengths: &[u8], require_complete: bool) -> Result<Self> {
+    pub(super) fn build(lengths: &[u8], require_complete: bool) -> Result<Self> {
         let mut counts = [0_usize; 16];
         for &length in lengths {
             if length != 0 {
@@ -39,7 +39,7 @@ impl Table {
         Ok(Self { counts, symbols })
     }
 
-    pub(super) fn read(&self, bits: &mut Bits<'_>) -> Result<usize> {
+    pub(super) fn read(&self, bits: &mut Bits) -> Result<usize> {
         // Canonical codes are consecutive at each depth, transmitted most
         // significant bit first even though scalar fields use the other order.
         let mut offset = 0;
@@ -61,50 +61,6 @@ pub(super) fn fixed() -> Result<(Table, Table)> {
     lengths[144..256].fill(9);
     lengths[256..280].fill(7);
     Ok((Table::build(&lengths, true)?, Table::build(&[5; 32], true)?))
-}
-
-pub(super) fn dynamic(bits: &mut Bits<'_>) -> Result<(Table, Table)> {
-    let literals = bits.read(5)? + 257;
-    let distances = bits.read(5)? + 1;
-    let codes = bits.read(4)? + 4;
-    if literals > 286 {
-        return Err(Malformed);
-    }
-    let order = [
-        16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
-    ];
-    let mut lengths = [0; 19];
-    for &index in &order[..codes] {
-        lengths[index] = bits.read(3)? as u8;
-    }
-    let alphabet = Table::build(&lengths, true)?;
-
-    // A repeat may cross the literal/distance boundary, but never the
-    // declared total. Cap expansion before writing any repeated lengths.
-    let total = literals + distances;
-    let mut lengths = [0; 286 + 32];
-    let mut pos = 0;
-    while pos < total {
-        let (length, count) = match alphabet.read(bits)? {
-            value @ 0..=15 => (value as u8, 1),
-            16 if pos > 0 => (lengths[pos - 1], bits.read(2)? + 3),
-            17 => (0, bits.read(3)? + 3),
-            18 => (0, bits.read(7)? + 11),
-            _ => return Err(Malformed),
-        };
-        if pos + count > total {
-            return Err(Malformed);
-        }
-        lengths[pos..pos + count].fill(length);
-        pos += count;
-    }
-    if lengths[256] == 0 {
-        return Err(Malformed);
-    }
-    Ok((
-        Table::build(&lengths[..literals], false)?,
-        Table::build(&lengths[literals..total], false)?,
-    ))
 }
 
 #[cfg(test)]

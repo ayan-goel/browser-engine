@@ -41,6 +41,9 @@ checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
 [[package]]
 name = "engine"
 version = "0.1.0"
+dependencies = [
+ "inflate",
+]
 
 [[package]]
 name = "equivalent"
@@ -81,6 +84,10 @@ dependencies = [
  "equivalent",
  "foldhash",
 ]
+
+[[package]]
+name = "inflate"
+version = "0.1.0"
 
 [[package]]
 name = "libc"
@@ -160,6 +167,9 @@ dependencies = [
 [[package]]
 name = "resources"
 version = "0.1.0"
+dependencies = [
+ "inflate",
+]
 
 [[package]]
 name = "ring"
