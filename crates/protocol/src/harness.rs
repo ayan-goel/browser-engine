@@ -52,6 +52,10 @@ impl<F: Send + 'static> Tab<F> {
         })
     }
 
+    pub(crate) fn into_frame(mut self) -> Result<F, Error> {
+        self.frame.take().ok_or(Error::Unauthorized)
+    }
+
     pub fn frame(&self) -> Option<&F> {
         self.frame.as_ref()
     }

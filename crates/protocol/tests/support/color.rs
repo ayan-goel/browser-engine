@@ -48,12 +48,15 @@ pub fn check(worker: &Path) {
     check_request(worker, response);
 }
 
-pub fn check_request(worker: &Path, request: RasterRequest) {
+fn check_request(worker: &Path, request: RasterRequest) {
     let mut tab = RasterTab::new(20, worker).unwrap();
     let id = Operation::new(20, 21, 22).unwrap();
     tab.start(id, request).unwrap();
     tab.finish(id).unwrap();
-    let frame = tab.frame().unwrap();
+    check_frame(tab.frame().unwrap());
+}
+
+pub fn check_frame(frame: &RasterFrame) {
     let (scene, pixels) = reference();
     assert_eq!((frame.width, frame.height), (WIDTH, HEIGHT));
     assert_eq!(frame.rgba.len(), pixels.len());

@@ -178,3 +178,11 @@ global only within that owner. A single pool is required for the application.
 packet. Each scan supplies names for exactly one role and operation. Consume
 names in order via `attach` or `omit`. A second scan can begin only after
 the first list is exhausted. Finalization requires both passes to finish.
+
+[DocumentLoad](../../crates/protocol/src/document.rs) binds that packet
+to the broker's final document address. Pass the original target and the
+owner's tab and generation to `start`. Ask for `expected` before each
+sequential fetch. Only a matching 404 may call `missing`. Drop the pending
+load on cancellation or terminal failure. Call `paint` off-main. Pass the
+owner's current operation to `PreparedPage::commit` to obtain the final
+address and corresponding pixels in one step.

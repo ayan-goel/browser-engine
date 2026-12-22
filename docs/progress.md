@@ -7,6 +7,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Document receipts
+
+**2026-12-22 · Revision 0.24 · A03, B06–B09, F02, N01–N02, S02**
+
+The [controlled driver](decisions/060-document-receipts.md) now retains
+the broker document identity through both scans and the final raster.
+The old pixel comparison switched to an unrelated test tab. Deliver a
+checked frame with its final address only to the matching current operation.
+
+Linux Rust 1.88 passed all 159 resource, broker and protocol tests, including
+five new document cases. Stale replies, duplicate deliveries, wrong roles,
+foreign origins, partial discovery and a rejected child produced no invalid
+commit. The isolated release run delivered four dependent resources, one
+missing image and the redirected document address. All three comparisons
+matched 7,372,800 RGBA bytes and the return link. Strict Clippy, formatting,
+source guard and link checks passed. This uses trusted fixture paths on
+private pipes. Real shell presentation, user input and public access remain
+outside this check.
+
 ## Evidence by component
 
 **2026-12-22 · Revision 0.23 · D0, G4**

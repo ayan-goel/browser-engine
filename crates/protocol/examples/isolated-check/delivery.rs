@@ -1,18 +1,18 @@
 //! The trusted parent exchanges bounded bytes but never interprets HTML.
 use broker::{ipc::Error, pool::Pool};
-use protocol::{Assembly, DiscoveryTab, Phase, RasterRequest};
-use resources::{MediaType, Subresource};
+use protocol::{DiscoveryTab, DocumentLoad, Operation, Phase, RasterFrame};
+use resources::{MediaType, Subresource, Url};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
-pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
+pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterFrame {
     let pool = Pool::new(broker_path).unwrap();
     check_capacity(&pool);
     let mut broker = pool.tab().unwrap();
     let stop = AtomicBool::new(false);
-    let doc = broker
-        .navigate(2, "https://fixture.test/old/start#sample", &stop)
-        .unwrap();
+    let target = Url::parse("https://fixture.test/old/start#sample").unwrap();
+    let current = Operation::new(broker.id(), 2, 3).unwrap();
+    let doc = broker.navigate(2, target.as_str(), &stop).unwrap();
     assert_eq!(doc.media, MediaType::Html);
     assert_eq!(doc.final_url.as_str(), "https://fixture.test/color.html");
     assert_eq!(
@@ -28,8 +28,9 @@ pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
         Err(Error::Denied)
     ));
 
-    let mut page = Assembly::new(broker.id(), 2, 1024, 1800, doc.body).unwrap();
+    let mut page = DocumentLoad::start(broker.id(), 2, &target, 1024, 1800, doc).unwrap();
     let mut missing = 0;
+    let mut attached = 0;
     for phase in [Phase::Sheets, Phase::Images] {
         let mut scan = DiscoveryTab::new(broker.id(), worker).unwrap();
         let (op, request) = page.begin(phase).unwrap();
@@ -41,32 +42,36 @@ pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
             Phase::Images => Subresource::Image,
         };
         while let Some(name) = page.next_name().map(str::to_owned) {
+            let (id, expected) = page.expected().unwrap();
+            assert_eq!(role, expected);
             match broker.fetch(2, role, &name, &stop) {
                 Ok(resource) => {
                     assert_eq!(
                         (resource.tab, resource.document, resource.role),
                         (broker.id(), 2, Some(role))
                     );
-                    assert_eq!(resource.final_url.origin(), doc.final_url.origin());
-                    page.attach(&name, resource.media, resource.body).unwrap()
+                    page.attach(resource).unwrap();
+                    attached += 1;
                 }
                 Err(Error::Missing) if role == Subresource::Image => {
                     missing += 1;
-                    page.omit(&name).unwrap();
+                    page.missing(id, role).unwrap();
                 }
                 Err(error) => panic!("unexpected broker outcome: {error:?}"),
             }
         }
     }
-    let packet = page.finish().unwrap();
     assert_eq!(missing, 1);
-    assert_eq!(packet.resources.len(), 4);
+    assert_eq!(attached, 4);
     broker.close().unwrap();
     assert!(matches!(
         broker.fetch(2, Subresource::Style, "color.css", &stop),
         Err(Error::Stale)
     ));
-    packet
+    let ready = page.paint(worker).unwrap();
+    let (address, frame) = ready.commit(current).unwrap();
+    assert_eq!(address.as_str(), "https://fixture.test/color.html");
+    frame
 }
 
 fn check_capacity(pool: &Pool) {

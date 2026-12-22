@@ -30,6 +30,9 @@ extra URL in the host. A same-origin path is still a claim by the controlled
 peer. The receipt supplies no proof of a redirect chain or authority to load
 a page. The shell must check the current generation again before commit.
 
+[ADR 060](060-document-receipts.md) carries receipt checks through both
+discovery passes and the final raster in the controlled process driver.
+
 ## Wire v2
 
 Keep the [32-byte layout](042-broker-ipc.md#wire-v1) with version byte 2.

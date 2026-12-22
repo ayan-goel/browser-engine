@@ -1,0 +1,31 @@
+# 060 · One receipt chain through the final frame
+
+**M4 controlled host · 2026-12-22 · A03, B06–B09, F02, N01–N02, S02**
+
+Extend [ADR 047](047-broker-receipts.md). The process test used to check
+a redirect at the broker and then supply the packet to a raster comparison
+under a different set of test IDs. That proved pixel parity but could not
+detect a lost generation or address between the two processes.
+
+Keep the [delivery type](../../crates/resources/src/lib.rs) with the shared
+URL and media types. Re-export it from the broker to preserve the wire API.
+The host can now check the receipt without pulling the broker driver or
+TLS into the renderer. The type itself is data. Only the verified private
+channel establishes its sender.
+
+The [document load](../../crates/protocol/src/document.rs) accepts the
+controlled HTTPS origin only. Derive current tab and document from the
+trusted caller. Check them and the expected role and sequence on every
+success. A matched missing response consumes its resource slot too.
+The serial driver must abandon the entire load on terminal failures.
+Hold the final document URL privately. A stylesheet or image redirect
+cannot replace it. Broker serials and renderer request numbers are
+separate within the same document. Scans use renderer requests one and
+two, the final frame uses three.
+
+One fresh raster worker returns a complete validated frame before the
+prepared result exists. The owner must compare its current operation on
+delivery. Consume address and frame together or discard both. This costs
+a retained frame until delivery and does not preempt a running raster.
+The driver still uses trusted paths and synthetic processes. No network
+authority, general XPC transport, history mutation or shell input follows.

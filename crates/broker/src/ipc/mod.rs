@@ -19,17 +19,7 @@ pub use host::Tab;
 use resources::{MediaType, Subresource, Url};
 use std::io;
 
-/// A complete reply for one exchange. The caller must still check the active
-/// generation before committing a prepared frame or changing browser history.
-pub struct Delivery {
-    pub tab: u64,
-    pub document: u64,
-    pub sequence: u64,
-    pub role: Option<Subresource>,
-    pub final_url: Url,
-    pub media: MediaType,
-    pub body: Vec<u8>,
-}
+pub use resources::Delivery;
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum Error {
@@ -64,11 +54,7 @@ impl From<io::Error> for Error {
 // INVARIANT: Apply the same single-origin restriction independently at
 // both pipe endpoints. This fixture has no query-based actions.
 fn controlled(url: &Url) -> Result<(), Error> {
-    if url.origin().host() != "fixture.test"
-        || url.origin().port() != Some(443)
-        || url.request_target().contains('?')
-    {
-        return Err(Error::Denied);
-    }
-    Ok(())
+    Delivery::permits_fixture(url)
+        .then_some(())
+        .ok_or(Error::Denied)
 }

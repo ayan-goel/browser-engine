@@ -172,7 +172,11 @@ different signed identities. The test driver passes only accepted bodies,
 typed resource references and operation IDs across pipes. Deny a foreign
 origin and an obsolete generation before retrieving a stylesheet. Require
 an exact pixel and hit comparison after the same-origin redirect. No
-public authority or external test harness in the app.
+public authority or external test harness in the app. Keep the same
+tab and document through scans and painting. Check broker sequence and
+role before admitting a body. Require a complete frame and matching
+current raster operation before releasing the final URL and pixels
+together. See [ADR 060](../decisions/060-document-receipts.md).
 
 **Cross-document admission.** The trusted driver shares one coordinator
 across tabs. Assign non-recycled tab IDs. Reserve an exchange slot before

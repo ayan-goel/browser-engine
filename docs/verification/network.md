@@ -224,6 +224,17 @@ selects port zero. Never run the socket methods. Build with
 On Linux, run each broker test binary directly under
 `strace -f -qq -e trace=%network` and expect zero network calls.
 
+## Document receipt binding
+
+Run `cargo test --locked --offline -p protocol --test document` with the
+native fixture worker. Require rejection for swapped identity, wrong
+origin, role or sequence, foreign matching targets, incomplete scans,
+retired operations and child failure. A resource redirect must leave the
+document base intact. Run `sh tests/isolated.sh` for the
+[separate broker driver](../../crates/protocol/examples/isolated-check/delivery.rs)
+with the actual interpreted renderer. Require four attached resources,
+one matched 404 and the final color page address and exact frame.
+
 ## Controlled broker process
 
 Run `cargo test --offline --locked -p broker` in debug and with `--release`.

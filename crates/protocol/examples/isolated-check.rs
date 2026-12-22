@@ -38,7 +38,7 @@ fn main() {
     println!("Interpreted worker cancellation and clean replacement passed");
     color::check(worker);
     let path = std::env::args_os().nth(2).expect("separate broker");
-    let request = delivery::fetch(worker, Path::new(&path));
-    color::check_request(worker, request);
+    let frame = delivery::fetch(worker, Path::new(&path));
+    color::check_frame(&frame);
     println!("Broker process and interpreted renderer matched the pinned frame");
 }

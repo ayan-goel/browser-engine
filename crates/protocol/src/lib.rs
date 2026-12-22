@@ -48,3 +48,8 @@ impl From<std::io::Error> for Error {
 mod assembly;
 #[cfg(not(target_family = "wasm"))]
 pub use assembly::Assembly;
+
+#[cfg(not(target_family = "wasm"))]
+mod document;
+#[cfg(not(target_family = "wasm"))]
+pub use document::{DocumentLoad, PreparedPage};
