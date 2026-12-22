@@ -7,6 +7,46 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed broker Stop
+
+**2026-12-22 · Revision 0.56-broker-lease.1 · M4 · A03, F03, N01–N02, S02–S03 · Partial N3**
+
+[ADR 090](decisions/090-broker-lease.md) keeps the Rust owner serialized.
+A private pipe per operation lets the caller signal Stop while XPC
+invalidation is queued. Synchronous checks add polling cost but preserve
+the caller's exact clock through Rust and both ends of the reply pipe.
+The earlier synthetic transport timeout completed immediately. The new
+standalone child flushes a partial header so Stop requires observable
+work. The page build shares the deadline and checked close without
+admitting the new action. A failed wait now prevents a successful close
+or usage report even when the wait right was consumed.
+
+The first signed negative control tried Foundation's abstract null handle.
+XPC aborted during encoding. Passing a concrete read handle for the null
+device exercised non-pipe rejection on the service. On arm64 macOS 27.2.1,
+Rust 1.88.0 and Swift 6.4.2, [the signed check](verification/network.md#signed-offline-broker)
+then passed, including a rerun after adding a zero-time poll before
+caller reads. Review then made that poll retry a signal interruption
+and gave the held child an uninterruptible sleep. Both signed studies
+ran again from a clean clone of `feb382b`. The cold HTML matched in
+120,521,000 ns. Serial 21 acknowledged Stop in 16,193,000 ns, 22 and 23 were stale,
+24 delivered generation 6 HTML, 25 was stale and 31 matched its CSS.
+The original service PID held throughout. These are individual observations.
+All six malformed caller controls, 32 admitted exchanges, serial 33
+refusal, single close, three bridge tests, five fixture checksums,
+signatures, entitlements, access controls and three identity mismatches
+passed. The Mac release broker example passed.
+
+`make page-test` also exited successfully at `feb382b`. The page matched
+six deliveries and three renderer replies in 410,308,000 ns. The checked
+close preceded a broker child report of 6,076 us CPU and 4,210,688 bytes
+RSS. Page totals of 454,970 us CPU and 312,721,408 bytes RSS stayed within
+the unchanged limits. Tab recovery, launcher and raster identity refusals
+and external access checks passed. On Linux, 29 library tests, 18 driver
+tests, the controlled example, the page bridge tests and the portable
+page check passed. The paired pressure run was not repeated. Its client
+only passed type checking, before the review edits.
+
 ## Page path contracts
 
 **2026-12-22 · Revision 0.58 · M4 · A01–A03, B06–B09, N01–N05, S01–S03 · Plan**

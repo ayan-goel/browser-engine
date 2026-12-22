@@ -3,7 +3,8 @@
 **Offline M4 · 2026-12-22 · A03, S01–S03**
 
 [ADR 087](087-broker-stop.md) supersedes the Rust pipe thread and blocking
-wait for controlled launches. Signed caller interruption remains open.
+wait for controlled launches. [ADR 090](090-broker-lease.md)
+covers cooperative signed broker Stop. Abrupt caller loss remains open.
 
 Extend [ADR 042](042-broker-ipc.md) for the controlled broker, including
 the [signed service](058-broker-service.md). The

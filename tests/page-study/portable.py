@@ -36,8 +36,10 @@ def bind(fn, result, *args):
 
 ptr, number, size = c.c_void_p, c.c_int32, c.c_size_t
 open_tab = bind(service.study_open, ptr, c.c_char_p, c.c_uint64)
-exchange = bind(service.study_exchange, Receipt, ptr, c.c_uint64, number)
-close_tab = bind(service.study_close, None, ptr)
+Poll = c.CFUNCTYPE(number, ptr, c.c_bool)
+live = Poll(lambda context, partial: 0)
+exchange = bind(service.study_exchange, Receipt, ptr, c.c_uint64, number, Poll, ptr)
+close_tab = bind(service.study_close, c.c_bool, ptr)
 new_page = bind(client.page_new, ptr)
 step = bind(client.page_step, number, ptr, number, number, ptr, size, ptr, size)
 packet = bind(client.page_packet, size, ptr, ptr, size)
@@ -75,7 +77,7 @@ try:
         if action < 0:
             action = render(page, -action)
             continue
-        result = exchange(tab, 1, action)
+        result = exchange(tab, 1, action, live, None)
         assert result.url_size <= len(result.url) and result.body_size <= len(result.body)
         action = step(page, action, result.status, result.url, result.url_size,
                       result.body, result.body_size)
@@ -92,6 +94,6 @@ try:
     assert step(page, 1, 0, None, 0, None, 0) == -(1 << 31)
     assert not display(page, c.byref(Display()))
 finally:
-    close_tab(tab)
+    assert close_tab(tab)
     free(page)
 print("Six broker receipts and three isolated replies matched through both C interfaces")

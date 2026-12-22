@@ -180,7 +180,8 @@ inspect `operation` for the original error and `failure` for local
 supervisor evidence. Explicit `close()` has no triggering operation.
 Check its result. An unexpected terminal exit is reaped. An unconfirmed
 wait retains capacity through another close or pool quarantine. Never
-retry the request. The signed bridge still lacks a concurrent interrupt.
+retry the request. The [signed bridge](#signed-offline-broker) also
+polls the caller during Rust I/O.
 The [child](../../crates/broker/src/ipc/child.rs) has no renderer connection.
 Do not include this executable, its synthetic peer or test trust in the app.
 
@@ -215,8 +216,13 @@ checked reply to `PendingFrame::read` before that same commit.
 ## Signed offline broker
 
 [BrokerStudy](../../tests/broker-study/BrokerStudy.swift) is a test-only XPC
-interface. Call `start(reply:)` once and match the independent service PID.
-Then call `exchange(tab, document, serial, operation, reply:)` serially.
+interface. Call `start(until:reply:)` once and match the independent service PID.
+Then call `exchange(tab, document, serial, operation, until:caller:reply:)` serially.
+Supply the absolute monotonic deadline in nanoseconds and a fresh
+read-only pipe. Hold the only writer until completion or Stop.
+[ADR 090](../decisions/090-broker-lease.md) describes the synchronous
+lease check in `Budget::leased` for `navigate_with` and `fetch_with`.
+It supplements the original Rust cap without extending the caller's wait.
 Use the build's fixed tab, increasing nonzero generations for navigation and admitted
 serials 1–32 across generations. The reply is
 `(tab, document, serial, status, urlCount, bodyCount, source)`. Match all
@@ -236,7 +242,12 @@ The image actions use the final document as their base.
 | jpeg (10) | `pattern.jpg` | jpeg (9) | 1,257 |
 | gif (11) | `pattern.gif` | gif (10) | 52 |
 
-Other actions select fixed error controls. Only the service owns a
+Other actions select fixed error controls. In the standalone build only,
+`held` (12) waits for caller Stop on an incomplete image reply. Require
+`stopped` (−5) on checked cancellation. A cleanup failure (−3) consumes
+the service tab. Finish once with `close(until:reply:)` or, in the page
+build, `pageUsage(until:reply:)`. Both require a successful Rust close.
+Only the service owns a
 [controlled broker process](#controlled-broker-process). The signed
 client neither spawns it nor interprets the v2 pipe. See
 [ADR 058](../decisions/058-broker-service.md) for limits and lifetime.

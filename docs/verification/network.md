@@ -349,6 +349,12 @@ slot charged through replacement, drop and turnover of its siblings.
 An abnormal confirmed exit releases exactly one slot. These are local
 Rust controls. No XPC interruption, descendant or live transport test.
 
+The [example](../../crates/broker/examples/controlled/lease.rs) supplies
+Stop and expiry separately only after a partial reply blocks. Require
+a typed error for each, two stale followups and exact new HTML on the
+third generation. A complete buffered success must also lose to the
+[caller's deadline or Stop](../../crates/broker/src/ipc/worker.rs).
+
 ### Controlled broker descriptors
 
 Use the two broker test profiles above on Apple Silicon macOS or Linux
@@ -410,6 +416,24 @@ Check stale generations, invalid owners, duplicate calls, the last two
 admitted serials and refusal at 33. Each reply must arrive and validate
 within five seconds including setup for the first. Record the monotonic
 elapsed times as individual observations only.
+
+Use [the signed caller](../../tests/broker-study/client/StopProbe.swift)
+to reject expired and excessive deadlines, a writer, a non-pipe, control
+data and premature EOF without spending serial 2. Exercise deadline
+equality, adjacent ticks and the five-second cap with a fixed clock.
+At serial 21 require notification only after the held image reply
+blocks partway through its header. Retire generation 5 and close the
+writer. Demand a bodyless Stop acknowledgement and stale sheet and
+navigation requests. The client's delivery check must refuse a success
+for generation 5 before and after generation 6 returns exact HTML. This
+probes the predicate without a real late XPC reply. Require generation 6
+CSS on the same service PID.
+Require exactly one successful close. The [bridge tests](../../tests/broker-study/service/tests.rs)
+use a nonzero child exit to check that neither another navigation nor
+a final close can erase cleanup failure. In the page build require a
+checked close before reading child usage. Run `sh tests/broker-study/run.sh`
+and `make page-test`. Both [passed at `feb382b`](../progress.md#signed-broker-stop).
+See [ADR 090](../decisions/090-broker-lease.md).
 
 Require three independent [identity controls](../decisions/058-broker-service.md).
 The client mismatch must also fail static validation against the normal

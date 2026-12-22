@@ -1,6 +1,6 @@
 import Foundation
 
-func checks(_ proxy: BrokerStudy, connection: NSXPCConnection, pid: Int32, cold: UInt64, badTool: Bool) {
+func checks(_ proxy: BrokerStudy, probe: StopProbe, connection: NSXPCConnection, pid: Int32, cold: UInt64, badTool: Bool) {
     var serial: UInt64 = 0
     func expect(_ document: UInt64, _ action: Action, _ code: Status, _ file: String? = nil,
                 tab: UInt64 = 7, replay: Bool = false) {
@@ -9,9 +9,16 @@ func checks(_ proxy: BrokerStudy, connection: NSXPCConnection, pid: Int32, cold:
         let deadline = start + 5_000_000_000
         let ready = DispatchSemaphore(value: 0)
         let expected = serial
-        proxy.exchange(tab, document, expected, action.rawValue) { owner, generation, number, status, urlSize, bodySize, source in
+        let lease = Pipe()
+        if action == .held {
+            probe.arm(document, serial: expected, writer: lease.fileHandleForWriting)
+        }
+        defer { try? lease.fileHandleForWriting.close() }
+        proxy.exchange(tab, document, expected, action.rawValue, until: deadline,
+                       caller: lease.fileHandleForReading) { owner, generation, number, status, urlSize, bodySize, source in
             require(connection.processIdentifier == pid && owner == tab && generation == document &&
                     number == expected, "obsolete receipt")
+            require(probe.permits(document, status), "late delivery or premature stop")
             require(status == code.rawValue, "operation \(expected) returned \(status)")
             guard let (url, body) = BrokerPayload.read(status, urlSize, bodySize, source, deadline) else {
                 require(false, "invalid broker reply stream")
@@ -37,6 +44,7 @@ func checks(_ proxy: BrokerStudy, connection: NSXPCConnection, pid: Int32, cold:
         return
     }
     expect(1, .page, .html, "color.html")
+    checkLeaseAdmission(proxy, pid: pid, connection: connection, serial: serial + 1)
     expect(1, .missing, .refused, replay: true)
     expect(1, .missing, .refused, tab: 8)
     expect(0, .page, .refused, replay: true)
@@ -60,10 +68,26 @@ func checks(_ proxy: BrokerStudy, connection: NSXPCConnection, pid: Int32, cold:
     expect(4, .excess, .limit)
     expect(4, .sheet, .stale)
     expect(5, .page, .html, "color.html")
+    expect(5, .held, .stopped)
+    require(!probe.permits(5, Status.png.rawValue), "late success after Stop")
+    expect(5, .sheet, .stale)
+    expect(5, .page, .stale)
+    expect(6, .page, .html, "color.html")
+    expect(5, .png, .stale)
+    require(!probe.permits(5, Status.html.rawValue), "old page revived after recovery")
     // Stale generations use XPC calls without any more pipe traffic.
     // Exercise the last two admitted serials, then one beyond the cap.
     while serial < 30 { expect(4, .sheet, .stale) }
-    expect(5, .sheet, .css, "color.css")
-    expect(5, .stop, .cancelled)
-    expect(6, .page, .refused)
+    expect(6, .sheet, .css, "color.css")
+    expect(6, .stop, .cancelled)
+    expect(7, .page, .refused)
+    let deadline = now() + 5_000_000_000
+    for expected in [true, false] {
+        let ready = DispatchSemaphore(value: 0)
+        proxy.close(until: deadline) { confirmed in
+            require(connection.processIdentifier == pid && confirmed == expected, "unchecked close")
+            ready.signal()
+        }
+        waitForReply(ready, deadline)
+    }
 }

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.58 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.59 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -188,7 +188,7 @@ Stop or expiry during either pipe direction retires the generation. Drop
 both pipe ends and confirm terminal child status before releasing capacity.
 Report cleanup failure separately from the triggering operation. Keep
 unconfirmed children out of circulation without blocking on a pipe or
-an unlimited wait. This does not establish signed caller cancellation.
+an unlimited wait.
 
 For the [offline broker study](docs/decisions/058-broker-service.md), bind
 both XPC peers and check the nested controlled broker before each launch.
@@ -200,8 +200,15 @@ page, stylesheet and PNG, JPEG and GIF, local 404 recovery and retirement
 on cancellation. [Both study builds](docs/decisions/061-broker-pictures.md)
 must check six external file and loopback denials before opening a tab.
 Fix the caller identity and tab at build time. Reject a mismatch between
-the service and bridge tab before startup succeeds. No browser integration,
-live resource loads or extra privileges.
+the service and bridge tab before startup succeeds.
+Share the [caller's absolute deadline](docs/decisions/090-broker-lease.md)
+through service validation, Rust transfer and client acceptance. Admit
+only a bounded future deadline and a read-only cancellation pipe.
+On active Stop during a partial synthetic reply require confirmed Rust
+cleanup, an empty acknowledgement and rejection of the retired generation.
+Recover only by explicit newer navigation on the same signed service.
+Require checked cleanup before a successful close or page usage report.
+No browser integration, live resource loads or extra privileges.
 
 ## Rendering
 
@@ -396,6 +403,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.59 | 2026-12-22 | Integrate [signed broker Stop](docs/decisions/090-broker-lease.md) with the page path contracts (A03, F03, N01–N02, S02–S03). |
+| 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |
 | 0.58 | 2026-12-22 | [Page path contracts](docs/progress.md#page-path-contracts) join both services to a tab (M4, A03, B06–B09, S01–S03). No gate change. |
 | 0.56-compact-edges.1 | 2026-12-22 | M6, R05–R06, V01–V03, S03 [Compact computed edges](docs/progress.md#compact-computed-edges) compare owned style storage on synthetic pages. No CSS or gate change. |
 | 0.57 | 2026-12-22 | [Packaged recovery](docs/progress.md#packaged-recovery) after active stop on the same service (A03, B13, N01–N02). |

@@ -131,7 +131,9 @@ cover external file and IPv4 loopback denials. The [child entry](decisions/061-b
 checks the inherited offline sandbox separately. The [controlled broker](verification/network.md#controlled-broker-descriptors)
 excludes an inheritable test writer at launch. [Rust stop checks](verification/network.md#controlled-broker-stop)
 cover blocked reads and writes and retention of unconfirmed slots.
-Signed caller loss during an exchange remains open. Review the production
+[Signed broker Stop](progress.md#signed-broker-stop) checks a stalled
+reply and explicit recovery on the same service. Abrupt signed caller
+loss remains open. Review the production
 broker, descriptor provenance, inheritance and service lifetime before public use.
 
 | Case | Evidence in tree | Next check |
