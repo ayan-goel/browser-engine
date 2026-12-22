@@ -520,3 +520,17 @@ Use `cargo test --locked -p browser acceptance` to check navigation counters,
 the independently derived reference-width geometry and retained document
 updates. Use `cargo test --locked -p engine --lib malformed_recovery` for
 split recovery and budget failures. Compare physical display behavior separately.
+
+### Offline DNS messages
+
+Run `cargo test --locked --offline -p resources --lib --test requests`
+and repeat with `--release` for partial N2 and S3. The [wire tests](../crates/resources/src/dns/tests/mod.rs)
+use fixed, synthetic bytes only. Check the exact questions, wrong IDs,
+flags and sections, every truncated prefix of both direct replies, a
+single empty family, both empty, mixed private answers and fresh redirect
+IDs. Verify the original HTTPS authority and port survive [compressed
+aliases](../crates/resources/src/dns/tests/aliases.rs). Reject cycles,
+conflicts, orphan records, invalid targets and pointers into address data.
+[Boundary tests](../crates/resources/src/dns/tests/limits.rs) exercise
+below, at and above each DNS ceiling. No external lookups, broker ticket
+integration, live peer verification or resolver cancellation are exercised.

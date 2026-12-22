@@ -3,6 +3,7 @@
 
 mod address;
 pub mod broker;
+pub mod dns;
 mod origin;
 mod policy;
 mod request;

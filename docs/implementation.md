@@ -289,3 +289,23 @@ HTTP EOF remains `HttpError::Truncated`. See [ADR 028](decisions/028-content-cod
 requests separately. The [child](../crates/protocol/src/bin/fixture-worker/discover.rs)
 uses the stylesheet lookup to collect active sheets and the computed map to
 suppress hidden images. See [ADR 032](decisions/032-discovery.md).
+
+### Offline DNS
+
+Use [resources::dns::Queries](../crates/resources/src/dns/mod.rs) only on
+synthetic input. Pass an approved named HTTPS plan to
+`Queries::new(get, a_id, aaaa_id)`. Read `a()` and `aaaa()` for the two query
+messages. Consume the pair with `pin(a_reply, aaaa_reply)` to obtain one
+`PinnedGet` or a typed error. [Message decoding](../crates/resources/src/dns/message.rs)
+validates name boundaries. [Reply validation](../crates/resources/src/dns/response.rs)
+binds both address sets to the same path before `Get::pin`. Drop the pair
+on cancellation and construct a fresh pair per redirect. Numeric literals
+continue to use `Get::pin(&[])`. A plan confers no network permission.
+
+The controlled broker and TLS exchange still take supplied address slices.
+For the next integration, let the broker create the pair from its stored
+GET for a live dispatch ticket, recheck that ticket and its deadline on
+completion, and install the resulting pin once. The exchange would need
+a constructor taking the ticket and its broker-validated pin so it never
+pins a second time. Retire the hop on failure and discard both replies on
+cancellation. See [ADR 030](decisions/030-offline-dns.md).

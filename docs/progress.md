@@ -525,6 +525,28 @@ case IDs, with S1 split into host and shared checks. The documentation
 check validated 33 documents and the single-engine guard passed.
 No runtime suites, Mac, network or personal data used in this review.
 
+## Offline DNS messages
+
+**2026-12-21 · Revision 0.6-dns.1 · F02, S03 · Partial M4, N2**
+
+[ADR 030](decisions/030-offline-dns.md) binds paired A and AAAA messages to
+one planned GET. Keeping both replies private until pinning costs a second
+message but prevents early selection from hiding a denied answer. A small
+owner map handles out-of-order aliases without trusting wire order. Reject
+incomplete alias replies instead of issuing follow-up queries. Reuse the
+existing address checks and leave the broker and live gates unchanged.
+
+The [tests](verification.md#offline-dns-messages) first failed to compile
+without the DNS API. On Linux x86_64 Rust 1.88.0 locked offline debug and
+release each passed 12 DNS, two budget and five GET tests. Both rejected
+malformed, incomplete, divergent and mixed private answers and exercised
+all DNS limits. Resource formatting, strict all-target Clippy and the
+single-engine guard passed. The documentation check validated 33 documents.
+The dependency tree still contains only local inflate. No live DNS, sockets,
+Mac or whole-workspace checks. Next, bind
+the [pair to a broker ticket](implementation.md#offline-dns) and exercise
+cancellation and deadlines through the controlled TLS exchange.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

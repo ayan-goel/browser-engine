@@ -344,6 +344,17 @@ base changes, unsupported document policy directives, version mismatches
 and cross-role replies. Use the v2 request budget and expansion checks.
 The broker alone authorizes a subsequent request.
 
+**Offline DNS messages (F02, S03).** For a planned HTTPS name, pair
+one IN A and one IN AAAA question with distinct supplied IDs. Require two
+complete, successful recursive replies with matching IDs and questions.
+Accept only the requested addresses at the original name or at the end
+of the same unambiguous CNAME chain in both replies. A direct empty
+answer can complete one family. Reject alias-only answers, unrelated
+records, extra sections and surplus bytes. Pass all addresses together
+to the existing pin check, A first. Keep the original HTTPS identity.
+[ADR 030](docs/decisions/030-offline-dns.md) limits this to supplied bytes.
+No lookup, cache, retry, socket or change to broker authority.
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -435,6 +446,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
 | Fixture IPC v1 | 32-byte header, 16 KiB HTML plus 1–4,096 CSS px width, 64 KiB reply payload, absolute geometry up to 1,048,576 CSS px, 5 s worker runtime |
 | Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
+| Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
@@ -473,6 +485,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-dns.1 | 2026-12-21 | [Offline DNS messages](docs/progress.md#offline-dns-messages) for F02 and S03. |
 | 0.6-audit.1 | 2026-12-21 | G1–G4, V01–V04 [M2–M5 evidence review](docs/progress.md#single-engine-gate-review) and [open checks](docs/gates.md). No contract change. |
 | 0.6-profile.4 | 2026-12-21 | [Interrupted profile save](docs/progress.md#interrupted-profile-save) for P01–P04 and V01. |
 | 0.6-profile.3 | 2026-12-21 | [Profile bridge](docs/progress.md#profile-bridge) for A01–A03, B10 and P01–P04. |
