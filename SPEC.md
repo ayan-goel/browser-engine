@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.37 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.38 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -317,6 +317,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.38 | 2026-12-22 | [Native address boundaries](docs/progress.md#native-address-boundaries) for typed hosts and fixture paths. |
 | 0.37 | 2026-12-22 | [Signed delivery checkpoint](docs/progress.md#signed-delivery-checkpoint) and linked component evidence. |
 | 0.36 | 2026-12-22 | [Broker child checks](docs/progress.md#broker-child-checks) cover the exact signed tool before dispatch. |
 | 0.35-entry-policy.1 | 2026-12-22 | M2, B06–B09, N03–N05 [offline address classification](docs/progress.md#offline-address-classification) with fixture-only reader dispatch. |

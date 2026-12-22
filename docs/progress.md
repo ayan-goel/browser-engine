@@ -7,6 +7,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Native address boundaries
+
+**2026-12-22 · Revision 0.38 · M2 · B06–B09, N03–N05**
+
+The [native submission cases](../tests/macos/navigation/RedirectChecks.swift)
+now exercise a public name, a loopback literal, a blocked port with encoded
+parent segments and a userinfo-like host. The positive control uses an
+explicit relative path to the guide before its fixture redirect.
+This checks the actual field and Return path in addition to the Rust
+classifier. The 45 focused Linux tests and all native navigation checks
+on arm64 macOS 27.2.1 passed. Public loading and search
+remain disabled in the reader.
+
 ## Signed delivery checkpoint
 
 **2026-12-22 · Revision 0.37 · M4 · A03, F01–F04, S01–S03, V03**

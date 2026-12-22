@@ -38,7 +38,11 @@ extension NavigationChecks {
 
     private static func checkDenials(_ host: ReaderWindow) throws {
         let page = host.page
+        // Normalizing parent segments must never erase a typed host and
+        // turn the remaining path into an authorized fixture navigation.
         for address in ["example.invalid", "two words", "https://example.invalid/",
+                        "example.org/../guide.html", "127.0.0.1/../guide.html",
+                        "example.org:25/%2e%2e/guide.html", "user@example.org/../color.html",
                         "file:///guide.html", "fixture://user@reader/guide.html",
                         "https://[", "guide.html?q=1", "probe:color", "stop"] {
             page.send("scroll", 0)
@@ -75,7 +79,7 @@ extension NavigationChecks {
         let second = DeliveryGate()
         queue.beforeDelivery = { await first.hold() }
         page.nextReply = .color
-        let address = try edit("guide.html", in: host)
+        let address = try edit("./section/../guide.html", in: host)
         try page.expectCounts(0, 0)
         address.insertNewline(nil)
         try page.expectCounts(1, 0)

@@ -30,6 +30,10 @@ blocked ports, malformed input, one-call consent, private refusal and the
 provider. The [reader regression](../../crates/browser/src/reader/tests.rs)
 requires zero document dispatches and commits for a host followed by
 `/../guide.html`. The explicit relative control must dispatch and commit once.
+Use `make navigation-test` on the Mac to check the native field as well.
+Four typed hosts with parent segments must produce no job or history
+entry. The explicit relative control enters the ordinary two-hop fixture
+case with one final commit.
 [Pending work](../../crates/browser/src/reader/provisional.rs) must retire
 on denial without losing forward history. The test has no transport or
 native provider controls.
