@@ -153,3 +153,20 @@ fn failed_directory_sync_reports_uncertainty_and_requires_reload() {
     );
     assert_eq!(store.load().unwrap(), current);
 }
+
+#[test]
+fn a_duplicate_descriptor_cannot_extend_the_writers_lifetime() {
+    let root = Temporary::new();
+    let writer = Store::open(&root.0, Mode::Normal).unwrap();
+    // A concurrent process launch can hold the same open file description
+    // until exec. A duplicate makes that overlap deterministic without sleeps.
+    let inherited = writer.directory.try_clone().unwrap();
+    let open = || Store::open(&root.0, Mode::Normal);
+    assert!(matches!(open(), Err(Error::Busy)));
+    drop(writer);
+    let next = open().unwrap();
+    drop(inherited);
+    assert!(matches!(open(), Err(Error::Busy)));
+    drop(next);
+    assert!(open().is_ok());
+}

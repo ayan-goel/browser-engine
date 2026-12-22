@@ -66,6 +66,10 @@ for the full description of what is removed and kept.
 
 ## M2 fixture records
 
+The duplicate-descriptor case must reject another writer while the first
+is live, permit acquisition immediately after owner teardown and retain
+the successor's lock after the duplicate closes.
+
 Run `cargo test --locked --offline -p browser profile::` for the isolated
 [policy tests](../../crates/browser/src/profile/tests.rs). Check default-off
 capture, exact keys, private rejection, local search, rename and removal,

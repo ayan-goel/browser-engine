@@ -111,6 +111,22 @@ The arm64 macOS 27.2.1 offscreen debug self-tests passed immediate
 revocation in both ordinary windows, stale refusal, a close while the
 clear was queued and a new eligible close after completion. No live data.
 
+## Directory lock lifetime
+
+**2026-12-22 · Revision 0.44 · M2 · P02–P04**
+
+The Linux suite at `9366df0` returned Busy on an immediate second
+transaction in the native reply ownership test. A [duplicate descriptor](../crates/browser/src/profile/storage/restart.rs)
+reproduced Busy deterministically after the writer dropped. A launch in
+another thread can retain a copy until exec. The original failure has no
+system trace tying it to a specific child.
+
+[Storage](decisions/024-offline-profile.md#lock-release) now explicitly
+unlocks on ordinary owner teardown. The regression still requires Busy
+during both live transactions. All 17 profile cases passed in 20 runs
+with eight test threads on Linux. Strict browser Clippy and formatting
+passed. The native suite must verify Darwin separately.
+
 ## Recovery layout boundary
 
 **2026-12-22 · Revision 0.43 · M2 · B2, B5, N01–N02**

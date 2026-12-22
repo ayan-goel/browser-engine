@@ -98,6 +98,18 @@ impl Store {
     }
 }
 
+impl Drop for Store {
+    fn drop(&mut self) {
+        // A launch can temporarily duplicate this descriptor before exec.
+        // Unlock when the owner retires so the next transaction need not
+        // wait for an unrelated child to close its copy.
+        const LOCK_UN: i32 = 8;
+        // SAFETY: The directory is still owned exclusively by this Store.
+        // Closing the last descriptor remains the fallback on system error.
+        let _ = unsafe { flock(self.directory.as_raw_fd(), LOCK_UN) };
+    }
+}
+
 fn owned_directory(path: &Path) -> Result<bool, Error> {
     let info = fs::symlink_metadata(path)?;
     Ok(info.is_dir() && private(&info))

@@ -70,3 +70,14 @@ live only during dispatch. Reply rows reference Rust-owned buffers until
 explicit release, including on failure. Copy before returning to Swift.
 A search omits tab candidates. An empty result never signals successful
 mutation by itself. Check status and revision. No reader has this interface.
+
+## Lock release
+
+Revision 0.44 releases the directory lock explicitly on normal Store
+teardown. On Unix, duplicate descriptors share an open file description.
+A concurrent launch may hold one until close-on-exec. Relying only on the
+last close can reject the next legitimate edit. Keep the nonblocking
+exclusive acquisition and stale revision checks. A second owner still
+gets Busy during an active transaction. This costs one unlock syscall and
+does not turn an uncertain commit into an automatic retry. The last close
+remains a fallback on abnormal exit.
