@@ -87,3 +87,5 @@ pub fn drive(
 
 #[cfg(test)]
 mod sockets;
+
+pub mod pool;

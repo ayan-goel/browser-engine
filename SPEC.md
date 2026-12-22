@@ -492,6 +492,14 @@ origin and an obsolete generation before retrieving a stylesheet. Require
 an exact pixel and hit comparison after the same-origin redirect. No
 public authority or external test harness in the app.
 
+**Cross-document admission.** The trusted driver shares one coordinator
+across tabs. Assign non-recycled tab IDs. Reserve an exchange slot before
+dispatch, including before process launch. At most 16 exchanges total and
+eight for the same canonical origin. Each controlled process exchanges one
+request at a time. Hold the slot through dependent fetches, limiting idle child processes too.
+Refuse excess work locally. Release before replacement or after termination,
+including errors and cancellation. Never automatically retry.
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -708,6 +716,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.12b | 2026-12-21 | [Stream-only renderer](docs/progress.md#stream-only-renderer) for A03 and S02. |
 | 0.6-readiness.1 | 2026-12-21 | A03, F01–F04, N01–N05, S01–S04 [offline M4 readiness review](docs/progress.md#network-readiness-review). Public loading remains blocked. |
 | 0.6-check-m4.1 | 2026-12-21 | M4 · A03, F01–F04, N01–N02, S01–S04 [interpreted renderer and broker review](docs/progress.md#interpreted-renderer-readiness). Guest storage evidence only. Public gate unchanged. |
+| 0.13e | 2026-12-21 | [Cross-tab admission](docs/progress.md#cross-tab-admission) for S03, N01 and F03. |
 | 0.13d | 2026-12-21 | [Separate process delivery](docs/progress.md#separate-process-delivery) for A03, N02 and F02. |
 | 0.13c | 2026-12-21 | [Signed host isolation](docs/progress.md#signed-host-isolation) with Wasmi for B5 and S1. |
 | 0.13b | 2026-12-21 | [Guest storage denial](docs/progress.md#guest-storage-denial) with positive native control. |

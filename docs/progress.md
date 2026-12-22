@@ -166,6 +166,22 @@ No Mac run, workspace suite, current registry or advisory comparison, live
 network, public trust validation or release review. Historical signed evidence
 is linked in the checklist. M2 and M4 remain open.
 
+## Cross-tab admission
+
+**2026-12-21 · Revision 0.13e · F03, N01–N02, S03**
+
+A single [coordinator](../crates/broker/src/pool.rs) issues monotonic
+tab IDs and bounds process capacity across controlled loads. Each child
+is serial. Holding capacity until the child closes reduces parallelism while
+waiting on discovery but prevents an unbounded number of idle children.
+
+The initial tests lacked a cross-tab owner. Linux Rust 1.88 passed three
+unit cases for origin aliases, 16 total slots, 32 concurrent contenders,
+cancellation and launch failure. Strict Clippy passed. The separate-process
+test admitted eight same-origin children, refused a ninth, cancelled one
+and admitted a fresh generation before reproducing the reference pixels.
+No privileged connection, Mac test or public loader in this change.
+
 ## Separate process delivery
 
 **2026-12-21 · Revision 0.13d · F01–F04, N02, A03 · Offline**

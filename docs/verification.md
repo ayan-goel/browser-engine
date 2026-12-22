@@ -775,3 +775,7 @@ on Linux. Review child launches and startup opens. Expect zero network calls
 and no fixture or profile file opens. Check the normal broker dependency tree
 and release library inputs as in [controlled connector](#controlled-connector).
 Runtime observation alone cannot establish OS denials or signed renderer parity.
+
+Run `cargo test --locked -p broker --lib pool` and check that 32 concurrent
+contenders cannot exceed one origin's eight slots. The separate-process
+harness tests actual control children, denial, cancellation and reuse.

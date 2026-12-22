@@ -1,12 +1,14 @@
 //! The trusted parent exchanges bounded bytes but never interprets HTML.
-use broker::ipc::{Error, Tab};
+use broker::{ipc::Error, pool::Pool};
 use protocol::{Discovery, DiscoveryTab, Operation, Phase, RasterRequest, Resource};
 use resources::{MediaType, Subresource};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
 pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
-    let mut broker = Tab::new(13, broker_path).unwrap();
+    let pool = Pool::new(broker_path).unwrap();
+    check_capacity(&pool);
+    let mut broker = pool.tab().unwrap();
     let stop = AtomicBool::new(false);
     let doc = broker
         .navigate(2, "https://fixture.test/old/start#sample", &stop)
@@ -29,8 +31,8 @@ pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
     };
     let mut missing = 0;
     for (seq, phase) in [(1, Phase::Sheets), (2, Phase::Images)] {
-        let mut scan = DiscoveryTab::new(13, worker).unwrap();
-        let op = Operation::new(13, 2, seq).unwrap();
+        let mut scan = DiscoveryTab::new(broker.id(), worker).unwrap();
+        let op = Operation::new(broker.id(), 2, seq).unwrap();
         let sheets = packet
             .resources
             .iter()
@@ -90,4 +92,33 @@ pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
         Err(Error::Stale)
     ));
     packet
+}
+
+fn check_capacity(pool: &Pool) {
+    let url = "https://fixture.test/color.html";
+    let go = AtomicBool::new(false);
+    let mut clients: Vec<_> = (0..9).map(|_| pool.tab().unwrap()).collect();
+    for client in &mut clients[..8] {
+        assert_eq!(client.navigate(1, url, &go).unwrap().media, MediaType::Html);
+    }
+    // The ninth tab is refused without spawning. Only a new generation
+    // can use the capacity released by the cancelled resource exchange.
+    assert!(matches!(
+        clients[8].navigate(1, url, &go),
+        Err(Error::Limit)
+    ));
+    let stop = AtomicBool::new(true);
+    assert!(matches!(
+        clients[0].fetch(1, Subresource::Image, "pattern.png", &stop),
+        Err(Error::Cancelled)
+    ));
+    assert!(matches!(
+        clients[8].navigate(1, url, &go),
+        Err(Error::Stale)
+    ));
+    assert_eq!(
+        clients[8].navigate(2, url, &go).unwrap().media,
+        MediaType::Html
+    );
+    println!("Eight concurrent broker children, refusal and slot recovery passed");
 }

@@ -422,3 +422,8 @@ The [separate delivery path](../crates/protocol/examples/isolated-check/delivery
 keeps the controlled peer inside an independently launched example. The
 parent retains operation IDs, references and typed bodies. Each discovery or
 painting request uses a fresh interpreter instance in its own process.
+
+[Cross-tab admission](../crates/broker/src/pool.rs) wraps the per-document
+broker pipes. Share one pool across trusted windows, assign a client per tab
+and close each client after dependent resources have completed. Capacity is
+global only within that owner. A single pool is required for the application.
