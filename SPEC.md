@@ -289,7 +289,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
-| 0.24-broker-pictures.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed image receipts and access checks](docs/progress.md#signed-image-receipts-and-access-checks) for the offline broker. |
+| 0.24-broker-pictures.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed image receipts and access checks](docs/progress.md#signed-image-receipts-and-access-checks) passed on both signed broker builds. Mixed tabs refused at startup. |
 | 0.24 | 2026-12-22 | [Document receipts](docs/progress.md#document-receipts) through discovery and the final frame. |
 | 0.23-record-sync.1 | 2026-12-22 | M2, P02–P04 [native Library recovery](docs/progress.md#native-library-recovery) after an uncertain commit. Test coverage only. |
 | 0.23-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed offline broker](docs/progress.md#signed-offline-broker) with controlled v2 pipes. |
