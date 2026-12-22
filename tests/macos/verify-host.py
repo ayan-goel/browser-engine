@@ -15,6 +15,9 @@ def launch(stage, expected, required):
     # Check fixed messages without echoing app diagnostics, document text
     # or any of the private canary strings into the test report.
     if result.returncode != expected or any(s not in result.stdout for s in required):
+        for line in result.stderr.splitlines():
+            if line.startswith(b"Profile checks failed: Child frame check failed"):
+                print(line.decode("ascii", errors="replace"))
         raise SystemExit(f"{stage} failed with status {result.returncode}")
     if f"private-{nonce}".encode() in result.stdout + result.stderr:
         raise SystemExit("Private marker present in host output")
@@ -37,7 +40,7 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
         print("Signed host external file and socket controls passed", flush=True)
         launch("prepare", 77, [b"Host denials passed", b"Profile staged"])
         launch("recover", 0, [
-            b"Host denials passed", b"Restart checks passed", b"Profile checks passed",
+            b"Host denials passed", b"Restart checks passed", b"Signed child checks passed", b"Profile checks passed",
             b"Reader checks passed", b"Shortcut checks passed",
         ])
         print("Signed host denials, private exclusion and restart checks passed")

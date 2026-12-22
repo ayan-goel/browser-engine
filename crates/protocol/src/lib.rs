@@ -43,3 +43,6 @@ impl From<std::io::Error> for Error {
         }
     }
 }
+
+#[cfg(feature = "host-probe")]
+mod host_probe;

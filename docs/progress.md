@@ -65,6 +65,28 @@ passed. This is not a product runtime. Native containment, Mac lifetime,
 budget and full parity tests remain open. The shared filename still blocks
 public content.
 
+## Signed child lifecycle
+
+**2026-12-21 · Revision 0.12d · B5 and S1 host · Partial M2**
+
+The first signed test app launched a separate sandboxed child directly.
+That child stopped in sandbox initialization with signal 5 and returned no
+frame. The test now embeds a separately signed [XPC service](../tests/macos/xpc/main.swift).
+macOS launches it under a distinct identity. A fixed test client sends only
+bounded fixture bytes. The child runs the same protocol v2 validator and Rust
+painter. This adds launch-service overhead and does not establish process
+freshness for ordinary XPC reuse. It is absent from the browser bundle.
+
+On arm64 macOS 27.2.1 the signed host suite passed. The service returned a
+valid independent 320×240 frame and exited while idle. The next service exited
+after drawing but before delivery. The caller observed interruption and no
+result. Sibling tab navigation on the main thread still worked after both
+events. An explicit reload in a different process reproduced the first
+frame. Both services and the host had App Sandbox only. On Linux Rust 1.88
+the test-only ABI rejected stale IDs and truncated input. Mac menu recovery,
+freshness under normal launch, allocation before XPC decoding and the
+shared storage boundary remain open. This is no public loader.
+
 ## Stream-only renderer
 
 **2026-12-21 · Revision 0.12b · A03, S02**

@@ -20,6 +20,7 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                     do {
                         #if HOST_PROBE
                         try HostChecks.restart(root, preparing: preparing)
+                        try ChildChecks.run()
                         #endif
                         try ProfileChecks.run()
                         #if HOST_PROBE

@@ -560,6 +560,13 @@ outbound connections and listening. Run a second process to verify normal
 records and private exclusion after an unclean test exit. Only the harness
 may supply synthetic probe paths. Never include probe code in the app.
 
+**Host lifecycle experiment.** Use an independently signed XPC service bundled
+only in the signed test host. Run it without user data or network privileges.
+A partial reply or a terminated renderer must never count as a committed
+frame. Check native responsiveness and recovery independently of the
+standalone supervisor. Record actual inheritance restrictions before using
+this launch path for untrusted documents.
+
 ## Verification
 
 **V01–V04.** Compare tokens, tree, computed style, geometry, display lists, pixels
@@ -629,6 +636,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
 | 0.12b | 2026-12-21 | [Stream-only renderer](docs/progress.md#stream-only-renderer) for A03 and S02. |
+| 0.12d | 2026-12-21 | [Signed child lifecycle](docs/progress.md#signed-child-lifecycle) for B5 and S1. |
 | 0.12c | 2026-12-21 | [Import-free module](docs/progress.md#import-free-module) experiment for A03, S1–S3. |
 | 0.12a | 2026-12-21 | [Signed host checks](docs/progress.md#signed-host-checks) for S1 host and P1–P2. |
 | 0.12-network | 2026-12-21 | [Owner authorization](docs/progress.md#broker-authorization) limited to the isolated broker. |

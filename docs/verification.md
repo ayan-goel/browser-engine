@@ -702,3 +702,12 @@ selects port zero. Never run the socket methods. Build with
 `target/release/libbroker.d` excludes `crates/broker/src/sockets.rs`.
 On Linux, run each broker test binary directly under
 `strace -f -qq -e trace=%network` and expect zero network calls.
+
+## Signed XPC fixture checks
+
+`make signed-host-test` embeds the [renderer test service](../tests/macos/xpc/main.swift)
+and runs a [bounded client](../tests/macos/ChildChecks.swift). Check that the
+host and helper have distinct bundle identifiers and each has App Sandbox
+only. Require two real connection interruptions, no reply during the second,
+working sibling navigation and a fresh matching frame after explicit recovery.
+The test-only XPC client is separate from the production application.

@@ -1,15 +1,24 @@
 HOST_CHECKS := target/HostChecks.app
 HOST_BINARY := $(HOST_CHECKS)/Contents/MacOS/Browser
+SERVICE := $(HOST_CHECKS)/Contents/XPCServices/Renderer.xpc
+SERVICE_BINARY := $(SERVICE)/Contents/MacOS/Renderer
 
 .PHONY: signed-host-test
 signed-host-test: browser
-	mkdir -p $(HOST_CHECKS)/Contents/MacOS
+	mkdir -p $(HOST_CHECKS)/Contents/MacOS $(SERVICE)/Contents/MacOS
 	cp $(BUNDLE)/Info.plist $(HOST_CHECKS)/Contents/Info.plist
 	plutil -replace CFBundleIdentifier -string local.browser-engine.hostchecks $(HOST_CHECKS)/Contents/Info.plist
-	swiftc $(SWIFT_FLAGS) -D HOST_PROBE -O $(HOST)/*.swift tests/macos/HostChecks.swift target/release/libbrowser.a -o $(HOST_BINARY)
+	cp tests/macos/xpc/Info.plist $(SERVICE)/Contents/Info.plist
+	cargo build --release --locked -p protocol --features host-probe --lib
+	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
+		-import-objc-header tests/macos/xpc/Service.h tests/macos/RenderService.swift \
+		tests/macos/xpc/main.swift target/release/libprotocol.a -o $(SERVICE_BINARY)
+	codesign --force --sign - --entitlements crates/protocol/macos/Worker.entitlements $(SERVICE)
+	codesign --verify --strict $(SERVICE)
+	swiftc $(SWIFT_FLAGS) -D HOST_PROBE -O $(HOST)/*.swift tests/macos/*.swift target/release/libbrowser.a -o $(HOST_BINARY)
 	codesign --force --sign - --entitlements $(BUNDLE)/Browser.entitlements $(HOST_CHECKS)
 	codesign --verify --strict $(HOST_CHECKS)
-	@for binary in $(BINARY) $(HOST_BINARY); do \
+	@for binary in $(BINARY) $(HOST_BINARY) $(SERVICE); do \
 		codesign -d --entitlements - --xml "$$binary" > target/host-entitlements.plist || exit 1; \
 		test "$$(plutil -convert json -o - target/host-entitlements.plist)" = '{"com.apple.security.app-sandbox":true}' || exit 1; \
 	done
