@@ -98,6 +98,7 @@
 | [117 · Retained viewport costs](117-viewport-cost.md) | Offline | M6, V03–V04, repeated scroll and width changes on six Linux workloads |
 | [118 · Normal flow display aliases](118-display-flow.md) | Offline fixtures | M6, X1, V01–V02, R05–R06, existing block and inline modes, geometry and pixels |
 | [119 · Viewport allocation requests](119-viewport-alloc.md) | Opt-in offline | M6, V03–V04, Rust calls and requested bytes per scroll, layout and repaint |
+| [120 · Block layout storage](120-layout-storage.md) | Offline | M6, R06, R08–R09, S03, V01–V04, bounded span reuse and suspended inline edges |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

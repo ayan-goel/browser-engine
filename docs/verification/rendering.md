@@ -118,6 +118,15 @@ overflow and replay rejection before capturing two clean Linux runs.
 Require exact narrow scenes and top, scroll and resized pixels for every
 cycle. Compare the first warm-up separately from the 100 steady samples.
 
+For [block storage](../decisions/120-layout-storage.md), run the engine
+library tests in debug and release with the styled filter below. Check
+buffer capacities below, at and above eight slots. Require both the
+pending ID and the painted ancestor to resume after nested blocks at
+both widths. Compare each allocation row with the corresponding row
+from the prior build. Require unchanged scroll and repaint requests
+and no increase in layout calls or requested bytes. Compare scenes
+and RGBA between builds as well as within each replay.
+
 ## Calculated style memory
 
 For V03 and S03 follow the [paired Mac procedure](../../benchmarks/style-memory.md#reproduction)

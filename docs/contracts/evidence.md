@@ -13,6 +13,9 @@ Timing begins with an available scene, after any input handling.
 The separate [allocation example](../decisions/119-viewport-alloc.md)
 counts Rust requests at the same stage boundaries on native Linux.
 It provides no timing or peak memory evidence.
+For [block storage](../decisions/120-layout-storage.md), compare the six
+workloads with the same probe on both builds and check geometry and pixels
+independently across revisions.
 
 The [paired Apple Silicon study](../../benchmarks/style-memory.md) covers
 native child peak RSS for the calculated-edge change. Paired steady-state

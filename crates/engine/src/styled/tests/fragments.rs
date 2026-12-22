@@ -193,3 +193,48 @@ fn closing_markers_after_a_break_cannot_keep_a_leading_space_alive() {
     assert_eq!(scene.runs[1].text, "y");
     assert_eq!((scene.runs[1].x, scene.runs[1].y), (0., 20.));
 }
+
+#[test]
+fn nested_blocks_restore_both_pending_and_painted_inline_edges() {
+    // The blue edge has painted once. The red edge must wait until both
+    // child blocks close, including the empty block between text runs.
+    let source = "<body style='margin:0;line-height:20px'>\
+        <span style='background-color:blue;padding:0 3px'>a \
+        <span id='pending' style='background-color:red;padding:0 2px'>\
+        <div> b <div> c </div> d </div><div></div> e</span>f</span>\
+        <div> g </div>";
+    for width in [320., 1024.] {
+        let scene = render(source, width);
+        let positions: Vec<_> = scene
+            .runs
+            .iter()
+            .map(|r| (r.text.as_str(), r.x, r.y))
+            .collect();
+        assert_eq!(
+            positions,
+            [
+                ("a", 3., 0.),
+                ("b", 0., 20.),
+                ("c", 0., 40.),
+                ("d", 0., 60.),
+                ("e", 2., 80.),
+                ("f", 14., 80.),
+                ("g", 0., 100.),
+            ]
+        );
+        assert_eq!(scene.anchors["pending"], 80.);
+        assert_eq!(
+            fills(&scene, 0xff0000ff),
+            [Rect {
+                x: 0.,
+                y: 80.,
+                width: 14.,
+                height: 20.
+            }]
+        );
+        let blue = fills(&scene, 0x0000ffff);
+        assert_eq!(blue.len(), 2);
+        assert_eq!((blue[0].y, blue[0].width), (0., 13.));
+        assert_eq!((blue[1].y, blue[1].width), (80., 27.));
+    }
+}
