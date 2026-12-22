@@ -112,6 +112,15 @@ collect six sequential cases. Verify each process peak, the raw stage sums,
 sample counts and summaries. Preserve the complete report. This does not
 exercise the paired target builds above.
 
+## Calculated style memory
+
+For V03 and S03 follow the [paired Mac procedure](../../benchmarks/style-memory.md#reproduction)
+on the two pinned revisions. Compare the separate probe's input and frame
+bytes before accepting per-child peaks. Recompute paired differences from
+the raw rows, excluding the three warm-up pairs in each case. Check
+[scope and risks](../decisions/089-style-memory.md) before interpreting
+these native results alongside signed worker measurements.
+
 ## Offline CSS color vectors
 
 For R05, V02 and X1, follow the [corpus instructions](../../tests/wpt/README.md).

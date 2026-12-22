@@ -66,6 +66,7 @@
 | [085 · Calculated box edges](085-calculated-edges.md) | Offline fixtures | R05–R06, X1, bounded sums and width-dependent padding |
 | [086 · Signed launch review](086-production-launch.md) | Assessment only | M4, A03, S01–S04, caller identity, launch integrity and child retirement |
 | [088 · Active packaged stop](088-active-stop.md) | Controlled M4 | A03, B13, S02–S03, client deadline and explicit termination receipt |
+| [089 · Calculated style memory](089-style-memory.md) | Assessment only | M6, V03, S03, R05–R06, paired native release RSS and value sizes |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

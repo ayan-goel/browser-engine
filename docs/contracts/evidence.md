@@ -5,8 +5,12 @@ documents and generated trees of exactly 1,000, 10,000 and 100,000 nodes
 including the root. Keep first-frame timing separate from resize layout.
 Verify output before accepting samples. Retain the environment, raw timings,
 warm-up policy, medians, dispersion and process peak memory. This single-build
-[baseline](../../benchmarks/README.md) is partial M6 evidence. Paired target builds
-and end-to-end latency remain required.
+[baseline](../../benchmarks/README.md) is partial M6 evidence.
+
+The [paired Apple Silicon study](../../benchmarks/style-memory.md) covers
+native child peak RSS for the calculated-edge change. Paired steady-state
+timing, end-to-end latency, actual allocation counts and signed worker
+pressure for this change remain open.
 
 **Offline CSS evidence (V01–V02, X1).** Compare the [pinned WPT subset](../../tests/wpt/README.md)
 against computed RGBA8, margin and padding edges and invalid declaration
