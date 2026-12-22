@@ -29,6 +29,8 @@ computation would bake one layout into the reusable map. Keeping two f64
 components preserves precision at a cost to every computed style. On
 x86-64 Linux with Rust 1.88.0, `Length` grew from 16 to 24 bytes and
 `Computed` from 232 to 312. Process memory was not measured.
+[ADR 089](089-style-memory.md) records the subsequent Apple Silicon size
+and native process measurements.
 Recheck target budgets before expanding scope.
 
 Continue the [literal WPT adaptation](027-offline-wpt.md) with normal-flow

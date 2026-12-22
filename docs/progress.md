@@ -24,6 +24,41 @@ No runtime or privilege changes. Signed XPC caller loss, guest progress
 at cancellation and end-to-end recovery remain open. The integrated
 suite for this revision is separate.
 
+## Calculated style memory
+
+**2026-12-22 · Revision 0.55-style-memory.1 · M6 · V03, S03, R05–R06 · Partial**
+
+On the M3 Pro with macOS 27.2.1 and Rust 1.88.0, [ADR 089](decisions/089-style-memory.md)
+confirmed an extra 80 bytes per computed style, even without calculations.
+At 100,000 nodes the paired median peak RSS increase was 5,200 KiB,
+then 5,192 KiB on repeat. Smaller cases varied in direction. The 50,001
+styles explain 4,000,080 bytes of additional value storage. Process
+peaks also include allocator effects and other live data.
+
+The [procedure and raw reports](../benchmarks/style-memory.md) compare
+`dc63148` with `5783bc7`. The example, fixtures, fonts, inflate and
+Cargo inputs matched locally. Both private exports matched their SHA-256
+manifests on Mac (403 and 412 files) and all 16 fixture checks. Each
+fresh release child produced its own peak without inheriting prior
+high-water marks. This loses steady-state timing. A separate probe kept output
+capture out of the measurements. Color and three generated trees matched
+across builds in HTML, every frame byte and reported counts. Both runs
+used three excluded warm-up pairs and 20 alternating measured pairs per
+case. Color dispersion and a high large-tree baseline peak prompted
+the repeat.
+
+All 368 children succeeded with 736 checked renders, zero failures,
+timeouts, crashes or skips. Independent replay of both reports verified
+order, raw frame sums, positive peaks and all 24 RSS summaries. Both
+release examples passed six tests each. Eleven altered reports or probe
+outputs were rejected in a local driver check. Shell syntax, probe
+formatting, 120 documentation checks and staged whitespace passed.
+
+No app launch, signed worker run, workspace tests, speed claim or gate
+change. The largest document exceeds the worker input cap. Next measure
+allocation and signed pressure within the existing limits before deciding
+whether to store mixed edges separately.
+
 ## Active packaged stop
 
 **2026-12-22 · Revision 0.55 · M4 · A03, B13, S02–S03**
