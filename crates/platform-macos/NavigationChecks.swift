@@ -30,6 +30,9 @@ enum NavigationChecks {
         let winner = try page.snapshot()
         gate.release()
         await waitForDelivery(late)
+        #if NAVIGATION_PROBE
+        try page.expectCounts(2, 1)
+        #endif
         guard winner.url == color, winner.pending == nil, winner.zoom == 1.1,
               try page.snapshot().generation == winner.generation, host.location.stringValue == color,
               host.window.title == winner.title, host.back.isEnabled else {
@@ -43,6 +46,9 @@ enum NavigationChecks {
         try await checkRevocation(host, queue)
         try await checkBackground(host, queue)
         try await checkCapacityAndFailure(host, queue)
+        #if NAVIGATION_PROBE
+        try await checkFixtureReplies()
+        #endif
         print("Native navigation checks passed.")
     }
 

@@ -100,7 +100,7 @@ impl Reader {
         self.scroll_to(y);
         self.focus = None;
         self.error = None;
-        #[cfg(test)]
+        #[cfg(any(test, feature = "navigation-probe"))]
         {
             self.commits += 1;
         }

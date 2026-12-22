@@ -209,6 +209,35 @@ waiting window, release the jobs and recover explicitly after synthetic idle
 loss. Check the error banner after layout because its resize is a valid frame
 change. These tests do not terminate a renderer process.
 
+## Native fixture replies
+
+For B2 run `make navigation-test` on Apple Silicon, also part of
+`make verify`. Require `Native fixture reply checks passed.` and the normal
+self-test results. The [separate build](../decisions/064-navigation-proof.md)
+places its test artifacts under `target/navigation`. Compare
+`nm -gU target/navigation/Reader` with the ordinary `target/debug/Reader`.
+Only the test executable should export `_reader_probe_counts` and
+`_reader_probe_reply`.
+
+1. In the [address checks](../../tests/macos/navigation/RedirectChecks.swift),
+   type hosts, a query and malformed or forbidden addresses. Neither editing
+   nor rejected Return should dispatch or commit. Check embedded NUL, a
+   control and 4,097 bytes directly through ReaderPage.
+2. Submit guide and redirect to color. Expect one then two document
+   dispatches, zero then one commit. Compare the pending address separately
+   with the home title, text and URL. Preserve a draft across the redirect,
+   blur, resume and final delivery. Back must go directly home.
+3. In the [failure checks](../../tests/macos/navigation/FailureChecks.swift),
+   stop a held guide job, open guide again and release the obsolete diagnosis
+   and success. Require unchanged frame generation and a cleared forward stack.
+   Exercise certificate, 404, transport and refused foreign redirect replies
+   against Back. Each must preserve both destinations and show a distinct
+   trusted error with one dispatch, no retry and no commit. Reload explicitly,
+   traverse both stacks and branch with a fragment without dispatch.
+
+These checks use one fixture origin and offscreen controls. They do not
+verify visible origin indicators, live certificate validation or search.
+
 ## Native Library
 
 Run `make native-test`, then `make release && target/release/Reader --self-test`

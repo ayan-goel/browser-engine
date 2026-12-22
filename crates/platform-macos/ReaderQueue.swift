@@ -3,6 +3,11 @@ import Foundation
 // INVARIANT: Only the queue transfers this single-owner handle. Preparation
 // finishes before main-actor delivery and the worker never receives a session.
 final class ReaderJobHandle: @unchecked Sendable {
+    #if NAVIGATION_PROBE
+    // Bind the response before handoff so a delayed job cannot consume a
+    // later request's control. The worker never reads this field.
+    @MainActor var reply: FixtureReply?
+    #endif
     let pointer: OpaquePointer
     init(_ pointer: OpaquePointer) { self.pointer = pointer }
     deinit { reader_job_free(pointer) }

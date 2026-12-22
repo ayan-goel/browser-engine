@@ -35,11 +35,11 @@ pub struct Reader {
     assets: Assets,
     // Redirects can issue multiple fixture requests before one parse.
     // A reused fragment commits history without requesting any document.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "navigation-probe"))]
     requests: usize,
     #[cfg(test)]
     parses: std::sync::Arc<std::sync::atomic::AtomicUsize>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "navigation-probe"))]
     commits: usize,
     title: String,
     scene: Scene,
@@ -53,11 +53,11 @@ impl Reader {
         let page = Page::home();
         let doc = html::parse([page.html], None)?;
         Ok(Self {
-            #[cfg(test)]
+            #[cfg(any(test, feature = "navigation-probe"))]
             requests: 0,
             #[cfg(test)]
             parses: Default::default(),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "navigation-probe"))]
             commits: 0,
             // The first root is process-unique even after its DOM is dropped.
             // Keep it as the tab key across all later document replacements.
@@ -81,6 +81,11 @@ impl Reader {
             self.parses.load(std::sync::atomic::Ordering::Relaxed),
             self.commits,
         )
+    }
+
+    #[cfg(any(test, feature = "navigation-probe"))]
+    pub(crate) fn fixture_counts(&self) -> (usize, usize) {
+        (self.requests, self.commits)
     }
 
     pub fn document(&self) -> NodeId {

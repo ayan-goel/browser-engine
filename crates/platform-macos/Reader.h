@@ -54,3 +54,12 @@ void reader_job_free(ReaderJob *job);
 // Borrow width * height * 4 bytes only until the next event, delivery, render or free.
 // A stale generation, unsupported viewport or rendering error returns NULL.
 const uint8_t *reader_pixels(void *reader, uint64_t generation, size_t width, size_t height, double scale);
+
+#ifdef NAVIGATION_PROBE
+// Test build only. Borrow the returned job on the owner thread. A null
+// frame rejects the reply. Release any frame and queue any new job once.
+typedef struct { size_t requests, commits; } ReaderCounts;
+ReaderCounts reader_probe_counts(const void *reader);
+const ReaderHeader *reader_probe_reply(void *reader, const ReaderJob *job,
+                                       uint8_t code, ReaderJob **next);
+#endif

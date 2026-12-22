@@ -27,11 +27,17 @@ pub unsafe extern "C" fn reader_dispatch(session: *mut Session) -> *mut Job {
     let Some(input) = s.reader.dispatch(id, None) else {
         return ptr::null_mut();
     };
-    Box::into_raw(Box::new(Job {
-        id,
-        input: Some(input),
-        ready: None,
-    }))
+    Job::allocate(input)
+}
+
+impl Job {
+    fn allocate(input: Load) -> *mut Job {
+        Box::into_raw(Box::new(Self {
+            id: input.ticket(),
+            input: Some(input),
+            ready: None,
+        }))
+    }
 }
 
 /// # Safety
@@ -101,3 +107,9 @@ pub unsafe extern "C" fn reader_job_free(job: *mut Job) {
         drop(unsafe { Box::from_raw(job) });
     }
 }
+
+#[cfg(any(test, feature = "navigation-probe"))]
+mod probe;
+
+#[cfg(test)]
+mod probe_tests;

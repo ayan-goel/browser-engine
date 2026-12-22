@@ -13,6 +13,20 @@ pub(crate) struct Ticket {
     hop: u8,
 }
 
+pub(crate) enum LoadFailure {
+    // The offline broker has no certificate channel. Only a compiled test
+    // reply can exercise this diagnosis until a reviewed transport exists.
+    #[cfg(any(test, feature = "navigation-probe"))]
+    Certificate,
+    Broker(BrokerError),
+}
+
+impl From<BrokerError> for LoadFailure {
+    fn from(error: BrokerError) -> Self {
+        Self::Broker(error)
+    }
+}
+
 pub(super) struct Pending {
     id: Ticket,
     nav: Navigation,
@@ -83,7 +97,7 @@ impl Reader {
 
         let page = &slot.nav.entry.page;
         let replace = slot.needs_document(&self.history.current.page);
-        #[cfg(test)]
+        #[cfg(any(test, feature = "navigation-probe"))]
         if replace {
             self.requests += 1;
         }
@@ -123,17 +137,24 @@ impl Reader {
         self.retire(id).is_some()
     }
 
-    pub(crate) fn fail(&mut self, id: Ticket, error: BrokerError) -> bool {
+    pub(crate) fn fail(&mut self, id: Ticket, error: impl Into<LoadFailure>) -> bool {
         if !self.cancel(id) {
             return false;
         }
         // Use trusted diagnostics only. A late error cannot dismiss newer work
         // or present a worker-supplied string as a browser message.
-        self.error = Some(match error {
-            BrokerError::Response(StaticError::Status(code)) => format!("HTTP error {code}."),
-            BrokerError::Transport => "The connection failed.".into(),
-            BrokerError::Request(RequestError::RedirectLimit) => "Too many redirects.".into(),
-            BrokerError::Denied => "Destination refused. Open a bundled page.".into(),
+        use LoadFailure::Broker;
+        self.error = Some(match error.into() {
+            #[cfg(any(test, feature = "navigation-probe"))]
+            LoadFailure::Certificate => "Certificate verification failed.".into(),
+            Broker(BrokerError::Response(StaticError::Status(code))) => {
+                format!("HTTP error {code}.")
+            }
+            Broker(BrokerError::Transport) => "The connection failed.".into(),
+            Broker(BrokerError::Request(RequestError::RedirectLimit)) => {
+                "Too many redirects.".into()
+            }
+            Broker(BrokerError::Denied) => "Destination refused. Open a bundled page.".into(),
             _ => "Page loading failed.".into(),
         });
         true
