@@ -431,7 +431,9 @@ CSS on the same service PID.
 Require exactly one successful close. The [bridge tests](../../tests/broker-study/service/tests.rs)
 use a nonzero child exit to check that neither another navigation nor
 a final close can erase cleanup failure. In the page build require a
-checked close before reading child usage. See [ADR 090](../decisions/090-broker-lease.md).
+checked close before reading child usage. Run `sh tests/broker-study/run.sh`
+and `make page-test`. Both [passed at `feb382b`](../progress.md#signed-broker-stop).
+See [ADR 090](../decisions/090-broker-lease.md).
 
 Require three independent [identity controls](../decisions/058-broker-service.md).
 The client mismatch must also fail static validation against the normal

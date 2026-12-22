@@ -399,7 +399,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
-| 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller (M4, A03, F03, N01–N02, S02–S03). |
+| 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |
 | 0.56 | 2026-12-22 | [Interrupted launcher pipes](docs/progress.md#interrupted-launcher-pipes) exercise caller loss during reads and writes (A03, B13, S02–S03). |
 | 0.55 | 2026-12-22 | [Active packaged stop](docs/progress.md#active-packaged-stop) under one client deadline (A03, B13, S02–S03). |
 | 0.54-broker-stop.1 | 2026-12-22 | M4, A03, F03, N01–N02, S02–S03 [Controlled broker stop](docs/progress.md#controlled-broker-stop) covers blocked pipes, exit status and slot ownership. |

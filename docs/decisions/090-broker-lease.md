@@ -58,6 +58,16 @@ Stop without the partial-reply notice, expiry or a failed control pipe
 also closes the session, even when cleanup succeeds. Only the held action
 demonstrates recovery on the same service.
 
+## Evidence
+
+Both signed studies passed from a clean clone of `feb382b` on arm64
+macOS 27.2.1. Serial 21 returned `stopped`, generation 5 stayed stale and
+generation 6 loaded on the same service. The page study closed its broker
+before reporting usage and kept its existing limits. The
+[progress entry](../progress.md#signed-broker-stop) has the measurements.
+The held action exists only in the standalone build, so the page run does
+not exercise Stop during a broker reply. The pressure study was not rerun.
+
 This verifies cooperative Stop during a partial reply. Abrupt signed
 client exit, interrupted decoding, untrusted descriptor provenance,
 production launch integrity and the [M4 gates](../gates.md#m4--static-browsing)

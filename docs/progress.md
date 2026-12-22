@@ -26,15 +26,26 @@ XPC aborted during encoding. Passing a concrete read handle for the null
 device exercised non-pipe rejection on the service. On arm64 macOS 27.2.1,
 Rust 1.88.0 and Swift 6.4.2, [the signed check](verification/network.md#signed-offline-broker)
 then passed, including a rerun after adding a zero-time poll before
-caller reads. On the final run the cold HTML matched in 119,331,000 ns.
-Serial 21 acknowledged Stop in 16,154,000 ns, 22 and 23 were stale,
+caller reads. Review then made that poll retry a signal interruption
+and gave the held child an uninterruptible sleep. Both signed studies
+ran again from a clean clone of `feb382b`. The cold HTML matched in
+120,521,000 ns. Serial 21 acknowledged Stop in 16,193,000 ns, 22 and 23 were stale,
 24 delivered generation 6 HTML, 25 was stale and 31 matched its CSS.
 The original service PID held throughout. These are individual observations.
 All six malformed caller controls, 32 admitted exchanges, serial 33
 refusal, single close, three bridge tests, five fixture checksums,
 signatures, entitlements, access controls and three identity mismatches
-passed. The Mac release broker example passed. Swift type checking
-with warnings as errors passed for the page broker and both page clients.
+passed. The Mac release broker example passed.
+
+`make page-test` also exited successfully at `feb382b`. The page matched
+six deliveries and three renderer replies in 410,308,000 ns. The checked
+close preceded a broker child report of 6,076 us CPU and 4,210,688 bytes
+RSS. Page totals of 454,970 us CPU and 312,721,408 bytes RSS stayed within
+the unchanged limits. Tab recovery, launcher and raster identity refusals
+and external access checks passed. On Linux, 29 library tests, 18 driver
+tests, the controlled example, the page bridge tests and the portable
+page check passed. The paired pressure run was not repeated. Its client
+only passed type checking, before the review edits.
 
 ## Interrupted launcher pipes
 
