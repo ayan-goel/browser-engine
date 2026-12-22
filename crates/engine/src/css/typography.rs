@@ -4,7 +4,7 @@ use super::{
     line_calc::Calculation,
     token::{
         Token::{self, *},
-        trim,
+        escaped, trim,
     },
     units::{Measure, scale},
 };
@@ -140,7 +140,7 @@ impl TextProperty {
             "text-decoration" | "text-decoration-line" => {
                 Self::Underline(toggle("underline", "none")?)
             }
-            "white-space" => Self::Pre(toggle("pre", "normal")?),
+            "white-space" => Self::Pre(Choice::parse(tokens, true, white_space)?),
             _ => return None,
         })
     }
@@ -150,6 +150,30 @@ fn keyword(tokens: &[Token<'_>], on: &str, off: &str) -> Option<bool> {
     match tokens {
         [Name(s)] if s.eq_ignore_ascii_case(on) => Some(true),
         [Name(s)] if s.eq_ignore_ascii_case(off) => Some(false),
+        _ => None,
+    }
+}
+
+fn white_space(values: &[Token<'_>]) -> Option<bool> {
+    let [Name(first) | EscapedName(first), rest @ ..] = values else {
+        return None;
+    };
+    // Omitted components default to collapse and wrap. Preserve alone
+    // would wrap, so only admit it together with nowrap.
+    let is = |word| escaped::matches(first, word);
+    match trim(rest) {
+        [] if is("normal") || is("collapse") || is("wrap") => Some(false),
+        [] if is("pre") => Some(true),
+        [Name(second) | EscapedName(second)] => {
+            let pair = |a, b| {
+                (is(a) && escaped::matches(second, b)) || (is(b) && escaped::matches(second, a))
+            };
+            if pair("collapse", "wrap") {
+                Some(false)
+            } else {
+                pair("preserve", "nowrap").then_some(true)
+            }
+        }
         _ => None,
     }
 }

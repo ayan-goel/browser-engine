@@ -154,5 +154,34 @@ fn pinned_white_space_declarations_before_cascade() {
         let count = super::declaration::declarations(&css).len();
         assert_eq!(count, expected, "{case:?}");
     }
-    assert_eq!((accepted, invalid, known), (4, 18, 50));
+    assert_eq!((accepted, invalid, known), (10, 18, 44));
+}
+
+#[test]
+fn whitespace_requires_one_complete_supported_combination() {
+    use super::declaration::declarations;
+    for value in [
+        "collapse collapse",
+        "wrap wrap",
+        "preserve",
+        "nowrap",
+        "pre wrap",
+        "nowrap preserve wrap",
+        "normal collapse",
+        "collapse nowrap",
+        "collapse inherit",
+        "wrap discard-before",
+        "preserve-wrap",
+        "wrapcollapse",
+    ] {
+        let css = format!("white-space:{value}!important");
+        assert!(declarations(&css).is_empty(), "{css}");
+    }
+    let page = r"<style>div{white-space:noWrap/**/p\72 eserve!important}</style>
+        <div style='white-space:wrap'><i id=a></i>
+        <i id=b style='white-space:colla\70 se WRAP'></i>
+        <i id=c style='white-space:unset'></i></div>";
+    assert!(style(page, "a").pre);
+    assert!(!style(page, "b").pre);
+    assert!(style(page, "c").pre);
 }

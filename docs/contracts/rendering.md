@@ -92,6 +92,8 @@ Resolve percentage widths, margins and padding against the content width.
 An indefinite containing height makes percentage height auto. Collapse only
 adjacent vertical block margins. Inline content creates anonymous lines with
 soft breaks at ASCII whitespace. Preformatted lines preserve explicit newlines.
+The [supported white-space combinations](../decisions/123-space-flow.md)
+reuse these modes. An unsupported combination leaves the prior mode intact.
 No clipping at a fixed-height block unless a separate clip applies.
 Include horizontal inline margins, padding and borders when choosing breaks.
 Keep the left edge on the first fragment and the right on the last. Paint

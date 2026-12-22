@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## White-space aliases
+
+**2026-12-22 · Revision 0.73-space-flow.1 · M6 · X1, R05–R06, V01–V02**
+
+The new expectations at `2c6cbc5` first reproduced all six failures on
+shorthand lines 15–18 and 20–21. [ADR 123](decisions/123-space-flow.md)
+maps them to the supported modes. The [72 calls](../tests/wpt/README.md#white-space-selection)
+now have 28 matches, 44 known failures and no skips. The whole selection
+has 291 matches, 244 known failures and five skips across 540 observations.
+All earlier counts outside white-space stayed fixed.
+
+Linux debug and release each passed 192 engine tests, seven WPT tests
+and three viewport checks. The style tests cover rejection, priority,
+inheritance and escapes. At 70 and 320 px each alias matched its reference
+scene and all pixels. Formatting, strict engine Clippy, all 23 WPT file
+hashes and the release Wasm build passed. No new longhands, scripting
+or gate changes. Signed and workspace checks remain separate.
+
 ## Offline white-space vectors
 
 **2026-12-22 · Revision 0.73-wpt-spacing.1 · M6 · X1, V01–V02, R05–R06 · Partial**

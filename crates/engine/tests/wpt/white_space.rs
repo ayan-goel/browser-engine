@@ -50,5 +50,5 @@ fn pinned_white_space() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known), (22, 50));
+    assert_eq!((passed, known), (28, 44));
 }

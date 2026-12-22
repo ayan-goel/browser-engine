@@ -126,12 +126,12 @@ fn shorthand_reference(line: usize) -> &'static str {
 
 impl Case {
     pub fn known_gap(&self) -> bool {
-        // Six shorthand aliases have representable references. They still
-        // fail because their specified values never reach the cascade.
+        // Only the reviewed normal and pre groups map to the two supported
+        // states. Keep all other positive calls in the failure count.
         self.reference.is_some()
             && !matches!(
                 (self.file, self.line),
-                (VALID, 14..=15) | (COMPUTED, 15..=16)
+                (VALID, 14..=15) | (COMPUTED, 15..=16) | (SHORTHAND, 15..=18 | 20..=21)
             )
     }
 }

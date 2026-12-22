@@ -38,3 +38,6 @@ match requires review. Preserve the denominator when extending the engine
 and revisit the Boolean comparison before crediting another mode.
 No CSSOM serialization, wrapping, layout, scripting or public loading
 is exercised. No runtime or gate change.
+
+[ADR 123](123-space-flow.md) subsequently accepts six aliases with
+separate layout and pixel checks. Keep the original selection fixed.

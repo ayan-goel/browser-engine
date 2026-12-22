@@ -18,8 +18,8 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
 | Display | 275 | 71 | 200 | 4 |
-| White-space | 72 | 22 | 50 | 0 |
-| All | 540 | 285 | 250 | 5 |
+| White-space | 72 | 28 | 44 | 0 |
+| All | 540 | 291 | 244 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
@@ -177,8 +177,8 @@ defines the checks and supplies no additional inputs.
 | [white-space-valid.html](white-space-valid.html) | 14–19 | 6 | 2 | 4 | 0 |
 | [white-space-computed.html](white-space-computed.html) | 15–20 | 6 | 2 | 4 | 0 |
 | [white-space-invalid.html](white-space-invalid.html) | 14–19 | 6 | 6 | 0 | 0 |
-| [white-space-shorthand.html](white-space-shorthand.html) | 15–18, 20–21, 23–25, 27–29, 31–33, 35–37, 40–41, 44–48, 51–53, 55–57, 59–60, 62–63, 65–67, 70–71, 74–80, 83–87, 90–91 | 54 | 12 | 42 | 0 |
-| Total | | 72 | 22 | 50 | 0 |
+| [white-space-shorthand.html](white-space-shorthand.html) | 15–18, 20–21, 23–25, 27–29, 31–33, 35–37, 40–41, 44–48, 51–53, 55–57, 59–60, 62–63, 65–67, 70–71, 74–80, 83–87, 90–91 | 54 | 18 | 36 | 0 |
+| Total | | 72 | 28 | 44 | 0 |
 
 The [declaration test](../../crates/engine/src/css/typography_tests.rs)
 requires one declaration for `normal` and `pre` on valid lines 14–15 and
@@ -186,7 +186,9 @@ computed lines 15–16. The [style test](../../crates/engine/tests/wpt/white_spa
 requires the corresponding preformatted flag to be false and true
 respectively. The valid file's state check is a local control. Use the
 input as the keyword reference in both files and the explicit third
-argument for shorthand positives.
+argument for shorthand positives. The [six aliases](../../docs/decisions/123-space-flow.md)
+on shorthand lines 15–18 and 20–21 must also parse once and compute
+to `normal` and `pre` respectively, regardless of the preceding value.
 
 Require zero declarations and both prior values intact for the following
 groups. In all 72 cases, a following 73 px width must apply.
@@ -195,9 +197,8 @@ groups. In all 72 cases, a following 73 px width must apply.
   match by rejection.
 - `nowrap`, `pre-wrap`, `break-spaces` and `pre-line` fail on valid lines
   16–19 and computed lines 17–20.
-- All 42 positive shorthand calls fail. Lines 15–18 expect `normal`
-  and lines 20–21 expect `pre`. Neither prior state alone distinguishes
-  every rejected alias from its expected result.
+- The other 36 positive shorthand calls fail. They need independent
+  wrapping, whitespace preservation or trimming controls.
 
 [ADR 122](../../docs/decisions/122-white-space-vectors.md) explains the
 selection. The separate `white-space-shorthand-longhands.html` and

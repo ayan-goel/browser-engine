@@ -99,6 +99,7 @@
 | [118 · Normal flow display aliases](118-display-flow.md) | Offline fixtures | M6, X1, V01–V02, R05–R06, existing block and inline modes, geometry and pixels |
 | [119 · Viewport allocation requests](119-viewport-alloc.md) | Opt-in offline | M6, V03–V04, Rust calls and requested bytes per scroll, layout and repaint |
 | [122 · Offline WPT white-space](122-white-space-vectors.md) | Partial M6 evidence | X1, V01–V02, R05–R06, direct keyword and shorthand calls with two prior whitespace states |
+| [123 · White-space aliases](123-space-flow.md) | Offline | M6, X1, R05–R06, V01–V02, collapse with wrapping and preserve without wrapping |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
