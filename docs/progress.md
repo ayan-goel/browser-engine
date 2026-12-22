@@ -216,6 +216,73 @@ signed two independent identities with App Sandbox only. Strict protocol
 Clippy passed on Linux. No real address resolution, remote document,
 privileged broker or application-level redirect was exercised.
 
+## One-shot signed renderer
+
+**2026-12-21 · Revision 0.6-signed-xpc.2 · B5, A03, S01–S03 · Controlled, test only**
+
+The [service](../tests/macos/xpc/main.swift) now accepts one connection and
+one request, then exits after sending its reply. Previously it could answer
+repeated calls in one process, and the six access denials ran only in the
+host. The [probe](../tests/macos/AccessChecks.swift) is now shared, so the
+renderer attempts the same four opens, connection and bind after painting
+and the [client](../tests/macos/RenderClient.swift) judges the raw results.
+Painting on a separate queue lets a stop end the process before a reply.
+
+- **Alternative.** Reusing a process and clearing its state would avoid the
+  relaunch cost, but would rest on every wrapper and interpreter allocation
+  being cleared. Exit needs no such argument.
+- **Controls.** An unsandboxed [control](../tests/macos/control/main.swift)
+  built from the same probe succeeded at all six operations. After each
+  signed launch the driver found no connection at its listener and both
+  files unchanged.
+- **Results.** On arm64 macOS 27.2.1 with Swift 6.4.2 and Rust 1.88,
+  `make signed-host-test` passed. Four frames matched exactly, each from a
+  different process that received a permission error for all six attempts
+  and had exited by the end. A repeated call and a competing connection got
+  no frame. Loss before delivery and a stop both returned nothing, sibling
+  navigation continued and the next explicit request succeeded.
+- **Repeats.** Ten further runs of the driver on the same build passed.
+- **Sensitivity.** Five altered copies of the service each failed the
+  matching check: no use latch, no exit, a second connection admitted,
+  access attempts omitted and stop ignored. Entitlements were unchanged.
+- **Isolator.** Five optimized tests and strict Clippy passed with
+  `host-probe` on that Mac and on Linux x86_64.
+
+**Open.** In a timed copy the first reply took 0.12 s and each reply after
+a relaunch took 10.06 to 10.10 s. macOS spaces launches of an exited service.
+One exit per request through this service type therefore cannot meet the 5 s
+worker deadline in the [specification](../SPEC.md#security). The driver limit
+rose from 60 to 150 s because a run takes about 56 s. A production launch
+path remains undecided.
+
+The denials cover the harness's files and loopback only. They do not cover
+the renderer's own container, IPv6, UDP, inherited descriptors, descendants
+or other system services. The stop case does not show how far painting had
+progressed. Peer code signing, limits before XPC decoding and the Darwin
+CPU, memory and file growth limits are not applied on this path. A failed
+run leaves its synthetic folder in the test container. The full workspace
+suite was not run for this change. Public loading remains disabled.
+
+## Signed frame comparison
+
+**2026-12-21 · Revision 0.6-signed-xpc.1 · M4 · A03, R08–R09, S02–S03 · Controlled**
+
+The [parent](../tests/macos/FixtureFrame.swift) constructs an exact answer
+from the two rectangles in a fixed 320 × 240 fixture. This costs a second
+small frame and supports only this fixture. Unlike sampling the first pixel
+or comparing two worker replies, it detects consistently wrong drawings,
+stale operations and changed hit metadata. The ABI also rejects guest
+failures before writing to the destination or simulating post-paint loss.
+
+An extracted copy of the old Swift guard accepted a changed length and
+transparent final pixel. An over-depth guest request initially copied a
+32-byte failure. With both fixes, five optimized Linux isolator tests and
+strict Clippy passed with host-probe and the release Wasm module on Rust
+1.88. On arm64 macOS 27.2.1, Swift 6.4.2, `make signed-host-test` passed
+the signed interruption and reload cases, 17 field mutations, truncation,
+surplus, stale and zero identities. Service identity, launch and resource
+controls remain separate work. No public input.
+
 ## Signed host isolation
 
 **2026-12-21 · Revision 0.13c · B5 and S1 · Controlled XPC path**

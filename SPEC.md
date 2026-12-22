@@ -676,9 +676,24 @@ Wasmi store with only the locally built renderer. Exclude the native document
 engine from the XPC executable. Use an independently signed XPC service bundled
 only in the signed test host. Run it without user data or network privileges.
 A partial reply or a terminated renderer must never count as a committed
-frame. Check native responsiveness and recovery independently of the
-standalone supervisor. Record actual inheritance restrictions before using
-this launch path for untrusted documents.
+frame. For this fixed 320 × 240 fixture require exact parent agreement on
+the complete v2 header, operation, shape, every opaque pixel, hit edges,
+blockers and link bytes. Reject any surplus or missing data. Check native
+responsiveness and recovery independently of the standalone supervisor.
+Record actual inheritance restrictions before using this launch path for
+untrusted documents.
+
+Give each service process one connection and one request. Refuse a repeated
+call or a second connection without painting. Exit after the reply is sent,
+on loss of the caller or on an explicit stop. The caller must observe that
+exit before it starts another request, and never retries automatically.
+Every returned frame must carry a new process identity and the results of
+four external file opens, one connection and one bind attempted by the same
+process after painting. The caller requires a permission error for all six.
+An unsandboxed control must succeed at the same six operations first.
+This path stays test-only. macOS delays relaunch of an exited service by
+about 10 s, which the 5 s worker deadline cannot absorb. A production launch
+path needs a different design without giving up single use.
 
 ## Verification
 
@@ -762,6 +777,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.13f | 2026-12-21 | [Resource admission](docs/progress.md#resource-admission) for F02–F04, S02–S03. |
 | 0.13e | 2026-12-21 | [Cross-tab admission](docs/progress.md#cross-tab-admission) for S03, N01 and F03. |
 | 0.13d | 2026-12-21 | [Separate process delivery](docs/progress.md#separate-process-delivery) for A03, N02 and F02. |
+| 0.6-signed-xpc.2 | 2026-12-21 | B5, A03, S01–S03 [one-shot signed renderer](docs/progress.md#one-shot-signed-renderer) with access denials in each painting process. |
+| 0.6-signed-xpc.1 | 2026-12-21 | A03, R08–R09, S02–S03 [signed frame comparison](docs/progress.md#signed-frame-comparison). |
 | 0.13c | 2026-12-21 | [Signed host isolation](docs/progress.md#signed-host-isolation) with Wasmi for B5 and S1. |
 | 0.13b | 2026-12-21 | [Guest storage denial](docs/progress.md#guest-storage-denial) with positive native control. |
 | 0.13a | 2026-12-21 | [Interpreted worker](docs/progress.md#interpreted-worker) for A03 and S01–S04. |

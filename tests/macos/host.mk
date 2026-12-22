@@ -2,6 +2,7 @@ HOST_CHECKS := target/HostChecks.app
 HOST_BINARY := $(HOST_CHECKS)/Contents/MacOS/Browser
 SERVICE := $(HOST_CHECKS)/Contents/XPCServices/Renderer.xpc
 SERVICE_BINARY := $(SERVICE)/Contents/MacOS/Renderer
+ACCESS_CONTROL := target/access-control
 
 .PHONY: signed-host-test
 signed-host-test: browser
@@ -13,7 +14,7 @@ signed-host-test: browser
 	BROWSER_RENDER_MODULE="$(CURDIR)/target/renderer.wasm" cargo build --release --offline --locked -p isolator --features host-probe --lib
 	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
 		-import-objc-header tests/macos/xpc/Service.h tests/macos/RenderService.swift \
-		tests/macos/xpc/main.swift target/release/libisolator.a -o $(SERVICE_BINARY)
+		tests/macos/AccessChecks.swift tests/macos/xpc/main.swift target/release/libisolator.a -o $(SERVICE_BINARY)
 	codesign --force --sign - --entitlements crates/protocol/macos/Worker.entitlements $(SERVICE)
 	codesign --verify --strict $(SERVICE)
 	swiftc $(SWIFT_FLAGS) -D HOST_PROBE -O $(HOST)/*.swift tests/macos/*.swift target/release/libbrowser.a -o $(HOST_BINARY)
@@ -23,4 +24,6 @@ signed-host-test: browser
 		codesign -d --entitlements - --xml "$$binary" > target/host-entitlements.plist || exit 1; \
 		test "$$(plutil -convert json -o - target/host-entitlements.plist)" = '{"com.apple.security.app-sandbox":true}' || exit 1; \
 	done
+	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
+		tests/macos/AccessChecks.swift tests/macos/control/main.swift -o $(ACCESS_CONTROL)
 	python3 tests/macos/verify-host.py

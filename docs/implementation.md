@@ -394,8 +394,11 @@ No constructor, executable or feature enables OS access.
 
 The Wasmi [host probe](../crates/isolator/src/host_probe.rs) is a feature-gated,
 bounded v2 entry point for the signed test XPC service. It accepts one fixed
-viewport and a caller-provided output buffer. Service interruptions report
-failure and the [client](../tests/macos/ChildChecks.swift) chooses recovery.
+viewport and a caller-provided output buffer. The service process exits after
+one request. [RenderClient](../tests/macos/RenderClient.swift) owns one
+connection, validates the frame, process identity and access results, and
+waits for exit. The [cases](../tests/macos/ChildChecks.swift) choose recovery.
+The host, service and unsandboxed control share one [access probe](../tests/macos/AccessChecks.swift).
 The browser target embeds neither the test client nor the service.
 
 [Wasmi](../crates/isolator/src/lib.rs) runs only in a dedicated interpreter
