@@ -55,8 +55,8 @@ denied, unsolicited, background, unsupported, pop-up and duplicate requests.
 Replay a reply across owners and after deselection, stop, replacement,
 reload, failed navigation or closure. Only an approved current handoff
 may succeed once. Exercise 15, 16 and 17 documents and reuse capacity.
-The harness models trusted input. Mac prompt presentation, input provenance
-and shell event routing remain separate checks.
+The harness models trusted input. See the [offscreen checks](#offscreen-action-workflows)
+for prompt presentation. Genuine input and shell routing remain open.
 
 ## M2 synthetic transfers
 
@@ -69,7 +69,30 @@ the retry intact. Reject duplicates including case variants. Exercise
 63/64/65 byte names, 65,535/65,536/65,537 byte bodies and 7/8/9 completed
 entries. Check independent clears and private teardown with two private tabs
 and one ordinary tab. No host filesystem, network or viewer is involved.
-Keep actual OS quarantine, restart and native integration checks separate.
+Keep actual OS quarantine, restart and product integration checks separate.
+
+## Offscreen action workflows
+
+On the development Mac run `make fixture-actions-test` or include it
+with `make verify`. Require both `B4 offscreen decisions passed.` and
+`B3 offscreen transfers passed.` The [driver](../../tests/macos/actions/main.swift)
+uses two unordered windows, synthetic selection and AppKit button actions.
+No personal profile, system chooser, file transfer or viewer is involved.
+
+- B4 checks the fragment-free origin and correct mode, foreground and
+  background selection, denied pop-ups, unknown and unsolicited requests,
+  contention, denial and one confirmed mock handoff. Try old approvals after
+  stop, same-address replacement, blur, window switch and close/reopen.
+- B3 checks chooser dismissal, focus loss after approval, single delivery of
+  each compiled sample, destination dismissal, cancellation at three of six
+  bytes and retry after a late cancel. Require metadata only on explicit
+  reveal after finish. Reject a case-only duplicate and hide the original
+  from the private window.
+- D01 checks bounds and button labels. Review `target/fixture-actions/*.png`
+  at 360 and 480 points in light and dark appearances. Verify the full
+  origin, mode, distinct choices and readable progress and collision states.
+  These captures cover the test panel only. Visible windows, keyboard
+  traversal, VoiceOver and physical input provenance remain separate checks.
 
 ## Signed native host
 

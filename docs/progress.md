@@ -7,6 +7,49 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offscreen action workflows
+
+**2026-12-22 ET · Revision 0.19-fixture-actions.1 · M2 partial · B11–B12, D01, S01**
+
+The [Mac scenarios](verification/shell.md#offscreen-action-workflows) drive the
+existing Rust model from AppKit buttons. The [standalone build](decisions/055-fixture-actions.md)
+avoids test switches in the reader. It keeps one displaced prompt so stale
+button actions reach Rust after retry. Window selection hides the old
+panel and revokes its request. No privileges, product controls or real
+transfers were added.
+
+**D01.** Studied Chrome's local Notifications and Automatic Downloads
+settings for the distinction between asking and granting access. Used the
+macOS SDK's NSAlert hierarchy and the reader Library's native button layout.
+Applied the frontend and Blob designs guidance to two local HTML mockups.
+A centered question with stacked buttons put the origin below the action.
+Chose a fixed origin and mode row above a separator, then the question,
+consequence and trailing actions. This costs a row and keeps identity
+stable across choices. No Return shortcut approves a request.
+
+**Evidence.** On arm64 macOS 27.2.1, Swift 6.4.2 and Rust 1.88.0,
+`make fixture-actions-test` passed both B4 and B3 in a private temporary
+copy containing the four browser workspace packages and bundled fixtures
+from `1e4ce8d`. The ordinary and private windows showed only
+`fixture://reader` for a document with a fragment. Background, pop-up,
+unknown, unsolicited, unapproved and stale requests failed. One mock
+handoff succeeded. Both samples delivered once each. Cancellation at
+three bytes allowed a fresh six-byte completion under the same name.
+A late cancel and a case-only collision left that result intact.
+`nm -gU` found both test entry points in the checks executable and neither
+in the debug browser archive.
+
+Reviewed all 36 captures across nine states at 360 and 480 points, light
+and dark. The header, choices and error text fit at both widths. AppKit
+supplied its current button shape and colors. On Linux x86_64, Rust 1.88
+passed 18/18 locked offline browser action tests in both debug and release.
+Standalone rustfmt and strict Clippy, documentation validation, the source
+guard and staged whitespace checks passed.
+
+**Open.** The harness supplies gestures and selection. Real shell routing,
+visible focus, VoiceOver, OS quarantine and crash cleanup remain unverified.
+No full workspace or signed host run here. B3, B4 and M2 remain open.
+
 ## Signed styled page replay
 
 **2026-12-21 · Revision 0.19 · A03, R07–R09, S02–S03 · Offline**

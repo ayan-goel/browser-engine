@@ -36,6 +36,7 @@
 | [049 · Dedicated launch study](049-launch-study.md) | Assessment only | Offline XPC timing with fresh sandbox-inheriting children |
 | [050 · Launcher identities](050-launch-identity.md) | Test only | Two XPC signing requirements and per-spawn raster verification |
 | [052 · Special-purpose address exclusions](052-special-addresses.md) | Offline | F01–F02, dated IANA comparison for literals and DNS answers |
+| [055 · Offscreen action controls](055-fixture-actions.md) | Test only | M2 AppKit checks with synthetic gestures and real Rust decisions |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
