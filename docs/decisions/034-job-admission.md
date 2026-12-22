@@ -26,6 +26,17 @@ and abandoned promises remain charged for that VM's lifetime. Transient or
 idle promises can exhaust this budget even without queued jobs. This costs
 a Rust callback per hook event and may reject valid programs early.
 
+## Timer dispatch
+
+A shift on each tick moves every remaining timer, even in a queue of
+equal deadlines. Advance an index instead. Delete each reference before
+calling the function and reuse the existing turn limit to bound the
+number of consumed indices. At most 1,000 consumed and 1,000 live slots
+can contribute to the indexed range. Charge only live callbacks to
+both counters. The common nondecreasing case appends directly. Ordered
+insertion and explicit cancellation can still move a suffix. This keeps
+the stable order without a separate heap or cancellation index.
+
 **Open gate.** Creation is neither an enqueue event nor a veto. A running
 task may enqueue work before the next check. Internal jobs need not create
 a promise. A universal pre-enqueue bound requires a separately reviewed VM

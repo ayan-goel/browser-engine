@@ -135,3 +135,34 @@ pub fn bounds() -> Result<(), Failure> {
     assert_eq!(sizes, [8191, 8192, 3, 3, 3, 3, 3, 3]);
     Ok(())
 }
+
+pub fn lines() -> Result<(), Failure> {
+    let page = Page::open(
+        r#"<form id="post" action="/submit" method="post">
+        <input id="q" name="q"></form><script>
+        const f = document.getElementById("post");
+        const q = document.getElementById("q");
+        for (const value of ["plain", "\r\n", "\rA\n\r茶\n"]) {
+            q.setAttribute("value", value);
+            f.requestSubmit();
+        }
+        q.value = "a\r\nb\nc\r";
+        f.requestSubmit();
+        if (q.value !== "abc" || q.getAttribute("value") !== "\rA\n\r茶\n") throw Error();
+        </script>"#,
+    )?;
+    let dom = page.dom.borrow();
+    let expected = ["q=plain", "q=", "q=A%E8%8C%B6", "q=abc"];
+    // Return only a fixed status. Assertion failures must never print form values.
+    if dom.offline.submissions.len() != expected.len()
+        || dom
+            .offline
+            .submissions
+            .iter()
+            .zip(expected)
+            .any(|(request, text)| !matches!(request, Submission::Post(_, body) if body == text))
+    {
+        return Err(Failure::Mismatch);
+    }
+    Ok(())
+}

@@ -52,6 +52,7 @@ fn exercise(case: &str) -> Result<(), Failure> {
         "form-mismatch" => requests::forms(true),
         "form-reopen" => requests::reopen(),
         "form-bounds" => requests::bounds(),
+        "form-lines" => requests::lines(),
         "fetch" => requests::fetch(),
         "denied" => requests::denied(),
         _ => script(case),

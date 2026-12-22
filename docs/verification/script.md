@@ -14,8 +14,10 @@ is test-only. It never receives a script or opens a personal profile.
 Expect a killed native stall, rejected unknown case, separate deadline, stack,
 heap and queue failures, 999 and 1,000 successful timer and job registrations,
 1,001 rejected, bounded rescheduling and a fresh working timer after failures.
-Check the forbidden globals and rejected module import. The portable suite
-alone supplies no OS isolation evidence. See [limitations](../decisions/023-script.md).
+The `timer-order` case must produce AMBCDEF across a microtask, equal
+deadlines, earlier insertion after dispatch, duplicate cancellation and
+registration after the queue empties. Check the forbidden globals and
+rejected module import. The portable suite alone supplies no OS isolation evidence. See [limitations](../decisions/023-script.md).
 
 For R03 and J02 run `cargo test --locked -p engine --lib html::`.
 Check [edits](../../crates/engine/src/html/dom/edits.rs) for retained handles,
@@ -45,8 +47,10 @@ produce one GET and one POST with one cancelled attempt on explicit action. Comp
 in the [worker assertions](../../crates/script/src/requests.rs). Check repeated
 names, omissions, line breaks, non-ASCII bytes and spaces. Require zero
 submissions on replacement. Check 8,191, 8,192 and 8,193 encoded bytes,
-cumulative input edits and the ninth submission. Fetch must render waiting
-before fixture response once. Invalid paths, origins, methods, options and
+cumulative input edits and the ninth submission. In `form-lines`, verify
+unmodified ASCII, empty output from CRLF, mixed line breaks around a
+non-ASCII input and an edited value with its original attribute preserved.
+Fetch must render waiting before fixture response once. Invalid paths, origins, methods, options and
 oversize encodings yield 13 rejections without a successful read or form.
 Reopening the fixture immediately, after a different page and in a fresh
 worker must restore default values with no submissions. In form-mismatch,

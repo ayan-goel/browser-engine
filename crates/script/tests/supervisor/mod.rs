@@ -44,6 +44,7 @@ pub fn exercise(worker: &Path) {
         ("mixed", Code(13)),
         ("timers-below", Code(0)),
         ("timers-at", Code(0)),
+        ("timer-order", Code(0)),
         ("below", Code(0)),
         ("at", Code(0)),
         ("no-io", Code(0)),
@@ -54,6 +55,7 @@ pub fn exercise(worker: &Path) {
         ("form-mismatch", Code(15)),
         ("form-reopen", Code(0)),
         ("form-bounds", Code(0)),
+        ("form-lines", Code(0)),
         ("fetch", Code(0)),
         ("denied", Code(0)),
     ] {

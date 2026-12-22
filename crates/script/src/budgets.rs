@@ -12,6 +12,27 @@ pub fn check(case: &str) -> Result<(), Failure> {
         "thenable-over" => {
             "for (let i = 0; i < 1001; i++) Promise.resolve({ then() { for (;;) {} } })"
         }
+        "timer-order" => {
+            r#"let trace = "";
+            const record = marker => () => { trace += marker; };
+            const late = setTimeout(record("X"), 9);
+            const first = setTimeout(() => {
+                trace += "A";
+                clearTimeout(first);
+                clearTimeout(late);
+                clearTimeout(late);
+                setTimeout(record("D"), 1);
+                setTimeout(record("C"), 0);
+                queueMicrotask(record("M"));
+            }, 2);
+            setTimeout(record("B"), 2);
+            setTimeout(() => {
+                trace += "E";
+                const removed = setTimeout(record("Y"));
+                clearTimeout(removed);
+                setTimeout(record("F"));
+            }, 4);"#
+        }
         "slot-reuse" => {
             r#"clearTimeout(setTimeout(() => { throw Error(); }));
             setTimeout(() => schedule(1000));
@@ -57,6 +78,7 @@ pub fn check(case: &str) -> Result<(), Failure> {
     match case {
         "async-below" => vm.eval("if (completed !== 999) throw Error()"),
         "async-at" => vm.eval("if (completed !== 1000) throw Error()"),
+        "timer-order" => vm.eval("if (trace !== 'AMBCDEF') throw Error()"),
         "intrinsics" => vm.eval("if (completed !== 2) throw Error()"),
         "slot-reuse" => vm.eval("if (completed !== 1999) throw Error()"),
         _ => Ok(()),

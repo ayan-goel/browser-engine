@@ -5,8 +5,7 @@
     const timers = Object.create(null);
     timers.length = 0;
     const splice = Array.prototype.splice.bind(timers);
-    const findIndex = Array.prototype.findIndex.bind(timers);
-    const shift = Array.prototype.shift.bind(timers);
+    let head = 0;
     const apply = Reflect.apply;
     const safeInteger = Number.isSafeInteger;
     const max = Math.max;
@@ -50,35 +49,47 @@
         }
         reserve(true);
         const due = now + max(0, delay);
-        // Insert after equal deadlines. The bounded array trades shifts for
-        // avoiding a full timer scan and per-entry allocation on every tick.
-        let start = 0;
-        let end = timers.length;
-        while (start < end) {
-            const mid = (start + end) >> 1;
-            if (timers[mid].due <= due) start = mid + 1;
-            else end = mid;
+        // Timer bursts often share one deadline. Appending preserves
+        // registration order without scanning or shifting earlier entries.
+        const tail = timers.length;
+        resizeTimers(tail - head + 1);
+        const entry = { id: ++serial, callback, due };
+        if (tail === head || timers[tail - 1].due <= due) {
+            timers[tail] = entry;
+            timers.length++;
+        } else {
+            let start = head;
+            let end = tail;
+            while (start < end) {
+                const mid = (start + end) >> 1;
+                if (timers[mid].due <= due) start = mid + 1;
+                else end = mid;
+            }
+            splice(start, 0, entry);
         }
-        resizeTimers(timers.length + 1);
-        splice(start, 0, { id: ++serial, callback, due });
         return serial;
     };
     globalThis.clearTimeout = id => {
-        const index = findIndex(timer => timer.id === id);
-        if (index < 0) return;
-        splice(index, 1);
-        resizeTimers(timers.length);
-        pending--;
+        for (let i = head; i < timers.length; i++) {
+            if (timers[i].id !== id) continue;
+            splice(i, 1);
+            resizeTimers(timers.length - head);
+            pending--;
+            return;
+        }
     };
     // Virtual time advances only between tasks, independent of host load.
     return () => {
-        if (!timers.length) return false;
+        if (head === timers.length) return false;
         if (++turns > limit) {
             reject(true);
             throw new RangeError("timer turns");
         }
-        const next = shift();
-        resizeTimers(timers.length);
+        // Release the callback before invoking it. Consumed indices are
+        // bounded by the turn limit, and draining never moves the suffix.
+        const next = timers[head];
+        delete timers[head++];
+        resizeTimers(timers.length - head);
         pending--;
         now = next.due;
         apply(next.callback, globalThis, []);

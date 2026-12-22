@@ -2,6 +2,7 @@ use crate::dom::{Dom, Shared};
 use engine::html::NodeId;
 use resources::Url;
 use rquickjs::{Ctx, Function, Object, Result};
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 mod encode;
@@ -37,12 +38,20 @@ fn text_input(dom: &Dom, node: NodeId) -> bool {
             .eq_ignore_ascii_case("text")
 }
 
-fn value(dom: &Dom, node: NodeId) -> String {
-    dom.offline.edits.get(&node).cloned().unwrap_or_else(|| {
-        dom.attr(node, "value")
-            .unwrap_or_default()
-            .replace(['\n', '\r'], "")
-    })
+fn single_line(mut text: Cow<'_, str>) -> Cow<'_, str> {
+    // Borrow ordinary attributes through encoding. Only copy when stripping
+    // line breaks, and reuse the input buffer for an owned edit.
+    if text.as_bytes().contains(&b'\r') || text.as_bytes().contains(&b'\n') {
+        text.to_mut().retain(|ch| !matches!(ch, '\r' | '\n'));
+    }
+    text
+}
+
+fn value(dom: &Dom, node: NodeId) -> Cow<'_, str> {
+    if let Some(edit) = dom.offline.edits.get(&node) {
+        return Cow::Borrowed(edit);
+    }
+    single_line(Cow::Borrowed(dom.attr(node, "value").unwrap_or_default()))
 }
 
 fn submit(dom: &mut Dom, form: NodeId) -> Option<bool> {
@@ -86,7 +95,7 @@ pub fn bind<'js>(ctx: &Ctx<'js>, api: &Object<'js>, shared: Shared) -> Result<()
         Function::new(ctx.clone(), move |index: usize| {
             let dom = state.borrow();
             let id = dom.resolve(index)?;
-            text_input(&dom, id).then(|| value(&dom, id))
+            text_input(&dom, id).then(|| value(&dom, id).into_owned())
         })?,
     )?;
     let state = shared.clone();
@@ -100,7 +109,9 @@ pub fn bind<'js>(ctx: &Ctx<'js>, api: &Object<'js>, shared: Shared) -> Result<()
                 return None;
             }
             dom.offline.edit_bytes += text.len();
-            dom.offline.edits.insert(id, text.replace(['\r', '\n'], ""));
+            dom.offline
+                .edits
+                .insert(id, single_line(Cow::Owned(text)).into_owned());
             Some(true)
         })?,
     )?;

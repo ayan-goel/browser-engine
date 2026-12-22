@@ -7,6 +7,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Script task costs
+
+**2026-12-22 · Revision 0.52 · M5 · J02–J03, S03**
+
+Linux workspace checks on `6aa0b93` hit the real 100 ms task deadline
+in `form-bounds` and, with serial execution, `timers`. One of seven
+standalone debug form runs also timed out. Keep that deadline, the
+two-second process watchdog and both admission checks unchanged.
+[Timer dispatch](decisions/034-job-admission.md#timer-dispatch) no longer
+shifts the queue on each tick. Form encoding borrows unchanged text and
+strips CR and LF in place on owned edits. This trades two cheap byte
+searches for fewer allocations on ordinary inputs.
+
+Temporary Linux debug builds with timing counters alternated old and new
+code for ten pairs per case. Median process time for 1,000 equal timers
+was 152.3 and 35.7 ms. Median total time reading values in the form
+boundary task was 2,932 and 3.5 µs. These counters ran outside the normal
+worker. Process time spans multiple tasks. Shared-host variability and
+instrumentation preclude a general speed claim or a guarantee against
+scheduler delays. The normal worker emits no timing or form contents.
+
+The [debug worker suite](verification/script.md#m5-script-experiments)
+passed both new cases, the queue boundaries, form limits, interruption
+checks and replacement. In a separate Node 24 comparison, 64 seeded
+timer traces matched the previous callback order and slot counts across
+mixed delays, cancellations and nested registration. Targeted strict
+Clippy, rustfmt and 111 document checks passed. Full workspace, release
+and signed Mac checks remain separate. No browser integration or public
+scripting change.
+
 ## Partial resource delivery
 
 **2026-12-22 · Revision 0.51 · M4 · N3, F03–F04, S02**

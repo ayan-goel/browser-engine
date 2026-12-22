@@ -5,6 +5,9 @@
 The [supervisor](../../crates/script/tests/supervisor/mod.rs) launches only
 [compiled cases](../../crates/script/src/main.rs). A [VM](../../crates/script/src/runtime.rs)
 drains native jobs after each task and advances [virtual timers](../../crates/script/src/tasks.js).
+The queue appends nondecreasing deadlines, removes a dispatched callback
+at the head and counts only the live suffix. Earlier deadlines still need
+ordered insertion. Cancellation searches only live timers.
 A [single-use child](../../crates/script/tests/supervisor/child.rs) checks
 output and retires a [running timer](../../crates/script/src/navigation.rs)
 before starting its replacement. See [ADR 023](../decisions/023-script.md) and the
@@ -22,8 +25,9 @@ sources and check text and pixels at explicit task boundaries. An uncaught
 script or render error terminates the case with a fixed failure status.
 
 [Offline bindings](../../crates/script/src/offline.rs) store synthetic edits
-by node handle. Serialize named, enabled descendant text inputs in tree order
-with the [form encoder](../../crates/script/src/offline/encode.rs). Only a
+by node handle. Charge the full edit before stripping line breaks. Borrow
+unchanged input values while encoding. Serialize named, enabled
+descendant text inputs in tree order with the [form encoder](../../crates/script/src/offline/encode.rs). Only a
 non-cancelled submit event can record a form. Fetch reads one compiled
 string on a virtual timer and permits one response text consumption.
 The [request cases](../../crates/script/src/requests.rs) invoke submission
