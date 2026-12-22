@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Classify terminal failures
+
+**2026-12-22 · Revision 0.72 · M5 · J02, S03**
+
+The Linux suite at `a2565ed` stopped when the rooted-object probe
+returned deadline status 10 instead of heap status 12. Five isolated
+runs passed. An instrumented copy reproduced status 10 after a 234 µs
+callback and a 125,309 µs native heap scan. This is a single diagnostic
+observation under contention, not a performance baseline.
+
+The [boundary regression](verification/script.md#script-limits-in-bytes-and-time)
+caught the old ordering by rejecting an attempted scan after expiry.
+[ADR 098](decisions/098-script-session.md#timing-a-terminal-error)
+separates the return check from classification of an already failed task.
+With the change, ten consecutive isolated Linux runs of the debug probe
+produced status 12 with no output. The null exception, oversized buffer,
+both infinite loops and supplied clock cases returned the expected statuses.
+Formatting passed. Full workspace and signed Mac verification remain
+separate. No increase in either deadline, memory limit or job budget.
+
 ## Flow and container integration
 
 **2026-12-22 · Revision 0.71 · M6 · R05–R06, V01–V04, X1**

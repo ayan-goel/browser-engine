@@ -114,9 +114,7 @@ impl Vm {
                 }
             })
         });
-        let result = result.map_err(|reason| reason.unwrap_or_else(|| self.unnamed()));
-        self.check()?;
-        let value = result?;
+        let value = self.task_result(result, || self.unnamed())?;
         for _ in 0..JOBS {
             let job = self.runtime.execute_pending_job();
             self.check()?;
@@ -128,6 +126,18 @@ impl Vm {
             return Err(Failure::Jobs);
         }
         Ok(value)
+    }
+
+    fn task_result<T>(
+        &self,
+        result: Result<T, Option<Failure>>,
+        diagnose: impl FnOnce() -> Failure,
+    ) -> Result<T, Failure> {
+        // Check every callback before any diagnostic work. QuickJS walks
+        // the entire heap for an unnamed failure. That native scan can only
+        // classify an error, and the process watchdog still bounds it.
+        self.check()?;
+        result.map_err(|reason| reason.unwrap_or_else(diagnose))
     }
 
     fn unnamed(&self) -> Failure {

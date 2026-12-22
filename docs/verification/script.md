@@ -138,7 +138,12 @@ It cannot rule out mapped file changes or establish Mac isolation.
 
 The [boundary cases](../../crates/script/src/runtime/boundaries.rs) check the
 100 ms deadline at offsets −1, 0 and +1 ns. Only the first may proceed.
-Keep the infinite task and microtask interruptions as independent checks.
+In the same fixed case, supply an expired clock on return with success
+and an unnamed exception. Both must report a deadline before any heap
+diagnosis. Simulate expiry during diagnosis of a timely failure. The
+task must still fail with the diagnosed reason and its clock must remain
+expired. Keep the infinite task and microtask interruptions as independent
+checks.
 Require a rooted 63 MiB buffer in the reported 64 MiB VM heap. A single
 64 MiB request and both neighboring byte lengths must fail with heap
 status because VM state consumes part of the budget. For recursion require

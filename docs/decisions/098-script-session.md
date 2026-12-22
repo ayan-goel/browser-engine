@@ -47,3 +47,22 @@ graph between batches. Require a live total in the last MiB of the real
 This isolates allocator exhaustion. It does not measure automatic cycle
 collection latency. The ordinary VM, other cases and all page sessions
 keep their original collection policy, admission and execution limits.
+
+## Timing a terminal error
+
+Revision 0.72 checks the deadline and admission as soon as a callback
+and its exception extraction return. If it succeeded, the original
+deadline still governs every promise reaction. If it failed without a
+message, the worker calls rquickjs
+[`memory_usage`](https://docs.rs/rquickjs/0.14.0/rquickjs/struct.Runtime.html#method.memory_usage)
+only after this check. The locked implementation calls
+`JS_ComputeMemoryUsage`, which traverses the VM object list even when
+the caller only needs allocator totals.
+
+A late callback cannot start that scan. A scan on a timely error can
+only choose a terminal failure status. It runs no script, drains no job,
+and authorizes no frame. Counting the walk as script execution could
+misclassify a full heap under contention. Enlarging the task deadline
+would also allow longer successful scripts. Keep 100 ms, the independent
+two-second process watchdog and the existing full-heap assertion.
+If the watchdog fires, report the termination regardless of diagnosis.

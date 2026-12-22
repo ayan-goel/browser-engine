@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.71 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.72 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -466,6 +466,11 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 64 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
+Check the script deadline on return from the callback and each job.
+After a terminal error, native heap diagnostics may classify it only.
+No script, job or frame may run from that failure. The two-second
+process watchdog includes classification and teardown.
+
 Reserve 16 KiB of the script stack ceiling for native callbacks below
 QuickJS's entry check. Require the measured callback depth to fit within
 512 KiB. See the [stack check](docs/verification/script.md#script-limits-in-bytes-and-time).
@@ -522,6 +527,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.72 | 2026-12-22 | M5, J02, S03 [Classify terminal failures](docs/progress.md#classify-terminal-failures) checks the task deadline before walking the failed VM heap. |
 | 0.71 | 2026-12-22 | M6, R05–R06, V01–V04, X1 [Flow and container integration](docs/progress.md#flow-and-container-integration) checks how the computed display type affects the width used for line height. |
 | 0.71-issuer-status.1 | 2026-12-22 | M4, F03, S03–S04 [Synthetic issuer status](docs/progress.md#synthetic-issuer-status) checks complete offline CRL coverage and freshness on one fixture path. No gate change. |
 | 0.71-ct.1 | 2026-12-22 | [Embedded CT policy model](docs/progress.md#embedded-ct-policy-model) exercises synthetic counts and the limits of webpki metadata (M4, F03, S04). No trust or gate change. |

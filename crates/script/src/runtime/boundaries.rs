@@ -11,6 +11,24 @@ pub fn task_time() -> Result<(), Failure> {
     assert!(!deadline.expired(edge - Duration::from_nanos(1)));
     assert!(deadline.expired(edge));
     assert!(deadline.expired(edge + Duration::from_nanos(1)));
+
+    // Model a heap scan crossing the deadline after an unnamed exception.
+    // No code may resume, and an already expired task must skip the scan.
+    let vm = Vm::new()?;
+    let expired = TaskDeadline(Instant::now());
+    vm.deadline.set(expired);
+    let late = vm.task_result::<()>(Err(None), || panic!("late diagnosis"));
+    assert!(matches!(late, Err(Failure::Deadline)));
+    let success = vm.task_result(Ok(()), || panic!("unexpected diagnosis"));
+    assert!(matches!(success, Err(Failure::Deadline)));
+
+    vm.deadline.set(TaskDeadline::new(Instant::now()));
+    let failed = vm.task_result::<()>(Err(None), || {
+        vm.deadline.set(expired);
+        Failure::Heap
+    });
+    assert!(matches!(failed, Err(Failure::Heap)));
+    assert!(matches!(vm.check(), Err(Failure::Deadline)));
     Ok(())
 }
 
