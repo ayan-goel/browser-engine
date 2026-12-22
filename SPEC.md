@@ -227,6 +227,13 @@ Recover only by explicit newer navigation on the same signed service.
 Require checked cleanup before a successful close or page usage report.
 No browser integration, live resource loads or extra privileges.
 
+In the [packaged broker](docs/decisions/097-broker-service.md#packaged-service)
+use one pinned XPC connection for concurrent documents. Verify the pinned
+synthetic child before launch. Bind operations to the tab and document,
+bound both directions and use one monotonic deadline and caller lease.
+Require checked cleanup on release, expiry or caller loss. Retire a failed
+owner before another load. Grant no network access and keep probes separate.
+
 ## Rendering
 
 - **R01–R03** Decode UTF-8 incrementally with BOM, replacement and newline
@@ -454,7 +461,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.58-script-evidence.1 | 2026-12-22 | M5, J01–J03, S02–S03 [Script session evidence](docs/progress.md#script-session-evidence) closes J1–J3 on the signed worker. S1–S3 keep M5 open. |
 | 0.61 | 2026-12-22 | Integrate the portable [page session](docs/decisions/095-page-session.md) (M4, A01–A03, B06–B09, N01–N05). The reader does not link it. |
 | 0.58-session.1 | 2026-12-22 | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03 [Page session](docs/progress.md#page-session) orders one tab's work over controlled services. No reader or gate change. |
-| 0.61-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N05, S01–S03 [Broker service](docs/progress.md#broker-service) gains the public pipe contract, shared page budgets and static response checks. Not activated and no gate change. |
+| 0.61-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N05, S01–S03 [Broker service](docs/progress.md#broker-service) gains the public pipe contract, shared budgets, static response checks and a controlled packaged service. Not activated and no gate change. |
 | 0.60 | 2026-12-22 | Integrate the unshipped [network child](docs/decisions/093-live-broker.md) with caller-bound broker delivery (F01–F04, N01–N05, S01–S04). No gate change. |
 | 0.59 | 2026-12-22 | Integrate [signed broker Stop](docs/decisions/090-broker-lease.md) with the page path contracts (A03, F03, N01–N02, S02–S03). |
 | 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |

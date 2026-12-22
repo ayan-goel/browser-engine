@@ -1,0 +1,69 @@
+import Foundation
+
+// Only the tab's serial queue accesses the Rust handle. The service lock
+// protects admission fields, never a pipe wait or child cleanup.
+final class BrokerOwner {
+    let tab: UInt64
+    let document: UInt64
+    let queue: DispatchQueue
+    var next: UInt64 = 1
+    var busy = false
+    var retiring = false
+    private var handle: OpaquePointer?
+    private var clean = true
+
+    init(_ tab: UInt64, _ document: UInt64, _ queue: DispatchQueue) {
+        self.tab = tab
+        self.document = document
+        self.queue = queue
+    }
+
+    func close() -> Bool {
+        if let handle {
+            self.handle = nil
+            clean = broker_release(handle) && clean
+        }
+        return clean
+    }
+
+    func run(operation: UInt64, role: UInt8, lease: BrokerLease, input: FileHandle,
+             length: Int, finished: () -> Void, reply: BrokerReply) {
+        func fail() {
+            let released = close()
+            finished()
+            let status: UInt32 = released && BrokerPipe.now >= lease.deadline ? 9 : 10
+            reply(tab, document, operation, status, 0, 0, 0, 0, 0, nil)
+        }
+        guard let name = BrokerPipe.read(input, count: length, limit: BrokerLimits.url,
+                                         deadline: lease.deadline, live: { lease.check() == .live })
+        else { fail(); return }
+        if role == 0 {
+            // INVARIANT: Only this fixed path can launch. A mismatch fails
+            // before allocating an owner, even when another tab is healthy.
+            let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/Controlled")
+            guard let pin = Identity.nestedRequirement(BrokerPins.child),
+                  Identity.verify(tool, against: pin) == errSecSuccess,
+                  lease.check() == .live else { fail(); return }
+            handle = broker_document(tab, document)
+        }
+        guard let handle else { fail(); return }
+        var output = Data(count: BrokerLimits.url + BrokerLimits.packet)
+        let result = lease.exchange(handle, operation: operation, role: role, name: name, output: &output)
+        let url = result.url_length
+        let body = result.body_length
+        guard BrokerLimits.validReply(role: role, status: result.status, http: result.http_status,
+                                      media: result.media, blocks: result.style_blocks, url: url, body: body),
+              lease.check() == .live else { fail(); return }
+        // A local omission leaves the document usable. All other failures
+        // must close the Rust owner before the acknowledgement.
+        if result.status != 0 && (role == 0 || ![1, 3, 5, 6, 7].contains(result.status)) {
+            guard close() else { fail(); return }
+        }
+        output.count = url + body
+        let source = BrokerPipe.send(output, deadline: lease.deadline)
+        guard (output.isEmpty || source != nil), lease.check() == .live else { fail(); return }
+        finished()
+        reply(tab, document, operation, result.status, result.http_status, result.media,
+              result.style_blocks, url, body, source)
+    }
+}
