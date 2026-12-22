@@ -1,0 +1,111 @@
+use crate::{Error, Operation, Phase, References, Resource};
+use resources::MediaType;
+use std::collections::{BTreeSet, VecDeque};
+
+/// The ordered phases and names of one document, shared by both formats.
+pub(super) struct Manifest {
+    tab: u64,
+    document: u64,
+    complete: u8,
+    last: u64,
+    pending: Option<Operation>,
+    seen: BTreeSet<String>,
+    outstanding: VecDeque<String>,
+}
+
+impl Manifest {
+    pub fn new(tab: u64, document: u64) -> Result<Self, Error> {
+        Operation::new(tab, document, 1)?;
+        Ok(Self {
+            tab,
+            document,
+            complete: 0,
+            last: 0,
+            pending: None,
+            seen: BTreeSet::new(),
+            outstanding: VecDeque::new(),
+        })
+    }
+
+    pub fn operation(&self, request: u64) -> Result<Operation, Error> {
+        Operation::new(self.tab, self.document, request)
+    }
+
+    pub fn begin(&mut self, phase: Phase, id: Operation) -> Result<(), Error> {
+        let [tab, document, request] = id.ids();
+        if phase as u8 != self.complete + 1
+            || self.pending.is_some()
+            || !self.outstanding.is_empty()
+            || [tab, document] != [self.tab, self.document]
+            || request <= self.last
+        {
+            return Err(Error::Unauthorized);
+        }
+        self.last = request;
+        self.pending = Some(id);
+        Ok(())
+    }
+
+    pub fn accept(&mut self, id: Operation, names: References) -> Result<(), Error> {
+        if self.pending != Some(id) {
+            return Err(Error::Unauthorized);
+        }
+        if names.names.len() > 64 - self.seen.len() {
+            return Err(Error::Limit);
+        }
+        let mut additions = BTreeSet::new();
+        for name in &names.names {
+            if !References::eligible(name)
+                || self.seen.contains(name)
+                || !additions.insert(name.clone())
+            {
+                return Err(Error::Malformed);
+            }
+        }
+        self.seen.append(&mut additions);
+        self.pending = None;
+        self.complete += 1;
+        self.outstanding = names.names.into();
+        Ok(())
+    }
+
+    pub fn next_name(&self) -> Option<&str> {
+        self.outstanding.front().map(String::as_str)
+    }
+
+    pub fn omit(&mut self, name: &str) -> Result<(), Error> {
+        if self.next_name() != Some(name) {
+            return Err(Error::Unauthorized);
+        }
+        self.outstanding.pop_front();
+        Ok(())
+    }
+
+    pub fn admit(&self, name: &str, media: MediaType, bytes: Vec<u8>) -> Result<Resource, Error> {
+        if self.next_name() != Some(name) {
+            return Err(Error::Unauthorized);
+        }
+        // Check declared subtype while still available. The raster format
+        // intentionally distinguishes just image bytes from stylesheet text.
+        Ok(match (self.complete, media) {
+            (1, MediaType::Css) if bytes.len() <= 65536 => {
+                Resource::Sheet(String::from_utf8(bytes).map_err(|_| Error::Malformed)?)
+            }
+            (2, MediaType::Png) if bytes.starts_with(b"\x89PNG\r\n\x1a\n") => {
+                Resource::Image(bytes)
+            }
+            (2, MediaType::Jpeg) if bytes.starts_with(&[255, 216, 255]) => Resource::Image(bytes),
+            (2, MediaType::Gif) if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") => {
+                Resource::Image(bytes)
+            }
+            _ => return Err(Error::Malformed),
+        })
+    }
+
+    pub fn finish(&self) -> Result<(), Error> {
+        if self.complete != 2 || !self.outstanding.is_empty() {
+            return Err(Error::Unauthorized);
+        }
+        Ok(())
+    }
+}

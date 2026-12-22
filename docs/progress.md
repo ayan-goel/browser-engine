@@ -249,6 +249,68 @@ tests, the controlled example, the page bridge tests and the portable
 page check passed. The paired pressure run was not repeated. Its client
 only passed type checking, before the review edits.
 
+## App reply validation
+
+**2026-12-22 · Revision 0.58-packets.3 · M4 · A03, N01–N02, S02–S03 · Verified on Linux**
+
+The [Pages.h test](verification/renderer.md#app-reply-validation) links the
+native protocol archive and exercises all five functions from C. Rust owns
+the decoded result until release, avoiding a caller pin on the original
+buffer at the cost of the reader's pixel copy. [ADR 094](decisions/094-page-packets.md#app-ownership)
+keeps policy, operation and sender ownership outside that view.
+
+Rust 1.88.0 release and C11 checks passed for both discovery roles, frame,
+typed failures, independent field mutations, all truncated prefixes and
+ownership after input overwrite. Strict protocol Clippy with the feature,
+formatting, source and documentation checks passed. The standalone archive
+build requires `--lib` to select one target. No Swift, signed launch, Mac,
+live or workspace run. Exercise the admission path in the packaged caller
+separately. No gate or wire change.
+
+## Inline style restrictions
+
+**2026-12-22 · Revision 0.58-packets.2 · M4 · F04, A03, R05, S02–S03 · Verified offline**
+
+[ADR 094](decisions/094-page-packets.md#inline-restrictions) binds the policy
+byte to both discovery passes and each independent raster. Reject unknown
+bits before parsing. Skip blocked declarations in the engine so the app
+never rewrites HTML. The linked sheet stays subject to separate approval.
+The unshipped v4 request layout changes at byte 40. Replies and v1–v3
+keep their formats. HTML remains limited to 16 KiB.
+
+[Linux release checks](verification/renderer.md#page-restrictions) with
+Rust 1.88.0 passed 14 protocol cases, 33 CSS cases and the real Wasmi
+guest test for all four masks. The first pixel control sampled an empty
+body with no height. Giving the linked sheet a fixed height made its
+background observable. Strict all-target engine, protocol and embedded
+isolator Clippy, formatting, source and documentation checks passed.
+No broker, signed Mac, live or workspace run. The next step is to carry
+the trusted receipt through the coordinator. No activation change.
+
+## General page packets
+
+**2026-12-22 · Revision 0.58-packets.1 · M4 · A03, R08–R09, N01–N02, S01–S03 · In progress**
+
+[ADR 094](decisions/094-page-packets.md) and the
+[v4 contract](contracts/isolation.md#page-packets-v4) fix the wire format, the
+launcher call and the Rust and C signatures before the code, so the coordinator
+can build against them.
+
+**Tall pages.** The [v4 reader and writer](../crates/protocol/src/page.rs)
+and three new guest modes render any window of a page. Paint and hit regions
+round in document rows and then subtract the offset. Eight uneven frames
+across a page of half-pixel edges matched one 2,048 px frame in every pixel
+and link. The first frame also matched v2 on the color page. Subtracting the
+offset before rounding was the simpler choice but can move an edge by one
+row between frames. v1–v3 keep their bytes and limits. Record coding moved
+into shared modules, and one manifest now serves the fixture and page formats.
+
+**Titles.** Each v4 frame carries the page title as at most 512 bytes of plain
+text, so the shell never parses HTML for a tab label. The guest collapses
+whitespace and drops control and bidirectional formatting characters. The
+reader refuses a frame whose title contains any. A page without a title sends
+an empty field and the shell chooses its own fallback.
+
 ## Page path contracts
 
 **2026-12-22 · Revision 0.58 · M4 · A01–A03, B06–B09, N01–N05, S01–S03 · Plan**

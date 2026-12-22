@@ -296,3 +296,23 @@ Check that the signed interpreter reports seven denied operations in each
 of three guest instances. Absence, timeout and refused connection do not
 count. A native control must see the empty file before and after all probes.
 Build the ordinary module separately from the fixed denial-test module.
+
+## Page restrictions
+
+Run `cargo test --release --offline --locked -p protocol --test page_policy --test page_wire --test page_window`.
+After `sh tests/build-renderer.sh`, run
+`BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm" cargo test --release --offline --locked -p isolator --features embedded --test page_style`.
+Check both inline restrictions independently and together. Require the
+expected image names and pixels and no response to unknown bits. Meta
+http-equiv must still produce a document refusal. Verify the linked
+sheet, title, hit regions and separate windows with the native controls.
+
+## App reply validation
+
+Run `sh tests/pages.sh` on Linux or macOS with a C11 compiler. It builds
+`cargo rustc --offline --locked --release -p protocol --features page-abi --lib --crate-type staticlib`
+and links a C caller against the actual [header](../../crates/platform-macos/Renderer/Pages.h).
+Require exact limits, status codes, clearing on refusal, and valid owned
+results after overwriting both input packets. The negative cases include
+every truncated prefix, trailing bytes, misbound IDs, roles, lengths, title,
+opacity, geometry, regions, name syntax and duplicates.

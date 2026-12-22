@@ -33,6 +33,9 @@ fn serve() -> Result<(), Error> {
         (Some("--sheets"), None) => Mode::Sheets,
         (Some("--images"), None) => Mode::Images,
         (Some("--raster"), None) => Mode::Raster,
+        (Some("--page-sheets"), None) => Mode::PageSheets,
+        (Some("--page-images"), None) => Mode::PageImages,
+        (Some("--page"), None) => Mode::Page,
         _ => return Err(Error::Unauthorized),
     };
     render::serve(mode, expected, io::stdin().lock(), io::stdout().lock())

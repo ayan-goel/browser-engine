@@ -4,6 +4,9 @@ use crate::image::Image;
 
 pub(super) struct Frame {
     pub view: View,
+    /// First document row stored in the buffer. Geometry stays in document
+    /// rows until a pixel is addressed, so every window rounds alike.
+    top: usize,
     pub pixels: Vec<u8>,
 }
 
@@ -45,8 +48,9 @@ impl View {
         Ok(rect)
     }
 
-    pub(super) fn clip(self, clip: Option<Rect>) -> Result<Rect, PaintError> {
+    fn clip(self, top: usize, clip: Option<Rect>) -> Result<Rect, PaintError> {
         let viewport = Rect {
+            y: top as f64,
             width: self.width as f64,
             height: self.height as f64,
             ..Rect::default()
@@ -59,14 +63,18 @@ impl View {
 }
 
 impl Frame {
-    pub fn new(view: View) -> Result<Self, PaintError> {
+    pub fn new(view: View, top: usize) -> Result<Self, PaintError> {
         let size = view.byte_len()?;
         let mut pixels = Vec::new();
         pixels
             .try_reserve_exact(size)
             .map_err(|_| PaintError::Limit)?;
         pixels.resize(size, 255);
-        Ok(Self { view, pixels })
+        Ok(Self { view, top, pixels })
+    }
+
+    pub fn clip(&self, clip: Option<Rect>) -> Result<Rect, PaintError> {
+        self.view.clip(self.top, clip)
     }
 
     fn composite(&mut self, rect: Rect, sample: impl Fn(usize, usize) -> [u8; 4]) {
@@ -74,10 +82,10 @@ impl Frame {
         // one tile. Clamp after rounding to keep even fractional clips safe.
         let edge = |v: f64| (v - 0.5).ceil() as usize;
         let right = edge(rect.x + rect.width).min(self.view.width);
-        let bottom = edge(rect.y + rect.height).min(self.view.height);
+        let bottom = edge(rect.y + rect.height).min(self.top + self.view.height);
         let left = edge(rect.x).min(right);
-        for y in edge(rect.y)..bottom {
-            let start = y * self.view.width;
+        for y in edge(rect.y).max(self.top)..bottom {
+            let start = (y - self.top) * self.view.width;
             let row = &mut self.pixels[(start + left) * 4..(start + right) * 4];
             for (x, pixel) in row.chunks_exact_mut(4).enumerate() {
                 blend(pixel, sample(left + x, y));
@@ -167,7 +175,7 @@ fn frame_limit_is_checked_before_allocating() {
 #[cfg(test)]
 #[test]
 fn image_source_over_keeps_the_frame_opaque() {
-    let mut frame = Frame::new(super::tests::viewport(3, 1)).unwrap();
+    let mut frame = Frame::new(super::tests::viewport(3, 1), 0).unwrap();
     let bounds = super::tests::rect(0., 0., 3., 1.);
     frame.fill(bounds, 0xff0000ff);
     let image = Image {

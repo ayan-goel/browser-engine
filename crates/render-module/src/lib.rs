@@ -6,7 +6,8 @@ use protocol::render::{self, Mode};
 use std::cell::RefCell;
 
 const MAX_PACKET: usize = 32 + (1 << 20);
-const MAX_REPLY: usize = 32 + 4 + (16 << 20) + (64 << 10);
+// The v4 frame prefix is the largest. Older readers keep their own ceilings.
+const MAX_REPLY: usize = 32 + 14 + 512 + (16 << 20) + (64 << 10);
 
 enum Slot {
     Empty,
@@ -56,6 +57,10 @@ pub extern "C" fn run(mode: u32, tab: u64, document: u64, request: u64) -> u64 {
             2 => Mode::Raster,
             3 => Mode::Sheets,
             4 => Mode::Images,
+            // Mode 5 belongs to the denial probe build alone.
+            6 => Mode::PageSheets,
+            7 => Mode::PageImages,
+            8 => Mode::Page,
             _ => return 0,
         };
         let mut bytes = Vec::new();

@@ -10,6 +10,7 @@ engine = { path = "../engine" }
 
 [features]
 sandbox-test = []
+page-abi = []
 
 [[example]]
 name = "sandbox-check"

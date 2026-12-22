@@ -38,6 +38,7 @@ pub(super) fn stylesheets<'a>(
     doc: &'a Document,
     elements: &[NodeId],
     linked: &dyn Fn(&str) -> Option<&'a str>,
+    policy: super::InlinePolicy,
 ) -> Vec<Rule<'a>> {
     let mut rules = Vec::new();
     for &id in elements {
@@ -54,7 +55,7 @@ pub(super) fn stylesheets<'a>(
         {
             continue;
         }
-        if name == "style" {
+        if name == "style" && !policy.block_elements {
             for child in &node.children {
                 if let NodeKind::Text(css) = &doc.get(*child).unwrap().kind {
                     sheet(css, &mut rules);

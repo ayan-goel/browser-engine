@@ -1,6 +1,5 @@
 use crate::{
-    Error, Operation, RasterRequest, Resource, exchange::Exchange, raster::path,
-    wire::read_exact_message,
+    Error, Operation, RasterRequest, exchange::Exchange, raster::path, wire::read_exact_message,
 };
 use std::io::{Read, Write};
 use std::process::{ChildStdin, ChildStdout};
@@ -8,7 +7,6 @@ use std::process::{ChildStdin, ChildStdout};
 const VERSION: u8 = 3;
 const MAX_NAMES: usize = 64;
 const MAX_NAME: usize = 256;
-const MAX_REPLY: usize = (2 + MAX_NAME) * MAX_NAMES;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -51,15 +49,7 @@ impl Exchange for Discovery {
         self.request.payload_len()?;
         // The first pass has no resource authority. The second needs CSS
         // to evaluate display, but it never needs encoded image bytes.
-        if self
-            .request
-            .resources
-            .values()
-            .any(|r| self.phase == Phase::Sheets || !matches!(r, Resource::Sheet(_)))
-        {
-            return Err(Error::Unauthorized);
-        }
-        Ok(())
+        self.phase.admits(&self.request.resources)
     }
 
     fn exchange(
@@ -79,6 +69,8 @@ pub struct References {
 }
 
 impl References {
+    pub(crate) const MAX_BYTES: usize = (2 + MAX_NAME) * MAX_NAMES;
+
     pub fn eligible(name: &str) -> bool {
         name.len() <= MAX_NAME && path(name)
     }
@@ -94,7 +86,7 @@ impl References {
         Ok(())
     }
 
-    pub fn write(&self, mut output: impl Write, id: Operation, phase: Phase) -> Result<(), Error> {
+    pub(crate) fn encode(&self) -> Result<Vec<u8>, Error> {
         let mut bytes = Vec::new();
         if self.names.len() > MAX_NAMES {
             return Err(Error::Limit);
@@ -106,6 +98,11 @@ impl References {
             bytes.extend((name.len() as u16).to_le_bytes());
             bytes.extend(name.as_bytes());
         }
+        Ok(bytes)
+    }
+
+    pub fn write(&self, mut output: impl Write, id: Operation, phase: Phase) -> Result<(), Error> {
+        let bytes = self.encode()?;
         output.write_all(&id.header(VERSION, phase as u8 + 2, bytes.len()))?;
         output.write_all(&bytes)?;
         Ok(())
@@ -118,12 +115,15 @@ impl References {
         if tag != phase as u8 + 2 {
             return Err(Error::Unauthorized);
         }
-        if n > MAX_REPLY {
+        if n > Self::MAX_BYTES {
             return Err(Error::Limit);
         }
         let mut bytes = vec![0; n];
         read_exact_message(input, &mut bytes)?;
-        let mut rest = bytes.as_slice();
+        Self::decode(&bytes)
+    }
+
+    pub(crate) fn decode(mut rest: &[u8]) -> Result<Self, Error> {
         let mut result = Self::default();
         while !rest.is_empty() {
             let (raw, tail) = rest.split_first_chunk().ok_or(Error::Malformed)?;

@@ -121,8 +121,24 @@ pub fn compute<'a>(
     doc: &'a Document,
     linked: &dyn Fn(&str) -> Option<&'a str>,
 ) -> HashMap<NodeId, Computed> {
+    compute_with_policy(doc, linked, InlinePolicy::default())
+}
+
+/// Restrictions supplied before any author declarations are parsed.
+/// Linked sheets are authorized separately by the resource owner.
+#[derive(Default, Clone, Copy)]
+pub struct InlinePolicy {
+    pub block_elements: bool,
+    pub block_attributes: bool,
+}
+
+pub fn compute_with_policy<'a>(
+    doc: &'a Document,
+    linked: &dyn Fn(&str) -> Option<&'a str>,
+    policy: InlinePolicy,
+) -> HashMap<NodeId, Computed> {
     let ids = elements(doc);
-    let sheets = cascade::stylesheets(doc, &ids, linked);
+    let sheets = cascade::stylesheets(doc, &ids, linked, policy);
     let initial = Computed::default();
     let mut styles = HashMap::with_capacity(ids.len());
     let mut rem = INITIAL_SIZE;
@@ -148,7 +164,11 @@ pub fn compute<'a>(
             .and_then(|id| styles.get(&id))
             .unwrap_or(&initial);
         let mut specified = defaults(name, name == "a" && attributes.contains_key("href"));
-        let inline = attributes.get("style").map_or("", String::as_str);
+        let inline = if policy.block_attributes {
+            ""
+        } else {
+            attributes.get("style").map_or("", String::as_str)
+        };
         cascade::apply(doc, id, &sheets, inline, &mut specified);
         // Source text must remain hidden even under a universal display rule.
         let display = if attributes.contains_key("hidden")

@@ -1,16 +1,16 @@
 //! The trusted driver accepts names from one phase before asking the broker.
 //! A reply never confers authority to add an unrelated resource to the packet.
-use crate::{Discovery, Error, Operation, Phase, RasterRequest, References, Resource};
+use crate::{
+    Discovery, Error, Operation, PageRequest, PageScan, Phase, RasterRequest, References, Window,
+};
 use resources::MediaType;
-use std::collections::{BTreeSet, VecDeque};
 
+mod manifest;
+use manifest::Manifest;
+
+/// A fixture document in the v2 and v3 formats with fixed operations.
 pub struct Assembly {
-    tab: u64,
-    document: u64,
-    complete: u8,
-    pending: Option<Operation>,
-    seen: BTreeSet<String>,
-    outstanding: VecDeque<String>,
+    manifest: Manifest,
     packet: RasterRequest,
 }
 
@@ -22,7 +22,7 @@ impl Assembly {
         height: u16,
         html: Vec<u8>,
     ) -> Result<Self, Error> {
-        Operation::new(tab, document, 1)?;
+        let manifest = Manifest::new(tab, document)?;
         let packet = RasterRequest {
             width,
             height,
@@ -30,26 +30,12 @@ impl Assembly {
             resources: Default::default(),
         };
         packet.payload_len()?;
-        Ok(Self {
-            tab,
-            document,
-            packet,
-            complete: 0,
-            pending: None,
-            seen: BTreeSet::new(),
-            outstanding: VecDeque::new(),
-        })
+        Ok(Self { manifest, packet })
     }
 
     pub fn begin(&mut self, phase: Phase) -> Result<(Operation, Discovery), Error> {
-        if phase as u8 != self.complete + 1
-            || self.pending.is_some()
-            || !self.outstanding.is_empty()
-        {
-            return Err(Error::Unauthorized);
-        }
-        let id = Operation::new(self.tab, self.document, phase as u64)?;
-        self.pending = Some(id);
+        let id = self.manifest.operation(phase as u64)?;
+        self.manifest.begin(phase, id)?;
         // No images exist at either scan boundary. Only the second pass
         // receives linked sheets, bounded by the shared packet ceiling.
         Ok((
@@ -62,71 +48,97 @@ impl Assembly {
     }
 
     pub fn accept(&mut self, id: Operation, names: References) -> Result<(), Error> {
-        if self.pending != Some(id) {
-            return Err(Error::Unauthorized);
-        }
-        if names.names.len() > 64 - self.seen.len() {
-            return Err(Error::Limit);
-        }
-        let mut additions = BTreeSet::new();
-        for name in &names.names {
-            if !References::eligible(name)
-                || self.seen.contains(name)
-                || !additions.insert(name.clone())
-            {
-                return Err(Error::Malformed);
-            }
-        }
-        self.seen.append(&mut additions);
-        self.pending = None;
-        self.complete += 1;
-        self.outstanding = names.names.into();
-        Ok(())
+        self.manifest.accept(id, names)
     }
 
     pub fn next_name(&self) -> Option<&str> {
-        self.outstanding.front().map(String::as_str)
+        self.manifest.next_name()
     }
 
     pub fn omit(&mut self, name: &str) -> Result<(), Error> {
-        if self.next_name() != Some(name) {
-            return Err(Error::Unauthorized);
-        }
-        self.outstanding.pop_front();
-        Ok(())
+        self.manifest.omit(name)
     }
 
     pub fn attach(&mut self, name: &str, media: MediaType, bytes: Vec<u8>) -> Result<(), Error> {
-        if self.next_name() != Some(name) {
-            return Err(Error::Unauthorized);
-        }
-        // Check declared subtype while still available. The raster format
-        // intentionally distinguishes just image bytes from stylesheet text.
-        let resource = match (self.complete, media) {
-            (1, MediaType::Css) if bytes.len() <= 65536 => {
-                Resource::Sheet(String::from_utf8(bytes).map_err(|_| Error::Malformed)?)
-            }
-            (2, MediaType::Png) if bytes.starts_with(b"\x89PNG\r\n\x1a\n") => {
-                Resource::Image(bytes)
-            }
-            (2, MediaType::Jpeg) if bytes.starts_with(&[255, 216, 255]) => Resource::Image(bytes),
-            (2, MediaType::Gif) if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") => {
-                Resource::Image(bytes)
-            }
-            _ => return Err(Error::Malformed),
-        };
+        let resource = self.manifest.admit(name, media, bytes)?;
         self.packet.resources.insert(name.into(), resource);
         if let Err(e) = self.packet.payload_len() {
             self.packet.resources.remove(name);
             return Err(e);
         }
-        self.omit(name)
+        self.manifest.omit(name)
     }
 
     pub fn finish(self) -> Result<RasterRequest, Error> {
-        if self.complete != 2 || !self.outstanding.is_empty() {
-            return Err(Error::Unauthorized);
+        self.manifest.finish()?;
+        Ok(self.packet)
+    }
+}
+
+/// A general page in the v4 format. The coordinator numbers every operation
+/// itself, because one launcher serves several documents.
+pub struct PageAssembly {
+    manifest: Manifest,
+    packet: PageRequest,
+}
+
+impl PageAssembly {
+    pub fn new(tab: u64, document: u64, window: Window, html: Vec<u8>) -> Result<Self, Error> {
+        Self::with_style_blocks(tab, document, window, html, 0)
+    }
+
+    /// Capture broker policy once so scans and later windows agree.
+    pub fn with_style_blocks(
+        tab: u64,
+        document: u64,
+        window: Window,
+        html: Vec<u8>,
+        style_blocks: u8,
+    ) -> Result<Self, Error> {
+        let manifest = Manifest::new(tab, document)?;
+        let packet = PageRequest {
+            window,
+            style_blocks,
+            html,
+            resources: Default::default(),
+        };
+        packet.payload_len()?;
+        Ok(Self { manifest, packet })
+    }
+
+    pub fn begin(&mut self, phase: Phase, id: Operation) -> Result<PageScan, Error> {
+        self.manifest.begin(phase, id)?;
+        Ok(PageScan {
+            phase,
+            request: self.packet.clone(),
+        })
+    }
+
+    pub fn accept(&mut self, id: Operation, names: References) -> Result<(), Error> {
+        self.manifest.accept(id, names)
+    }
+
+    pub fn next_name(&self) -> Option<&str> {
+        self.manifest.next_name()
+    }
+
+    pub fn omit(&mut self, name: &str) -> Result<(), Error> {
+        self.manifest.omit(name)
+    }
+
+    /// A refused resource stays outstanding. Omit it to carry on without it.
+    pub fn attach(&mut self, name: &str, media: MediaType, bytes: Vec<u8>) -> Result<(), Error> {
+        let resource = self.manifest.admit(name, media, bytes)?;
+        self.packet.resources.insert(name.into(), resource);
+        if let Err(e) = self.packet.payload_len() {
+            self.packet.resources.remove(name);
+            return Err(e);
         }
+        self.manifest.omit(name)
+    }
+
+    pub fn finish(self) -> Result<PageRequest, Error> {
+        self.manifest.finish()?;
         Ok(self.packet)
     }
 }

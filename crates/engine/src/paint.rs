@@ -99,12 +99,36 @@ impl Painter {
         scene: &Scene,
         images: &Images,
         view: View,
+        cancelled: impl FnMut() -> bool,
+    ) -> Result<Vec<u8>, PaintError> {
+        self.paint(scene, images, view, 0, cancelled)
+    }
+
+    /// Paint the view's rows starting at a document pixel row. Adjacent
+    /// windows join exactly, which subtracting a scroll offset from each
+    /// coordinate before rounding cannot promise.
+    pub fn render_window(
+        &mut self,
+        scene: &Scene,
+        images: &Images,
+        view: View,
+        top: usize,
+    ) -> Result<Vec<u8>, PaintError> {
+        self.paint(scene, images, view, top, || false)
+    }
+
+    fn paint(
+        &mut self,
+        scene: &Scene,
+        images: &Images,
+        view: View,
+        top: usize,
         mut cancelled: impl FnMut() -> bool,
     ) -> Result<Vec<u8>, PaintError> {
         if cancelled() {
             return Err(PaintError::Cancelled);
         }
-        let mut frame = Frame::new(view)?;
+        let mut frame = Frame::new(view, top)?;
         for item in &scene.items {
             if cancelled() {
                 return Err(PaintError::Cancelled);
@@ -126,7 +150,7 @@ impl Painter {
         cancelled: &mut dyn FnMut() -> bool,
     ) -> Result<(), PaintError> {
         let view = frame.view;
-        let clip = view.clip(item.clip)?;
+        let clip = frame.clip(item.clip)?;
         if clip.width <= 0. || clip.height <= 0. {
             return Ok(());
         }
