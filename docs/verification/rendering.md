@@ -157,6 +157,16 @@ fallback, inheritance and both sides of the 32-term and 1,024-byte limits.
 Reuse one style map at 320 and 1024 px, checking the signed margin and the
 padding crossing zero. Verify inline wrap and hit boundaries separately.
 
+## Offline line height vectors
+
+For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
+in debug and release. Compare the [31 calls](../../tests/wpt/README.md#line-height-selection)
+separately from the Cargo test count. Require 23 matches, seven known
+calculation failures, one skipped computed keyword and zero unexpected
+results. The CSS unit test must find 16 accepted declarations, eight
+invalid rejections and seven rejected calculations. Apply the color
+reporting rules and [review each changed result](../decisions/108-line-height.md#limits-and-review).
+
 ## Reader acceptance replay
 
 Use `cargo test --locked -p browser acceptance` to check navigation counters,

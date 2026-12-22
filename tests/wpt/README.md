@@ -2,10 +2,11 @@
 
 Upstream [web-platform-tests/wpt at b8217f317aaa5186cfff734334c4620f574481ce](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce)
 supplies four unmodified HTML files from [css/css-color/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-color/parsing)
-and eight from [css/css-box/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-box/parsing).
+plus eight from [css/css-box/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-box/parsing)
+and three from [css/css-inline/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-inline/parsing).
 The [BSD 3-Clause license](LICENSE.md) comes from the repository root.
 The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
-13 files. No upstream code runs and none ships in the reader.
+16 files. No upstream code runs and none ships in the reader.
 
 ## Color selection
 
@@ -66,7 +67,41 @@ Invalid inputs must preserve margins of 51–54 px and padding of 61–64 px
 in that order. A following 73 px width must survive every call in a separate
 style observation. The [CSS unit test](../../crates/engine/src/css/box_tests.rs)
 requires zero parsed declarations for each invalid input and one for each
-positive input. Combined with the color selection, this gives 162 observations.
+positive input.
+
+## Line height selection
+
+The [selection](../../crates/engine/tests/wpt/line_cases.rs) covers every call
+in the three line-height files. Count each call once across the declaration
+and computed style checks, including repeated inputs from different files.
+
+| Source | Lines | Selected | Matched | Known failures | Skipped |
+| --- | --- | --- | --- | --- | --- |
+| [line-height-computed.html](line-height-computed.html) | 24, 26–34, 36–37, 39–41 | 15 | 8 | 6 | 1 |
+| [line-height-invalid.html](line-height-invalid.html) | 14, 16–18, 20–23 | 8 | 8 | 0 | 0 |
+| [line-height-valid.html](line-height-valid.html) | 14, 16–22 | 8 | 7 | 1 | 0 |
+| Total | | 31 | 23 | 7 | 1 |
+
+The [unit test](../../crates/engine/src/css/typography_tests.rs) checks
+each declaration before the cascade. The [runner](../../crates/engine/tests/wpt/line_height.rs)
+uses the computed fixture's 100 px parent width and 40 px inherited font.
+For computed calls, take the third argument or the input itself and compare
+exact pixel values. For validity calls, also check the local pixel conversion
+at 40 px. Require invalid calls to preserve 17 px and all calls to preserve
+a following 73 px width.
+
+- Computed line 24 expects the keyword `normal`. Skip the keyword comparison
+  because only pixels are exposed. Valid line 14 checks acceptance and the
+  local 48 px result.
+- Computed lines 34, 36–37 and 39–41 expect 90, 0, 30, 200, 2 and 5 px
+  respectively. Valid line 22 expects acceptance and has a local 90 px
+  reference. All seven calculations are rejected and retain 17 px. The
+  last three computed calls also require container units and `sign()`.
+  No container query context is implemented.
+
+[ADR 108](../../docs/decisions/108-line-height.md) requires review on any
+change to those results. Across all three selections, 185 of 193 calls or
+array rows match, seven are known failures and one is skipped.
 
 ## Reproduction
 
@@ -76,7 +111,8 @@ From the repository root with the locked dependencies cached, run
 shasum -a 256 -c tests/wpt/SHA256SUMS &&
 cargo test --offline --locked -p engine --test wpt -- --nocapture &&
 cargo test --offline --locked -p engine --release --test wpt -- --nocapture &&
-cargo test --offline --locked -p engine --lib css::
+cargo test --offline --locked -p engine --lib css:: &&
+cargo test --offline --locked -p engine --release --lib css::
 ```
 
 The [color selection](../../crates/engine/tests/wpt/corpus.rs) reads literal fields
@@ -92,7 +128,7 @@ Lines 49 and 50 of `color-computed-rgb.html` reproduce the two gaps.
 After decoding the source string escapes, the CSS values are
 `r\gb(00, 51, 102)` and `r\67 b(00, 51, 102)`. Both must compute to
 `#003366ff`. The [initial run](../../docs/progress/2026-12-21-acceptance.md#offline-css-color-vectors)
-inherited red on both rows. All selected rows now require an exact match.
+inherited red on both rows. All selected color rows now require an exact match.
 The regression compares both escaped names directly with the literal spelling.
 
 To refresh, retrieve the same paths and root license at a reviewed full

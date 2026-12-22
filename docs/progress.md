@@ -8,6 +8,35 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline line height vectors
+
+**2026-12-22 · Revision 0.70-wpt-fonts.1 · M6 · X1, V01–V02, R05–R06 · Partial**
+
+All three line-height files and the root license matched upstream Git
+blob IDs at the existing WPT pin. The initial Linux debug comparison
+matched 23 of 31 calls. Seven calculations left the 17 px prior value.
+The first declaration failure was computed line 34. The computed
+`normal` keyword has no representation in the pixel output and remains
+a skip. [ADR 108](decisions/108-line-height.md) uses numeric heights
+instead of the engine's two weight classes to retain direct comparisons.
+It extends [ADR 027](decisions/027-offline-wpt.md) without changing CSS.
+
+On x86_64 Linux with Rust 1.88.0, [debug and release](verification/rendering.md#offline-line-height-vectors)
+each passed five WPT integration tests and 35 CSS unit tests. The
+[selection](../tests/wpt/README.md#line-height-selection) matched eight
+computed, eight invalid and seven valid cases. Seven known failures and
+one skip remain. The parser accepted 16 declarations including `normal`,
+rejected all eight invalid inputs and rejected all seven calculations.
+Zero unexpected passes, unexpected failures, crashes or timeouts.
+Colors matched 90/90 and boxes 72/72. Disposable copies detected a
+changed pixel reference, a simulated unexpected pass, an added call and
+a changed calculation on a known failure line.
+
+All 16 WPT hashes, engine formatting, strict all-target engine Clippy,
+the source guard, documentation and staged whitespace checks passed.
+No workspace, Mac, browser, JS harness or live product run. M6 remains
+open. Revisit the gaps with line-height math and keyword support.
+
 ## Isolated heap measurements
 
 **2026-12-22 · Revision 0.69 · M5 · J02, S03**
