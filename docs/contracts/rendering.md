@@ -8,12 +8,12 @@ Continue to reject unsupported escaped selectors without broadening a match.
 per element, with a 16 px serif initial font and normal line height of 1.2.
 Linked sheets use a document-scoped lookup. Ignore missing sheets, imports,
 at-rules and unsupported selector lists. Support solid edges with one shared
-border color. Percentages are resolved during layout. Metadata stays hidden
+border color. Box percentages resolve during layout. Metadata stays hidden
 even with author display overrides.
 
 ## Calculated edges
 
-Only margin and padding shorthands and longhands admit a flat `calc()` of
+Margin and padding shorthands and longhands, plus line height, admit a flat `calc()` of
 1–32 signed px, em, rem, ex or percentage terms in at most 1,024 argument
 bytes. Require whitespace on both sides of binary `+` and `-`. Reject the
 whole declaration for missing units (even zero), other operators, groups,
@@ -23,10 +23,19 @@ of half an em for ex because fixture styles receive no x-height metric.
 Keep standalone units and other property grammars unchanged.
 
 Resolve font units with the element and root sizes before inheritance.
-Retain mixed pixel and percentage contributions through reflow. Allow
+For edges, retain mixed pixel and percentage contributions through reflow. Allow
 signed margins. Apply the padding minimum after resolution, including
 after adding the percentage contribution for each containing width.
 Continue rejecting negative literal padding. See [ADR 085](../decisions/085-calculated-edges.md).
+
+## Calculated line height
+
+For [line height](../decisions/110-line-calc.md), use the same flat sums.
+Resolve percentages against the element’s computed font size. Clamp the
+final height to a nonnegative finite pixel value before inheritance, even
+on the root. A resize keeps this value. A new style pass recomputes it.
+Negative literals remain invalid. Unitless multipliers and `normal` still
+scale with each descendant’s font. Unitless calculations are unsupported.
 
 ## Fixture rendering
 

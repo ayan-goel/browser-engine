@@ -32,3 +32,6 @@ Require the exact input, reference, rejection and fallback at each line.
 A different failure or an improvement requires review. Removing those
 calls would hide the gap. Changing the grammar would need separate
 scope and tests. No product behavior or gate changes here.
+
+[ADR 110](110-line-calc.md) revises four of these expectations after
+adding flat sums. The three remaining failures and keyword skip stay pinned.

@@ -67,11 +67,21 @@ impl Sum {
         coefficient.is_finite().then_some(())
     }
 
-    pub fn resolve(self, em: f64, rem: f64, nonnegative: bool) -> Length {
-        // Saturate finite font products and sums before inheritance, like
-        // ordinary relative lengths. Only layout has the percentage basis.
+    fn length_px(self, em: f64, rem: f64) -> f64 {
+        // Preserve the sign through font conversion. Saturate overflow so
+        // opposite contributions cannot produce NaN before inheritance.
         let px = (self.px + scale(self.em, em)).clamp(f64::MIN, f64::MAX);
-        let px = (px + scale(self.rem, rem)).clamp(f64::MIN, f64::MAX);
+        (px + scale(self.rem, rem)).clamp(f64::MIN, f64::MAX)
+    }
+
+    pub fn line_height(self, em: f64, rem: f64) -> f64 {
+        // Line height already has its percentage basis. A negative length
+        // can still yield a positive height, so clamp only the complete sum.
+        (self.length_px(em, rem) + scale(self.percent / 100., em)).clamp(0., f64::MAX)
+    }
+
+    pub fn resolve(self, em: f64, rem: f64, nonnegative: bool) -> Length {
+        let px = self.length_px(em, rem);
         if self.percent == 0. {
             Length::Px(if nonnegative { px.max(0.) } else { px })
         } else {

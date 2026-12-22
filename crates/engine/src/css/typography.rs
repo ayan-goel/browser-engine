@@ -1,5 +1,6 @@
 use super::{
     Computed,
+    calc::Sum,
     declaration::Choice::{self, *},
     token::{
         Token::{self, *},
@@ -16,6 +17,7 @@ pub(super) const NORMAL: f64 = 1.2;
 pub(super) enum Height {
     Factor(f64),
     Length(Measure),
+    Calc(Sum),
 }
 
 pub(super) struct Text {
@@ -77,10 +79,11 @@ impl Text {
             .height
             .resolve(Some(NORMAL), factor, |height| match height {
                 Height::Factor(n) => Some(n),
-                Height::Length(_) => None,
+                Height::Length(_) | Height::Calc(_) => None,
             });
         output.line_height = match self.height {
             Value(Height::Length(n)) => n.pixels(size, rem),
+            Value(Height::Calc(sum)) => sum.line_height(size, rem),
             _ => factor.map_or(parent.line_height, |n| scale(n, size)),
         };
         factor
@@ -117,6 +120,9 @@ impl TextProperty {
             "line-height" => Self::LineHeight(Choice::parse(tokens, true, |v| match v {
                 [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(Height::Factor(NORMAL)),
                 [Number(n, "")] if *n >= 0. => Some(Height::Factor(*n)),
+                [Function(name, args)] if name.eq_ignore_ascii_case("calc") => {
+                    Sum::parse(args).map(Height::Calc)
+                }
                 _ => Measure::nonnegative(v).map(Height::Length),
             })?),
             "font-weight" => Self::Bold(Choice::parse(tokens, true, |v| match v {

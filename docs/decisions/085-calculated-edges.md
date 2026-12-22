@@ -40,3 +40,5 @@ See the [selection and limitations](../../tests/wpt/README.md#margin-and-padding
 
 [ADR 091](091-compact-edges.md) replaces the per-field storage with grouped
 unit tags and records the follow-up Linux comparison.
+[ADR 110](110-line-calc.md) reuses the parser for line height with a
+font-size percentage basis.

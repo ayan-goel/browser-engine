@@ -55,5 +55,5 @@ fn pinned_line_height() {
     );
     assert_eq!(skipped, 1);
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!(known, 7);
+    assert_eq!(known, 3);
 }
