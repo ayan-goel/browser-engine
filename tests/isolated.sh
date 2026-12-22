@@ -5,7 +5,13 @@ set -eu
 export CARGO_TARGET_DIR="$PWD/target"
 cargo rustc --offline --locked -p render-module --release --target wasm32-unknown-unknown -- \
     -C link-arg=--max-memory=201326592
-export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/render_module.wasm"
+export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/renderer.wasm"
+export BROWSER_PROBE_MODULE="$CARGO_TARGET_DIR/probe.wasm"
+guest="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/render_module.wasm"
+cp "$guest" "$BROWSER_RENDER_MODULE"
+cargo rustc --offline --locked -p render-module --release --target wasm32-unknown-unknown \
+    --features denial-probe -- -C link-arg=--max-memory=201326592
+cp "$guest" "$BROWSER_PROBE_MODULE"
 cargo build --offline --locked --release -p isolator --features denial-probe
 cargo build --offline --locked --release -p protocol --example isolated-check
 cargo tree --offline --locked -p isolator -e normal > target/interpreter-tree.txt

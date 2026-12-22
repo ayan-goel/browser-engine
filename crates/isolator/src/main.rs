@@ -41,7 +41,7 @@ fn main() -> ExitCode {
         return match isolator::verify() {
             Ok(()) => {
                 println!(
-                    "Denied 11 host imports, isolated overlapping and replacement memory, stopped on fuel exhaustion"
+                    "Denied 7 operations across 3 instances and 11 host imports, isolated overlapping and replacement memory, stopped on fuel exhaustion"
                 );
                 ExitCode::SUCCESS
             }

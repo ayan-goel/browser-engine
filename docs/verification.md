@@ -721,3 +721,8 @@ module. On macOS it signs a fresh worker bundle and verifies its entitlements.
 Check denied host imports, separate memories, fuel, cancellation, restart
 and two exact frame and hit comparisons. Inspect `target/interpreter-tree.txt`.
 The separate native metadata probe must still run.
+
+Check that the signed interpreter reports seven denied operations in each
+of three guest instances. Absence, timeout and refused connection do not
+count. A native control must see the empty file before and after all probes.
+Build the ordinary module separately from the fixed denial-test module.

@@ -152,6 +152,13 @@ Keep the 3 CPU second, 5 wall second and 256 MiB resident process boundaries.
 Cut off each invocation at 500 million Wasmi fuel units. No native document decoder in
 the interpreter executable. Copy only complete bounded messages.
 
+**Test-only containment control.** The signed interpreter test host creates
+a unique empty marker inside its own container and confirms native visibility.
+A separate import-free probe build must reject opening or inspecting this
+known file, creating a sibling, enumerating the directory, connecting, or
+binding. It must do so across simultaneous and replacement instances.
+Clean up only the test-owned marker. The normal module has no probe export.
+
 ## Rendering
 
 - **R01–R03** Decode UTF-8 incrementally with BOM, replacement and newline
@@ -647,6 +654,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
 | 0.12b | 2026-12-21 | [Stream-only renderer](docs/progress.md#stream-only-renderer) for A03 and S02. |
+| 0.13b | 2026-12-21 | [Guest storage denial](docs/progress.md#guest-storage-denial) with positive native control. |
 | 0.13a | 2026-12-21 | [Interpreted worker](docs/progress.md#interpreted-worker) for A03 and S01–S04. |
 | 0.13 | 2026-12-21 | [Isolation runtime approval](docs/progress.md#isolation-runtime-approval) for S01–S04. |
 | 0.12d | 2026-12-21 | [Signed child lifecycle](docs/progress.md#signed-child-lifecycle) for B5 and S1. |

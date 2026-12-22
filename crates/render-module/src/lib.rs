@@ -44,6 +44,10 @@ pub extern "C" fn run(mode: u32, tab: u64, document: u64, request: u64) -> u64 {
         let Slot::Input(input) = std::mem::replace(slot, Slot::Retired) else {
             return 0;
         };
+        #[cfg(feature = "denial-probe")]
+        if mode == 5 {
+            return denials(&input);
+        }
         let Ok(id) = Operation::new(tab, document, request) else {
             return 0;
         };
@@ -65,4 +69,32 @@ pub extern "C" fn run(mode: u32, tab: u64, document: u64, request: u64) -> u64 {
         };
         ((output.as_ptr() as u64) << 32) | output.len() as u64
     })
+}
+
+#[cfg(feature = "denial-probe")]
+fn denials(bytes: &[u8]) -> u64 {
+    use std::fs::{self, File};
+    use std::net::{Ipv4Addr, SocketAddrV4, TcpListener, TcpStream};
+    fn denied<T>(result: std::io::Result<T>) -> u64 {
+        u64::from(matches!(result,Err(error) if error.kind()==std::io::ErrorKind::Unsupported))
+    }
+    let Ok(name) = std::str::from_utf8(bytes) else {
+        return 0;
+    };
+    let path = std::path::Path::new(name);
+    let Some(dir) = path.parent() else {
+        return 0;
+    };
+    // These are Rust's unsupported wasm32-unknown-unknown stubs. Even
+    // this negative-control build is rejected if it imports any host API.
+    denied(fs::metadata(path))
+        | (denied(File::open(path)) << 1)
+        | (denied(File::options().write(true).open(path)) << 2)
+        | (denied(File::create_new(path.with_extension("second"))) << 3)
+        | (denied(fs::read_dir(dir)) << 4)
+        | (denied(TcpStream::connect(SocketAddrV4::new(
+            Ipv4Addr::LOCALHOST,
+            1,
+        ))) << 5)
+        | (denied(TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))) << 6)
 }

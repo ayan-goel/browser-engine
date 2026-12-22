@@ -18,6 +18,7 @@ fn importing(field: &str) -> Vec<u8> {
 }
 
 pub fn verify() -> Result<(), Reject> {
+    check_storage()?;
     for field in [
         "path_open",
         "path_create_directory",
@@ -71,6 +72,87 @@ pub fn verify() -> Result<(), Reject> {
     let exhausted = Machine::new(MODULE, 0)?.process(1, [1, 2, 3], &[0; 32]);
     if !matches!(exhausted, Err(Reject::Trap)) {
         return Err(Reject::Trap);
+    }
+    Ok(())
+}
+
+const PROBE: &[u8] = include_bytes!(env!("BROWSER_PROBE_MODULE"));
+
+struct Marker(std::path::PathBuf);
+impl Drop for Marker {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn check_storage() -> Result<(), Reject> {
+    use std::fs::{self, File};
+    use std::os::unix::fs::OpenOptionsExt;
+    #[cfg(target_os = "macos")]
+    let dir = {
+        let root = std::env::home_dir().ok_or(Reject::Output)?;
+        if !root.ends_with("Library/Containers/local.browser-engine.interpreted/Data") {
+            return Err(Reject::Output);
+        }
+        root
+    };
+    #[cfg(not(target_os = "macos"))]
+    let dir = std::env::temp_dir();
+    // Create only our own empty file. A collision cannot confer ownership
+    // of an existing path. No arbitrary marker is accepted from a caller.
+    let path = dir.join(format!(
+        "be-guest-control-{}-visible-to-host",
+        std::process::id()
+    ));
+    File::options()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&path)
+        .map_err(|_| Reject::Output)?;
+    let marker = Marker(path);
+    let sibling = marker.0.with_extension("second");
+    let name = marker.0.to_str().ok_or(Reject::Output)?.as_bytes();
+    let control = || -> Result<(), Reject> {
+        if !fs::metadata(&marker.0).is_ok_and(|m| m.is_file() && m.len() == 0)
+            || File::open(&marker.0).is_err()
+            || !matches!(sibling.try_exists(), Ok(false))
+        {
+            return Err(Reject::Output);
+        }
+        Ok(())
+    };
+    control()?;
+    let first = Machine::new(PROBE, 1_000_000)?;
+    let second = Machine::new(PROBE, 1_000_000)?;
+    for mut instance in [first, second] {
+        denied(&mut instance, name)?;
+        control()?;
+    }
+    denied(&mut Machine::new(PROBE, 1_000_000)?, name)?;
+    control()
+}
+
+fn denied(machine: &mut Machine, path: &[u8]) -> Result<(), Reject> {
+    let offset = machine
+        .reserve
+        .call(&mut machine.store, path.len() as u32)
+        .map_err(|_| Reject::Trap)?;
+    if offset == 0 {
+        return Err(Reject::Request);
+    }
+    machine
+        .memory
+        .write(&mut machine.store, offset as usize, path)
+        .map_err(|_| Reject::Memory)?;
+    // The dedicated test operation returns one bit per Unsupported result.
+    // NotFound, a closed port, a trap or missing export must never count.
+    let mask = machine
+        .run
+        .call(&mut machine.store, (5, 1, 1, 1))
+        .map_err(|_| Reject::Trap)?;
+    if mask != 0x7f {
+        return Err(Reject::Output);
     }
     Ok(())
 }

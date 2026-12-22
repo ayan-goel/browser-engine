@@ -87,6 +87,28 @@ the test-only ABI rejected stale IDs and truncated input. Mac menu recovery,
 freshness under normal launch, allocation before XPC decoding and the
 shared storage boundary remain open. This is no public loader.
 
+## Guest storage denial
+
+**2026-12-21 · Revision 0.13b · S01–S03 · Interpreted path only**
+
+The [control](../crates/isolator/src/probe.rs) creates an exclusive empty
+file in the signed test host's own container. Native open and metadata checks
+succeed. Two overlapping Wasmi instances and a subsequent fresh instance
+receive the exact path. Each must return Unsupported on metadata lookup,
+read, write, sibling creation, directory enumeration, connect and bind.
+The native control checks the original remains empty and the sibling absent.
+Only the separate probe module includes these Rust stub calls. Both builds
+reject imports. The interpreter cannot call the kernel on the guest's behalf.
+
+The new test failed without the probe operation. Linux Rust 1.88 and signed
+arm64 macOS 27.2.1 then passed all seven denials in each of three instances,
+eleven import refusals, fuel, replacement and both exact 7,372,800-byte
+comparisons. The control removes its marker. This blocks the observed
+filename path for guest code. The native wrapper remains trusted and has
+container access. Its original direct-render path remains ineligible for
+public data. Signed application integration and the remaining public review
+are still required.
+
 ## Interpreted worker
 
 **2026-12-21 · Revision 0.13a · A03, S01–S04 · Controlled evidence**
