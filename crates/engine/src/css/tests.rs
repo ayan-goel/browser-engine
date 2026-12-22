@@ -176,3 +176,24 @@ fn comments_preserve_token_boundaries_but_do_not_become_descendants() {
         ]
     );
 }
+
+#[test]
+fn escaped_color_functions_respect_hex_length_and_one_terminator() {
+    for name in [r"r\gb", r"r\67 b", r"\72 gb", r"R\000047B", r"r\g\62 a"] {
+        let html = format!("<p id=x style='color:{name}(0,51,102)'>");
+        assert_eq!(style(&html, "x").color, 0x003366ff, "{name}");
+    }
+    for name in [
+        r"r\67b",
+        r"r\67  b",
+        r"r\0 b",
+        r"rgb/**/",
+        r"r\g b",
+        r"r\d800 b",
+    ] {
+        let html = format!("<p id=x style='color:red;color:{name}(0,51,102)'>");
+        assert_eq!(style(&html, "x").color, 0xff0000ff, "{name}");
+    }
+    let html = r"<style>p, .f\6f o { color:red }</style><p id=x>";
+    assert_eq!(style(html, "x").color, 0x000000ff);
+}

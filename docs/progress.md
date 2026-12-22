@@ -210,6 +210,23 @@ and all 16 previous cases. Strict all-target all-feature protocol Clippy,
 protocol formatting and the single-engine guard passed. No child rendering,
 Mac or workspace-wide verification in this slice. Next, bind v2 to the worker.
 
+## Escaped color functions
+
+**2026-12-21 · Revision 0.9c · R05, V02, X1**
+
+The tokenizer consumes escaped function names as borrowed slices and decodes
+their characters during comparison. This avoids allocating a string per token.
+Unsupported escaped selectors still invalidate the entire list. The two pinned
+failures reproduced on Linux, then became unexpected passes after the fix.
+Both computed the exact expected RGB channels. Removed both failure allowances
+and added direct assertions for the literal spelling, both escaped spellings,
+hex length, invalid scalar values and whitespace boundaries.
+
+Rust 1.88 debug and release each matched all 90 selected upstream vectors
+with no failures, skips, crashes or timeouts. All 26 CSS tests and strict
+engine Clippy passed. No broader CSS compatibility claim. General identifier
+escapes and the excluded modern color syntax remain unsupported.
+
 ## Offline CSS color vectors
 
 **2026-12-21 · Revision 0.6-wpt.1 · R05, V02, X1 · Partial M6 evidence**

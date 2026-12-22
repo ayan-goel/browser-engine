@@ -143,6 +143,10 @@ sender, authority, IDs, sizes, offsets and variants before allocation or mutatio
   backing scale. Scroll without parsing. Compare recolor, text edit, resize and
   scale changes with full recomputation. Reject obsolete frames.
 
+**R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
+RGBA function names, including a single optional whitespace terminator.
+Continue to reject unsupported escaped selectors without broadening a match.
+
 **CSS subset.** [Fixture styles](docs/decisions/009-styles.md) resolve
 per element, with a 16 px serif initial font and normal line height of 1.2.
 Linked sheets use a document-scoped lookup. Ignore missing sheets, imports,
@@ -428,6 +432,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-script.1 | 2026-12-21 | [Script worker limits](docs/progress.md#script-worker-limits) for J01, S01–S04. |
 | 0.6-safety.2 | 2026-12-21 | M6 G4, V03 [two Linux baseline runs](docs/progress.md#linux-rendering-baseline) at one revision. |
 | 0.6-safety.1 | 2026-12-21 | M6 G4, V03 [offline benchmark](docs/progress.md#offline-benchmark). |
+| 0.9c | 2026-12-21 | [Escaped color functions](docs/progress.md#escaped-color-functions) for R05, X1. |
 | 0.9b | 2026-12-21 | [Stream assembly](docs/progress.md#stream-assembly) for F03 and S03. |
 | 0.9a | 2026-12-21 | [Evidence index and structural checks](docs/progress.md#evidence-index). |
 | 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |

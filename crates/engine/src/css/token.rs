@@ -1,3 +1,4 @@
+pub(super) mod escaped;
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub(super) enum Token<'a> {
     Name(&'a str),
@@ -152,8 +153,13 @@ pub(super) fn tokenize(mut s: &str) -> Vec<Token<'_>> {
             tokens.push(value);
             continue;
         }
-        if identifier(s) {
-            let name = word(&mut s);
+        if identifier(s) || c == '\\' {
+            let name = escaped::raw(&mut s);
+            if name.is_empty() {
+                take(&mut s, 1);
+                tokens.push(Invalid);
+                continue;
+            }
             // Function syntax requires an adjacent opening parenthesis.
             // Removing comments before this check would join distinct tokens.
             tokens.push(if let Some(rest) = s.strip_prefix('(') {
@@ -162,6 +168,10 @@ pub(super) fn tokenize(mut s: &str) -> Vec<Token<'_>> {
                     Group(args) => Function(name, args),
                     _ => Invalid,
                 }
+            } else if name.contains('\\') {
+                // Only function names support escapes. Never partially match
+                // an unsupported selector or property identifier.
+                Invalid
             } else {
                 Name(name)
             });
@@ -172,12 +182,6 @@ pub(super) fn tokenize(mut s: &str) -> Vec<Token<'_>> {
             '#' => Hash(word(&mut s)),
             '"' | '\'' => quoted(&mut s, c),
             '{' | '[' | '(' => group(&mut s, c),
-            '\\' => {
-                if let Some(c) = s.chars().next() {
-                    take(&mut s, c.len_utf8());
-                }
-                Invalid
-            }
             c if c.is_ascii_whitespace() => {
                 s = s.trim_start_matches(|c: char| c.is_ascii_whitespace());
                 Space

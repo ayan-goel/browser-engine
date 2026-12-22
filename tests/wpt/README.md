@@ -9,15 +9,15 @@ five files. No upstream code runs and none ships in the reader.
 ## Selection
 
 Line numbers are one-based and inclusive. Each selected array row counts once.
-The last two columns record the [initial run](../../docs/progress.md#offline-css-color-vectors).
+The last two columns record the [escape fix](../../docs/progress.md#escaped-color-functions).
 
 | Source | Lines | Selected | Matched | Expected failures |
 | --- | --- | --- | --- | --- |
 | [color-computed-hex-color.html](color-computed-hex-color.html) | 25–30 | 6 | 6 | 0 |
-| [color-computed-rgb.html](color-computed-rgb.html) | 48–91 | 44 | 42 | 2 |
+| [color-computed-rgb.html](color-computed-rgb.html) | 48–91 | 44 | 44 | 0 |
 | [color-invalid-hex-color.html](color-invalid-hex-color.html) | 17–26 | 10 | 10 | 0 |
 | [color-invalid-rgb.html](color-invalid-rgb.html) | 17–20, 22–47 | 30 | 30 | 0 |
-| Total | | 90 | 88 | 2 |
+| Total | | 90 | 90 | 0 |
 
 Use all hex and invalid RGB rows. For computed RGB use the contiguous
 legacy comma notation block with literal arguments, including escaped names.
@@ -47,10 +47,9 @@ the upstream fuzzy comparator.
 Lines 49 and 50 of `color-computed-rgb.html` reproduce the two gaps.
 After decoding the source string escapes, the CSS values are
 `r\gb(00, 51, 102)` and `r\67 b(00, 51, 102)`. Both must compute to
-`#003366ff`. The engine rejects the escaped function names and inherits
-`#ff0000ff` from the red parent. Only that outcome on those exact inputs is
-an expected failure. A new mismatch, changed failure or unexpected pass
-fails the test. Review the baseline and evidence when fixing an escape.
+`#003366ff`. The [initial run](../../docs/progress.md#offline-css-color-vectors)
+inherited red on both rows. All selected rows now require an exact match.
+The regression compares both escaped names directly with the literal spelling.
 
 To refresh, retrieve the same paths and root license at a reviewed full
 Git commit via GitHub's contents API. Match the downloaded bytes to the

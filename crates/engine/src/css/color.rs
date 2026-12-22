@@ -1,6 +1,6 @@
 use super::token::{
     Token::{self, *},
-    tokenize, trim,
+    escaped, tokenize, trim,
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -23,7 +23,7 @@ impl Color {
                 }
             }
             [Function(name, args)]
-                if name.eq_ignore_ascii_case("rgb") || name.eq_ignore_ascii_case("rgba") =>
+                if escaped::matches(name, "rgb") || escaped::matches(name, "rgba") =>
             {
                 rgb(args)?
             }
