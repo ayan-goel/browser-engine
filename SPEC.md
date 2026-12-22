@@ -563,6 +563,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-containment.1 | 2026-12-21 | A03, S01–S04 [renderer storage assessment](docs/progress.md#renderer-storage-assessment). S1 remains blocked. |
 | 0.6-interaction.4 | 2026-12-21 | J01–J02, S03 [time, heap and stack probes](docs/progress.md#script-budget-boundaries). No limit change. |
 | 0.6-interaction.3 | 2026-12-21 | J01–J02, S03 [fixture job accounting](docs/progress.md#fixture-job-accounting). |
 | 0.6-limits.3 | 2026-12-21 | S03, A03 [renderer process controls](docs/progress.md#renderer-process-controls). |

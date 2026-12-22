@@ -24,6 +24,7 @@
 | [033 · Offline actions](033-offline-actions.md) | Adopted for M2 fixtures | Foreground identity, revocation and synthetic transfers |
 | [035 · Renderer limits](035-worker-limits.md) | Adopted for macOS fixtures | Process restrictions and shared storage |
 | [034 · Secondary promise budget](034-job-admission.md) | Offline | J01–J02 and S03 fixture admission and VM limits |
+| [038 · Renderer storage](038-renderer-storage.md) | Assessment only | Native extension limits and import-free WebAssembly |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

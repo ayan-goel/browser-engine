@@ -60,6 +60,7 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
   descendants, services and cross-document storage in the worker's own
   container. The [signed test](progress.md#worker-storage-probe) confirmed
   shared empty filenames even with file growth blocked.
+  [ADR 038](decisions/038-renderer-storage.md) assesses tighter isolation.
 - [ ] **S2** Extend [v1](verification.md#offline-fixture-ipc) and
   [v2](verification.md#offline-raster-worker) receiver tests to the integrated
   endpoints. Bind sender and authority independently of numeric IDs. Reject

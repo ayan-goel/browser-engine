@@ -47,6 +47,13 @@ separate broker is eligible for future activation after verification.
 
 ## Signed host checks
 
+The combined Rust 1.88 suite passed 358 tests on Linux and 361 on macOS
+27.2.1, including three additional Darwin memory checks. The Mac host
+passed signature inspection, denial and restart controls. CPU enforcement
+stopped the worker probe. All 42 script invocations, both signed render
+comparisons and both native builds passed. Shared filename isolation still
+failed as documented.
+
 **2026-12-21 · Revision 0.12a · S1 host and P1–P2 · Partial M2**
 
 The [Mac harness](../tests/macos/verify-host.py) builds a separate signed
@@ -907,6 +914,26 @@ permission denials after positive controls. Both fixture hashes passed
 on Mac. Linux all-target all-feature strict Clippy passed. Native shell,
 target syscall observation and hard VM admission remain open. Next check
 task and allocation boundaries.
+
+## Renderer storage assessment
+
+**2026-12-21 · Revision 0.6-containment.1 · M4 · A03, S01–S04 · S1 blocked**
+
+[ADR 038](decisions/038-renderer-storage.md) compares Apple's Enhanced
+Security helper extensions with a Rust renderer compiled to WebAssembly.
+Check the native option first because the signed process itself can share
+filenames. Apple documents process reuse and leaves container denial
+unconfirmed. A module with no imports removes guest filesystem access but
+adds a trusted interpreter, needs owner approval and leaves the host exposed.
+Neither changes the [observed failure](#worker-storage-probe).
+
+Reviewed Apple, W3C, Rust and Wasmi documentation against the fixture
+worker, signing checks and deployment target. On Linux, `python3 tests/documentation.py`
+validated 40 documents, all ten external citations resolved and the diff
+passed whitespace checks. No implementation, dependency, entitlement or
+gate change. No Mac, isolation experiment or public load.
+Next, establish whether a signed helper can deny metadata and preserve
+fresh processes, resource controls and verified exit before integration.
 
 ## Evidence index
 
