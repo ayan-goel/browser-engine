@@ -87,6 +87,85 @@ the test-only ABI rejected stale IDs and truncated input. Mac menu recovery,
 freshness under normal launch, allocation before XPC decoding and the
 shared storage boundary remain open. This is no public loader.
 
+## Network readiness review
+
+**2026-12-21 · Revision 0.6-readiness.1 · M4 blocked · A03, F01–F04, N01–N05, S01–S04**
+
+Reviewed [network prerequisites](gates.md#before-adding-network-privilege)
+at `f7572a4`. The [review](network-readiness.md) separates the signed launch,
+request policy and integrated budget checks. Pinning the evidence to a
+snapshot keeps earlier Mac probes distinct from this Linux run. Later changes
+need a fresh comparison. Combining separate pipe and pixel results into one
+acceptance claim would miss the final address, error and cross-tab checks.
+No behavior, entitlement, trust or milestone change.
+
+Linux x86_64, Rust 1.88.0, locked offline debug builds. The following
+commands passed with the committed fixtures.
+
+```sh
+cargo test --locked --offline -p resources -p broker -p transport -p tls -p isolator --quiet
+cargo test --locked --offline -p protocol --test discovery --test raster_wire --test color
+cargo test --locked --offline -p engine --lib image::tests
+cargo tree --offline --locked -e normal -p browser -p broker -p isolator
+sha256sum -c tests/fixtures/SHA256SUMS
+sha256sum -c crates/tls/tests/rsa/SHA256SUMS
+sh tests/single-engine.sh
+python3 tests/documentation.py
+```
+
+146 component tests plus the standalone broker example, 11 protocol tests
+and seven image tests passed. The image filter excluded 150 other engine
+tests. Both native raster comparisons matched 7,372,800 RGBA bytes and link
+hits each. The normal trees kept broker out of browser, rustls and rcgen
+out of broker, and the native engine out of isolator. All 16 fixture and six
+TLS vector checksums matched. The source guard and local document checks passed.
+
+No live access, external registry or advisory refresh, release build, full
+workspace, signed Mac or embedded guest run. Next verify actual launch and
+sender authority, reconcile address and trust sources, then exercise the
+integrated N2–N3, S1–S3 and B6 static cases. M2 remains a prerequisite.
+
+## Interpreted renderer readiness
+
+**2026-12-21 · Revision 0.6-check-m4.1 · M4 · A03, F01–F04, N01–N02, S01–S04 · Blocked**
+
+The [internal review](m4-readiness.md) at `f7572a4` finds the empty-name
+channel closed to the fixed import-free guest. Keep native storage and
+signed launch evidence separate. Treating guest refusal as an OS denial
+would hide the wrapper's container access. Repeating controls per signed
+identity costs more testing and preserves the original failing control.
+This review changes no executable, entitlement, authority or acceptance rule.
+
+On Linux x86_64 with Rust 1.88.0, `sh tests/isolated.sh` passed seven
+denials per instance across three instances, 11 rejected imports, memory
+separation, fuel, cancellation and replacement. The controlled path
+delivered 4,027 bytes and one local 404. Both frames matched 7,372,800
+RGBA bytes each and the return link. With `BROWSER_RENDER_MODULE` set to
+the absolute path of `target/renderer.wasm`, four release isolator library
+tests passed with `--features host-probe`. Rebuilt the release binary with
+`--features embedded` alone. It rejected `--denial-probe` with exit 1
+and passed the same [driver](../crates/protocol/examples/isolated-check.rs)
+comparisons. This checks the ordinary interpreter independently of test mode.
+
+`cargo test --offline --locked --release -p resources -p transport -p broker -p tls`
+passed 143 tests with no failures or skips plus the broker example checks.
+Separate `strace -f -qq -e trace=%network -e signal=none` runs of the release
+`isolated-check` with the embedded-only worker and `controlled-broker` each
+recorded zero network calls. Reviewed locked normal dependencies of browser,
+isolator and broker. The single-engine guard, fixture and TLS vector checksums,
+documentation and staged whitespace checks passed.
+
+**Open failure.** A separate temporary Rust harness linked the release
+libraries and existing memory peer. The [pipe reproduction](m4-readiness.md#findings-that-block-sign-off)
+returned `Failed` for a timed-out image and accepted the next stylesheet
+on the same generation. Expected retirement and `Stale`. The same trace
+filter recorded zero network calls. Fix timeout propagation and retain
+this case in the process suite. Before B6, verify final address
+and typed failure delivery, full receiver checks and target process limits.
+No Mac run, workspace suite, current registry or advisory comparison, live
+network, public trust validation or release review. Historical signed evidence
+is linked in the checklist. M2 and M4 remain open.
+
 ## Separate process delivery
 
 **2026-12-21 · Revision 0.13d · F01–F04, N02, A03 · Offline**

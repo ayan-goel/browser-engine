@@ -85,6 +85,13 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
 | N3 | [Scheduling and coding](../crates/resources/tests/broker.rs) cover deadlines, accounting and slot reuse. [Policy](../crates/resources/tests/static_policy.rs) rejects unsupported fields and checks [inert metadata](verification.md#static-response-policy) on 200 responses. | Drive stalls, cancellation during decoding, excess output, wrong media and unsupported policy through integrated loading. Check underlying work stops, slots return, missing images stay local and no persistent HTTP cache appears. |
 | B6 static | [In-memory delivery](../crates/protocol/tests/support/pipeline.rs) supplies HTML, CSS, three images and a localized 404. Worker discovery now runs in the test harness. No public shell browsing. | **Mac** Use a fresh synthetic profile and approved isolated transport. Read static documentation, verify discovered resources against policy and check visible origin, navigation and failures. Keep the M6 workflow separate. |
 
+The [offline review of `f7572a4`](network-readiness.md) prioritizes the
+remaining checks. It grants no authority and closes no acceptance case.
+
+The [internal readiness review](m4-readiness.md) separates guest storage
+denial from native authority and identifies open launch, timeout and
+redirect checks at the reviewed revision.
+
 ### Before adding network privilege
 
 1. [Ayan approved broker-only outbound access](decisions/036-broker-authority.md).

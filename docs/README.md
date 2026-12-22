@@ -9,6 +9,8 @@ evolved and what has been demonstrated.
 | What is the current contract? | [Specification](../SPEC.md) |
 | Where is each feature implemented? | [Implementation map](implementation.md) |
 | What happened, and what remains? | [Progress log](progress.md) |
+| What blocks public loading at `f7572a4`? | [M4 network readiness review](network-readiness.md) |
+| What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
 | Why was this design chosen? | [Decision index](decisions/README.md) |
 | How do we reproduce a result? | [Verification guide](verification.md) |
