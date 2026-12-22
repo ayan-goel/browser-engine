@@ -90,8 +90,10 @@ The [launcher study](progress/2026-12-21-launcher.md#offline-launch-study) demon
 to meet the 5 s deadline for a fixed raster. [Signing controls](progress/2026-12-21-launcher.md#launcher-identities)
 exercise both XPC peers and the nested executable in a trusted test build.
 The [marker control](progress.md#launcher-storage-controls) verifies guest
-denial of native storage shared across tabs. Production identity, atomic
-launch verification, concurrency and mid-paint cancellation remain open.
+denial of native storage shared across tabs. The [paint stop](progress.md#disposable-paint-cancellation)
+covers a suspended partial fill and an explicit fresh replacement.
+Production identity, atomic launch verification, concurrency, mid-decode
+stop and caller-driven interruption of a running paint remain open.
 [Native access checks](progress.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
 [Signed client packets](progress.md#signed-renderer-requests) test exact

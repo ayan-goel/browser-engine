@@ -36,6 +36,8 @@ enum Series {
     static let atLimit = belowLimit + 1
     static let lastPage = atLimit + 3
     static let overLimit = lastPage + 1
+    static let paintStop = overLimit + 1
+    static let paintRecovery = paintStop + 1
 
     // Operations on the second tab belong to a single document. Bind the
     // mode to the sequence here, independently of the request's header.
@@ -66,7 +68,7 @@ enum Series {
     // expected pixels or giving the client control of document contents.
     static func request(_ id: UInt64) -> Data {
         var packet = FixtureFrame.request(id)
-        guard id >= belowLimit else { return packet }
+        guard (belowLimit...overLimit).contains(id) else { return packet }
         let size = (1 << 20) + (id == belowLimit ? -1 : id == atLimit ? 0 : 1)
         let name = Data("unused.png".utf8)
         let count = size + 32 - packet.count - 7 - name.count

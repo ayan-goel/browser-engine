@@ -54,7 +54,7 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     }
 
     func measure(_ id: UInt64, reply: @escaping WireReply) {
-        guard id > 0, id == next, id <= Series.overLimit, Series.page(id) == nil else {
+        guard id > 0, id == next, id <= Series.paintRecovery, Series.page(id) == nil else {
             reply(nil, 0, 0, 0, 0)
             return
         }
@@ -97,7 +97,8 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
         // The sole connection dispatches these methods serially. Refusals
         // leave the row pending, but an admitted launch consumes it on failure.
         next += 1
-        let cancel = id == Series.cancel
+        let stop = id == Series.cancel ? StopBeforeInput :
+            id == Series.paintStop ? StopDuringPaint : RunNormally
         var frame = Data(count: expected)
         // INVARIANT: Verify the same fixed path passed to spawn every time.
         // The private test bundle must remain unchanged through execution.
@@ -113,7 +114,7 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
         }
         let sample = request.withUnsafeBytes { input in
             frame.withUnsafeMutableBytes { output in
-                run_child(tool.path, job, cancel, input.baseAddress, input.count,
+                run_child(tool.path, job, stop, input.baseAddress, input.count,
                           output.baseAddress, output.count)
             }
         }
@@ -141,7 +142,7 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
             meter.sampleHeap()
         }
         #endif
-        let data = cancel ? Data() : frame
+        let data = stop == RunNormally ? frame : Data()
         reply(MessagePipe.send(data), data.count, sample.pid, sample.spawn_ns, sample.child_ns)
     }
 }

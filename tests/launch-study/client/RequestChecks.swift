@@ -13,20 +13,24 @@ private func expectRefusal(_ proxy: StudyClient, _ id: UInt64, _ packet: Data, _
     waitForReply(refused, until: deadline, "missing packet refusal at \(id)")
 }
 
+func checkRefusedRow(_ proxy: StudyClient, _ id: UInt64) {
+    let refused = DispatchSemaphore(value: 0)
+    let deadline = Series.now + 5_000_000_000
+    proxy.measure(id) { frame, pid, spawn, child in
+        require(pid == 0 && frame.isEmpty && spawn == 0 && child == 0,
+                "unexpected numbered launch at \(id)")
+        refused.signal()
+    }
+    waitForReply(refused, until: deadline, "missing refusal at \(id)")
+}
+
 func checkRequests(_ proxy: StudyClient, before id: UInt64) throws {
     if id == Series.atLimit {
         // Even an in-order first-tab row cannot select the packet method.
         expectRefusal(proxy, id, try pagePacket(1), EINVAL)
     }
     guard let step = Series.page(id) else { return }
-    let refused = DispatchSemaphore(value: 0)
-    let deadline = Series.now + 5_000_000_000
-    proxy.measure(id) { frame, pid, spawn, child in
-        require(pid == 0 && frame.isEmpty && spawn == 0 && child == 0,
-                "page launched without a client packet")
-        refused.signal()
-    }
-    waitForReply(refused, until: deadline, "missing page refusal")
+    checkRefusedRow(proxy, id)
 
     let packet = try pagePacket(step.sequence)
     if step.sequence == 1 {

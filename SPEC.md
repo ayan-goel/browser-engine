@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.35 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.35-cancel-frame.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -131,7 +131,12 @@ no distribution or public loading authority.
 For rows 28–30 only, forward the signed client's bounded discovery and
 raster packets after exact comparison with the launcher's signed fixtures.
 Refuse wrong roles, sequence, sizes or bytes before spawning. Foundation
-decodes the packet before these checks, so keep both peers test-only.
+decodes control metadata before these checks, so keep both peers test-only.
+Keep pre-input cancellation. In a separate fixed first-tab job, require
+[observable paint progress](docs/decisions/071-paint-checkpoint.md)
+before stopping the disposable child. Require a confirmed reap under the
+same limits, no frame bytes and exact recovery only on an explicit new
+request to the same launcher. Keep these controls outside page accounting.
 
 For the [offline broker study](docs/decisions/058-broker-service.md), bind
 both XPC peers and check the nested controlled broker before each launch.
@@ -311,6 +316,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.35-cancel-frame.1 | 2026-12-22 | M4, A03, B13, R08–R09, S03 [disposable paint cancellation](docs/progress.md#disposable-paint-cancellation) and explicit recovery on the signed test route. |
 | 0.35 | 2026-12-22 | [Static document admission](docs/progress.md#static-document-admission) before discovery and rasterization. |
 | 0.34 | 2026-12-22 | [Integrity metadata](docs/progress.md#integrity-metadata) on linked sheets blocks unverified use. |
 | 0.33 | 2026-12-22 | [Blocked ports](docs/progress.md#blocked-ports) before broker admission. |

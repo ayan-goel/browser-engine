@@ -101,3 +101,10 @@ checks role constraints even for a serialized request. A separate
 [probe build](../../tests/build-probe.sh) checks guest storage denial
 inside the three signed workers. See [ADR 049](../decisions/049-launch-study.md)
 for the differences from the one-shot service and the remaining limits.
+
+After page reporting, the [test wrapper](../../tests/launch-study/worker.rs)
+holds one Wasmi invocation at the [paint checkpoint](../../crates/isolator/src/checkpoint.rs).
+Only this child sends progress over a separate private pipe.
+The [launcher](../../tests/launch-study/launcher/Child.c) checks growth,
+termination status, usage and both EOFs. The client requests the replacement
+separately and checks its complete frame through the original oracle.

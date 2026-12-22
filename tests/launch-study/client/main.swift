@@ -101,7 +101,7 @@ func run() throws {
     var seen: Set<Int32> = [launcher, getpid()]
     // Time through validation. The first render must also fit after paying
     // the full cold handshake. Never grant another five seconds on a timeout.
-    for id in 1...Series.lastPage {
+    func runRow(_ id: UInt64) throws {
         try checkRequests(proxy, before: id)
         let done = DispatchSemaphore(value: 0)
         var result: (Data, Int32, UInt64, UInt64)?
@@ -134,7 +134,8 @@ func run() throws {
         require(pid > 0, "child failed at \(id), spawn error \(spawn)")
         require(connection.processIdentifier == launcher && seen.insert(pid).inserted,
                 "missing or repeated process at \(id)")
-        require(id == Series.cancel ? frame.isEmpty : Series.accepts(frame, for: id),
+        let stopped = id == Series.cancel || id == Series.paintStop
+        require(stopped ? frame.isEmpty : Series.accepts(frame, for: id),
                 "wrong output at \(id)")
         #if PAGE_STUDY
         if let step = Series.page(id) {
@@ -149,6 +150,7 @@ func run() throws {
         let startup = id == 1 ? "\(connected - cold),\(finish - cold)" : ","
         print("\(id),\(pid),\(spawn),\(child),\(finish - start),\(startup)")
     }
+    for id in 1...Series.lastPage { try runRow(id) }
     #if PAGE_STUDY
     guard let page else { throw ReaderChecks.Failure("No completed page") }
     let display = try page.presentation()
@@ -163,12 +165,15 @@ func run() throws {
         excess.signal()
     }
     require(excess.wait(timeout: .now() + 5) == .success, "missing oversize refusal")
-    let refused = DispatchSemaphore(value: 0)
-    proxy.measure(Series.recovery) { frame, pid, _, _ in
-        require(pid == 0 && frame.isEmpty, "duplicate accepted")
-        refused.signal()
-    }
-    require(refused.wait(timeout: .now() + 5) == .success, "missing refusal")
+    checkRefusedRow(proxy, Series.recovery)
+    // Keep the new first-tab controls outside page accounting. A stop
+    // cannot start its own replacement or make a duplicate eligible.
+    checkRefusedRow(proxy, Series.paintRecovery)
+    try runRow(Series.paintStop)
+    checkRefusedRow(proxy, Series.paintStop)
+    try runRow(Series.paintRecovery)
+    checkRefusedRow(proxy, Series.paintRecovery)
+    fputs("Stopped partial paint with no frame and verified explicit recovery\n", stderr)
 }
 
 func exercise() {

@@ -370,7 +370,9 @@ includes the CSS delivery and image scan. Row 30 includes the images,
 local 404, raster and final validation. Each row has one five-second
 deadline. Total time across all three rows also includes refusal controls
 between rows. These times are diagnostic and do not represent browsing
-latency. Failure at any stage invalidates the run.
+latency. Failure at any stage invalidates the run. Operations 32 and 33
+exercise [stop and recovery](renderer.md#disposable-renderer-launcher)
+after presentation and accounting. Exclude them from page totals.
 
 The combined build now also requires the [offscreen reader checks](../../tests/page-study/PresentationChecks.swift).
 Verify both captures in `target/page-top.png` and `target/page-end.png`.

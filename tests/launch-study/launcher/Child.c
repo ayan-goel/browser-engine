@@ -1,4 +1,5 @@
 #include "Child.h"
+#include "Receive.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -11,9 +12,7 @@
 #include <time.h>
 #include <unistd.h>
 
-static uint64_t now(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC); }
-
-static int start(const char *path, RenderJob job, int input, int output, pid_t *pid) {
+static int start(const char *path, RenderJob job, int input, int output, int progress, pid_t *pid) {
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t attributes;
     int error = posix_spawnattr_init(&attributes);
@@ -25,7 +24,7 @@ static int start(const char *path, RenderJob job, int input, int output, pid_t *
     }
 
     // INVARIANT: No launcher descriptors, environment or XPC channel go to
-    // the tool. Only the two private pipes and a discarded stderr are needed.
+    // the tool. Only the paint control gets a third private pipe on stderr.
     char tab[21], document[21], request[21], mode[11];
     snprintf(tab, sizeof tab, "%" PRIu64, job.tab);
     snprintf(document, sizeof document, "%" PRIu64, job.document);
@@ -36,7 +35,11 @@ static int start(const char *path, RenderJob job, int input, int output, pid_t *
     error = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_CLOEXEC_DEFAULT);
     if (!error) error = posix_spawn_file_actions_adddup2(&actions, input, STDIN_FILENO);
     if (!error) error = posix_spawn_file_actions_adddup2(&actions, output, STDOUT_FILENO);
-    if (!error) error = posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    if (!error) {
+        error = progress < 0
+            ? posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0)
+            : posix_spawn_file_actions_adddup2(&actions, progress, STDERR_FILENO);
+    }
     if (!error) error = posix_spawn(pid, path, &actions, &attributes, args, environment);
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
@@ -64,56 +67,46 @@ static bool send_packet(int fd, const uint8_t *data, size_t length, uint64_t dea
     return sent == length;
 }
 
-static bool collect(int fd, uint8_t *output, size_t expected, uint64_t deadline) {
-    size_t used = 0;
-    struct pollfd reader = {.fd = fd, .events = POLLIN};
-    while (now() < deadline) {
-        // Require EOF after the exact frame, even across separate writes.
-        int ready = poll(&reader, 1, 5);
-        if (ready < 0 && errno != EINTR) return false;
-        if (ready <= 0) continue;
-        uint8_t extra;
-        ssize_t count = used == expected ? read(fd, &extra, 1)
-                                         : read(fd, output + used, expected - used);
-        if (count == 0) return used == expected;
-        if (count < 0 || used == expected) return false;
-        used += (size_t)count;
-    }
-    return false;
-}
-
-static bool finish(pid_t pid, uint64_t deadline, bool complete, bool cancel,
+static bool finish(pid_t pid, uint64_t deadline, bool complete, StopPoint stop,
                    Measurement *sample) {
+    // Only this thread owns the unreaped spawn. Cleanup on a failed
+    // transfer or timeout may also need SIGKILL but can never pass a stop.
+    if (pid <= 0) return false;
     int status;
-    // Only this thread may reap the child. Never signal a PID after
-    // reaping it or losing ownership.
-    while (complete && now() < deadline) {
-        struct rusage usage = {0};
-        pid_t result = wait4(pid, &status, WNOHANG, &usage);
-        if (result == pid) {
-            // Darwin reports peak RSS in bytes. Check it independently of
-            // live sampling in the child before accepting any output.
-            sample->peak_bytes = usage.ru_maxrss;
-            sample->cpu_us = (usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000000L +
-                             usage.ru_utime.tv_usec + usage.ru_stime.tv_usec;
-            return WIFEXITED(status) && WEXITSTATUS(status) == 0 &&
-                   usage.ru_maxrss > 0 && usage.ru_maxrss <= (256L << 20);
+    struct rusage usage = {0};
+    pid_t result;
+    bool signalled = false;
+    for (;;) {
+        if (!complete || stop != RunNormally || now() >= deadline) {
+            signalled = kill(pid, SIGKILL) == 0;
+            if (!signalled && errno != ESRCH) return false;
+            do {
+                result = wait4(pid, &status, 0, &usage);
+            } while (result < 0 && errno == EINTR);
+            break;
         }
+        result = wait4(pid, &status, WNOHANG, &usage);
+        if (result == pid) break;
         if (result < 0 && errno != EINTR) return false;
         usleep(500);
     }
-    if (kill(pid, SIGKILL) != 0 && errno != ESRCH) return false;
-    pid_t result;
-    do {
-        result = waitpid(pid, &status, 0);
-    } while (result < 0 && errno == EINTR);
-    return cancel && result == pid && WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL;
+    if (result != pid || !complete || now() >= deadline) return false;
+    // A pre-input stop may precede the first CPU charge. Require real
+    // usage for the painting child and retain the normal frame peak check.
+    sample->peak_bytes = usage.ru_maxrss;
+    sample->cpu_us = (usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000000L +
+                     usage.ru_utime.tv_usec + usage.ru_stime.tv_usec;
+    if (stop != StopBeforeInput && (sample->peak_bytes <= 0 || sample->peak_bytes > (256L << 20)))
+        return false;
+    if (stop == RunNormally) return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    if (stop == StopDuringPaint && (sample->cpu_us <= 0 || sample->cpu_us > 3000000L)) return false;
+    return signalled && WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL;
 }
 
-Measurement run_child(const char *path, RenderJob job, bool cancel,
+Measurement run_child(const char *path, RenderJob job, StopPoint stop,
                       const void *request, size_t length, void *output, size_t expected) {
     Measurement failure = {0}, sample = {0};
-    int input[2], output_pipe[2];
+    int input[2], output_pipe[2], progress[2] = {-1, -1};
     uint64_t begin = now(), deadline = begin + 5000000000ULL;
     // INVARIANT: Reject before opening pipes or launching a process.
     // The v2 payload budget excludes its fixed operation header.
@@ -127,22 +120,40 @@ Measurement run_child(const char *path, RenderJob job, bool cancel,
         close(input[1]);
         return failure;
     }
+    if (stop == StopDuringPaint && pipe(progress) != 0) {
+        close(input[0]);
+        close(input[1]);
+        close(output_pipe[0]);
+        close(output_pipe[1]);
+        return failure;
+    }
     uint64_t before = now();
-    int error = start(path, job, input[0], output_pipe[1], &sample.pid);
+    int error = start(path, job, input[0], output_pipe[1], progress[1], &sample.pid);
     sample.spawn_ns = now() - before;
     if (error) failure.spawn_error = error;
     close(input[0]);
     close(output_pipe[1]);
-    // The tool requires EOF before interpreting a packet. Close the
-    // writing end before collecting even when the entire input fit.
-    bool complete = !error && !cancel && send_packet(input[1], request, length, deadline);
-    if (!cancel) close(input[1]);
-    complete = complete && collect(output_pipe[0], output, expected, deadline);
+    if (stop == StopDuringPaint) close(progress[1]);
+
+    // Keep stdin open only for the pre-input stop. The paint control
+    // requires the full packet and EOF before the guest can make progress.
+    bool complete = !error;
+    if (stop != StopBeforeInput) {
+        complete = complete && send_packet(input[1], request, length, deadline);
+        close(input[1]);
+        if (stop == StopDuringPaint)
+            complete = complete && checkpoint(progress[0], deadline);
+        else
+            complete = complete && collect(output_pipe[0], output, expected, deadline, true);
+    }
+    bool valid = !error && finish(sample.pid, deadline, complete, stop, &sample);
+    if (stop == StopBeforeInput) close(input[1]);
+    if (stop == StopDuringPaint) {
+        valid = valid && collect(progress[0], NULL, 0, deadline, true) &&
+                collect(output_pipe[0], NULL, 0, deadline, true);
+        close(progress[0]);
+    }
     close(output_pipe[0]);
-    // In the cancellation control hold stdin open until SIGKILL so an
-    // ordinary EOF failure cannot be mistaken for successful cancellation.
-    bool valid = !error && finish(sample.pid, deadline, complete, cancel, &sample);
-    if (cancel) close(input[1]);
     sample.child_ns = now() - begin;
     return valid && sample.child_ns < 5000000000ULL ? sample : failure;
 }
