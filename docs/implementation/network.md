@@ -267,3 +267,11 @@ entry point. [StudyFrame](../../tests/page-study/Display.swift) uses the
 shared sRGB image constructor. The frame and its checked address enter
 the reader together. Only the test build has this input. Keep loading,
 copying and generation verification separate from drawing.
+
+[PageReport](../../tests/page-study/PageReport.swift) gathers one
+[usage report](../../tests/page-study/PageMeter.swift) from each signed
+service before row 30 finishes. The broker releases the tab at that point
+and cannot reopen it. The launcher retains three renderer reap measurements
+as CPU sum and largest RSS. The host checks aggregate totals after
+presentation. Only the combined build has these test methods.
+[ADR 069](../decisions/069-page-resources.md) defines the counted bytes.

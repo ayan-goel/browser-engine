@@ -10,6 +10,7 @@ final class PageDriver {
     private var action: Int32 = 1
     private let started = Series.now
     let pid: Int32
+    let report = PageReport()
 
     init(until deadline: UInt64) throws {
         guard let requirement = Identity.nestedRequirement(Pins.service, key: "BrokerCDHash") else {
@@ -75,7 +76,9 @@ final class PageDriver {
             require(false, "broker identity changed")
             return
         }
+        require(report.traffic.delivery(url: url.count, body: body.count), "broker byte limit")
         advance(status, url, body)
+        report.host.sampleHeap()
     }
 
     func packet(_ sequence: UInt64, until deadline: UInt64) -> Data {
@@ -83,19 +86,33 @@ final class PageDriver {
         require(action == -Int32(sequence), "missing discovery or raster request")
         // This signed page has at most 4,137 request bytes. A larger reply
         // cannot select the allocation used for the next packet.
-        var out = Data(count: 8192)
+        var out = Data(count: PageTraffic.staging)
         let count = out.withUnsafeMutableBytes { bytes in
             page_packet(page, bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count)
         }
         require(count > 0 && count <= out.count && Series.now < deadline, "packet preparation")
+        require(report.traffic.request(count), "request byte limit")
         return out.prefix(count)
     }
 
-    func accept(_ sequence: UInt64, _ bytes: Data) {
+    func accept(_ sequence: UInt64, _ bytes: Data, launcher: Study, until deadline: UInt64) {
         require(action == -Int32(sequence), "stale renderer reply")
+        require(report.traffic.reply(bytes.count), "reply byte limit")
         advance(0, Data(), bytes)
+        report.host.sampleHeap()
+        // Neither service may issue a partial report or reuse the page
+        // after reporting. Keep these controls inside their row deadlines.
+        if sequence == 1 {
+            report.expectRefusal(until: deadline, request: broker.pageUsage)
+            report.expectRefusal(until: deadline, request: launcher.pageUsage)
+        }
         if sequence == 3 {
             require(action == 0 && serial == 6, "incomplete signed page")
+            report.collect("Broker", until: deadline, request: broker.pageUsage)
+            report.collect("Launcher", until: deadline, request: launcher.pageUsage)
+            report.expectRefusal(until: deadline, request: broker.pageUsage)
+            report.expectRefusal(until: deadline, request: launcher.pageUsage)
+            require(connection.processIdentifier == pid, "broker changed during measurement")
             fputs("Signed page matched six deliveries and three renderer replies in \(Series.now - started) ns\n", stderr)
         }
     }
@@ -112,6 +129,7 @@ extension PageDriver {
         }
         // Rust owns the page until the next call. Copy both slices before
         // crossing onto the main actor and releasing the process driver.
+        require(report.traffic.pixels(view.rgba_len), "presentation byte limit")
         let url = String(decoding: UnsafeBufferPointer(start: address, count: view.url_len), as: UTF8.self)
         return CheckedPixels(address: url, pixels: Data(bytes: pixels, count: view.rgba_len),
                              bottom: Double(view.painted_bottom),

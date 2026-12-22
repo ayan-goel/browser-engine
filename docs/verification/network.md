@@ -366,3 +366,22 @@ Require an unchanged background selection, the final address and frame on
 the second tab, a fully visible return link after scrolling and rejection
 on a retained closed tab. The test driver writes only the two bounded PNG
 captures outside the sandbox. No personal profile or clipboard is involved.
+
+## Signed page resources
+
+Run the same `make page-test` in a fresh temporary checkout. Retain stderr
+alongside `target/page.csv`. The [boundary checks](../../tests/page-study/resource-check/main.swift)
+must pass below, at and above all five counters and reject invalid readings,
+overflow, omitted and duplicate byte charges. On rows 28 and 30 require
+the early and repeated service reports respectively to return only zeros.
+The two valid reports and the repeat controls share row 30's deadline.
+Check the broker and launcher readings, then the host and page lines after
+presentation. Require positive CPU microseconds, RSS and sampled heap bytes
+and the [exact counts and limits](../decisions/069-page-resources.md).
+Missing readings or any overage fail the run. Do not compare row 30 timing
+directly with earlier builds that lacked reporting.
+
+This checks S3 only on the serial signed fixture. Test concurrent tabs,
+child allocation peaks, framework and control-message costs, sustained
+limits, cancellation during work, visible failure and manual recovery
+under pressure separately. Keep public loading disabled.

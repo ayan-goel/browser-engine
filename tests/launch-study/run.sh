@@ -58,7 +58,14 @@ compile_study() {
 swiftc -swift-version 5 -warnings-as-errors -O "$study/MessagePipe.swift" \
     tests/broker-study/BrokerStudy.swift "$study/pipe-check/main.swift" -o "$work/pipe-check"
 "$work/pipe-check" >&2
-compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
+set --
+if test "$mode_arg" = --page; then
+    swiftc -swift-version 5 -warnings-as-errors -O tests/page-study/PageBudget.swift \
+        tests/page-study/resource-check/main.swift -o "$work/resource-check"
+    "$work/resource-check" >&2
+    set -- -D PAGE_STUDY tests/page-study/PageMeter.swift
+fi
+compile_study "$@" -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
 if test "$mode_arg" = --page; then
     sh tests/page-study/build.sh

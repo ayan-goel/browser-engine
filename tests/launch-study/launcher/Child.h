@@ -7,6 +7,8 @@ typedef struct {
     int spawn_error;
     uint64_t spawn_ns;
     uint64_t child_ns;
+    long cpu_us;
+    long peak_bytes;
 } Measurement;
 
 typedef struct {
