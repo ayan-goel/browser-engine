@@ -7,6 +7,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Combined Swift build
+
+**2026-12-22 · Revision 0.28 · M4 · A03, F02, N01–N02, S01–S03**
+
+The two XPC interfaces originally shared the filename `Study.swift`.
+Swift refused both inputs in one module. The broker interface now lives
+in `BrokerStudy.swift` so both test builds use the same source directly.
+
+On arm64 macOS 27.2.1 the combined client passed Swift type checking and
+`make page-test`. Six broker receipts and three independently launched
+renderer replies matched in 374.004 ms, including intervening refusal
+controls. Rows 28–30 took 130.292, 25.356 and 216.536 ms in this run.
+All three launcher signing controls and external access checks passed.
+The client used only the signed styled fixture. Production shell wiring,
+public transport and independent isolation review remain open.
+
 ## Signed page client
 
 **2026-12-22 · Revision 0.27 · M4 · A03, B06–B09, F01–F04, N01–N02, S01–S03**
@@ -25,9 +41,9 @@ geometry. A Linux `strace -f -qq -e trace=%network` of the portable
 driver and its children reported no network calls. Both adapter
 configurations rejected mixed tab settings. Linux `make check` passed
 451 Rust tests and all fixture, format, Clippy and documentation checks.
-The Mac went offline before the new combined build could compile or
-run. Do not merge until signed verification passes. Public loading stays
-disabled. No new privileges or production executable changes.
+The first attempt lost Mac access before compilation. See the
+[combined run](#combined-swift-build) for subsequent evidence.
+Public loading stays disabled. No new privileges or production executable changes.
 
 ## Controlled page driver
 

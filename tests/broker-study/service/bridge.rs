@@ -55,7 +55,7 @@ impl StudyReply {
 
 fn request(tab: &mut Tab, document: u64, action: i32) -> Result<Delivery, Error> {
     let stop = AtomicBool::new(action == 6);
-    // Only the Action values from Study.swift have destinations. The
+    // Only the Action values from BrokerStudy.swift have destinations. The
     // cancellation and oversize cases never take bytes from the caller.
     match action {
         1 => tab.navigate(document, "https://fixture.test/old/start#sample", &stop),

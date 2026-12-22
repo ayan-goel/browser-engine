@@ -60,7 +60,7 @@ if test "${1:-}" = --page; then
     sh tests/page-study/build.sh
     compile_study -D PAGE_STUDY -import-objc-header tests/page-study/Page.h \
         "$study/client/main.swift" "$study/client/RequestChecks.swift" \
-        tests/broker-study/Study.swift tests/page-study/Driver.swift \
+        tests/broker-study/BrokerStudy.swift tests/page-study/Driver.swift \
         target/page-study/libpage.a -o "$app/Contents/MacOS/Study"
 else
     compile_study "$study/client/main.swift" "$study/client/RequestChecks.swift" -o "$app/Contents/MacOS/Study"

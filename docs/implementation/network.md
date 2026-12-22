@@ -192,7 +192,7 @@ checked reply to `PendingFrame::read` before that same commit.
 
 ## Signed offline broker
 
-[BrokerStudy](../../tests/broker-study/Study.swift) is a test-only XPC
+[BrokerStudy](../../tests/broker-study/BrokerStudy.swift) is a test-only XPC
 interface. Call `start(reply:)` once and match the independent service PID.
 Then call `exchange(tab, document, serial, operation, reply:)` serially.
 Use the build's fixed tab, increasing nonzero generations for navigation and admitted
