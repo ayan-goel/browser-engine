@@ -40,6 +40,7 @@
 | [054 · Broker trust review](054-broker-trust.md) | Assessment only | F03, S04, Mozilla distrust dates, target inventory and updates |
 | [055 · Offscreen action controls](055-fixture-actions.md) | Test only | M2 AppKit checks with synthetic gestures and real Rust decisions |
 | [056 · Exclude dated root keys](056-trust-filter.md) | Offline | F03, S04, reviewed anchor membership and constraints |
+| [057 · Signed host recovery](057-host-recovery.md) | Test only | M2, B5, independent helper exit, native queue delivery and manual recovery |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

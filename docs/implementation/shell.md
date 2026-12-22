@@ -73,6 +73,13 @@ external sentinels, loopback denials and [three launches](../verification/shell.
 for private isolation, saved tabs and recovery. Normal launch keeps
 automatic persistence disabled by default.
 
+During the first launch the [driver](../../tests/macos/recovery.py) starts
+a separate signed fixture process for each attached queue request. The
+[attachment](../../tests/macos/FixtureLifetime.swift) waits off-main and
+binds loading loss to the Rust ticket or idle loss to the page and exact
+delivery. Only the test build includes these controls. See
+[ADR 057](../decisions/057-host-recovery.md) for process ownership.
+
 The Wasmi [host probe](../../crates/isolator/src/host_probe.rs) is a feature-gated,
 bounded v2 entry point for the signed test XPC service. It accepts one fixed
 viewport and a caller-provided output buffer. The service exits after one
