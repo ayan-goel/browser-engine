@@ -4,13 +4,13 @@ import AppKit
 enum TextChecks {
     typealias Failure = ReaderChecks.Failure
 
-    static func run() throws {
+    static func run() async throws {
         let host = ReaderWindow()
         defer { host.window.close() }
         let page = host.page
         let text = host.text
         let start = try page.snapshot()
-        try checkDrag(host)
+        try await checkDrag(host)
         host.showFind()
         host.window.contentView?.layoutSubtreeIfNeeded()
         host.find.field.stringValue = "navigation"
@@ -32,6 +32,7 @@ enum TextChecks {
         host.find.field.stringValue = "the"
         host.findNext()
         host.refresh()
+        await page.settle()
         guard text.selection == nil else { throw Failure("Reload kept a stale match") }
         host.dismissFind()
         host.selectAll(nil)
@@ -51,15 +52,16 @@ enum TextChecks {
         guard let elements = page.accessibilityChildren() as? [NSAccessibilityElement],
               let link = elements.first(where: { $0.accessibilityRole() == .link }),
               link.accessibilityLabel()?.contains("Turn the page") == true,
-              link.accessibilityPerformPress(),
-              try page.snapshot().url != start.url, text.selection == nil,
+              link.accessibilityPerformPress() else { throw Failure("Accessible link failed") }
+        await page.settle()
+        guard try page.snapshot().url != start.url, text.selection == nil,
               !link.accessibilityPerformPress() else {
             throw Failure("Accessible link activation or stale link rejection failed")
         }
         print("Text interaction checks passed.")
     }
 
-    private static func checkDrag(_ host: ReaderWindow) throws {
+    private static func checkDrag(_ host: ReaderWindow) async throws {
         let text = host.text
         let page = host.page
         page.send("scroll", 1)
@@ -85,9 +87,24 @@ enum TextChecks {
         guard text.selectedText == run.text, try page.snapshot().url == frame.url else {
             throw Failure("Dragging a link navigated or lost text")
         }
+        // Hold actions from the displayed document across a same-URL commit.
+        // Neither the mouse release nor the old accessibility node may navigate.
+        host.refresh()
+        guard let nodes = page.accessibilityChildren() as? [NSAccessibilityElement],
+              let prior = nodes.first(where: { $0.accessibilityRole() == .link }) else {
+            throw Failure("Missing link during replacement")
+        }
+        text.mouseDown(with: try mouse(.leftMouseDown, rect.midX))
+        await page.settle()
+        text.mouseUp(with: try mouse(.leftMouseUp, rect.midX))
+        guard try page.snapshot().pending == nil, !prior.accessibilityPerformPress() else {
+            throw Failure("An old action crossed the reload commit")
+        }
         text.mouseDown(with: try mouse(.leftMouseDown, rect.midX))
         text.mouseUp(with: try mouse(.leftMouseUp, rect.midX))
+        await page.settle()
         guard try page.snapshot().url != frame.url else { throw Failure("Overlay blocked a click") }
         host.goBack()
+        await page.settle()
     }
 }

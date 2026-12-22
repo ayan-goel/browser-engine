@@ -4,7 +4,7 @@ import AppKit
 enum ShellChecks {
     typealias Failure = ReaderChecks.Failure
 
-    static func run() throws {
+    static func run() async throws {
         // Use unordered windows so checks neither activate the app nor change desktop focus.
         let normal = ReaderWindow()
         let other = ReaderWindow(privateMode: true)
@@ -16,6 +16,7 @@ enum ShellChecks {
         let second = normal.page
         second.send("next")
         second.send("activate")
+        await second.settle()
         let guide = try second.snapshot()
         guard second !== first, guide.url != original.url, guide.zoom == 1,
               normal.back.isEnabled, normal.window.firstResponder === second,
@@ -45,10 +46,12 @@ enum ShellChecks {
               normal.back.isEnabled else { throw Failure("Normal tab did not reopen") }
         normal.page.send("next")
         normal.page.send("activate")
+        await normal.page.settle()
         guard try normal.page.snapshot().url.contains("#") else {
             throw Failure("Expected a fragment before closing")
         }
         normal.goBack()
+        await normal.page.settle()
         normal.closeTab()
         guard !normal.canReopen else { throw Failure("Reopened a tab containing fragment history") }
 
@@ -85,12 +88,12 @@ enum ShellChecks {
               last.accessibilityLabel()?.contains("Reading the web") == true else {
             throw Failure("Selected tab is inaccessible after overflow")
         }
-        try checkAddress(normal)
+        try await checkAddress(normal)
         normal.window.close()
         print("Shell checks passed.")
     }
 
-    private static func checkAddress(_ host: ReaderWindow) throws {
+    private static func checkAddress(_ host: ReaderWindow) async throws {
         let start = try host.page.snapshot().url
         let guide = "fixture://reader/guide.html"
         host.editAddress()
@@ -115,10 +118,12 @@ enum ShellChecks {
         }
         address.insertText(guide, replacementRange: address.selectedRange())
         address.insertNewline(nil)
+        await host.page.settle()
         guard try host.page.snapshot().url == guide, host.window.firstResponder === host.page else {
             throw Failure("Bundled address was not committed")
         }
         host.goBack()
+        await host.page.settle()
         host.location.stringValue = "https://example.invalid/"
         host.submitAddress()
         host.window.contentView?.layoutSubtreeIfNeeded()

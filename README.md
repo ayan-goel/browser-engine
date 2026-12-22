@@ -17,6 +17,7 @@ in the same normal window. Closing the last tab closes its window.
 
 Press ⌘L, type `color.html` and press Return to compare three image formats.
 Esc discards a draft. Leaving the field shows the committed address.
+With the page focused, Esc stops a pending replacement and keeps the current page.
 
 Tab focuses a link and Return opens it. Use ⌘[ and ⌘] for history, ⌘R to
 reload and ⌘+, ⌘− or ⌘0 for zoom. Drag across text to select it or use ⌘A,

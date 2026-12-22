@@ -34,6 +34,7 @@
 | [046 · Provisional reader navigation](046-reader-navigation.md) | Adopted for M2 fixtures | Per-tab generations, redirects, preparation and cancellation |
 | [047 · Controlled broker receipts](047-broker-receipts.md) | Offline | Final URL, role and failure checks on private v2 pipes |
 | [049 · Dedicated launch study](049-launch-study.md) | Assessment only | Offline XPC timing with fresh sandbox-inheriting children |
+| [051 · Native fixture replacement](051-native-navigation.md) | Adopted for M2 | Bounded preparation, delivery, cancellation and retained tabs |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

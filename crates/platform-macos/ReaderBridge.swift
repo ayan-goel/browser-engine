@@ -29,11 +29,12 @@ struct ReaderSnapshot {
     }
 
     let generation: UInt64
+    let replacedDocument: Bool
     let url, title: String
     let canBack, canForward: Bool
     let scroll, zoom: Double
     let focus: Int?
-    let error: String?
+    let error, pending: String?
     let scene: Scene
 }
 
@@ -58,11 +59,27 @@ final class ReaderBridge {
         guard let handle, let pointer = reader_event(handle, action, a, b) else {
             throw Failure.unavailable
         }
+        return try copy(pointer)
+    }
+
+    func dispatch() -> ReaderJobHandle? {
+        guard let handle, let job = reader_dispatch(handle) else { return nil }
+        return ReaderJobHandle(job)
+    }
+
+    func deliver(_ job: ReaderJobHandle) throws -> ReaderSnapshot? {
+        var frame: UnsafePointer<ReaderHeader>?
+        guard let handle, reader_deliver(handle, job.pointer, &frame) else { return nil }
+        guard let frame else { throw Failure.unavailable }
+        return try copy(frame, delivered: true)
+    }
+
+    private func copy(_ pointer: UnsafePointer<ReaderHeader>, delivered: Bool = false) throws -> ReaderSnapshot {
         // INVARIANT: Every pointer in the snapshot belongs to this allocation.
         // Copy text and geometry before releasing it, including on error.
         defer { reader_release(pointer) }
         let frame = pointer.pointee
-        guard frame.version == 1 else { throw Failure.unavailable }
+        guard frame.version == 2 else { throw Failure.unavailable }
         let generation = frame.generation
         func index(_ value: Int) -> Int? { value == 0 ? nil : value - 1 }
         let runs = (0..<frame.run_count).map { i in
@@ -81,10 +98,12 @@ final class ReaderBridge {
         }
         let links = (0..<frame.link_count).map { String(cString: frame.links[$0]!) }
         return ReaderSnapshot(
-            generation: generation, url: String(cString: frame.url), title: String(cString: frame.title),
+            generation: generation, replacedDocument: delivered && frame.error == nil,
+            url: String(cString: frame.url), title: String(cString: frame.title),
             canBack: frame.can_back, canForward: frame.can_forward,
             scroll: frame.scroll, zoom: frame.zoom, focus: index(frame.focus),
             error: frame.error.map { String(cString: $0) },
+            pending: frame.pending.map { String(cString: $0) },
             scene: .init(height: frame.height, links: links, items: items, runs: runs)
         )
     }

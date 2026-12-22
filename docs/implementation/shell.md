@@ -2,8 +2,9 @@
 
 ## Provisional reader
 
-The [synchronous entry point](../../crates/browser/src/reader/event.rs) uses
-the same operations available to a Rust caller with deferred preparation.
+The [reader input path](../../crates/browser/src/reader/event.rs) accepts
+immediate events and starts deferred fixture replacements. Rust tests
+also drive these operations synchronously.
 
 1. Capture `reader.document()` when receiving input. Pass it with the action,
    coordinates and measurement callback to `begin`. Non-navigation events
@@ -19,6 +20,16 @@ the same operations available to a Rust caller with deferred preparation.
    loading failure. On idle renderer loss, pass the affected root to
    `begin` with `renderer-failed`. Drop the reader on close. See
    [ADR 046](../decisions/046-reader-navigation.md) for lifetime and costs.
+
+The [native header](../../crates/platform-macos/Reader.h) v2 keeps the
+pending destination separate from the committed URL. After input, Swift
+copies the current frame and takes any newly dispatched replacement.
+The [queue](../../crates/platform-macos/ReaderQueue.swift) runs preparation
+off-main. The [delivery check](../../crates/browser/src/bridge/navigation.rs)
+rejects obsolete work before touching the frame. An unstarted job delivered
+at queue capacity reports a loading failure. The view stops pending work on
+Esc and the window does so before retaining or dropping a closed tab.
+[ADR 051](../decisions/051-native-navigation.md) records ownership and limits.
 
 ## M2 offline records
 

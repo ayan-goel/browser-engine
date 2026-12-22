@@ -7,7 +7,7 @@ enum ReaderChecks {
         init(_ reason: String) { description = reason }
     }
 
-    static func run(_ reader: ReaderWindow) throws {
+    static func run(_ reader: ReaderWindow) async throws {
         let page = reader.page
         let window = reader.window
         guard let root = window.contentView else { throw Failure("Missing content view") }
@@ -32,10 +32,12 @@ enum ReaderChecks {
         }
         let rect = focusedZoom.viewRect(target.bounds)
         page.send("click", rect.midX, rect.midY)
+        await page.settle()
         guard try page.snapshot().title == "Where the line breaks" else {
             throw Failure("Zoomed pointer did not reach the first link")
         }
         page.send("back")
+        await page.settle()
         page.send("zoom-reset")
         page.send("scroll", -start.scene.height)
         guard try page.snapshot().scene.height == start.scene.height else {
@@ -55,11 +57,13 @@ enum ReaderChecks {
         guard focused.focus == 0 else { throw Failure("Tab did not focus the first link") }
 
         try key(page, code: 36, characters: "\r")
+        await page.settle()
         let second = try page.snapshot()
         guard second.error == nil, second.url != start.url, reader.back.isEnabled else {
             throw Failure("Keyboard navigation did not commit the second page")
         }
         reader.back.performClick(nil)
+        await page.settle()
         let restored = try page.snapshot()
         guard restored.url == start.url, restored.scroll == focused.scroll,
               reader.forward.isEnabled else { throw Failure("Back did not restore the page") }
@@ -76,14 +80,18 @@ enum ReaderChecks {
             clickCount: 1, pressure: 1
         ) else { throw Failure("Unable to create click event") }
         page.mouseDown(with: click)
+        await page.settle()
         guard try page.snapshot().url == second.url else { throw Failure("Pointer hit test failed") }
         try key(page, code: 48, characters: "\t")
         try key(page, code: 36, characters: "\r")
+        await page.settle()
         let fragment = try page.snapshot()
         guard fragment.url == start.url + "#navigation", fragment.scroll > 0,
               fragment.error == nil else { throw Failure("Fragment link failed") }
         reader.back.performClick(nil)
+        await page.settle()
         reader.forward.performClick(nil)
+        await page.settle()
         guard try page.snapshot().url == fragment.url else { throw Failure("Forward failed") }
         let viewport = page.bounds.height
         for _ in 0..<2 {
@@ -94,6 +102,7 @@ enum ReaderChecks {
             throw Failure("Reverse focus did not reach the missing link")
         }
         try key(page, code: 36, characters: "\r")
+        await page.settle()
         root.layoutSubtreeIfNeeded()
         let failed = try page.snapshot()
         guard let message = failed.error, reader.visibleIssue == message,
@@ -103,6 +112,7 @@ enum ReaderChecks {
         }
 
         reader.back.performClick(nil)
+        await page.settle()
         root.layoutSubtreeIfNeeded()
         guard reader.visibleIssue == nil, page.bounds.height == viewport,
               try page.snapshot().url == second.url else {
@@ -115,6 +125,7 @@ enum ReaderChecks {
             throw Failure("Invalid address opened its truncated prefix")
         }
         page.open("index.html")
+        await page.settle()
         let home = try page.snapshot()
         guard home.error == nil, home.url == start.url else {
             throw Failure("Typed local reference failed")
@@ -122,11 +133,13 @@ enum ReaderChecks {
         window.setContentSize(NSSize(width: 820, height: 810))
         root.layoutSubtreeIfNeeded()
         page.open("color.html")
+        await page.settle()
         guard try page.snapshot().title == "The color of a pixel" else {
             throw Failure("The styled document did not commit")
         }
         try checkColor(page)
         page.send("back")
+        await page.settle()
         print("Reader checks passed. Captured target/reader.png")
     }
 

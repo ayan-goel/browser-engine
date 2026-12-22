@@ -7,7 +7,7 @@ enum HostChecks {
     static let guide = "fixture://reader/guide.html"
 
     @MainActor
-    static func setup() throws -> (URL, Bool) {
+    static func setup() async throws -> (URL, Bool) {
         let args = CommandLine.arguments
         guard Bundle.main.bundleIdentifier == "local.browser-engine.hostchecks",
               args.count == 6, args[1] == "--self-test", ["prepare", "recover"].contains(args[2]),
@@ -34,6 +34,7 @@ enum HostChecks {
         defer { host.window.close() }
         if preparing {
             host.page.open("guide.html#private-" + args[3])
+            await host.page.settle()
             guard try host.page.snapshot().url.contains("#private-") else {
                 throw Failure("Private marker not committed")
             }

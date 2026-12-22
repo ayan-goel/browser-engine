@@ -118,8 +118,9 @@ final class ReaderText: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        // Let Rust hit test only a click. Dragging through a link must not follow it.
-        if !dragged { page?.mouseDown(with: event) }
+        // A commit can clear the anchor between press and release. Never
+        // retarget the end of an old click onto a replacement link.
+        if !dragged, anchor != nil { page?.mouseDown(with: event) }
         anchor = nil
     }
 

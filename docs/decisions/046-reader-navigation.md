@@ -42,6 +42,7 @@ identical address onto the opposite stack. Use the destination anchor after
 a redirect so another page's saved scroll cannot position the new document.
 Only a committed snapshot is eligible for [profile policy](024-offline-profile.md).
 
-The native caller still runs every step synchronously. The failure cases
+At adoption the native caller ran every step synchronously.
+[ADR 051](051-native-navigation.md) extends this to bounded native delivery. The failure cases
 use synthetic events. This adds no broker connection, public input, UI,
 worker launch, profile write or automatic recovery.

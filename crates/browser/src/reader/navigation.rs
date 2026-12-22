@@ -98,6 +98,20 @@ impl Reader {
         })
     }
 
+    // A fragment uses the existing document. Finish it in the input turn
+    // so it cannot wait behind replacement jobs or consume a worker slot.
+    pub(crate) fn finish_local(&mut self, id: Ticket, measure: super::Measure<'_>) {
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|slot| !slot.needs_document(&self.history.current.page))
+            && let Some(load) = self.dispatch(id, None)
+            && let Some(result) = load.prepare(measure)
+        {
+            self.commit(result, measure);
+        }
+    }
+
     fn retire(&mut self, id: Ticket) -> Option<Pending> {
         if self.pending()?.0 != id {
             return None;

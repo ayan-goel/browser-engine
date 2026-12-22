@@ -18,10 +18,12 @@ enum LibraryControlChecks {
         }
         let revision = store.state?.revision
         other.page.open(guide)
+        await other.page.settle()
         other.bookmarkPage()
         guard other.library == nil, other.librarySheet == nil, store.state?.revision == revision,
               !store.busy else { throw Failure("Private activity reached the library") }
         normal.page.open(guide)
+        await normal.page.settle()
         normal.page.open(guide + "#omitted")
         normal.bookmarkPage()
         guard normal.librarySheet?.pending == nil else { throw Failure("Offered a decorated bookmark") }
@@ -29,6 +31,7 @@ enum LibraryControlChecks {
         normal.page.open("invalid.html")
         normal.page.send("scroll", 1)
         normal.page.open(home)
+        await normal.page.settle()
         await LibraryChecks.waitForWrites(store)
         guard store.state?.history == [home, guide, color], store.state?.revision == revision.map({ $0 + 2 }) else {
             throw Failure("Failed or decorated navigation updated history")
@@ -71,6 +74,7 @@ enum LibraryControlChecks {
         sheet.dismiss()
         normal.newTab()
         normal.page.open(guide)
+        await normal.page.settle()
         normal.newTab()
         try ShortcutChecks.press("L", 37, shift: true)
         guard let tabs = normal.librarySheet, !store.busy, store.state?.recording == false else {
@@ -78,9 +82,11 @@ enum LibraryControlChecks {
         }
         select(tabs, .tabs)
         normal.page.open(guide + "#omit")
+        await normal.page.settle()
         try click(tabs, "Save This Window…")
         guard tabs.pending == nil else { throw Failure("Offered a partial session") }
         normal.goBack()
+        await normal.page.settle()
         try click(tabs, "Save This Window…")
         try click(tabs, "Save This Window")
         await LibraryChecks.waitForWrites(store)
@@ -111,6 +117,7 @@ enum LibraryControlChecks {
         guard store.state?.tabs == [home, guide, home], host.tabCount == 1,
               try host.page.snapshot().url == home else { throw Failure("Automatic restore or lost order") }
         try click(sheet, "Open", index: 1)
+        await host.page.settle()
         guard host.tabCount == 2, try host.page.snapshot().url == guide, host.librarySheet == nil else {
             throw Failure("Selection opened the wrong tabs")
         }

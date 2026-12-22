@@ -2,6 +2,16 @@ import AppKit
 
 final class ReaderPage: NSView {
     private let bridge = ReaderBridge()
+    private let navigation: ReaderQueue
+    private(set) var lastDelivery: DispatchGroup?
+
+    init(navigation: ReaderQueue) {
+        self.navigation = navigation
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
     private var bitmap: CGImage?
     private var current: ReaderSnapshot?
     var onPresent: ((ReaderSnapshot) -> Void)?
@@ -25,11 +35,32 @@ final class ReaderPage: NSView {
     func send(_ action: String, _ a: Double = 0, _ b: Double = 0) {
         do {
             let frame = try bridge.send(action, a, b)
-            bitmap = nil
-            current = frame
-            onPresent?(frame)
-            needsDisplay = true
-            window?.invalidateCursorRects(for: self)
+            if frame.pending == nil { navigation.removeWaiting(for: self) }
+            present(frame)
+            if let job = bridge.dispatch() {
+                lastDelivery = navigation.submit(job, for: self)
+            }
+        } catch {
+            onFailure?(error)
+        }
+    }
+
+    func stopLoading() {
+        if current?.pending != nil { send("stop") }
+    }
+
+    private func present(_ frame: ReaderSnapshot) {
+        bitmap = nil
+        current = frame
+        onPresent?(frame)
+        needsDisplay = true
+        window?.invalidateCursorRects(for: self)
+    }
+
+    func deliver(_ job: ReaderJobHandle) {
+        do {
+            // A retired result cannot even invalidate the displayed bitmap.
+            if let frame = try bridge.deliver(job) { present(frame) }
         } catch {
             onFailure?(error)
         }
@@ -105,6 +136,7 @@ final class ReaderPage: NSView {
     override func keyDown(with event: NSEvent) {
         let page = max(1, bounds.height - 40)
         switch event.keyCode {
+        case 53: stopLoading()
         case 48: send(event.modifierFlags.contains(.shift) ? "previous" : "next")
         case 36, 76: send("activate")
         case 125: send("scroll", 40)

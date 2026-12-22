@@ -87,7 +87,22 @@ label and committed URL separately. Check denial, stop, tab drop, stale
 input, generation exhaustion, history traversal, reload and resize during
 preparation. Verify that [synthetic failures](../../crates/browser/src/reader/provisional/failures.rs)
 and an over-limit HTML token leave the visible document intact. These tests
-do not exercise asynchronous delivery through the native shell.
+cover Rust independently of the native checks.
+
+Run `cargo test --locked --offline -p browser -- bridge:: reader::` to
+include foreign, stale, duplicate and missing results at the C boundary.
+On the Mac run `make native-test` and the optimized self-test. Require
+`Native navigation checks passed.` alongside the existing results.
+[Native cases](../../crates/platform-macos/NavigationChecks.swift) hold a
+prepared guide until color commits, then release it and require unchanged
+frame generation and a single Back step. Compare the provisional label with
+the committed field. Check Esc, denial, retained close and reopen, sibling
+input and a background commit during editing. [Pressure cases](../../crates/platform-macos/NavigationFailureChecks.swift)
+hold two deliveries, queue 16 more, replace a waiting job, refuse a further
+tab and compare scene, scroll, focus and both history destinations. Close the
+waiting window, release the jobs and recover explicitly after synthetic idle
+loss. Check the error banner after layout because its resize is a valid frame
+change. These tests do not terminate a renderer process.
 
 ## Native Library
 

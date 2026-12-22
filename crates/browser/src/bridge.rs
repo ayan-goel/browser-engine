@@ -1,4 +1,5 @@
 mod metadata;
+mod navigation;
 #[cfg(test)]
 mod tests;
 
@@ -16,7 +17,7 @@ pub struct Session {
 }
 
 // SAFETY: Reader.h reserves these symbols. Only opaque handles and explicitly
-// laid out metadata cross the synchronous, main-thread fixture boundary.
+// laid out metadata cross the boundary. The session stays on the main thread.
 #[unsafe(no_mangle)]
 pub extern "C" fn reader_new() -> *mut Session {
     let (Ok(reader), Ok(painter)) = (Reader::new(), Painter::new()) else {
@@ -41,7 +42,7 @@ pub unsafe extern "C" fn reader_free(reader: *mut Session) {
 }
 
 /// # Safety
-/// Return each reader_event allocation once, after copying all borrowed data.
+/// Return each snapshot allocation once, after copying all borrowed data.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn reader_release(header: *const Header) {
     if !header.is_null() {
@@ -73,19 +74,20 @@ pub unsafe extern "C" fn reader_event(
     let Some(next) = s.generation.checked_add(1) else {
         return ptr::null_mut();
     };
-    let old = s.reader.document();
-    s.reader
-        .event(name, a, b, &|text, font| s.painter.measure(text, font));
-    s.generation = next;
-    s.pixels = Vec::new();
-    if old != s.reader.document() {
-        // Mask keys include text. Never retain a prior document's cache.
-        let Ok(painter) = Painter::new() else {
-            return ptr::null_mut();
-        };
-        s.painter = painter;
+    let measure = |text: &str, font| s.painter.measure(text, font);
+    if let Some(id) = s.reader.begin(s.reader.document(), name, a, b, &measure) {
+        s.reader.finish_local(id, &measure);
     }
-    Metadata::allocate(s.reader.snapshot(), next).unwrap_or(ptr::null_mut())
+    s.publish(next)
+}
+
+impl Session {
+    fn publish(&mut self, next: u64) -> *mut Header {
+        self.generation = next;
+        self.pixels = Vec::new();
+        let pending = self.reader.pending().map(|(_, label)| label);
+        Metadata::allocate(self.reader.snapshot(), next, pending).unwrap_or(ptr::null_mut())
+    }
 }
 
 /// # Safety
@@ -118,7 +120,7 @@ pub unsafe extern "C" fn reader_prefix(
 
 /// # Safety
 /// Borrow the live session exclusively. Copy the returned width × height × 4
-/// bytes before another render, event or free. Null means no frame is valid.
+/// bytes before another render, event, delivery or free. Null means no frame is valid.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn reader_pixels(
     session: *mut Session,

@@ -28,6 +28,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private let viewport = NSView()
     let text = ReaderText()
     lazy var find = ReaderFind(owner: self)
+    private let navigation: ReaderQueue
     private var tabs: [ReaderTab] = []
     private var selected = 0
     private var closedPage: ReaderPage?
@@ -43,7 +44,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private(set) lazy var back = button("chevron.left", "Back", #selector(goBack))
     private(set) lazy var forward = button("chevron.right", "Forward", #selector(goForward))
 
-    init(privateMode: Bool = false, library: LibraryStore? = nil) {
+    init(privateMode: Bool = false, library: LibraryStore? = nil, navigation: ReaderQueue? = nil) {
+        self.navigation = navigation ?? ReaderQueue()
         self.library = privateMode ? nil : library
         self.privateMode = privateMode
         super.init()
@@ -91,7 +93,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         newTab()
     }
 
-    @objc func newTab() { append(ReaderPage()) }
+    @objc func newTab() { append(ReaderPage(navigation: navigation)) }
 
     private func append(_ page: ReaderPage) {
         let tab = ReaderTab(page: page, owner: self)
@@ -129,6 +131,9 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     }
 
     func present(_ snapshot: ReaderSnapshot) {
+        // Input can target the displayed page while a reload is in flight.
+        // Retire those actions on commit even when the URL is unchanged.
+        if snapshot.replacedDocument { text.invalidateDocument() }
         if text.address != snapshot.url { resetFind() }
         text.present(snapshot)
         let title = snapshot.title.isEmpty ? "Offline Reader" : snapshot.title
@@ -142,6 +147,9 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     @objc func closeTab() {
         guard tabs.count > 1 else { window.close(); return }
         window.makeFirstResponder(nil)
+        // Reopening can preserve this very session. Revoke its ticket before
+        // removing the selected tab, while callbacks still have a valid owner.
+        page.stopLoading()
         let removed = tabs.remove(at: selected)
         strip.remove(removed.button)
         // Retain one ordinary fixture reader in RAM. Never retain private pages
@@ -159,6 +167,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        for tab in tabs { tab.page.stopLoading() }
         librarySheet?.dismiss()
         text.detach()
         resetFind()
