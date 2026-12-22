@@ -161,11 +161,17 @@ On a logged-in arm64 Mac, use the Rust 1.88 target and cached dependencies
 below, Swift, Clang, Python 3 and the system signing tools. In a temporary
 checkout run `make launcher-test` or `make verify`. The launcher target
 writes `target/launcher.csv` on success. The
-[script](../../tests/launch-study/run.sh) builds offline, verifies local
+[driver](../../tests/launch-study/check.py) checks Swift and Rust controls
+using two synthetic files and one loopback listener. Both must succeed at
+all six operations. The [script](../../tests/launch-study/run.sh) then
+builds offline, verifies local
 signatures and runs the background client directly. It removes its temporary
 bundles. Build products remain under `target` and macOS can retain test
 containers. No browser window or profile is needed.
 
+Require explicit permission denials in the service before handshake and
+in each of the 29 workers returning bytes. The external driver must see
+unchanged fixture files and no additional incoming connection.
 Require a zero exit and 30 distinct children under one launcher. Keep rows
 1–3 as warm-ups and use 4–23 for a descriptive median and range. Row 24
 must be killed before receiving input and row 25 must recover. Rows 26–27

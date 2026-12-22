@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.21 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.22 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -273,6 +273,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.22 | 2026-12-22 | [Launcher access checks](docs/progress.md#launcher-access-checks) in the service and disposable tools. |
 | 0.21 | 2026-12-22 | [Launcher storage controls](docs/progress.md#launcher-storage-controls) across signed child processes. |
 | 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
 | 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](docs/progress.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |

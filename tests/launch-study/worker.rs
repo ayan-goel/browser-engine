@@ -4,6 +4,7 @@ use std::io::{self, Read, Write};
 use std::process::{self, ExitCode};
 use std::time::Duration;
 
+mod access;
 #[path = "../../crates/protocol/src/bin/fixture-worker/limits.rs"]
 mod limits;
 
@@ -38,6 +39,11 @@ fn paint() -> Option<()> {
         .read_to_end(&mut request)
         .ok()?;
     let frame = isolator::serve(mode, ids, &request).ok()?;
+    // Never release a reply when a native access attempt succeeds or
+    // the driver has failed to supply a working control.
+    if !access::check(Some(io::ErrorKind::PermissionDenied)) {
+        return None;
+    }
     // Only this build knows the launcher marker. A missing native positive
     // control or any unexpected guest result invalidates the entire reply.
     if ids[0] == 2 {

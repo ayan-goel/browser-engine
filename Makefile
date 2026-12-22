@@ -55,7 +55,7 @@ verify: check native-test signed-host-test
 
 launcher-test:
 	mkdir -p target
-	sh tests/launch-study/run.sh > target/launcher.csv.partial
+	python3 tests/launch-study/check.py > target/launcher.csv.partial
 	mv target/launcher.csv.partial target/launcher.csv
 	cat target/launcher.csv
 

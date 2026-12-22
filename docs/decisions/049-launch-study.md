@@ -31,8 +31,8 @@ environment and private stdin and stdout with other descriptors closed or
 redirected. The [study entry point](../../tests/launch-study/worker.rs)
 uses [the same limits](../../crates/protocol/src/bin/fixture-worker/limits.rs)
 and [embedded interpreter](039-wasmi.md) for exactly one v2 raster. No
-browser, broker, input file, network, denial probe or native rendering path
-is present. The client compares every byte with the existing fixture oracle.
+browser, broker or native rendering path is present. Later controls use
+signed synthetic resource files and a local test listener. The client compares every byte with the existing fixture oracle.
 
 The target SDK labels the interfaces in `libproc.h` private. Avoid copying
 the [standalone supervisor's](035-worker-limits.md) query into this study.
@@ -78,6 +78,18 @@ This increases the test executable size and timed work. Remove only a
 marker the launcher created exclusively, including on client invalidation.
 Do not infer native container isolation from guest refusal.
 
+## External access checks
+
+Revision 0.22 uses a [local driver](../../tests/launch-study/check.py)
+to own a fresh temporary directory and loopback listener throughout the
+run. The launcher uses the same Swift operations as the unsigned Swift
+control. The tool uses the same Rust operations as the unsigned Rust
+control. No payload is transferred. Embedding only these temporary
+coordinates at build time keeps the XPC and worker interfaces unchanged.
+The checks add latency, so keep the earlier timing series separate. A
+closed port, missing file or timeout invalidates the evidence. No test
+request can choose these paths or ports.
+
 ## What remains open
 
 A launcher and its children share sandbox authority and may share container
@@ -85,7 +97,7 @@ metadata. A native compromise can still threaten that state. Do not infer
 [storage denial](038-renderer-storage.md) from distinct PIDs or matching
 frames. The initial study trusted its temporary build and launcher.
 [ADR 050](050-launch-identity.md) adds runtime signing checks within
-that assumption. The study still lacks the six access checks. It exercises
+that assumption. The study exercises
 one cancellation before input, without testing caller loss during painting,
 overlapping tabs or launch after launcher failure. The existing one-shot
 test and [public gates](../gates.md) remain required. See the

@@ -9,6 +9,13 @@ filesystem operations. The native wrapper can still see container state.
 [ADR 039](decisions/039-wasmi.md) approves only the interpreter. Neither
 result proves containment of the signed application or its broker.
 
+**Follow-up on 2026-12-22.** The [dedicated launcher](decisions/049-launch-study.md)
+now verifies identity mismatches and controlled access denials while
+replaying the full styled fixture. All three second-tab children required
+native access and guest denial for a launcher-owned marker. Production
+identity, integration and broker containment remain open. The following
+assessment describes the original snapshot.
+
 ## What the controls establish
 
 - **Native process.** The [signed fixture

@@ -50,7 +50,7 @@ compile_study() {
         tests/macos/FixtureFrame.swift "$@"
 }
 compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
-    "$study/launcher/Marker.swift" "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
+    "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
 compile_study "$study/client/main.swift" -o "$app/Contents/MacOS/Study"
 
 # The two independent sandboxes have no grants. Only their innermost
@@ -90,6 +90,8 @@ for mode in normal client launcher raster; do
     if test "$mode" = client; then client_build=$(uuidgen); fi
     plutil -replace StudyBuild -string "$client_build" "$app/Contents/Info.plist"
     plutil -replace ClientBuild -string "$build" "$service/Contents/Info.plist"
+    plutil -replace AccessRoot -string "$STUDY_ROOT" "$service/Contents/Info.plist"
+    plutil -replace AccessPort -string "$STUDY_PORT" "$service/Contents/Info.plist"
     expected=$raster_hash
     if test "$mode" = raster; then expected=$wrong; fi
     plutil -replace NestedCDHash -string "$expected" "$service/Contents/Info.plist"

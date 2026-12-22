@@ -25,7 +25,14 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     }
 
     func start(reply: @escaping (Int32) -> Void) {
-        guard next == 0 else { reply(0); return }
+        // The signed study supplies the same test endpoints used by the
+        // control and child. A failed or inconclusive check ends admission.
+        guard next == 0,
+              let root = Bundle.main.object(forInfoDictionaryKey: "AccessRoot") as? String,
+              let raw = Bundle.main.object(forInfoDictionaryKey: "AccessPort") as? String,
+              let port = UInt16(raw),
+              let attempts = AccessChecks.attempts(root, port: port),
+              AccessChecks.denied(attempts) else { reply(0); return }
         next = 1
         reply(getpid())
     }

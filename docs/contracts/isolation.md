@@ -113,7 +113,9 @@ a trusted temporary build. Only the launcher may spawn a signed tool
 inheriting its sandbox. Run the ordinary module once per fixed scan or
 raster. In a test build verify a shared launcher filename is visible to
 the native wrapper and inaccessible to the separate import-free probes
-in every second-tab child. Close the pipes and require clean exit, a fresh PID
+in every second-tab child. Before handshake and every worker reply, require
+external document and profile read and write denial plus IPv4 loopback
+connect and bind denial against working controls. Close the pipes and require clean exit, a fresh PID
 and exact parent agreement. Require the complete v2 payload budget to
 fit within the same deadline, including backpressure. Reject a surplus
 byte before launch. Keep the same worker budgets.

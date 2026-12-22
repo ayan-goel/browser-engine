@@ -7,6 +7,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Launcher access checks
+
+**2026-12-22 · Revision 0.22 · M4 · A03, S01–S03 · Test only**
+
+[Two positive controls](decisions/049-launch-study.md#external-access-checks)
+first opened both synthetic files for reading and writing, connected
+to the temporary loopback listener and bound a second socket. After
+signing, the service required all six permission denials before opening a
+session. Each child required the same denials before releasing its reply.
+
+On arm64 macOS 27.2.1, `make launcher-test` passed for the service and
+all 29 children returning data. The cancellation case never received
+input. The driver detected no additional connections or file changes.
+All three signing mismatches, exact replies and storage controls passed.
+The color page took 213.480 ms with probes enabled in this run. No
+production authority, browser wiring, live networking or gate change.
+The study does not cover UDP, IPv6, other services or native compromise.
+
 ## Launcher storage controls
 
 **2026-12-22 · Revision 0.21 · M4 · A03, S01–S03 · Test only**

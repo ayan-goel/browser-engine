@@ -84,8 +84,9 @@ to meet the 5 s deadline for a fixed raster. [Signing controls](progress.md#laun
 exercise both XPC peers and the nested executable in a trusted test build.
 The [marker control](progress.md#launcher-storage-controls) verifies guest
 denial of native storage shared across tabs. Production identity, atomic
-launch verification, external denials on this route, concurrency and
-mid-paint cancellation remain open.
+launch verification, concurrency and mid-paint cancellation remain open.
+[Native access checks](progress.md#launcher-access-checks) cover external
+synthetic files, profile records and IPv4 loopback on this route.
 
 ## M4 · Static browsing
 
