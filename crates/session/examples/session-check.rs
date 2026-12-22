@@ -1,10 +1,16 @@
 //! Drive the C interface with the controlled broker and the interpreted
 //! renderer over real pipes. Test executable only. Run tests/session.sh.
+#[path = "session-check/service.rs"]
+mod service;
 #[path = "session-check/shell.rs"]
 mod shell;
+#[path = "session-check/windows.rs"]
+mod windows;
+
+use broker::pool::Pool;
 
 use protocol::render::{self, Mode};
-use protocol::{Operation, RasterFrame, RasterRequest, Resource};
+use protocol::{Operation, PageFrame, PageRequest, Resource, Window};
 use shell::{Shell, Taken};
 use std::path::Path;
 
@@ -17,10 +23,12 @@ const FAIL: u32 = 11;
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let [broker, renderer] = args.as_slice() else {
-        panic!("Expected the broker and renderer paths")
+    let [broker, synthetic, renderer] = args.as_slice() else {
+        panic!("Expected two synthetic brokers and the renderer")
     };
-    let mut shell = Shell::new(Path::new(broker), Path::new(renderer), (WIDTH, HEIGHT));
+    let renderer = Path::new(renderer);
+    let pool = Pool::new(Path::new(broker)).unwrap();
+    let mut shell = Shell::new(&pool, renderer, (WIDTH, HEIGHT));
     let frame = redirected_page(&mut shell);
     link(&mut shell, &frame);
     failures(&mut shell);
@@ -31,21 +39,30 @@ fn main() {
         last.iter().map(|e| e.record.kind).collect::<Vec<_>>(),
         [CANCEL]
     );
+    // The wire 3 example runs the same in-memory peers as the wire 2 one.
+    let pool = Pool::public(Path::new(synthetic)).unwrap();
+    let mut shell = Shell::new(&pool, renderer, (WIDTH, 256));
+    windows::check(&mut shell, &frame);
+    only(&shell.command(6, 0), CANCEL);
     println!("Session reached every outcome over the controlled services");
 }
 
 /// Paint the same files natively from a manifest written by hand, so neither
 /// the session nor the interpreter supplies its own expected result.
-fn reference() -> RasterFrame {
+fn reference() -> PageFrame {
     macro_rules! file {
         ($name:literal) => {
             include_bytes!(concat!("../../../tests/fixtures/", $name)).to_vec()
         };
     }
     let sheet = String::from_utf8(file!("color.css")).unwrap();
-    let request = RasterRequest {
-        width: WIDTH,
-        height: HEIGHT,
+    let request = PageRequest {
+        window: Window {
+            width: WIDTH,
+            height: HEIGHT,
+            offset: 0,
+        },
+        style_blocks: 0,
         html: file!("color.html"),
         resources: [
             ("./color.css".to_owned(), Resource::Sheet(sheet)),
@@ -67,8 +84,8 @@ fn reference() -> RasterFrame {
     let id = Operation::new(1, 1, 1).unwrap();
     let (mut packet, mut reply) = (vec![], vec![]);
     request.write(&mut packet, id).unwrap();
-    render::serve(Mode::Raster, id, packet.as_slice(), &mut reply).unwrap();
-    RasterFrame::read(reply.as_slice(), id, WIDTH, HEIGHT).unwrap()
+    render::serve(Mode::Page, id, packet.as_slice(), &mut reply).unwrap();
+    PageFrame::read(reply.as_slice(), id, request.window).unwrap()
 }
 
 fn only(effects: &[Taken], kind: u32) -> &Taken {
@@ -78,11 +95,13 @@ fn only(effects: &[Taken], kind: u32) -> &Taken {
     first
 }
 
-fn redirected_page(shell: &mut Shell) -> RasterFrame {
+fn redirected_page(shell: &mut Shell) -> PageFrame {
     let effects = shell.go("https://fixture.test/old/start#sample");
     let commit = only(&effects, COMMIT);
     assert_eq!(commit.text, "https://fixture.test/color.html#sample");
     let expected = reference();
+    assert_eq!(commit.title, "The color of a pixel");
+    assert_eq!(commit.record.content_height, expected.content_height);
     let difference = commit
         .data
         .iter()
@@ -103,7 +122,7 @@ fn redirected_page(shell: &mut Shell) -> RasterFrame {
     expected
 }
 
-fn link(shell: &mut Shell, frame: &RasterFrame) {
+fn link(shell: &mut Shell, frame: &PageFrame) {
     let hit = frame.hits.iter().rev().find(|hit| hit.target.is_some());
     let hit = hit.expect("the fixture has one link");
     let effects = shell.click(hit.left, hit.top);
@@ -122,9 +141,8 @@ fn failures(shell: &mut Shell) {
         ("protocol", 3, 0, true),
         ("cross-origin", 6, 0, false),
         ("color.html?private", 1, 0, false),
-        // A v3 scan exits without a typed refusal, so this unsupported page
-        // looks like a crash. Page packets v4 can tell them apart.
-        ("late-policy", 8, 0, true),
+        // Unsupported policy is terminal, even when discovered after a link.
+        ("late-policy", 6, 0, false),
         ("stalled", 9, 0, true),
     ] {
         let effects = shell.go(&format!("https://fixture.test/{path}"));
@@ -170,7 +188,7 @@ fn partial(shell: &mut Shell) {
 
 fn late_reply(shell: &mut Shell) {
     // Stop at each step after its service has answered, then deliver.
-    for step in 0..8 {
+    for step in 0..=8 {
         shell.hold = Some(step);
         let effects = shell.go("https://fixture.test/color.html");
         assert!(effects.iter().all(|e| e.record.kind != COMMIT));
@@ -179,5 +197,5 @@ fn late_reply(shell: &mut Shell) {
     }
     let effects = shell.command(2, 0);
     assert_eq!(only(&effects, COMMIT).text, "https://fixture.test/partial");
-    println!("Stop retired eight held replies and Forward still worked");
+    println!("Stop retired nine held replies and Forward still worked");
 }

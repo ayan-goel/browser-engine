@@ -4,7 +4,7 @@
 pub mod effects;
 mod rules;
 
-use protocol::{HitRegion, Phase, RasterFrame, References};
+use protocol::{HitRegion, Phase, References, Window};
 use resources::{MediaType, Subresource, Url};
 pub use rules::Rules;
 use session::{
@@ -176,6 +176,7 @@ pub fn received(url: &str, media: MediaType, body: &[u8]) -> Received {
     Received {
         final_url: Url::parse(url).unwrap(),
         media,
+        style_blocks: 0,
         body: body.to_vec(),
     }
 }
@@ -191,13 +192,14 @@ pub fn painted(band: Band) -> Painted {
         target: target.map(str::to_owned),
     };
     Painted {
-        frame: RasterFrame {
+        window: Window {
             width,
             height,
-            rgba: vec![255; usize::from(width) * usize::from(height) * 4],
-            hits: vec![hit(width, Some("/b")), hit(width / 2, None)],
+            offset: band.offset,
         },
-        height: extent(width),
+        rgba: vec![255; usize::from(width) * usize::from(height) * 4],
+        hits: vec![hit(width, Some("/b")), hit(width / 2, None)],
+        content_height: extent(width),
         title: "Fixture".into(),
     }
 }

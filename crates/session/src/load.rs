@@ -18,9 +18,10 @@ pub(crate) struct Load {
 
 enum Stage {
     Opening,
-    // Boxed because the manifest dwarfs the other stages.
+    // Only allocate the manifest or provisional surface during its own
+    // stage. Keeping either inline bloats every pending open.
     Gathering(Box<Gather>),
-    Painting { base: Url, surface: Surface },
+    Painting { base: Url, surface: Box<Surface> },
 }
 
 /// What the first accepted frame hands to the tab in one step.
@@ -147,7 +148,10 @@ impl Load {
             context.renders.clone(),
         );
         out.extend(surface.paint()?);
-        self.stage = Stage::Painting { base, surface };
+        self.stage = Stage::Painting {
+            base,
+            surface: Box::new(surface),
+        };
         Ok(())
     }
 
@@ -179,7 +183,7 @@ impl Load {
                 plan.entry.url = committed(&plan.entry.url, base);
                 Ok(Some(Ready {
                     plan,
-                    surface,
+                    surface: *surface,
                     frame,
                     title,
                 }))

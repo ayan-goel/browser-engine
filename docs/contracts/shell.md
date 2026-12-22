@@ -43,6 +43,18 @@ or the load waits forever. Enforce call deadlines in the shell, since the
 session has no clock. Never retry on the session's behalf. No Swift caller
 exists yet. [ADR 095](../decisions/095-page-session.md) gives the rules.
 
+For [v4 sessions](../decisions/101-session-v4.md), rebuild both sides with
+the appended SessionReceipt.style_blocks byte (offset 56, record size 64
+on the 64-bit ABI). Copy the document's mask on successful HTML open.
+Bit 0 blocks style elements and bit 1 blocks style attributes. Missing
+policy is a lost service. Supply zero for every failure and subresource.
+Forward the complete [v4 packet](isolation.md#page-packets-v4) with the
+effect's mode and identities. Use width, height and offset on each scan
+or raster effect for page_reply_limit. These fields describe the request
+even after a resize. The commit carries the title in SessionTitle
+and the whole content height. Place each frame at its reported offset.
+Hit coordinates are relative to that frame.
+
 **M2 provisional reader (B2, B5, N01–N02).** Keep at most one pending
 fixture destination per tab, separate from the committed snapshot.
 Display its path and origin beneath the address field without exposing

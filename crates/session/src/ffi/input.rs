@@ -4,8 +4,6 @@ use resources::{MediaType, Url};
 use std::slice;
 
 const MAX_URL: usize = 8192;
-/// The broker's decoded budget for one document.
-const MAX_BODY: usize = 1 << 20;
 
 /// Borrow caller bytes for one call. Refuse the length before touching them.
 ///
@@ -121,6 +119,7 @@ pub struct Receipt {
     pub url_length: usize,
     pub body: *const u8,
     pub body_length: usize,
+    pub style_blocks: u8,
 }
 
 fn failure(receipt: &Receipt) -> BrokerFailure {
@@ -150,7 +149,15 @@ pub unsafe extern "C" fn session_broker(session: *mut Session, receipt: *const R
     let (Some(session), Some(receipt)) = (unsafe { (session.as_mut(), receipt.as_ref()) }) else {
         return INVALID;
     };
-    let result = if receipt.status == 0 {
+    // INVARIANT: only a successful HTML open can set document policy.
+    // A malformed local failure cannot turn into permission to continue.
+    let html = receipt.status == 0 && receipt.operation == 1 && receipt.media == 1;
+    let result = if receipt.style_blocks > 3 || (!html && receipt.style_blocks != 0) {
+        Err(BrokerFailure::Lost)
+    } else if html && receipt.body_length > protocol::PageRequest::MAX_HTML {
+        // Refuse before copying a document the renderer cannot accept.
+        Err(BrokerFailure::Limit)
+    } else if receipt.status == 0 {
         // SAFETY: Both ranges stay valid through this call. Only copies of
         // them reach the tab.
         unsafe { received(receipt) }.ok_or(BrokerFailure::Lost)
@@ -173,7 +180,7 @@ unsafe fn received(receipt: &Receipt) -> Option<Received> {
     let (url, body) = unsafe {
         (
             borrow(receipt.url, receipt.url_length, MAX_URL)?,
-            borrow(receipt.body, receipt.body_length, MAX_BODY)?,
+            borrow(receipt.body, receipt.body_length, resources::page::PACKET)?,
         )
     };
     let media = match receipt.media {
@@ -188,6 +195,7 @@ unsafe fn received(receipt: &Receipt) -> Option<Received> {
         final_url: Url::parse(std::str::from_utf8(url).ok()?).ok()?,
         media,
         body: body.to_vec(),
+        style_blocks: receipt.style_blocks,
     })
 }
 
@@ -206,20 +214,13 @@ pub unsafe extern "C" fn session_render(
     reply: *const u8,
     length: usize,
 ) -> i32 {
-    // SAFETY: The caller supplies both under the contract above.
-    let (session, reply) = unsafe { (session.as_mut(), borrow(reply, length, wire::MAX_REPLY)) };
-    let Some(session) = session else {
+    // SAFETY: The caller holds the only reference for this call.
+    let Some(session) = (unsafe { session.as_mut() }) else {
         return INVALID;
     };
     let ticket = Ticket {
         document,
         operation,
-    };
-    let reply = match status {
-        0 => reply.ok_or(Reason::Renderer),
-        2 => Err(Reason::TimedOut),
-        3 => Err(Reason::Unavailable),
-        _ => Err(Reason::Renderer),
     };
     // Decide before decoding, so a retired reply costs no 16 MiB copy.
     let Some(awaiting) = session.tab.awaiting(ticket) else {
@@ -228,6 +229,14 @@ pub unsafe extern "C" fn session_render(
     if !session.queue.is_empty() {
         return super::BUSY;
     }
+    // SAFETY: The caller keeps the reply readable through this call.
+    let reply = unsafe { borrow(reply, length, wire::max_reply(awaiting)) };
+    let reply = match status {
+        0 => reply.ok_or(Reason::Renderer),
+        2 => Err(Reason::TimedOut),
+        3 => Err(Reason::Unavailable),
+        _ => Err(Reason::Renderer),
+    };
     let event = wire::decode(session.tab.id(), ticket, awaiting, reply);
     session.apply(event)
 }

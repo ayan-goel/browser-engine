@@ -1,6 +1,5 @@
 #![forbid(unsafe_code)]
 use crate::{Band, Counter, Effect, Frame, Packet, Painted, Reason, Ticket, View, Viewport};
-use protocol::RasterFrame;
 
 /// The engine's own coordinate ceiling. It also keeps offset sums in range.
 pub const MAX_EXTENT: u32 = 1 << 20;
@@ -8,10 +7,8 @@ pub const MAX_EXTENT: u32 = 1 << 20;
 struct Held {
     operation: u64,
     band: Band,
-    /// The page's extent at this frame's size.
-    height: u32,
     /// Pixels belong to the caller. Only size and links stay here.
-    frame: RasterFrame,
+    frame: Painted,
 }
 
 /// The frames of one page. Bands sit on a fixed grid one viewport tall, so
@@ -22,6 +19,7 @@ pub(crate) struct Surface {
     viewport: Viewport,
     /// Known only after a frame at this viewport. Later frames must agree.
     height: Option<u32>,
+    title: Option<String>,
     scroll: u32,
     held: Vec<Held>,
     running: Option<(u64, Band)>,
@@ -52,6 +50,7 @@ impl Surface {
             packet,
             viewport,
             height: None,
+            title: None,
             scroll,
             held: vec![],
             running: None,
@@ -111,6 +110,8 @@ impl Surface {
             return Err(Reason::Unavailable);
         };
         self.running = Some((operation, band));
+        // Reuse the document and its policy. Only the window changes.
+        self.packet.0.window = band.window();
         Ok(Some(Effect::Raster {
             ticket: Ticket {
                 document: self.document,
@@ -129,7 +130,7 @@ impl Surface {
             // Returning to a size before its frames were replaced keeps them.
             // Their extent must come back too, or the rest is never painted.
             let known = self.held.iter().find(|h| h.band.viewport == viewport);
-            self.height = known.map(|held| held.height);
+            self.height = known.map(|held| held.frame.content_height);
             self.clamp();
         }
     }
@@ -170,36 +171,44 @@ impl Surface {
         let Some((operation, band)) = self.running.take() else {
             return Arrival::Obsolete;
         };
-        if band.viewport != self.viewport {
+        // A stale band cannot set the current extent or halt this view.
+        if !self.wants(band) {
             return Arrival::Obsolete;
         }
         let mut page = match result {
             Ok(page) => page,
-            Err(_) if !self.wants(band) => return Arrival::Obsolete,
             Err(reason) => return self.halt(reason),
         };
-        let size = (page.frame.width, page.frame.height);
-        let pixels = usize::from(size.0) * usize::from(size.1) * 4;
+        let window = band.window();
+        let pixels = usize::from(window.width) * usize::from(window.height) * 4;
         // INVARIANT: the first height at a size stands. A renderer that kept
         // changing it could move the view and demand rasters without end.
-        if size != (self.viewport.width(), self.viewport.height())
-            || page.frame.rgba.len() != pixels
-            || page.height > MAX_EXTENT
-            || self.height.is_some_and(|height| height != page.height)
+        // A static document's title must agree even across different sizes.
+        if page.window != window
+            || page.rgba.len() != pixels
+            || page.content_height > MAX_EXTENT
+            || self
+                .height
+                .is_some_and(|height| height != page.content_height)
+            || self
+                .title
+                .as_ref()
+                .is_some_and(|title| title != &page.title)
         {
             return self.halt(Reason::Renderer);
         }
-        self.height = Some(page.height);
+        self.height = Some(page.content_height);
         self.clamp();
         if !self.wants(band) {
             return Arrival::Obsolete;
         }
-        let rgba = std::mem::take(&mut page.frame.rgba);
+        let title = std::mem::take(&mut page.title);
+        self.title.get_or_insert_with(|| title.clone());
+        let rgba = std::mem::take(&mut page.rgba);
         self.held.push(Held {
             operation,
             band,
-            height: page.height,
-            frame: page.frame,
+            frame: page,
         });
         Arrival::Ready {
             frame: Frame {
@@ -207,7 +216,7 @@ impl Surface {
                 band,
                 rgba,
             },
-            title: page.title,
+            title,
         }
     }
 

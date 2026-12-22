@@ -127,10 +127,11 @@ fn a_renderer_cannot_change_the_extent_or_the_frame_size() {
         viewport: size(SMALL),
     };
     for change in [
-        (|p| p.height += 1) as fn(&mut session::Painted),
-        |p| p.height = MAX_EXTENT + 1,
-        |p| p.frame.width -= 1,
-        |p| p.frame.rgba.truncate(799),
+        (|p| p.content_height += 1) as fn(&mut session::Painted),
+        |p| p.content_height = MAX_EXTENT + 1,
+        |p| p.window.width -= 1,
+        |p| p.window.offset += 1,
+        |p| p.rgba.truncate(799),
     ] {
         let mut host = Host::new();
         host.load("/a");
@@ -150,4 +151,50 @@ fn a_renderer_cannot_change_the_extent_or_the_frame_size() {
             }]
         ));
     }
+}
+
+#[test]
+fn a_reflow_cannot_relabel_the_document() {
+    let mut host = Host::new();
+    host.load("/a");
+    host.send(Event::Resize(size(LARGE)));
+    let (ticket, _) = host.waiting[0];
+    let mut page = painted(Band {
+        offset: 0,
+        viewport: size(LARGE),
+    });
+    page.title = "A different document".into();
+    let effects = host.send(Event::Painted {
+        ticket,
+        result: Ok(page),
+    });
+    assert!(matches!(
+        effects[..],
+        [Effect::Fail {
+            reason: Reason::Renderer,
+            ..
+        }]
+    ));
+    assert_eq!(offsets(&host), [0]);
+}
+
+#[test]
+fn a_scrolled_away_result_cannot_change_the_extent_or_halt_painting() {
+    let mut host = Host::new();
+    host.load("/a");
+    scroll(&mut host, 4);
+    scroll(&mut host, 24);
+    let (ticket, _) = host.waiting.remove(0);
+    let mut stale = painted(Band {
+        offset: 10,
+        viewport: size(SMALL),
+    });
+    stale.content_height += 1;
+    let effects = host.send(Event::Painted {
+        ticket,
+        result: Ok(stale),
+    });
+    assert_eq!(rasters(&effects), [20]);
+    host.settle();
+    assert_eq!(offsets(&host), [20, 30]);
 }
