@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
+#include "Profile.h"
 
 typedef struct { double x, y, width, height; } ReaderBounds;
 typedef struct {

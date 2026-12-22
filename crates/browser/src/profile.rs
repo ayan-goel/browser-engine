@@ -7,6 +7,7 @@ mod tests;
 
 mod codec;
 mod input;
+mod native;
 mod storage;
 use input::{MAX_TABS, fixture, label, query};
 pub use storage::Store;

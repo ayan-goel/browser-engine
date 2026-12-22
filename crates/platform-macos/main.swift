@@ -12,7 +12,20 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                 try ShellChecks.run()
                 try TextChecks.run()
                 try ShortcutChecks.run()
-                exit(EXIT_SUCCESS)
+                // Finish storage checks off the UI thread without ordering a window.
+                DispatchQueue.global(qos: .utility).async {
+                    do {
+                        try ProfileChecks.run()
+                        exit(EXIT_SUCCESS)
+                    } catch {
+                        // Only test-authored messages are safe to print. Foundation
+                        // errors can include paths into the temporary directory.
+                        let detail = (error as? ReaderChecks.Failure)?.description ?? "Storage error"
+                        FileHandle.standardError.write(Data("Profile checks failed: \(detail)\n".utf8))
+                        exit(EXIT_FAILURE)
+                    }
+                }
+                return
             } catch {
                 FileHandle.standardError.write(Data("Reader checks failed: \(error)\n".utf8))
                 exit(EXIT_FAILURE)

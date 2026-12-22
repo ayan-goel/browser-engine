@@ -378,6 +378,11 @@ file, rename on the same volume, then sync the directory. Discard interrupted
 staging data only after verifying the committed state. Report a failure to
 confirm durability separately. Never repair or replace an unsupported file.
 
+**Offline profile bridge.** Trusted native calls on a background worker
+supply a version, window mode, private app directory, action, bounded UTF-8
+arguments and observed revision for edits. Return owned results and typed
+errors without record contents on failure. No renderer or page access.
+
 ## Security
 
 **S01–S02.** Treat bytes, titles, filenames, records and IPC as untrusted.
@@ -437,6 +442,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-profile.4 | 2026-12-21 | [Interrupted profile save](docs/progress.md#interrupted-profile-save) for P01–P04 and V01. |
+| 0.6-profile.3 | 2026-12-21 | [Profile bridge](docs/progress.md#profile-bridge) for A01–A03, B10 and P01–P04. |
 | 0.6-script.4 | 2026-12-21 | [Offline forms and fetch](docs/progress.md#offline-forms-and-fetch) for J03 and N04. |
 | 0.6-script.3 | 2026-12-21 | [Event and render replay](docs/progress.md#event-and-render-replay) for J01–J02, R08–R09. |
 | 0.6-worker.3 | 2026-12-21 | A03, R05–R09, S01–S03 [raster parity](docs/progress.md#raster-parity). |

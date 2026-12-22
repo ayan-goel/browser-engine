@@ -334,6 +334,44 @@ with a timer pending and proved the next VM had no callback. This models
 replacement between turns, without native navigation or mid-callback UI
 cancellation. Next verify in-memory submissions and fixture fetch.
 
+### Interrupted profile save
+
+**2026-12-21 · Revision 0.6-profile.4 · P01–P04, V01 · Process boundary**
+
+Extracted staging so a child test can run the real write and sync before
+exiting without dropping the directory lock. This avoids a timed kill and
+production fault switches. It exercises a single interruption point.
+
+All 14 [profile cases](verification.md#m2-fixture-records) passed with
+Rust 1.88 on x86_64 Linux and arm64 macOS 27.2.1. The child exited at the
+expected point. The parent found a complete stage, no private marker in
+child output or committed bytes, a retained bookmark, empty history and
+tabs, and a usable lock. It rejected an old revision and accepted a fresh
+edit. Linux browser rustfmt and strict all-target Clippy passed. Both native
+self-tests passed again with Swift 6.4.2. Unverified cases include power
+loss, sync failure, full app relaunch, OS logs and interactive privacy checks.
+No migration or ordinary profile access was enabled.
+
+### Profile bridge
+
+**2026-12-21 · Revision 0.6-profile.3 · A01–A03, B10, P01–P04 · Offscreen checks**
+
+The [native calls](decisions/024-offline-profile.md#native-calls) accept
+versioned, length-delimited values to avoid NUL truncation. Per-call locking
+and owned replies avoid cross-window handle sharing at the cost of copies.
+Swift keeps window mode fixed, refuses main-thread I/O and never refreshes a
+queued revision automatically. Only self-tests invoke the client. Normal
+launch, AppKit controls and the renderer are unchanged.
+
+[Profile checks](verification.md#m2-fixture-records) passed 13 Rust tests on
+Linux x86_64 and macOS 27.2.1 arm64, Rust 1.88. Strict Linux browser Clippy,
+rustfmt and the single-engine guard passed. Both debug and optimized
+Swift 6.4.2 self-tests passed with the final profile success line. Denied
+private operations and invalid addresses left identical file bytes.
+Verified search, edits, opt-in tabs, stale writes and reload with a new
+client. This does not exercise a second process, OS logs or signed-container
+access. Visible confirmation, controls and lazy tab activation await UI work.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

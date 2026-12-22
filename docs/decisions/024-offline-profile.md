@@ -59,3 +59,14 @@ A failed final sync leaves an uncertain durable result. Reload before any
 new action. File deletion does not imply secure erasure or removal of OS
 backups. Replacing up to 243 bytes per edit trades extra syncs for a simple
 commit point without a database dependency. This design is fixture-only.
+
+## Native calls
+
+Version the fixture-only C request and reply independently of the disk file.
+Open and close the store per request on a background worker. This incurs
+another lock and read but avoids a shared mutable handle and stale cache.
+Reject private calls before reading fields or touching disk. Request bytes
+live only during dispatch. Reply rows reference Rust-owned buffers until
+explicit release, including on failure. Copy before returning to Swift.
+A search omits tab candidates. An empty result never signals successful
+mutation by itself. Check status and revision. No reader has this interface.

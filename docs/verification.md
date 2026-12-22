@@ -468,3 +468,18 @@ submissions on replacement. Check 8,191, 8,192 and 8,193 encoded bytes,
 cumulative input edits and the ninth submission. Fetch must render waiting
 before fixture response once. Invalid paths, origins, methods, options and
 oversize encodings yield 13 rejections without a successful read or form.
+
+For an interrupted writer, run
+`cargo test --offline --locked -p browser profile::storage::restart`.
+The [child test](../crates/browser/src/profile/storage/restart.rs) commits a
+clear and exits with status 77 after syncing the next candidate. The parent
+checks captured output for a private marker, reopens without the lock held,
+rejects stale work and verifies that only the committed bookmark survives.
+
+The Rust filter also tests [ABI validation](../crates/browser/src/profile/native/tests.rs)
+and ownership after replacement. Run `make native-test` on the Mac, then
+`make release && target/release/Reader --self-test`. Require the final
+`Profile checks passed.` line. The [native checks](../crates/platform-macos/ProfileChecks.swift)
+create a fresh owner-only temporary directory, compare committed bytes across
+denials, exercise local search, reopen the store and reject an outdated save
+after clearing. They do not select a personal profile or order a window.

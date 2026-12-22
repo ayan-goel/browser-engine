@@ -1,3 +1,6 @@
+#[cfg(test)]
+mod restart;
+
 use super::{Change, Error, Mode, Snapshot, codec};
 use std::fs::{self, DirBuilder, File, Metadata, OpenOptions};
 use std::io::{self, ErrorKind, Read, Write};
@@ -55,17 +58,8 @@ impl Store {
 
     pub fn edit(&mut self, expected: u64, change: Change<'_>) -> Result<Snapshot, Error> {
         let snapshot = self.load()?.next(Mode::Normal, expected, change)?;
-        let pending = self.root.join("pending");
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&pending)?;
-        let write = file
-            .write_all(&codec::encode(&snapshot))
-            .and_then(|_| file.sync_all())
-            .and_then(|_| fs::rename(&pending, self.root.join("records")));
-        if let Err(e) = write {
+        let pending = self.stage(&snapshot)?;
+        if let Err(e) = fs::rename(pending, self.root.join("records")) {
             self.discard_stage()?;
             return Err(e.into());
         }
@@ -75,6 +69,23 @@ impl Store {
             .sync_all()
             .map_err(|_| Error::DurabilityUnknown)?;
         Ok(snapshot)
+    }
+
+    fn stage(&self, snapshot: &Snapshot) -> Result<PathBuf, Error> {
+        let pending = self.root.join("pending");
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&pending)?;
+        let write = file
+            .write_all(&codec::encode(snapshot))
+            .and_then(|_| file.sync_all());
+        if let Err(e) = write {
+            self.discard_stage()?;
+            return Err(e.into());
+        }
+        Ok(pending)
     }
 
     fn discard_stage(&self) -> Result<(), Error> {

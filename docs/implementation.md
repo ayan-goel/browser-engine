@@ -265,3 +265,7 @@ by node handle. Serialize named, enabled descendant text inputs in tree order
 with the [form encoder](../crates/script/src/offline/encode.rs). Only a
 non-cancelled submit event can record a form. Fetch reads one compiled
 string on a virtual timer and permits one response text consumption.
+
+The [native client](../crates/platform-macos/ProfileClient.swift) copies
+the Rust-owned reply before release. Use it off the main thread and keep
+the observed revision with each edit. No regular launch or page calls it.
