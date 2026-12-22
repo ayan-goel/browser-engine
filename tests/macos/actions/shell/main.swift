@@ -3,7 +3,7 @@ import AppKit
 let selfTest = true
 let app = ReaderApp.shared as! ReaderApp
 if ReaderApp.visible {
-    MainActor.assumeIsolated { DesktopGuard.begin(attended: false) }
+    MainActor.assumeIsolated { DesktopGuard.begin(attended: CommandLine.arguments.contains("--attended")) }
     app.setActivationPolicy(.regular)
     app.finishLaunching()
 }

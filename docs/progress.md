@@ -8,6 +8,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Attended desktop checks
+
+**2026-12-22 · Revision 0.63-sidecar.1 · M2 · B01–B05, B10–B12**
+
+On arm64 macOS 27.2.1, the Mac display was 1,512 × 982 points and the
+extended iPad display was 1,164 × 727 points. Both reported 2×. Launching
+a bare tool from the background session timed out waiting for key status.
+Using separate temporary app bundles through Launch Services made AppKit
+deliver real focus changes. The [attended mode](verification/shell.md#attended-run-with-sidecar)
+starts only on explicit request. The unattended mode retains the idle rule.
+
+During the agreed window, the visible programs reported focus, accessibility
+order, Library presentation, copy and paste, B3 simulated transfers and B4
+permission decisions passed. The copy test runs the restore path after
+checking the pasted fixture. No clipboard text was logged. The reader
+moved to the second screen and back. Both moves checked distinct screen
+identity, focus, scroll, zoom, link activation and matching pixels against
+a window created at the destination. No settings were changed.
+
+The rehearsal passed selection of a different scale first, equal scales
+only on the partial path, refusal of one display or a duplicate identity,
+and the private clipboard tests. The two visible binaries ran via
+`open -W -n` with the same inputs as the runner. The new wrapper itself
+was syntax checked only. A real scale change is still open. The tests
+drive AppKit programmatically and check accessible names, without
+enabling spoken VoiceOver or granting actual file or external app access.
+
 ## Guard the desktop clipboard
 
 **2026-12-22 · Revision 0.63 · M2 · B04–B05, P01**

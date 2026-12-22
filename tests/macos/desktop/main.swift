@@ -1,6 +1,6 @@
 import AppKit
 
-// Usage: DesktopChecks --rehearse | --desktop | --displays | --hold <seconds>
+// Usage: DesktopChecks --rehearse | --desktop | --attended | --move | --displays | --hold <seconds>
 // Every mode uses bundled pages and a temporary Library. No mode wakes or
 // unlocks a screen, and none opens the profile of Browser.app.
 let mode = CommandLine.arguments.dropFirst().first ?? ""
