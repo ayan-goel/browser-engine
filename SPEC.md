@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.73-space-flow.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.74-issuer-review.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -532,6 +532,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.74-issuer-review.1 | 2026-12-22 | M4, F03, S04 [Recovered issuer certificates](docs/progress.md#recovered-issuer-certificates) match eight of 15 missing DER fingerprints, including the unexpired Bayerische CA. No trust or gate change. |
 | 0.73-space-flow.1 | 2026-12-22 | [White-space aliases](docs/progress.md#white-space-aliases) cover six equivalent normal and preformatted spellings (M6, X1, R05–R06, V01–V02). |
 | 0.73-wpt-spacing.1 | 2026-12-22 | [Offline white-space vectors](docs/progress.md#offline-white-space-vectors) check declaration acceptance and computed whitespace for 72 pinned calls (M6, X1, V01–V02, R05–R06). No runtime or gate change. |
 | 0.73-layout-storage.1 | 2026-12-22 | M6, R06, R08–R09, S03, V01–V04 [Block layout storage](docs/progress.md#block-layout-storage) reduces layout calls and requested bytes in [all six retained workloads](benchmarks/README.md#block-layout-storage) with identical scene and frame output. No API, rendering contract or gate change. |

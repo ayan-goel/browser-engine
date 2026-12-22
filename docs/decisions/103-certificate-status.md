@@ -69,6 +69,10 @@ prove the missing certificate's key or path. Obtain and match its exact DER
 and resolve the other 14 at the next review. An exact certificate denial
 does not cover different DER, and an SPKI denial covers only that encoding.
 
+[ADR 126](126-issuer-review.md#bayerische-ssl-ca-2017-01) subsequently
+confirmed this exact DER, the key and two CA paths. Seven of the 15
+original gaps still lack DER. The snapshot and key exclusions stand.
+
 ## Fresh status remains open
 
 A negative lookup cannot establish status for a leaf, undisclosed issuer

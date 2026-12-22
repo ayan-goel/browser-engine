@@ -397,7 +397,7 @@ cargo fmt -p tls -- --check
 ```
 
 The [policy tests](../../crates/tls/src/certificate/status/tests.rs)
-require refusal of changed data, the 15 missing fingerprints, both Bayerische
+require refusal of changed data, the 15 CCADB export gaps, both Bayerische
 siblings and all five keys. Check that the RSA fixture passes first,
 then fails when a private test identity denies that leaf.
 The [alternate paths](../../crates/tls/src/certificate/status/alternate.rs)
@@ -429,6 +429,39 @@ openssl x509 -in "$sibling_pem" -pubkey -noout | openssl pkey -pubin -outform DE
 
 These are CA certificates. Verify the path without treating a CA as
 a server leaf. No revocation status follows from this OpenSSL check.
+
+### Recovered issuer certificates
+
+For [ADR 126](../decisions/126-issuer-review.md), use private scratch and
+local files only. The archive bodies are outside the tree. Recheck the
+[source pins](../decisions/126-issuer-review.md#source-pins) before
+repeating the source comparison. Parse the revoked CSV with a CSV reader,
+strip the single quotes around PEM Info and recompute each nonempty DER
+fingerprint. Join the empty rows to V5 by full fingerprint. Find each
+parent in the decade exports by recomputed SHA-256. Compare its DER
+subject and the report's hex serial to the base64-decoded issuerName
+and serialNumber in the supplement. Compare the numeric IDs with the
+[reviewed table](../decisions/126-issuer-review.md#locating-the-certificates).
+Do not follow URLs in certificates or reports.
+
+1. For the eight successful [crt.sh archive records](https://crt.sh/?d=159384842)
+   (fixed query `?d=ID`), decode the single PEM body with Python
+   `ssl.PEM_cert_to_DER_cert` and save the raw bytes as `ID.der`.
+   Leave missing responses unresolved. Never substitute a sibling.
+2. From the four CCADB exports decode the five certificates in
+   [ISSUERS](../../crates/tls/tests/status/issuer_review.py) by full
+   fingerprint and save each as its uppercase eight-digit label plus
+   `.der` in the same directory. With Python 3.9+ and OpenSSL 3.0.13 run
+   `python3 -B crates/tls/tests/status/issuer_review.py "$directory"`.
+   The replay checks all 13 hashes before opening any certificate with
+   OpenSSL. Require the key match, 10 successful CA paths and nine
+   specific refusals. A changed file, missing input or different OpenSSL
+   diagnostic needs review. Neither Cargo nor the browser reads this directory.
+3. Independently inspect the matched CA with
+   `openssl x509 -inform DER -in "$directory/159384842.der" -noout -serial -dates -ext basicConstraints,nameConstraints`.
+   Repeat the [name screen](#independent-pre-trial-checks) with the eight
+   additions. Keep the historical reference roots separate from the
+   retained set. Remove the temporary inputs after review.
 
 ### Synthetic issuer status
 

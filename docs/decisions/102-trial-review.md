@@ -114,6 +114,8 @@ Fourteen have expired. Bayerische SSL-CA-2017-01
 has a listed expiry of May 15, 2027. The [2017 report](https://ccadb.my.salesforce-sites.com/ccadb/AllCertificatePEMsCSVFormat?NotBeforeYear=2017)
 also omitted it. No evidence it chains to a retained root. Resolve missing
 records and current revocation policy before relying on the comparison.
+[ADR 126](126-issuer-review.md) later matched eight exact certificates
+from a separate archive and repeated this screen on 10,480 DERs.
 
 ## Dependency review
 

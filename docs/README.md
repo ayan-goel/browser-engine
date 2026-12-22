@@ -13,6 +13,7 @@ evolved and what has been demonstrated.
 | Can the pinned roots support a first public read? | [Broker trust and dependency review](decisions/054-broker-trust.md) |
 | Which roots does the offline broker exclude? | [Reviewed Mozilla subset](decisions/056-trust-filter.md) |
 | What did the independent public-record check establish? | [Pre-trial review and remaining blockers](decisions/102-trial-review.md) |
+| Which missing issuer certificates were recovered? | [Archive matches and CA paths](decisions/126-issuer-review.md) |
 | Which library versions and signed builds do the audits cover? | [Candidate scope and gaps](decisions/105-audit-scope.md) |
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md) and [synthetic issuer status](decisions/112-issuer-status.md) |
 | What do the offline CT tests establish? | [Embedded counts](decisions/113-ct-model.md) and [historical signature verification](decisions/121-ct-reference.md) |

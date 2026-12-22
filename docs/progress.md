@@ -8,6 +8,41 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Recovered issuer certificates
+
+**2026-12-22 · Revision 0.74-issuer-review.1 · M4 · F03, S04 · Partial**
+
+[ADR 126](decisions/126-issuer-review.md) records eight exact DER matches
+from crt.sh, including the only unexpired gap. CCADB's separate revoked
+report had no PEM for any of the 15, but its serials and the disclosed
+parent names located all 15 IDs in Mozilla's supplement. Seven archive
+downloads failed (three 404, three 502, one 429). Keep those seven open.
+Only hashes and results remain here, so replay requires external files.
+No trust, clock, snapshot, dependency or gate changes.
+
+On Ubuntu 24.04.5 x86_64 at `ae8c64b`, Python 3.12.3 and OpenSSL 3.0.13
+matched all 13 [replay inputs](verification/network.md#recovered-issuer-certificates).
+Ten CA checks passed and nine failed as expected. Both possible
+intermediates verified the Bayerische signature at 1798000000. The
+replacement failed at 1546300800. These checks omit revocation.
+Temporary controls rejected a sibling, swapped same-key parent, empty
+input, appended byte and missing root. A separate replay under
+`strace -f -e trace=network` recorded zero network calls.
+
+The installed cryptography 41.0.7 parser refused a legacy explicit default
+version. Repeated the complete name screen using pyOpenSSL 23.2.0
+with OpenSSL 3.0.13 instead of omitting that certificate. No exact-name
+route from the 11 dated-key certificates to a retained root in 10,480 DERs.
+Both CCADB denial sets matched the unchanged table byte for byte.
+
+Rust 1.88.0 `cargo test --locked --offline -p tls --lib certificate::status`
+passed 14/14 with 25 filtered in each of debug and release. All three
+status fixture hashes, TLS formatting, strict all-target TLS Clippy, the
+single-engine guard, 158 documents and staged whitespace checks passed.
+No workspace suite, Mac, live TLS peer
+or browser run. Require the remaining DER and current status, CT and
+integration evidence before any trial.
+
 ## White-space aliases
 
 **2026-12-22 · Revision 0.73-space-flow.1 · M6 · X1, R05–R06, V01–V02**
