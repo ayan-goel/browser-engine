@@ -14,6 +14,7 @@ mod color;
 mod declaration;
 mod dimensions;
 mod edges;
+mod lengths;
 mod selector;
 #[cfg(test)]
 mod tests;
@@ -30,6 +31,7 @@ use declaration::{Choice::*, Specified};
 use dimensions::Dimensions;
 pub use dimensions::Length;
 pub use edges::Edges;
+use lengths::BoxLengths;
 use typography::{INITIAL_SIZE, NORMAL, Text};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,10 +45,7 @@ pub enum Display {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Computed {
     pub display: Display,
-    pub width: Length,
-    pub height: Length,
-    pub margin: Edges<Length>,
-    pub padding: Edges<Length>,
+    lengths: BoxLengths,
     pub border_width: Edges<f64>,
     pub border_color: u32,
     pub font: Font,
@@ -61,10 +60,12 @@ impl Default for Computed {
     fn default() -> Self {
         Self {
             display: Display::Inline,
-            width: Length::Auto,
-            height: Length::Auto,
-            margin: Edges::all(Length::Px(0.)),
-            padding: Edges::all(Length::Px(0.)),
+            lengths: BoxLengths::new(
+                Length::Auto,
+                Length::Auto,
+                Edges::all(Length::Px(0.)),
+                Edges::all(Length::Px(0.)),
+            ),
             border_width: Edges::all(0.),
             border_color: 0x000000ff,
             font: Font {

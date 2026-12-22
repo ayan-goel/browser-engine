@@ -35,13 +35,11 @@ pub(super) fn declared(
     block: &Block,
 ) -> (Option<f64>, Option<f64>) {
     let attribute = |name: &str| attrs.get(name)?.trim().parse::<u32>().ok().map(f64::from);
-    let width = boxes::px(style.width, block.width).or_else(|| attribute("width"));
-    let height = match style.height {
-        Length::Percent(_) => block.height.and_then(|h| boxes::px(style.height, h)),
-        _ => boxes::px(style.height, 0.),
-    }
-    .or_else(|| attribute("height"));
-    (width, height)
+    let (width, height) = block.dimensions(style);
+    (
+        width.or_else(|| attribute("width")),
+        height.or_else(|| attribute("height")),
+    )
 }
 
 pub(super) fn block(
@@ -53,17 +51,14 @@ pub(super) fn block(
 ) {
     // Resolve percentages only once, before auto margins consume spare width.
     // A missing intrinsic ratio leaves the undeclared sides available to alt text.
-    let mut resolved = style.clone();
-    let (width, height) = match image {
+    let dimensions = match image {
         Some(picture) => {
             let (w, h) = picture.size(style, attrs, &flow.block);
             (Some(w), Some(h))
         }
         None => declared(style, attrs, &flow.block),
     };
-    resolved.width = width.map_or(Length::Auto, Length::Px);
-    resolved.height = height.map_or(Length::Auto, Length::Px);
-    let (start, child) = BoxStart::open(&mut flow.block, &resolved, &flow.scene);
+    let (start, child) = BoxStart::open(&mut flow.block, style, &flow.scene, dimensions);
     if let Some(anchor) = attrs.get("id") {
         flow.scene
             .anchors

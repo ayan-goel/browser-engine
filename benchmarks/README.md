@@ -72,7 +72,9 @@ reporting changes. No speed threshold or milestone pass follows from a run.
 ## Recorded observations
 
 See [calculated style memory](style-memory.md) for a separate paired
-Apple Silicon comparison using the same release example.
+Apple Silicon comparison using the same release example. The
+[compact edge comparison](compact-edges.md) measures Linux processes
+with visible and hidden trees at three calculation densities.
 
 Two sequential runs on the same Linux VM at `6c96917` are preserved
 in [A](results/linux-6c96917-a.txt) and [B](results/linux-6c96917-b.txt).

@@ -44,3 +44,6 @@ Repeat exact output and both reflow widths, then measure the signed worker
 on admitted inputs with image and frame pressure. Verify refusal,
 cancellation and recovery at the existing limits. No change to the
 [worker policy](035-worker-limits.md), privileges or gate status.
+
+[ADR 091](091-compact-edges.md) replaces the per-field storage with grouped
+unit tags and records the follow-up Linux comparison.

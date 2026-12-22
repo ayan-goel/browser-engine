@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.57 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.58 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -38,7 +38,8 @@ recorded [acceptance evidence](docs/verification.md) and its prerequisites.
 **Order of work.** Preserve the reader while completing the remaining shell checks.
 Verify CSS values before flow, decoded pixels before image placement and glyph
 bounds before rasterization. Exercise URL, HTTP and TLS against controlled
-transports before connecting the broker. Verify sandbox restrictions before
+transports before connecting the broker. Join the shell, broker and renderer
+in the order set by [ADR 092](docs/decisions/092-page-path.md). Verify sandbox restrictions before
 enabling remote content or isolated script execution. Public scripting requires
 separate approval. Distribution requires S04 and owner approval.
 
@@ -224,6 +225,7 @@ live resource loads or extra privileges.
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
   rem and percentage widths. For margin and padding only, support
   [bounded additive calculations](docs/contracts/rendering.md#calculated-edges).
+  Expose dimensions and edges as owned lengths through computed style accessors.
   Resolve font units during style computation and percentage terms against
   the containing width on each layout. Clamp calculated padding to zero
   only after resolving the sum. Collapse ordinary sibling margins. Verify empty
@@ -394,6 +396,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.58 | 2026-12-22 | [Page path contracts](docs/progress.md#page-path-contracts) join both services to a tab (M4, A03, B06–B09, S01–S03). No gate change. |
+| 0.56-compact-edges.1 | 2026-12-22 | M6, R05–R06, V01–V03, S03 [Compact computed edges](docs/progress.md#compact-computed-edges) compare owned style storage on synthetic pages. No CSS or gate change. |
 | 0.57 | 2026-12-22 | [Packaged recovery](docs/progress.md#packaged-recovery) after active stop on the same service (A03, B13, N01–N02). |
 | 0.56 | 2026-12-22 | [Interrupted launcher pipes](docs/progress.md#interrupted-launcher-pipes) exercise caller loss during reads and writes (A03, B13, S02–S03). |
 | 0.55-style-memory.1 | 2026-12-22 | M6, V03, S03 [Calculated style memory](docs/progress.md#calculated-style-memory) on paired offline builds. No gate change. |

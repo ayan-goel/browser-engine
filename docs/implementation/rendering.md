@@ -19,8 +19,12 @@ The [edge calculation parser](../../crates/engine/src/css/calc.rs) collects
 length and percentage terms without recursion. [Dimensions](../../crates/engine/src/css/dimensions.rs)
 resolve font units before inheritance. When a percentage contribution remains,
 `Length::Calc` carries the pixel offset, percentage and padding restriction
-to the [shared length resolver](../../crates/engine/src/styled/boxes.rs)
-for blocks, inline fragments and images. See [ADR 085](../decisions/085-calculated-edges.md).
+to layout. The [computed box](../../crates/engine/src/css/lengths.rs)
+groups unit tags and keeps both coefficients inline. Read the owned lengths
+with `width()`, `height()`, `margin()` and `padding()` on `Computed`.
+[ADR 091](../decisions/091-compact-edges.md) explains the storage cost.
+The [shared length resolver](../../crates/engine/src/styled/boxes.rs)
+serves blocks, inline fragments and images. See [ADR 085](../decisions/085-calculated-edges.md).
 
 The [line breaker](../../crates/engine/src/styled/lines.rs) retains edge
 markers until each word fits, including any collapsed space. On line

@@ -1,5 +1,5 @@
 use super::{
-    Computed,
+    BoxLengths, Computed,
     calc::Sum,
     declaration::Choice::{self, *},
     edges::{Edges, Sides, side},
@@ -105,12 +105,13 @@ impl Dimensions {
             Size::Length(m) => length(m),
             Size::Calc { sum, nonnegative } => sum.resolve(em, rem, nonnegative),
         };
-        output.width = self.width.resolve(Length::Auto, parent.width, size);
-        output.height = self.height.resolve(Length::Auto, parent.height, size);
-        output.margin = Edges::from(self.margin)
-            .resolve(parent.margin, |v, p| v.resolve(Length::Px(0.), p, size));
-        output.padding = Edges::from(self.padding)
-            .resolve(parent.padding, |v, p| v.resolve(Length::Px(0.), p, size));
+        let edge = |v: Choice<Size>, parent| v.resolve(Length::Px(0.), parent, size);
+        output.lengths = BoxLengths::new(
+            self.width.resolve(Length::Auto, parent.width(), size),
+            self.height.resolve(Length::Auto, parent.height(), size),
+            Edges::from(self.margin).resolve(parent.margin(), edge),
+            Edges::from(self.padding).resolve(parent.padding(), edge),
+        );
     }
 }
 

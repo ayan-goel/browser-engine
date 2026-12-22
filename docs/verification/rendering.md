@@ -121,6 +121,12 @@ the raw rows, excluding the three warm-up pairs in each case. Check
 [scope and risks](../decisions/089-style-memory.md) before interpreting
 these native results alongside signed worker measurements.
 
+For [compact edges](../decisions/091-compact-edges.md), repeat the
+[Linux comparison](../../benchmarks/compact-edges.md) separately. Require
+matching HTML, both scenes and both frames before accepting memory results.
+Run the calculation tests below for the 64-bit size ceiling and precision
+after inheritance, removal from the map and cloning.
+
 ## Offline CSS color vectors
 
 For R05, V02 and X1, follow the [corpus instructions](../../tests/wpt/README.md).

@@ -5,16 +5,16 @@ fn box_units_use_final_font_and_defer_percentages() {
     let page = "<html id=r style='width:3rem;font-size:125%'>
         <body id=b><div id=x style='width:75%;height:2em;margin:-1.5rem auto 0 1em;
         padding:5% .5em 0;font-size:50%'></div>";
-    assert_eq!(style(page, "r").width, Px(60.));
+    assert_eq!(style(page, "r").width(), Px(60.));
     let body = style(page, "b");
-    assert_eq!(body.width, Auto);
-    assert_eq!(body.height, Auto);
-    assert_eq!(body.margin, Edges::all(Px(8.)));
+    assert_eq!(body.width(), Auto);
+    assert_eq!(body.height(), Auto);
+    assert_eq!(body.margin(), Edges::all(Px(8.)));
     let x = style(page, "x");
-    assert_eq!(x.width, Percent(75.));
-    assert_eq!(x.height, Px(20.));
+    assert_eq!(x.width(), Percent(75.));
+    assert_eq!(x.height(), Px(20.));
     assert_eq!(
-        x.margin,
+        x.margin(),
         Edges {
             top: Px(-30.),
             right: Auto,
@@ -23,7 +23,7 @@ fn box_units_use_final_font_and_defer_percentages() {
         }
     );
     assert_eq!(
-        x.padding,
+        x.padding(),
         Edges {
             top: Percent(5.),
             right: Px(5.),
@@ -40,7 +40,7 @@ fn shorthand_and_longhands_compete_per_side() {
         </style><p id=x style='margin-top:10%;padding-bottom:.25rem'>";
     let x = style(page, "x");
     assert_eq!(
-        x.margin,
+        x.margin(),
         Edges {
             top: Percent(10.),
             right: Px(32.),
@@ -49,7 +49,7 @@ fn shorthand_and_longhands_compete_per_side() {
         }
     );
     assert_eq!(
-        x.padding,
+        x.padding(),
         Edges {
             top: Px(1.),
             right: Px(2.),
@@ -65,10 +65,10 @@ fn invalid_shorthands_are_atomic_and_auto_is_restricted() {
         margin:1%; margin:0 0 0 0 0; margin-left:0 1px; height:20px; height:-2%;
         width:100%;width:5; width:4vmin; width:NaNpx; padding:1px bad!important'>";
     let x = style(page, "x");
-    assert_eq!(x.padding, Edges::all(Px(3.)));
-    assert_eq!(x.margin, Edges::all(Percent(1.)));
-    assert_eq!(x.height, Px(20.));
-    assert_eq!(x.width, Percent(100.));
+    assert_eq!(x.padding(), Edges::all(Px(3.)));
+    assert_eq!(x.margin(), Edges::all(Percent(1.)));
+    assert_eq!(x.height(), Px(20.));
+    assert_eq!(x.width(), Percent(100.));
 }
 
 #[test]
@@ -77,11 +77,11 @@ fn explicit_inherit_copies_resolved_edges_and_unset_clears_ua() {
         <p id=x style='font-size:12px; margin:inherit; padding-left:inherit; width:inherit'>
         <p id=y style='margin:unset'>";
     let x = style(page, "x");
-    assert_eq!(x.margin, Edges::all(Px(24.)));
-    assert_eq!(x.padding.left, Px(48.));
-    assert_eq!(x.padding.right, Px(0.));
-    assert_eq!(x.width, Percent(50.));
-    assert_eq!(style(page, "y").margin, Edges::all(Px(0.)));
+    assert_eq!(x.margin(), Edges::all(Px(24.)));
+    assert_eq!(x.padding().left, Px(48.));
+    assert_eq!(x.padding().right, Px(0.));
+    assert_eq!(x.width(), Percent(50.));
+    assert_eq!(style(page, "y").margin(), Edges::all(Px(0.)));
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn explicit_reset_and_invalid_border_keep_earlier_valid_values() {
         </style><div id=x style='padding:initial; border:1px solid none;
         border:1px 2px solid blue; border-top-width:3px; border-left-style:none'>";
     let x = style(page, "x");
-    assert_eq!(x.padding, Edges::all(Px(0.)));
+    assert_eq!(x.padding(), Edges::all(Px(0.)));
     assert_eq!(
         x.border_width,
         Edges {

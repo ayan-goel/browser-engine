@@ -7,6 +7,53 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Page path contracts
+
+**2026-12-22 · Revision 0.58 · M4 · A01–A03, B06–B09, N01–N05, S01–S03 · Plan**
+
+[ADR 092](decisions/092-page-path.md) sets the roles, the coordinator and
+both service contracts for taking an address to isolated pixels. Earlier
+slices proved each part against sealed bytes. Fixing the seams first lets
+the socket adapter, general renderer packets and tab state proceed in
+parallel. The order of activation is explicit: the network entitlement is
+the last change of M4. This revision also integrates [compact edges](#compact-computed-edges).
+No runtime change of its own and no gate change.
+
+## Compact computed edges
+
+**2026-12-22 · Revision 0.56-compact-edges.1 · M6 · R05–R06, S03, V01–V03 · Partial**
+
+The new size check failed at `3c506da` with 312 bytes. [ADR 091](decisions/091-compact-edges.md)
+groups unit tags and preserves all f64 coefficients inline. This avoids
+a pool and keeps dense calculations allocation-free within each value.
+Rust callers now read four accessors. Image layout passes resolved sizes
+directly to the shared block formatter. The 64-bit size check passed at
+232 bytes and the fractional inheritance and clone control passed before
+and after the change.
+
+The [Linux probes and raw runs](../benchmarks/compact-edges.md) compared
+literal, sparse and dense 100,000-node trees with both visible and hidden
+content. Median paired peak RSS fell by 5,116–5,118 KiB on visible trees
+and 10,204–10,232 KiB on hidden trees. The dense visible repeat saved
+5,052 KiB. All 140 measured pairs reduced both post-style and peak RSS.
+The dense layout timing changes were smaller than their dispersion.
+A separate replay checked pair order, capacities, sizes and all 35 summaries.
+All 12 inputs matched across builds in HTML, complete scenes and every
+RGBA byte at 1024 and 320 × 1800. The existing probe also matched six
+1024 × 480 frames and counts. Two renders per build per original case
+passed the offline example checks and all 24 frame stage sums matched.
+
+On x86-64 Linux with Rust 1.88.0 both locked offline profiles passed 168
+engine library tests, four WPT tests and six serial benchmark checks each.
+All 90 colors and 72 box observations matched, with no failures, skips,
+unexpected passes, timeouts or crashes. The release wasm32 engine and
+bounded renderer built. Engine Clippy with warnings denied, formatting,
+source guard, 16 fixture and 13 WPT hashes passed.
+
+No workspace, upstream harness, signed worker, Mac or live traffic run.
+Check target allocation, fuel, cancellation and recovery with admitted
+inputs before expansion. No limit or milestone change.
+
 ## Packaged recovery
 
 **2026-12-22 · Revision 0.57 · M4 · A03, B13, N01–N02**
