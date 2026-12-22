@@ -1,8 +1,8 @@
 use super::wire::{ATTEMPTS, Id, REFERENCE_LIMIT, TOTAL, URL_LIMIT};
 use super::worker::Worker;
-use super::{Delivery, Error, Subresource, Url, controlled};
+use super::{Budget, Delivery, Error, Process, Subresource, Url, controlled};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 
 /// Controlled harness only. Use a fresh tab number, an absolute path to
 /// the trusted example and a background thread. Keep committed frames in
@@ -12,6 +12,7 @@ pub struct Tab {
     tab: u64,
     last: u64,
     worker: Option<Worker>,
+    pub(crate) pending: Option<Process>,
     base: Option<Url>,
     attempts: u64,
 }
@@ -26,6 +27,7 @@ impl Tab {
             tab,
             last: 0,
             worker: None,
+            pending: None,
             base: None,
             attempts: 0,
         })
@@ -37,6 +39,15 @@ impl Tab {
         url: &str,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
+        self.navigate_with(document, url, Budget::new(stop))
+    }
+
+    pub(crate) fn navigate_with(
+        &mut self,
+        document: u64,
+        url: &str,
+        budget: Budget<'_>,
+    ) -> Result<Delivery, Error> {
         if document <= self.last {
             return Err(Error::Stale);
         }
@@ -44,9 +55,7 @@ impl Tab {
         // authority or permit an automatic retry with the same identity.
         self.last = document;
         self.close()?;
-        if stop.load(Ordering::Acquire) {
-            return Err(Error::Cancelled);
-        }
+        budget.check()?;
         if !(1..=URL_LIMIT).contains(&url.len()) {
             return Err(Error::Limit);
         }
@@ -55,6 +64,7 @@ impl Tab {
         let url = Url::parse(url).map_err(|_| Error::Denied)?;
         controlled(&url)?;
         let id = Id::first(self.tab, document)?;
+        budget.check()?;
         let child = super::launch::spawn(&self.path, id)?;
         self.worker = Some(Worker {
             id,
@@ -62,7 +72,7 @@ impl Tab {
             remaining: TOTAL,
         });
         self.attempts = 0;
-        let delivery = self.exchange(None, url.document_key(), &url, stop)?;
+        let delivery = self.exchange(None, url.document_key(), &url, budget)?;
         self.base = Some(delivery.final_url.clone());
         Ok(delivery)
     }
@@ -84,19 +94,18 @@ impl Tab {
         reference: &str,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
+        let budget = Budget::new(stop);
         if document != self.last {
             return Err(Error::Stale);
         }
         let base = self.base.as_ref().ok_or(Error::Stale)?;
-        if stop.load(Ordering::Acquire) {
-            self.close()?;
-            return Err(Error::Cancelled);
+        if let Err(error) = budget.check() {
+            return Err(self.retire(error));
         }
         // Count local refusals against the same budget. Only transmitted
         // requests advance the child sequence, keeping the pipe in sync.
         if self.attempts >= ATTEMPTS || !(1..=REFERENCE_LIMIT).contains(&reference.len()) {
-            self.close()?;
-            return Err(Error::Limit);
+            return Err(self.retire(Error::Limit));
         }
         self.attempts += 1;
         let initial = base.join(reference).map_err(|_| Error::Denied)?;
@@ -107,7 +116,19 @@ impl Tab {
         }
         let worker = self.worker.as_mut().ok_or(Error::Stale)?;
         worker.id = worker.id.next()?;
-        self.exchange(Some(kind), name, &initial, stop)
+        self.exchange(Some(kind), name, &initial, budget)
+    }
+
+    #[cfg(test)]
+    pub(super) fn test_exchange(
+        &mut self,
+        worker: Worker,
+        target: &str,
+        budget: Budget<'_>,
+    ) -> Result<Delivery, Error> {
+        self.last = worker.id.document;
+        self.worker = Some(worker);
+        self.exchange(None, target, &Url::parse(target).unwrap(), budget)
     }
 
     fn exchange(
@@ -115,36 +136,67 @@ impl Tab {
         kind: Option<Subresource>,
         target: &str,
         initial: &Url,
-        stop: &AtomicBool,
+        mut budget: Budget<'_>,
     ) -> Result<Delivery, Error> {
         let worker = self.worker.as_mut().ok_or(Error::Stale)?;
-        let result = worker.exchange(kind, target, initial.origin(), stop);
-        // Stop can race the I/O thread's final join after a complete reply.
-        if stop.load(Ordering::Acquire) {
-            self.close()?;
-            return Err(Error::Cancelled);
+        let result = worker.exchange(kind, target, initial.origin(), &mut budget);
+        match budget.accept(result) {
+            Ok(delivery) => {
+                worker.remaining -= delivery.body.len();
+                Ok(delivery)
+            }
+            Err(error) if kind.is_some() && error.local() => Err(error),
+            Err(error) => Err(self.retire(error)),
         }
-        match &result {
-            Ok(delivery) => worker.remaining -= delivery.body.len(),
-            Err(error) if kind.is_some() && error.local() => {}
-            // A broken or stopped pipe loses synchronization. Never reuse it
-            // for another request, even if a late reply was already buffered.
-            Err(_) => self.close()?,
+    }
+
+    fn retire(&mut self, operation: Error) -> Error {
+        match self.cleanup() {
+            Ok(()) => operation,
+            Err(failure) => Error::Cleanup {
+                operation: Some(Box::new(operation)),
+                failure,
+            },
+        }
+    }
+
+    pub fn close(&mut self) -> Result<(), Error> {
+        self.cleanup().map_err(|failure| Error::Cleanup {
+            operation: None,
+            failure,
+        })
+    }
+
+    fn cleanup(&mut self) -> Result<(), super::Cleanup> {
+        // INVARIANT: Revoke all fetch authority before the first wait.
+        // Keep the pipes until shutdown to avoid inducing a spurious SIGPIPE,
+        // then discard both even if a later close must finish the wait.
+        self.base = None;
+        let _pipes = self.worker.take().map(|worker| {
+            self.pending = Some(worker.child.process);
+            (worker.child.input, worker.child.output)
+        });
+        let Some(process) = &mut self.pending else {
+            return Ok(());
+        };
+        let result = process.terminate();
+        if process.reaped() {
+            self.pending = None;
         }
         result
     }
 
-    pub fn close(&mut self) -> Result<(), Error> {
-        self.base = None;
-        if let Some(mut worker) = self.worker.take() {
-            worker.child.process.terminate()?;
-        }
-        Ok(())
+    pub(crate) fn occupied(&self) -> bool {
+        self.worker.is_some() || self.pending.is_some()
     }
 }
 
 impl Drop for Tab {
     fn drop(&mut self) {
-        let _ = self.close();
+        if let Err(failure) = self.cleanup()
+            && self.pending.is_none()
+        {
+            failure.report_on_drop();
+        }
     }
 }

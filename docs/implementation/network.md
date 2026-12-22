@@ -171,6 +171,16 @@ The [launcher](../../crates/broker/src/ipc/launch.rs) sets up only the two
 pipes and null stderr using [spawn actions](../decisions/082-broker-stdio.md).
 Keep exclusive child wait rights with the worker. On Linux the offline
 runner needs glibc 2.34 or later.
+
+Under [ADR 087](../decisions/087-broker-stop.md), set the operation's
+stop flag on cancellation and leave it set. The Rust owner checks it during pipe
+waits and before accepting a reply. A stopped or expired exchange returns
+`Cancelled` or `Timeout` after successful cleanup. On `Error::Cleanup`,
+inspect `operation` for the original error and `failure` for local
+supervisor evidence. Explicit `close()` has no triggering operation.
+Check its result. An unexpected terminal exit is reaped. An unconfirmed
+wait retains capacity through another close or pool quarantine. Never
+retry the request. The signed bridge still lacks a concurrent interrupt.
 The [child](../../crates/broker/src/ipc/child.rs) has no renderer connection.
 Do not include this executable, its synthetic peer or test trust in the app.
 

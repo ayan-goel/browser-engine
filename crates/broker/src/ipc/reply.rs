@@ -56,7 +56,7 @@ impl Id {
                     Error::Protocol => 17,
                     Error::Malformed => return Err(error),
                     Error::Stale => 18,
-                    Error::Io(_) => return Err(error),
+                    Error::Io(_) | Error::Cleanup { .. } => return Err(error),
                 };
                 let status = match error {
                     Error::Missing => Some(404),

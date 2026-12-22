@@ -11,6 +11,8 @@ mod host;
 mod launch;
 mod reply;
 #[cfg(test)]
+mod stop_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_v2;
@@ -19,14 +21,48 @@ mod worker;
 
 pub use child::serve;
 pub use host::Tab;
+pub(crate) use launch::Process;
+pub(crate) use worker::Budget;
 
 use resources::{MediaType, Subresource, Url};
 use std::io;
 
 pub use resources::Delivery;
 
+/// Local supervisor evidence. Never accepted or emitted on a child pipe.
+#[derive(Debug, Eq, PartialEq)]
+pub enum Cleanup {
+    Pending,
+    Wait(io::ErrorKind),
+    Signal(io::ErrorKind),
+    LostChild,
+    Nonterminal,
+    UnexpectedExit(std::process::ExitStatus),
+}
+
+impl Cleanup {
+    pub(crate) fn report_on_drop(self) {
+        // Drop cannot return a result. Never log the operation or panic
+        // on an unavailable diagnostic stream. Tests capture injected faults.
+        #[cfg(not(test))]
+        {
+            use std::io::Write;
+            let _ = writeln!(
+                io::stderr(),
+                "controlled broker cleanup failed on drop: {self:?}"
+            );
+        }
+        #[cfg(test)]
+        eprintln!("controlled broker cleanup failed on drop: {self:?}");
+    }
+}
+
 #[derive(Debug, Eq, PartialEq)]
 pub enum Error {
+    Cleanup {
+        operation: Option<Box<Error>>,
+        failure: Cleanup,
+    },
     Stale,
     /// The control stream or receipt violated the IPC contract.
     Malformed,

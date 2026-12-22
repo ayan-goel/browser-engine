@@ -1,6 +1,6 @@
 //! Host-side admission for single-document children. One pool is shared by
 //! all windows. Each child issues at most one exchange at a time.
-use crate::ipc::{Delivery, Error, Tab};
+use crate::ipc::{Budget, Delivery, Error, Process, Tab};
 use resources::{Origin, Subresource, Url};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -12,12 +12,18 @@ mod tests;
 pub struct Pool {
     path: PathBuf,
     next: AtomicU64,
-    active: Mutex<Vec<Origin>>,
+    active: Mutex<Vec<Reservation>>,
+}
+
+struct Reservation {
+    origin: Origin,
+    quarantine: Option<Process>,
 }
 
 struct Slot<'a> {
     pool: &'a Pool,
     origin: Origin,
+    pending: Option<Process>,
 }
 
 impl Pool {
@@ -52,23 +58,41 @@ impl Pool {
         // Check both ceilings under one short lock. Never hold it while
         // launching, waiting for a pipe, or terminating a worker.
         let mut active = self.active.lock().map_err(|_| Error::Denied)?;
-        if active.len() >= 16 || active.iter().filter(|o| *o == origin).count() >= 8 {
+        if active.len() >= 16
+            || active
+                .iter()
+                .filter(|entry| &entry.origin == origin)
+                .count()
+                >= 8
+        {
             return Err(Error::Limit);
         }
-        active.push(origin.clone());
+        active.push(Reservation {
+            origin: origin.clone(),
+            quarantine: None,
+        });
         Ok(Slot {
             pool: self,
             origin: origin.clone(),
+            pending: None,
         })
     }
 }
 
 impl Drop for Slot<'_> {
     fn drop(&mut self) {
-        if let Ok(mut active) = self.pool.active.lock()
-            && let Some(i) = active.iter().position(|o| o == &self.origin)
+        // Reservations within an origin are interchangeable until one
+        // takes over an unfinished wait. Quarantine lasts through pool drop.
+        let mut active = self.pool.active.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(i) = active
+            .iter()
+            .position(|entry| entry.origin == self.origin && entry.quarantine.is_none())
         {
-            active.swap_remove(i);
+            if self.pending.is_some() {
+                active[i].quarantine = self.pending.take();
+            } else {
+                active.swap_remove(i);
+            }
         }
     }
 }
@@ -76,7 +100,6 @@ impl Drop for Slot<'_> {
 pub struct Client<'a> {
     id: u64,
     pool: &'a Pool,
-    // Drop the pipe and reap the child before releasing its capacity.
     channel: Tab,
     current: Option<(u64, Slot<'a>)>,
     last: u64,
@@ -93,14 +116,13 @@ impl Client<'_> {
         target: &str,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
+        let budget = Budget::new(stop);
         if document <= self.last {
             return Err(Error::Stale);
         }
         self.last = document;
         self.close()?;
-        if stop.load(Ordering::Acquire) {
-            return Err(Error::Cancelled);
-        }
+        budget.check()?;
         let url = Url::parse(target).map_err(|_| Error::Denied)?;
         if url.origin().scheme() != "https" {
             return Err(Error::Denied);
@@ -108,9 +130,10 @@ impl Client<'_> {
         // A slot lasts through dependent fetches. Reserving while idle
         // sacrifices some throughput but also bounds the process count.
         let slot = self.pool.enter(url.origin())?;
-        let result = self.channel.navigate(document, url.as_str(), stop)?;
         self.current = Some((document, slot));
-        Ok(result)
+        let result = self.channel.navigate_with(document, url.as_str(), budget);
+        self.release_if_idle();
+        result
     }
 
     /// A bodyless failure must match the document assembler as well as
@@ -142,17 +165,32 @@ impl Client<'_> {
             return Err(Error::Stale);
         }
         let result = self.channel.fetch(document, role, target, stop);
-        // A document-local miss retains the child. Terminal outcomes
-        // require cleanup before a new document can claim this slot.
-        if result.as_ref().is_err_and(|e| !e.local()) {
-            self.close()?;
-        }
+        self.release_if_idle();
         result
     }
 
     pub fn close(&mut self) -> Result<(), Error> {
-        self.channel.close()?;
-        self.current = None;
-        Ok(())
+        let result = self.channel.close();
+        self.release_if_idle();
+        result
+    }
+
+    fn release_if_idle(&mut self) {
+        // An abnormal exit is a failure with a confirmed wait. A failed
+        // wait, including during the first navigation, still occupies a slot.
+        if !self.channel.occupied() {
+            self.current = None;
+        }
+    }
+}
+
+impl Drop for Client<'_> {
+    fn drop(&mut self) {
+        if let Err(Error::Cleanup { failure, .. }) = self.close() {
+            if let Some((_, slot)) = &mut self.current {
+                slot.pending = self.channel.pending.take();
+            }
+            failure.report_on_drop();
+        }
     }
 }

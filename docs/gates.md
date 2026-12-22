@@ -125,7 +125,9 @@ checks a separate sandboxed service, identity mismatches and fixed HTML,
 CSS and image receipts. [Service access checks](progress/2026-12-22-services.md#signed-image-receipts-and-access-checks)
 cover external file and IPv4 loopback denials. The [child entry](decisions/061-broker-pictures.md#direct-child-controls)
 checks the inherited offline sandbox separately. The [controlled broker](verification/network.md#controlled-broker-descriptors)
-excludes an inheritable test writer at launch. Review the production
+excludes an inheritable test writer at launch. [Rust stop checks](verification/network.md#controlled-broker-stop)
+cover blocked reads and writes and retention of unconfirmed slots.
+Signed caller loss during an exchange remains open. Review the production
 broker, descriptor provenance, inheritance and service lifetime before public use.
 
 | Case | Evidence in tree | Next check |

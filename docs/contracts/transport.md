@@ -197,8 +197,10 @@ across tabs. Assign non-recycled tab IDs. Reserve an exchange slot before
 dispatch, including before process launch. At most 16 exchanges total and
 eight for the same canonical origin. Each controlled process exchanges one
 request at a time. Hold the slot through dependent fetches, limiting idle child processes too.
-Refuse excess work locally. Release before replacement or after termination,
-including errors and cancellation. Never automatically retry.
+Refuse excess work locally. After launch, release only upon confirmed
+terminal wait, including during replacement, errors and cancellation.
+Unconfirmed cleanup preserves the original failure and holds capacity under
+[ADR 087](../decisions/087-broker-stop.md). Never automatically retry.
 
 **Resource admission.** In the process driver, allow one fetch per
 unique discovered name, for only the phase and operation that returned it.

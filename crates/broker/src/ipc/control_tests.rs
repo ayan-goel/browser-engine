@@ -83,6 +83,7 @@ fn stop_during_blocked_control_read_reaps_child() {
     // the newline for read. Stop cannot race ahead of the request.
     let (reader, input) = std::io::pipe().unwrap();
     let (output, writer) = std::io::pipe().unwrap();
+    let guard = super::launch::PIPE_OBSERVATION.lock().unwrap();
     let mut child = Command::new("/bin/sh")
         .args(["-c", "read -r header && printf x >&2 && read -r rest"])
         .env_clear()
@@ -91,8 +92,11 @@ fn stop_during_blocked_control_read_reaps_child() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
+    drop(guard);
     let mut signal = child.stderr.take().unwrap();
-    let mut worker = Worker {
+    super::launch::nonblocking(&input).unwrap();
+    super::launch::nonblocking(&output).unwrap();
+    let worker = Worker {
         id: Id::first(10, 1).unwrap(),
         child: super::launch::Child {
             process: super::launch::Process::adopt(child),
@@ -109,12 +113,14 @@ fn stop_during_blocked_control_read_reaps_child() {
             assert_eq!(byte, [b'x']);
             stop.store(true, Ordering::Release);
         });
-        let url = Url::parse(PAGE).unwrap();
+        let mut tab = super::Tab::new(10, std::path::Path::new("/controlled")).unwrap();
         assert_eq!(
-            worker.exchange(None, PAGE, url.origin(), &stop).err(),
+            tab.test_exchange(worker, PAGE, super::Budget::new(&stop))
+                .err(),
             Some(Error::Cancelled)
         );
-        assert!(worker.child.process.reaped());
+        assert!(!tab.occupied());
+        assert_eq!(tab.fetch(1, Image, "x", &stop).err(), Some(Error::Stale));
     });
 }
 
