@@ -7,6 +7,8 @@ use resources::{
 
 #[path = "broker/coding.rs"]
 mod coding;
+#[path = "broker/response_policy.rs"]
+mod response_policy;
 #[path = "broker/scheduling.rs"]
 mod scheduling;
 #[path = "broker/static_page.rs"]

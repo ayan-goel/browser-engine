@@ -133,8 +133,11 @@ redirect checks at the reviewed revision.
    [TLS](decisions/020-tls.md), [trust and dependencies](decisions/054-broker-trust.md),
    [decoder costs](decisions/065-image-costs.md) and
    [response policy](decisions/022-offline-broker.md) including the
-   [metadata assumptions](decisions/041-inert-metadata.md#threat-review). Record N2–N3, S1–S3
-   and B6 static before claiming M4. Missing evidence keeps the gate closed.
+   [metadata assumptions](decisions/041-inert-metadata.md#threat-review).
+   The [static response review](decisions/070-static-response-review.md#remaining-blockers)
+   identifies pre-dispatch port and stylesheet integrity gaps at `777a895`.
+   Record N2–N3, S1–S3 and B6 static before claiming M4. Missing evidence
+   keeps the gate closed.
 3. Enforce [F01–F04](../SPEC.md#networking) and [A03](../SPEC.md#architecture).
    Only deliberate public HTTPS GET documents and same-origin styles and
    images. Use a fresh sandboxed renderer per document. Strip fragments,

@@ -24,6 +24,16 @@ pub enum MediaType {
     Jpeg,
 }
 
+impl MediaType {
+    fn destination(self) -> Option<Subresource> {
+        match self {
+            Self::Html => None,
+            Self::Css => Some(Subresource::Style),
+            Self::Png | Self::Gif | Self::Jpeg => Some(Subresource::Image),
+        }
+    }
+}
+
 pub enum StaticResponse {
     Redirect(Get),
     Content { media: MediaType, body: Vec<u8> },
@@ -72,15 +82,30 @@ impl ResponseDecoder {
                 _ => return Err(StaticError::Policy),
             }
         }
+        // A redirect may describe its discarded body. Check that declaration
+        // without letting it select the destination of the next request.
+        let declared = content_type
+            .map(|value| media_type(value).ok_or(StaticError::MediaType))
+            .transpose()?;
         if redirect {
             let next = request
                 .redirect(location.ok_or(StaticError::Location)?)
                 .map_err(StaticError::Request)?;
             return Ok(StaticResponse::Redirect(next));
         }
-        let media = content_type
-            .and_then(|value| media_type(request.kind(), value))
+        let media = declared
+            .filter(|media| media.destination() == request.kind())
             .ok_or(StaticError::MediaType)?;
+        // A byte order mark overrides even an explicit HTTP charset. Refuse
+        // unsupported encodings before discovery can interpret policy as UTF-8.
+        if matches!(media, MediaType::Html | MediaType::Css)
+            && matches!(
+                response.body.as_slice(),
+                [0xfe, 0xff, ..] | [0xff, 0xfe, ..]
+            )
+        {
+            return Err(StaticError::MediaType);
+        }
         Ok(StaticResponse::Content {
             media,
             body: response.body,
@@ -88,24 +113,24 @@ impl ResponseDecoder {
     }
 }
 
-fn media_type(kind: Option<Subresource>, value: &str) -> Option<MediaType> {
+fn media_type(value: &str) -> Option<MediaType> {
     // Never infer type from the path or bytes. Image validity and pixel
     // budgets remain the responsibility of the document's image decoder.
     let value = value.to_ascii_lowercase();
     let mut parts = value.split(';');
     let mime = parts.next()?.trim_end();
-    let media = match (kind, mime) {
-        (None, "text/html") => MediaType::Html,
-        (Some(Subresource::Style), "text/css") => MediaType::Css,
-        (Some(Subresource::Image), "image/png") => MediaType::Png,
-        (Some(Subresource::Image), "image/gif") => MediaType::Gif,
-        (Some(Subresource::Image), "image/jpeg") => MediaType::Jpeg,
+    let media = match mime {
+        "text/html" => MediaType::Html,
+        "text/css" => MediaType::Css,
+        "image/png" => MediaType::Png,
+        "image/gif" => MediaType::Gif,
+        "image/jpeg" => MediaType::Jpeg,
         _ => return None,
     };
     let Some(parameter) = parts.next() else {
         return Some(media);
     };
-    if kind == Some(Subresource::Image) || parts.next().is_some() {
+    if media.destination() == Some(Subresource::Image) || parts.next().is_some() {
         return None;
     }
     // Tolerate historical horizontal whitespace at the separators only.

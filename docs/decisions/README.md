@@ -50,6 +50,7 @@
 | [065 · Image decoder costs](065-image-costs.md) | Assessment only | M4, R07, A03, S03, live RGBA accounting, scratch and whole-raster fuel exhaustion |
 | [067 · Bounded renderer pipes](067-bounded-pipes.md) | Test only | Independent length and pipe checks before copying |
 | [068 · Interpreted image admission](068-image-admission.md) | Controlled M4 | A03, R07, S03, local fallback before expensive expansion |
+| [070 · Static response review](070-static-response-review.md) | Controlled M4 | F02–F04, R01, redirect declarations, text encoding and pre-dispatch gaps |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

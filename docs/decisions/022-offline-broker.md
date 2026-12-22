@@ -11,7 +11,8 @@ Classify only on finish to prevent surplus data or framing errors from
 triggering another request. Buffering the entire hop delays rejection.
 
 [ADR 041](041-inert-metadata.md) extends the original field list below for
-controlled 200 responses only. The redirect rules remain unchanged.
+controlled 200 responses only. [ADR 070](070-static-response-review.md)
+subsequently tightened redirect media declarations and text encoding checks.
 
 Admit only the framing fields the parser checks, optional Connection close,
 optional X-Content-Type-Options nosniff, Content-Type and a redirect-only

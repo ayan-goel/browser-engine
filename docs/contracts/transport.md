@@ -20,8 +20,13 @@ and JPEG images. Allow spaces and horizontal tabs around the text
 parameter separators, never inside names or values. Reject
 unrecognized fields, unsupported policies and ambiguous metadata before
 delivery or redirect. Follow only 301, 302, 303, 307 and 308 with one
-nonempty same-origin Location. Preserve other statuses as typed failures.
-See [ADR 022](../decisions/022-offline-broker.md).
+nonempty same-origin Location. A redirect may omit Content-Type. When
+present, require one declaration in the same grammar, discard its body
+and retain the original request role. For 200 HTML and CSS, reject either
+UTF-16 byte order mark after content decoding, even with an explicit UTF-8
+charset. Preserve other statuses as typed failures. See
+[ADR 022](../decisions/022-offline-broker.md) and the
+[response review](../decisions/070-static-response-review.md).
 
 **Inert response metadata (F02–F04, S03).** Only on controlled 200
 responses, accept the [ADR 041 subset](../decisions/041-inert-metadata.md)

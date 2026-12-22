@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.32 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.32-response-review.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -216,6 +216,9 @@ before public loading. This approval does not open the gate.
   concurrency, deadlines and bodies. Localize subresource failures.
 - **F04** No persistent HTTP cache initially. Enforce applicable Fetch, CSP and
   mixed-content restrictions before loads. Block unsupported required policies.
+  In [controlled responses](docs/contracts/transport.md), validate any redirect
+  media declaration before the next hop. Reject HTML and CSS with a UTF-16
+  byte order mark before releasing text to the UTF-8-only path.
 
 ## Scripting
 
@@ -299,6 +302,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.32-response-review.1 | 2026-12-22 | M4, F02–F04, R01 [static response review](docs/progress.md#static-response-review) covers redirect metadata, text encoding and remaining policy gaps. |
 | 0.32 | 2026-12-22 | [Signed reader presentation](docs/progress.md#signed-reader-presentation) displays checked pixels in a native tab. |
 | 0.31 | 2026-12-22 | [Checked frame ownership](docs/progress.md#checked-frame-ownership) at the host presentation boundary. |
 | 0.30-image-admission.1 | 2026-12-22 | M4, R07, A03, S03 [interpreted image admission](docs/progress.md#interpreted-image-admission) for local fallback under the existing fuel ceiling. |
