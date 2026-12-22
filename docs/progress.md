@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Launch binding check
+
+**2026-12-22 · Revision 0.69-launch-binding.1 · M4 · A03, S01–S04 · Mac run pending**
+
+At `258b29d`, both helper owners still launch a pathname after verification.
+[ADR 104](decisions/104-launch-binding.md) records Apple's parent-imposed
+launch requirement and the limits of a Foundation child owner. The new
+[separate target](verification.md#launch-binding-check) seals two hashes
+in a temporary driver. One rename between preflight and launch gives a
+deterministic mismatch without timing a race. Both fixtures have the same
+identifier, so checking the role alone cannot distinguish them. The first
+write and a clean exit distinguish each positive case. A denied launch
+must give a specific error and no byte. No fallback or changes to the
+app, privileges, signing checks, service limits or gates.
+
+Inspected the public macOS 27.2 SDK declarations on Apple Silicon macOS
+27.2.1 with Swift 6.4.2. The Mac went offline before the baseline could
+build. Neither the Swift prototype nor its ad hoc launch cases has run.
+On x86_64 Linux, GCC 13.3 built both marker variants with strict warnings.
+Each exited zero and wrote its one expected byte. Rust 1.88 formatting
+and offline strict all-target Clippy for broker and protocol passed.
+The shell syntax check, Make dry run, single-engine and network source
+guards, 137 documents and staged whitespace checks passed.
+No workspace suite, signed composition, account signing or public loads.
+
+Next run `make launch-binding-test` offscreen on Apple Silicon. Check the
+error domain and code on each supported OS before relying on the refusal
+criterion. Ownership, sandbox behavior and resource accounting still
+require a design and integration tests in both services.
+
 ## Isolated heap measurements
 
 **2026-12-22 · Revision 0.69 · M5 · J02, S03**

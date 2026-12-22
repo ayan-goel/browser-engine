@@ -113,3 +113,7 @@ composition-test:
 # Only the separately authorized local check selects an existing identity.
 signed-composition-test:
 	sh tests/composition/run.sh --signed-composition
+
+.PHONY: launch-binding-test
+launch-binding-test:
+	sh tests/launch-binding/run.sh

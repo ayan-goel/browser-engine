@@ -56,6 +56,28 @@ both inline CSP restrictions through every phase, and a restored Back frame.
 All destinations are fixed synthetic inputs. No normal reader or personal
 profile is involved.
 
+## Launch binding check
+
+On Apple Silicon with macOS 14.4+ and a matching or newer SDK, run
+`make launch-binding-test` separately. The [runner](../tests/launch-binding/run.sh)
+creates a private temporary bundle, signs two helpers ad hoc with the
+same identifier and seals their distinct hashes in the driver. This
+unsandboxed test runs offscreen without a signing account, entitlements,
+network input or browser profile. macOS can record a launch constraint violation in diagnostics.
+
+Reject missing and malformed pins and require `errSecCSReqFailed`
+for the wrong static pin before spawn.
+[Run A](../tests/launch-binding/main.swift) with its pin. Preflight A
+again, then rename the private B copy over the private A copy before
+launch. Require `run()` to throw with a POSIX `EPERM` error (direct or
+underlying) and immediate EOF without either byte. Apple documents a
+throw but does not promise an errno. Record other results for review.
+Launch B at that same path under its own pin. Both positive cases need
+the exact byte followed by EOF and normal exit zero. Each operation has
+one five-second acceptance deadline starting before preflight. No timeout
+or abnormal exit counts as a pass. See [ADR 104](decisions/104-launch-binding.md)
+for limits on applying this result to the services.
+
 ## D0 · Documentation
 
 Check local paths, anchors, tables, case IDs, decision index and status claims.

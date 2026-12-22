@@ -54,6 +54,10 @@ with wrong-role controls. Keep only App Sandbox and inheritance on tools.
 A replacement could lack those embedded constraints. Apple's documented
 `launchd` spawn constraint for agents and daemons excludes direct spawns.
 
+[ADR 104](104-launch-binding.md) examines the separate macOS 14.4
+Process API for a parent-imposed requirement. The synthetic target leaves
+both services on their existing pathname launches.
+
 An offline alternative for the broker is to run the Rust exchange in
 the pinned XPC service itself. This removes one pathname launch but loses
 the disposable child's kill boundary. Test interruption and per-document

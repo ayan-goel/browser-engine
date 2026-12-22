@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.69 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.69-launch-binding.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -183,6 +183,15 @@ creation, account changes, enrollment, new grants, distribution or public
 activation. Keep the opt-in [signer check](docs/decisions/100-local-identity.md)
 separate from ad hoc tests. Absence or ambiguity must never silently
 downgrade a requested signed run.
+
+In the separate [launch binding check](docs/decisions/104-launch-binding.md)
+on macOS 14.4 or later, require the OS to enforce the trusted parent's
+identifier and CodeDirectory hash pins at launch after strict offline
+validation. Check two synthetic arm64 helpers with the same identifier.
+Each must run under its own pin and exit cleanly. Changing the executable
+at the validated path before launch must yield no helper output and no
+unconstrained retry. Keep the app, both services and their existing launch
+and cleanup requirements unchanged.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -478,6 +487,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.69-launch-binding.1 | 2026-12-22 | [Launch binding check](docs/progress.md#launch-binding-check) for synthetic helpers (M4, A03, S01–S04). No gate change. |
 | 0.69 | 2026-12-22 | [Isolated heap measurements](docs/progress.md#isolated-heap-measurements) separate the allocator limit from full cycle scans in the fixed probes (J02, S03). |
 | 0.68-trial-review.1 | 2026-12-22 | [Independent pre-trial review](docs/progress.md#independent-pre-trial-review) of address exclusions, trust and candidate dependencies (M4, F02–F03, S04). No clock, policy or gate change. |
 | 0.68 | 2026-12-22 | [Signed page composition](docs/progress.md#signed-page-composition) runs one session through both controlled services (M4, A03, N01–N02, S02–S03). |

@@ -81,6 +81,7 @@
 | [100 · Local development identity](100-local-identity.md) | Opt-in offline | A03, S01–S04, authenticated signer and build pairing |
 | [101 · Session page packets](101-session-v4.md) | Offline | M4, A03, F04, N01–N02, R05, R08–R09, S02–S03, document policy and window validation across v4 calls |
 | [102 · Independent pre-trial review](102-trial-review.md) | Public use blocked | M4, F02–F03, S04, IANA, Mozilla roots, alternate certificates and dependency provenance |
+| [104 · Bind a helper pin at launch](104-launch-binding.md) | Prototype only | M4, A03, S01–S04, parent-enforced launch requirements for synthetic arm64 helpers |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

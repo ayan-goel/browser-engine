@@ -131,6 +131,11 @@ receipt. Only `.stopped` attests to a confirmed kill. The connection
 cannot recover from a missing receipt or a failed pin.
 See [ADR 099](../decisions/099-page-launcher.md).
 
+The [launch binding check](../../tests/launch-binding/BoundHelper.swift)
+uses the same static verifier with a separate Foundation child owner.
+It is [test-only](../decisions/104-launch-binding.md) and leaves the C
+launcher unchanged.
+
 ## Dedicated launcher
 
 The [signed study](../../tests/launch-study/run.sh) starts a separate

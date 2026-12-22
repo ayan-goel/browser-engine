@@ -354,3 +354,7 @@ per-document handles and copies bounded URL and body bytes into Swift-owned
 storage. A local refusal may consume a session operation without writing a
 pipe request. Validate those counters separately. See the
 [contract](../decisions/097-broker-service.md#packaged-service).
+
+The [synthetic launch check](../verification.md#launch-binding-check)
+does not replace the broker's Rust child owner. See
+[ADR 104](../decisions/104-launch-binding.md) for the remaining constraints.
