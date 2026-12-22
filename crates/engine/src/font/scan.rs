@@ -1,15 +1,22 @@
 use super::{FontError::*, Result, curve::Pixel};
 
-#[derive(PartialOrd, Ord, PartialEq, Eq)]
 struct Crossing {
-    row: usize,
-    column: usize,
+    row: u32,
     direction: i8,
+    x: f64,
+}
+
+/// Ink between two exact crossings of one sample row. The horizontal
+/// position is still relative to the glyph, before any rounding.
+pub(super) struct Span {
+    row: u32,
+    start: f64,
+    end: f64,
 }
 
 pub(super) struct Scanner {
-    edges: usize,
-    crossings: usize,
+    pub edges: usize,
+    pub crossings: usize,
     writes: usize,
     events: Vec<Crossing>,
 }
@@ -48,45 +55,72 @@ impl Scanner {
             let y = (row as f64 + 0.5) * 0.25;
             let x = a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y));
             self.events.push(Crossing {
-                row,
-                column: sample(x),
+                row: row as u32,
                 direction,
+                x,
             });
         }
         Ok(())
     }
 
-    pub fn fill(&mut self, samples: &mut [u16], width: usize) -> Result<()> {
-        self.events.sort_unstable();
+    /// Resolve the winding of one glyph. Rounding both ends of a span later
+    /// covers the same samples as rounding first, because it keeps order.
+    pub fn spans(&mut self) -> Result<Vec<Span>> {
+        self.events
+            .sort_unstable_by(|a, b| a.row.cmp(&b.row).then(a.x.total_cmp(&b.x)));
         let mut winding = 0i32;
-        let mut start = 0;
-        let mut row = 0;
+        let (mut row, mut start) = (0, 0.);
+        let mut spans = Vec::new();
         for event in self.events.drain(..) {
             if winding == 0 {
-                row = event.row;
-                start = event.column;
+                (row, start) = (event.row, event.x);
             } else if event.row != row {
                 return Err(Malformed);
             }
             winding += i32::from(event.direction);
-            if winding != 0 {
-                continue;
-            }
-            let end = event.column;
-            self.writes = self.writes.checked_sub(end - start).ok_or(Limit)?;
-            if end > width * 4 {
-                return Err(Malformed);
-            }
-            let base = (row / 4) * width;
-            let pixels = samples.get_mut(base..base + width).ok_or(Malformed)?;
-            // Union samples across glyphs. A counter in one glyph must
-            // never erase coverage already contributed by another.
-            for x in start..end {
-                pixels[x / 4] |= 1 << ((row % 4) * 4 + x % 4);
+            if winding == 0 {
+                spans.push(Span {
+                    row,
+                    start,
+                    end: event.x,
+                });
             }
         }
         if winding != 0 {
             return Err(Malformed);
+        }
+        Ok(spans)
+    }
+
+    /// Place a glyph at a fractional x and a whole pixel row.
+    pub fn fill(
+        &mut self,
+        spans: &[Span],
+        x: f64,
+        top: usize,
+        samples: &mut [u16],
+        width: usize,
+    ) -> Result<()> {
+        for span in spans {
+            let (start, end) = (sample(x + span.start), sample(x + span.end));
+            self.writes = self.writes.checked_sub(end - start).ok_or(Limit)?;
+            if end > width * 4 {
+                return Err(Malformed);
+            }
+            let row = span.row as usize;
+            let base = (top + row / 4) * width;
+            let shift = (row % 4) * 4;
+            let pixels = samples.get_mut(base..base + width).ok_or(Malformed)?;
+            // Union samples across glyphs. A counter in one glyph must
+            // never erase coverage already contributed by another.
+            let mut at = start;
+            while at < end {
+                let next = (at / 4 + 1) * 4;
+                let stop = end.min(next);
+                let bits = (1u16 << (stop - at)) - 1;
+                pixels[at / 4] |= bits << (shift + at % 4);
+                at = stop;
+            }
         }
         Ok(())
     }
@@ -95,6 +129,11 @@ impl Scanner {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn fill(scan: &mut Scanner, pixels: &mut [u16], width: usize) -> Result<()> {
+        let spans = scan.spans()?;
+        scan.fill(&spans, 0., 0, pixels, width)
+    }
 
     fn vertical(scan: &mut Scanner, x: f64, from: f64, to: f64) -> Result<()> {
         scan.line(Pixel { x, y: from }, Pixel { x, y: to })
@@ -111,7 +150,7 @@ mod tests {
         vertical(&mut scan, 0., 0., 1.).unwrap();
         vertical(&mut scan, 1., 1., 0.).unwrap();
         let mut pixels = [0];
-        scan.fill(&mut pixels, 1).unwrap();
+        fill(&mut scan, &mut pixels, 1).unwrap();
         assert_eq!(pixels, [u16::MAX]);
         assert_eq!((scan.edges, scan.crossings, scan.writes), (0, 0, 0));
         assert_eq!(vertical(&mut scan, 0., 0., 0.), Err(Limit));
@@ -120,7 +159,7 @@ mod tests {
         scan.crossings = 8;
         vertical(&mut scan, 0., 0., 1.).unwrap();
         vertical(&mut scan, 1., 1., 0.).unwrap();
-        assert_eq!(scan.fill(&mut pixels, 1), Err(Limit));
+        assert_eq!(fill(&mut scan, &mut pixels, 1), Err(Limit));
     }
 
     #[test]
@@ -139,11 +178,11 @@ mod tests {
             vertical(&mut scan, x, 0., 1.).unwrap();
             vertical(&mut scan, x + 2., 1., 0.).unwrap();
         }
-        scan.fill(&mut pixels, 3).unwrap();
+        fill(&mut scan, &mut pixels, 3).unwrap();
         assert_eq!(pixels, [u16::MAX; 3]);
         vertical(&mut scan, 1., 1., 0.).unwrap();
         vertical(&mut scan, 2., 0., 1.).unwrap();
-        scan.fill(&mut pixels, 3).unwrap();
+        fill(&mut scan, &mut pixels, 3).unwrap();
         assert_eq!(pixels, [u16::MAX; 3]);
     }
 }

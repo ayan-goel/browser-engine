@@ -1,4 +1,5 @@
 //! Horizontal Latin runs in pixels. Parse a face once and reuse it for layout and paint.
+mod ascii;
 mod cmap;
 mod compound;
 mod curve;
@@ -7,6 +8,7 @@ mod raster;
 mod scan;
 mod sfnt;
 mod shape;
+mod shapes;
 mod simple;
 
 #[cfg(test)]
@@ -21,6 +23,7 @@ pub use outline::{Bounds, Outline, Point};
 use outline::{Budget, Outlines};
 pub use raster::Mask;
 use sfnt::{Directory, signed, unsigned};
+pub(crate) use shapes::Shapes;
 
 const SERIF: &[u8] = include_bytes!("font/fixture/LiberationSerif-Regular.ttf");
 
@@ -44,6 +47,7 @@ pub struct Font<'a> {
     long_metrics: u16,
     pairs: &'a [u8],
     header: &'a [u8],
+    ascii: ascii::Ascii,
 }
 
 #[derive(Debug)]
@@ -99,7 +103,7 @@ impl<'a> Font<'a> {
             signed(head, 50)?,
             count,
         )?;
-        Ok(Self {
+        let mut font = Self {
             outlines,
             cmap,
             units: units.into(),
@@ -108,7 +112,10 @@ impl<'a> Font<'a> {
             long_metrics,
             pairs,
             header,
-        })
+            ascii: Default::default(),
+        };
+        font.ascii = ascii::Ascii::new(&font);
+        Ok(font)
     }
 
     /// Return unhinted contours in design units, with positive y pointing up.

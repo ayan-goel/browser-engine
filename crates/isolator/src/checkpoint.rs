@@ -46,9 +46,9 @@ pub fn pause_paint(bytes: &[u8]) -> Result<PausedPaint, Reject> {
     {
         return Err(Reject::Request);
     }
-    // These two fuel slices stay far below the ordinary invocation limit.
-    // A changed guest that finishes or pauses outside the fill fails the study.
-    let mut machine = Machine::new(MODULE, 3_700_000)?;
+    // Row copies make the fill short. Pause twice within that fill on the pinned build.
+    // Any shift to a finished frame or another phase fails the study.
+    let mut machine = Machine::new(MODULE, 5_654_000)?;
     machine.supply(bytes)?;
     let Ok(TypedResumableCall::OutOfFuel(call)) = machine
         .run
@@ -57,7 +57,7 @@ pub fn pause_paint(bytes: &[u8]) -> Result<PausedPaint, Reject> {
         return Err(Reject::Trap);
     };
     let (start, before) = partial(machine.memory.data(&machine.store))?;
-    machine.store.set_fuel(600_000).map_err(|_| Reject::Trap)?;
+    machine.store.set_fuel(5_000).map_err(|_| Reject::Trap)?;
     let Ok(TypedResumableCall::OutOfFuel(call)) = call.resume(&mut machine.store) else {
         return Err(Reject::Trap);
     };

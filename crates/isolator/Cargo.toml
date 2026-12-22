@@ -7,6 +7,7 @@ publish.workspace = true
 
 [features]
 embedded = []
+cost-probe = ["embedded"]
 host-probe = ["embedded"]
 paint-checkpoint = ["embedded"]
 denial-probe = ["embedded"]

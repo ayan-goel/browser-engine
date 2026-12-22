@@ -1,6 +1,7 @@
 use super::{PaintError, Rect, View};
 use crate::font::Mask;
 use crate::image::Image;
+use std::ops::Range;
 
 pub(super) struct Frame {
     pub view: View,
@@ -77,24 +78,55 @@ impl Frame {
         self.view.clip(self.top, clip)
     }
 
-    fn composite(&mut self, rect: Rect, sample: impl Fn(usize, usize) -> [u8; 4]) {
+    /// Pixel columns and buffer rows whose centers a rectangle covers.
+    fn cover(&self, rect: Rect) -> (Range<usize>, Range<usize>) {
         // Half-open pixel-center coverage assigns a shared edge to exactly
         // one tile. Clamp after rounding to keep even fractional clips safe.
         let edge = |v: f64| (v - 0.5).ceil() as usize;
         let right = edge(rect.x + rect.width).min(self.view.width);
         let bottom = edge(rect.y + rect.height).min(self.top + self.view.height);
         let left = edge(rect.x).min(right);
-        for y in edge(rect.y).max(self.top)..bottom {
-            let start = (y - self.top) * self.view.width;
-            let row = &mut self.pixels[(start + left) * 4..(start + right) * 4];
-            for (x, pixel) in row.chunks_exact_mut(4).enumerate() {
-                blend(pixel, sample(left + x, y));
+        let top = edge(rect.y).max(self.top);
+        let bottom = bottom.max(top);
+        (left..right, top - self.top..bottom - self.top)
+    }
+
+    fn row(&mut self, y: usize, columns: &Range<usize>) -> &mut [u8] {
+        let start = y * self.view.width;
+        &mut self.pixels[(start + columns.start) * 4..(start + columns.end) * 4]
+    }
+
+    fn composite(&mut self, rect: Rect, sample: impl Fn(usize, usize) -> [u8; 4]) {
+        let (columns, rows) = self.cover(rect);
+        for y in rows {
+            let document = y + self.top;
+            let row = self.row(y, &columns);
+            for (x, pixel) in columns.clone().zip(row.chunks_exact_mut(4)) {
+                blend(pixel, sample(x, document));
             }
         }
     }
 
     pub fn fill(&mut self, rect: Rect, color: u32) {
-        self.composite(rect, |_, _| color.to_be_bytes());
+        let rgba = color.to_be_bytes();
+        if rgba[3] != 255 {
+            return self.composite(rect, |_, _| rgba);
+        }
+        // Page and block backgrounds cover most pixels several times. Paint
+        // one opaque row and copy it instead of blending every pixel.
+        let (columns, rows) = self.cover(rect);
+        if columns.is_empty() || rows.is_empty() {
+            return;
+        }
+        let first = (rows.start * self.view.width + columns.start) * 4;
+        let length = columns.len() * 4;
+        for pixel in self.row(rows.start, &columns).chunks_exact_mut(4) {
+            pixel.copy_from_slice(&rgba);
+        }
+        for y in rows.skip(1) {
+            let start = (y * self.view.width + columns.start) * 4;
+            self.pixels.copy_within(first..first + length, start);
+        }
     }
 
     pub fn image(&mut self, visible: Rect, bounds: Rect, image: &Image) {
@@ -132,18 +164,25 @@ impl Frame {
             width: mask.width as f64,
             height: mask.height as f64,
         };
-        self.composite(ink.intersect(clip), |x, y| {
-            let col = (x as f64 - ink.x) as usize;
-            let row = (y as f64 - ink.y) as usize;
-            let coverage = mask.alpha[row * mask.width + col];
-            let [r, g, b, a] = color.to_be_bytes();
-            [
-                r,
-                g,
-                b,
-                ((u16::from(a) * u16::from(coverage) + 127) / 255) as u8,
-            ]
-        });
+        // Text snaps to whole pixels, so mask columns and rows differ from
+        // frame positions by integers only.
+        let (columns, rows) = self.cover(ink.intersect(clip));
+        if columns.is_empty() {
+            return;
+        }
+        let [r, g, b, a] = color.to_be_bytes();
+        let left = (columns.start as f64 - ink.x) as usize;
+        for y in rows {
+            let line = ((y + self.top) as f64 - ink.y) as usize * mask.width + left;
+            let alpha = &mask.alpha[line..line + columns.len()];
+            let row = self.row(y, &columns);
+            for (pixel, &coverage) in row.chunks_exact_mut(4).zip(alpha) {
+                if coverage != 0 {
+                    let alpha = (u16::from(a) * u16::from(coverage) + 127) / 255;
+                    blend(pixel, [r, g, b, alpha as u8]);
+                }
+            }
+        }
     }
 }
 

@@ -65,7 +65,9 @@ suppress hidden images. See [ADR 032](../decisions/032-discovery.md).
 
 ## Import-free module experiment
 
-[The module](../../crates/render-module/src/lib.rs) reserves input memory once.
+[The guest](../../crates/render-module/src/guest.rs) reserves input memory once.
+Its [allocator](../../crates/render-module/src/allocator.rs) reuses small
+blocks within one instance. The store owns every chunk until teardown.
 The trusted caller copies one bounded packet, chooses the mode and supplies
 all three identities independently. A successful result encodes the output
 offset in the upper 32 bits and length below. Validate both before copying,
@@ -77,6 +79,16 @@ worker. Its build script [in the test suite](../../tests/isolated.sh) embeds the
 release module at compile time. The [driver](../../crates/protocol/examples/isolated-check.rs)
 supplies a trusted executable path. The child reads at most one bounded
 packet, copies the reply and exits. No native rendering fallback.
+
+## Page packets
+
+[Version 4](../contracts/isolation.md#page-packets-v4) uses worker switches
+`--page-sheets`, `--page-images` and `--page` for wire tags 1–3 and guest
+modes 6–8. The renderer admits 64 KiB of HTML inside the same 1 MiB
+payload. The broker stays at 16 KiB. Keep the style mask from the trusted
+receipt on every pass. The [app bridge](../../crates/protocol/src/page_abi.rs)
+returns validated, owned names or a frame. Test it with `sh tests/pages.sh`.
+The sealed diagnostic below remains a separate integration step.
 
 ## Packaged interpreter
 

@@ -12,6 +12,7 @@ run: build
 	./target/debug/Reader
 
 check:
+	sh tests/pages.sh
 	python3 tests/documentation.py
 	python3 -B tests/page-study/pressure/test_pair.py
 	sh tests/single-engine.sh

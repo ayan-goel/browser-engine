@@ -15,6 +15,8 @@ pub const MAX_REQUEST: usize = (1 << 20) + 32;
 const MAX_REPLY: usize = (16 << 20) + (64 << 10) + 558;
 const MEMORY: usize = 192 << 20;
 #[cfg(feature = "embedded")]
+const FUEL: u64 = 500_000_000;
+#[cfg(feature = "embedded")]
 const MODULE: &[u8] = include_bytes!(env!("BROWSER_RENDER_MODULE"));
 
 #[derive(Debug, PartialEq, Eq)]
@@ -124,8 +126,19 @@ impl Machine {
         self.supply(bytes)?;
         let reply = self
             .run
-            .call(&mut self.store, (mode, tab, document, request))
-            .map_err(|_| Reject::Trap)?;
+            .call(&mut self.store, (mode, tab, document, request));
+        // Measure the ordinary cutoff even when no frame survives. Only the
+        // standalone study writes diagnostics. Never emit input or labels.
+        #[cfg(feature = "cost-probe")]
+        {
+            let fuel = FUEL - self.store.get_fuel().map_err(|_| Reject::Trap)?;
+            let memory = self.memory.data_size(&self.store);
+            let exhausted = reply
+                .as_ref()
+                .is_err_and(|e| e.as_trap_code() == Some(wasmi::TrapCode::OutOfFuel));
+            eprintln!("{fuel} {memory} {exhausted}");
+        }
+        let reply = reply.map_err(|_| Reject::Trap)?;
         let start = (reply >> 32) as usize;
         let len = reply as u32 as usize;
         let range = bounds(start, len, self.memory.data_size(&self.store))?;
@@ -139,7 +152,7 @@ impl Machine {
 pub fn serve(mode: u32, ids: [u64; 3], bytes: &[u8]) -> Result<Vec<u8>, Reject> {
     // Fuel also bounds pure computation between parent watchdog samples.
     // It is independent of the operating system's CPU and wall deadlines.
-    Machine::new(MODULE, 500_000_000)?.process(mode, ids, bytes)
+    Machine::new(MODULE, FUEL)?.process(mode, ids, bytes)
 }
 
 #[cfg(feature = "denial-probe")]

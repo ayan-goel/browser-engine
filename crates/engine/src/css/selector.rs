@@ -13,6 +13,14 @@ pub(super) struct Selector<'a> {
     specificity: Specificity,
 }
 
+/// The most selective name an element must carry to match a selector.
+pub(super) enum Key<'a> {
+    Id(&'a str),
+    Class(&'a str),
+    Tag(&'a str),
+    Any,
+}
+
 #[derive(Default)]
 struct Compound<'a> {
     tag: Option<&'a str>,
@@ -98,6 +106,18 @@ impl<'a> Selector<'a> {
         Some(Self {
             chains,
             specificity,
+        })
+    }
+
+    pub(super) fn key(&self) -> Key<'a> {
+        let subject = self.chains.last().and_then(|chain| chain.last());
+        subject.map_or(Key::Any, |part| {
+            match (&part.ids[..], &part.classes[..], part.tag) {
+                ([id, ..], _, _) => Key::Id(id),
+                (_, [class, ..], _) => Key::Class(class),
+                (_, _, Some(tag)) => Key::Tag(tag),
+                _ => Key::Any,
+            }
         })
     }
 

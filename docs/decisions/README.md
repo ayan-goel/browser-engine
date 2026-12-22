@@ -70,7 +70,7 @@
 | [089 · Calculated style memory](089-style-memory.md) | Assessment only | M6, V03, S03, R05–R06, paired native release RSS and value sizes |
 | [091 · Compact computed edges](091-compact-edges.md) | Offline fixtures | M6, R05–R06, S03, V01–V03, inline coefficients and grouped unit tags |
 | [092 · Page path](092-page-path.md) | Plan | M4, A01–A03, B06–B09, F01–F04, N01–N05, S01–S03, roles, service contracts and activation order |
-| [094 · Page packets](094-page-packets.md) | Controlled M4 | A03, R08–R09, N01–N02, S01–S03, structural launcher admission, wire version 4 and tall pages |
+| [094 · Page packets](094-page-packets.md) | Controlled M4 | A03, R08–R09, N01–N02, S01–S03, v4 policy and app validation, tall pages, 64 KiB renderer and launcher contract |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

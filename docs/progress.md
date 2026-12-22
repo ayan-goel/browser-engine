@@ -7,6 +7,51 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Interpreted page costs
+
+**2026-12-22 · Revision 0.58-packets.4 · M4 · A03, R05–R09, V03, S02–S03 · Controlled renderer only**
+
+[ADR 094](decisions/094-page-packets.md#renderer-capacity) selects 64 KiB
+for v4 HTML. The 1 MiB packet, legacy versions, controlled broker, fuel,
+memory, CPU and deadline limits stay in force. This increases renderer
+capacity only. Public input remains disabled.
+
+[Raw measurements and reproduction](../benchmarks/page-cost.md) cover
+16, 64, 128, 256 and 512 KiB on Linux and an M3 Pro. Each platform
+matched 34 reference replies with eight expected fuel stops. A 128 KiB
+opening frame hid a failure when scrolling. The worst 64 KiB window
+used 381,938,638 of 500 million fuel. On the Mac the 64 KiB maxima
+were 0.314050 s CPU, 0.325009 s wall and 96.3 MiB peak RSS. The ordinary
+ad hoc worker matched the native control on all three operations at
+65,535 and 65,536 bytes and refused all three at 65,537 with no output.
+
+The baseline failed even a one-row 16 KiB render. Retain the selector
+index, byte scans, width and shape caches, row paint and guest allocator.
+A separate paragraph path, new node hashing and reader API changes proved
+unnecessary. Exclude the scratch native profiler, an unverified 128 KiB
+default and a probe that would run past the fuel cutoff. The initial
+ASCII shortcut exhausted fuel on the accented 64 KiB later window.
+Caching pairs within mixed runs restored headroom. Two fixed fuel slices
+again captured the same advancing partial fill, at 7,680 and 40,320
+pixels on both machines. A variable-step probe could stop during memory
+growth, so keep the [fixed check](decisions/071-paint-checkpoint.md).
+
+Rust 1.88.0 release checks on both machines passed 172 engine tests,
+four pinned WPT checks, 29 reader cases, 14 v4 protocol cases, five
+isolator unit tests, six image admission cases, four interpreted page
+and policy cases, two allocator tests and the C caller. Linux also
+passed the debug engine and WPT suites and seven protocol unit tests.
+The Linux isolation suite passed import and storage denials, cancellation,
+recovery, controlled broker cases and complete pinned color replies.
+Strict Clippy passed for native engine, protocol, isolator and module
+targets with the ABI, measurement and checkpoint features and for the
+wasm32 module. Formatting, 16 fixture and 13 WPT hashes, source guard,
+documentation and diff checks passed. The C caller now runs in
+`make check`. The Mac runs used a private
+offscreen checkout and no signing account. No workspace, Swift, packaged
+XPC, aggregate pressure or public run. Repeat signed cancellation, denial
+and resource checks on the composed services before any activation.
+
 ## App reply validation
 
 **2026-12-22 · Revision 0.58-packets.3 · M4 · A03, N01–N02, S02–S03 · Verified on Linux**

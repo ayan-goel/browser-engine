@@ -41,10 +41,16 @@ fn take<'a>(s: &mut &'a str, n: usize) -> &'a str {
 }
 
 fn word<'a>(s: &mut &'a str) -> &'a str {
-    take(s, s.find(|c| !name(c)).unwrap_or(s.len()))
+    // Every byte of a non-ASCII character belongs to a name.
+    let end = |b: u8| b.is_ascii() && !name(b.into());
+    take(s, s.bytes().position(end).unwrap_or(s.len()))
 }
 
 fn number<'a>(s: &mut &'a str) -> Option<Token<'a>> {
+    // Most tokens are names and spaces. Skip the number grammar for them.
+    if !matches!(s.as_bytes(), [b'0'..=b'9' | b'+' | b'-' | b'.', ..]) {
+        return None;
+    }
     let digits = |c: char| c.is_ascii_digit();
     let unsigned = s.strip_prefix(['-', '+']).unwrap_or(s);
     let mut tail = unsigned.trim_start_matches(digits);
@@ -104,12 +110,25 @@ fn comment(s: &mut &str) {
 fn group<'a>(s: &mut &'a str, open: char) -> Token<'a> {
     let start = *s;
     let mut stack = vec![open];
-    while let Some(c) = s.chars().next() {
+    loop {
+        // Every separator is ASCII, so other bytes pass without decoding.
+        let special = |b: u8| {
+            matches!(
+                b,
+                b'/' | b'"' | b'\'' | b'\\' | b'{' | b'[' | b'(' | b'}' | b']' | b')'
+            )
+        };
+        let Some(at) = s.bytes().position(special) else {
+            *s = "";
+            return Invalid;
+        };
+        *s = &s[at..];
         if s.starts_with("/*") {
             comment(s);
             continue;
         }
-        take(s, c.len_utf8());
+        let c = char::from(s.as_bytes()[0]);
+        take(s, 1);
         match c {
             '"' | '\'' => {
                 quoted(s, c);
@@ -139,7 +158,6 @@ fn group<'a>(s: &mut &'a str, open: char) -> Token<'a> {
             _ => {}
         }
     }
-    Invalid
 }
 
 pub(super) fn tokenize(mut s: &str) -> Vec<Token<'_>> {
