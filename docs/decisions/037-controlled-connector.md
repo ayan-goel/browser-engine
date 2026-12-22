@@ -19,8 +19,9 @@ IDs and endpoint checks do not authenticate DNS.
 
 Use the [exchange](../../crates/transport/src/lib.rs) for peer selection,
 TLS and HTTP delivery. Connect once by numeric address and port and check
-the connected endpoint before writing. Keep one explicit trusted DER root
-under [ADR 020](020-tls.md). Drain outbound records in order across short
+the connected endpoint before writing. The original single DER root
+from [ADR 020](020-tls.md) is now limited to the fixture driver under
+[ADR 040](040-tls-interop.md#broker-integration). Drain outbound records in order across short
 writes. Drop both channel and exchange on failure. Authenticated shutdown
 and stream EOF must precede [broker completion](022-offline-broker.md).
 

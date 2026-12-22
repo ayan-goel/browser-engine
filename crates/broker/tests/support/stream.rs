@@ -21,10 +21,10 @@ impl<'a> Stream<'a> {
 
     fn process_application(&mut self) {
         let server = &mut self.peer.server;
+        self.memory.server_name = server.server_name().map(str::to_owned);
         if server.is_handshaking() {
             return;
         }
-        self.memory.server_name = server.server_name().map(str::to_owned);
         let mut bytes = [0; 1024];
         match server.reader().read(&mut bytes) {
             Ok(0) => self.memory.closed = true,

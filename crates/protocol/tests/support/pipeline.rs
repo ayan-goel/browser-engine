@@ -131,7 +131,13 @@ fn deliver(
     aaaa[2..4].copy_from_slice(&[0x81, 0x80]);
     a[7] = 1;
     a.extend([0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 30, 0, 4, 93, 184, 216, 34]);
-    let (mut client, hello) = Exchange::from_dns(broker, work.ticket, &a, &aaaa, &peer.root)?;
+    let (mut client, hello) = Exchange::from_dns(
+        broker,
+        work.ticket,
+        &a,
+        &aaaa,
+        tls::Trust::Explicit(&peer.root),
+    )?;
     assert_eq!(client.peer().to_string(), "93.184.216.34:443");
     peer.deliver(&hello);
     for chunk in peer.outgoing().concat().chunks(17) {

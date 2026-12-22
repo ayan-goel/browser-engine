@@ -11,6 +11,7 @@ mod session;
 mod tickets;
 mod wire;
 
+pub use certificate::Trust;
 pub use handshake::{Authenticated, Handshake};
 pub use session::Session;
 

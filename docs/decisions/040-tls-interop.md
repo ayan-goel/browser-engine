@@ -4,7 +4,19 @@
 
 This amends [ADR 020](020-tls.md). Keep the client byte-only, webpki
 validation mandatory and [outbound access blocked](036-broker-authority.md).
-The controlled broker continues to require one explicit DER anchor.
+The controlled reference peer requires one explicit DER anchor.
+
+## Broker integration
+
+Revision 0.17 amends [ADR 037](037-controlled-connector.md). The ordinary
+broker entry point always selects the compiled Mozilla roots. Keep the
+fixture anchor on a separate function argument. Making the anchor an
+optional field of common hop controls could let test configuration leak
+into each redirect or future public calls. Both paths share the same
+DNS, TLS and cancellation code. No page, resolver reply or IPC message
+can choose an anchor. An executable still has to call the right function.
+Check that any network adapter calls only `drive` before activation.
+The controlled example continues to use `drive_fixture` exclusively.
 
 ## Root policy
 

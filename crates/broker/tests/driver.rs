@@ -103,6 +103,33 @@ fn root_is_explicit_and_an_untrusted_server_never_sees_a_get() {
 }
 
 #[test]
+fn default_driver_never_accepts_fixture_trust_or_retries() {
+    let mut run = Run::new();
+    let stop = run.io.stop.clone();
+    let controls = broker::Controls {
+        resolver: "192.0.2.1:53".parse().unwrap(),
+        ids: run.ids,
+        elapsed: &std::time::Duration::default,
+        cancelled: &stop,
+    };
+    // The same synthetic chain is usable with its private root. Even when
+    // the name matches, the ordinary driver must not fall back to that root.
+    let outcome = broker::drive(&mut run.broker, run.ticket, controls, &mut run.io);
+    assert_eq!(
+        outcome.result.unwrap_err(),
+        Error::Exchange(transport::Error::Tls(tls::Error::Certificate))
+    );
+    assert!(outcome.other_timeouts.is_empty());
+    assert_eq!(run.io.questions, [1, 28]);
+    assert_eq!(run.io.connections, ["93.184.216.34:8443".parse().unwrap()]);
+    assert_eq!(run.io.server_name.as_deref(), Some("fixture.test"));
+    assert_eq!(run.io.writes, 1);
+    assert!(run.io.request.is_empty());
+    assert!(run.io.stream_dropped);
+    run.assert_retired();
+}
+
+#[test]
 fn complete_http_without_authenticated_eof_never_commits() {
     let mut run = Run::new();
     run.io.fault = Fault::Truncate;

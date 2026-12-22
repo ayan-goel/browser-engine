@@ -86,11 +86,10 @@ fn deliver(broker: &mut Broker, work: Dispatch, start: &Instant, ids: [u16; 2]) 
     let controls = Controls {
         resolver: "192.0.2.1:53".parse().unwrap(),
         ids,
-        root_der: &root,
         elapsed: &|| start.elapsed(),
         cancelled: &stop,
     };
-    let outcome = broker::drive(broker, work.ticket, controls, &mut memory);
+    let outcome = broker::drive_fixture(broker, work.ticket, controls, &mut memory, &root);
     assert_eq!(memory.questions, [1, 28]);
     assert_eq!(memory.connections, ["93.184.216.34:443".parse().unwrap()]);
     assert!(memory.stream_dropped);

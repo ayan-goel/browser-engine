@@ -96,11 +96,16 @@ impl Run {
         let controls = Controls {
             resolver: "192.0.2.1:53".parse().unwrap(),
             ids: self.ids,
-            root_der: &self.root,
             elapsed: &|| now.get(),
             cancelled: &stop,
         };
-        broker::drive(&mut self.broker, self.ticket, controls, &mut self.io)
+        broker::drive_fixture(
+            &mut self.broker,
+            self.ticket,
+            controls,
+            &mut self.io,
+            &self.root,
+        )
     }
 
     pub fn assert_retired(&self) {

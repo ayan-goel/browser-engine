@@ -104,7 +104,8 @@ No parser or request scheduling is implicit in this API.
 ## Controlled HTTPS
 
 [Exchange](../../crates/transport/src/lib.rs) starts from a broker dispatch ticket
-and a complete supplied address set. Its caller supplies the trusted anchor.
+and a complete supplied address set. The DNS path requires one
+`tls::Trust` selection. The direct fixture path takes a DER anchor.
 Pass arbitrary reads to `feed` and deliver any outbound records immediately to
 the same peer. The driver advances broker time before each delivery. A clean
 `eof` produces a broker completion. Cancellation or failure retires the hop.
@@ -112,8 +113,10 @@ the same peer. The driver advances broker time before each delivery. A clean
 ## Controlled connector
 
 Use [broker::drive](../../crates/broker/src/lib.rs) after dispatch of one
-controlled named ticket. Pass the trusted resolver, query IDs, DER anchor,
-elapsed clock and cancellation flag in `Controls`. Implement
+controlled named ticket. It uses only the pinned Mozilla roots. Pass
+the trusted resolver, query IDs, elapsed clock and cancellation flag in
+`Controls`. For the synthetic peer use `broker::drive_fixture` with its
+separate final argument, the trusted test certificate in DER. Implement
 [ControlledIo](../../crates/broker/src/channel.rs) with exclusive in-memory
 UDP and TCP channels. Consume both `Outcome.result` and `other_timeouts`.
 A redirect needs a new dispatch and controls. The

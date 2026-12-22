@@ -19,7 +19,11 @@ pub(super) struct Hop<'a> {
 }
 
 impl Hop<'_> {
-    pub fn run(&mut self, io: &mut impl ControlledIo) -> Result<Completion, Error> {
+    pub fn run(
+        &mut self,
+        io: &mut impl ControlledIo,
+        trust: tls::Trust<'_>,
+    ) -> Result<Completion, Error> {
         // Claim the exact ticket before ticking. A stale redirect shares
         // its successor's request ID and could otherwise consume its timeout.
         let [a, aaaa] = self.controls.ids;
@@ -28,8 +32,7 @@ impl Hop<'_> {
         let questions = [queries.a().to_vec(), queries.aaaa().to_vec()];
         let (a, aaaa) = self.resolve(io, questions)?;
         self.checkpoint()?;
-        let (mut exchange, hello) =
-            Exchange::from_dns(self.broker, self.ticket, &a, &aaaa, self.controls.root_der)?;
+        let (mut exchange, hello) = Exchange::from_dns(self.broker, self.ticket, &a, &aaaa, trust)?;
 
         // INVARIANT: Only the numeric pin selected from both answers can
         // receive TLS bytes. The broker retains the original DNS identity.

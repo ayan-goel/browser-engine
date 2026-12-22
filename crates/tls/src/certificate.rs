@@ -21,6 +21,7 @@ pub const SCHEMES: [u16; 6] = [
     0x0501,
 ];
 
+/// Select exactly one trust source before any peer bytes arrive.
 pub enum Trust<'a> {
     Explicit(&'a [u8]),
     Mozilla,

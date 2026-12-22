@@ -7,6 +7,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Broker trust selection
+
+**2026-12-21 · Revision 0.17 · F02–F03, S01–S03 · Offline**
+
+The broker now carries the [compiled root policy](decisions/040-tls-interop.md#broker-integration)
+through paired DNS and the pinned TLS exchange. Shared controls contain no
+anchor. Only the separate fixture driver takes one. This makes the choice
+explicit at each call while sharing authentication and ticket retirement.
+
+Linux Rust 1.88 passed all 110 tests across broker, protocol, transport and
+TLS in debug and release, plus the controlled child checks. The private
+chain produced one ClientHello with the original SNI, a certificate failure,
+no GET and a retired ticket on the default path. Fixture loads still passed
+with their own root. Strict Clippy, formatting, source guard, normal dependency
+inspection and documentation checks passed. No socket, privilege or IPC
+change. A valid public chain, signed integration and the independent trust
+review remain open.
+
 ## Launcher integration
 
 **2026-12-21 · Revision 0.16 · A03, R08–R09, S02–S03, V03**

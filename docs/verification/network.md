@@ -152,7 +152,10 @@ Run `cargo test --locked --offline -p broker` and repeat with `--release`.
 Use the [memory channels](../../crates/broker/tests/support/mod.rs) only.
 Check [peer binding](../../crates/broker/tests/driver.rs), the exact GET after
 one-byte writes and reads, both DNS answers, datagram limits, explicit
-trust, authenticated EOF and policy refusal. [Lifecycle tests](../../crates/broker/tests/driver/lifecycle.rs)
+trust, authenticated EOF and policy refusal. The ordinary driver must
+reject a private chain after exactly one ClientHello, with the original
+SNI, no GET, no retry and a retired ticket. The fixture path accepts
+the matching test anchor. [Lifecycle tests](../../crates/broker/tests/driver/lifecycle.rs)
 exercise cancellation before and during I/O, redirects, duplicate owners,
 sibling expiry and inclusive operation, header and total deadlines.
 Check `cargo tree --locked --offline -p broker -e normal` excludes rustls

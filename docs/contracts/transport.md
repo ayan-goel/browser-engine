@@ -68,7 +68,9 @@ Require TLS 1.3, P-256, HTTP/1.1 ALPN, verified DNS identity and server
 certificate path at the current time. Select either a single trusted DER
 anchor or the [pinned Mozilla set](../decisions/040-tls-interop.md)
 from webpki-roots 1.0.12. Never combine sources, consult system trust or
-fall back. The broker and fixture harness retain explicit DER trust.
+fall back. The default broker driver accepts only compiled roots. The
+in-memory fixture driver requires one explicit DER anchor. IPC and
+per-hop controls cannot change that choice.
 Allow ECDSA P-256/SHA-256 and P-384/SHA-384 or RSA-PSS with RSAE keys
 and SHA-256 or SHA-384. Permit RSA PKCS#1 v1.5 with those hashes on
 certificate paths only. Require 2,048–8,192 bit RSA keys for verification.
@@ -114,7 +116,8 @@ DNS bytes and synthetic IDs. It issues no real lookup, retry or socket call.
 
 **Controlled broker I/O (F01–F04, N02, S01–S03).** Drive one dispatched
 named hop through in-memory peers in a separate package. Require an explicit
-numeric resolver, distinct synthetic query IDs and a trusted DER anchor.
+numeric resolver and distinct synthetic query IDs. Choose trust at
+the driver entry point, independently of the resolver and IPC inputs.
 Exchange one UDP datagram per question and reply, A then AAAA. Reject
 truncation, wrong endpoints and short sends. Connect TCP only to the exact
 validated peer. Drain each outbound flight before reading again. Check

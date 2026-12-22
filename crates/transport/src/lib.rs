@@ -5,7 +5,7 @@
 use resources::PinnedGet;
 use resources::broker::{Broker, BrokerError, Completion, Ticket};
 use std::net::{IpAddr, SocketAddr};
-use tls::{Handshake, Session};
+use tls::{Handshake, Session, Trust};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
@@ -49,7 +49,7 @@ impl Exchange {
         root: &[u8],
     ) -> Result<(Self, Vec<u8>), Error> {
         let pinned = broker.pin(ticket, answers)?;
-        Self::from_pin(broker, ticket, pinned, root)
+        Self::from_pin(broker, ticket, pinned, Trust::Explicit(root))
     }
 
     pub fn from_dns(
@@ -57,22 +57,22 @@ impl Exchange {
         ticket: Ticket,
         a: &[u8],
         aaaa: &[u8],
-        root: &[u8],
+        trust: Trust<'_>,
     ) -> Result<(Self, Vec<u8>), Error> {
         let pinned = broker.resolve(ticket, a, aaaa)?;
-        Self::from_pin(broker, ticket, pinned, root)
+        Self::from_pin(broker, ticket, pinned, trust)
     }
 
     fn from_pin(
         broker: &mut Broker,
         ticket: Ticket,
         pinned: PinnedGet,
-        root: &[u8],
+        trust: Trust<'_>,
     ) -> Result<(Self, Vec<u8>), Error> {
         // INVARIANT: The broker owns the intended origin. A supplied answer
         // can select a route, never the identity used to verify the peer.
         let name = pinned.request().url().origin().host();
-        let (handshake, hello) = Handshake::start(name, root).inspect_err(|_| {
+        let (handshake, hello) = Handshake::begin(name, trust).inspect_err(|_| {
             let _ = broker.transport_failed(ticket);
         })?;
         Ok((
