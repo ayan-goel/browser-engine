@@ -2,6 +2,16 @@ use child::Worker;
 use std::path::Path;
 
 mod child;
+mod limits;
+mod reference;
+mod session;
+// The Mac test builds these same three files into its own host.
+#[path = "../host/peer.rs"]
+mod peer;
+#[path = "../host/slot.rs"]
+mod slot;
+#[path = "../../src/wire.rs"]
+mod wire;
 
 #[derive(Debug, PartialEq)]
 pub enum Outcome {
@@ -27,6 +37,11 @@ pub fn exercise(worker: &Path) {
         ("heap-minus-one", Code(12)),
         ("heap", Code(12)),
         ("heap-over", Code(12)),
+        // The VM has no room for its own message here. The status must still
+        // name the heap, and a script's bare null must not.
+        ("heap-objects", Code(12)),
+        ("throw-null", Code(3)),
+        ("native-search", Killed),
         ("jobs", Code(13)),
         ("async-mixed", Code(13)),
         ("async-over", Code(13)),
@@ -68,4 +83,6 @@ pub fn exercise(worker: &Path) {
     Worker::start(worker, &["active-timer"]).navigate();
     assert_eq!(run(worker, &["replacement"]), Code(0));
     println!("timer control, cancellation and replacement passed");
+    limits::check(worker);
+    session::check(worker);
 }

@@ -3,6 +3,7 @@
 **M5 component experiment.** The [script worker](../decisions/023-script.md)
 accepts only compiled case names. The [MDN form](../decisions/080-offline-page.md)
 and [MDN tiles](../decisions/084-mdn-delegation.md) run with synthetic input.
+[Fixed sessions](../decisions/098-script-session.md) return one frame per task.
 A separate test supervisor kills and reaps stalled children. Test QuickJS
 limits and denial probes before interaction fixtures. No reader linkage,
 runtime document input or public script mode.

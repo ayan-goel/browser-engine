@@ -11,6 +11,10 @@ mod page;
 mod probe;
 mod requests;
 mod runtime;
+mod session;
+// Shared with the host, which uses the opposite direction of each message.
+#[allow(dead_code)]
+mod wire;
 
 use runtime::{Failure, Vm};
 use std::process::ExitCode;
@@ -23,10 +27,19 @@ fn main() -> ExitCode {
     {
         return probe::check(root, port);
     }
+    if let [mode, name] = &args[..]
+        && mode == "session"
+    {
+        return finish(session::run(name));
+    }
     let [case] = &args[..] else {
         return ExitCode::from(2);
     };
-    match exercise(case) {
+    finish(exercise(case))
+}
+
+fn finish(result: Result<(), Failure>) -> ExitCode {
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(reason) => ExitCode::from(reason as u8),
     }
@@ -42,6 +55,12 @@ fn exercise(case: &str) -> Result<(), Failure> {
         }
         "task-time" => runtime::boundaries::task_time(),
         "heap-below" => runtime::boundaries::heap_below(),
+        "bounds" => runtime::measure::bounds(),
+        "late-loop" => runtime::measure::latency("for (;;) {}"),
+        "late-job" => runtime::measure::latency("Promise.resolve().then(() => { for (;;) {} })"),
+        "late-call" => {
+            runtime::measure::latency("const deep = n => n ? deep(n - 1) : 0; for (;;) deep(50);")
+        }
         "stack-edges" => runtime::boundaries::stack_edges(),
         "interaction" => page::interaction(),
         "mdn-prevent-default" => page::mdn::check(),
@@ -64,11 +83,21 @@ fn exercise(case: &str) -> Result<(), Failure> {
 fn script(case: &str) -> Result<(), Failure> {
     let source = match case {
         "loop" => "for (;;) {}",
+        // One native string search runs without polling the VM interrupt.
+        // Only the independent process deadline can stop this case.
+        "native-search" => r#"const a = "a".repeat(8e6); a.indexOf("a".repeat(4e6) + "b");"#,
         "microtask-loop" => "Promise.resolve().then(() => { for (;;) {} });",
         "stack" => "function recur() { return 1 + recur(); } recur();",
         "heap-minus-one" => "new ArrayBuffer(64 * 1024 * 1024 - 1);",
         "heap" => "new ArrayBuffer(64 * 1024 * 1024);",
         "heap-over" => "new ArrayBuffer(64 * 1024 * 1024 + 1);",
+        // Fill in several tasks so the clock cannot stop this case first.
+        "heap-objects" => {
+            r#"var list = null;
+            const fill = () => { for (let i = 0; i < 20000; i++) list = { list }; };
+            for (let i = 0; i < 100; i++) setTimeout(fill);"#
+        }
+        "throw-null" => "throw null;",
         "jobs" => "for (let i=0; i<1001; ++i) Promise.resolve().then(() => {});",
         "chained" => "function again(){ Promise.resolve().then(again); } again();",
         "timers" => "for (let i=0; i<1001; ++i) setTimeout(() => {}, 1);",

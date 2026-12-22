@@ -50,7 +50,7 @@ impl Page {
 #[derive(PartialEq)]
 pub struct Frame {
     pub text: Vec<String>,
-    pixels: Vec<u8>,
+    pub pixels: Vec<u8>,
 }
 
 fn render(painter: &mut Painter, document: &Document, height: usize) -> Result<Frame, Failure> {

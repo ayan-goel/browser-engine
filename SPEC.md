@@ -306,6 +306,9 @@ fixture document queries, first and last element child lookup and a single
 inline RGB background color. Check submit cancellation, delegated clicks,
 propagation stops independent of default prevention, text and exact pixels,
 including replacement with a fresh copy. Accept no runtime page input.
+A [test session](docs/decisions/098-script-session.md) sends one compiled input
+or one timer turn and paints after each task. Only the current document and
+operation may publish a frame.
 
 ## Data
 
@@ -396,6 +399,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.58-script-evidence.1 | 2026-12-22 | M5, J01–J03, S02–S03 [Script session evidence](docs/progress.md#script-session-evidence) closes J1–J3 on the signed worker. S1–S3 keep M5 open. |
 | 0.58 | 2026-12-22 | [Page path contracts](docs/progress.md#page-path-contracts) join both services to a tab (M4, A03, B06–B09, S01–S03). No gate change. |
 | 0.56-compact-edges.1 | 2026-12-22 | M6, R05–R06, V01–V03, S03 [Compact computed edges](docs/progress.md#compact-computed-edges) compare owned style storage on synthetic pages. No CSS or gate change. |
 | 0.57 | 2026-12-22 | [Packaged recovery](docs/progress.md#packaged-recovery) after active stop on the same service (A03, B13, N01–N02). |

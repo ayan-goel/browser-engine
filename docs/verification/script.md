@@ -156,6 +156,64 @@ first-failure retention, conservative rejection accounting and queue
 operations after built-in methods change. These checks do not measure
 native queue length.
 
+## Script sessions
+
+The portable and signed suites both drive [four fixtures](../../crates/script/src/session.rs)
+through [fixed messages](../decisions/098-script-session.md). Require
+`session frames, late replies and submissions passed`. The
+[checks](../../crates/script/tests/supervisor/session.rs) compare all
+128,000 bytes of every event frame with a static page painted in the host.
+
+1. Require one frame for the input and its promise job, then one for each
+   of three timers and none for an idle turn.
+2. Leave a valid dirty frame unread, replace the document with the same
+   fixture and issue the same operation. The late frame must change nothing.
+3. Replace the page during an endless loop and during a native stall. Each
+   worker must end by our signal, never by its own deadline.
+4. Submit twice, then reload, leave and return, and recover from a killed
+   worker. Every new process must report zero submissions.
+5. Send a wrong first operation, a gap, a repeat, a second open and another
+   document. Require exit 2 and no further reply.
+
+## Script limits in bytes and time
+
+The same suites print [measured limits](../../crates/script/src/runtime/measure.rs)
+on every run. Stack bytes run from VM creation to the deepest native
+callback, so they exceed 512 KiB by the frames below the VM's own check.
+Allow 16 KiB for those. The largest buffer plus live bytes must come within
+4 KiB of 64 MiB, and small objects within 1 MiB.
+
+Queue counts remove entries one at a time when a task ends, before any
+checkpoint. Expect 1,000 for exposed registration at and above the limit.
+Internal awaits are only observed, so require a burst to stop within 11,000
+entries. Interrupt latency is the time past the 100 ms deadline. Report the
+median and maximum of eleven tasks and require a median below 10 ms. A
+shared host can delay one sample. `native-search` must be killed by the
+supervisor because the VM never polls inside it.
+
+## Native script navigation
+
+On the Mac run `make script-shell-test`. It needs no visible window. Require
+`Native script navigation passed.` The [checks](../../tests/macos/script/ScriptChecks.swift)
+open a real `ReaderWindow` beside a test view that follows its commits.
+
+Compare the longest main queue gap over the same twenty rounds of scrolling,
+link focus and typing, first idle and then with a worker stalled. The limit
+is 100 ms, one script task. The timer runs every 2 ms outside App Nap. Build
+the reader optimized, because an unoptimized painter alone takes about 250 ms.
+
+## Mac request observation
+
+`sh crates/script/macos/check.sh` also builds a worker without the denial
+probe, signs it with only App Sandbox and loads the [observer](../../crates/script/macos/observe.c)
+from its bundle. It needs no administrator rights. Counts start after
+libSystem and cover the whole program. No argument, path or buffer is recorded.
+
+Require zero for every counter in each case, exactly the reply bytes for the
+two sessions, and one moved counter per [control](../../crates/script/macos/control.c).
+Kernel message totals must match between a run that submits and one that
+does not. Any network or service import in the worker fails the check.
+
 ## Development timing
 
 Run `cargo test --locked --offline -p script --test worker -- --nocapture`.
