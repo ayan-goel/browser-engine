@@ -6,7 +6,7 @@ the remaining manual, safety and compatibility evidence.
 
 ## Reproduction
 
-Run `make check` for the single-engine guard, fixture checksums, Rust formatting,
+Run `make check` for documentation (Python 3), the single-engine guard, fixture checksums, Rust formatting,
 Clippy and locked workspace tests. Run `make verify` on a logged-in Apple Silicon
 Mac for those checks, debug and optimized native self-tests, signed app build,
 strict signature validation, plist lint and direct dependency inspection.
@@ -292,7 +292,7 @@ development sandbox container. No real browser profile is involved.
 This exercises an ad hoc signed test bundle launched by the standalone
 harness. Repeat S1–S3 through the actual shell and broker before M4.
 
-### Static response policy
+## Static response policy
 
 Run `cargo test --locked --offline -p resources --test static_policy`.
 The [synthetic HTTP messages](../crates/resources/tests/static_policy.rs)

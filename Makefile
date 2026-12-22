@@ -12,6 +12,7 @@ run: build
 	./target/debug/Reader
 
 check:
+	python3 tests/documentation.py
 	sh tests/single-engine.sh
 	shasum -a 256 -c tests/fixtures/SHA256SUMS
 	cargo fmt --all -- --check

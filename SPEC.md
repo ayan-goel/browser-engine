@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.9 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.9a · 2026-12-21 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -163,19 +163,6 @@ face for prefix widths, wrapping and glyph masks. Refuse paint and measurement
 requests for stale generations. This in-process ABI is limited to fixtures,
 never public renderer IPC.
 
-| 0.6-protocol.3 | 2026-12-21 | M4 A03, S01–S03 [fixture sandbox](docs/progress.md#fixture-sandbox). |
-| 0.6-protocol.2 | 2026-12-21 | M4 A03, N01–N02, S01–S03 [fixture worker](docs/progress.md#fixture-worker). |
-| 0.6-protocol.1 | 2026-12-21 | M4 A03, S01–S03 [fixture IPC v1](docs/progress.md#fixture-ipc-v1). |
-| 0.6-broker.3 | 2026-12-21 | [Scheduled static loads](docs/progress.md#scheduled-static-loads) for F01–F04, N01–N05, A03 and S03. |
-| 0.6-broker.2 | 2026-12-21 | [Document body accounting](docs/progress.md#document-body-accounting) for F03, S03 and N3. |
-| 0.6-broker.1 | 2026-12-21 | [Static response policy](docs/progress.md#static-response-policy) for F02–F04, N02 and N2–N3. |
-| 0.6-tls.4 | 2026-12-21 | F03 and S03 [intermediate path and negotiation checks](docs/progress.md#tls-path-evidence). |
-| 0.6-tls.3 | 2026-12-21 | F03 and S03 [application records and closure](docs/progress.md#tls-application-records). |
-| 0.6-tls.2 | 2026-12-21 | F03, S03 and S04 [authenticated TLS handshake](docs/progress.md#tls-handshake). |
-| 0.6-tls.1 | 2026-12-21 | F03 and S03 [TLS framing](docs/progress.md#tls-framing). |
-| 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |
-| 0.8 | 2026-12-21 | [Design workflow](docs/progress.md#design-workflow) and M7 acceptance. |
-| 0.7a | 2026-12-21 | [Rust frame presentation](docs/progress.md#rust-frame-presentation) for A02, R07–R09. |
 **Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
 TrueType fixture. Support Unicode cmap 4/12, horizontal metrics, legacy kerning,
 simple and compound outlines, Latin clusters, approximate combining marks
@@ -369,29 +356,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
-mod tests;
-| 0.7 | 2026-12-21 | [Styled fixture](docs/progress.md#styled-fixture) for R05–R09 and N1. |
-| 0.6d | 2026-12-21 | [Image placement](docs/progress.md#image-placement) for R07–R08. |
-| 0.6c | 2026-12-21 | [Styled flow](docs/progress.md#styled-flow) for R06–R09. |
-| 0.5-images.1 | 2026-12-21 | M3 R07 and S03 [fixture decoding](docs/progress.md#image-decoding) with document-local budgets. |
-| 0.5-css.3 | 2026-12-21 | R05–R06 [box and color values](docs/progress.md#box-and-color-values) for layout. |
-| 0.5-css.2 | 2026-12-21 | R05–R06 [computed typography](docs/progress.md#computed-typography) and relative units. |
-| 0.5-css.1 | 2026-12-21 | R05 [fixture cascade](docs/progress.md#fixture-cascade) for display and colors. |
-| 0.6-gif.1 | 2026-12-21 | M3 R07 and S03 [first GIF frame](docs/progress.md#first-gif-frame) in isolation. |
-| 0.6-jpeg.1 | 2026-12-21 | [Baseline JPEG](docs/progress.md#baseline-jpeg) for R07 and S03. |
-| 0.6-transport.3 | 2026-12-21 | [Incremental response framing](docs/progress.md#response-framing) for F01, F03 and S03. |
-| 0.6-transport.2 | 2026-12-21 | [Checked GET plans and serialization](docs/progress.md#checked-get-plans) for F01–F03. |
-| 0.6-transport.1 | 2026-12-21 | [Offline URL and origin subset](docs/progress.md#resource-addresses) for F01–F02. |
-| 0.6-fonts.3 | 2026-12-21 | [Bounded run masks](docs/progress.md#font-masks). |
-| 0.6-fonts.2 | 2026-12-21 | [TrueType control bounds](docs/progress.md#font-outlines). |
-| 0.6-fonts.1 | 2026-12-21 | [Pinned face and Latin metrics](docs/progress.md#font-metrics). |
-| 0.6-shell.3 | 2026-12-21 | [Reader text interaction](docs/progress.md#reader-text-interaction) and shortcut checks for B01–B05, B07 and P01. |
-| 0.6-shell.2 | 2026-12-21 | [Address editing](docs/progress.md#address-editing) for B01–B04, B07 and N03. |
-| 0.6-shell.1 | 2026-12-21 | [Fixture windows and tabs](docs/progress.md#fixture-windows-and-tabs) for B01–B05 and P01. |
-| 0.6-paint.1 | 2026-12-21 | M3 R07–R09 and S03–S04 [CPU compositing](docs/progress.md#cpu-compositing). |
-| 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
-| 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
-| 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |
-| 0.5a | 2026-12-21 | [Reader zoom](docs/progress.md#reader-zoom) and viewport input. |
-| 0.5 | 2026-12-21 | [Restart baseline](docs/progress.md#restart-baseline) and original plan. |
-| 0.1–0.4 | 2026-12-21 | [Prior specification](https://github.com/ayan-goel/browser-engine/blob/ff739d5/SPEC.md) and [reader results](docs/progress.md#offline-reader). |
+| 0.9a | 2026-12-21 | [Evidence index and structural checks](docs/progress.md#evidence-index). |
+| 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |
+| 0.8 | 2026-12-21 | [Design workflow](docs/progress/2026-12-21-shell.md#design-workflow) and M7 acceptance. |
+| 0.7a | 2026-12-21 | [Rust frame presentation](docs/progress/2026-12-21-rendering.md#rust-frame-presentation) for A02, R07–R09. |
+| Earlier | 2026-12-21 | [Detailed revision history](docs/progress/2026-12-21.md) including parallel components. |
