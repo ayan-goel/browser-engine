@@ -25,15 +25,19 @@ The same filter runs [storage cases](../../crates/browser/src/profile/storage_te
 in fresh temporary directories. Check busy and unsafe paths, truncated and
 complete staging files, byte preservation on version or damage errors, stale
 saves and reopen after clearing. The codec checks all truncations of a maximal
-record and malformed payloads with matching checksums. Keep the B3 UI and
-P1–P2 real restart, crash and privacy inspection cases separate.
+record and malformed payloads with matching checksums. Check B3 controls and the
+[P1–P2 signed launches](#signed-native-host) separately.
 
 For an interrupted writer, run
 `cargo test --offline --locked -p browser profile::storage::restart`.
-The [child test](../../crates/browser/src/profile/storage/restart.rs) commits a
-clear and exits with status 77 after syncing the next candidate. The parent
-checks captured output for a private marker, reopens without the lock held,
-rejects stale work and verifies that only the committed bookmark survives.
+The [child tests](../../crates/browser/src/profile/storage/restart.rs) exit
+after a clear and sync of a later candidate (77), or after renaming the
+clear itself before directory sync (78). The parent checks captured output
+for a private marker, reacquires the lock, rejects stale work and verifies
+that only the committed bookmark survives among the three lists. A separate
+test retains the lock but substitutes a pipe for the sync descriptor.
+Expect `DurabilityUnknown`, visible cleared tabs on reload and a stale
+error on a late save. These are process and error checks on a live volume.
 
 The Rust filter also tests [ABI validation](../../crates/browser/src/profile/native/tests.rs)
 and ownership after replacement. Run `make native-test` on the Mac, then
@@ -72,9 +76,34 @@ Keep actual OS quarantine, restart and native integration checks separate.
 Install the [module target](renderer.md#interpreted-worker) first. Run `make signed-host-test` on the development Mac or include it with
 `make verify`. The [test build](../../tests/macos/host.mk) compiles
 [probes](../../tests/macos/HostChecks.swift) under a separate app identifier.
-Expect positive controls, six explicit denials and a verified restart.
-The test uses an exclusive random folder in its own container. An interrupted
-run can leave that test folder. Do not substitute a personal application path.
+Require the positive controls and six explicit denials on every host launch.
+The [driver](../../tests/macos/verify-host.py) reuses a random test directory
+inside that container only. An interruption can leave the directory behind.
+Never supply a personal profile.
+
+For P1–P2 expect three fresh processes with exit codes 76, 77 and 0.
+
+1. Start with capture off. Opt in, confirm a labeled bookmark and open
+   `fixture://reader/guide.html` in [both windows](../../tests/macos/ProfileWindows.swift).
+   Check the private fragment, an undecorated private tab, final closure,
+   empty private reopen and refusal of a private rename. Compare exact
+   ordinary bytes before and after private activity. Save index, guide, index.
+2. Verify both opt-ins, visits, bookmark and ordered duplicates before
+   selecting only the middle entry through Library. Queue Clear while a
+   replacement is pending. Require two revisions and refusal of a stale
+   save. Leave a synced copy of the pre-clear file as `pending` and exit.
+3. Check [the files](../../tests/macos/RelaunchRecords.swift) before the
+   first read. Require the stage to disappear, unchanged cleared bytes,
+   no visits or saved tabs, retained preferences and bookmark, and an
+   empty new private window. Require distinct version and damage errors
+   on reads and edits of separate invalid profiles. Both files in each
+   must remain byte-identical.
+
+Require the ordinary label and exclude the exact private marker in the
+ordinary snapshot and staged bytes. Exclude that marker in captured host
+stdout and stderr on every launch. These checks cover test storage and
+captured streams only. Use the Rust child test above for actual interruption
+between file sync and rename. No simulated power loss or migration.
 
 ## M2 provisional navigation
 

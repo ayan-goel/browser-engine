@@ -11,20 +11,35 @@ control = Path("target/access-control").resolve()
 nonce = secrets.token_hex(12)
 
 
+def launch_error(result, expected, required):
+    # Inspect both streams before forwarding even a known failure prefix.
+    # An unexpected exit must never turn a privacy failure into a log entry.
+    if f"private-{nonce}".encode() in result.stdout + result.stderr:
+        return "Private marker present in host output"
+    if result.returncode != expected or any(s not in result.stdout for s in required):
+        for line in result.stderr.splitlines():
+            if line.startswith(b"Profile checks failed: Child frame check failed"):
+                return line.decode("ascii", errors="replace")
+        return f"failed with status {result.returncode}"
+    return None
+
+
+def check_diagnostics():
+    # A failed child used to print this line before scanning for the marker.
+    line = f"Profile checks failed: Child frame check failed private-{nonce}".encode()
+    failed = subprocess.CompletedProcess([], 1, b"", line)
+    if launch_error(failed, 0, []) != "Private marker present in host output":
+        raise SystemExit("Private diagnostic control failed")
+
+
 def launch(stage, expected, required):
     command = [worker, "--self-test", stage, nonce, str(root), str(listener.getsockname()[1])]
     # macOS spaces relaunches of an exited XPC service about ten seconds apart.
     # Allow for five such waits without hiding a client that never finishes.
     result = subprocess.run(command, cwd="/", env={}, capture_output=True, timeout=150)
-    # Check fixed messages without echoing app diagnostics, document text
-    # or any of the private canary strings into the test report.
-    if result.returncode != expected or any(s not in result.stdout for s in required):
-        for line in result.stderr.splitlines():
-            if line.startswith(b"Profile checks failed: Child frame check failed"):
-                print(line.decode("ascii", errors="replace"))
-        raise SystemExit(f"{stage} failed with status {result.returncode}")
-    if f"private-{nonce}".encode() in result.stdout + result.stderr:
-        raise SystemExit("Private marker present in host output")
+    error = launch_error(result, expected, required)
+    if error:
+        raise SystemExit(f"{stage} {error}")
     # The probes only open and close. Any arriving connection or changed
     # file means access succeeded, whatever the signed processes reported.
     try:
@@ -57,6 +72,7 @@ def require_exit(output, count):
         raise SystemExit("A renderer process outlived its request")
 
 
+check_diagnostics()
 with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as directory:
     root = Path(directory)
     (root / "profile").mkdir()
@@ -76,11 +92,14 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
         listener.setblocking(False)
         untouched = snapshot()
         print("Signed host external file and socket controls passed", flush=True)
-        launch("prepare", 77, [b"Host denials passed", b"Profile staged"])
+        launch("prepare", 76, [b"Host denials passed", b"Private isolation and save passed"])
+        launch("review", 77, [b"Host denials passed", b"Lazy selection and queued clear passed"])
         output = launch("recover", 0, [
-            b"Host denials passed", b"Restart checks passed", b"Signed child checks passed", b"Profile checks passed",
+            b"Host denials passed", b"Restart checks passed", b"Invalid profiles preserved",
+            b"Signed child checks passed", b"Profile checks passed",
             b"Reader checks passed", b"Shortcut checks passed",
         ])
         require_exit(output, 4)
         print("Signed host denials, private exclusion and restart checks passed")
+        print("Three launches verified lazy selection, queued clear, staging and invalid records")
         print("Four one-shot renderers denied access and exited")

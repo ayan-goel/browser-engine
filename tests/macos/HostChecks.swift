@@ -3,14 +3,12 @@ import AppKit
 // Only compiled in the dedicated host test bundle, with no new entitlements.
 enum HostChecks {
     typealias Failure = ReaderChecks.Failure
-    static let home = "fixture://reader/index.html"
-    static let guide = "fixture://reader/guide.html"
 
     @MainActor
     static func setup() throws -> (URL, Bool) {
         let args = CommandLine.arguments
         guard Bundle.main.bundleIdentifier == "local.browser-engine.hostchecks",
-              args.count == 6, args[1] == "--self-test", ["prepare", "recover"].contains(args[2]),
+              args.count == 6, args[1] == "--self-test", ["prepare", "review", "recover"].contains(args[2]),
               args[3].count == 24, args[3].allSatisfy({ $0.isHexDigit }),
               args[4].hasPrefix("/private/tmp/be-host."),
               URL(fileURLWithPath: args[4]).deletingLastPathComponent().path == "/private/tmp",
@@ -30,19 +28,6 @@ enum HostChecks {
         }
         guard manager.changeCurrentDirectoryPath(directory.path) else { throw Failure("No capture path") }
         try denials(args[4], port: port)
-        let host = ReaderWindow(privateMode: true)
-        defer { host.window.close() }
-        if preparing {
-            host.page.open("guide.html#private-" + args[3])
-            guard try host.page.snapshot().url.contains("#private-") else {
-                throw Failure("Private marker not committed")
-            }
-        } else {
-            host.reopenTab()
-            guard host.tabCount == 1, !host.canReopen, try host.page.snapshot().url == home else {
-                throw Failure("Private session reappeared")
-            }
-        }
         return (directory, preparing)
     }
 
@@ -60,30 +45,27 @@ enum HostChecks {
     }
 
     static func restart(_ root: URL, preparing: Bool) throws {
-        let client = ProfileClient(directory: root, privateMode: false)
-        var state = try client.read()
+        let records = RelaunchRecords(root: root, nonce: CommandLine.arguments[3])
         if preparing {
-            state = try client.edit(.history(true), at: state.revision)
-            state = try client.edit(.visit(guide), at: state.revision)
-            state = try client.edit(.confirm(home), at: state.revision)
-            state = try client.edit(.restore(true), at: state.revision)
-            state = try client.edit(.tabs([guide]), at: state.revision)
-            let stale = state.revision
-            state = try client.edit(.clearHistory, at: stale)
-            do {
-                _ = try client.edit(.tabs([guide]), at: stale)
-                throw Failure("Stale save survived clearing")
-            } catch ProfileClient.Failure.stale {}
-            // The second process sees only the committed clear. No app
-            // delegate or orderly shutdown gets a chance to fix it up.
-            print("Profile staged")
-            fflush(stdout)
-            _exit(77)
+            try ProfileWindows.save(records)
+            finish("Private isolation and save passed", status: 76)
         }
-        let data = try Data(contentsOf: root.appendingPathComponent("OfflineReader/records"))
-        let marker = Data(("private-" + CommandLine.arguments[3]).utf8)
-        guard data.range(of: marker) == nil, state.history.isEmpty, state.tabs.isEmpty,
-              state.bookmarks.map(\.key) == [home] else { throw Failure("Profile recovery failed") }
+        if CommandLine.arguments[2] == "review" {
+            let saved = try records.contents()
+            try ProfileWindows.reviewAndClear(records)
+            try records.interrupt(saved)
+            finish("Lazy selection and queued clear passed", status: 77)
+        }
+        try records.recover()
+        try DispatchQueue.main.sync { try ProfileWindows.checkFreshPrivateWindow() }
         print("Restart checks passed")
+    }
+
+    private static func finish(_ message: String, status: Int32) -> Never {
+        // Bypass the app delegate and destructors. Only the next signed
+        // process may inspect or clean up this launch's profile.
+        print(message)
+        fflush(stdout)
+        _exit(status)
     }
 }

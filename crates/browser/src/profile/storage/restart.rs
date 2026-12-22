@@ -5,12 +5,31 @@ use std::process::Command;
 
 const CHILD: &str = "OFFLINE_READER_PROFILE_TEST_CHILD";
 const MARKER: &str = "private-fixture-marker";
-const BEFORE_RENAME: i32 = 77;
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ExitPoint {
+    BeforeRename = 77,
+    AfterRename = 78,
+}
 
 #[test]
 fn exit_after_sync_keeps_the_cleared_snapshot() {
+    check_restart(
+        "exit_after_sync_keeps_the_cleared_snapshot",
+        ExitPoint::BeforeRename,
+    );
+}
+
+#[test]
+fn exit_after_rename_exposes_the_clear_before_directory_sync() {
+    check_restart(
+        "exit_after_rename_exposes_the_clear_before_directory_sync",
+        ExitPoint::AfterRename,
+    );
+}
+
+fn check_restart(test: &str, point: ExitPoint) {
     if std::env::var_os(CHILD).is_some() {
-        write_then_exit();
+        write_then_exit(point);
     }
 
     let root = Temporary::new();
@@ -19,14 +38,14 @@ fn exit_after_sync_keeps_the_cleared_snapshot() {
     let output = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
-            "profile::storage::restart::exit_after_sync_keeps_the_cleared_snapshot",
+            &format!("profile::storage::restart::{test}"),
             "--nocapture",
         ])
         .current_dir(&root.0)
         .env(CHILD, "1")
         .output()
         .unwrap();
-    assert_eq!(output.status.code(), Some(BEFORE_RENAME));
+    assert_eq!(output.status.code(), Some(point as i32));
     for stream in [output.stdout, output.stderr] {
         assert!(!String::from_utf8_lossy(&stream).contains(MARKER));
     }
@@ -34,8 +53,12 @@ fn exit_after_sync_keeps_the_cleared_snapshot() {
     let app = root.0.join("synthetic-app");
     let folder = app.join("OfflineReader");
     let pending = folder.join("pending");
-    let staged = codec::decode(&fs::read(&pending).unwrap()).unwrap();
-    assert_eq!(staged.history(), [COLOR]);
+    if point == ExitPoint::BeforeRename {
+        let staged = codec::decode(&fs::read(&pending).unwrap()).unwrap();
+        assert_eq!(staged.history(), [COLOR]);
+    } else {
+        assert!(!pending.exists());
+    }
     let records = folder.join("records");
     let committed = fs::read(&records).unwrap();
     assert!(!String::from_utf8_lossy(&committed).contains(MARKER));
@@ -56,7 +79,7 @@ fn exit_after_sync_keeps_the_cleared_snapshot() {
     store.edit(p.revision(), Change::Visit(GUIDE)).unwrap();
 }
 
-fn write_then_exit() -> ! {
+fn write_then_exit(point: ExitPoint) -> ! {
     // Exclusive creation prevents a misconfigured test from adopting any
     // existing folder. Only the parent owns cleanup after abrupt exit.
     let app = std::env::current_dir().unwrap().join("synthetic-app");
@@ -69,7 +92,6 @@ fn write_then_exit() -> ! {
         Change::ConfirmBookmark(GUIDE),
         Change::Restore(true),
         Change::SaveTabs(&[HOME, GUIDE]),
-        Change::ClearHistory,
     ] {
         snapshot = store.edit(snapshot.revision(), edit).unwrap();
     }
@@ -81,11 +103,53 @@ fn write_then_exit() -> ! {
         ),
         Err(Error::Private)
     );
-    let candidate = snapshot
-        .next(Mode::Normal, snapshot.revision(), Change::Visit(COLOR))
+    let cleared = snapshot
+        .next(Mode::Normal, snapshot.revision(), Change::ClearHistory)
         .unwrap();
-    store.stage(&candidate).unwrap();
-    // Exit after the production file sync and before the rename, avoiding
-    // sleeps, races and any failpoint exposed to a normal browser build.
-    std::process::exit(BEFORE_RENAME)
+    match point {
+        ExitPoint::BeforeRename => {
+            let committed = store
+                .edit(snapshot.revision(), Change::ClearHistory)
+                .unwrap();
+            assert_eq!(committed, cleared);
+            let candidate = cleared
+                .next(Mode::Normal, cleared.revision(), Change::Visit(COLOR))
+                .unwrap();
+            store.stage(&candidate).unwrap();
+        }
+        ExitPoint::AfterRename => {
+            // Reproduce the commit point without a production failpoint.
+            // Process exit tests visibility, not survival of a power cut.
+            let pending = store.stage(&cleared).unwrap();
+            fs::rename(pending, store.root.join("records")).unwrap();
+        }
+    }
+    std::process::exit(point as i32)
+}
+
+#[test]
+fn failed_directory_sync_reports_uncertainty_and_requires_reload() {
+    use std::os::fd::OwnedFd;
+
+    let root = Temporary::new();
+    let mut store = Store::open(&root.0, Mode::Normal).unwrap();
+    store.edit(0, Change::Restore(true)).unwrap();
+    let prior = store.edit(1, Change::SaveTabs(&[HOME, GUIDE])).unwrap();
+
+    // Keep the real lock held while substituting a descriptor that cannot
+    // sync. This exercises the error after a real file sync and rename.
+    let (reader, _writer) = std::io::pipe().unwrap();
+    let _lock = std::mem::replace(&mut store.directory, File::from(OwnedFd::from(reader)));
+    assert_eq!(
+        store.edit(prior.revision(), Change::ClearHistory),
+        Err(Error::DurabilityUnknown)
+    );
+    let current = store.load().unwrap();
+    assert_eq!(current.revision(), prior.revision() + 1);
+    assert!(current.tabs().is_empty());
+    assert_eq!(
+        store.edit(prior.revision(), Change::SaveTabs(&[GUIDE])),
+        Err(Error::Stale)
+    );
+    assert_eq!(store.load().unwrap(), current);
 }

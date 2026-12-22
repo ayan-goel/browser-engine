@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.16 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.16-relaunch.1 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -258,6 +258,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.16-relaunch.1 | 2026-12-21 | M2, P01–P04 [signed profile relaunch](docs/progress.md#signed-profile-relaunch) checks for same-origin privacy, opt-in tabs, clear, interrupted replacement, uncertain directory sync and invalid records. No change to capture defaults or gates. |
 | 0.16 | 2026-12-21 | [Launcher integration](docs/progress.md#launcher-integration) in the complete Mac verification suite. |
 | 0.6-launch-study.1 | 2026-12-21 | M4, A03, R08–R09, S02–S03, V03 [offline launch study](docs/progress.md#offline-launch-study). Measure only a dedicated sandboxed launcher and fresh signed children. Existing gates and one-shot checks stand. |
 | 0.15a | 2026-12-21 | [Resident memory review](docs/progress.md#resident-memory-review) for S03–S04. |
