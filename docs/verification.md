@@ -483,3 +483,10 @@ and ownership after replacement. Run `make native-test` on the Mac, then
 create a fresh owner-only temporary directory, compare committed bytes across
 denials, exercise local search, reopen the store and reject an outdated save
 after clearing. They do not select a personal profile or order a window.
+
+## Controlled document pipeline
+
+Run `cargo test --locked -p protocol --test color -- --nocapture` for both
+deliveries and `make verify` for the signed Mac worker. Expect one localized
+404 and two exact color comparisons. Inspect normal dependencies of the worker
+and browser separately to ensure the peer and signing probes remain test-only.

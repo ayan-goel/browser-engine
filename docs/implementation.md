@@ -269,3 +269,8 @@ string on a virtual timer and permits one response text consumption.
 The [native client](../crates/platform-macos/ProfileClient.swift) copies
 the Rust-owned reply before release. Use it off the main thread and keep
 the observed revision with each edit. No regular launch or page calls it.
+
+The [end-to-end test](../crates/protocol/tests/support/pipeline.rs) supplies
+a closed manifest and drives an independent in-memory peer. It maps completed
+broker resources into a raster request and hands it to the supervised child.
+The browser and worker link neither the test peer nor a network stack.

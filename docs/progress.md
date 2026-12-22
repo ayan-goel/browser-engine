@@ -7,6 +7,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## HTTPS to pixels
+
+**2026-12-21 · Revision 0.10 · F01–F04, R07–R09, A03 · Partial M4**
+
+The [integration harness](../crates/protocol/tests/support/pipeline.rs)
+now submits the color study through six in-memory HTTPS requests. A test
+manifest supplies the references, avoiding a second parser inside the broker
+but leaving worker-driven discovery open. Styles take priority. The missing
+image returns 404. All five successful payloads together match the compiled
+request. A real renderer child paints both requests separately. The driver
+requires exact reference pixels and link targets. The TLS peer is test-only.
+
+The initial driver lacked a transport handoff. With it, a Linux Rust 1.88
+debug test received 4,027 decoded bytes and matched all 7,372,800 RGBA bytes
+and return-link geometry on both paths. Strict all-feature protocol Clippy
+passed. Neither test communicates with a live site.
+
+The integrated workspace passed 286 tests under Linux `make check` and
+arm64 macOS 27.2.1 `make verify` on Rust 1.88. The signed renderer reproduced
+both full-frame comparisons. Both signed workers denied file and profile
+reads and writes, connecting and listening. All 22 script cases and the
+native debug and optimized profile, reader, text, shell and shortcut checks
+passed. The OFL notice matched. No private profile was opened.
+
 ## Stream assembly
 
 **2026-12-21 · Revision 0.9b · F03, S03 · Controlled transport**

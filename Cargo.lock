@@ -120,6 +120,11 @@ name = "protocol"
 version = "0.1.0"
 dependencies = [
  "engine",
+ "rcgen",
+ "resources",
+ "rustls",
+ "tls",
+ "transport",
 ]
 
 [[package]]

@@ -14,3 +14,10 @@ sandbox-test = []
 [[example]]
 name = "sandbox-check"
 required-features = ["sandbox-test"]
+
+[dev-dependencies]
+resources = { path = "../resources" }
+transport = { path = "../transport" }
+tls = { path = "../tls" }
+rcgen = { version = "0.13.2", default-features = false, features = ["ring"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std"] }

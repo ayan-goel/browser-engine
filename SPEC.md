@@ -313,6 +313,13 @@ Apply the v1 generation checks, clean exit requirement, cancellation and
 failure preservation to raster replacements. Retain v1 unchanged.
 Neither version accepts public documents or grants access.
 
+**M4 controlled integration.** Verify one HTML response, one linked
+stylesheet and three image responses over independent in-memory TLS sessions
+through the broker. Localize the missing image. Match the signed raster
+worker's output against the in-process reference, including link geometry.
+Use a test-authored resource manifest. No page parsing in the driver and no
+ambient network access.
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -458,6 +465,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-safety.1 | 2026-12-21 | M6 G4, V03 [offline benchmark](docs/progress.md#offline-benchmark). |
 | 0.9c | 2026-12-21 | [Escaped color functions](docs/progress.md#escaped-color-functions) for R05, X1. |
 | 0.9b | 2026-12-21 | [Stream assembly](docs/progress.md#stream-assembly) for F03 and S03. |
+| 0.10 | 2026-12-21 | [HTTPS to pixels](docs/progress.md#https-to-pixels) for F01–F04, R07–R09 and A03. |
 | 0.9a | 2026-12-21 | [Evidence index and structural checks](docs/progress.md#evidence-index). |
 | 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |
 | 0.8 | 2026-12-21 | [Design workflow](docs/progress/2026-12-21-shell.md#design-workflow) and M7 acceptance. |

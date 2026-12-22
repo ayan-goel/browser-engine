@@ -8,6 +8,9 @@ use protocol::{Operation, RasterFrame, RasterRequest, RasterTab, Resource};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+#[path = "pipeline.rs"]
+mod pipeline;
+
 const HTML: &[u8] = include_bytes!("../../../../tests/fixtures/color.html");
 const SHEET: &str = include_str!("../../../../tests/fixtures/color.css");
 const PICTURES: [(&str, &[u8]); 3] = [
@@ -39,6 +42,13 @@ pub fn check(worker: &Path) {
         html: HTML.to_vec(),
         resources,
     };
+    let response = pipeline::fetch();
+    assert_eq!(response, request);
+    check_request(worker, request);
+    check_request(worker, response);
+}
+
+fn check_request(worker: &Path, request: RasterRequest) {
     let mut tab = RasterTab::new(20, worker).unwrap();
     let id = Operation::new(20, 21, 22).unwrap();
     tab.start(id, request).unwrap();
