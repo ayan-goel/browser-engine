@@ -14,6 +14,7 @@ evolved and what has been demonstrated.
 | Which roots does the offline broker exclude? | [Reviewed Mozilla subset](decisions/056-trust-filter.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
+| Which M2 shell and profile results apply to the app? | [Shell evidence and storage audit](m2-readiness.md) |
 | Why was this design chosen? | [Decision index](decisions/README.md) |
 | How do we reproduce a result? | [Verification guide](verification.md) |
 | What must a contributor do? | [Agent and contributor rules](../AGENTS.md) |

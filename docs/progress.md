@@ -7,6 +7,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Shell evidence review
+
+**2026-12-22 · Revision 0.39-shell-gates.1 · M2 open · B1–B5, P1–P2, S1 host**
+
+Compared `0f30be3` with `e3d33ea`. The [review](m2-readiness.md)
+found no other app-owned browsing log or restore store. B2 copies the
+pending destination without displaying it. Clear leaves ordinary windows’
+reopen slots intact, a gap against original P04. Check both windows
+before claiming full clearing. See the [remaining checks](gates.md#m2--shell-and-privacy).
+No runtime or gate change.
+
+Reused signed fixture results and reviewed their callers instead of
+rerunning unrelated worker studies. This cannot verify desktop behavior
+or the ordinary signed identity. On x86_64 Linux with Rust 1.88.0 the
+[focused runs](m2-readiness.md#focused-m2-runs) passed 79/79 browser tests
+(45 reader, bridge, entry, history and site, 18 actions, 16 profile),
+none ignored or filtered. The three restart cases passed under `strace`
+(76 filtered). Observed exits 77 and 78, 18 exclusive stage creations,
+17 renames, 38 sync calls including the expected pipe error and zero
+network calls. The single-engine guard, 16 fixture checksums, validation
+of 106 documents, shell syntax and staged whitespace checks passed. All
+eight M2 rows remain present and the verification tables are unchanged.
+No Mac run, migration, power loss, full workspace or personal data.
+
 ## QuickJS timing
 
 **2026-12-22 · Revision 0.39 · M5 · J02, S03 · Test reliability**

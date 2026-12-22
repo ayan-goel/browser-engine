@@ -76,6 +76,10 @@ account for session tests. Never use a personal profile.
 Use synthetic destinations at M2. Exercise controls and policy without opening
 network connections or granting file authority. Repeat against approved isolated
 transports when those gates open. Record unsupported capabilities individually.
+Use the [focused M2 runs](m2-readiness.md#focused-m2-runs) and
+[scope review](m2-readiness.md) to distinguish native, test-only and desktop
+evidence. The B6 scenario below grants no permission to run excluded live
+workflows under [ADR 036](decisions/036-broker-authority.md).
 
 | Case | Requirements | Exercise and pass condition |
 | --- | --- | --- |

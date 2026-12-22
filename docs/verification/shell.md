@@ -1,5 +1,7 @@
 # Native shell and profile
 
+See the [focused M2 runs](../m2-readiness.md#focused-m2-runs) for shared setup and coverage limits.
+
 ## Native shell
 
 [Shell checks](../../crates/platform-macos/ShellChecks.swift) exercise independent
@@ -14,6 +16,12 @@ offscreen key window for native menu dispatch. [Text checks](../../crates/platfo
 exercise find, link drag versus click, a separate test pasteboard, accessibility
 labels and stale action rejection. Verify VoiceOver reading order, wrapped link
 activation and normal copy and paste with synthetic text on the desktop.
+In a disposable account only, use `open target/Browser.app`. With ⌘N,
+⇧⌘N and ⌘T, check that a background commit leaves focus and the selected
+title intact. In the home page, find `navigation` and cycle past both ends
+with ⌘G and ⇧⌘G. Copy fixture text, paste into ⌘L and cancel with Esc.
+Check link focus and Return after zoom and a backing-scale change. Record
+the two observed scale factors. Keep any unavailable desktop step open.
 
 ## Offline address classification
 
