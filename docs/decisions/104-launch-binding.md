@@ -39,6 +39,26 @@ them. A launchd job's SpawnConstraint concerns its agent or daemon. The
 parent-side Process API instead applies to this direct launch. A denied
 launch can create system diagnostics. Keep all paths and input synthetic.
 
+## Observed launch refusal on Apple Silicon
+
+The 27.2.1 arm64 run returned normally from `Process.run()` for the
+substitution. The helper died by SIGKILL before writing its entry byte.
+The original test assumed a synchronous POSIX refusal and failed.
+A [separate check](../../tests/launch-binding/SignatureExit.swift)
+now requires a matching system report for that signal. Require a fresh
+random test name, the exact role, parent and child process IDs,
+`EXC_CRASH` and `SIGKILL (Code Signature Invalid)`. Check both
+successful marker runs and EOF on the negative run. A bare signal or
+missing report cannot satisfy the check.
+
+This is test-only evidence for two local fixtures. The harness reads
+only a matching report from the user's DiagnosticReports folder,
+prints no report contents and keeps no copy. It requires the current
+report format and timely delivery. Do not add logging access to the
+app or its services. Use the system launch requirement directly in a
+future owner design. Never rely on an asynchronous report as a runtime
+authorization decision.
+
 ## Adoption requires a separate design
 
 - Neither service uses Foundation to own its child. The public macOS 27.2
