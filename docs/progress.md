@@ -7,6 +7,47 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline launch study
+
+**2026-12-21 · Revision 0.6-launch-study.1 · M4 · A03, R08–R09, S02–S03, V03 · Test only**
+
+The [dedicated XPC launcher](decisions/049-launch-study.md) stayed alive
+for one client while a fresh signed child ran the fixed Wasmi module for
+each raster. This avoids repeated XPC startup without retaining a renderer
+or extending the deadline. The cost is a trusted intermediary sharing its
+sandbox with the tool. The SDK marks `libproc.h` private, so this experiment
+uses live high-water checks in a test wrapper and an independent peak check
+at reap. No changes to the existing shell, renderer, one-shot test or builds.
+
+On arm64 macOS 27.2.1 with Rust 1.88.0 and Swift 6.4.2, the
+[optional run](verification/renderer.md#optional-launch-study) on `d7c04c2`
+plus this change verified all three ad hoc signatures and exact entitlements.
+The first XPC handshake took 95.664 ms. The first validated 320 × 240 frame
+arrived in 112.822 ms including that cost. The launch was cold for this
+connection. OS caches were not flushed. After three warm-ups, 20 sequential
+[observations](../tests/launch-study/measured.csv) on the same optimized
+build gave these nested timings. The median limits startup outlier influence.
+
+| Interval | Median (ms) | Min–max (ms) |
+| --- | ---: | ---: |
+| Spawn setup through return | 0.3395 | 0.251–0.407 |
+| Pipe setup through reap | 13.674 | 12.104–15.114 |
+| XPC call through validation | 13.8545 | 12.264–15.342 |
+
+All 25 PIDs differed. All 24 completed frames matched all 307,266 bytes
+including header, pixels and hits. The controlled stop reaped a child by
+SIGKILL before input, explicit recovery matched and the duplicate was
+refused. A temporary one-byte parent RSS ceiling rejected the first child
+after spawn with no result row. No timeout, skipped sample or automatic retry.
+Documentation validation (76 documents), the single-engine guard, shell
+syntax, Rust formatting and the staged diff check passed.
+
+This is a single-build feasibility result. No paired speedup, tail latency,
+security acceptance or production claim. The shared native container,
+runtime identity, access denials through this path, broader workloads and
+mid-paint cancellation remain open. No public traffic or gate change.
+The full browser suite was outside this study.
+
 ## One-shot signed renderer
 
 **2026-12-21 · Revision 0.6-signed-xpc.2 · B5, A03, S01–S03 · Controlled, test only**

@@ -1,0 +1,59 @@
+//! Test-only entry point for the unmodified, embedded Wasmi library.
+#![deny(unsafe_code)]
+use std::io::{self, Read, Write};
+use std::process::{self, ExitCode};
+use std::time::Duration;
+
+#[path = "../../crates/protocol/src/bin/fixture-worker/limits.rs"]
+mod limits;
+
+#[allow(unsafe_code)]
+fn check_peak() {
+    let mut usage = std::mem::MaybeUninit::uninit();
+    // SAFETY: Darwin synchronously fills the aligned rusage on success.
+    // A failed sample or excessive high-water mark invalidates the child.
+    unsafe {
+        if libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) != 0
+            || !(1..=256 << 20).contains(&usage.assume_init().ru_maxrss)
+        {
+            process::exit(1);
+        }
+    }
+}
+
+fn paint() -> Option<()> {
+    let mut args = std::env::args().skip(1);
+    let id = args.next()?.parse::<u64>().ok()?;
+    if id == 0 || args.next().is_some() {
+        return None;
+    }
+    // The fixture fits in one atomic pipe write. Reject surplus before
+    // entering the interpreter and bind the IDs independently of stdin.
+    let mut request = Vec::new();
+    io::stdin().take(513).read_to_end(&mut request).ok()?;
+    if request.len() > 512 {
+        return None;
+    }
+    let frame = isolator::serve(2, [1, id, id], &request).ok()?;
+    check_peak();
+    io::stdout().lock().write_all(&frame).ok()
+}
+
+fn main() -> ExitCode {
+    if !limits::install() {
+        return ExitCode::FAILURE;
+    }
+    check_peak();
+    // Darwin reports peak bytes. The launcher independently checks the
+    // kernel's final peak at reap, including time between live samples.
+    std::thread::spawn(|| {
+        loop {
+            std::thread::sleep(Duration::from_millis(5));
+            check_peak();
+        }
+    });
+    match paint() {
+        Some(()) => ExitCode::SUCCESS,
+        None => ExitCode::FAILURE,
+    }
+}

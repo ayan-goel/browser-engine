@@ -155,6 +155,32 @@ Allow about a minute. macOS waits about 10 s before relaunching an exited
 service, so the six launches dominate the run. Do not shorten the client's
 15 s wait or treat a timeout as a refusal.
 
+## Optional launch study
+
+On a logged-in arm64 Mac, use the Rust 1.88 target and cached dependencies
+below, Swift, Clang, Python 3 and the system signing tools. In a temporary
+checkout run `sh tests/launch-study/run.sh > launch.csv`. The
+[script](../../tests/launch-study/run.sh) builds offline, verifies local
+signatures and runs the background client directly. It removes its temporary
+bundle. Build products remain under `target` and macOS can retain test
+containers. No browser window or profile is needed.
+
+Require a zero exit and 25 distinct children under one launcher. Keep rows
+1–3 as warm-ups and use 4–23 for a descriptive median and range. Row 24
+must be killed before receiving input and row 25 must recover. A repeated
+operation must get an explicit refusal. All 24 frames must match the
+[existing oracle](../../tests/macos/FixtureFrame.swift) exactly. A missing
+reply, late result or signature failure fails the run.
+
+All columns ending in `_ns` use the monotonic clock. The first row separates
+connection creation through handshake from time to the first validated
+frame including that handshake. Each request spans the call through client
+validation. Child time spans pipe setup through reap and includes spawn
+setup through return from `posix_spawn`. These times nest. Do not sum them.
+See [ADR 049](../decisions/049-launch-study.md) for the test boundary and
+[raw results](../../tests/launch-study/measured.csv) for the reference run.
+Keep `make signed-host-test` separate.
+
 ## Interpreted worker
 
 Install the Rust 1.88 `wasm32-unknown-unknown` standard library with

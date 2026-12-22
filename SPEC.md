@@ -257,6 +257,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-launch-study.1 | 2026-12-21 | M4, A03, R08–R09, S02–S03, V03 [offline launch study](docs/progress.md#offline-launch-study). Measure only a dedicated sandboxed launcher and fresh signed children. Existing gates and one-shot checks stand. |
 | 0.15 | 2026-12-21 | [One-shot verification](docs/progress.md#one-shot-signed-renderer). XPC relaunch exceeds the production deadline. |
 | 0.6-signed-xpc.2 | 2026-12-21 | B5, A03, S01–S03 [one-shot signed renderer](docs/progress.md#one-shot-signed-renderer) with access denials in each painting process. |
 | 0.6-signed-xpc.1 | 2026-12-21 | A03, R08–R09, S02–S03 [signed frame comparison](docs/progress.md#signed-frame-comparison). |
