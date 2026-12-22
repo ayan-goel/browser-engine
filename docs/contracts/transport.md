@@ -176,7 +176,10 @@ Admit one named HTTPS document, then only same-origin sheets and images
 against its accepted final base. Admit queries and refuse fragments. Allow
 35 s per exchange under the caller's absolute deadline. Report a document name
 without an address as DNS. Report a later lookup failure as transport. Refuse
-wire 2 in both directions. No public input until activation.
+wire 2 in both directions. Bound bodies by the [shared page
+weight](../decisions/097-broker-service.md#page-weight). Leave out one sheet or
+image above its page or HTTP ceiling and keep the document. A document above
+its ceiling fails. No public input until activation.
 
 **Controlled receipts.** Both ends enforce the fixture origin. Before launch
 or lookup the host validates each initial destination against its own state.

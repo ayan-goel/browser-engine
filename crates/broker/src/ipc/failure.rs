@@ -19,6 +19,7 @@ impl Error {
             Self::Missing
                 | Self::HttpStatus(_)
                 | Self::Policy
+                | Self::Oversize
                 | Self::Certificate
                 | Self::Transport
         )
@@ -72,11 +73,10 @@ impl From<BrokerError> for Error {
             // Report exhausted budgets without sending response details.
             // All framing failures retire the generation, including limits.
             BrokerError::Response(StaticError::Framing(cause)) => match cause {
-                HttpError::FieldLimit
-                | HttpError::MetadataLimit
-                | HttpError::BodyLimit
-                | HttpError::DecodedLimit
-                | HttpError::DocumentLimit => Self::Limit,
+                HttpError::BodyLimit | HttpError::DecodedLimit => Self::Oversize,
+                HttpError::FieldLimit | HttpError::MetadataLimit | HttpError::DocumentLimit => {
+                    Self::Limit
+                }
                 HttpError::Cancelled => Self::Cancelled,
                 _ => Self::Protocol,
             },

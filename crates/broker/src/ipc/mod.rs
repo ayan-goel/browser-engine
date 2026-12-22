@@ -19,6 +19,8 @@ mod stop_tests;
 mod tests;
 #[cfg(test)]
 mod tests_v2;
+#[cfg(test)]
+mod weight_tests;
 mod wire;
 mod worker;
 
@@ -73,6 +75,8 @@ pub enum Error {
     /// The network protocol failed before static content was accepted.
     Protocol,
     Limit,
+    /// One sheet or image exceeds what a page may carry. The page goes on.
+    Oversize,
     Denied,
     /// HTTP 404, retained for callers that omit missing images.
     Missing,

@@ -29,6 +29,24 @@ rejected, since a confused peer could then choose the weaker rule.
   A failed lookup for a sheet or image is a transport failure. The page can go
   on without that part, and the session treats only local codes that way.
 
+## Page weight
+
+[`resources::page`](../../crates/resources/src/lib.rs) holds the numbers that
+the pipe and the renderer's packet share: 512 KiB of HTML, 64 KiB per
+stylesheet and 1 MiB for all delivered bodies. A [test](../../crates/protocol/tests/page_budget.rs)
+probes the sheet and packet ceilings of the existing renderer. The HTML
+number follows the measurements for ADR 094 and is provisional until that
+record is final. The [S03 body ceilings](../../SPEC.md#security) still apply
+first, inside the child.
+
+A sheet or image that is too heavy is left out and the page goes on. On wire 2
+the same event ends the document, so one large photo would cost the whole
+page. The child refuses the body before it crosses the pipe and charges
+nothing to the page total. The same code covers one resource above the HTTP
+ceilings, because its connection is already closed and the document is intact.
+An exhausted document budget still ends the load. A child that sends more than
+the ceiling has broken the contract, and the host retires it.
+
 ## Capacity
 
 A load above the ceilings of 16 children, or eight for one origin, waits

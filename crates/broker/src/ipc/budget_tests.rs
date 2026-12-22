@@ -1,5 +1,5 @@
 #[path = "../../../resources/tests/support/decoded.rs"]
-mod decoded;
+pub(super) mod decoded;
 
 use super::contract::{Contract, TOTAL};
 use super::wire::Id;
@@ -23,6 +23,7 @@ fn http_budgets_are_terminal_and_distinct_from_invalid_framing() {
     ] {
         let failure = BrokerError::Response(StaticError::Framing(cause));
         let error = Error::from(crate::Error::Broker(failure));
+        let error = Contract::Fixture.report(false, error);
         assert_eq!(error, expected, "{cause:?}");
         assert!(!error.local());
     }

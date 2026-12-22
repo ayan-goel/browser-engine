@@ -72,7 +72,9 @@ fn serve_as(
             let delivery = load(rules, &mut broker, request, kind, |b, dispatch| {
                 drive(b, dispatch, &start)
             })?;
-            rules.check_body(delivery.media, delivery.body.len(), remaining)?;
+            rules
+                .check_body(delivery.media, delivery.body.len(), remaining)
+                .map_err(|_| Error::Oversize)?;
             remaining -= delivery.body.len();
             // Keep only the internal document handle. The scheduler owns the
             // final canonical base, including any accepted redirect.

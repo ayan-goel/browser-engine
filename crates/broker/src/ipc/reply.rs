@@ -58,9 +58,10 @@ impl Id {
                     Error::Malformed => return Err(error),
                     Error::Stale => 18,
                     Error::Dns if self.contract == Contract::Public => 19,
+                    Error::Oversize if self.contract == Contract::Public => 20,
                     // INVARIANT: The child reduces failures to its contract
                     // first. Never write a code the other end must refuse.
-                    Error::Dns => return Err(error),
+                    Error::Dns | Error::Oversize => return Err(error),
                     Error::Io(_) | Error::Cleanup { .. } => return Err(error),
                 };
                 let status = match error {
@@ -96,7 +97,7 @@ impl Id {
             (7, Some(Subresource::Image)) => MediaType::Jpeg,
             (8, Some(Subresource::Image)) => MediaType::Gif,
             (10, _) if length == 2 => return Err(Error::status(read_u16(&mut input)?)),
-            (9..=19, _) if length != 0 => return Err(Error::Malformed),
+            (9..=20, _) if length != 0 => return Err(Error::Malformed),
             (9, _) => return Err(Error::Denied),
             (11, _) => return Err(Error::Policy),
             (12, _) => return Err(Error::Limit),
@@ -107,6 +108,7 @@ impl Id {
             (17, _) => return Err(Error::Protocol),
             (18, _) => return Err(Error::Stale),
             (19, None) if self.contract == Contract::Public => return Err(Error::Dns),
+            (20, Some(_)) if self.contract == Contract::Public => return Err(Error::Oversize),
             _ => return Err(Error::Malformed),
         };
         // Even a maximum URL cannot account for excess payload. Bound the

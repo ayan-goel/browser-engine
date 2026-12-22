@@ -16,6 +16,19 @@ pub use request::{Get, PinnedGet, RequestError, Subresource};
 pub use response::{DocumentBudget, HttpError, Response, ResponseDecoder};
 pub use url::{Url, UrlError};
 
+/// What one page may weigh between the services. The broker's pipe and the
+/// renderer's packet must agree, or a page passes one only to fail the other.
+pub mod page {
+    /// The document alone.
+    pub const HTML: usize = 512 * 1024;
+    /// One stylesheet. The renderer charges all sheets of a page together
+    /// against the same number.
+    pub const SHEET: usize = 64 * 1024;
+    /// Every delivered body. The renderer's packet also holds names and
+    /// headers, so it can still refuse the last part of a full page.
+    pub const PACKET: usize = 1024 * 1024;
+}
+
 /// The same address policy as literals and answers, for a connector that
 /// rechecks its numeric peer immediately before opening a socket.
 pub fn permits_peer(address: std::net::IpAddr) -> bool {

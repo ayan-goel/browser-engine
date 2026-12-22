@@ -20,6 +20,10 @@ wire 3 over the same in-memory peers. Its self-check covers a DNS name with
 no address and six stalled loads beside a working one. A load over a capacity
 ceiling now waits in the app's pool, where the studies refuse it.
 
+**Page weight.** Wire 3 delivers up to 512 KiB of HTML and leaves out a sheet
+or image that is too heavy, which on wire 2 ends the page. The numbers live in
+one place and tests compare two of the three with the existing renderer.
+
 ## Network child
 
 **2026-12-22 · Revision 0.58-live-broker.1 · M4 · F01–F04, N01–N05, S01–S04 · Component**

@@ -1,6 +1,7 @@
 //! What one pipe may carry. Both ends fix the contract before the first
 //! byte, so no message can choose weaker rules or another version.
 use super::{Delivery, Error, MediaType, Url};
+use resources::page;
 use std::time::Duration;
 
 pub(super) const TOTAL: usize = 1024 * 1024;
@@ -52,8 +53,13 @@ impl Contract {
         }
     }
 
+    /// Delivered bodies for one document. A refused body costs nothing here,
+    /// though the child still charges its bytes to the HTTP budget.
     pub fn total(self) -> usize {
-        TOTAL
+        match self {
+            Self::Fixture => TOTAL,
+            Self::Public => page::PACKET,
+        }
     }
 
     pub fn check_body(
@@ -64,9 +70,11 @@ impl Contract {
     ) -> Result<(), Error> {
         // Apply the renderer's tighter limits to both ends of this pipe. The
         // complete raster packet still needs its own framing and name checks.
-        let limit = match media {
-            MediaType::Html => 16 * 1024,
-            MediaType::Css => 64 * 1024,
+        let limit = match (self, media) {
+            (Self::Fixture, MediaType::Html) => 16 * 1024,
+            (Self::Fixture, MediaType::Css) => 64 * 1024,
+            (Self::Public, MediaType::Html) => page::HTML,
+            (Self::Public, MediaType::Css) => page::SHEET,
             _ => self.total(),
         };
         if length > limit.min(remaining) {
@@ -83,6 +91,10 @@ impl Contract {
             // The document itself resolved, so its page can go on without
             // one part whose later lookup failed.
             (Self::Public, Error::Dns) if !document => Error::Transport,
+            // One heavy photo must not cost the reader the whole page. The
+            // connection is gone and the document is intact, so omit it.
+            (Self::Public, Error::Oversize) if !document => Error::Oversize,
+            (_, Error::Oversize) => Error::Limit,
             (_, error) => error,
         }
     }
