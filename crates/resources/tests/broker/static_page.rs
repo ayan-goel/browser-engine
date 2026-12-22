@@ -201,3 +201,39 @@ fn only_explicit_controlled_navigation_can_reach_the_fake_transport() {
     assert!(broker.dispatch().is_none());
     assert_eq!(fake.sent.len(), 1);
 }
+
+#[test]
+fn metadata_cannot_supply_referrers_validators_or_cached_results() {
+    let mut broker = Broker::default();
+    let mut fake = FakeTransport::default();
+    let doc = start(&mut broker, "a").document();
+    let fields =
+        "\r\nCache-Control: max-age=600\r\nETag: \"sample\"\r\nReferrer-Policy: same-origin";
+    let html = wire(&format!("text/html{fields}"), b"page");
+    fake.exchange(&mut broker, ANSWER, &html).unwrap();
+    let sheet = wire(&format!("text/css{fields}"), b"p{}");
+    let id = broker.enqueue(doc, Subresource::Style, "a.css").unwrap();
+    let ticket = dispatch(&mut broker);
+    // A complete wire message remains revocable until broker finish.
+    assert!(broker.push(ticket, &sheet).unwrap());
+    broker.cancel(id).unwrap();
+    assert_eq!(broker.finish(ticket).unwrap_err(), BrokerError::Stale);
+
+    for _ in 0..2 {
+        let id = broker.enqueue(doc, Subresource::Style, "a.css").unwrap();
+        let Completion::Loaded(style) = fake.exchange(&mut broker, ANSWER, &sheet).unwrap() else {
+            panic!("expected stylesheet");
+        };
+        assert_eq!(style.request, id);
+        assert_eq!(style.body, b"p{}");
+        assert!(broker.dispatch().is_none());
+    }
+    assert_eq!(broker.decoded_bytes(doc), Ok(13));
+    assert_eq!(fake.sent.len(), 3);
+    for (_, bytes) in &fake.sent[1..] {
+        assert_eq!(
+            bytes,
+            b"GET /a.css HTTP/1.1\r\nHost: a.example.org\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
+        );
+    }
+}

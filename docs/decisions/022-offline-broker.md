@@ -10,6 +10,9 @@ policy separate so a framed message alone never becomes a usable document.
 Classify only on finish to prevent surplus data or framing errors from
 triggering another request. Buffering the entire hop delays rejection.
 
+[ADR 041](041-inert-metadata.md) extends the original field list below for
+controlled 200 responses only. The redirect rules remain unchanged.
+
 Admit only the framing fields the parser checks, optional Connection close,
 optional X-Content-Type-Options nosniff, Content-Type and a redirect-only
 Location. Reject repeats and all other fields, even on a redirect. This

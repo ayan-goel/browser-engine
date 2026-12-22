@@ -21,6 +21,12 @@ fn media_must_match_the_original_destination() {
     let image = doc.subresource(Subresource::Image, "b.png").unwrap();
     for (mime, allowed, expected) in [
         ("TEXT/Html; CHARSET=\"utf-8\"", &doc, MediaType::Html),
+        (
+            "text/html \t; charset \t= \t\"UTF-8\"",
+            &doc,
+            MediaType::Html,
+        ),
+        ("text/css; charset = UTF-8", &style, MediaType::Css),
         ("text/css;charset=UTF-8", &style, MediaType::Css),
         ("image/png", &image, MediaType::Png),
         ("image/gif", &image, MediaType::Gif),
@@ -48,6 +54,10 @@ fn no_sniffing_or_ambiguous_content() {
         "Content-Type:",
         "Content-Type: text/plain",
         "Content-Type: text/html, text/html",
+        "Content-Type: text/html; char set = utf-8",
+        "Content-Type: text/html; charset = \"utf-8 \"",
+        "Content-Type: text/html; charset = utf-8, utf-16",
+        "Content-Type: text/html; charset = utf-8; charset=utf-8",
         "Content-Type: text/html; charset=utf-16",
         "Content-Type: text/html; charset=utf-8;",
         "Content-Type: text/html; charset=utf-8; charset=utf-8",

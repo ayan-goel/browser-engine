@@ -1,3 +1,6 @@
+mod date;
+mod metadata;
+
 use std::{collections::HashSet, fmt};
 
 use crate::{Get, HttpError, RequestError, ResponseDecoder, Subresource};
@@ -65,6 +68,7 @@ impl ResponseDecoder {
                 "content-type" => return Err(StaticError::MediaType),
                 "location" if first && redirect && !value.is_empty() => location = Some(value),
                 "location" => return Err(StaticError::Location),
+                _ if first && !redirect && metadata::inert(name, value) => (),
                 _ => return Err(StaticError::Policy),
             }
         }
@@ -98,13 +102,15 @@ fn media_type(kind: Option<Subresource>, value: &str) -> Option<MediaType> {
         (Some(Subresource::Image), "image/jpeg") => MediaType::Jpeg,
         _ => return None,
     };
-    match parts.next().map(str::trim) {
-        None => Some(media),
-        Some("charset=utf-8" | "charset=\"utf-8\"")
-            if kind != Some(Subresource::Image) && parts.next().is_none() =>
-        {
-            Some(media)
-        }
-        _ => None,
+    let Some(parameter) = parts.next() else {
+        return Some(media);
+    };
+    if kind == Some(Subresource::Image) || parts.next().is_some() {
+        return None;
     }
+    // Tolerate historical horizontal whitespace at the separators only.
+    // Removing it inside a token or quotes could change the declared encoding.
+    let (name, charset) = parameter.split_once('=')?;
+    (name.trim_ascii() == "charset" && matches!(charset.trim_ascii(), "utf-8" | "\"utf-8\""))
+        .then_some(media)
 }

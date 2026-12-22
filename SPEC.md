@@ -330,11 +330,22 @@ alone cannot qualify a public renderer or a broker.
 
 **Controlled static responses.** After complete framing, admit only status
 200 with a single explicit media type matching the request. Accept HTML
-and CSS with optional UTF-8 charset, and PNG, GIF and JPEG images. Reject
+and CSS with one optional UTF-8 charset, quoted or bare, and PNG, GIF
+and JPEG images. Allow spaces and horizontal tabs around the text
+parameter separators, never inside names or values. Reject
 unrecognized fields, unsupported policies and ambiguous metadata before
 delivery or redirect. Follow only 301, 302, 303, 307 and 308 with one
 nonempty same-origin Location. Preserve other statuses as typed failures.
 See [ADR 022](docs/decisions/022-offline-broker.md).
+
+**Inert response metadata (F02–F04, S03).** Only on controlled 200
+responses, accept the [ADR 041 subset](docs/decisions/041-inert-metadata.md)
+of Date, Last-Modified, Expires, Age, ETag, Cache-Control, Vary, Server
+and Referrer-Policy. Require one occurrence at most per name and 1–256
+ASCII bytes per value after outer whitespace removal. Reject other forms,
+including these fields on redirects. Discard the metadata after validation.
+No cache, revalidation, clock adjustment, credential or referrer emission.
+Keep all framing, destination, origin and public access gates.
 
 **Controlled HTTP content coding.** Allow identity, gzip and zlib-wrapped
 deflate in supplied responses. Reject unknown and stacked codings, raw
@@ -619,6 +630,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-controls.1 | 2026-12-21 | F02–F04, S03 [inert response metadata](docs/progress.md#inert-response-metadata) for controlled N2–N3. |
 | 0.6-connector.2 | 2026-12-21 | F02–F03, S01–S03 [inactive socket adapter](docs/progress.md#inactive-socket-adapter). |
 | 0.6-connector.1 | 2026-12-21 | F01–F04, N02, S01–S03 [controlled broker I/O](docs/progress.md#controlled-broker-io). |
 | 0.6-containment.1 | 2026-12-21 | A03, S01–S04 [renderer storage assessment](docs/progress.md#renderer-storage-assessment). S1 remains blocked. |

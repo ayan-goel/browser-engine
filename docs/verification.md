@@ -304,6 +304,16 @@ exercise each media destination and redirect status, invalid fields,
 unsupported policies on both paths, wrong origins, HTTP failures and
 truncation. No bytes are sent or rendered.
 
+Run `cargo test --locked --offline -p resources --test metadata --test broker`.
+The [bytewise fixtures](../crates/resources/tests/metadata.rs) check the
+[accepted syntax](decisions/041-inert-metadata.md), mixed-case duplicates,
+empty and 255–257 byte values, invalid dates, excess ages, conflicting
+directives, unsupported policies, framing conflicts and redirect refusal.
+Check exact repeat GETs after cancellation in the
+[fake transport](../crates/resources/tests/broker/static_page.rs). No
+referrer or validator may appear and cancelled bytes remain charged.
+Repeat the package tests in release mode as described below.
+
 ### Decoded body budgets
 
 Run `cargo test --locked --offline -p resources --lib --test decoded`.

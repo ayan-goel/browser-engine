@@ -82,7 +82,7 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |
 | N2 | [Broker tests](verification.md#controlled-broker) reject live intent, callbacks, submissions and bad peers. [Controlled I/O](verification.md#controlled-connector) verifies the DNS source and numeric TCP pin in memory. [HTTPS](verification.md#controlled-https) uses supplied answers and trust. | Repeat changed-answer and redirect cases across shell and broker. Count zero connections on rejection and verify no fallback. Actual resolver, pinned connection and TLS identity together require the privilege review below. |
-| N3 | [Scheduling and coding](../crates/resources/tests/broker.rs) cover deadlines, accounting and slot reuse. [Policy](../crates/resources/tests/static_policy.rs) rejects unsupported fields. | Drive stalls, cancellation during decoding, excess output, wrong media and unsupported policy through integrated loading. Check underlying work stops, slots return, missing images stay local and no persistent HTTP cache appears. |
+| N3 | [Scheduling and coding](../crates/resources/tests/broker.rs) cover deadlines, accounting and slot reuse. [Policy](../crates/resources/tests/static_policy.rs) rejects unsupported fields and checks [inert metadata](verification.md#static-response-policy) on 200 responses. | Drive stalls, cancellation during decoding, excess output, wrong media and unsupported policy through integrated loading. Check underlying work stops, slots return, missing images stay local and no persistent HTTP cache appears. |
 | B6 static | [In-memory delivery](../crates/protocol/tests/support/pipeline.rs) supplies HTML, CSS, three images and a localized 404. Worker discovery now runs in the test harness. No public shell browsing. | **Mac** Use a fresh synthetic profile and approved isolated transport. Read static documentation, verify discovered resources against policy and check visible origin, navigation and failures. Keep the M6 workflow separate. |
 
 ### Before adding network privilege
@@ -99,7 +99,8 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
    isolation and independent M4 reviews of
    [address exclusions and peer binding](decisions/016-resource-boundary.md#review),
    [TLS, trust and dependencies](decisions/020-tls.md), decoder costs and
-   [response policy](decisions/022-offline-broker.md). Record N2–N3, S1–S3
+   [response policy](decisions/022-offline-broker.md) including the
+   [metadata assumptions](decisions/041-inert-metadata.md#threat-review). Record N2–N3, S1–S3
    and B6 static before claiming M4. Missing evidence keeps the gate closed.
 3. Enforce [F01–F04](../SPEC.md#networking) and [A03](../SPEC.md#architecture).
    Only deliberate public HTTPS GET documents and same-origin styles and

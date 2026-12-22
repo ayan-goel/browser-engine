@@ -143,7 +143,11 @@ demonstrates that the container shares empty filenames between launches.
 The [static response policy](../crates/resources/src/policy.rs) consumes
 the HTTP decoder with `finish_static(&get)`. It returns content with a
 checked media declaration, a new unpinned GET plan or a typed failure.
-[ADR 022](decisions/022-offline-broker.md) describes the field allowlist.
+[ADR 022](decisions/022-offline-broker.md) covers the original field list.
+For 200 responses, the [metadata check](../crates/resources/src/policy/metadata.rs)
+validates the [additional fields](decisions/041-inert-metadata.md), including
+[calendar checks](../crates/resources/src/policy/date.rs). No field values
+pass through to the content consumer.
 
 The [HTTP budget](../crates/resources/src/response/budget.rs) belongs to
 the document. Pass the same budget to `push_for_document` for every read,

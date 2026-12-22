@@ -1110,6 +1110,33 @@ and single-engine checks passed. No whole-workspace, target Mac, runtime
 socket or sandbox testing. Target verification and the
 [activation prerequisites](gates.md#before-adding-network-privilege) remain open.
 
+## Inert response metadata
+
+**2026-12-21 · Revision 0.6-controls.1 · F02–F04, S03 · Partial M4 N2–N3**
+
+The [static classifier](../crates/resources/src/policy.rs) accepts nine
+bounded fields on controlled 200 responses. It discards them after checking
+the [grammar and assumptions](decisions/041-inert-metadata.md). Keeping
+redirects on the original list costs compatibility but avoids extending
+authority for a subsequent hop. Tolerate legacy spaces and tabs around
+the charset separators only. Stripping all whitespace could turn an invalid
+encoding into an accepted one. No new dependency, cache or request fields.
+
+Linux x86_64, Rust 1.88.0. Against the previous policy the new positive
+fixtures failed with Policy or MediaType, including the broker document.
+All 80 tests passed under `cargo test --locked --offline -p resources`
+and again with `--release`. [Bytewise tests](verification.md#static-response-policy)
+covered the 256-byte boundary, dates, duplicates, framing conflicts and
+policy refusals. After cancellation the fake transport recorded two fresh
+identical stylesheet GETs without validators or Referer. The broker charged
+all 13 bytes, including the cancelled body. Package formatting, strict
+all-target Clippy, fixture checksums, the single-engine guard, validation
+of 43 documents and staged whitespace checks passed.
+
+No workspace or Mac run, sockets, live input, cache persistence audit or
+claim of general HTTP compatibility. Review these assumptions again with
+the [integrated loader](gates.md#m4--static-browsing) before any public use.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**
