@@ -112,6 +112,12 @@ collect six sequential cases. Verify each process peak, the raw stage sums,
 sample counts and summaries. Preserve the complete report. This does not
 exercise the paired target builds above.
 
+For M6, V03–V04 run the [viewport allocation controls](../../benchmarks/README.md#viewport-allocation-requests)
+separately from timing. Check zeroing, growth, shrinkage, interval isolation,
+overflow and replay rejection before capturing two clean Linux runs.
+Require exact narrow scenes and top, scroll and resized pixels for every
+cycle. Compare the first warm-up separately from the 100 steady samples.
+
 ## Calculated style memory
 
 For V03 and S03 follow the [paired Mac procedure](../../benchmarks/style-memory.md#reproduction)

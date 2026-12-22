@@ -525,6 +525,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.71 | 2026-12-22 | M6, R05–R06, V01–V04, X1 [Flow and container integration](docs/progress.md#flow-and-container-integration) checks how the computed display type affects the width used for line height. |
 | 0.71-issuer-status.1 | 2026-12-22 | M4, F03, S03–S04 [Synthetic issuer status](docs/progress.md#synthetic-issuer-status) checks complete offline CRL coverage and freshness on one fixture path. No gate change. |
 | 0.71-ct.1 | 2026-12-22 | [Embedded CT policy model](docs/progress.md#embedded-ct-policy-model) exercises synthetic counts and the limits of webpki metadata (M4, F03, S04). No trust or gate change. |
+| 0.71-viewport-alloc.1 | 2026-12-22 | [Viewport allocation requests](docs/progress.md#viewport-allocation-requests) match across [two Linux captures](benchmarks/README.md#allocation-results-at-55a7df0) of six offline fixtures (M6, V03–V04). |
 | 0.71-viewport.2 | 2026-12-22 | [Linux viewport observations](docs/progress.md#linux-viewport-observations) retain both 100-sample runs on a shared host (M6, V03–V04). |
 | 0.71-viewport.1 | 2026-12-22 | [Retained viewport costs](docs/progress.md#retained-viewport-costs) measure scroll paint and width changes separately on offline fixtures (M6, V03–V04). |
 | 0.71-display-flow.1 | 2026-12-22 | [Normal flow display aliases](docs/progress.md#normal-flow-display-aliases) resolve five spellings to existing block and inline layout (M6, X1, V01–V02, R05–R06). |

@@ -155,6 +155,60 @@ The 100,000-node resize MAD was 32.11 and 76.12 ms. Treat these as
 observations under contention. Further comparisons require a quiet
 target and alternating builds. No performance threshold follows here.
 
+## Viewport allocation requests
+
+On Linux with Rust 1.88.0 and the locked dependencies cached, use a
+clean checkout. Run the [allocation example](../crates/engine/examples/viewport-alloc/main.rs)
+separately from timing. The [runner](viewport_alloc.py) checks the fixture
+hashes, builds offline with one job and launches the six cases sequentially.
+
+```sh
+mkdir -p target
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+cargo test --offline --locked -p engine --example viewport-alloc -- --test-threads=1
+cargo test --release --offline --locked -p engine --example viewport-alloc -- --test-threads=1
+python3 -B benchmarks/test_viewport_alloc.py
+python3 -B benchmarks/viewport_alloc.py --capture >target/alloc-a.txt
+python3 -B benchmarks/viewport_alloc.py --capture >target/alloc-b.txt
+python3 -B benchmarks/viewport_alloc.py target/alloc-a.txt
+python3 -B benchmarks/viewport_alloc.py target/alloc-b.txt
+```
+
+[ADR 119](../docs/decisions/119-viewport-alloc.md) defines the counters.
+Each row contains calls and requested bytes for scroll, layout and repaint,
+in that order. Replay checks the fixed work and all 618 rows, computes
+total resize within each cycle and reports the first warm-up beside the
+steady minimum, median and maximum. Reject a missing completion marker,
+a failed capture or a dirty checkout. Keep both raw runs.
+
+### Allocation results at `55a7df0`
+
+[Run A](results/viewport-alloc-55a7df0-a.txt) and
+[run B](results/viewport-alloc-55a7df0-b.txt) on December 22 used the
+unchanged engine and fixtures from `08164df` on x86_64 Linux, glibc 2.39
+and Rust 1.88.0. Every count matched across runs. All 100 steady samples
+per case matched within each run, so the minimum, median and maximum
+coincide. Warm-ups two and three also matched those values.
+
+Each cell gives **calls / requested bytes**. First means the first cycle
+after a top paint. Layout was identical on every cycle. Across all six
+cases, steady scroll took one request for 1,966,080 bytes and steady
+repaint one for 614,400 bytes, exactly the respective RGBA frame sizes.
+
+| Case | First scroll | Resize layout | First resize repaint | Steady resize total |
+| --- | --- | --- | --- | --- |
+| index | 450 / 2,391,604 | 1,389 / 160,799 | 179 / 846,984 | 1,390 / 775,199 |
+| guide | 1 / 1,966,080 | 672 / 80,263 | 160 / 796,185 | 673 / 694,663 |
+| color | 209 / 2,157,484 | 787 / 114,700 | 131 / 750,539 | 788 / 729,100 |
+| 1000 | 1 / 1,966,080 | 1,513 / 886,321 | 1 / 614,400 | 1,514 / 1,500,721 |
+| 10000 | 1 / 1,966,080 | 15,021 / 10,795,141 | 1 / 614,400 | 15,022 / 11,409,541 |
+| 100000 | 1 / 1,966,080 | 150,027 / 97,742,797 | 1 / 614,400 | 150,028 / 98,357,197 |
+
+The largest generated page exceeds the signed worker input limit.
+These synchronous Rust counts include the full requested size of each
+reallocation. They cannot establish peak or retained bytes, time spent
+in allocation, or the effect of any proposed optimization.
+
 ## Recorded observations
 
 See [calculated style memory](style-memory.md) for a separate paired

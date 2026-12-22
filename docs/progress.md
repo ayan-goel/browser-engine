@@ -81,6 +81,34 @@ Keep the trial blocked pending [authenticated verification](decisions/113-ct-mod
 and independent status and integration checks. No Mac, signed build,
 workspace suite, product traffic, trust change or privilege change.
 
+## Viewport allocation requests
+
+**2026-12-22 · Revision 0.71-viewport-alloc.1 · M6 · V03–V04**
+
+The [separate probe](../benchmarks/README.md#viewport-allocation-requests)
+counts Rust requests for the six retained workloads on the engine from
+`08164df`. [ADR 119](decisions/119-viewport-alloc.md) keeps the allocator
+out of the existing timer at the cost of maintaining a second short loop.
+The runner checks workload metadata against the timing study. No runtime,
+fixture, dependency, UI or gate changes.
+
+Without counting, the known-size and interval controls failed. With
+counting, all six example tests passed in debug and release on Linux
+x86_64 with Rust 1.88.0 and one job. Two Python replay tests, formatting
+and strict all-target engine Clippy passed. The single-engine source
+guard, fixture hashes, documentation and diff checks passed. The original
+timing example also passed its three release tests and both Python controls.
+
+Both [clean captures](../benchmarks/README.md#allocation-results-at-55a7df0)
+at `55a7df0` matched the six ADR 117 workload headers. All 1,236 cycles
+including warm-ups reproduced the narrow scene and three RGBA frames.
+Both reports replayed successfully. An independent row comparison found
+identical counts and bytes between runs. Steady scroll and repaint each requested
+one frame. At 100,000 nodes, layout requested 97,742,797 bytes across
+150,027 calls on every cycle. The total includes full reallocation sizes.
+No timing, live heap or signed worker inference. Paired target measurements
+remain open.
+
 ## Linux viewport observations
 
 **2026-12-22 · Revision 0.71-viewport.2 · M6 · V03–V04**
