@@ -60,6 +60,28 @@ Keep the trial blocked pending [authenticated verification](decisions/113-ct-mod
 and independent status and integration checks. No Mac, signed build,
 workspace suite, product traffic, trust change or privilege change.
 
+## Linux viewport observations
+
+**2026-12-22 · Revision 0.71-viewport.2 · M6 · V03–V04**
+
+Both [retained runs](../benchmarks/README.md#linux-at-1d2d61b) at
+`1d2d61b` preserved all reference pixels and narrow scenes over 1,236
+cycles including warm-ups. The replay checked 1,200 measured rows and
+all resize partitions. Layout dominated the largest fixture in both
+runs. Other work on this four-CPU host made the tails too noisy for a
+regression threshold. No platform or network latency claim.
+
+## Retained viewport costs
+
+**2026-12-22 · Revision 0.71-viewport.1 · M6 · V03–V04**
+
+The [viewport driver](../benchmarks/README.md#retained-viewport) uses
+the six existing offline fixtures. [ADR 117](decisions/117-viewport-cost.md)
+defines the operations, comparisons and sampling limits. All three driver
+tests passed in debug and release on Linux. Strict example Clippy, formatting
+and two Python replay tests passed. Full captures require a clean revision.
+No change to the engine, permissions or acceptance criteria.
+
 ## Combined offline checks
 
 **2026-12-22 · Revision 0.70 · M4 and M6 · F03, S01–S04, V03, X1**

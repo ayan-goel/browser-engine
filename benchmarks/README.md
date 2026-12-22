@@ -106,6 +106,55 @@ Darwin time reports bytes for the whole process. Each case uses its own
 process as on Linux. Compare neither clock times nor RSS across the two
 platforms. See [ADR 106](../docs/decisions/106-native.md).
 
+## Retained viewport
+
+On Linux with the dependencies above, use a clean checkout and run
+
+```sh
+mkdir -p target
+python3 -B benchmarks/test_viewport.py
+cargo test --release --locked --offline -p engine --example viewport
+python3 -B benchmarks/viewport.py --capture >target/view-a.txt
+python3 -B benchmarks/viewport.py --capture >target/view-b.txt
+python3 -B benchmarks/viewport.py target/view-a.txt
+python3 -B benchmarks/viewport.py target/view-b.txt
+```
+
+[ADR 117](../docs/decisions/117-viewport-cost.md) defines the retained
+state, warm-up policy, checks and exclusions. The [runner](viewport.py)
+validates all 618 cycles, including order, fixture work counts and the
+resize partition. The last column repeats the same process peak for
+each stage. Never add those values together.
+
+### Linux at `1d2d61b`
+
+The two clean runs on December 22 used one four-CPU VM. Entries below
+give milliseconds in [A](results/viewport-1d2d61b-a.txt) and
+[B](results/viewport-1d2d61b-b.txt), in that order. Each process measured
+100 cycles after three warm-ups. The total is the median of the individual
+resize durations. Replaying either file also reports each stage's median
+absolute deviation, p95 and the process peak RSS.
+
+| Case | Scroll median | Resize layout median | Resize paint median | Total resize median | Total resize p95 |
+| --- | --- | --- | --- | --- | --- |
+| index | 0.394 / 0.437 | 0.193 / 0.216 | 0.278 / 0.318 | 0.510 / 0.554 | 12.574 / 8.968 |
+| guide | 0.400 / 0.414 | 0.096 / 0.098 | 0.272 / 0.288 | 0.373 / 0.392 | 9.469 / 10.450 |
+| color | 0.486 / 0.527 | 0.118 / 0.127 | 0.227 / 0.239 | 0.348 / 0.377 | 11.799 / 15.659 |
+| 1000 | 0.182 / 0.173 | 0.259 / 0.234 | 0.067 / 0.064 | 0.341 / 0.306 | 29.957 / 15.683 |
+| 10000 | 0.349 / 0.342 | 6.909 / 7.393 | 0.206 / 0.212 | 7.469 / 8.335 | 44.164 / 79.995 |
+| 100000 | 3.933 / 5.889 | 78.707 / 127.922 | 3.219 / 5.156 | 82.502 / 139.242 | 340.720 / 460.619 |
+
+On the 100,000-node tree both runs spent most of the resize interval
+in layout. The derived traversal covered 99,998 nodes. Both display
+lists had 99,994 items. Process peak RSS was 110.94 and 110.81 MiB,
+including the retained reference scenes and buffers. This synthetic
+document exceeds the signed worker input limit.
+
+The one-minute loads ranged from 11.52 to 17.79 at the run boundaries.
+The 100,000-node resize MAD was 32.11 and 76.12 ms. Treat these as
+observations under contention. Further comparisons require a quiet
+target and alternating builds. No performance threshold follows here.
+
 ## Recorded observations
 
 See [calculated style memory](style-memory.md) for a separate paired

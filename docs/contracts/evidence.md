@@ -7,6 +7,10 @@ Verify output before accepting samples. Retain the environment, raw timings,
 warm-up policy, medians, dispersion and process peak memory. This single-build
 [baseline](../../benchmarks/README.md) is partial M6 evidence.
 
+The [retained viewport study](../../benchmarks/README.md#retained-viewport)
+separates repaint after scrolling from the reflow and repaint on resize.
+Timing begins with an available scene, after any input handling.
+
 The [paired Apple Silicon study](../../benchmarks/style-memory.md) covers
 native child peak RSS for the calculated-edge change. Paired steady-state
 timing, end-to-end latency, actual allocation counts and signed worker
