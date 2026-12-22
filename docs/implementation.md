@@ -229,3 +229,27 @@ resolver. [ADR 024](decisions/024-offline-profile.md) explains what the shell
 must supply. The [store](../crates/browser/src/profile/storage.rs) locks the
 private directory and validates the current [encoding](../crates/browser/src/profile/codec.rs)
 before each change. No release UI invokes this component.
+
+## Offline raster worker
+
+The [v2 codec](../crates/protocol/src/raster.rs) checks a
+[typed resource map](../crates/protocol/src/raster/request.rs) and binds
+[opaque pixels and hit regions](../crates/protocol/src/raster/frame.rs)
+to the driver’s requested dimensions. See [ADR 025](decisions/025-raster-ipc.md).
+
+For the [raster child](../crates/protocol/src/bin/fixture-worker/raster.rs)
+use `protocol::RasterTab::new(tab_id, absolute_worker_path)`. Pass a fresh
+`Operation::new(tab_id, document_id, request_id)` to `start(id, request)`
+and then `finish(id)` or `cancel(id)`. Use one persistent tab per synthetic
+tab. Both document and request numbers must increase. Check finish before
+using `frame()`, since failure preserves the last successful frame.
+
+Build a `RasterRequest` with `width` and `height` (u16), `html` (`Vec<u8>`)
+and `resources` (`BTreeMap<String, Resource>`). Use `Resource::Sheet(String)`
+and `Resource::Image(Vec<u8>)` keyed by exact raw references such as
+`./color.css`. The [exchange](../crates/protocol/src/exchange.rs) selects
+`--raster` after the three launch IDs. The child measures pinned fonts,
+lays out with decoded images and returns a `RasterFrame` with `rgba` and
+`hits`. Call `hit_test(x, y)` for a pixel's untrusted local reference.
+The parent must check pending navigation identity, policy and user intent
+before acting. No resource discovery or live network path is provided.

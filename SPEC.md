@@ -145,7 +145,7 @@ sender, authority, IDs, sizes, offsets and variants before allocation or mutatio
 
 **CSS subset.** [Fixture styles](docs/decisions/009-styles.md) resolve
 per element, with a 16 px serif initial font and normal line height of 1.2.
-Linked sheets come from a static lookup. Ignore missing sheets, imports,
+Linked sheets use a document-scoped lookup. Ignore missing sheets, imports,
 at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Percentages are resolved during layout. Metadata stays hidden
 even with author display overrides.
@@ -293,6 +293,22 @@ public load is enabled by this component. Accept arbitrary byte splits and
 coalesced records with at most one partial TLS record buffered. A truncated
 record at EOF retires the exchange even after otherwise complete HTTP data.
 
+**Offline IPC v2.** [ADR 025](docs/decisions/025-raster-ipc.md) extends the
+single-use fixture protocol with a separately selected raster exchange.
+A trusted driver supplies synthetic HTML, a viewport and an optional map of
+named sheet and image bytes. Treat all content as untrusted. Match exact
+references by role, with no URL resolution or external lookup in the worker.
+Require an opaque top-down RGBA8 reply matching the requested viewport at
+scale one and scroll zero, or a typed failure. Only clipped pixel hit regions
+with restricted local references or inert blockers may accompany the pixels.
+They confer no navigation authority. Reject malformed, stale or trailing data.
+Use the engine cascade, styled flow, document image store and CPU painter.
+Charge each matched linked sheet on every occurrence. Exceeding 64 KiB of
+linked CSS stops the render. Missing or malformed images retain alt text.
+Apply the v1 generation checks, clean exit requirement, cancellation and
+failure preservation to raster replacements. Retain v1 unchanged.
+Neither version accepts public documents or grants access.
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -364,6 +380,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Fixture paint | 33,554,432 pixels per frame, 512 cached runs and 16 MiB of text and coverage per painter |
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
 | Fixture IPC v1 | 32-byte header, 16 KiB HTML plus 1–4,096 CSS px width, 64 KiB reply payload, absolute geometry up to 1,048,576 CSS px, 5 s worker runtime |
+| Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
@@ -396,6 +413,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-worker.2 | 2026-12-21 | A03, N01–N02, R05–R09, S01–S03 [raster child](docs/progress.md#raster-child). |
+| 0.6-worker.1 | 2026-12-21 | A03, R08–R09, S01–S03 [raster IPC v2](docs/progress.md#raster-ipc-v2). |
 | 0.6-profile.2 | 2026-12-21 | [Fixture transactions](docs/progress.md#fixture-transactions) for P01–P04 and S03. |
 | 0.6-profile.1 | 2026-12-21 | [Offline record policy](docs/progress.md#offline-record-policy) for B10 and P01–P04. |
 | 0.6-script.2 | 2026-12-21 | [Bounded DOM edits](docs/progress.md#bounded-dom-edits) for J02, R03 and S03. |

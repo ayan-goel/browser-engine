@@ -2,12 +2,12 @@ use crate::frame::MAX_FRAME;
 use crate::{Error, Failure, Frame};
 use std::io::{Read, Write};
 
-const PREFIX: [u8; 3] = [b'B', b'E', 1];
+const V1: u8 = 1;
 const LAYOUT: u8 = 1;
 const FRAME: u8 = 2;
 const DOCUMENT_ERROR: u8 = 3;
 const LAYOUT_ERROR: u8 = 4;
-const MAX_HTML: usize = 16 * 1024;
+pub(crate) const MAX_HTML: usize = 16 * 1024;
 const MAX_WIDTH: u16 = 4096;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,9 +33,9 @@ impl Operation {
         [self.tab, self.document, self.request]
     }
 
-    fn header(self, tag: u8, length: usize) -> [u8; 32] {
+    pub(crate) fn header(self, version: u8, tag: u8, length: usize) -> [u8; 32] {
         let mut bytes = [0; 32];
-        bytes[..3].copy_from_slice(&PREFIX);
+        bytes[..3].copy_from_slice(&[b'B', b'E', version]);
         bytes[3] = tag;
         for (slot, id) in bytes[4..28].chunks_exact_mut(8).zip(self.ids()) {
             slot.copy_from_slice(&id.to_le_bytes());
@@ -44,15 +44,15 @@ impl Operation {
         bytes
     }
 
-    fn check(self, input: &mut impl Read) -> Result<(u8, usize), Error> {
+    pub(crate) fn check(self, version: u8, input: &mut impl Read) -> Result<(u8, usize), Error> {
         let mut header = [0; 32];
         input.read_exact(&mut header)?;
         // INVARIANT: only a dedicated pipe and the independently assigned operation
         // authorize a message. The wire cannot choose its own document or peer.
-        if header[..3] != PREFIX {
+        if header[..3] != [b'B', b'E', version] {
             return Err(Error::Malformed);
         }
-        if header[4..28] != self.header(0, 0)[4..28] {
+        if header[4..28] != self.header(version, 0, 0)[4..28] {
             return Err(Error::Unauthorized);
         }
         let length = u32::from_le_bytes(header[28..].try_into().unwrap());
@@ -60,7 +60,7 @@ impl Operation {
     }
 }
 
-fn read_exact_message(mut input: impl Read, body: &mut [u8]) -> Result<(), Error> {
+pub(crate) fn read_exact_message(mut input: impl Read, body: &mut [u8]) -> Result<(), Error> {
     input.read_exact(body)?;
     // Require EOF so a second message can never follow a valid prefix.
     if input.read(&mut [0])? != 0 {
@@ -77,7 +77,7 @@ pub struct Request {
 
 impl Request {
     pub fn read(mut input: impl Read, expected: Operation) -> Result<Self, Error> {
-        let (tag, length) = expected.check(&mut input)?;
+        let (tag, length) = expected.check(V1, &mut input)?;
         if tag != LAYOUT {
             return Err(Error::Unauthorized);
         }
@@ -103,7 +103,7 @@ impl Request {
 
     pub fn write(&self, mut output: impl Write, id: Operation) -> Result<(), Error> {
         Self::validate(self.width, self.html.len())?;
-        output.write_all(&id.header(LAYOUT, self.html.len() + 2))?;
+        output.write_all(&id.header(V1, LAYOUT, self.html.len() + 2))?;
         output.write_all(&self.width.to_le_bytes())?;
         output.write_all(&self.html)?;
         Ok(())
@@ -118,7 +118,7 @@ pub enum Reply {
 
 impl Reply {
     pub fn read(mut input: impl Read, expected: Operation) -> Result<Self, Error> {
-        let (tag, length) = expected.check(&mut input)?;
+        let (tag, length) = expected.check(V1, &mut input)?;
         match tag {
             FRAME => {
                 let mut body = [0; MAX_FRAME];
@@ -146,7 +146,7 @@ impl Reply {
             Self::Failed(Failure::Document) => (DOCUMENT_ERROR, 0),
             Self::Failed(Failure::Layout) => (LAYOUT_ERROR, 0),
         };
-        output.write_all(&id.header(tag, length))?;
+        output.write_all(&id.header(V1, tag, length))?;
         output.write_all(&body[..length])?;
         Ok(())
     }

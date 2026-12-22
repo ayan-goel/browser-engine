@@ -5,6 +5,9 @@ use protocol::{Error, Failure, Frame, Operation, Reply, Request, TextRun};
 use std::io::{self, Write};
 use std::process::ExitCode;
 
+#[path = "fixture-worker/raster.rs"]
+mod raster;
+
 #[cfg(all(target_os = "macos", feature = "sandbox-test"))]
 #[path = "fixture-worker/probe.rs"]
 mod probe;
@@ -44,8 +47,11 @@ fn serve() -> Result<(), Error> {
             .ok_or(Error::Unauthorized)
     };
     let expected = Operation::new(next()?, next()?, next()?)?;
-    if args.next().is_some() {
-        return Err(Error::Unauthorized);
+    // The trusted launcher selects a single decoder before any bytes arrive.
+    match (args.next().as_deref(), args.next()) {
+        (None, None) => {}
+        (Some("--raster"), None) => return raster::serve(expected),
+        _ => return Err(Error::Unauthorized),
     }
     let request = Request::read(io::stdin().lock(), expected)?;
     let mut output = io::stdout().lock();

@@ -1,13 +1,16 @@
 //! One request and one unprivileged response per private fixture pipe pair.
 #![forbid(unsafe_code)]
 
+mod exchange;
 mod frame;
 mod harness;
+mod raster;
 mod supervisor;
 mod wire;
 
 pub use frame::{Frame, TextRun};
-pub use harness::FixtureTab;
+pub use harness::{FixtureTab, RasterTab};
+pub use raster::{HitRegion, RasterFrame, RasterRequest, Resource, local_target};
 pub use wire::{Operation, Reply, Request};
 
 #[derive(Debug, PartialEq, Eq)]

@@ -1,4 +1,5 @@
-use crate::{Error, Frame, Operation, Reply, Request};
+use crate::exchange::Exchange;
+use crate::{Error, Operation};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -7,13 +8,17 @@ use std::time::{Duration, Instant};
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 
-pub(super) struct Worker {
+pub(super) struct Worker<F> {
     stop: Sender<()>,
-    task: JoinHandle<Result<Frame, Error>>,
+    task: JoinHandle<Result<F, Error>>,
 }
 
-impl Worker {
-    pub fn launch(path: &Path, id: Operation, request: Request) -> Result<Self, Error> {
+impl<F: Send + 'static> Worker<F> {
+    pub fn launch(
+        path: &Path,
+        id: Operation,
+        request: impl Exchange<Output = F>,
+    ) -> Result<Self, Error> {
         let mut command = Command::new(path);
         // Keep document bytes off the command line. Give the trusted fixture
         // binary a neutral directory and no ambient environment or log sink.
@@ -21,6 +26,9 @@ impl Worker {
             .args(id.ids().map(|n| n.to_string()))
             .env_clear()
             .current_dir("/");
+        if request.raster() {
+            command.arg("--raster");
+        }
         let (stop, receiver) = mpsc::channel();
         let task = thread::Builder::new()
             .spawn(move || supervise(command, id, request, receiver, TIMEOUT))?;
@@ -36,18 +44,18 @@ impl Worker {
         }
     }
 
-    pub fn finish(self) -> Result<Frame, Error> {
+    pub fn finish(self) -> Result<F, Error> {
         self.task.join().map_err(|_| Error::WorkerExit)?
     }
 }
 
-fn supervise(
+fn supervise<F: Send + 'static>(
     mut command: Command,
     id: Operation,
-    request: Request,
+    request: impl Exchange<Output = F>,
     stop: Receiver<()>,
     timeout: Duration,
-) -> Result<Frame, Error> {
+) -> Result<F, Error> {
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -58,10 +66,7 @@ fn supervise(
     let output = child.stdout.take().unwrap();
     // A child may block either pipe. Keep termination independent of the
     // exchange and close stdin at the end of the single request.
-    let exchange = thread::Builder::new().spawn(move || {
-        request.write(input, id)?;
-        Reply::read(output, id)
-    });
+    let exchange = thread::Builder::new().spawn(move || request.exchange(input, output, id));
     let exchange = match exchange {
         Ok(task) => task,
         Err(error) => {
@@ -75,10 +80,7 @@ fn supervise(
     }
     let reply = exchange.join().map_err(|_| Error::WorkerExit)?;
     result?;
-    match reply? {
-        Reply::Frame(frame) => Ok(frame),
-        Reply::Failed(reason) => Err(Error::Rejected(reason)),
-    }
+    reply
 }
 
 fn remaining(deadline: Instant, now: Instant) -> Result<Duration, Error> {

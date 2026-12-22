@@ -37,7 +37,7 @@ fn sheet<'a>(source: &'a str, rules: &mut Vec<Rule<'a>>) {
 pub(super) fn stylesheets<'a>(
     doc: &'a Document,
     elements: &[NodeId],
-    linked: &dyn Fn(&str) -> Option<&'static str>,
+    linked: &dyn Fn(&str) -> Option<&'a str>,
 ) -> Vec<Rule<'a>> {
     let mut rules = Vec::new();
     for &id in elements {

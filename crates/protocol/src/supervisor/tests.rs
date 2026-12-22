@@ -1,4 +1,5 @@
 use super::*;
+use crate::{Frame, Reply, Request};
 
 fn launch(mut command: Command, cancel: bool, timeout: Duration) -> Result<Frame, Error> {
     let id = Operation::new(1, 2, 3).unwrap();

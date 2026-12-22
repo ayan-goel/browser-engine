@@ -1,18 +1,34 @@
+use crate::exchange::Exchange;
 use crate::supervisor::Worker;
-use crate::{Error, Frame, Operation, Request};
+use crate::{Error, Frame, Operation, RasterFrame, RasterRequest, Request};
 use std::path::{Path, PathBuf};
+
+pub type FixtureTab = Tab<Frame>;
+pub type RasterTab = Tab<RasterFrame>;
+
+impl FixtureTab {
+    pub fn start(&mut self, id: Operation, request: Request) -> Result<(), Error> {
+        self.replace(id, request)
+    }
+}
+
+impl RasterTab {
+    pub fn start(&mut self, id: Operation, request: RasterRequest) -> Result<(), Error> {
+        self.replace(id, request)
+    }
+}
 
 /// Offline harness only. Call from a background thread because stop and
 /// replacement synchronously reap the previous child before returning.
-pub struct FixtureTab {
+pub struct Tab<F: Send + 'static> {
     executable: PathBuf,
     tab: u64,
     last: Option<Operation>,
-    pending: Option<Worker>,
-    frame: Option<Frame>,
+    pending: Option<Worker<F>>,
+    frame: Option<F>,
 }
 
-impl FixtureTab {
+impl<F: Send + 'static> Tab<F> {
     /// The harness supplies a fresh tab ID and an absolute, trusted test
     /// executable path. No wire message may influence either choice.
     pub fn new(tab: u64, executable: &Path) -> Result<Self, Error> {
@@ -28,11 +44,11 @@ impl FixtureTab {
         })
     }
 
-    pub fn frame(&self) -> Option<&Frame> {
+    pub fn frame(&self) -> Option<&F> {
         self.frame.as_ref()
     }
 
-    pub fn start(&mut self, id: Operation, request: Request) -> Result<(), Error> {
+    fn replace(&mut self, id: Operation, request: impl Exchange<Output = F>) -> Result<(), Error> {
         let [tab, document, sequence] = id.ids();
         if tab != self.tab
             || self.last.is_some_and(|previous| {
@@ -42,7 +58,7 @@ impl FixtureTab {
         {
             return Err(Error::Unauthorized);
         }
-        Request::validate(request.width, request.html.len())?;
+        request.preflight()?;
         // Burn both IDs even on launch failure. A retired operation must
         // never become eligible for publication through a later retry.
         self.last = Some(id);
@@ -53,7 +69,7 @@ impl FixtureTab {
         Ok(())
     }
 
-    fn take(&mut self, expected: Operation) -> Result<Worker, Error> {
+    fn take(&mut self, expected: Operation) -> Result<Worker<F>, Error> {
         if self.last != Some(expected) {
             return Err(Error::Unauthorized);
         }
@@ -73,7 +89,7 @@ impl FixtureTab {
     }
 }
 
-impl Drop for FixtureTab {
+impl<F: Send + 'static> Drop for Tab<F> {
     fn drop(&mut self) {
         if let Some(worker) = self.pending.take() {
             let _ = worker.stop();

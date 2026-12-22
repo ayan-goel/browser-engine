@@ -2,6 +2,8 @@
 
 **Adopted for offline M4 tests · 2026-12-21 · [A03](../../SPEC.md#architecture), N01–N02, S01–S03**
 
+[ADR 025](025-raster-ipc.md) adds an independent v2 raster exchange. V1 remains available.
+
 ## Authority
 
 The trusted harness assigns a tab, document and request before launch. The child

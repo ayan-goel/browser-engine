@@ -112,10 +112,10 @@ fn elements(doc: &Document) -> Vec<NodeId> {
 }
 
 /// Resolve every element, including hidden ones. The lookup receives the raw
-/// href and must return only approved, embedded fixture content.
-pub fn compute(
-    doc: &Document,
-    linked: &dyn Fn(&str) -> Option<&'static str>,
+/// href and must return only approved fixture content borrowed for this pass.
+pub fn compute<'a>(
+    doc: &'a Document,
+    linked: &dyn Fn(&str) -> Option<&'a str>,
 ) -> HashMap<NodeId, Computed> {
     let ids = elements(doc);
     let sheets = cascade::stylesheets(doc, &ids, linked);

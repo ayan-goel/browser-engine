@@ -169,6 +169,47 @@ These cover private edits, invalid inputs, boundary sizes, search, updates,
 clearing and stale saves. Persistence and bridge checks follow separately.
 No visible UI or normal launch change.
 
+## M4 offline raster worker
+
+### Raster child
+
+**2026-12-21 · 0.6-worker.2 · A03, N01–N02, R05–R09, S01–S03 · Partial S2–S3**
+
+[RasterTab](implementation.md#offline-process-experiment) shares the existing
+single-use tab and supervisor with v1. Bind each exchange type to its own
+launch mode and reply decoder to avoid version negotiation. The v2 worker
+uses borrowed CSS, cached image outcomes, styled layout and pinned CPU paint.
+[ADR 025](decisions/025-raster-ipc.md) records expansion and lifetime costs.
+Keep the existing synchronous layout callback and a local mutable cache to
+avoid decoding unused images or adding a second DOM traversal.
+
+Linux x86_64 Rust 1.88.0. The old worker refused the new launch mode.
+The first color probe sampled below the 60 px document. Set the test
+background height explicitly to cover its 64 px viewport. All 28 locked
+offline all-feature protocol tests passed, including five real [raster
+child cases](verification.md#offline-fixture-ipc), plus 25 engine CSS tests
+and the browser color test. Strict all-target all-feature Clippy and formatting
+passed for engine and protocol, as did the single-engine guard. No full
+workspace or Mac tests here. Next, compare the color page byte for byte
+in portable and signed test children.
+
+### Raster IPC v2
+
+**2026-12-21 · 0.6-worker.1 · A03, R08–R09, S01–S03 · Partial S2–S3**
+
+Added the [v2 codec](decisions/025-raster-ipc.md) with separate request
+and frame limits. Use a bounded packet and borrowed resource slices before
+copying into the document. The extra request copy avoids applying records
+while a malformed suffix could still invalidate them. Keep non-link regions
+to stop clicks through overlapping content. The driver alone determines
+pixel allocation. The existing v1 checks now take an explicit version.
+
+Linux x86_64 Rust 1.88.0, the missing API first failed compilation. All 23
+locked offline protocol tests passed, including seven [raster vectors](verification.md#offline-fixture-ipc)
+and all 16 previous cases. Strict all-target all-feature protocol Clippy,
+protocol formatting and the single-engine guard passed. No child rendering,
+Mac or workspace-wide verification in this slice. Next, bind v2 to the worker.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

@@ -415,3 +415,16 @@ complete staging files, byte preservation on version or damage errors, stale
 saves and reopen after clearing. The codec checks all truncations of a maximal
 record and malformed payloads with matching checksums. Keep the B3 UI and
 P1–P2 real restart, crash and privacy inspection cases separate.
+
+## Offline raster worker
+
+Run `cargo test --offline --locked -p protocol --test raster_wire` for
+[v2](../crates/protocol/tests/raster_wire.rs). Check wrong roles, aliases,
+version and operation mismatches, every truncated prefix, forged budgets,
+opaque pixels, exact dimensions, target filtering and reverse occlusion.
+
+Run `cargo test --offline --locked -p protocol --test raster_process` for
+[real raster children](../crates/protocol/tests/raster_process.rs). Verify
+exact resource names and roles, inert unsafe targets, image fallback, repeated
+CSS at 65,535 through 65,537 bytes, replacement, cancellation, stale IDs,
+maximum viewport and preservation after HTML and frame metadata failures.
