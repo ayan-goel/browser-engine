@@ -25,7 +25,8 @@ It has no network or user-selected file entitlement.
    [tabs](../crates/platform-macos/TabStrip.swift) and attaches the selected
    reader to a clipped viewport. [Menus](../crates/platform-macos/ReaderMenu.swift)
    route actions through the key window. The [address editor](../crates/platform-macos/ReaderAddress.swift)
-   hands submitted text to the Rust reader. AppKit window restoration stays off.
+   hands submitted text to the [Rust classifier](implementation/shell.md#address-entry)
+   through the reader. AppKit window restoration stays off.
 7. [Text interaction](../crates/platform-macos/ReaderText.swift) uses a
    [UTF-16 projection](../crates/platform-macos/TextMap.swift) of the Rust
    display list for drag selection, [find](../crates/platform-macos/ReaderFind.swift)

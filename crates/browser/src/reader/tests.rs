@@ -150,3 +150,26 @@ fn typed_references_commit_once_and_denied_navigation_keeps_forward_history() {
     assert!(reader.snapshot().scroll > 0.);
     assert!(!reader.snapshot().can_forward);
 }
+
+#[test]
+fn typed_authority_cannot_disappear_into_a_bundled_path() {
+    let mut reader = open();
+    let home = reader.document();
+    for input in [
+        "example.org/../guide.html",
+        "user@example.org/%2e%2e/color.html",
+        "127.0.0.1/../guide.html",
+        "bad..host/../guide.html",
+        "example.org:25/../guide.html",
+        "two words",
+    ] {
+        reader.event(&format!("open:{input}"), 0., 0., &measure);
+        assert_eq!(reader.fixture_counts(), (0, 0), "{input}");
+        assert_eq!(reader.document(), home);
+        assert!(reader.snapshot().error.is_some());
+        assert!(reader.pending().is_none());
+    }
+    reader.event("open:./section/../guide.html", 0., 0., &measure);
+    assert_eq!(reader.snapshot().url, crate::site::GUIDE);
+    assert_eq!(reader.fixture_counts(), (1, 1));
+}

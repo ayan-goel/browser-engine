@@ -52,6 +52,7 @@
 | [068 · Interpreted image admission](068-image-admission.md) | Controlled M4 | A03, R07, S03, local fallback before expensive expansion |
 | [069 · Signed page resources](069-page-resources.md) | Test only | M4, A03, S03, V03, aggregate CPU, peak RSS, sampled heap and byte counts |
 | [070 · Static response review](070-static-response-review.md) | Controlled M4 | F02–F04, R01, redirect declarations, text encoding and pre-dispatch gaps |
+| [072 · Offline address classification](072-entry-policy.md) | Adopted for M2 fixtures | B06–B09, N03–N05, submitted hosts, fixture precedence and transient search intent |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

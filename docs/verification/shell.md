@@ -15,6 +15,25 @@ exercise find, link drag versus click, a separate test pasteboard, accessibility
 labels and stale action rejection. Verify VoiceOver reading order, wrapped link
 activation and normal copy and paste with synthetic text on the desktop.
 
+## Offline address classification
+
+Run the focused B2 checks with the bundled pages and synthetic addresses.
+
+```sh
+cargo test --locked --offline -p browser --lib -- entry:: reader:: site:: history:: bridge::
+```
+
+The [classifier cases](../../crates/browser/src/entry/tests.rs) check inert
+editing, fixture precedence, HTTPS canonicalization, IPv4 and IPv6 literals,
+blocked ports, malformed input, one-call consent, private refusal and the
+4,095–4,097 byte boundary. Check that the search result contains only the
+provider. The [reader regression](../../crates/browser/src/reader/tests.rs)
+requires zero document dispatches and commits for a host followed by
+`/../guide.html`. The explicit relative control must dispatch and commit once.
+[Pending work](../../crates/browser/src/reader/provisional.rs) must retire
+on denial without losing forward history. The test has no transport or
+native provider controls.
+
 ## M2 fixture records
 
 Run `cargo test --locked --offline -p browser profile::` for the isolated
