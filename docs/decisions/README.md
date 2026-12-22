@@ -103,6 +103,7 @@
 | [122 · Offline WPT white-space](122-white-space-vectors.md) | Partial M6 evidence | X1, V01–V02, R05–R06, direct keyword and shorthand calls with two prior whitespace states |
 | [123 · White-space aliases](123-space-flow.md) | Offline | M6, X1, R05–R06, V01–V02, collapse with wrapping and preserve without wrapping |
 | [124 · Collapse whitespace without wrapping](124-nowrap.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V02, nowrap groups, image boundaries and forced breaks |
+| [125 · Modern RGB literals](125-modern-rgb.md) | Offline | M6, X1, R05–R06, R08, V01–V02, solid sRGB literals, expression gaps and byte-exact paint |
 | [126 · Recovered issuer certificates](126-issuer-review.md) | Offline evidence | M4, F03, S04, eight exact DER matches and two Bayerische issuer paths |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

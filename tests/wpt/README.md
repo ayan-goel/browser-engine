@@ -1,29 +1,29 @@
 # Offline CSS vectors
 
 Upstream [web-platform-tests/wpt at b8217f317aaa5186cfff734334c4620f574481ce](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce)
-supplies four unmodified HTML files from [css/css-color/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-color/parsing)
+supplies five unmodified HTML files from [css/css-color/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-color/parsing)
 plus eight from [css/css-box/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-box/parsing)
 plus three from [css/css-inline/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-inline/parsing)
 plus three from [css/css-display/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-display/parsing)
 and four from [css/css-text/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-text/parsing).
 The [BSD 3-Clause license](LICENSE.md) comes from the repository root.
 The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
-23 files. No upstream code runs and none ships in the reader.
+24 files. No upstream code runs and none ships in the reader.
 
 ## Combined observations
 
 | Selection | Total | Matched | Known failures | Skips |
 | --- | --- | --- | --- | --- |
-| Color | 90 | 90 | 0 | 0 |
+| Color | 142 | 106 | 36 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
 | Display | 275 | 71 | 200 | 4 |
 | White-space | 72 | 33 | 39 | 0 |
-| All | 540 | 296 | 239 | 5 |
+| All | 592 | 312 | 275 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
-only. Display failures preserve both prior values. White-space failures
+only. Color and display failures preserve both prior values. White-space failures
 preserve all three.
 Four scripted display cases and one computed line-height keyword remain
 unobserved.
@@ -31,22 +31,35 @@ unobserved.
 ## Color selection
 
 Line numbers are one-based and inclusive. Each selected array row counts once.
-The last two columns record the [escape fix](../../docs/progress/2026-12-21-acceptance.md#escaped-color-functions).
+Keep every [original observation](../../docs/progress/2026-12-21-acceptance.md#escaped-color-functions).
+[ADR 125](../../docs/decisions/125-modern-rgb.md) adds 52 rows.
 
-| Source | Lines | Selected | Matched | Expected failures |
+| Source | Lines | Selected | Matched | Known failures |
 | --- | --- | --- | --- | --- |
 | [color-computed-hex-color.html](color-computed-hex-color.html) | 25–30 | 6 | 6 | 0 |
 | [color-computed-rgb.html](color-computed-rgb.html) | 48–91 | 44 | 44 | 0 |
+| [color-computed-rgb.html](color-computed-rgb.html) | 96–111, 113–114, 117–124, 126–133, 135–136 | 36 | 0 | 36 |
 | [color-invalid-hex-color.html](color-invalid-hex-color.html) | 17–26 | 10 | 10 | 0 |
 | [color-invalid-rgb.html](color-invalid-rgb.html) | 17–20, 22–47 | 30 | 30 | 0 |
-| Total | | 90 | 90 | 0 |
+| [color-valid-rgb.html](color-valid-rgb.html) | 34–45, 48–49, 53–54 | 16 | 16 | 0 |
+| Total | | 142 | 106 | 36 |
 
-Use all hex and invalid RGB rows. For computed RGB use the contiguous
-legacy comma notation block with literal arguments, including escaped names.
-The other 52 computed RGB array rows and three standalone calls are outside
-the selection. They cover missing components, expressions, variables, alternate
-rounding and dynamic units. The color denominator describes only these 90
-observations. It cannot estimate browser conformance.
+Use every hex and invalid RGB row. Of 96 computed RGB array rows,
+take all 80 from the first complete literal to the end. The final 36
+remain known failures. Lines 96–111 require nonfinite math, 113–114 use
+variables, and the last 18 use font-relative calculations in comma,
+space and mixed-unit forms. Keep the original parent and style rules.
+For validity, take all 16 consecutive complete literal rows, including
+12 modern clamping cases, two mixed-unit inputs and two comma controls.
+Use the second field as a local RGBA8 reference for these validity rows.
+
+Exclude 19 computed cases and 54 validity rows from the denominator.
+Computed lines 31–46 and valid lines 17–32 need missing channels.
+Computed line 143 permits alternate serialized precision. Its rounded
+value is a separate local control. Computed lines 147 and 149 depend
+on scripted changes of container width. Validity lines 58–73, 76–83,
+85–92, 94–95 and 97–100 use expressions beyond the literal block.
+There are no skips within the 142 rows. This is partial offline evidence.
 
 ## Margin and padding selection
 
@@ -123,8 +136,8 @@ a following 73 px width.
   a number, a percentage and a length.
 
 [ADR 108](../../docs/decisions/108-line-height.md) requires review on any
-change to those results. Across the color, box and line-height selections, 192 of 193 calls
-or array rows match, with zero failures and one skip.
+change to those results. Across the color, box and line-height selections, 208 of 245 calls
+or array rows match, with 36 known failures and one skip.
 
 ## Display selection
 
@@ -220,9 +233,14 @@ cargo test --offline --locked -p engine --release --lib css::
 
 The [color selection](../../crates/engine/tests/wpt/corpus.rs) reads literal fields
 at build-fixed paths. The [runner](../../crates/engine/tests/wpt.rs) constructs
-a fresh inline declaration for each row. It compares the engine's computed
+two fresh documents for each row. It compares the engine's computed
 color with the reference channels, rounding fractional alpha to the nearest
-byte. For invalid rows, the earlier `color:#123456` must survive untouched.
+byte. The [declaration check](../../crates/engine/src/css/color_tests.rs)
+requires one declaration for each of 66 accepted positives. The 40
+invalid rows and 36 known gaps must parse zero declarations and preserve
+both inherited red and a prior `color:#123456` in separate documents.
+Check a following 73 px width for every row in both documents. Any
+change in a known result, including a new match, fails the run.
 This adapts WPT inputs to a computed style observation. It does not test
 CSSOM setters, serialization, support queries, browser harness behavior or
 the upstream fuzzy comparator.
@@ -231,7 +249,7 @@ Lines 49 and 50 of `color-computed-rgb.html` reproduce the two gaps.
 After decoding the source string escapes, the CSS values are
 `r\gb(00, 51, 102)` and `r\67 b(00, 51, 102)`. Both must compute to
 `#003366ff`. The [initial run](../../docs/progress/2026-12-21-acceptance.md#offline-css-color-vectors)
-inherited red on both rows. All selected color rows now require an exact match.
+inherited red on both rows. All 90 original color rows still require an exact match.
 The regression compares both escaped names directly with the literal spelling.
 
 To refresh, retrieve the same paths and root license at a reviewed full

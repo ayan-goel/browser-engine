@@ -294,6 +294,11 @@ session. Never load the socket child or grant network access in this build.
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
   alone or with collapse. Either order is valid for each pair. Inherit
   whitespace collapse and wrapping together, rejecting unsupported modes.
+  For [solid sRGB](docs/decisions/125-modern-rgb.md), accept three
+  space-separated numeric or percentage channels in any combination
+  in `rgb()` and `rgba()`, with optional slash alpha. Keep legacy comma
+  channels uniform. Limit either argument list to 1,024 bytes. Clamp
+  and round to RGBA8. Reject missing components and expressions as a unit.
 - **R06** Normal block, inline, hidden and anonymous line boxes. Content width,
   auto sizing, explicit height, margins, borders, padding, background, color,
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
@@ -539,6 +544,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.74-nowrap.1 | 2026-12-22 | [Collapsed text without wrapping](docs/progress.md#collapsed-text-without-wrapping) adds nowrap and both collapse aliases in styled fixture flow (M6, X1, R05–R06, R08–R09, S03, V01–V02). |
 | 0.74-issuer-review.1 | 2026-12-22 | M4, F03, S04 [Recovered issuer certificates](docs/progress.md#recovered-issuer-certificates) match eight of 15 missing DER fingerprints, including the unexpired Bayerische CA. No trust or gate change. |
+| 0.74-modern-rgb.1 | 2026-12-22 | [Modern RGB literals](docs/progress.md#modern-rgb-literals) and offline color declaration, computed value and pixel checks (M6, X1, R05–R06, R08, V01–V02). |
 | 0.73-space-flow.1 | 2026-12-22 | [White-space aliases](docs/progress.md#white-space-aliases) cover six equivalent normal and preformatted spellings (M6, X1, R05–R06, V01–V02). |
 | 0.73-wpt-spacing.1 | 2026-12-22 | [Offline white-space vectors](docs/progress.md#offline-white-space-vectors) check declaration acceptance and computed whitespace for 72 pinned calls (M6, X1, V01–V02, R05–R06). No runtime or gate change. |
 | 0.73-layout-storage.1 | 2026-12-22 | M6, R06, R08–R09, S03, V01–V04 [Block layout storage](docs/progress.md#block-layout-storage) reduces layout calls and requested bytes in [all six retained workloads](benchmarks/README.md#block-layout-storage) with identical scene and frame output. No API, rendering contract or gate change. |

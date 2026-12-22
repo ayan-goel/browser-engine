@@ -22,3 +22,6 @@ A green Cargo test confirms the measured baseline. Known failures still count
 against feature acceptance. Invalid declaration fallback can show an incorrect
 override but cannot establish the CSSOM rejection behavior. Report these
 observations separately from full WPT runs and keep public gates unchanged.
+
+[ADR 125](125-modern-rgb.md) extends the selection with RGB validity
+and computed rows, a declaration count and a second prior color.

@@ -151,13 +151,28 @@ Check the hashes first and repeat the Cargo command with `--release` before
 
 Report all selected rows, mismatches, unexpected passes and skips. Record any
 crash or external timeout as an incomplete run. There is no per-row watchdog.
-See [ADR 027](../decisions/027-offline-wpt.md) for the limits of this evidence.
+See [ADR 027](../decisions/027-offline-wpt.md) and [ADR 125](../decisions/125-modern-rgb.md)
+for the limits of this evidence. Require 106 matches, 36 known failures,
+zero unexpected results and no skips in [142 observations](../../tests/wpt/README.md#color-selection).
+Verify 66 accepted positives, 40 invalid rejections and 36 rejected
+positives in the CSS tests. Check both prior colors and the next width.
+Include the 1,023, 1,024 and 1,025 byte controls for both syntaxes.
+
+Run `cargo test --offline --locked -p engine --test modern_rgb` and repeat
+with `--release` for R08. The [paint fixture](../../crates/engine/tests/modern_rgb.rs)
+compares the scene and 6 × 4 frame against hex literals. Check all 16 blue
+border pixels and eight interior pixels of half-opaque red on white.
+For the [guest check](../../crates/isolator/tests/modern_rgb.rs), run
+`sh tests/build-renderer.sh` followed by
+`BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm" cargo test --release --offline --locked -p isolator --features embedded --test modern_rgb --test page_style`.
+At (10, 10) expect half-opaque blue over white with masks 0 and 1,
+half-opaque red over white with mask 2 and white with mask 3.
 
 ## Offline margin and padding vectors
 
 For R05–R06, V01–V02 and X1, use the [same commands](../../tests/wpt/README.md#reproduction).
 Require the separate box summary to match 72/72 in debug and release,
-alongside 90/90 colors. Check the [observation types](../../tests/wpt/README.md#margin-and-padding-selection)
+alongside the color results above. Check the [observation types](../../tests/wpt/README.md#margin-and-padding-selection)
 against the pin. Nine computed calls use normal-flow geometry and 63 calls
 use pre-layout styles. In the CSS unit run, require one parsed declaration
 for each of 55 positive calls and none for each of 17 invalid calls.
@@ -227,7 +242,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 296 matches, 239 known failures and five skips across 540 observations.
+give 312 matches, 275 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run
