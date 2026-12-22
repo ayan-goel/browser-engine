@@ -10,7 +10,7 @@ const IMAGE: u8 = 2;
 const MAX_REQUEST: usize = 1 << 20;
 const MAX_RESOURCES: usize = 64;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Resource {
     Sheet(String),
     Image(Vec<u8>),
@@ -30,7 +30,7 @@ impl Resource {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RasterRequest {
     pub width: u16,
     pub height: u16,

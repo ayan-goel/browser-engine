@@ -17,7 +17,6 @@ required-features = ["sandbox-test"]
 
 [dev-dependencies]
 broker = { path = "../broker" }
-resources = { path = "../resources" }
 transport = { path = "../transport" }
 tls = { path = "../tls" }
 rcgen = { version = "0.13.2", default-features = false, features = ["ring"] }
@@ -25,3 +24,6 @@ rustls = { version = "0.23.49", default-features = false, features = ["ring", "s
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2.192"
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+resources = { path = "../resources" }

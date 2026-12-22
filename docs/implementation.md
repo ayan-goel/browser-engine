@@ -427,3 +427,8 @@ painting request uses a fresh interpreter instance in its own process.
 broker pipes. Share one pool across trusted windows, assign a client per tab
 and close each client after dependent resources have completed. Capacity is
 global only within that owner. A single pool is required for the application.
+
+[Assembly](../crates/protocol/src/assembly.rs) holds one provisional raster
+packet. Each scan supplies names for exactly one role and operation. Consume
+names in order via `attach` or `omit`. A second scan can begin only after
+the first list is exhausted. Finalization requires both passes to finish.

@@ -166,6 +166,22 @@ No Mac run, workspace suite, current registry or advisory comparison, live
 network, public trust validation or release review. Historical signed evidence
 is linked in the checklist. M2 and M4 remain open.
 
+## Resource admission
+
+**2026-12-21 · Revision 0.13f · F02–F04, S02–S03 · Offline**
+
+The [assembly step](../crates/protocol/src/assembly.rs) checks scan order
+and identity, exact request names, media signatures and complete encoded
+packet size. One name cannot change roles. A missing resource consumes
+one attempt. Reusing the wire size calculation avoids two diverging
+definitions at the cost of scanning at most 64 stored fields on insertion.
+
+The new test initially lacked an assembly owner. Linux Rust 1.88 passed
+the two admission cases, strict all-feature protocol Clippy, and the
+process driver with eight concurrent children followed by a full render.
+A 1 MiB packet fit while one excess byte failed. A declared JPEG carrying
+PNG bytes failed before handoff. Public loading remains disabled.
+
 ## Cross-tab admission
 
 **2026-12-21 · Revision 0.13e · F03, N01–N02, S03**

@@ -1,6 +1,6 @@
 //! The trusted parent exchanges bounded bytes but never interprets HTML.
 use broker::{ipc::Error, pool::Pool};
-use protocol::{Discovery, DiscoveryTab, Operation, Phase, RasterRequest, Resource};
+use protocol::{Assembly, DiscoveryTab, Phase, RasterRequest};
 use resources::{MediaType, Subresource};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -23,67 +23,30 @@ pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
         Err(Error::Denied)
     ));
 
-    let mut packet = RasterRequest {
-        width: 1024,
-        height: 1800,
-        html: doc.body,
-        resources: Default::default(),
-    };
+    let mut page = Assembly::new(broker.id(), 2, 1024, 1800, doc.body).unwrap();
     let mut missing = 0;
-    for (seq, phase) in [(1, Phase::Sheets), (2, Phase::Images)] {
+    for phase in [Phase::Sheets, Phase::Images] {
         let mut scan = DiscoveryTab::new(broker.id(), worker).unwrap();
-        let op = Operation::new(broker.id(), 2, seq).unwrap();
-        let sheets = packet
-            .resources
-            .iter()
-            .map(|(name, value)| {
-                let Resource::Sheet(css) = value else {
-                    panic!("image before discovery")
-                };
-                (name.clone(), Resource::Sheet(css.clone()))
-            })
-            .collect();
-        scan.start(
-            op,
-            Discovery {
-                phase,
-                request: RasterRequest {
-                    width: packet.width,
-                    height: packet.height,
-                    html: packet.html.clone(),
-                    resources: sheets,
-                },
-            },
-        )
-        .unwrap();
+        let (op, request) = page.begin(phase).unwrap();
+        scan.start(op, request).unwrap();
         scan.finish(op).unwrap();
+        page.accept(op, scan.frame().unwrap().clone()).unwrap();
         let role = match phase {
             Phase::Sheets => Subresource::Style,
             Phase::Images => Subresource::Image,
         };
-        for name in &scan.frame().unwrap().names {
-            // Discovery is advisory. Only the broker knows the final base
-            // after the redirect. An image failure must not lose the page.
-            let delivery = match broker.fetch(2, role, name, &stop) {
-                Ok(resource) => resource,
+        while let Some(name) = page.next_name().map(str::to_owned) {
+            match broker.fetch(2, role, &name, &stop) {
+                Ok(resource) => page.attach(&name, resource.media, resource.body).unwrap(),
                 Err(Error::Missing) if role == Subresource::Image => {
                     missing += 1;
-                    continue;
+                    page.omit(&name).unwrap();
                 }
                 Err(error) => panic!("unexpected broker outcome: {error:?}"),
-            };
-            let value = match (role, delivery.media) {
-                (Subresource::Style, MediaType::Css) => {
-                    Resource::Sheet(String::from_utf8(delivery.body).unwrap())
-                }
-                (Subresource::Image, MediaType::Png | MediaType::Jpeg | MediaType::Gif) => {
-                    Resource::Image(delivery.body)
-                }
-                _ => panic!("wrong body type"),
-            };
-            assert!(packet.resources.insert(name.clone(), value).is_none());
+            }
         }
     }
+    let packet = page.finish().unwrap();
     assert_eq!(missing, 1);
     assert_eq!(packet.resources.len(), 4);
     broker.close().unwrap();

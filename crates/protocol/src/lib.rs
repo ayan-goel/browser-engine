@@ -43,3 +43,8 @@ impl From<std::io::Error> for Error {
         }
     }
 }
+
+#[cfg(not(target_family = "wasm"))]
+mod assembly;
+#[cfg(not(target_family = "wasm"))]
+pub use assembly::Assembly;
