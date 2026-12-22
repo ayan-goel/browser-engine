@@ -81,10 +81,13 @@ packet, copies the reply and exits. No native rendering fallback.
 ## Dedicated launcher
 
 The [signed study](../../tests/launch-study/run.sh) starts a separate
-XPC launcher and an inherited, single-use tool for each fixed raster
-request. The launcher writes up to 1 MiB plus the operation header through
+XPC launcher and an inherited, single-use tool for each fixed scan or
+raster request. [Signing requirements](../../tests/launch-study/Identity.swift)
+bind both XPC directions before resume. The launcher writes up to 1 MiB
+plus the operation header through
 a nonblocking pipe, sharing one deadline with output and reap. The child
-reads to EOF before starting work. Only the tool runs Wasmi. The launcher checks the child exit
+reads to EOF before starting work. Only the tool runs Wasmi.
+The launcher verifies the tool before every spawn and checks the child exit
 and peak memory before returning a result. The client validates exact
 bytes, IDs and elapsed time. The styled page adds two v3 discovery
 requests and one v2 raster under a second tab identity. `Discovery::write`

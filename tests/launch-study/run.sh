@@ -42,7 +42,8 @@ rustc --edition 2024 -O -D warnings "$study/worker.rs" -L dependency=target/rele
     --extern libc="$libc" --extern isolator=target/release/libisolator.rlib -o "$tool"
 clang -O2 -Wall -Wextra -Werror -c "$study/launcher/Child.c" -o "$work/Child.o"
 compile_study() {
-    swiftc -swift-version 5 -warnings-as-errors -O "$study/Study.swift" tests/macos/FixtureFrame.swift "$@"
+    swiftc -swift-version 5 -warnings-as-errors -O "$study/Study.swift" "$study/Identity.swift" \
+        tests/macos/FixtureFrame.swift "$@"
 }
 compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
@@ -67,7 +68,41 @@ if actual != expected or any(value is not True for value in actual.values()):
 PY
 }
 sign_study "$tool" "$identifier.launcher.raster" "$work/tool.plist"
-sign_study "$service" "$identifier.launcher" "$sandbox"
-sign_study "$app" "$identifier" "$sandbox"
-codesign --verify --deep --strict "$app"
-"$app/Contents/MacOS/Study"
+code_hash() {
+    codesign -dvvv "$1" 2> "$work/signature.txt"
+    sed -n 's/^CDHash=//p' "$work/signature.txt"
+}
+# Sign each immutable fixture inside out. The negative controls change
+# one expectation at a time without changing any identifier or entitlement.
+template=$app
+raster_hash=$(code_hash "$tool")
+wrong=0000000000000000000000000000000000000000
+build=$(uuidgen)
+for mode in normal client launcher raster; do
+    app="$work/$mode/Study.app"
+    service="$app/Contents/XPCServices/Launcher.xpc"
+    mkdir "$work/$mode"
+    cp -R "$template" "$app"
+    client_build=$build
+    if test "$mode" = client; then client_build=$(uuidgen); fi
+    plutil -replace StudyBuild -string "$client_build" "$app/Contents/Info.plist"
+    plutil -replace ClientBuild -string "$build" "$service/Contents/Info.plist"
+    expected=$raster_hash
+    if test "$mode" = raster; then expected=$wrong; fi
+    plutil -replace NestedCDHash -string "$expected" "$service/Contents/Info.plist"
+    sign_study "$service" "$identifier.launcher" "$sandbox"
+    expected=$(code_hash "$service")
+    # An interruption is ambiguous. Require the client mismatch to face
+    # the exact signed launcher that served the successful series.
+    if test "$mode" = normal; then launcher_hash=$expected; fi
+    if test "$mode" = client; then test "$expected" = "$launcher_hash"; fi
+    if test "$mode" = launcher; then expected=$wrong; fi
+    plutil -replace NestedCDHash -string "$expected" "$app/Contents/Info.plist"
+    sign_study "$app" "$identifier" "$sandbox"
+    codesign --verify --deep --strict "$app"
+    if test "$mode" = normal; then
+        "$app/Contents/MacOS/Study"
+    else
+        "$app/Contents/MacOS/Study" "$mode"
+    fi
+done

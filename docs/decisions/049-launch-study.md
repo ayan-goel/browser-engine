@@ -70,8 +70,9 @@ uses the engine directly to verify the native reference pixels and link.
 A launcher and its children share sandbox authority and may share container
 metadata. A native compromise can still threaten that state. Do not infer
 [storage denial](038-renderer-storage.md) from distinct PIDs or matching
-frames. The study trusts its temporary build and launcher. It does not
-authenticate peers at runtime or repeat the six access checks. It exercises
+frames. The initial study trusted its temporary build and launcher.
+[ADR 050](050-launch-identity.md) adds runtime signing checks within
+that assumption. The study still lacks the six access checks. It exercises
 one cancellation before input, without testing caller loss during painting,
 overlapping tabs or launch after launcher failure. The existing one-shot
 test and [public gates](../gates.md) remain required. See the

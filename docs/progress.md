@@ -86,6 +86,44 @@ synthetic A and AAAA messages. No product lookup, socket, Mac or full
 workspace run. The real resolver, pinned peer and original TLS identity
 still need joint verification. Public loading remains disabled.
 
+## Launcher identities
+
+**2026-12-21 · Revision 0.16-launch-identity.1 · M4 · A03, S01–S03, V03 · Test only**
+
+[ADR 050](decisions/050-launch-identity.md) adds XPC signing requirements
+before resume and checks the fixed Raster executable before every spawn.
+The launcher could not read the enclosing app under App Sandbox. A separate
+client executable failed to start. A trial entitlement expression also
+interrupted the valid handshake. Kept the original three executables, exact
+signed entitlement checks and sandbox boundaries. Use a signed build UUID
+with the client identifier to avoid circular signing. The launcher and
+Raster have exact CDHash pins. The UUID can be copied, ad hoc signatures
+do not authenticate a publisher and verification by path precedes spawn.
+
+On `15c3b9e` plus this change, `make launcher-test` passed on arm64 macOS
+27.2.1, Rust 1.88.0 and Swift 6.4.2. The [positive run](../tests/launch-study/identity.csv)
+verified all signatures and entitlements, 25 distinct children, 24 exact
+307,266-byte frames, cancellation before input, recovery and duplicate
+refusal. The handshake took 117.594 ms and the first validated frame took
+140.980 ms including startup. After three warm-ups, 20 serial requests
+had a median of 19.919 ms (19.290–20.416 ms). The median limits outlier
+influence. No paired performance claim.
+
+All [three controls](verification/renderer.md#disposable-renderer-launcher)
+passed without a frame. The client mismatch gave a static requirement
+failure plus XPC interruption (4097) against the same signed launcher.
+The launcher mismatch gave XPC signing failure (4102). Raster mismatch
+gave the distinct pre-spawn refusal and zero timings. No timeout or skip.
+Shell syntax, the single-engine guard, documentation and staged diff checks
+passed. The full suite and one-shot baseline were outside this check.
+Production identity, atomic launch verification, storage isolation and
+access denials on this path remain open. No gate or privilege change.
+
+After integration with the 0.19 page replay, all 30 children and three
+identity controls passed on the same Mac. The first validated frame took
+137.463 ms and the full color page took 217.161 ms. The preceding 0.19
+tree passed 436 Rust tests on Linux and 439 on Mac with all native checks.
+
 ## Launcher integration
 
 **2026-12-21 · Revision 0.16 · A03, R08–R09, S02–S03, V03**
