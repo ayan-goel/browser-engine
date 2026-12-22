@@ -2,7 +2,7 @@
 
 **Keep public loading disabled.** Reviewed `f7572a4431ee2e193ef3d1627e876c1cefdfc444`
 on 2026-12-21 against [the network gate](gates.md#before-adding-network-privilege).
-The [offline run](progress.md#network-readiness-review) supports the controlled
+The [offline run](progress/2026-12-21-review.md#network-readiness-review) supports the controlled
 components only. M3 passed its fixture subset. M2, N2–N3, S1–S3 and B6 static
 remain open. Recheck changes after this snapshot before relying on the evidence.
 
@@ -24,7 +24,7 @@ The [scheduler](../crates/resources/src/broker/mod.rs) rejects live, callback
 and submission intent. Verify genuine shell intent before issuing any work.
 The [pipe host](../crates/broker/src/ipc/host.rs)
 clears the environment and owns the child. [ADR 042](decisions/042-broker-ipc.md)
-assumes exclusive pipe holders. The [earlier Linux trace](progress.md#controlled-broker-process)
+assumes exclusive pipe holders. The [earlier Linux trace](progress/2026-12-21-pipeline.md#controlled-broker-process)
 records observed calls only. On Apple Silicon, inspect the actual signed launch,
 identities, dependencies, entitlements, inherited handles, services and descendants.
 Demonstrate denials of unauthorized file, profile, network and storage access with
@@ -35,9 +35,9 @@ renderers, teardown and no sharing across overlap, stop, crash and restart.
 build-selected module, rejects imports before instantiation and creates a fresh
 store with an empty linker. It bounds the copied reply and provides no native
 retry. [ADR 039](decisions/039-wasmi.md) limits Wasmi 2.0.6 to isolation.
-[Recorded guest checks](progress.md#guest-storage-denial) show seven unsupported
+[Recorded guest checks](progress/2026-12-21-containment.md#guest-storage-denial) show seven unsupported
 operations across three instances and eleven rejected imports. The native host
-still sees its marker. The [native control](progress.md#worker-storage-probe)
+still sees its marker. The [native control](progress/2026-12-21-containment.md#worker-storage-probe)
 shared an empty filename across launches. Keep native rendering fixture-only.
 Repeat guest denials and exact pixel and hit comparisons through every intended
 launch. Verify that the signed worker embeds the exact local build and
@@ -92,7 +92,7 @@ checks path, server usage, validity at system time, name and server proof.
 The client uses ring for primitives.
 The [handshake](../crates/tls/src/handshake.rs) requires TLS 1.3, HTTP/1.1
 ALPN and verified Finished before GET. Authenticated shutdown, clean EOF
-and HTTP completion precede release. The [peer suite](verification.md#offline-tls)
+and HTTP completion precede release. The [peer suite](verification/network.md#offline-tls)
 covers synthetic chains, rejection, record limits and ticket discard. The
 separate Mozilla constructor uses 112 pinned anchors with no trust fallback
 and rejects the private fixture chain. The suite lacks a successful public
@@ -137,7 +137,7 @@ worker deadline. Exercise stalled pipes and cancellation during synchronous
 decoding. Require prompt teardown,
 no late publication and visible recovery without retry.
 
-[HTTP tests](verification.md#decoded-body-budgets) cover 8 MiB encoded,
+[HTTP tests](verification/network.md#decoded-body-budgets) cover 8 MiB encoded,
 16 MiB decoded and 64 MiB cumulative, including discarded output.
 [Image tests](../crates/engine/src/image/tests.rs) use seeded counters for
 the 128 MiB live store. A 1 MiB broker body allowance omits the names and
@@ -149,7 +149,7 @@ Measure CPU, IPC, allocations and peak memory including
 broker, shell, decoder scratch and host copies under concurrent load. The
 192 MiB guest limit and 500 million fuel units cannot establish compliance
 with the three CPU seconds, five wall seconds and 256 MiB sampled RSS limits.
-[Native worker samples](progress.md#renderer-process-controls) cover a different path.
+[Native worker samples](progress/2026-12-21-containment.md#renderer-process-controls) cover a different path.
 
 **B6 static · B06–B09, N01–N05.** The
 [pixel harness](../crates/protocol/tests/support/pipeline.rs)

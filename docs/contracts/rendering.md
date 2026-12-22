@@ -1,0 +1,77 @@
+# Rendering and fixture formats
+
+**R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
+RGBA function names, including a single optional whitespace terminator.
+Continue to reject unsupported escaped selectors without broadening a match.
+
+**CSS subset.** [Fixture styles](../decisions/009-styles.md) resolve
+per element, with a 16 px serif initial font and normal line height of 1.2.
+Linked sheets use a document-scoped lookup. Ignore missing sheets, imports,
+at-rules and unsupported selector lists. Support solid edges with one shared
+border color. Percentages are resolved during layout. Metadata stays hidden
+even with author display overrides.
+
+**Fixture compositor.** [ADR 021](../decisions/021-cpu-paint.md) defines the
+CPU frame. Pin eight Liberation Serif and Mono faces. Center ascent and descent
+in each line. Replay items against their own document images, clipping at pixel
+centers. Composite onto white. Return opaque top-down RGBA8. The painter's
+text mask cache expires with the document.
+
+**Frame transfer.** The offline bridge copies a versioned, owned metadata
+snapshot and presents an opaque RGBA viewport produced in Rust. The native
+view supplies physical dimensions and backing scale. Use the same bundled
+face for prefix widths, wrapping and glyph masks. Refuse paint and measurement
+requests for stale generations. This in-process ABI is limited to fixtures,
+never public renderer IPC.
+
+**Font subset.** [ADR 014](../decisions/014-fonts.md) defines the pinned
+TrueType fixture. Support Unicode cmap 4/12, horizontal metrics, legacy kerning,
+simple and compound outlines, Latin clusters, approximate combining marks
+and unhinted 4×4 coverage. Never execute font bytecode. A cancelled operation
+cannot publish a partial mask.
+
+**Styled fixture.** `fixture://reader/color.html` adds a third document,
+with one linked stylesheet and three compiled images. Each resource class
+has its own exact allowlist. Prepare computed styles and decoded images
+once per document and reuse them until replacement. A failed resource
+cannot grant a new document destination.
+
+**Styled flow.** Use the CSS viewport as the initial containing block.
+Resolve percentage widths, margins and padding against the content width.
+An indefinite containing height makes percentage height auto. Collapse only
+adjacent vertical block margins. Inline content creates anonymous lines with
+soft breaks at ASCII whitespace. Preformatted lines preserve explicit newlines.
+No clipping at a fixed-height block unless a separate clip applies.
+Include horizontal inline margins, padding and borders when choosing breaks.
+Keep the left edge on the first fragment and the right on the last. Paint
+each fragment's background and solid borders before its contents. Vertical
+padding and borders on text extend outside the centered line-height box
+without changing the advance. Use the first rendered fragment for inline
+IDs after wrapping, retaining the first matching ID in document order.
+
+**R07 placement.** Keep images document-local. Resolve a declared size from
+CSS before HTML attributes, compute the missing side from intrinsic ratio
+and keep both intrinsic dimensions when neither side is supplied. Reflow
+from the same DOM when an image becomes available. Missing images expose
+alt text. Size a block image against its parent before resolving auto margins.
+Its content box uses the resolved dimensions without an anonymous line.
+Reserve declared block dimensions during fallback and lay out alt text inside.
+Paint inline images as indivisible fragments with their own hit bounds.
+Before decoding, reserve each specified dimension and use the alt text
+to size any unknown side. Once available, the intrinsic ratio replaces
+that estimate. With no declared dimensions or pixels, flow alt text normally.
+
+**JPEG subset.** Decode one 8-bit baseline Huffman scan in grayscale or
+YCbCr (4:4:4, 4:2:2 or 4:2:0). Check restart markers and require a complete
+scan and end marker. See [ADR 015](../decisions/015-baseline-jpeg.md).
+
+**GIF subset.** Decode the first GIF87a or GIF89a image with interlacing,
+palette selection, offsets and transparency. Require exact LZW output and
+a terminated stream. Later frames and animation remain unsupported.
+
+**PNG subset.** The [document store](../decisions/010-image-decoding.md)
+accepts noninterlaced 8-bit PNG with validated chunks, CRC, zlib and bounded
+DEFLATE. Use one dependency-free Rust decoder with bounded history and a
+fallible streaming sink. Require the exact filtered byte count for PNG.
+Publish straight RGBA8 only after all checks. Limit axes to 16,384
+pixels and stored images to 100,000 per document in addition to S03.

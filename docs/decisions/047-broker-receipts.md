@@ -4,7 +4,7 @@
 
 Supersedes the wire section of [ADR 042](042-broker-ipc.md). Retain its
 per-document launch, private pipe ownership, serial exchanges, teardown
-rules and [v1 fixture results](../progress.md#controlled-broker-process).
+rules and [v1 fixture results](../progress/2026-12-21-pipeline.md#controlled-broker-process).
 Use v2 on both ends. Do not negotiate or retry with v1. The old body-only
 reply could leave the shell displaying the initial address after a redirect.
 

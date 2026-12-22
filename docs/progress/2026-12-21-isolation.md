@@ -10,7 +10,7 @@ passed on Linux after integration.
 
 **2026-12-21 · 0.6-protocol.3 · A03, S01–S03 · Partial S1–S3**
 
-The [standalone check](../verification.md#signed-fixture-worker) builds a
+The [standalone check](../verification/renderer.md#signed-fixture-worker) builds a
 development-only variant of the same fixture worker. An initial signed
 command-line binary trapped before serving requests. The background bundle
 with a distinct identity launched successfully. Entitlement inspection
@@ -56,7 +56,7 @@ bounds stalled workers with ample headroom for debug fixture builds. See
 
 On Linux x86_64 Rust 1.88.0, a regression first accepted a 16,385-byte
 request that displaced pending work. The harness now shares the codec's
-limit check before replacement. All 16 locked offline [protocol tests](../verification.md#offline-fixture-ipc),
+limit check before replacement. All 16 locked offline [protocol tests](../verification/renderer.md#offline-fixture-ipc),
 strict all-target protocol Clippy, protocol formatting and the single-engine
 guard passed. The same text wrapped into two lines at 60 px and one at
 320 px. Cancellation, nonzero exit after valid output, stale work, deadline,
@@ -79,7 +79,7 @@ independent of claimed lengths. The fixture limits leave room for wrapping
 and per-run geometry while excluding large documents and extreme CSS bounds.
 No dependency outside the workspace was added.
 
-Linux x86_64 Rust 1.88.0, locked offline [wire tests](../verification.md#offline-fixture-ipc)
+Linux x86_64 Rust 1.88.0, locked offline [wire tests](../verification/renderer.md#offline-fixture-ipc)
 passed 7/7 after the initial missing API. An independent request vector,
 truncation at each byte, trailing output, stale IDs, invalid lengths, geometry
 and malformed text were exercised. Strict protocol Clippy flagged an unbuffered

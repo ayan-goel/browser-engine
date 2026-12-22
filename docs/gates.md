@@ -23,56 +23,56 @@ A source scan cannot establish runtime isolation. Retired host results do not co
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |
 | B1 | [Shell](../crates/platform-macos/ShellChecks.swift), [shortcut](../crates/platform-macos/ShortcutChecks.swift) and [text](../crates/platform-macos/TextChecks.swift) checks use offscreen windows. | **Mac** Exercise two visible windows by keyboard, including focus after background changes, private reopen refusal, find, clipboard, wrapped links with VoiceOver and zoom across displays. |
-| B2 | [Rust reader checks](verification.md#m2-provisional-navigation) cover delayed delivery, redirects, stop, failures and history. The native entry remains synchronous. [Broker v2](progress.md#controlled-broker-receipts) binds redirect destinations and failures to operations. [Address parsing](../crates/resources/tests/urls.rs) and [stale broker events](../crates/resources/tests/broker.rs) run separately. | **Mac** With a synthetic shell loader, delay A, commit B and verify late A changes nothing. Count requests and commits. Check bare hosts, opt-in search on Enter only, denied input, drafts across redirects, provisional versus committed origin, stop, certificate errors and history branching. |
-| B3 | [Library controls](verification.md#native-library) exercise bookmark edits, search and confirmation offscreen. [In-memory transfers](verification.md#m2-synthetic-transfers) cover a scoped chooser, safe destinations, progress, cancellation, collisions and metadata-only reveal. | **Mac** Verify visible bookmark controls and the synthetic chooser and transfer lifecycle through the shell. OS quarantine and crash cleanup remain untested. Keep auto-open disabled. Real file authority requires owner direction and isolation. |
-| B4 | [Offline decisions](verification.md#m2-foreground-decisions) exercise origin and capability, default denials, single use and revocation. Handoff is inert. | **Mac** Verify displayed prompts, genuine input provenance and revocation through the shell, including background and private windows. Keep pop-ups blocked and external actions disabled. |
-| B5 | [Reader events](../crates/browser/src/reader/provisional/failures.rs) simulate loading and idle failure with manual recovery. [Child failures](../crates/protocol/tests/process.rs) preserve a harness frame. [Signed XPC tests](progress.md#signed-child-lifecycle) cover idle and pre-delivery interruption. The [view](../crates/platform-macos/ReaderPage.swift) calls Rust synchronously, including fixture preparation. | **Mac** Terminate a shell-owned fixture renderer during load and idle. Verify other tabs respond, old work retires, recovery needs user action and an unclean relaunch offers review without looping. |
-| P1 | [Signed restart](progress.md#signed-host-checks) checks an empty private window and absence of a marker after relaunch. [Native checks](../crates/platform-macos/ProfileChecks.swift) reject private edits. [Ordinary windows](decisions/044-native-library.md) share a local library. Private windows have no client. | **Mac** Use one fixture origin in both modes. Close the final private window, reopen and restart. Check empty private history and absence of synthetic private markers in records, logs and restore data. |
-| P2 | [Storage tests](../crates/browser/src/profile/storage_tests.rs) and [child exit](../crates/browser/src/profile/storage/restart.rs) cover stale revisions, newer files and interruption before rename. [Offscreen tests](verification.md#native-library) cover queued clear and lazy selection. | **Mac** Relaunch after interruption around replacement and sync. Verify cleared records stay absent and damaged or newer files remain unchanged. Migration interruption remains untested. [No migration exists](decisions/024-offline-profile.md#atomic-local-storage). Never import old data silently. |
-| S1 host | [Build checks](../Makefile) inspect signature and direct frameworks. [Host tests](progress.md#signed-host-checks) now run a second signed identity with matching entitlements and six permission denials. | **Mac** Inspect signed app entitlements and dependencies, then verify unauthorized file, profile and network denial with positive controls through the actual host. Pair with B5. |
+| B2 | [Rust reader checks](verification/shell.md#m2-provisional-navigation) cover delayed delivery, redirects, stop, failures and history. The native entry remains synchronous. [Broker v2](progress/2026-12-21-pipeline.md#controlled-broker-receipts) binds redirect destinations and failures to operations. [Address parsing](../crates/resources/tests/urls.rs) and [stale broker events](../crates/resources/tests/broker.rs) run separately. | **Mac** With a synthetic shell loader, delay A, commit B and verify late A changes nothing. Count requests and commits. Check bare hosts, opt-in search on Enter only, denied input, drafts across redirects, provisional versus committed origin, stop, certificate errors and history branching. |
+| B3 | [Library controls](verification/shell.md#native-library) exercise bookmark edits, search and confirmation offscreen. [In-memory transfers](verification/shell.md#m2-synthetic-transfers) cover a scoped chooser, safe destinations, progress, cancellation, collisions and metadata-only reveal. | **Mac** Verify visible bookmark controls and the synthetic chooser and transfer lifecycle through the shell. OS quarantine and crash cleanup remain untested. Keep auto-open disabled. Real file authority requires owner direction and isolation. |
+| B4 | [Offline decisions](verification/shell.md#m2-foreground-decisions) exercise origin and capability, default denials, single use and revocation. Handoff is inert. | **Mac** Verify displayed prompts, genuine input provenance and revocation through the shell, including background and private windows. Keep pop-ups blocked and external actions disabled. |
+| B5 | [Reader events](../crates/browser/src/reader/provisional/failures.rs) simulate loading and idle failure with manual recovery. [Child failures](../crates/protocol/tests/process.rs) preserve a harness frame. [Signed XPC tests](progress/2026-12-21-containment.md#signed-child-lifecycle) cover idle and pre-delivery interruption. The [view](../crates/platform-macos/ReaderPage.swift) calls Rust synchronously, including fixture preparation. | **Mac** Terminate a shell-owned fixture renderer during load and idle. Verify other tabs respond, old work retires, recovery needs user action and an unclean relaunch offers review without looping. |
+| P1 | [Signed restart](progress/2026-12-21-records.md#signed-host-checks) checks an empty private window and absence of a marker after relaunch. [Native checks](../crates/platform-macos/ProfileChecks.swift) reject private edits. [Ordinary windows](decisions/044-native-library.md) share a local library. Private windows have no client. | **Mac** Use one fixture origin in both modes. Close the final private window, reopen and restart. Check empty private history and absence of synthetic private markers in records, logs and restore data. |
+| P2 | [Storage tests](../crates/browser/src/profile/storage_tests.rs) and [child exit](../crates/browser/src/profile/storage/restart.rs) cover stale revisions, newer files and interruption before rename. [Offscreen tests](verification/shell.md#native-library) cover queued clear and lazy selection. | **Mac** Relaunch after interruption around replacement and sync. Verify cleared records stay absent and damaged or newer files remain unchanged. Migration interruption remains untested. [No migration exists](decisions/024-offline-profile.md#atomic-local-storage). Never import old data silently. |
+| S1 host | [Build checks](../Makefile) inspect signature and direct frameworks. [Host tests](progress/2026-12-21-records.md#signed-host-checks) now run a second signed identity with matching entitlements and six permission denials. | **Mac** Inspect signed app entitlements and dependencies, then verify unauthorized file, profile and network denial with positive controls through the actual host. Pair with B5. |
 
 ## M3 · Styled documents
 
-[Verified subset](progress.md#styled-document-acceptance) on Linux and the development Mac.
+[Verified subset](progress/2026-12-21-acceptance.md#styled-document-acceptance) on Linux and the development Mac.
 
 | Case | Evidence |
 | --- | --- |
-| R3 | [Cascade](verification.md#m3-style-reproduction) and [90 color tests](progress.md#escaped-color-functions) |
-| R4 | [Pinned widths](../crates/browser/src/reader/acceptance.rs), [inline edges](../crates/engine/src/styled/tests/fragments.rs), [pending images](../crates/engine/src/styled/tests/pending.rs) and [font metrics](verification.md#truetype-fonts) |
-| R5 | [Retained DOM edits](progress.md#reader-acceptance-replay), [viewport replay](../crates/engine/src/paint/replay_tests.rs) and [generation rejection](../crates/browser/src/bridge/tests.rs) |
+| R3 | [Cascade](verification/rendering.md#m3-style-reproduction) and [90 color tests](progress/2026-12-21-acceptance.md#escaped-color-functions) |
+| R4 | [Pinned widths](../crates/browser/src/reader/acceptance.rs), [inline edges](../crates/engine/src/styled/tests/fragments.rs), [pending images](../crates/engine/src/styled/tests/pending.rs) and [font metrics](verification/rendering.md#truetype-fonts) |
+| R5 | [Retained DOM edits](progress/2026-12-21-acceptance.md#reader-acceptance-replay), [viewport replay](../crates/engine/src/paint/replay_tests.rs) and [generation rejection](../crates/browser/src/bridge/tests.rs) |
 | R6 | [Split recovery](../crates/engine/src/html/fixtures.rs), [limits](../crates/engine/src/html/tests.rs) and [document handles](../crates/engine/src/html/dom.rs) |
 | N1 | [Authored geometry, colors and navigation counts](../crates/browser/src/reader/acceptance.rs) and [isolated parity](../crates/protocol/tests/support/color.rs) |
 
 ## M4 and M5 · Shared isolation
 
-[Recorded Mac probes](progress.md#raster-parity) used a distinct ad hoc signed
+[Recorded Mac probes](progress/2026-12-21-pipeline.md#raster-parity) used a distinct ad hoc signed
 [test bundle](../tests/protocol-sandbox.sh) with only App Sandbox and only
 libSystem linked directly. The [driver](../crates/protocol/examples/sandbox-check.rs)
 could open both synthetic files read/write and reach its loopback listener.
 The worker received six explicit permission denials for document and profile
 read and write opens, loopback connect and bind. The same binary returned
 layout, cancelled work, preserved a frame on failure and recovered manually.
-[Two raster comparisons](progress.md#https-to-pixels) matched 7,372,800 RGBA
-bytes each and link hits at 1024 × 1800. The original driver supplied the resource list. [Version 3](progress.md#isolated-discovery) now scans in a separate child.
+[Two raster comparisons](progress/2026-12-21-pipeline.md#https-to-pixels) matched 7,372,800 RGBA
+bytes each and link hits at 1024 × 1800. The original driver supplied the resource list. [Version 3](progress/2026-12-21-pipeline.md#isolated-discovery) now scans in a separate child.
 
 - [ ] **S1 · Mac** Repeat denials through the real launch path for each applicable
   worker. Check broker authority separately. Review inherited descriptors,
   descendants, services and cross-document storage in the worker's own
-  container. The [signed test](progress.md#worker-storage-probe) confirmed
+  container. The [signed test](progress/2026-12-21-containment.md#worker-storage-probe) confirmed
   shared empty filenames even with file growth blocked.
   [ADR 038](decisions/038-renderer-storage.md) assesses tighter isolation.
-  The [guest probe](progress.md#guest-storage-denial) denies host file
-  and socket access. The [signed XPC control](progress.md#signed-host-isolation)
+  The [guest probe](progress/2026-12-21-containment.md#guest-storage-denial) denies host file
+  and socket access. The [signed XPC control](progress/2026-12-21-containment.md#signed-host-isolation)
   renders through the interpreter. Native rendering remains confined to
   compiled fixtures. Verify every public launch goes through this boundary.
-- [ ] **S2** Extend [v1](verification.md#offline-fixture-ipc) and
-  [v2](verification.md#offline-raster-worker) receiver tests to the integrated
+- [ ] **S2** Extend [v1](verification/renderer.md#offline-fixture-ipc) and
+  [v2](verification/renderer.md#offline-raster-worker) receiver tests to the integrated
   endpoints. Bind sender and authority independently of numeric IDs. Reject
   malformed, oversized, foreign or obsolete messages before allocation or
   mutation. Verify zero grants, history writes and frame changes on rejection.
-- [ ] **S3 · Mac** Extend [boundary tests](verification.md#decoded-body-budgets)
+- [ ] **S3 · Mac** Extend [boundary tests](verification/network.md#decoded-body-budgets)
   across every applicable [ceiling](../SPEC.md#security) below, at and above.
-  Extend [worker samples](verification.md#signed-worker-resource-samples)
+  Extend [worker samples](verification/renderer.md#signed-worker-resource-samples)
   to shell and broker CPU, IPC, allocations and peak memory including host copies.
   Exercise cancellation, visible failure and recovery under concurrent load.
   Record dependency review, OS, signing and outstanding release checks.
@@ -81,8 +81,8 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
 
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |
-| N2 | [Private document pipes](verification.md#controlled-broker-process) check delivery and stale replies. [Broker tests](verification.md#controlled-broker) reject live intent, callbacks, submissions and bad peers. [Controlled I/O](verification.md#controlled-connector) verifies the DNS source and numeric TCP pin in memory. [HTTPS](verification.md#controlled-https) uses supplied answers and trust. | Repeat changed-answer and redirect cases across shell and broker. Count zero connections on rejection and verify no fallback. Actual resolver, pinned connection and TLS identity together require the privilege review below. |
-| N3 | [Scheduling and coding](../crates/resources/tests/broker.rs) cover deadlines, accounting and slot reuse. [Policy](../crates/resources/tests/static_policy.rs) rejects unsupported fields and checks [inert metadata](verification.md#static-response-policy) on 200 responses. | Drive stalls, cancellation during decoding, excess output, wrong media and unsupported policy through integrated loading. Check underlying work stops, slots return, missing images stay local and no persistent HTTP cache appears. |
+| N2 | [Private document pipes](verification/network.md#controlled-broker-process) check delivery and stale replies. [Broker tests](verification/network.md#controlled-broker) reject live intent, callbacks, submissions and bad peers. [Controlled I/O](verification/network.md#controlled-connector) verifies the DNS source and numeric TCP pin in memory. [HTTPS](verification/network.md#controlled-https) uses supplied answers and trust. | Repeat changed-answer and redirect cases across shell and broker. Count zero connections on rejection and verify no fallback. Actual resolver, pinned connection and TLS identity together require the privilege review below. |
+| N3 | [Scheduling and coding](../crates/resources/tests/broker.rs) cover deadlines, accounting and slot reuse. [Policy](../crates/resources/tests/static_policy.rs) rejects unsupported fields and checks [inert metadata](verification/network.md#static-response-policy) on 200 responses. | Drive stalls, cancellation during decoding, excess output, wrong media and unsupported policy through integrated loading. Check underlying work stops, slots return, missing images stay local and no persistent HTTP cache appears. |
 | B6 static | [In-memory delivery](../crates/protocol/tests/support/pipeline.rs) supplies HTML, CSS, three images and a localized 404. Worker discovery now runs in the test harness. The controlled example returns a verified final URL. No public shell browsing. | **Mac** Use a fresh synthetic profile and approved isolated transport. Read static documentation, verify discovered resources against policy and check visible origin, navigation and failures. Keep the M6 workflow separate. |
 
 The [offline review of `f7572a4`](network-readiness.md) prioritizes the
@@ -125,12 +125,12 @@ redirect checks at the reviewed revision.
 
 ## M5 · Offline interaction
 
-[Signed script checks](verification.md#m5-script-experiments) use a separate
+[Signed script checks](verification/script.md#m5-script-experiments) use a separate
 test worker with compiled cases and fixed exit statuses. Keep the reader
 disconnected from scripts. Verify isolation before executing fixture scripts.
 
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |
 | J1 | [Event fixture](../crates/script/src/page.rs) checks dispatch, prevention, promise and timer order, text and pixels at selected checkpoints. | Retain those assertions through isolated fixture input and task-boundary rendering. Verify dirty work reaches only the current document. |
-| J2 | [Supervisor](../crates/script/tests/supervisor/mod.rs) kills a stall and exercises exhaustion. It [replaces a worker](progress.md#navigation-during-a-timer) during a timer and checks fresh pixels. [A secondary promise budget](decisions/034-job-admission.md) catches mixed async bursts. [Budget probes](progress.md#script-budget-boundaries) cover clock comparisons, allocation requests and adjacent recursion depths. | Measure actual stack and heap byte boundaries, interrupt latency and VM-level pending-job limits. **Mac** Repeat through native navigation and verify shell responsiveness and rejection of late callbacks and frames. |
-| J3 | [Worker assertions](../crates/script/src/requests.rs) compare GET and POST bytes, local denials, replacement and deferred fetch. [Reopens and failed comparisons](progress.md#silent-request-comparisons) check silent output with Linux syscall counts. | **Mac** Observe the actual fixture run for zero socket opens, body writes or IPC transfers. Verify reload, history and recovery never replay a submission. Keep observations free of body data. |
+| J2 | [Supervisor](../crates/script/tests/supervisor/mod.rs) kills a stall and exercises exhaustion. It [replaces a worker](progress/2026-12-21-script.md#navigation-during-a-timer) during a timer and checks fresh pixels. [A secondary promise budget](decisions/034-job-admission.md) catches mixed async bursts. [Budget probes](progress/2026-12-21-script.md#script-budget-boundaries) cover clock comparisons, allocation requests and adjacent recursion depths. | Measure actual stack and heap byte boundaries, interrupt latency and VM-level pending-job limits. **Mac** Repeat through native navigation and verify shell responsiveness and rejection of late callbacks and frames. |
+| J3 | [Worker assertions](../crates/script/src/requests.rs) compare GET and POST bytes, local denials, replacement and deferred fetch. [Reopens and failed comparisons](progress/2026-12-21-script.md#silent-request-comparisons) check silent output with Linux syscall counts. | **Mac** Observe the actual fixture run for zero socket opens, body writes or IPC transfers. Verify reload, history and recovery never replay a submission. Keep observations free of body data. |

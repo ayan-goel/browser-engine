@@ -89,7 +89,7 @@ style metadata preserves solid style even at zero width. Layout receives
 numeric widths and a shared color. Resolving percentages here would require
 geometry, so the map retains CSS percentages.
 
-Linux x86_64, Rust 1.88.0, unchanged lock. The [R3 command](../verification.md#m3-style-reproduction)
+Linux x86_64, Rust 1.88.0, unchanged lock. The [R3 command](../verification/rendering.md#m3-style-reproduction)
 passed 25 tests in this revision, including the independent cascade, relative
 units, side precedence, missing links and inheritance after a 240-element
 subtree. A regression test exposed a comment joining an identifier to a
@@ -151,7 +151,7 @@ snap toward positive infinity instead of away from zero. Per-run snapping
 keeps fractional advances but does not support subpixel origin phases.
 
 On Linux x86_64 Rust 1.88.0, using the font module and regular face from
-`34d0e6e` locally, all 15 [paint tests](../verification.md#m3-cpu-compositing)
+`34d0e6e` locally, all 15 [paint tests](../verification/rendering.md#m3-cpu-compositing)
 passed in debug and release. Cached frames matched fresh output byte for
 byte across scroll, focus, scale, resize, recolor and text edits. Cases
 include the original reader at 0.5× through 6×, styled PNG placement,

@@ -1,0 +1,15 @@
+# Compatibility and performance
+
+**Offline baseline (G4, V03).** Measure the Rust pipeline on pinned local
+documents and generated trees of exactly 1,000, 10,000 and 100,000 nodes
+including the root. Keep first-frame timing separate from resize layout.
+Verify output before accepting samples. Retain the environment, raw timings,
+warm-up policy, medians, dispersion and process peak memory. This single-build
+[baseline](../../benchmarks/README.md) is partial M6 evidence. Paired target builds
+and end-to-end latency remain required.
+
+**Offline CSS color evidence (V02, X1).** Compare the [pinned WPT subset](../../tests/wpt/README.md)
+against computed RGBA8 and invalid declaration fallback in Rust. Count every
+selected vector once, including known gaps. Unexpected results in either
+direction fail the run. This measures fixture styles only. No script execution,
+CSSOM serialization, public access or M6 qualification.

@@ -12,7 +12,7 @@ result proves containment of the signed application or its broker.
 ## What the controls establish
 
 - **Native process.** The [signed fixture
-  worker](progress.md#worker-storage-probe) hit SIGXFSZ on growth. A second
+  worker](progress/2026-12-21-containment.md#worker-storage-probe) hit SIGXFSZ on growth. A second
   process reopened the empty name. The [six permission
   denials](gates.md#m4-and-m5--shared-isolation) cover external synthetic
   document and profile opens for read/write, loopback connect and bind under
@@ -35,7 +35,7 @@ result proves containment of the signed application or its broker.
   connect and bind. These are Rust Wasm stubs. Missing files, refused connections
   and timeouts fail the probe. It establishes no kernel denial.
 - **Independent checks.** [Prior signed
-  results](progress.md#guest-storage-denial) cover 11 refused imports, memory
+  results](progress/2026-12-21-containment.md#guest-storage-denial) cover 11 refused imports, memory
   separation and fuel exhaustion. The [pipe
   driver](../crates/protocol/examples/isolated-check.rs) cancels v1 and
   verifies replacement text. The [color
@@ -58,7 +58,7 @@ result proves containment of the signed application or its broker.
   It can accept repeat calls and checks `Data` size after decoding. Its
   [client](../tests/macos/ChildChecks.swift) checks selected fields and a
   pixel, compares recovery bytes and waits up to 15 seconds for a reply.
-  [Interruption evidence](progress.md#signed-host-isolation) leaves caller
+  [Interruption evidence](progress/2026-12-21-containment.md#signed-host-isolation) leaves caller
   identity, fresh process, preallocation limits and clean exit unverified.
   Require the full [frame validator](../crates/protocol/src/raster/frame.rs),
   [Darwin limits](../crates/protocol/src/bin/fixture-worker/limits.rs)
@@ -154,7 +154,7 @@ Use [synthetic controls](verification.md#test-environment) with temporary
 profiles, pinned fixtures and memory transports. Keep probe operations,
 test roots and the reference peer outside the app. Never invoke the
 [inactive adapter](decisions/037-controlled-connector.md#inactive-socket-boundary)
-or make a production exception for a test. See the [review run](progress.md#interpreted-renderer-readiness)
+or make a production exception for a test. See the [review run](progress/2026-12-21-review.md#interpreted-renderer-readiness)
 for exact scope and unrun checks.
 
 Keep [ADR 036](decisions/036-broker-authority.md) inactive. M3 has controlled

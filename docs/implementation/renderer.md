@@ -1,0 +1,79 @@
+# Isolated document rendering
+
+## Offline process experiment
+
+The [v1 codec](../../crates/protocol/src/wire.rs) checks each message against
+an independently supplied operation. The [frame validator](../../crates/protocol/src/frame.rs)
+checks inline lengths and finite text geometry before creating runs. See
+[ADR 019](../decisions/019-fixture-ipc.md). This experiment is separate from the reader.
+
+The [fixture harness](../../crates/protocol/src/harness.rs) retires the previous
+worker before accepting a replacement. A [supervisor](../../crates/protocol/src/supervisor.rs)
+owns the direct child through exit or termination while a separate thread
+exchanges one request and reply. The [worker](../../crates/protocol/src/bin/fixture-worker.rs)
+uses the engine and fixed text metrics. A caller must provide fresh IDs,
+a trusted executable path and synthetic data from outside the UI thread.
+
+On macOS the [sandbox target](../../tests/protocol.mk) builds a temporary
+[background app](../../crates/protocol/macos/Info.plist) with its own
+[entitlements](../../crates/protocol/macos/Worker.entitlements). The
+[test harness](../../crates/protocol/examples/sandbox-check.rs) supplies
+temporary controls to a [test-only probe](../../crates/protocol/src/bin/fixture-worker/probe.rs)
+and checks layout and [raster parity](../../crates/protocol/tests/support/color.rs) through the same signed binary. The default worker
+has no probe mode. Before dispatch, macOS workers apply
+[process limits](../decisions/035-worker-limits.md). The driver samples
+[resident memory](../../crates/protocol/src/supervisor/resident.rs) before
+each exit check. Over-budget work follows the same termination and
+reaping path as cancellation. The signed check also
+demonstrates that the container shares empty filenames between launches.
+
+## Offline raster worker
+
+The [v2 codec](../../crates/protocol/src/raster.rs) checks a
+[typed resource map](../../crates/protocol/src/raster/request.rs) and binds
+[opaque pixels and hit regions](../../crates/protocol/src/raster/frame.rs)
+to the driver’s requested dimensions. See [ADR 025](../decisions/025-raster-ipc.md).
+
+For the [raster child](../../crates/protocol/src/render/raster.rs)
+use `protocol::RasterTab::new(tab_id, absolute_worker_path)`. Pass a fresh
+`Operation::new(tab_id, document_id, request_id)` to `start(id, request)`
+and then `finish(id)` or `cancel(id)`. Use one persistent tab per synthetic
+tab. Both document and request numbers must increase. Check finish before
+using `frame()`, since failure preserves the last successful frame.
+
+Build a `RasterRequest` with `width` and `height` (u16), `html` (`Vec<u8>`)
+and `resources` (`BTreeMap<String, Resource>`). Use `Resource::Sheet(String)`
+and `Resource::Image(Vec<u8>)` keyed by exact raw references such as
+`./color.css`. The [exchange](../../crates/protocol/src/exchange.rs) selects
+`--raster` after the three launch IDs. The child measures pinned fonts,
+lays out with decoded images and returns a `RasterFrame` with `rgba` and
+`hits`. Call `hit_test(x, y)` for a pixel's untrusted local reference.
+The parent must check pending navigation identity, policy and user intent
+before acting. See [discovery](#isolated-discovery) for how the controlled driver finds resources.
+
+The [end-to-end test](../../crates/protocol/tests/support/pipeline.rs) supplies
+a closed synthetic server and drives an independent in-memory peer. It maps completed
+broker resources into a raster request and hands it to the supervised child.
+The browser and worker link neither the test peer nor a network stack.
+
+## Isolated discovery
+
+[Version 3](../../crates/protocol/src/discovery.rs) validates sheet and image
+requests separately. The [child](../../crates/protocol/src/render/discover.rs)
+uses the stylesheet lookup to collect active sheets and the computed map to
+suppress hidden images. See [ADR 032](../decisions/032-discovery.md).
+
+## Import-free module experiment
+
+[The module](../../crates/render-module/src/lib.rs) reserves input memory once.
+The trusted caller copies one bounded packet, chooses the mode and supplies
+all three identities independently. A successful result encodes the output
+offset in the upper 32 bits and length below. Validate both before copying,
+then validate the reply through the existing protocol. Zero or a trap is
+terminal. The standalone interpreter smoke check grants no app capability.
+
+[Wasmi](../../crates/isolator/src/lib.rs) runs only in a dedicated interpreter
+worker. Its build script [in the test suite](../../tests/isolated.sh) embeds the
+release module at compile time. The [driver](../../crates/protocol/examples/isolated-check.rs)
+supplies a trusted executable path. The child reads at most one bounded
+packet, copies the reply and exits. No native rendering fallback.

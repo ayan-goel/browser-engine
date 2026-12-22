@@ -50,4 +50,4 @@ No recursive resolver, search suffixes, ID generation, DNSSEC validation,
 source authentication, retries, transport, broker ticket handling or new
 capability. A supplied ID alone gives no freshness or authenticity. Review
 those concerns, address exclusions, cancellation, costs and actual peer
-binding separately before any public use. See the [integration boundary](../implementation.md#offline-dns).
+binding separately before any public use. See the [integration boundary](../implementation/network.md#offline-dns).

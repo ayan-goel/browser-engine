@@ -38,4 +38,4 @@ per chunk.
 Revisit the supported formats against concrete fixture needs. Before any
 untrusted navigation, require isolation, cancellation, decoder review,
 adversarial tests and measured memory including host copies. Passing the
-[fixture checks](../verification.md#m3-image-decoding) grants no public access.
+[fixture checks](../verification/rendering.md#m3-image-decoding) grants no public access.

@@ -1,0 +1,112 @@
+# Native shell and profile
+
+## Native shell
+
+[Shell checks](../../crates/platform-macos/ShellChecks.swift) exercise independent
+windows and tabs, private disposal, last-tab close, overflow, reopen, draft suspension,
+Esc, Return and denied navigation with intact forward history offline.
+Manually test ⌘+/−/0 and moving the window between displays. Check that the
+File and Document menus affect only the key window. Close an ordinary tab,
+switch to a private window and verify ⇧⌘T stays unavailable there.
+
+[Shortcut checks](../../crates/platform-macos/ShortcutChecks.swift) supply an
+offscreen key window for native menu dispatch. [Text checks](../../crates/platform-macos/TextChecks.swift)
+exercise find, link drag versus click, a separate test pasteboard, accessibility
+labels and stale action rejection. Verify VoiceOver reading order, wrapped link
+activation and normal copy and paste with synthetic text on the desktop.
+
+## M2 fixture records
+
+Run `cargo test --locked --offline -p browser profile::` for the isolated
+[policy tests](../../crates/browser/src/profile/tests.rs). Check default-off
+capture, exact keys, private rejection, local search, rename and removal,
+history and preference clearing, stale tickets and ordered lazy candidates.
+The same filter runs [storage cases](../../crates/browser/src/profile/storage_tests.rs)
+in fresh temporary directories. Check busy and unsafe paths, truncated and
+complete staging files, byte preservation on version or damage errors, stale
+saves and reopen after clearing. The codec checks all truncations of a maximal
+record and malformed payloads with matching checksums. Keep the B3 UI and
+P1–P2 real restart, crash and privacy inspection cases separate.
+
+For an interrupted writer, run
+`cargo test --offline --locked -p browser profile::storage::restart`.
+The [child test](../../crates/browser/src/profile/storage/restart.rs) commits a
+clear and exits with status 77 after syncing the next candidate. The parent
+checks captured output for a private marker, reopens without the lock held,
+rejects stale work and verifies that only the committed bookmark survives.
+
+The Rust filter also tests [ABI validation](../../crates/browser/src/profile/native/tests.rs)
+and ownership after replacement. Run `make native-test` on the Mac, then
+`make release && target/release/Reader --self-test`. Require the final
+`Profile checks passed.` line. The [native checks](../../crates/platform-macos/ProfileChecks.swift)
+create a fresh owner-only temporary directory, compare committed bytes across
+denials, exercise local search, reopen the store and reject an outdated save
+after clearing. They do not select a personal profile or order a window.
+
+## M2 foreground decisions
+
+Run `cargo test --locked --offline -p browser actions::tests` for B4.
+Check the committed origin, mode and fixed capability. Try unapproved,
+denied, unsolicited, background, unsupported, pop-up and duplicate requests.
+Replay a reply across owners and after deselection, stop, replacement,
+reload, failed navigation or closure. Only an approved current handoff
+may succeed once. Exercise 15, 16 and 17 documents and reuse capacity.
+The harness models trusted input. Mac prompt presentation, input provenance
+and shell event routing remain separate checks.
+
+## M2 synthetic transfers
+
+Run `cargo test --locked --offline -p browser actions::` in debug and with
+`--release`. For B3 and B4 verify one upload delivery, cancellation at the
+chooser or destination, wrong-capability refusal, safe names and explicit
+reveal after completion only. Check exact chunk contents and progress, then
+interrupt a partial transfer and retry the same name. Late events must leave
+the retry intact. Reject duplicates including case variants. Exercise
+63/64/65 byte names, 65,535/65,536/65,537 byte bodies and 7/8/9 completed
+entries. Check independent clears and private teardown with two private tabs
+and one ordinary tab. No host filesystem, network or viewer is involved.
+Keep actual OS quarantine, restart and native integration checks separate.
+
+## Signed native host
+
+Install the [module target](renderer.md#interpreted-worker) first. Run `make signed-host-test` on the development Mac or include it with
+`make verify`. The [test build](../../tests/macos/host.mk) compiles
+[probes](../../tests/macos/HostChecks.swift) under a separate app identifier.
+Expect positive controls, six explicit denials and a verified restart.
+The test uses an exclusive random folder in its own container. An interrupted
+run can leave that test folder. Do not substitute a personal application path.
+
+## M2 provisional navigation
+
+Run `cargo test --offline --locked -p browser reader::` with the bundled
+fixtures. The [late completion test](../../crates/browser/src/reader/provisional.rs)
+pauses guide layout on a worker until color commits. Expect two fixture
+requests, two parses and one commit. Run the [redirect cases](../../crates/browser/src/reader/provisional/redirects.rs)
+at four, five and six hops and 4,095–4,097 input bytes. Compare the pending
+label and committed URL separately. Check denial, stop, tab drop, stale
+input, generation exhaustion, history traversal, reload and resize during
+preparation. Verify that [synthetic failures](../../crates/browser/src/reader/provisional/failures.rs)
+and an over-limit HTML token leave the visible document intact. These tests
+do not exercise asynchronous delivery through the native shell.
+
+## Native Library
+
+Run `make native-test`, then `make release && target/release/Reader --self-test`
+on the Mac. Require both `Library storage checks passed.` and
+`Library controls passed.` before the final profile result. The
+[coordinator checks](../../crates/platform-macos/LibraryChecks.swift) use a
+temporary parent, reopen after clearing during an in-flight save and force
+a stale edit from a second coordinator. The [control checks](../../crates/platform-macos/LibraryControlChecks.swift)
+use unordered windows, a simulated key window and sheet content without
+presenting a sheet. Inspect `target/library-*.png` for full keys, visible
+actions, readable validation and empty states at 440 and 520 points.
+Check the ordered duplicate keys and single-tab selection after reopening.
+
+For a separate visible check, use a clean disposable Mac account. Confirm
+that ⇧⌘L and ⌘D follow the active ordinary window, Esc cancels and ⌘L
+resumes a suspended draft. Try a 16-tab save and a 17th tab, a fragment,
+an unsuccessful navigation and a private window. Restart, inspect both
+preferences and review the saved list before opening just one entry.
+Clear history and verify the next launch retains bookmarks alone among
+the three lists. Check focus traversal, VoiceOver and the thin toolbar at
+minimum width. Never run this manual check against a personal profile.

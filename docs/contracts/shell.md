@@ -1,0 +1,66 @@
+# Shell, records and privacy
+
+**M2 offline actions (B12, N01–N02, S01–S03).** In a separate Rust model,
+register up to 16 live bundled documents. The trusted shell supplies window
+mode, exact committed address, foreground selection and direct user intent.
+Deny unsolicited requests, pop-ups and unknown capabilities. Show the
+committed origin, mode and capability in one pending prompt. Require explicit
+one-use approval for a simulated handoff to a fixed mock viewer. Cancel
+pending work on deselection, stop, navigation or closure. No IPC, persistence,
+native launch or change in reader authority. See [ADR 033](../decisions/033-offline-actions.md).
+
+**Synthetic transfers (B11–B12, P01–P04, S01–S03).** In the offline model,
+require a separate one-use approval and explicit chooser or destination
+decision. Expose only the selected compiled sample, once. Accept only
+synthetic download chunks into one memory stage of up to 64 KiB. Require a
+1–60 character ASCII stem starting with a letter or digit and continuing
+with letters, digits, hyphens or underscores, followed by `.txt`. Compare
+names and extensions without ASCII case distinctions. Refuse collisions.
+Report byte progress. Discard partial data on cancellation, size mismatch
+or revocation. Only exact completion publishes a quarantined entry. Reveal
+metadata on user request without opening. Keep at most eight completed
+entries per mode, clear transfers independently and discard private entries
+on final private close. No host paths, OS quarantine claims or real transfers.
+
+**M2 provisional reader (B2, B5, N01–N02).** Keep at most one pending
+fixture destination per tab, separate from the committed snapshot. Admit a
+single preparation per hop and up to five fixture redirects. Check the tab,
+generation and hop before dispatch, redirect, failure, cancellation and
+commit. Replacement, denied address entry, stop and tab teardown retire
+queued work. Only a matching prepared result installs the final address,
+document, scene and history together at the current viewport. Preserve
+document identity on fragment moves and replace it on reload. Ignore input
+from a retired document. A redirected traversal consumes its target once
+without adding a copy of the current address. An idle renderer failure
+requires manual recovery. The native entry point remains synchronous.
+[ADR 046](../decisions/046-reader-navigation.md) covers this in-process boundary.
+
+**M2 offline profile.** The isolated [profile policy](../decisions/024-offline-profile.md)
+admits only committed, exact index, guide and color document keys from the
+ordinary shell. Reject private access and all decorated addresses. History
+recording and session saving start off independently. Keep one recent visit
+and one confirmed bookmark per key. Only a deliberate rename supplies a
+label (1–64 UTF-8 bytes of letters, numbers, spaces, hyphens or apostrophes).
+Search locally with at most 128 UTF-8 bytes. Save at most 16 ordered tab keys
+for lazy selection. Never open them automatically. Clearing preferences
+disables capture and drops the session. Reject stale writes even after a clear of empty history.
+The ordinary shell uses a [native Library](../decisions/044-native-library.md)
+sheet. Keep the application profile out of self-tests and private windows.
+Record eligible address changes after successful navigation when enabled.
+Never use a draft, failed navigation, tab switch or reflow as a visit.
+Opting into Saved Tabs allows an explicit save of the current window.
+Review the ordered list in Library and open one selected address in a new tab.
+Never replace the saved list on launch or exit. Clearing history removes
+both visits and saved tabs without changing bookmarks or preferences.
+
+**Fixture transactions.** In an existing private app directory use a dedicated
+owner-only subdirectory and one versioned file of at most 256 bytes. Serialize
+access. Read and validate the current revision before an edit. Sync the new
+file, rename on the same volume, then sync the directory. Discard interrupted
+staging data only after verifying the committed state. Report a failure to
+confirm durability separately. Never repair or replace an unsupported file.
+
+**Offline profile bridge.** Trusted native calls on a background worker
+supply a version, window mode, private app directory, action, bounded UTF-8
+arguments and observed revision for edits. Return owned results and typed
+errors without record contents on failure. No renderer or page access.

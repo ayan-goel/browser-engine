@@ -1,0 +1,173 @@
+# Resource policy and transport
+
+## Offline M4 preparation
+
+The separate [resources crate](../../crates/resources/src/lib.rs) parses absolute URLs,
+address entry and link references. [Origin](../../crates/resources/src/origin.rs)
+validates authority and [address policy](../../crates/resources/src/address.rs)
+filters literals and supplied answers. [GET plans](../../crates/resources/src/request.rs)
+require a checked endpoint before serialization. The [response decoder](../../crates/resources/src/response/mod.rs)
+tracks a single message across reads and separates [header rules](../../crates/resources/src/response/head.rs)
+from [chunk syntax](../../crates/resources/src/response/chunk.rs). The reader uses this URL resolver without issuing HTTP requests.
+
+## Offline DNS
+
+Use [resources::dns::Queries](../../crates/resources/src/dns/mod.rs) only on
+synthetic input. Pass an approved named HTTPS plan to
+`Queries::new(get, a_id, aaaa_id)`. Read `a()` and `aaaa()` for the two query
+messages. Consume the pair with `pin(a_reply, aaaa_reply)` to obtain one
+`PinnedGet` or a typed error. [Message decoding](../../crates/resources/src/dns/message.rs)
+validates name boundaries. [Reply validation](../../crates/resources/src/dns/response.rs)
+binds both address sets to the same path before `Get::pin`. Drop the pair
+on cancellation and construct a fresh pair per redirect. Numeric literals
+continue to use `Get::pin(&[])`. A plan confers no network permission.
+
+The [broker](../../crates/resources/src/broker/delivery.rs) stores one active
+question pair per ticket. `Exchange::from_dns` consumes the answer sets
+once. The integration test uses synthetic messages. A caller must advance
+the clock before delivering responses and must never reuse an ID pair on
+a shared live channel. See [ADR 030](../decisions/030-offline-dns.md).
+
+The [static response policy](../../crates/resources/src/policy.rs) consumes
+the HTTP decoder with `finish_static(&get)`. It returns content with a
+checked media declaration, a new unpinned GET plan or a typed failure.
+[ADR 022](../decisions/022-offline-broker.md) covers the original field list.
+For 200 responses, the [metadata check](../../crates/resources/src/policy/metadata.rs)
+validates the [additional fields](../decisions/041-inert-metadata.md), including
+[calendar checks](../../crates/resources/src/policy/date.rs). No field values
+pass through to the content consumer.
+
+The [HTTP budget](../../crates/resources/src/response/budget.rs) belongs to
+the document. Pass the same budget to `push_for_document` for every read,
+including redirects. Plain `push` remains for standalone framing checks.
+Use `headers_received` after a successful read to distinguish header and
+body stalls. Neither a completed header nor a body boundary publishes data.
+
+The [content decoder](../../crates/resources/src/response/coding.rs) feeds
+dechunked bytes incrementally to [inflate](../../crates/inflate/src/lib.rs)
+for gzip and zlib-wrapped deflate. `Response.headers` describes the wire
+format and `Response.body` is already decoded. Unsupported codings yield
+`HttpError::UnsupportedEncoding`. Malformed or incomplete streams inside
+a complete HTTP message yield `HttpError::InvalidEncoding`. Premature
+HTTP EOF remains `HttpError::Truncated`. See [ADR 028](../decisions/028-content-coding.md).
+
+## Controlled broker
+
+Keep one [Broker](../../crates/resources/src/broker/mod.rs) for all simulated
+documents. The [driver tests](../../crates/resources/tests/broker/static_page.rs)
+show how to supply a fake transport without changing the reader.
+
+1. Call `navigate(previous, Intent::Controlled, url)` from a trusted fixture
+   driver. Save the request ID and its document ID. A replacement retires
+   the prior generation only on admission. The shell keeps the old page.
+2. [Advance time](../../crates/resources/src/broker/scheduling.rs) before
+   each event and while idle. Handle all returned failures. Call `dispatch`
+   while it returns work. Each ticket reserves a slot, even before pinning.
+3. [Pin and deliver](../../crates/resources/src/broker/delivery.rs) with the
+   full synthetic answer set and the same ticket. Use only the checked
+   peer and serialized bytes. Call `push` for each read and `finish` at EOF,
+   or `transport_failed` for a lost transport. A redirect already queued
+   the next hop. Never reuse the old ticket or retry a rejected request.
+4. On `Completion::Loaded`, match the request and final URL to the current
+   document before consuming bytes. After a document succeeds, `enqueue`
+   each known stylesheet or visible image by relative or absolute reference.
+   No HTML discovery or image decoding occurs in the broker.
+5. Use `cancel` for an individual request or `close` for the generation.
+   Discard external work on timeout, cancellation, replacement or closure.
+   The broker owns no connection, persistent cache or renderer.
+
+## Offline TLS
+
+The standalone [TLS crate](../../crates/tls/src/lib.rs) bounds a record from
+its header. The reader does not link it. See [ADR 020](../decisions/020-tls.md)
+and [component checks](../verification/network.md#offline-tls).
+
+[Handshake](../../crates/tls/src/handshake.rs) takes an independent DNS name
+and one DER root via `Handshake::start(name, root_der)`. The standalone
+`Handshake::start_with_mozilla_roots(name)` selects [bundled anchors](../decisions/040-tls-interop.md)
+instead. Send the returned ClientHello and feed one complete record per
+call. [Hello negotiation](../../crates/tls/src/hello.rs) precedes the
+[ring key schedule](../../crates/tls/src/keys.rs) and [record protection](../../crates/tls/src/record.rs).
+[Server authentication](../../crates/tls/src/certificate.rs) checks the path,
+name and transcript signature before Finished. Drop to cancel. An incomplete
+handshake at EOF is failure. Success yields the protected client Finished.
+
+Send client Finished before using the returned [session](../../crates/tls/src/session.rs).
+Each send protects one fragment, each receive takes one complete record.
+`Some(bytes)` is application output. Empty output covers empty data and
+[discarded tickets](../../crates/tls/src/tickets.rs), including partial
+fragments. `None` is authenticated peer closure. Call `close` once for
+outbound closure and consume the session with `eof` on stream end.
+Discard the session on transport failure.
+No parser or request scheduling is implicit in this API.
+
+## Controlled HTTPS
+
+[Exchange](../../crates/transport/src/lib.rs) starts from a broker dispatch ticket
+and a complete supplied address set. Its caller supplies the trusted anchor.
+Pass arbitrary reads to `feed` and deliver any outbound records immediately to
+the same peer. The driver advances broker time before each delivery. A clean
+`eof` produces a broker completion. Cancellation or failure retires the hop.
+
+## Controlled connector
+
+Use [broker::drive](../../crates/broker/src/lib.rs) after dispatch of one
+controlled named ticket. Pass the trusted resolver, query IDs, DER anchor,
+elapsed clock and cancellation flag in `Controls`. Implement
+[ControlledIo](../../crates/broker/src/channel.rs) with exclusive in-memory
+UDP and TCP channels. Consume both `Outcome.result` and `other_timeouts`.
+A redirect needs a new dispatch and controls. The
+[example harness](../../crates/broker/tests/support/mod.rs) uses the TLS
+test peer. No application linkage or live mode. See [ADR 037](../decisions/037-controlled-connector.md).
+
+The private [socket adapter](../../crates/broker/src/sockets.rs) type-checks
+only in unit tests. Its open methods require an uninhabited receiver.
+No constructor, executable or feature enables OS access.
+
+## Controlled broker process
+
+Build the [test executable](../../crates/broker/examples/controlled-broker.rs)
+with `cargo build --locked --offline --release -p broker --example controlled-broker`.
+For the signed raster experiment, use `broker` only as a harness
+dev-dependency. Give [Tab::new](../../crates/broker/src/ipc/host.rs) a fresh
+tab number and the absolute path to `target/release/examples/controlled-broker`.
+Run off the UI thread and pass a fresh initially false `AtomicBool` for
+stop. Call `navigate(document, "https://fixture.test/color.html#sample", &stop)`.
+Use the returned HTML body for the [isolated discovery](renderer.md#isolated-discovery)
+passes. For each validated name call `fetch(document, kind, name, &stop)`
+with `Subresource::Style` then `Subresource::Image`. Keep exact names.
+Require CSS with UTF-8 bytes and PNG, JPEG or GIF for pictures. Omit
+`absent.png` only on `ipc::Error::Missing`. Close the tab and compare the
+assembled packet, raster and hits with the existing reference.
+
+[ADR 047](../decisions/047-broker-receipts.md) defines v2 on both ends.
+Rebuild the example with the harness. Each [delivery](../../crates/broker/src/ipc/mod.rs)
+includes `tab`, `document`, wire `sequence`, `role` (None for HTML), a
+`resources::Url` in `final_url`, `media` and `body`. Check the generation again
+when installing a frame. Commit the document's final URL with the prepared
+page. Keep any local fragment separate. Queries are denied. For a redirect
+use `https://fixture.test/old/start`, which lands on `/color.html`.
+The [failure mapping](../../crates/broker/src/ipc/failure.rs) separates
+`Certificate`, `HttpStatus(code)`, `Missing` (404), `Transport`, `Policy`,
+`Timeout` and `Protocol`. A malformed control frame reports `Malformed`.
+Handle stop, deadline and protocol failures by discarding pending results.
+Never retry or replace the prior commit automatically.
+
+[ADR 042](../decisions/042-broker-ipc.md) describes the process lifetime.
+The [child](../../crates/broker/src/ipc/child.rs) has no renderer connection.
+Do not include this executable, its synthetic peer or test trust in the app.
+
+The [separate delivery path](../../crates/protocol/examples/isolated-check/delivery.rs)
+keeps the controlled peer inside an independently launched example. The
+parent retains operation IDs, references and typed bodies. Each discovery or
+painting request uses a fresh interpreter instance in its own process.
+
+[Cross-tab admission](../../crates/broker/src/pool.rs) wraps the per-document
+broker pipes. Share one pool across trusted windows, assign a client per tab
+and close each client after dependent resources have completed. Capacity is
+global only within that owner. A single pool is required for the application.
+
+[Assembly](../../crates/protocol/src/assembly.rs) holds one provisional raster
+packet. Each scan supplies names for exactly one role and operation. Consume
+names in order via `attach` or `omit`. A second scan can begin only after
+the first list is exhausted. Finalization requires both passes to finish.

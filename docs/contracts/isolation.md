@@ -1,0 +1,88 @@
+# Renderer isolation and IPC
+
+**Renderer boundary.** Keep launch arguments, inherited pipe handles and
+OS controls outside the renderer. The renderer receives one trusted mode,
+one independently supplied operation, a reader and a writer. Process only
+the corresponding wire version. This separation alone grants no additional
+permission and does not isolate native code from storage.
+
+**Import-free module.** Build the same stream renderer for
+`wasm32-unknown-unknown` with no WASI, storage, network or host functions.
+Only an exact locally built module may run in a test. Require no imports,
+one request per instance, bounded memory and the same parent-side reply
+validation. On 2026-12-21 at 21:09 ET Ayan approved [Wasmi](../decisions/039-wasmi.md)
+solely for isolation inside the signed worker. No JIT, filesystem or
+network APIs. Admit bytes through bounded memory and return only validated
+results. No native fallback on failure. Require denial and exact parity
+checks before any public access. This does not authorize public loading.
+
+**Interpreted worker tests.** Pin Wasmi 2.0.6 with validation and extra
+checks. Require the locally compiled module with no imports. Each invocation
+gets one store, one non-shared memory capped at 192 MiB, one table of at
+most 4,096 elements, a 1 MiB value stack and a 1,024-call depth ceiling.
+Keep the 3 CPU second, 5 wall second and 256 MiB resident process boundaries.
+Cut off each invocation at 500 million Wasmi fuel units. No native document decoder in
+the interpreter executable. Copy only complete bounded messages.
+
+**Test-only containment control.** The signed interpreter test host creates
+a unique empty marker inside its own container and confirms native visibility.
+A separate import-free probe build must reject opening or inspecting this
+known file, creating a sibling, enumerating the directory, connecting, or
+binding. It must do so across simultaneous and replacement instances.
+Clean up only the test-owned marker. The normal module has no probe export.
+
+**Offline IPC v1.** [ADR 019](../decisions/019-fixture-ipc.md) scopes the
+M4 process experiment to synthetic fixtures. Bind each pipe pair to one
+shell-issued tab, document and request. Accept exactly one layout request and
+one text geometry frame or typed failure, with no privileged variants. Reject
+unexpected direction, version, identity, truncation and extra bytes. Never
+publish partial output. This path confers no public content authority.
+The fixture harness keeps one pending worker per tab, requires increasing
+document and request IDs, and installs output only after clean exit. Stop,
+replacement, timeout and closure retire that worker without retry. Preserve
+the prior frame on failure.
+
+Test the offline fixture worker under a distinct macOS App Sandbox identity
+with no extra entitlements. Only the opt-in test build may probe synthetic
+sentinels and a harness-owned loopback listener outside the IPC interface.
+Require explicit permission denial after positive controls. This evidence
+alone cannot qualify a public renderer or a broker.
+
+**Offline IPC v2.** [ADR 025](../decisions/025-raster-ipc.md) extends the
+single-use fixture protocol with a separately selected raster exchange.
+A trusted driver supplies synthetic HTML, a viewport and an optional map of
+named sheet and image bytes. Treat all content as untrusted. Match exact
+references by role, with no URL resolution or external lookup in the worker.
+Require an opaque top-down RGBA8 reply matching the requested viewport at
+scale one and scroll zero, or a typed failure. Only clipped pixel hit regions
+with restricted local references or inert blockers may accompany the pixels.
+They confer no navigation authority. Reject malformed, stale or trailing data.
+Use the engine cascade, styled flow, document image store and CPU painter.
+Charge each matched linked sheet on every occurrence. Exceeding 64 KiB of
+linked CSS stops the render. Missing or malformed images retain alt text.
+Apply the v1 generation checks, clean exit requirement, cancellation and
+failure preservation to raster replacements. Retain v1 unchanged.
+Neither version accepts public documents or grants access.
+
+**Offline discovery v3.** First request linked CSS through the stylesheet
+pass. Then use the supplied sheets to find visible image references.
+Accept at most 64 distinct local names of up to 256 bytes per reply. Reject
+base changes, unsupported document policy directives, version mismatches
+and cross-role replies. Use the v2 request budget and expansion checks.
+The broker alone authorizes a subsequent request.
+
+**Signed host checks.** Build a test-only host with the production sandbox
+entitlements, identical reader and a distinct profile identity. Require a
+successful in-container write and explicit denials of external reads, writes,
+outbound connections and listening. Run a second process to verify normal
+records and private exclusion after an unclean test exit. Only the harness
+may supply synthetic probe paths. Never include probe code in the app.
+
+**Host lifecycle experiment.** Execute the image request inside a new
+Wasmi store with only the locally built renderer. Exclude the native document
+engine from the XPC executable. Use an independently signed XPC service bundled
+only in the signed test host. Run it without user data or network privileges.
+A partial reply or a terminated renderer must never count as a committed
+frame. Check native responsiveness and recovery independently of the
+standalone supervisor. Record actual inheritance restrictions before using
+this launch path for untrusted documents.

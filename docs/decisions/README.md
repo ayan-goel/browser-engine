@@ -18,21 +18,21 @@
 | [025 · Single-use raster exchange](025-raster-ipc.md) | Adopted for offline M4 | Document resources, viewport pixels and inert hit metadata |
 | [027 · Offline WPT color observations](027-offline-wpt.md) | Adopted for X1 component checks | Source pin, computed style observations and failure review |
 | [028 · Controlled content coding](028-content-coding.md) | Accepted for M4 component tests | Shared DEFLATE, HTTP decoding and cumulative budgets |
-| [032 · Resource discovery](032-discovery.md) | Offline | Two isolated passes before rasterization |
-| [036 · Broker authority](036-broker-authority.md) | Owner approved, inactive | Separate restricted network broker |
 | [030 · Paired offline DNS messages](030-offline-dns.md) | Adopted for M4 component tests | Complete A and AAAA replies, alias agreement and endpoint pinning |
+| [032 · Resource discovery](032-discovery.md) | Offline | Two isolated passes before rasterization |
 | [033 · Offline actions](033-offline-actions.md) | Adopted for M2 fixtures | Foreground identity, revocation and synthetic transfers |
-| [035 · Renderer limits](035-worker-limits.md) | Adopted for macOS fixtures | Process restrictions and shared storage |
 | [034 · Secondary promise budget](034-job-admission.md) | Offline | J01–J02 and S03 fixture admission and VM limits |
-| [038 · Renderer storage](038-renderer-storage.md) | Assessment only | Native extension limits and import-free WebAssembly |
+| [035 · Renderer limits](035-worker-limits.md) | Adopted for macOS fixtures | Process restrictions and shared storage |
+| [036 · Broker authority](036-broker-authority.md) | Owner approved, inactive | Separate restricted network broker |
 | [037 · Single-hop broker I/O](037-controlled-connector.md) | Offline | Numeric peers, cancellation and bounded waits |
+| [038 · Renderer storage](038-renderer-storage.md) | Assessment only | Native extension limits and import-free WebAssembly |
 | [039 · Import-free Wasmi](039-wasmi.md) | Owner approved | Isolation only inside the signed renderer worker |
-| [041 · Inert response metadata](041-inert-metadata.md) | Controlled M4 | Static 200 field grammar and threat review |
 | [040 · Offline TLS interoperability](040-tls-interop.md) | Offline | Pinned Mozilla anchors, signature policy and discarded tickets |
+| [041 · Inert response metadata](041-inert-metadata.md) | Controlled M4 | Static 200 field grammar and threat review |
 | [042 · Controlled broker pipes](042-broker-ipc.md) | Offline | Per-document synthetic delivery and cancellation |
+| [044 · Native Library](044-native-library.md) | Adopted for M2 | Ordinary windows, manual snapshots and ordered profile edits |
 | [046 · Provisional reader navigation](046-reader-navigation.md) | Adopted for M2 fixtures | Per-tab generations, redirects, preparation and cancellation |
 | [047 · Controlled broker receipts](047-broker-receipts.md) | Offline | Final URL, role and failure checks on private v2 pipes |
-| [044 · Native Library](044-native-library.md) | Adopted for M2 | Ordinary windows, manual snapshots and ordered profile edits |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

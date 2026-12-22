@@ -1,0 +1,152 @@
+# Process boundaries and rendering
+
+## Offline fixture IPC
+
+For S2 and the transport portion of S3, run
+`cargo test --offline --locked -p protocol --test wire`. The [synthetic vectors](../../crates/protocol/tests/wire.rs)
+pin v1 framing, unexpected directions and IDs, every truncated prefix,
+trailing messages, invalid UTF-8, numeric limits and lengths. Check both
+accepted maxima and rejection before any partial write. This does not verify
+OS isolation or authorize untrusted documents.
+
+Run `cargo test --locked --offline -p protocol` for the codec, [worker and tab scenarios](../../crates/protocol/tests/process.rs)
+and [supervisor cases](../../crates/protocol/src/supervisor/tests.rs). Expect two
+24 px lines at 60 px and one at 320 px. Try stale stop and finish, an old
+response on a current pipe, truncated or duplicate input, a nonzero exit
+after a complete frame and a child that holds stdout open. A shortened test
+deadline exercises termination while fixed instants check the real threshold.
+Verify manual recovery after HTML nesting and output limits. Portable Cargo
+workers are ordinary development executables. Use synthetic inputs only.
+
+### Signed fixture worker
+
+On a logged-in Apple Silicon Mac with the locked Cargo dependencies cached,
+run `make -f tests/protocol.mk sandbox-test`. The [standalone script](../../tests/protocol-sandbox.sh)
+builds the release test variant offline. It signs a temporary background
+app, verifies its identifier and strict signature, checks the signed dictionary
+contains only App Sandbox and prints linked libraries. Inspect those libraries
+and confirm the three positive controls, six permission denials, two laid-out
+lines, cancellation, failed replacement and manual recovery.
+
+The harness creates an empty document and a synthetic profile history file
+in a fresh private directory under `/private/tmp`. It opens both read/write
+and tests a numeric loopback listener on an ephemeral port. The signed
+worker must receive permission errors opening each file for reading and
+writing, connecting to that listener and creating its own loopback listener.
+Missing files, connection refusals, failures to launch or missing reports fail
+the check. Temporary files and the signed bundle are removed on exit.
+Cargo build products remain under `target/protocol-test`. macOS may retain a
+development sandbox container. No real browser profile is involved.
+
+This exercises an ad hoc signed test bundle launched by the standalone
+harness. Repeat S1–S3 through the actual shell and broker before M4.
+
+The signed CPU probe must terminate with SIGXCPU. Its independent
+five-second loop cutoff fails the test if the signal never arrives.
+On macOS run `cargo test --offline --locked -p protocol --lib` for the
+[RSS boundary](../../crates/protocol/src/supervisor/resident.rs), task
+retirement versus permission denial and the one-byte threshold with
+a live child. This avoids creating real system memory pressure.
+
+The [storage probe](../../crates/protocol/src/bin/fixture-worker/storage.rs)
+requires the expected sandbox home. The first launch exclusively creates
+an empty marker named with the temporary directory suffix. Require its
+creation acknowledgement and SIGXFSZ on the one-byte write. A second
+launch must open the marker, unlink it and verify zero bytes. A missing
+marker or unexpected denial warrants review. This reproduces a **failed
+isolation requirement** even when the test passes. A forced interruption
+between launches could leave an empty synthetic marker.
+
+## Signed worker resource samples
+
+The same sandbox command requires Python 3 for [synthetic grayscale PNGs](../../tests/protocol-images.py).
+Keep the eight comma-separated rows in the order of the [recorded samples](../../benchmarks/results/mac-limits-3.csv).
+The [driver](../../crates/protocol/examples/sandbox-check/usage.rs) checks the results
+before reporting any sample. Each case runs once to warm OS caches and
+three times for observations, with a fresh driver every time.
+
+- Layout fills 16 KiB of input at width 4,096 and checks 8,192 words.
+- Raster uses four sequential workers for sheet and image discovery, a
+  white 2,048 × 2,048 viewport and its replacement. Check both reference
+  lists, the old frame, three new image interiors and a white control.
+  Supply 64 KiB linked CSS and three images totaling 128 MiB decoded.
+  Pad the replacement to 64 resources and a 1 MiB payload.
+
+IPC bytes count both directions from encoded request sizes and validated
+reply lengths including headers. Darwin `getrusage` covers driver setup,
+test serialization, requests and checks, plus all waited child CPU
+(user and system microseconds). Report driver and largest child peak RSS
+separately in bytes. Peaks can occur at different times and include shared
+mappings. Exclude the generator, signing and other harness cases. This
+does not measure allocation count, simultaneous RSS, or the native shell.
+Use this for resource sizing only, never as a paired performance claim.
+
+## Offline raster worker
+
+For R05–R09 and the v2 exchange, run
+`cargo test --locked --offline -p protocol --test color -- --nocapture`.
+The [comparison](../../crates/protocol/tests/support/color.rs) sends the
+pinned color page, sheet, PNG, JPEG and GIF through a real pipe. Independently
+prepare those fixtures with the engine in process. Require the styled header,
+three images, alt text and return link. Compare all 7,372,800 RGBA bytes
+at 1,024 × 1,800, scale one, scroll zero. Check link hits across the viewport
+at each pixel center in and immediately above and below the link rows.
+This checks parity on each host, without an independent rendering oracle.
+
+Run `cargo test --offline --locked -p protocol --test raster_wire` for
+[v2](../../crates/protocol/tests/raster_wire.rs). Check wrong roles, aliases,
+version and operation mismatches, every truncated prefix, forged budgets,
+opaque pixels, exact dimensions, target filtering and reverse occlusion.
+
+Run `cargo test --offline --locked -p protocol --test raster_process` for
+[real raster children](../../crates/protocol/tests/raster_process.rs). Verify
+exact resource names and roles, inert unsafe targets, image fallback, repeated
+CSS at 65,535 through 65,537 bytes, replacement, cancellation, stale IDs,
+maximum viewport and preservation after HTML and frame metadata failures.
+
+## Controlled document pipeline
+
+Run `cargo test --locked -p protocol --test color -- --nocapture` for both
+deliveries and `make verify` for the signed Mac worker. Expect one localized
+404 and two exact color comparisons. Inspect normal dependencies of the worker
+and browser separately to ensure the peer and signing probes remain test-only.
+
+## Isolated discovery
+
+Run `cargo test --locked -p protocol --test discovery --test color -- --nocapture`.
+The worker must reject base or policy changes, unsafe or duplicate reply names,
+stale operations and more than 64 distinct names. A hidden image must produce
+no candidate. Compare the received document and assets with the local table
+before the raster checks. The same pipeline runs during signed verification.
+
+## Import-free build experiment
+
+On a development machine with Rust 1.88's `wasm32-unknown-unknown` standard
+library and Node 24 with the Wasm interpreter, run `sh tests/module.sh`.
+The [smoke test](../../tests/module.mjs) checks imports, lifetime, growth and
+separate memory, layout, image and sheet discovery, a solid pixel and a
+link reply. It takes no remote input. The test tool is never packaged.
+
+## Signed XPC fixture checks
+
+`make signed-host-test` embeds the [renderer test service](../../tests/macos/xpc/main.swift)
+and runs a [bounded client](../../tests/macos/ChildChecks.swift). Check that the
+host and helper have distinct bundle identifiers and each has App Sandbox
+only. Require two real connection interruptions, no reply during the second,
+working sibling navigation and a fresh matching frame after explicit recovery.
+The test-only XPC client is separate from the production application.
+
+## Interpreted worker
+
+Install the Rust 1.88 `wasm32-unknown-unknown` standard library with
+`rustup target add wasm32-unknown-unknown` for the selected toolchain. Fetch
+locked dependencies, then run `sh tests/isolated.sh`. It builds only a local
+module. On macOS it signs a fresh worker bundle and verifies its entitlements.
+Check denied host imports, separate memories, fuel, cancellation, restart
+and three exact frame and hit comparisons including a separate broker process. Inspect `target/interpreter-tree.txt`.
+The separate native metadata probe must still run.
+
+Check that the signed interpreter reports seven denied operations in each
+of three guest instances. Absence, timeout and refused connection do not
+count. A native control must see the empty file before and after all probes.
+Build the ordinary module separately from the fixed denial-test module.

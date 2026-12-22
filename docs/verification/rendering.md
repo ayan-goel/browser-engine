@@ -1,0 +1,143 @@
+# Rendering and compatibility
+
+## M3 image decoding
+
+Run `shasum -a 256 -c tests/fixtures/SHA256SUMS` and
+`cargo test --locked -p engine --lib image::` at the repository root.
+Run `cargo test --locked --offline -p inflate` for shared codec tests including
+the Huffman checks and [gzip vectors](../../crates/inflate/tests/gzip.rs).
+To verify image decoding without Cargo, run
+
+```sh
+mkdir -p target
+rustc --edition 2024 -O --crate-name inflate --crate-type lib crates/inflate/src/lib.rs -o target/libinflate.rlib
+(cd crates/engine/src && printf 'pub mod image;\n' | rustc --edition 2024 --extern inflate=../../../target/libinflate.rlib --test -O -o ../../../target/standalone-image-tests -)
+./target/standalone-image-tests
+```
+
+Both patterns are original project test data with no third-party content or
+separate license. Pillow 10.2.0 encoded the initial synthetic RGB matrices.
+The PNG is 120 × 60 with three solid 20-row bands, RGB (239,106,68),
+(249,200,78) and (30,118,138) from the top. Require exact opaque RGBA for
+every pixel. The 90 × 60 baseline JPEG reverses the order (quality 95,
+no chroma subsampling). The decoder checks describe its expected pixels below.
+
+Exercise all five PNG filters, transparency, invalid chunks, checksums,
+truncation, bad codes and compressed output shorter or longer than declared.
+Check failure leaves the prior index valid and budgets unchanged. The
+document limit test seeds the byte counter close to the ceiling, so it
+establishes accounting only. R4 layout, painting, navigation cancellation
+and S3 peak memory require separate integration checks.
+
+## GIF calibration
+
+After integrating the image module, run
+`cargo test --locked -p engine --lib image::gif` and check that all 11 cases
+run. The original [pattern.gif](../../tests/fixtures/pattern.gif) is project
+test data with no third-party material or separate license. Its
+[checksum](../../tests/fixtures/SHA256SUMS) pins a 4×3 GIF89a image. Read rows
+as `RGB.`, `GB.R`, `B.RG` with opaque full-intensity primaries and transparent
+black dots. The hand-packed LZW codes are 4, 0, 1, 2 at three bits then
+3, 7, 3, 0, 8, 6, 5 at four bits, least significant bit first.
+Verify the screen dimensions and exact channels before layout. Synthetic
+cases cover clipped or empty rectangles, both palettes, pass order, extensions,
+dictionary limits, malformed streams, truncation and remaining RGBA bytes.
+
+## Baseline JPEG component (R4 and S3)
+
+With the image store, JPEG dispatch and pinned `pattern.jpg` in place, run
+`cargo test --locked -p engine image::jpeg` and repeat with `--release`.
+Check that the [JPEG tests](../../crates/engine/src/image/jpeg/tests.rs)
+actually ran. Compare all 90×60 RGBA pixels exactly. Row 19 uses the direct
+cosine result documented in the test. The hand-coded scans cover grayscale,
+subsampling, clipping, padding and restart markers. Verify that truncated,
+unsupported and over-budget frames never yield partial pixels. Check store
+accounting and layout separately after integration.
+
+## M3 style reproduction
+
+Run `cargo test --locked -p engine css:: --lib` for R3. Synthetic HTML and CSS
+in [cascade](../../crates/engine/src/css/tests.rs),
+[typography](../../crates/engine/src/css/typography_tests.rs) and
+[box](../../crates/engine/src/css/box_tests.rs) tests exercise the computed
+map without font measurement, disk resources or network access. Geometry and
+pixel checks remain separate.
+
+## Styled document
+
+The project-authored `color.html` and `color.css` use the three calibration
+images above. Their checksums are in the same fixture manifest. Run
+`cargo test --locked -p browser color_page` for the reference-width replay.
+The Mac checks write `target/color.png` and verify a flat interior pixel in
+the header after converting the display profile to sRGB. Expect 120×60 PNG, 90×60 JPEG, 64×48 enlarged GIF, a visible alternative
+and no metadata or hidden marker. Never resolve the sheet as a document.
+
+## TrueType fonts
+
+Run `cargo test --locked -p engine --lib font::` for the isolated R4 font cases.
+Check the [pinned assets](../decisions/014-fonts.md) with the fixture manifest.
+At 16 px the AV pair advances 2694/128 px including kerning. Check UTF-8
+clusters, composed accents, fallback, invalid ranges and resource limits.
+Decode all 2,602 glyphs and check control bounds before comparing ink.
+The pinned é reaches 1,424 design units above the baseline and e reaches 965.
+The synthetic quadratic arch covers 10 of 16 samples in each of two pixels.
+Check counters, fractional offsets, mask cancellation and independent work
+limits. Repeat with `--release` before the test filter.
+
+## M3 CPU compositing
+
+With the [font implementation](../decisions/014-fonts.md) present, run
+`shasum -a 256 -c tests/fixtures/SHA256SUMS`, then
+`cargo test --locked -p engine --lib paint::` and
+`cargo test --locked --release -p engine --lib paint::`.
+
+The [replay suite](../../crates/engine/src/paint/replay_tests.rs) checks synthetic
+styled content and the bundled reader. For R5, compare the scene and every
+output byte with fresh layout and paint after viewport or content changes.
+Check the expected border, padding and image colors independently. Other
+paint cases exercise masks for all eight faces, fractional clips, negative
+bearings, scroll across zero, focus, alpha, cancellation and resource limits.
+Before distribution, verify the [license](../../crates/engine/src/font/fixture/OFL.txt)
+is present in the built bundle. These tests do not exercise presentation.
+
+## Offline rendering baseline
+
+For partial G4 and V03 evidence, run the [Linux baseline](../../benchmarks/README.md)
+on a clean checkout. Run `cargo test --offline --locked -p engine --example offline -- --test-threads=1`
+and repeat with `--release` before `--example`. Verify generated node counts,
+the over-limit refusal, real frame and resize checks, corrupted reference
+rejection, bounded controls and statistics. Use `sh benchmarks/run.sh` to
+collect six sequential cases. Verify each process peak, the raw stage sums,
+sample counts and summaries. Preserve the complete report. This does not
+exercise the paired target builds above.
+
+## Offline CSS color vectors
+
+For R05, V02 and X1, follow the [corpus instructions](../../tests/wpt/README.md).
+Check the hashes first and repeat the Cargo command with `--release` before
+`--test`. Check the vector summary separately from Cargo's test count. Run
+`cargo test --offline --locked -p engine --lib css::` for earlier regressions.
+
+Report all selected rows, mismatches, unexpected passes and skips. Record any
+crash or external timeout as an incomplete run. There is no per-row watchdog.
+See [ADR 027](../decisions/027-offline-wpt.md) for the limits of this evidence.
+
+## Reader acceptance replay
+
+Use `cargo test --locked -p browser acceptance` to check navigation counters,
+the independently derived reference-width geometry and retained document
+updates. Use `cargo test --locked -p engine --lib malformed_recovery` for
+split recovery and budget failures. Compare physical display behavior separately.
+
+Run `cargo test --offline --locked -p engine --lib styled::` for R4.
+Check block image size, centering, sibling margins, ID and linked border
+hits at both widths. Compare fallback and decoded block advances with a
+declared height shorter than the parent line height.
+For inline flow, check exact fit and a one-pixel overflow with closing
+padding, leading and trailing collapsed spaces, nested decorations across soft
+and forced breaks, linked padding, overlapping siblings and post-wrap IDs.
+Check opaque nested fill and ink samples with the pinned CPU painter.
+Repeat inline layout on one DOM with absent and decoded images. With two
+declared sides, compare the link bounds, ID, following text and total
+advance at both widths. With one side, check the transition from measured
+alt text to the decoded aspect ratio. Never emit an unavailable image index.

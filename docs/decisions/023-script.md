@@ -6,7 +6,7 @@
 binary with no dependency from the browser. Use named, project-authored cases.
 No path accepts document bytes, source, URLs or callback handles from the reader.
 A case returns a fixed status to the supervisor. The
-[mid-timer test](../progress.md#navigation-during-a-timer) adds one fixed
+[mid-timer test](../progress/2026-12-21-script.md#navigation-during-a-timer) adds one fixed
 byte to synchronize cancellation without sending page data. Process replacement discards
 the entire heap and all roots. This costs process startup per document but keeps
 a crashed VM and stale callbacks out of the parent.

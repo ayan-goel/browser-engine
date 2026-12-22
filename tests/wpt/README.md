@@ -9,7 +9,7 @@ five files. No upstream code runs and none ships in the reader.
 ## Selection
 
 Line numbers are one-based and inclusive. Each selected array row counts once.
-The last two columns record the [escape fix](../../docs/progress.md#escaped-color-functions).
+The last two columns record the [escape fix](../../docs/progress/2026-12-21-acceptance.md#escaped-color-functions).
 
 | Source | Lines | Selected | Matched | Expected failures |
 | --- | --- | --- | --- | --- |
@@ -47,7 +47,7 @@ the upstream fuzzy comparator.
 Lines 49 and 50 of `color-computed-rgb.html` reproduce the two gaps.
 After decoding the source string escapes, the CSS values are
 `r\gb(00, 51, 102)` and `r\67 b(00, 51, 102)`. Both must compute to
-`#003366ff`. The [initial run](../../docs/progress.md#offline-css-color-vectors)
+`#003366ff`. The [initial run](../../docs/progress/2026-12-21-acceptance.md#offline-css-color-vectors)
 inherited red on both rows. All selected rows now require an exact match.
 The regression compares both escaped names directly with the literal spelling.
 

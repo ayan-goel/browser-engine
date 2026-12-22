@@ -1,0 +1,90 @@
+# Style, layout, decoding and paint
+
+## M3 fixture styles
+
+[CSS](../../crates/engine/src/css.rs) collects stylesheets before visiting elements
+in parent-first order. The [cascade](../../crates/engine/src/css/cascade.rs) sorts
+matches by specificity, preserving document order, then applies inline styles
+within each importance level. Only the fixture caller supplies linked CSS.
+The M1 layout path remains separate. See [ADR 009](../decisions/009-styles.md).
+
+Each `Computed` entry contains a display mode, font and line height, whitespace
+and underline flags, colors, dimensions and edges. Box percentages stay in CSS
+units, so `Length::Percent(50.)` means half the relevant basis. Only layout
+can determine that basis. Border widths already account for suppressed sides.
+The fixture pass recognizes normal or pre whitespace, underline or none, and
+solid or absent borders. It omits per-side colors and font shorthand.
+
+The [line breaker](../../crates/engine/src/styled/lines.rs) retains edge
+markers until each word fits, including any collapsed space. On line
+completion the [fragment stack](../../crates/engine/src/styled/fragments.rs)
+places each background and border ahead of its contents. Continuations
+reuse the same computed style without duplicating horizontal edges.
+Both reverse hits and fragment navigation use the resulting geometry.
+
+The [image formatter](../../crates/engine/src/styled/picture.rs) resolves CSS
+and HTML dimensions against the containing block before applying intrinsic
+ratio. A block image uses the ordinary box formatter, with alt text laid
+out inside its declared dimensions when decoding fails. A sized
+[inline image](../../crates/engine/src/styled/replacement.rs) uses the same
+outer fragment for pixels and fallback. When one axis is unknown, a local
+pass measures the alternative text before placing the fragment.
+
+## Fixture image decoding
+
+[Images](../../crates/engine/src/image.rs) owns each document's pixel budget and
+stores complete frames. [PNG](../../crates/engine/src/image/png.rs) validates
+the container and dimensions. [DEFLATE](../../crates/inflate/src/lib.rs)
+streams into [row reconstruction](../../crates/engine/src/image/png/rows.rs).
+The [asset table](../../crates/browser/src/reader/resources.rs) retains images
+across reflow and binds them to the owning document. See
+[ADR 010](../decisions/010-image-decoding.md) for the ownership and memory costs.
+
+The M3 [GIF decoder](../../crates/engine/src/image/gif.rs) parses the screen,
+extensions and first image. Its [LZW reader](../../crates/engine/src/image/gif/lzw.rs)
+streams palette indices into frame order. [Calibration](../verification/rendering.md#gif-calibration)
+covers decoding independently of placement.
+
+The [JPEG decoder](../../crates/engine/src/image/jpeg.rs) combines a
+[marker and table parser](../../crates/engine/src/image/jpeg/header.rs),
+[entropy reader](../../crates/engine/src/image/jpeg/entropy.rs) and
+[integer pixel transform](../../crates/engine/src/image/jpeg/transform.rs).
+[ADR 015](../decisions/015-baseline-jpeg.md) explains its memory bounds
+and scan restrictions.
+
+## TrueType fonts
+
+[Font parsing and Latin positioning](../../crates/engine/src/font.rs) run independently
+of the host. [ADR 014](../decisions/014-fonts.md) records the pinned face and license.
+[Outline decoding](../../crates/engine/src/font/outline.rs) expands contours before
+measuring control bounds. [Run rasterization](../../crates/engine/src/font/raster.rs)
+uses [quadratic subdivision](../../crates/engine/src/font/curve.rs) and
+[scan conversion](../../crates/engine/src/font/scan.rs).
+
+For R07, reuse `engine::font::Font::bundled()?`. Use `measure(text, px)?` for
+the advance and `shape(text, px)?` for glyph IDs, UTF-8 cluster starts and pen
+positions. Obtain the ascent with `metrics(px)?.ascent`. At the target pixel
+size, call `rasterize(text, px)?` and add `left` and `top` to the baseline
+origin. Composite `alpha` as coverage with a stride of `width` bytes. A blank
+mask still has an advance. Propagate errors without committing partial ink.
+
+## M3 CPU paint
+
+[Painter](../../crates/engine/src/paint.rs) parses the eight pinned faces at
+creation. Pass its `measure` callback to reader or styled layout. Supply
+`render` with the resulting scene, matching image store and a `View` holding
+physical width and height, zoom times backing scale, CSS scroll and optional
+focused link index. The [frame](../../crates/engine/src/paint/frame.rs) returns
+opaque top-down RGBA8, four bytes per pixel with no row padding.
+
+[Text](../../crates/engine/src/paint/text.rs) selects the face for both paths.
+The [cache](../../crates/engine/src/paint/masks.rs) retains uncolored coverage
+and original text. Keep the painter document-local. See
+[ADR 021](../decisions/021-cpu-paint.md) for cancellation, limits and licensing.
+
+## Offline measurement
+
+The opt-in [example](../../crates/engine/examples/offline/pipeline.rs) calls
+the public engine APIs directly with compiled and generated inputs.
+[Collection](../../benchmarks/README.md) runs separately from the browser,
+so timing, memory reporting and correctness checks add no app code.

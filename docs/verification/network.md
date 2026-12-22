@@ -1,0 +1,203 @@
+# Broker, HTTP and TLS
+
+## Offline transport
+
+Run `cargo test --locked --offline -p resources` for the isolated subset of N2,
+N3 and S3. Check equivalent origins, unsupported destinations, exact fixture keys,
+relative paths, escaped separators and limits with the synthetic URL cases.
+Compare exact GET bytes and numeric peers, reject mixed answer sets, retry the
+policy with changed answers after redirects and stop before a sixth hop.
+Feed fixed and chunked responses whole, bytewise and across every split.
+Check truncated and malformed input, cancellation, status preservation, extra
+bytes and below/at/above the payload, framing and field count ceilings.
+These tests have no resolver, socket or browser privileges.
+
+## Offline DNS messages
+
+Run `cargo test --locked --offline -p resources --lib --test requests`
+and repeat with `--release` for partial N2 and S3. The [wire tests](../../crates/resources/src/dns/tests/mod.rs)
+use fixed, synthetic bytes only. Check the exact questions, wrong IDs,
+flags and sections, every truncated prefix of both direct replies, a
+single empty family, both empty, mixed private answers and fresh redirect
+IDs. Verify the original HTTPS authority and port survive [compressed
+aliases](../../crates/resources/src/dns/tests/aliases.rs). Reject cycles,
+conflicts, orphan records, invalid targets and pointers into address data.
+[Boundary tests](../../crates/resources/src/dns/tests/limits.rs) exercise
+below, at and above each DNS ceiling. No external lookups, broker ticket
+integration, live peer verification or resolver cancellation are exercised.
+
+## Static response policy
+
+Run `cargo test --locked --offline -p resources --test static_policy`.
+The [synthetic HTTP messages](../../crates/resources/tests/static_policy.rs)
+exercise each media destination and redirect status, invalid fields,
+unsupported policies on both paths, wrong origins, HTTP failures and
+truncation. No bytes are sent or rendered.
+
+Run `cargo test --locked --offline -p resources --test metadata --test broker`.
+The [bytewise fixtures](../../crates/resources/tests/metadata.rs) check the
+[accepted syntax](../decisions/041-inert-metadata.md), mixed-case duplicates,
+empty and 255–257 byte values, invalid dates, excess ages, conflicting
+directives, unsupported policies, framing conflicts and redirect refusal.
+Check exact repeat GETs after cancellation in the
+[fake transport](../../crates/resources/tests/broker/static_page.rs). No
+referrer or validator may appear and cancelled bytes remain charged.
+Repeat the package tests in release mode as described below.
+
+### Decoded body budgets
+
+Run `cargo test --locked --offline -p resources --lib --test decoded`.
+The [integration tests](../../crates/resources/tests/decoded.rs) feed
+64 MiB of identity payload and try another byte across concurrent decoders.
+Verify framing is free, discarded output stays charged and a different
+document has an independent balance.
+
+Run `cargo test --locked --offline -p inflate -p resources` and repeat with
+`--release`. The [content coding tests](../../crates/resources/tests/coding.rs)
+try every split of fixed and chunked gzip and deflate messages, cancellation,
+invalid checksum, raw DEFLATE, unknown and stacked codings and surplus
+bytes. Check the original wire headers alongside decoded output.
+[Boundary cases](../../crates/resources/tests/coding_limits.rs) straddle the
+8 MiB encoded and 16 MiB decoded limits with a skipped gzip name and repeated
+dynamic blocks. Cancel previous responses and run out of document budget
+inside a match. [Broker cases](../../crates/resources/tests/broker/coding.rs)
+check failed and redirected output stays charged and cannot bypass policy.
+These checks do not establish peak memory or worst-case CPU time.
+
+### Controlled broker
+
+Run `cargo test --locked --offline -p resources --test broker` for the
+controlled N2–N3 subset. Repeat the complete resource package tests
+with and without `--release`. Use the project-authored synthetic HTTP
+inputs in this revision and the [pinned PNG](../../tests/fixtures/pattern.png).
+Check the fixture manifest before comparing bytes.
+
+- [Admission and hops](../../crates/resources/tests/broker.rs) must reject
+  live intent, callbacks, submissions, premature reads, mixed answers,
+  origin changes, a sixth redirect and stale or foreign tickets.
+- [Scheduling](../../crates/resources/tests/broker/scheduling.rs) must
+  honor FIFO priority ties and continue past a saturated origin. Check
+  eight per document and origin, sixteen overall, queue and context
+  limits, slot reuse, close, replacement and cancellation.
+- [Clock cases](../../crates/resources/tests/broker/timing.rs) straddle the
+  inclusive deadlines by one millisecond. Expire stalled pins, headers,
+  bodies and queued requests. Reject clock reversal.
+- The [fake transport](../../crates/resources/tests/broker/static_page.rs)
+  must record five exact GETs for a redirect, HTML, CSS, missing image
+  and valid PNG, including a different checked peer on the second hop.
+  Check terminal media, policy and framing failures, repeated explicit
+  requests, no fallback, zero sends on rejected pins and an independent
+  allowance after another document exhausts 64 MiB.
+
+No OS denial, real peer binding, cache persistence audit, target memory
+measurement, browser integration or TLS is demonstrated by these checks.
+
+## Offline TLS
+
+Run `cargo test --offline --locked -p tls` with the locked crates cached.
+[Framing](../../crates/tls/tests/framing.rs) checks short headers, unknown
+types and payload bounds before allocation. No DNS, sockets or system roots.
+
+The [handshake tests](../../crates/tls/tests/handshake.rs) exchange records with
+a [memory-only rustls server](../../crates/tls/tests/support/mod.rs). Each run
+generates fresh synthetic ECDSA keys, a root, an intermediate and a leaf for
+`fixture.test`. No durable fixture, private key or network endpoint.
+Use a correct system clock. Check that the peer receives SNI and HTTP/1.1,
+accepts client Finished, and that wrong roots, names, expired leaves, absent
+intermediates, client-only usage, unoffered selections, missing ALPN and
+record corruption fail. Unit cases isolate transcript verification
+and declared limits. Verify `cargo tree --locked -p tls -e normal` excludes
+the rustls stack and rcgen. Check that only the exact webpki-roots data
+version is present and that bundled trust rejects the private chain.
+See [dependency scope](../decisions/020-tls.md) and [signature policy](../decisions/040-tls-interop.md).
+
+Exercise P-256 and P-384 chains against the synthetic server. Run
+`shasum -a 256 -c crates/tls/tests/rsa/SHA256SUMS` from the repository root.
+The [RSA tests](../../crates/tls/src/certificate/rsa.rs) use project-generated
+public vectors. Python cryptography 41.0.7 generated two 2,048-bit keys in
+memory, a private test CA and a server certificate for fixture.test signed
+with PKCS#1 SHA-384, valid 2020–2120. It signed the RFC 8446 server proof
+over SHA-256 of the ASCII text `fixture` with both hashes and paddings.
+PSS uses matching MGF1 and digest-length salt. Require PSS to succeed and
+PKCS#1 to fail for both hashes. No private keys retained or Python runtime
+needed for these tests.
+
+[Application cases](../../crates/tls/tests/application.rs) compare the exact
+synthetic request and response, exercise each shutdown order, reject unclean
+EOF, repeated records and KeyUpdate, and test payload and record ceilings.
+The peer emits 7, 8 and 9 tickets with early data hints in short records.
+Require no ticket bytes, exact subsequent data and clean closure through
+eight tickets, then terminal rejection above the cap. Confirm the hello
+offers PSK-DHE mode without identities or early data. Check [ticket cases](../../crates/tls/src/tickets/tests.rs)
+at adjacent sizes, lifetimes and extension counts, across arbitrary splits,
+and with malformed lengths and duplicate or misplaced extensions. Require
+failure on interleaved application data or closure during a partial ticket.
+Repeat the package command with `--release`. These checks cover neither
+HTTP semantics nor live networking, isolation, elapsed time or peak memory.
+
+## Controlled HTTPS
+
+Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)
+for exact request bytes, authenticated closure, an expired ticket before GET,
+wrong trust, early EOF and an extra record after closure. The peer lives in
+memory. No HTTP message in the test requires a live host or system trust root.
+
+[Stream tests](../../crates/transport/tests/stream.rs) use six transport read
+strides, chunked HTTP and a complete Guide fixture. Include premature EOF,
+extra data before client Finished and excessive record headers.
+
+## Controlled connector
+
+Run `cargo test --locked --offline -p broker` and repeat with `--release`.
+Use the [memory channels](../../crates/broker/tests/support/mod.rs) only.
+Check [peer binding](../../crates/broker/tests/driver.rs), the exact GET after
+one-byte writes and reads, both DNS answers, datagram limits, explicit
+trust, authenticated EOF and policy refusal. [Lifecycle tests](../../crates/broker/tests/driver/lifecycle.rs)
+exercise cancellation before and during I/O, redirects, duplicate owners,
+sibling expiry and inclusive operation, header and total deadlines.
+Check `cargo tree --locked --offline -p broker -e normal` excludes rustls
+and rcgen as direct or transitive server dependencies. No OS sockets,
+actual resolver verification or target isolation evidence in these tests.
+
+Verify duplicate IDs and numeric hosts issue no queries, a stalled TCP
+read retires its channel and the IPv4 and IPv6 local address calculation
+selects port zero. Never run the socket methods. Build with
+`cargo build --locked --offline --release -p broker` and confirm
+`target/release/libbroker.d` excludes `crates/broker/src/sockets.rs`.
+On Linux, run each broker test binary directly under
+`strace -f -qq -e trace=%network` and expect zero network calls.
+
+## Controlled broker process
+
+Run `cargo test --offline --locked -p broker` in debug and with `--release`.
+The [wire tests](../../crates/broker/src/ipc/tests.rs) check header rejection,
+stale replies on a pipe, truncation, role and budget boundaries, cancellation
+and expiry with a buffered result. The [receipt tests](../../crates/broker/src/ipc/tests_v2.rs)
+reject mixed v1/v2 traffic, invalid identities, wrong roles, impossible
+statuses, decorated or noncanonical final URLs and origin changes. Check
+below, at and above the 8 KiB final URL limit. The [control tests](../../crates/broker/src/ipc/control_tests.rs)
+stop an acknowledged but unanswered pipe exchange and verify child exit.
+Simulate timed-out I/O, header and total deadlines with a followup already
+queued. Require one timeout and no further dispatch.
+
+The [example checks](../../crates/broker/examples/controlled/checks.rs)
+run separately without a test harness. Expect successful exit after exact
+fixture comparisons, relative CSS after a redirect, policy and media
+rejections, local 404 recovery, cancellation during TLS, stopped and obsolete
+generations, and exhaustion of 64 attempts. Test filters still run this
+whole example. Require `/old/start` and `/old/sheet` to return their final
+canonical addresses. Check `/wrong-cert` emits no GET, `/status` reports
+503, and `/transport`, `/policy` and `/protocol` are distinct. Deny both
+`/cross-origin` and `/query-redirect`. After `stall.png`, require timeout
+then a stale followup. After `absent.png`, require successful images.
+
+Build the [example](../implementation/network.md#controlled-broker-process) and run
+`strace -f -qq -e trace=%network,open,openat,creat,execve target/release/examples/controlled-broker`
+on Linux. Review child launches and startup opens. Expect zero network calls
+and no fixture or profile file opens. Check the normal broker dependency tree
+and release library inputs as in [controlled connector](#controlled-connector).
+Runtime observation alone cannot establish OS denials or signed renderer parity.
+
+Run `cargo test --locked -p broker --lib pool` and check that 32 concurrent
+contenders cannot exceed one origin's eight slots. The separate-process
+harness tests actual control children, denial, cancellation and reuse.

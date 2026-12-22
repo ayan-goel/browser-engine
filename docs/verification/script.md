@@ -1,0 +1,94 @@
+# Script execution and forms
+
+## M5 script experiments
+
+Use Rust 1.88 and a C compiler. Fetch locked dependencies before going offline.
+Run `cargo test --offline --locked -p script -- --nocapture` for the
+[worker suite](../../crates/script/tests/supervisor/mod.rs). On Apple Silicon
+run `sh crates/script/macos/check.sh` to exercise a signed release copy.
+Require strict signature verification, only App Sandbox, no system renderer,
+and permission denials on both read and write opens of both synthetic files,
+a loopback connection and a bind after positive controls. The probe feature
+is test-only. It never receives a script or opens a personal profile.
+
+Expect a killed native stall, rejected unknown case, separate deadline, stack,
+heap and queue failures, 999 and 1,000 successful timer and job registrations,
+1,001 rejected, bounded rescheduling and a fresh working timer after failures.
+Check the forbidden globals and rejected module import. The portable suite
+alone supplies no OS isolation evidence. See [limitations](../decisions/023-script.md).
+
+For R03 and J02 run `cargo test --locked -p engine --lib html::`.
+Check [edits](../../crates/engine/src/html/dom/edits.rs) for retained handles,
+reciprocal links, stale documents and atomic rejection at resource limits.
+
+Verify project-authored HTML using
+`shasum -a 256 -c crates/script/fixtures/SHA256SUMS`. The
+[event case](../../crates/script/fixtures/event.html) starts at Go and idle.
+Require CTUP for capture, target, upward bubbling and promise, plus end
+from the appended span. The prevented action and cancelled timeout add
+nothing. Two equal deadlines and one later timer produce CTUPAMBL with the
+microtask M between A and B. Compare every 320×100 RGBA pixel to a static
+reference. For navigation, require the old document owner to expire with
+a pending callback and a fresh timer queue to leave only new visible.
+
+For J2 also run the [active timer](../../crates/script/src/navigation.rs).
+The control must paint leavingJob then leavingJobTimer. Require exactly
+the byte T from inside the active callback and no stderr. The supervisor
+must kill and reap that worker within the watchdog path, then launch a
+fresh worker. An ordinary deadline exit fails this check. Reuse the same
+element ID, verify no pending timers or submissions and compare newPage
+with the entire static frame after the new timer. Other cases permit no
+output on either stream.
+
+For J3 the [form fixture](../../crates/script/fixtures/forms.html) must
+produce one GET and one POST with one cancelled attempt on explicit action. Compare exact bytes
+in the [worker assertions](../../crates/script/src/requests.rs). Check repeated
+names, omissions, line breaks, non-ASCII bytes and spaces. Require zero
+submissions on replacement. Check 8,191, 8,192 and 8,193 encoded bytes,
+cumulative input edits and the ninth submission. Fetch must render waiting
+before fixture response once. Invalid paths, origins, methods, options and
+oversize encodings yield 13 rejections without a successful read or form.
+Reopening the fixture immediately, after a different page and in a fresh
+worker must restore default values with no submissions. In form-mismatch,
+change only the observed POST copy. Require status 15 with both streams empty.
+
+## Offline request observation
+
+For additional Linux x86_64 evidence after the script tests, run each of
+forms, form-mismatch, form-reopen, form-bounds, fetch, denied, timer-control
+and replacement as `$name` below. Use strace 6.8 summary mode only, with
+an empty environment. Never log arguments, buffers or worker output.
+
+```sh
+calls=%network,%ipc,write,writev,pwrite64,pwritev,pwritev2,sendfile,splice,vmsplice,tee,copy_file_range,io_submit,io_uring_setup,io_uring_enter,process_vm_writev,execve
+counts=$(mktemp)
+timeout 2 env -i strace --kill-on-exit -f -c -U name,calls -e trace="$calls" \
+    -o "$counts" target/debug/script-worker "$name" </dev/null >/dev/null 2>&1
+echo "$?"
+cat "$counts"
+```
+
+Expect status zero except for the mismatch. Require one execve and total
+one for each filtered summary. Any additional call, timeout or missing
+summary fails the observation. This samples selected system calls only.
+It cannot rule out mapped file changes or establish Mac isolation.
+
+The [boundary cases](../../crates/script/src/runtime/boundaries.rs) check the
+100 ms deadline at offsets −1, 0 and +1 ns. Only the first may proceed.
+Keep the infinite task and microtask interruptions as independent checks.
+Require a rooted 63 MiB buffer in the reported 64 MiB VM heap. A single
+64 MiB request and both neighboring byte lengths must fail with heap
+status because VM state consumes part of the budget. For recursion require
+a successful 32 calls and stack failure at 8,192. Bisect that interval and
+replay two successes followed by two stack errors across the boundary.
+Neither recursion depth nor a buffer length measures total bytes consumed.
+
+The [async cases](../../crates/script/src/budgets.rs) await one shared
+fulfilled promise. Require 999 and 1,000 continuations to finish. At
+1,001 async calls or thenables require job failure (13) before the first
+deliberately stalled job could time out (10). Mix 1,000 async continuations
+with one timer in either order and check which registration failed.
+Expect 1,999 completions across two tasks after a cancellation. Check
+first-failure retention, conservative rejection accounting and queue
+operations after built-in methods change. These checks do not measure
+native queue length.

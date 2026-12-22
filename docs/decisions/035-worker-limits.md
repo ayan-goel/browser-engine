@@ -16,13 +16,13 @@ calls. Review updates with the engine lockfile and repeat the signed checks.
 Keep unsafe code local to the OS boundary. Entitlements remain unchanged.
 
 A size limit still permits empty files, metadata changes and other forms of
-persistent state. The [two-launch probe](../verification.md#signed-fixture-worker)
+persistent state. The [two-launch probe](../verification/renderer.md#signed-fixture-worker)
 demonstrates this limitation. It must remain outside document IPC.
 Require independent storage isolation before admitting public documents.
 
 ## CPU and resident memory
 
-[Maximum fixture observations](../progress.md#signed-worker-resource-samples)
+[Maximum fixture observations](../progress/2026-12-21-containment.md#signed-worker-resource-samples)
 put the largest worker near 149 MiB RSS and aggregate CPU below a third
 of a second on one Mac. Choose 256 MiB to leave room for the painter,
 fonts and allocator variation above the 128 MiB decoded store. Allow three

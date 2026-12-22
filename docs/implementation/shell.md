@@ -1,0 +1,65 @@
+# Shell, navigation and records
+
+## Provisional reader
+
+The [synchronous entry point](../../crates/browser/src/reader/event.rs) uses
+the same operations available to a Rust caller with deferred preparation.
+
+1. Capture `reader.document()` when receiving input. Pass it with the action,
+   coordinates and measurement callback to `begin`. Non-navigation events
+   finish locally. On navigation, keep the ticket. `pending()` returns the
+   ticket and provisional label. Use `snapshot()` for the committed page.
+2. Call [`dispatch(ticket, None)`](../../crates/browser/src/reader/navigation.rs)
+   once. For a synthetic redirect, pass `Some(location)` and the active
+   ticket instead. The new job's `ticket()` supersedes the old hop.
+3. Move the job to a bounded worker and call `prepare` with local metrics.
+   Discard an empty result. Return a completion to the owner for
+   `commit(result, measure)`. Only success produces a new history commit.
+4. Use `cancel(ticket)` for delayed stop and `fail(ticket, error)` for a
+   loading failure. On idle renderer loss, pass the affected root to
+   `begin` with `renderer-failed`. Drop the reader on close. See
+   [ADR 046](../decisions/046-reader-navigation.md) for lifetime and costs.
+
+## M2 offline records
+
+The [profile](../../crates/browser/src/profile.rs) derives a new normal snapshot
+from one [validated](../../crates/browser/src/profile/input.rs) command and an
+expected revision. The fixture allowlist shares constants with the document
+resolver. [ADR 024](../decisions/024-offline-profile.md) explains what the shell
+must supply. The [store](../../crates/browser/src/profile/storage.rs) locks the
+private directory and validates the current [encoding](../../crates/browser/src/profile/codec.rs)
+before each change. The ordinary [Library sheet](../../crates/platform-macos/LibrarySheet.swift)
+presents [controls](../../crates/platform-macos/LibraryView.swift) and
+[confirmation actions](../../crates/platform-macos/LibraryActions.swift).
+The [coordinator](../../crates/platform-macos/LibraryStore.swift) serializes
+edits, coalesces visits and waits for writes before quitting.
+[ADR 044](../decisions/044-native-library.md) explains manual snapshots,
+private exclusion and the application directory.
+
+The [native client](../../crates/platform-macos/ProfileClient.swift) copies
+the Rust-owned reply before release. Use it off the main thread and keep
+the observed revision with each edit. Only trusted shell code and synthetic tests call it.
+
+## M2 offline actions
+
+[Actions](../../crates/browser/src/actions.rs) binds prompts and one-time replies to
+[registered fixture documents](../../crates/browser/src/actions/documents.rs).
+The shell harness selects the foreground document and supplies the gesture.
+[ADR 033](../decisions/033-offline-actions.md) defines the trust assumptions.
+The [chooser](../../crates/browser/src/actions/chooser.rs) returns one selected
+compiled sample. [Downloads](../../crates/browser/src/actions/downloads.rs)
+move from a revocable stage into a mode-specific in-memory collection.
+No reader or native entry point calls this model.
+
+## Signed host boundary
+
+`make verify` builds the [test host](../../tests/macos/host.mk) separately with
+`HOST_PROBE` and a private test identity. Only this variant exercises the
+external sentinels, loopback denials and controlled restart. Normal launch
+keeps automatic persistence disabled.
+
+The Wasmi [host probe](../../crates/isolator/src/host_probe.rs) is a feature-gated,
+bounded v2 entry point for the signed test XPC service. It accepts one fixed
+viewport and a caller-provided output buffer. Service interruptions report
+failure and the [client](../../tests/macos/ChildChecks.swift) chooses recovery.
+The browser target embeds neither the test client nor the service.

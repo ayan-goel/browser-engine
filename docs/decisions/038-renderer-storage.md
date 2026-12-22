@@ -3,7 +3,7 @@
 **Design assessment only · 2026-12-21 · M4 · A03, S01–S04**
 
 Keep [ADR 035](035-worker-limits.md) and the [ADR 036](036-broker-authority.md)
-block. The [signed control](../progress.md#worker-storage-probe) stopped file
+block. The [signed control](../progress/2026-12-21-containment.md#worker-storage-probe) stopped file
 growth but a second launch still opened the empty marker. Apple documents
 [read/write access to the app container](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox)
 and associates it with the code signature on macOS 14 and later. Another

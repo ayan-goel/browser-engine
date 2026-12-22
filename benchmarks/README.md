@@ -73,5 +73,5 @@ reporting changes. No speed threshold or milestone pass follows from a run.
 
 Two sequential runs on the same Linux VM at `6c96917` are preserved
 in [A](results/linux-6c96917-a.txt) and [B](results/linux-6c96917-b.txt).
-The [log](../docs/progress.md#linux-rendering-baseline) summarizes the
+The [log](../docs/progress/2026-12-21-measurement.md#linux-rendering-baseline) summarizes the
 dispersion and shared-host limitations. Both used the default counts.
