@@ -36,6 +36,7 @@
 | [049 · Dedicated launch study](049-launch-study.md) | Assessment only | Offline XPC timing with fresh sandbox-inheriting children |
 | [050 · Launcher identities](050-launch-identity.md) | Test only | Two XPC signing requirements and per-spawn raster verification |
 | [052 · Special-purpose address exclusions](052-special-addresses.md) | Offline | F01–F02, dated IANA comparison for literals and DNS answers |
+| [054 · Broker trust review](054-broker-trust.md) | Assessment only | F03, S04, Mozilla distrust dates, target inventory and updates |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
