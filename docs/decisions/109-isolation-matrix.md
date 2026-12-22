@@ -99,9 +99,10 @@ no signed N2–N3 evidence. M2, B6 static, [pre-trial review](102-trial-review.m
 and S04 remain separate. Public loading, scripting and distribution
 stay disabled.
 
-**F02 history question.** The [navigation test](../../crates/session/tests/navigation.rs)
-expects the committed URL to retain its query. The [session history](../../crates/session/src/history.rs)
-keeps full URLs for Back and Forward in memory. No profile write occurs
-here. The [follow-up](095-page-session.md#query-history) omits those entries from both traversal stacks. At the reviewed revision the scope of [F02](../../SPEC.md#networking)'s exclusion
-of queries from history needed clarification before integration. Check traversal, automatic
-visits and diagnostics separately without changing privacy defaults.
+**F02 history follow-up.** The [navigation test](../../crates/session/tests/navigation.rs)
+requires the active address to retain its query. At the reviewed revision
+the [session](../../crates/session/src/history.rs) also retained it for
+Back and Forward. The [follow-up](095-page-session.md#query-history)
+omits those entries from both traversal stacks. The session makes no
+profile writes. Review automatic visits and diagnostics separately at
+integration without changing privacy defaults.

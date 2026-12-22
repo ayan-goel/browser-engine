@@ -8,7 +8,10 @@ the remaining manual, safety and compatibility evidence. Use the
 ## Reproduction
 
 Run `make check` for documentation (Python 3), the single-engine guard,
-fixture checksums, Rust formatting, Clippy and locked workspace tests.
+fixture checksums including [certificate status](../crates/tls/tests/status/SHA256SUMS),
+the [signer metadata tests](../tests/composition/test_pins.py),
+[native report controls](../benchmarks/test_native.py), Rust formatting,
+Clippy and locked workspace tests. These checks use no signing identity.
 On Linux, [broker process tests](verification/network.md#controlled-broker-descriptors)
 require glibc 2.34 or later.
 For `make verify`, use a logged-in Apple Silicon Mac and the

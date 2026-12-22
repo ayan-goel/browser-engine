@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Combined offline checks
+
+**2026-12-22 · Revision 0.70 · M4 and M6 · F03, S01–S04, V03, X1**
+
+The [source suite](verification.md#reproduction) now checks the three
+certificate fixtures, signature control inputs and native report parser
+on both platforms. Keep target execution separate from metadata checks.
+The focused Linux checks passed, including the [dependency inventory](decisions/105-audit-scope.md)
+and [role graphs](decisions/109-isolation-matrix.md). The updated
+[standards selection](../tests/wpt/README.md#line-height-selection) has
+189 matches, three known failures and one skip across 193 observations.
+
+Keep public loading off. [Certificate exclusions](decisions/103-certificate-status.md)
+cannot establish fresh revocation evidence or log signatures. The new
+[launch prototype](decisions/104-launch-binding.md) and [caller checks](decisions/107-composed-pins.md)
+still require Apple Silicon execution. The separate display result remains
+limited to two 2× screens.
+
 ## Navigation without query replay
 
 **2026-12-22 · Revision 0.70-query-history.1 · M4 · B06–B09, F02, P01**
@@ -16,7 +34,7 @@ Both new navigation cases failed at `d3e1324`. Back could replay a
 query, including an empty one. The [session decision](decisions/095-page-session.md#query-history)
 preserves the address of the active document and excludes it from both
 stacks when its request target has a query. On close the tab releases
-all three entries or collections even while the host retains its handle.
+the active address and both stacks even if the host retains its handle.
 No change to the profile, its defaults or the bundled reader.
 
 All 31 Linux session tests passed, including redirected reload in each
