@@ -7,6 +7,39 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Native Library recovery
+
+**2026-12-22 · Revision 0.23-record-sync.1 · M2 partial · P2, P02–P04**
+
+The [native check](verification/shell.md#uncertain-library-writes) exercises
+the existing [Library policy](decisions/044-native-library.md#scheduling).
+One self-test coordinator replaces a successful Swift edit result at a
+specific revision with `.durabilityUnknown`. This exercises the storage
+code on synthetic data without disrupting the filesystem. Rust has
+already synced the directory here. Only the separate Rust pipe test
+forces a sync call to fail after rename.
+
+With injection absent the new check failed on a successful acknowledgment.
+With injection enabled the coordinator dropped both waiting visits after
+a tab save and a pending clear after a visit. An explicit clear left no
+visits or saved tabs. In all three cases the coordinator discarded its
+snapshot, refused writes through reload, then showed one revision advance
+with the bookmark and both opt-ins intact. A stale save failed and a
+fresh rename survived reopening.
+
+On `d2bba3a` plus this change, Rust 1.88.0 passed all three
+`cargo test --offline --locked -p browser profile::storage::restart` tests
+on x86_64 Linux and arm64 macOS 27.2.1. On that Mac, Swift 6.4.2 passed
+all nine groups in `make native-test` and `target/release/Reader --self-test`.
+The optimized run used `cargo build --offline --locked --release -p browser`
+and the Makefile Swift flags with `-O`. The signed host sources passed
+type checking with `HOST_PROBE`. Documentation validation, source guard
+and staged whitespace checks passed.
+
+Synthetic temporary records only. No signed launches, full workspace run,
+physical disk fault or power loss. Migration remains absent and untested.
+No change to permissions, capture defaults or acceptance gates.
+
 ## Evidence by component
 
 **2026-12-22 · Revision 0.23 · D0, G4**

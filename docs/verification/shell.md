@@ -47,6 +47,29 @@ create a fresh owner-only temporary directory, compare committed bytes across
 denials, exercise local search, reopen the store and reject an outdated save
 after clearing. They do not select a personal profile or order a window.
 
+## Uncertain Library writes
+
+For P2 require `Library recovery checks passed.` in both Mac self-tests
+above. The [checks](../../crates/platform-macos/LibraryRecoveryChecks.swift)
+use a separate temporary profile. Only in self-test mode can one
+[coordinator](../../crates/platform-macos/LibraryStore.swift) substitute
+`.durabilityUnknown` for the successful edit at a specified revision.
+The real Rust write, rename and directory sync all succeed here. Run
+the [Rust restart tests](#m2-fixture-records) separately for an actual
+failed sync call after rename. Neither check simulates power loss.
+
+1. Save duplicate tab keys with two visits waiting. Expect the ordered
+   replacement and only the original visit.
+2. Record a visit with Clear waiting. Expect both visits and the saved
+   tabs. The queued clear must expire.
+3. Clear explicitly. Expect empty history and tabs with capture settings
+   and the bookmark intact.
+
+Each failure must discard the active snapshot and block writes until
+explicit reload. Require exactly one revision increment, rejection of
+the old ticket, then a fresh rename that survives a separate reopen
+without changing visits or tabs.
+
 ## M2 foreground decisions
 
 Run `cargo test --locked --offline -p browser actions::tests` for B4.

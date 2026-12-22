@@ -44,6 +44,8 @@ presents [controls](../../crates/platform-macos/LibraryView.swift) and
 [confirmation actions](../../crates/platform-macos/LibraryActions.swift).
 The [coordinator](../../crates/platform-macos/LibraryStore.swift) serializes
 edits, coalesces visits and waits for writes before quitting.
+After an [uncertain write](../verification/shell.md#uncertain-library-writes)
+it discards the snapshot and waiting intents. New edits require an explicit reload.
 [ADR 044](../decisions/044-native-library.md) explains manual snapshots,
 private exclusion and the application directory.
 
