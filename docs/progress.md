@@ -7,6 +7,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Checked frame ownership
+
+**2026-12-22 · Revision 0.31 · M4 · A03, R08–R09, N01–N02, S02**
+
+The [test owner](decisions/063-controlled-page.md#presentation) retains
+a complete verified address and frame until the next operation or release.
+A separate static archive would link the Rust runtime twice. Include the
+ordinary reader symbols in the test host archive only.
+
+The Linux adapter suite passed all four checks. The portable service test
+saw no borrowed frame during any of the nine exchanges. After commit,
+the URL and all 7,372,800 pixel bytes matched the reference, and a later
+rejected call retired the borrow. Native presentation remains separate.
+
 ## Broker reply pipes
 
 **2026-12-22 · Revision 0.30 · A03, F02, S01–S03 · Test only**

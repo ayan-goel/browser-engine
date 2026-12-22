@@ -1,6 +1,6 @@
 //! A closed sequence for the signed color-page fixture. Only the trusted
 //! driver creates action numbers. No name is ever passed as a host path.
-use protocol::{DocumentLoad, Operation, PendingFrame, Phase, References};
+use protocol::{DocumentLoad, Operation, PendingFrame, Phase, RasterFrame, References};
 use resources::{Delivery, MediaType, Subresource, Url};
 
 #[cfg(test)]
@@ -11,6 +11,7 @@ pub struct Page {
     expected: i32,
     load: Option<DocumentLoad>,
     pending: Option<PendingFrame>,
+    committed: Option<(Url, RasterFrame)>,
     pub packet: Vec<u8>,
 }
 
@@ -20,6 +21,7 @@ impl Default for Page {
             expected: 1,
             load: None,
             pending: None,
+            committed: None,
             packet: Vec::new(),
         }
     }
@@ -28,7 +30,12 @@ impl Default for Page {
 type Result<T> = std::result::Result<T, ()>;
 
 impl Page {
+    pub fn display(&self) -> Option<&(Url, RasterFrame)> {
+        self.committed.as_ref()
+    }
+
     pub fn retire(&mut self) {
+        self.committed = None;
         self.packet.clear();
         self.expected = 0;
         self.load = None;
@@ -39,6 +46,7 @@ impl Page {
         // Consume before validation. Neither a repeated call nor a malformed
         // response may recover the ticket or reuse the previous packet.
         self.packet.clear();
+        self.committed = None;
         let expected = std::mem::take(&mut self.expected);
         if expected == 0 || action != expected {
             return Err(());
@@ -157,6 +165,7 @@ impl Page {
             {
                 return Err(());
             }
+            self.committed = Some((url, frame));
             return Ok(0);
         }
         let phase = if action == -1 {

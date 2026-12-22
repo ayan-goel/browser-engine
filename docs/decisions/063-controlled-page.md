@@ -45,3 +45,13 @@ The portable test loads the two adapters in one trusted Python process.
 It checks the same C interfaces and uses real disposable Rust children.
 This costs two additional library builds and cannot reproduce XPC,
 macOS signing, timing or App Sandbox. Do not use it as Mac evidence.
+
+## Presentation
+
+Retain the checked URL and raster as one Rust value. Expose only
+immutable slices after final acceptance and retire them together before
+the next exchange. A serial host must copy them before returning the
+owner or making another call. Keeping the owner alive costs a full
+frame during this handoff but avoids a second interpretation of raw
+wire bytes in platform code. Only the signed page study archive links
+the browser library with the adapter.

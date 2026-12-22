@@ -1,4 +1,8 @@
 //! Private ABI for the signed study. No Rust address outlives the test driver.
+// A single static archive avoids linking two copies of the Rust runtime
+// when the signed shell also consumes its ordinary reader entry points.
+#[cfg(page_shell)]
+extern crate browser;
 mod flow;
 use flow::Page;
 use std::slice;
@@ -93,4 +97,35 @@ mod tests {
             page_free(page);
         }
     }
+}
+
+#[repr(C)]
+struct PageDisplay {
+    url: *const u8,
+    url_len: usize,
+    rgba: *const u8,
+    rgba_len: usize,
+    width: u16,
+    height: u16,
+}
+
+#[unsafe(no_mangle)]
+unsafe extern "C" fn page_display(page: *const Page, output: *mut PageDisplay) -> bool {
+    // SAFETY: The serial client holds the live owner and a separate writable
+    // slot. Both returned slices expire on the next step or page_free.
+    let (Some(owner), Some(out)) = (unsafe { (page.as_ref(), output.as_mut()) }) else {
+        return false;
+    };
+    let Some((address, frame)) = owner.display() else {
+        return false;
+    };
+    *out = PageDisplay {
+        url: address.as_str().as_ptr(),
+        url_len: address.as_str().len(),
+        rgba: frame.rgba.as_ptr(),
+        rgba_len: frame.rgba.len(),
+        width: frame.width,
+        height: frame.height,
+    };
+    true
 }

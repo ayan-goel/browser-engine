@@ -9,3 +9,15 @@ void page_free(Page *page);
 int32_t page_step(Page *page, int32_t action, int32_t status,
                   const uint8_t *url, size_t size, const uint8_t *body, size_t count);
 size_t page_packet(const Page *page, uint8_t *output, size_t capacity);
+
+typedef struct {
+    const uint8_t *url;
+    size_t url_len;
+    const uint8_t *rgba;
+    size_t rgba_len;
+    uint16_t width;
+    uint16_t height;
+} PageDisplay;
+
+// Copy both slices before advancing or dropping this page.
+_Bool page_display(const Page *page, PageDisplay *output);

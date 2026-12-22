@@ -20,6 +20,13 @@ class Receipt(c.Structure):
     ]
 
 
+class Display(c.Structure):
+    _fields_ = [
+        ("url", c.c_void_p), ("url_len", c.c_size_t), ("rgba", c.c_void_p),
+        ("rgba_len", c.c_size_t), ("width", c.c_uint16), ("height", c.c_uint16),
+    ]
+
+
 def bind(fn, result, *args):
     fn.restype = result
     fn.argtypes = args
@@ -34,6 +41,7 @@ new_page = bind(client.page_new, ptr)
 step = bind(client.page_step, number, ptr, number, number, ptr, size, ptr, size)
 packet = bind(client.page_packet, size, ptr, ptr, size)
 free = bind(client.page_free, None, ptr)
+display = bind(client.page_display, c.c_bool, ptr, c.POINTER(Display))
 
 
 def render(page, sequence):
@@ -62,6 +70,7 @@ try:
     action = 1
     for expected in [1, -1, 2, -2, 9, 10, 11, 3, -3]:
         assert action == expected
+        assert not display(page, c.byref(Display()))
         if action < 0:
             action = render(page, -action)
             continue
@@ -70,7 +79,15 @@ try:
         action = step(page, action, result.status, result.url, result.url_size,
                       result.body, result.body_size)
     assert action == 0
+    view = Display()
+    assert display(page, c.byref(view))
+    assert (view.width, view.height, view.rgba_len) == (1024, 1800, 7372800)
+    address = b"https://fixture.test/color.html"
+    assert view.url_len == len(address) and c.string_at(view.url, view.url_len) == address
+    oracle = (work / "outputs/page-3.reply").read_bytes()
+    assert c.string_at(view.rgba, view.rgba_len) == oracle[36:36 + view.rgba_len]
     assert step(page, 1, 0, None, 0, None, 0) == -(1 << 31)
+    assert not display(page, c.byref(Display()))
 finally:
     close_tab(tab)
     free(page)

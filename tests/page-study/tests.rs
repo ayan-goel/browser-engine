@@ -66,3 +66,17 @@ fn response_order_role_and_limits_are_terminal() {
     assert!(page.advance(-1, 0, &[], b"truncated").is_err());
     assert!(feed(&mut page, 1).is_err());
 }
+
+#[test]
+fn only_the_completed_exchange_exposes_the_checked_pixel_buffer() {
+    let mut page = Page::default();
+    for step in [1, -1, 2, -2, 9, 10, 11, 3, -3] {
+        assert!(page.display().is_none());
+        feed(&mut page, step).unwrap();
+    }
+    let (address, frame) = page.display().unwrap();
+    assert_eq!(address.as_str(), "https://fixture.test/color.html");
+    assert_eq!(frame.rgba.len(), 1024 * 1800 * 4);
+    assert!(feed(&mut page, 1).is_err());
+    assert!(page.display().is_none());
+}

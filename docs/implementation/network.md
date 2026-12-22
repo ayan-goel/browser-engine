@@ -256,3 +256,8 @@ The [combined driver](../../tests/page-study/Driver.swift) uses
 service and adds it to the launcher template before the enclosing app
 is signed. The smaller launcher study remains independent. No study
 executable is part of Browser.app.
+
+Call `page_display` only on the serial owner after a successful final
+step. Copy the address and pixels before freeing the page. Earlier
+steps and retired pages have no display. Keep the byte pointers out
+of asynchronous callbacks.
