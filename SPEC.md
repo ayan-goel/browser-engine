@@ -52,6 +52,8 @@ multiple options before building and compare the result with screenshots.
 Schedule the full visual redesign for M7. Keep current work focused on the engine.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
+The [offscreen action review](docs/progress.md#offscreen-action-workflows)
+covers test-only approval, sample selection and transfer controls.
 
 ## Browser behavior
 
@@ -274,6 +276,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.21 | 2026-12-22 | [Launcher storage controls](docs/progress.md#launcher-storage-controls) across signed child processes. |
 | 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
 | 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](docs/progress.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |
+| 0.19-fixture-actions.1 | 2026-12-22 | M2, B11–B12, D01, S01 [offscreen action workflows](docs/progress.md#offscreen-action-workflows) use the offline Rust model in a separate Mac test executable. No change to product authority. |
 | 0.19 | 2026-12-21 | [Signed styled page replay](docs/progress.md#signed-styled-page-replay) through discovery and raster children. |
 | 0.18 | 2026-12-21 | [Full-size launch requests](docs/progress.md#full-size-launch-requests) under the existing v2 and worker limits. |
 | 0.17 | 2026-12-21 | [Broker trust selection](docs/progress.md#broker-trust-selection) through the controlled DNS and TLS path. |

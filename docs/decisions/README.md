@@ -38,6 +38,7 @@
 | [051 · Native fixture replacement](051-native-navigation.md) | Adopted for M2 | Bounded preparation, delivery, cancellation and retained tabs |
 | [052 · Special-purpose address exclusions](052-special-addresses.md) | Offline | F01–F02, dated IANA comparison for literals and DNS answers |
 | [054 · Broker trust review](054-broker-trust.md) | Assessment only | F03, S04, Mozilla distrust dates, target inventory and updates |
+| [055 · Offscreen action controls](055-fixture-actions.md) | Test only | M2 AppKit checks with synthetic gestures and real Rust decisions |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

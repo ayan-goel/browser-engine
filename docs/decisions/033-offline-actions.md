@@ -9,7 +9,8 @@ shell with one foreground selection across ordinary and private tabs. Only
 that owner receives a user gesture, changes selection or records the user's
 reply. Each request reports one synchronous gesture or its absence. Never
 derive a gesture from content, a pending request, a title or an IPC field.
-The model cannot establish provenance of native events. No bridge exposes it.
+The model cannot establish provenance of native events. No product bridge exposes it.
+[ADR 055](055-fixture-actions.md) adds a separate native test executable.
 
 Use the [reader](../../crates/browser/src/site.rs) to check a committed
 address. Reject relative or noncanonical inputs even when they resolve to a

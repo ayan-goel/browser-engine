@@ -60,7 +60,10 @@ The shell harness selects the foreground document and supplies the gesture.
 The [chooser](../../crates/browser/src/actions/chooser.rs) returns one selected
 compiled sample. [Downloads](../../crates/browser/src/actions/downloads.rs)
 move from a revocable stage into a mode-specific in-memory collection.
-No reader or native entry point calls this model.
+The [standalone adapter](../../tests/macos/actions/bridge.rs) lends a
+single owner to the [AppKit workflows](../../tests/macos/actions/Workflow.swift)
+for a synchronous test run. [ADR 055](../decisions/055-fixture-actions.md)
+keeps synthetic inputs out of the reader and signed host.
 
 ## Signed host boundary
 

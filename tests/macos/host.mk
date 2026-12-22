@@ -27,3 +27,20 @@ signed-host-test: browser
 	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
 		tests/macos/AccessChecks.swift tests/macos/control/main.swift -o $(ACCESS_CONTROL)
 	python3 tests/macos/verify-host.py
+
+ACTIONS := tests/macos/actions
+ACTION_OUT := target/fixture-actions
+
+# Build the adapter outside Cargo's browser target so neither product
+# binary nor the signed host links synthetic gesture controls.
+.PHONY: fixture-actions-test
+verify: fixture-actions-test
+fixture-actions-test:
+	mkdir -p $(ACTION_OUT)
+	cargo build --offline --locked -p browser
+	rustc --edition=2024 -D warnings --crate-type=staticlib --extern browser=target/debug/libbrowser.rlib \
+		-L dependency=target/debug/deps $(ACTIONS)/bridge.rs -o $(ACTION_OUT)/libfixture.a
+	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 \
+		-module-cache-path "$(CURDIR)/$(ACTION_OUT)/swift-cache" -import-objc-header $(ACTIONS)/Fixture.h \
+		$(ACTIONS)/*.swift $(ACTION_OUT)/libfixture.a -o $(ACTION_OUT)/checks
+	$(ACTION_OUT)/checks
