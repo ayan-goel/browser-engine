@@ -178,3 +178,22 @@ global only within that owner. A single pool is required for the application.
 packet. Each scan supplies names for exactly one role and operation. Consume
 names in order via `attach` or `omit`. A second scan can begin only after
 the first list is exhausted. Finalization requires both passes to finish.
+
+## Signed offline broker
+
+[BrokerStudy](../../tests/broker-study/Study.swift) is a test-only XPC
+interface. Call `start(reply:)` once and match the independent service PID.
+Then call `exchange(tab, document, serial, operation, reply:)` serially.
+Use tab 7, increasing nonzero generations for navigation and admitted
+serials 1–32 across generations. The reply is
+`(tab, document, serial, status, finalURLBytes, bodyBytes)`. Match all
+three IDs and the service PID before consuming anything. For success
+require the expected HTML or CSS status, canonical URL and exact body.
+All other statuses require empty data.
+
+The [bridge](../../tests/broker-study/service/bridge.rs) maps `page` to
+`/old/start`, `sheet` to `./color.css` and `missing` to `absent.png`.
+Other actions select fixed error controls. Only the service owns a
+[controlled broker process](#controlled-broker-process). The signed
+client neither spawns it nor interprets the v2 pipe. See
+[ADR 058](../decisions/058-broker-service.md) for limits and lifetime.

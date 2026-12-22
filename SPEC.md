@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.23 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.23-broker-service.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -125,6 +125,14 @@ before processing messages. Verify the nested raster executable against
 its signed parent’s pin before every spawn. Reject mismatches without a
 frame. Ad hoc checks assume a trusted, unchanged test bundle and confer
 no distribution or public loading authority.
+
+For the [offline broker study](docs/decisions/058-broker-service.md), bind
+both XPC peers and check the nested controlled broker before each launch.
+Keep the host and service under distinct App Sandbox identities without
+grants. Only the service may launch the sandbox-inheriting example. Accept
+fixed synthetic operations on one serial connection. Require bounded
+generation-bound replies, exact final destinations and bodies, local 404
+recovery and retirement on cancellation. No browser integration or live I/O.
 
 ## Rendering
 
@@ -276,6 +284,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.23-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N02, S01–S03 [signed offline broker](docs/progress.md#signed-offline-broker) with controlled v2 pipes. |
 | 0.23 | 2026-12-22 | [Evidence by component](docs/progress.md#evidence-by-component) for the latest shell and launch changes. |
 | 0.22 | 2026-12-22 | [Launcher access checks](docs/progress.md#launcher-access-checks) in the service and disposable tools. |
 | 0.21 | 2026-12-22 | [Launcher storage controls](docs/progress.md#launcher-storage-controls) across signed child processes. |
