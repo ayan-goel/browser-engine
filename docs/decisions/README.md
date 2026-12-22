@@ -65,6 +65,7 @@
 | [084 · Delegated clicks](084-mdn-delegation.md) | Test only | M5, J01–J02, R03, R05, R08, S04, compiled MDN tiles and propagation stops |
 | [085 · Calculated box edges](085-calculated-edges.md) | Offline fixtures | R05–R06, X1, bounded sums and width-dependent padding |
 | [086 · Signed launch review](086-production-launch.md) | Assessment only | M4, A03, S01–S04, caller identity, launch integrity and child retirement |
+| [087 · Controlled broker stop](087-broker-stop.md) | Offline | M4, A03, F03, N01–N02, S02–S03, bounded pipe waits, terminal status and capacity |
 | [088 · Active packaged stop](088-active-stop.md) | Controlled M4 | A03, B13, S02–S03, client deadline and explicit termination receipt |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

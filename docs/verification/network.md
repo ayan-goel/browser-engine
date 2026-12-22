@@ -329,6 +329,26 @@ Run `cargo test --locked -p broker --lib pool` and check that 32 concurrent
 contenders cannot exceed one origin's eight slots. The separate-process
 harness tests actual control children, denial, cancellation and reuse.
 
+### Controlled broker stop
+
+Use the same locked debug and release broker commands on both runners.
+The [pipe cases](../../crates/broker/src/ipc/stop_tests.rs) fill the request
+pipe or supply a partial reply. Only after would-block, set Stop or
+expire the deadline. Retain both peer ends and simulate a wait failure.
+Require the original typed cause, immediate EOF after draining the
+request, broken pipe on late output, stale followups and successful
+cleanup on explicit close. Other tests can briefly hold CLOEXEC ends
+before exec, so keep test spawns outside this immediate EOF measurement.
+
+The [wait cases](../../crates/broker/src/ipc/launch/process/tests.rs)
+use the unit test executable's refusal of the fixed child arguments for
+a real nonzero exit. Scripted waits have no PID. Check interrupted and
+lost waits, unexpected signals and expiry after a requested kill.
+The [pool cases](../../crates/broker/src/pool/tests.rs) must keep a failed
+slot charged through replacement, drop and turnover of its siblings.
+An abnormal confirmed exit releases exactly one slot. These are local
+Rust controls. No XPC interruption, descendant or live transport test.
+
 ### Controlled broker descriptors
 
 Use the two broker test profiles above on Apple Silicon macOS or Linux

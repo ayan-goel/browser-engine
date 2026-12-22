@@ -178,8 +178,14 @@ test launcher after interruption. No additional grants or live loading.
 Launch the controlled broker with an empty environment, working directory
 `/`, private stdin and stdout pipes and write-only null stderr. Exclude
 all other inherited descriptors at spawn or refuse the launch. Keep
-the existing child arguments, cancellation and reap requirements.
-See [ADR 082](docs/decisions/082-broker-stdio.md).
+the existing [child arguments](docs/decisions/082-broker-stdio.md).
+In the [offline Rust broker](docs/decisions/087-broker-stop.md), use one
+monotonic exchange deadline through admission, launch and reply acceptance.
+Stop or expiry during either pipe direction retires the generation. Drop
+both pipe ends and confirm terminal child status before releasing capacity.
+Report cleanup failure separately from the triggering operation. Keep
+unconfirmed children out of circulation without blocking on a pipe or
+an unlimited wait. This does not establish signed caller cancellation.
 
 For the [offline broker study](docs/decisions/058-broker-service.md), bind
 both XPC peers and check the nested controlled broker before each launch.
@@ -388,6 +394,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.56 | 2026-12-22 | [Interrupted launcher pipes](docs/progress.md#interrupted-launcher-pipes) exercise caller loss during reads and writes (A03, B13, S02–S03). |
 | 0.55 | 2026-12-22 | [Active packaged stop](docs/progress.md#active-packaged-stop) under one client deadline (A03, B13, S02–S03). |
+| 0.54-broker-stop.1 | 2026-12-22 | M4, A03, F03, N01–N02, S02–S03 [Controlled broker stop](docs/progress.md#controlled-broker-stop) covers blocked pipes, exit status and slot ownership. |
 | 0.54 | 2026-12-22 | [Signed renderer tab delivery](docs/progress.md#signed-renderer-tab-delivery) covers committed, stopped and refused packaged reads (B5, N01–N02, S02). |
 | 0.53-launch-review.1 | 2026-12-22 | M4, A03, S01–S04 [Signed launch review](docs/progress.md#signed-launch-review) of caller identity, child execution and cancellation. No gate change. |
 | 0.53-mdn-interaction.1 | 2026-12-22 | M5, J01–J02, R03, R05, R08, S04 [MDN event delegation](docs/progress.md#mdn-event-delegation) in the compiled worker. |

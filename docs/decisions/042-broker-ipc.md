@@ -5,6 +5,9 @@
 [ADR 082](082-broker-stdio.md) extends the original launch rules with
 descriptor exclusion and a controlled inheritance check.
 
+[ADR 087](087-broker-stop.md) supersedes the Rust pipe thread and blocking
+wait for controlled launches. Signed caller interruption remains open.
+
 ## Trust and lifetime
 
 Launch one [test example](../../crates/broker/examples/controlled-broker.rs)

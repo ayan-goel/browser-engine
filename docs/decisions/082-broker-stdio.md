@@ -2,6 +2,9 @@
 
 **Offline M4 · 2026-12-22 · A03, S01–S03**
 
+[ADR 087](087-broker-stop.md) supersedes the Rust pipe thread and blocking
+wait for controlled launches. Signed caller interruption remains open.
+
 Extend [ADR 042](042-broker-ipc.md) for the controlled broker, including
 the [signed service](058-broker-service.md). The
 [Rust 1.88 Unix launcher](https://github.com/rust-lang/rust/blob/1.88.0/library/std/src/sys/process/unix/unix.rs#L671-L798)

@@ -154,27 +154,29 @@ fn service_rejects_wrong_launch_ids_and_roles_without_dispatch() {
 
 #[test]
 fn expired_and_stopped_operations_discard_buffered_success() {
-    use std::sync::{atomic::AtomicBool, mpsc};
+    use std::sync::atomic::AtomicBool;
     use std::time::{Duration, Instant};
 
     for (stopped, delay, expected) in [(true, 5, Error::Cancelled), (false, 0, Error::Timeout)] {
-        // Queue the success first. Expiry and stop must not depend on winning
-        // a race against the I/O thread or a scheduler delay.
-        let (tx, rx) = mpsc::sync_channel(1);
-        tx.send(Ok(Delivery {
-            tab: DOC.tab,
-            document: DOC.document,
-            sequence: DOC.sequence,
-            role: None,
-            final_url: initial(),
-            media: MediaType::Html,
-            body: vec![1],
-        }))
+        // Buffer and decode a real receipt before the final decision.
+        // Force expiry or stop without depending on scheduler timing.
+        let (reader, writer) = std::io::pipe().unwrap();
+        DOC.write_reply(
+            writer,
+            None,
+            Ok(Content {
+                url: initial(),
+                media: MediaType::Html,
+                body: vec![1],
+            }),
+        )
         .unwrap();
-        let deadline = Instant::now() + Duration::from_secs(delay);
-        assert_eq!(
-            worker::receive(rx, deadline, &AtomicBool::new(stopped)).err(),
-            Some(expected)
-        );
+        let reply = DOC
+            .read_reply(reader, None, TOTAL, initial().origin())
+            .unwrap();
+        let stop = AtomicBool::new(stopped);
+        let mut budget = Budget::new(&stop);
+        budget.deadline = Instant::now() + Duration::from_secs(delay);
+        assert_eq!(budget.accept(Ok(reply)).err(), Some(expected));
     }
 }

@@ -82,6 +82,9 @@ recovery. Require no surviving pipe holders, premature slot reuse, stale
 commit or retry. The [second launcher](074-tab-recovery.md) sidesteps
 the observed relaunch delay.
 
+[ADR 087](087-broker-stop.md) supersedes the Rust pipe thread and blocking
+wait for controlled launches. Signed caller interruption remains open.
+
 ## Local trial and distribution
 
 An owner-built offline fixture run may retain the trusted ad hoc build

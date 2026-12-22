@@ -67,3 +67,70 @@ fn cancelled_and_invalid_launches_release_their_slots() {
         ));
     }
 }
+
+#[test]
+fn failed_reap_blocks_replacement_and_quarantines_on_drop() {
+    use crate::ipc::Cleanup;
+    use std::io::ErrorKind;
+    let pool = Pool::new(Path::new("/controlled-broker")).unwrap();
+    let url = Url::parse("https://fixture.test/color.html").unwrap();
+    let mut tab = pool.tab().unwrap();
+    let mut held: Vec<_> = (0..7).map(|_| pool.enter(url.origin()).unwrap()).collect();
+    tab.current = Some((1, pool.enter(url.origin()).unwrap()));
+    tab.last = 1;
+    // A lost wait right must block replacement and remain charged after
+    // the client vanishes, even as other slots of the same origin turn over.
+    tab.channel.pending = Some(Process::scripted([Err(ErrorKind::PermissionDenied.into())]));
+    assert_eq!(
+        tab.close(),
+        Err(Error::Cleanup {
+            operation: None,
+            failure: Cleanup::Wait(ErrorKind::PermissionDenied),
+        })
+    );
+    let stop = AtomicBool::new(false);
+    assert_eq!(
+        tab.navigate(2, url.as_str(), &stop).err(),
+        Some(Error::Cleanup {
+            operation: None,
+            failure: Cleanup::LostChild,
+        })
+    );
+    assert_eq!(
+        tab.navigate(2, url.as_str(), &stop).err(),
+        Some(Error::Stale)
+    );
+    assert!(matches!(pool.enter(url.origin()), Err(Error::Limit)));
+    drop(tab);
+    assert!(matches!(pool.enter(url.origin()), Err(Error::Limit)));
+    drop(held.pop());
+    held.push(pool.enter(url.origin()).unwrap());
+    assert!(matches!(pool.enter(url.origin()), Err(Error::Limit)));
+    drop(held);
+    let active = pool.active.lock().unwrap();
+    assert_eq!(active.len(), 1);
+    assert!(active[0].quarantine.is_some());
+}
+
+#[test]
+fn confirmed_abnormal_wait_releases_capacity_only_once() {
+    use crate::ipc::Cleanup;
+    use std::os::unix::process::ExitStatusExt;
+    let pool = Pool::new(Path::new("/controlled-broker")).unwrap();
+    let url = Url::parse("https://fixture.test/color.html").unwrap();
+    let mut tab = pool.tab().unwrap();
+    let _sibling = pool.enter(url.origin()).unwrap();
+    tab.current = Some((1, pool.enter(url.origin()).unwrap()));
+    let status = std::process::ExitStatus::from_raw(libc::SIGTERM);
+    tab.channel.pending = Some(Process::scripted([Ok(Some(status))]));
+    assert_eq!(
+        tab.close(),
+        Err(Error::Cleanup {
+            operation: None,
+            failure: Cleanup::UnexpectedExit(status),
+        })
+    );
+    tab.close().unwrap();
+    drop(tab);
+    assert_eq!(pool.active.lock().unwrap().len(), 1);
+}

@@ -1,7 +1,9 @@
 //! The parent keeps two pipe ends and exclusive wait rights to one child.
+mod pipe;
 mod process;
 
-pub(super) use process::Process;
+pub(super) use pipe::{nonblocking, wait_ready};
+pub(crate) use process::Process;
 
 use super::wire::Id;
 use std::ffi::CString;
@@ -11,6 +13,11 @@ use std::os::fd::AsRawFd;
 use std::path::Path;
 use std::ptr::null_mut;
 
+// Parallel tests can transiently inherit even CLOEXEC ends between fork
+// and exec. Isolate the test that measures immediate EOF from that window.
+#[cfg(test)]
+pub(super) static PIPE_OBSERVATION: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub(super) struct Child {
     pub input: PipeWriter,
     pub output: PipeReader,
@@ -18,6 +25,8 @@ pub(super) struct Child {
 }
 
 pub(super) fn spawn(executable: &Path, id: Id) -> io::Result<Child> {
+    #[cfg(test)]
+    let _guard = PIPE_OBSERVATION.lock().unwrap();
     let path = CString::new(executable.as_os_str().as_encoded_bytes())?;
     let tab = CString::new(id.tab.to_string())?;
     let document = CString::new(id.document.to_string())?;
@@ -30,6 +39,8 @@ pub(super) fn spawn(executable: &Path, id: Id) -> io::Result<Child> {
     ];
     let (reader, input) = io::pipe()?;
     let (output, writer) = io::pipe()?;
+    nonblocking(&input)?;
+    nonblocking(&output)?;
     // Refuse aliasing a standard stream if the parent started with a gap.
     // Otherwise an early dup2 could overwrite the next action's source.
     if reader.as_raw_fd() <= 2 || writer.as_raw_fd() <= 2 {

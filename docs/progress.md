@@ -46,6 +46,45 @@ remain separate checks.
 The previous tree `dc63148` passed 494 Linux and 533 Mac Rust tests with
 full signed verification. The new active case awaits the integrated run.
 
+## Controlled broker stop
+
+**2026-12-22 · Revision 0.54-broker-stop.1 · M4 · A03, F03, N01–N02, S02–S03 · Partial N3**
+
+On `dc63148` the new nonzero exit control failed because the broker
+discarded the status. [ADR 087](decisions/087-broker-stop.md) keeps the
+wait right and nonblocking parent pipes on one off-main Rust owner.
+A scoped join depended on the peer releasing both ends. Polling now
+costs periodic wakes while blocked. Stop and expiry retire the generation
+even on cleanup failure. A separate bounded wait preserves the failure
+cause and keeps unconfirmed capacity reserved, including after client
+drop. Quarantine can reduce capacity for the rest of the pool lifetime.
+
+The [blocked pipe tests](verification/network.md#controlled-broker-stop)
+covered both directions with each cause, a failed wait, late output,
+stale followups and explicit cleanup. The initial parallel Linux run
+saw would-block instead of immediate EOF. An isolated trace showed both
+closes, EOF and broken pipe. Exclude the transient pre-exec inheritance
+window of sibling test launches with a test-only lock. Keep the exact
+EOF and broken pipe assertions. The real acknowledged stop, buffered
+success, deadline boundaries, interrupted and lost waits, abnormal status,
+reservation turnover and descriptor guards passed.
+
+On x86_64 Linux and arm64 macOS 27.2.1 with Rust 1.88.0, locked offline
+`cargo test -p broker` passed 28 library and 18 driver tests plus the
+harness-free example in debug and release on each OS. No skips. Strict
+all-target broker Clippy passed in both profiles on each OS. Linux release
+`strace` of the example recorded 17 empty-environment child execs, 17
+descriptor range closures, 17 matching terminal waits with WNOHANG
+(14 SIGKILL, three zero exits) and zero network calls. The split between
+exit and signal depends on scheduling. Formatting, documentation links,
+the single-engine guard and staged whitespace passed.
+
+No full workspace, signed XPC or production checks here. A persistent
+OS cleanup failure can outlast the final owner. Synchronous spawn can
+delay return. Verify signed caller loss during work, shared client expiry,
+cleanup reporting and same-service recovery separately. No live input,
+new permissions, dependency change or gate change.
+
 ## Signed renderer tab delivery
 
 **2026-12-22 · Revision 0.54 · M4 · B5, N01–N02, S02**
