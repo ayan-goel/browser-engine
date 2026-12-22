@@ -110,6 +110,9 @@ information the generator must supply.
 The [CT model](../../crates/tls/tests/transparency/model.rs) compiles
 only in the [offline test](../verification/network.md#embedded-ct-counts).
 It has no entry point in the TLS library. The handshake has no CT verifier.
+The standalone [Linux reference](../../tests/ct-reference/main.c) uses
+[OpenSSL CT](../../tests/ct-reference/embedded.c) on one historical path.
+It shares only fixed fixture bytes with the Rust tests.
 
 Send client Finished before using the returned [session](../../crates/tls/src/session.rs).
 Each send protects one fragment, each receive takes one complete record.

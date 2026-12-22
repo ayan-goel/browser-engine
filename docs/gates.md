@@ -167,7 +167,8 @@ and signed integration remain open. Repeat on the trial date. The clock did not 
 fixture path only. No real CRLs or durable rollback protection.
 
 [Embedded CT counts](verification/network.md#embedded-ct-counts) exercise
-policy arithmetic only. [Authenticated evidence](decisions/113-ct-model.md#authenticated-integration)
+policy arithmetic only. A [separate Linux test](verification/network.md#historical-ct-reference)
+verified the three historical Amazon signatures. [Authenticated evidence](decisions/113-ct-model.md#authenticated-integration)
 is still required on every hop.
 The [audit comparison](decisions/105-audit-scope.md) found no report
 covering the exact candidate build. Recheck webpki support before February 24,

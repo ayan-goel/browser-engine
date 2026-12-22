@@ -108,6 +108,40 @@ Wasm smoke test under Node 24.22.1 passed with no imports, single-use
 layout, raster and both discovery modes. Target hardware, signed workers
 and full workspace verification remain separate.
 
+## Historical CT reference
+
+**2026-12-22 · Revision 0.73-ct-reference.1 · M4 · F03, S04 · Linux test only**
+
+[ADR 121](decisions/121-ct-reference.md) uses OpenSSL's CT API in a
+separate executable. This requires local development headers but keeps
+certificate processing and signature verification in an established
+library. webpki exposes only metadata. The current Chrome all-logs
+snapshot lacked all three keys. Reproduced the three SPKIs from a pinned
+Firefox release and matched their hashes to the CA-signed Amazon leaf.
+
+The [reference run](verification/network.md#historical-ct-reference)
+on Ubuntu 24.04.5 x86_64 at base `d9835dd` used GCC 13.3, installed
+OpenSSL 3.5.9 headers and Ubuntu libcrypto 3.0.13-0ubuntu3.16
+(SHA-256 `6866ed711dab8927e1bf82bf1cd30e828bdfc34f3cc1e83b1c9eb01ce6c37d9a`).
+An empty log store initially failed the positive check. With the three
+pinned keys the exact historical server path and 3/3 signatures passed.
+Six path mismatches and all 12 SCT controls failed as expected.
+Each timestamp also passed at equality. The unrelated leaf lacked SCTs.
+An edited configuration in a temporary copy failed the checksum check.
+
+The executable made zero network calls. A separate `-DNDEBUG` trace
+of `openat` and network calls showed no ambient trust files. Its direct
+dependencies were libc and libcrypto. Address and undefined behavior
+sanitizers reported no errors in the test harness. Rust 1.88.0 locked
+offline debug passed 6/6 path tests (33 filtered) and 8/8 CT model
+tests. TLS formatting, strict all-target Clippy, the source guard,
+154 documents and staged whitespace checks passed.
+
+No Mac, workspace suite, signed build, live peer or product changes.
+No approved audited embedded verifier identified in the locked TLS
+libraries. Require authenticated current policy and status, rollback
+protection and per-hop integration before any trial. M4 stays blocked.
+
 ## Classify terminal failures
 
 **2026-12-22 · Revision 0.72 · M5 · J02, S03**

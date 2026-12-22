@@ -51,6 +51,9 @@ in the two sources above. Never infer freshness from the [90-day root
 window](093-live-broker.md#clock-and-trust-age) or time of download.
 This model supplies no real log list, update mechanism or rollback check.
 
+[ADR 121](121-ct-reference.md) separately verifies the historical Amazon
+signatures on Linux. It provides no input to this model or the broker.
+
 ## Authenticated integration
 
 Keep trials blocked pending a separately approved verifier. The locked
