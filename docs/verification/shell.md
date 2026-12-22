@@ -123,7 +123,8 @@ Replay a reply across owners and after deselection, stop, replacement,
 reload, failed navigation or closure. Only an approved current handoff
 may succeed once. Exercise 15, 16 and 17 documents and reuse capacity.
 The harness models trusted input. See the [offscreen checks](#offscreen-action-workflows)
-for prompt presentation. Genuine input and shell routing remain open.
+for prompt presentation and [reader controls](#reader-action-controls)
+for limited shell routing. Genuine input remains open.
 
 ## M2 synthetic transfers
 
@@ -137,6 +138,28 @@ the retry intact. Reject duplicates including case variants. Exercise
 entries. Check independent clears and private teardown with two private tabs
 and one ordinary tab. No host filesystem, network or viewer is involved.
 Keep actual OS quarantine, restart and product integration checks separate.
+
+## Reader action controls
+
+On Apple Silicon macOS, run `make actions-shell-test` directly or via
+`make verify`. Expect `B4 ReaderWindow decisions passed.` and
+`B3 ReaderWindow transfers passed.` The [driver](../../tests/macos/actions/shell/main.swift)
+uses unordered windows and a synthetic key window. No system events,
+activation or profile setup. This checks AppKit target dispatch through
+`performClick`. It cannot establish physical input provenance.
+
+- B4 rejects bare requests, direct selectors and displaced buttons. Require
+  the committed origin even during an address edit. Exercise same-address
+  tabs, close, pending navigation, replacement, reload, stop, local denial,
+  private transition, loss of focus and one-time handoff.
+- B3 checks chooser revocation and one sample delivery. Cancel at three
+  bytes, revoke a retry on reload, finish six fresh bytes and reveal the
+  in-memory result. Reject a case-only duplicate. Reuse that name in a
+  private window and again after final private close.
+- D01 review `target/actions-shell/*.png` at 440 and 940 points in light
+  and dark. Check the tabs and address, origin, mode, question, controls,
+  progress and first page heading together. The [capture checks](../../tests/macos/actions/shell/Checks.swift)
+  also reject a panel that covers the page, address field or selected tab.
 
 ## Offscreen action workflows
 

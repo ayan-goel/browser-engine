@@ -58,6 +58,18 @@ impl Fixture {
             "select" => shell.select(Some(doc))?,
             "blur" => shell.select(None)?,
             "stop" => shell.stop(doc)?,
+            // The shell build sends only a closed fixture tag. Echo the
+            // exact key so Swift detects drift from its committed snapshot.
+            "home" | "guide" | "top" | "color" => {
+                let address = match event {
+                    "home" => "fixture://reader/index.html",
+                    "guide" => "fixture://reader/guide.html",
+                    "top" => "fixture://reader/index.html#top",
+                    _ => "fixture://reader/color.html",
+                };
+                self.tabs[index] = shell.navigate(doc, address)?;
+                return Ok(Receipt::ok(address));
+            }
             "navigate" => self.tabs[index] = shell.navigate(doc, ADDRESS)?,
             "close" => shell.close(doc)?,
             "reopen" if private => self.tabs[index] = shell.open(Mode::Private, ADDRESS)?,

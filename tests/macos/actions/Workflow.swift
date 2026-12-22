@@ -1,6 +1,6 @@
 import AppKit
 
-private func text<T>(_ field: T) -> String {
+func text<T>(_ field: T) -> String {
     withUnsafeBytes(of: field) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
 }
 
@@ -10,14 +10,16 @@ private func text<T>(_ field: T) -> String {
 final class ActionSession {
     let fixture: OpaquePointer
     weak var foreground: Workflow?
+    #if ACTION_SHELL
+    var privateClosed = false
+    #endif
 
     init(_ fixture: OpaquePointer) { self.fixture = fixture }
 }
 
 @MainActor
 final class Workflow {
-    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 168),
-                          styleMask: .borderless, backing: .buffered, defer: false)
+    let window: NSWindow
     let view = DecisionView()
     let privateWindow: Bool
     private let session: ActionSession
@@ -25,7 +27,30 @@ final class Workflow {
     private var capability = ""
     private(set) var lastStatus = ""
 
+    #if ACTION_SHELL
+    init(_ session: ActionSession, reader: ReaderWindow) {
+        self.session = session
+        privateWindow = reader.privateMode
+        window = reader.window
+        view.configure()
+        view.isHidden = true
+        // Use the existing trusted chrome stack. Reserving space here keeps
+        // the reader's clipped viewport and link coordinates independent.
+        let chrome = reader.location.superview?.superview as! NSStackView
+        // AppKit can pass a dirty rectangle that extends into earlier
+        // siblings. The panel must never paint over the address or tabs.
+        view.clipsToBounds = true
+        chrome.addArrangedSubview(view)
+        view.heightAnchor.constraint(equalToConstant: 168).isActive = true
+        if privateWindow && session.privateClosed {
+            check("reopen", "OK")
+            session.privateClosed = false
+        }
+    }
+    #else
     init(_ session: ActionSession, privateWindow: Bool) {
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 168),
+                          styleMask: .borderless, backing: .buffered, defer: false)
         self.session = session
         self.privateWindow = privateWindow
         window.isRestorable = false
@@ -33,16 +58,32 @@ final class Workflow {
         view.configure()
         view.isHidden = true
     }
+    #endif
 
     private func send(_ event: String, id: UInt32) -> Receipt {
+        #if ACTION_SHELL
+        // Lifecycle and continuation steps cannot create or approve intent.
+        // Every other step requires its own current AppKit button dispatch.
+        switch event {
+        case "home", "guide", "top", "color", "select", "blur", "stop", "close", "reopen",
+             "chunk", "finish", "handoff", "take": break
+        default:
+            guard view.consumeInput() else {
+                lastStatus = "Unsolicited"
+                return Receipt()
+            }
+        }
+        #endif
         let result = fixture_step(session.fixture, privateWindow, id, event)
         lastStatus = text(result.status)
         return result
     }
 
-    func check(_ event: String, _ expected: String) {
-        _ = send(event, id: requestID)
+    @discardableResult
+    func check(_ event: String, _ expected: String) -> Receipt {
+        let result = send(event, id: requestID)
         precondition(lastStatus == expected, "\(event) returned \(lastStatus), expected \(expected)")
+        return result
     }
 
     func select() {
@@ -55,6 +96,9 @@ final class Workflow {
 
     func interrupt(_ event: String) {
         check(event, "OK")
+        #if ACTION_SHELL
+        if event == "close" && privateWindow { session.privateClosed = true }
+        #endif
         view.isHidden = true
     }
 

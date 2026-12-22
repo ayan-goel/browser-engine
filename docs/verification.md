@@ -16,7 +16,8 @@ and worker tests, signature validation, plist lint and framework inspection.
 The [native navigation proof](verification/shell.md#native-fixture-replies)
 runs the self-tests again with fixed fixture replies and Rust counters.
 The [offscreen action checks](verification/shell.md#offscreen-action-workflows)
-use a separate executable with synthetic input.
+and [reader action controls](verification/shell.md#reader-action-controls)
+run in separate executables with synthetic input.
 The [launcher check](verification/renderer.md#disposable-renderer-launcher)
 measures first-frame latency and fresh child lifetimes separately. It
 requires invalid styled packets and three controlled signing mismatches

@@ -16,7 +16,9 @@ one-use approval for a simulated handoff to a fixed mock viewer. Cancel
 pending work on deselection, stop, navigation or closure. No IPC, persistence,
 native launch or change in reader authority. The [standalone Mac checks](../decisions/055-fixture-actions.md)
 supply synthetic gestures and decisions to this [model](../decisions/033-offline-actions.md).
-Keep those controls outside the reader and signed host.
+The [test shell](../decisions/075-actions-shell.md) also exercises
+the controls in the selected reader window using scoped synthetic clicks.
+Keep both builds separate from the ordinary reader and signed host.
 
 **Synthetic transfers (B11–B12, P01–P04, S01–S03).** In the offline model,
 require a separate one-use approval and explicit chooser or destination
