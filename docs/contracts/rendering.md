@@ -90,10 +90,23 @@ cannot grant a new document destination.
 **Styled flow.** Use the CSS viewport as the initial containing block.
 Resolve percentage widths, margins and padding against the content width.
 An indefinite containing height makes percentage height auto. Collapse only
-adjacent vertical block margins. Inline content creates anonymous lines with
-soft breaks at ASCII whitespace. Preformatted lines preserve explicit newlines.
-The [supported white-space combinations](../decisions/123-space-flow.md)
-reuse these modes. An unsupported combination leaves the prior mode intact.
+adjacent vertical block margins. Inline content creates anonymous lines.
+Inherit [one of three modes](../decisions/124-nowrap.md) in `Computed.white_space`.
+
+| Mode | ASCII whitespace | Soft wrapping |
+| --- | --- | --- |
+| normal | Collapse | Allow |
+| pre | Preserve, breaking at newlines | Suppress |
+| nowrap | Collapse | Suppress |
+
+Keep the [normal and pre aliases](../decisions/123-space-flow.md).
+Unsupported combinations leave the prior mode intact. Trim collapsed
+spaces at line edges. Keep the first space's style and any soft break
+in a collapsed sequence. Use the nearest common ancestor's wrapping
+mode at inline image boundaries. Keep explicit `br` breaks in every mode.
+An unbreakable group can overflow its container. The font run limits
+still apply to the resulting spans.
+
 No clipping at a fixed-height block unless a separate clip applies.
 Include horizontal inline margins, padding and borders when choosing breaks.
 Keep the left edge on the first fragment and the right on the last. Paint

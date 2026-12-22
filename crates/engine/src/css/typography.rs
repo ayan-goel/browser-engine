@@ -1,5 +1,5 @@
 use super::{
-    Computed,
+    Computed, WhiteSpace,
     declaration::Choice::{self, *},
     line_calc::Calculation,
     token::{
@@ -28,7 +28,7 @@ pub(super) struct Text {
     italic: Choice<bool>,
     mono: Choice<bool>,
     underline: Choice<bool>,
-    pre: Choice<bool>,
+    white_space: Choice<WhiteSpace>,
 }
 
 impl Text {
@@ -51,7 +51,11 @@ impl Text {
             italic: enabled(matches!(name, "i" | "em")),
             mono: enabled(matches!(name, "pre" | "code" | "samp" | "kbd")),
             underline: enabled(link || name == "u"),
-            pre: enabled(name == "pre"),
+            white_space: if name == "pre" {
+                Value(WhiteSpace::Pre)
+            } else {
+                Inherit
+            },
         }
     }
 
@@ -73,7 +77,9 @@ impl Text {
             italic: self.italic.resolve(false, parent.font.italic, |v| v),
         };
         output.underline = self.underline.resolve(false, parent.underline, |v| v);
-        output.pre = self.pre.resolve(false, parent.pre, |v| v);
+        output.white_space =
+            self.white_space
+                .resolve(WhiteSpace::Normal, parent.white_space, |v| v);
         // Unitless line-height is inherited as a multiplier. Lengths and
         // percentages freeze at this element's size before inheritance.
         let rem = if root { size } else { rem };
@@ -99,7 +105,7 @@ pub(super) enum TextProperty {
     Italic(Choice<bool>),
     Mono(Choice<bool>),
     Underline(Choice<bool>),
-    Pre(Choice<bool>),
+    WhiteSpace(Choice<WhiteSpace>),
 }
 
 impl TextProperty {
@@ -115,7 +121,7 @@ impl TextProperty {
             Self::Italic(value) => text.italic = value,
             Self::Mono(value) => text.mono = value,
             Self::Underline(value) => text.underline = value,
-            Self::Pre(value) => text.pre = value,
+            Self::WhiteSpace(value) => text.white_space = value,
         }
     }
 
@@ -140,7 +146,7 @@ impl TextProperty {
             "text-decoration" | "text-decoration-line" => {
                 Self::Underline(toggle("underline", "none")?)
             }
-            "white-space" => Self::Pre(Choice::parse(tokens, true, white_space)?),
+            "white-space" => Self::WhiteSpace(Choice::parse(tokens, true, white_space)?),
             _ => return None,
         })
     }
@@ -154,7 +160,8 @@ fn keyword(tokens: &[Token<'_>], on: &str, off: &str) -> Option<bool> {
     }
 }
 
-fn white_space(values: &[Token<'_>]) -> Option<bool> {
+fn white_space(values: &[Token<'_>]) -> Option<WhiteSpace> {
+    use WhiteSpace::*;
     let [Name(first) | EscapedName(first), rest @ ..] = values else {
         return None;
     };
@@ -162,16 +169,19 @@ fn white_space(values: &[Token<'_>]) -> Option<bool> {
     // would wrap, so only admit it together with nowrap.
     let is = |word| escaped::matches(first, word);
     match trim(rest) {
-        [] if is("normal") || is("collapse") || is("wrap") => Some(false),
-        [] if is("pre") => Some(true),
+        [] if is("normal") || is("collapse") || is("wrap") => Some(Normal),
+        [] if is("pre") => Some(Pre),
+        [] if is("nowrap") => Some(NoWrap),
         [Name(second) | EscapedName(second)] => {
             let pair = |a, b| {
                 (is(a) && escaped::matches(second, b)) || (is(b) && escaped::matches(second, a))
             };
             if pair("collapse", "wrap") {
-                Some(false)
+                Some(Normal)
+            } else if pair("collapse", "nowrap") {
+                Some(NoWrap)
             } else {
-                pair("preserve", "nowrap").then_some(true)
+                pair("preserve", "nowrap").then_some(Pre)
             }
         }
         _ => None,

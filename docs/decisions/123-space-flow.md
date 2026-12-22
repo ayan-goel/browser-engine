@@ -22,3 +22,6 @@ cases. The [layout comparison](../../crates/engine/src/styled/tests.rs)
 checks both line breaking and exact output against both existing modes.
 A rollback must restore the six rejected calls and their diagnostics
 together with the parser. No data migration, grant or gate changes.
+
+[ADR 124](124-nowrap.md) replaces the Boolean with a three-mode value
+and extends the same 72 calls to a third prior state for `nowrap`.

@@ -47,6 +47,23 @@ pub enum Display {
     None,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WhiteSpace {
+    Normal,
+    Pre,
+    NoWrap,
+}
+
+impl WhiteSpace {
+    pub fn collapses(self) -> bool {
+        self != Self::Pre
+    }
+
+    pub fn wraps(self) -> bool {
+        self == Self::Normal
+    }
+}
+
 /// Colors use 0xRRGGBBAA, including the alpha byte for transparent backgrounds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Computed {
@@ -57,7 +74,7 @@ pub struct Computed {
     pub font: Font,
     pub line_height: f64,
     pub underline: bool,
-    pub pre: bool,
+    pub white_space: WhiteSpace,
     pub color: u32,
     pub background: u32,
 }
@@ -80,7 +97,7 @@ impl Default for Computed {
             },
             line_height: INITIAL_SIZE * NORMAL,
             underline: false,
-            pre: false,
+            white_space: WhiteSpace::Normal,
             color: 0x000000ff,
             background: 0,
         }

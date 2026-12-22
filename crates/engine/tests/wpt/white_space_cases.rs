@@ -126,12 +126,12 @@ fn shorthand_reference(line: usize) -> &'static str {
 
 impl Case {
     pub fn known_gap(&self) -> bool {
-        // Only the reviewed normal and pre groups map to the two supported
+        // Only the reviewed normal, pre and nowrap calls map to supported
         // states. Keep all other positive calls in the failure count.
         self.reference.is_some()
             && !matches!(
                 (self.file, self.line),
-                (VALID, 14..=15) | (COMPUTED, 15..=16) | (SHORTHAND, 15..=18 | 20..=21)
+                (VALID, 14..=16) | (COMPUTED, 15..=17) | (SHORTHAND, 15..=18 | 20..=21 | 23..=25)
             )
     }
 }

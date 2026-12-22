@@ -1,5 +1,5 @@
 //! Normal flow over a document-scoped map of computed fixture styles.
-use crate::css::{Computed, Display, Length};
+use crate::css::{Computed, Display, Length, WhiteSpace};
 use crate::html::{Document, NodeId, NodeKind};
 use crate::layout::{Font, Item, Paint, Rect, Run, Scene};
 use std::collections::HashMap;
@@ -29,6 +29,7 @@ struct Flow<'a> {
 
 enum Visit<'a> {
     Enter(NodeId, &'a Computed, Option<usize>),
+    RestoreWrap(usize, bool),
     End(InlineBox<'a>),
     Close(BoxStart, Block, &'a Computed, Option<usize>),
 }
@@ -63,6 +64,10 @@ pub fn with_images(
     while let Some(action) = pending.pop() {
         let (id, inherited, mut link) = match action {
             Visit::Enter(id, style, link) => (id, style, link),
+            Visit::RestoreWrap(before, wraps) => {
+                lines.restore_wrap(before, wraps);
+                continue;
+            }
             Visit::End(edge) => {
                 lines.end(edge, &mut flow);
                 continue;
@@ -79,7 +84,12 @@ pub fn with_images(
         let style = match &node.kind {
             NodeKind::Document => inherited,
             NodeKind::Text(text) => {
-                lines.text(text, Inline::new(inherited, link), inherited.pre, &mut flow);
+                lines.text(
+                    text,
+                    Inline::new(inherited, link),
+                    inherited.white_space,
+                    &mut flow,
+                );
                 continue;
             }
             NodeKind::Element { name, attributes } => {
@@ -137,8 +147,16 @@ pub fn with_images(
                         && let Some(replacement) =
                             Replacement::resolve(edge, attributes, image, &flow)
                     {
-                        lines.image(replacement, &mut flow);
+                        lines.image(replacement, inherited.white_space.wraps(), &mut flow);
                         continue;
+                    }
+                    // Even an undecorated inline can change whether its children
+                    // may wrap around images. Restore the parent on exit.
+                    if style.white_space.wraps() != inherited.white_space.wraps() {
+                        pending.push(Visit::RestoreWrap(
+                            lines.content_count(),
+                            inherited.white_space.wraps(),
+                        ));
                     }
                     if edge.needed() {
                         lines.start(edge);
@@ -146,7 +164,7 @@ pub fn with_images(
                     }
                     if name == "img" {
                         if let Some(alt) = attributes.get("alt") {
-                            lines.text(alt, Inline::new(style, link), style.pre, &mut flow);
+                            lines.text(alt, Inline::new(style, link), style.white_space, &mut flow);
                         }
                         continue;
                     }

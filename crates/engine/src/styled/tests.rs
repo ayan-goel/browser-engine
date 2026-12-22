@@ -151,6 +151,7 @@ fn cpu_replay_keeps_nested_fills_below_their_contents() {
 
 mod calculations;
 mod display_flow;
+mod nowrap;
 mod pending;
 
 #[test]
@@ -178,6 +179,20 @@ fn white_space_aliases_match_line_breaks_and_pixels() {
         };
         let normal = draw("normal");
         let pre = draw("pre");
+        let nowrap = draw("nowrap");
+        assert_eq!(nowrap.0.height, 20.);
+        assert_eq!(nowrap.0.runs[0].text, "AB CD EF GH");
+        if width == 320 {
+            assert!(nowrap == normal);
+        } else {
+            assert!(nowrap.1 != normal.1);
+        }
+        for alias in ["collapse nowrap", "nowrap collapse"] {
+            assert!(
+                draw(&format!("pre;white-space:{alias}")) == nowrap,
+                "{alias}"
+            );
+        }
         // Fixed 10 px advances force a soft wrap only in the narrow view.
         // A preserved newline must still break the wide view.
         assert_eq!(normal.0.height, if width == 70 { 40. } else { 20. });

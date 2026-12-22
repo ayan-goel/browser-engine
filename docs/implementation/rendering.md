@@ -8,12 +8,13 @@ matches by specificity, preserving document order, then applies inline styles
 within each importance level. Only the fixture caller supplies linked CSS.
 The M1 layout path remains separate. See [ADR 009](../decisions/009-styles.md).
 
-Each `Computed` entry contains a display mode, font and line height, whitespace
-and underline flags, colors, dimensions and edges. Box percentages stay in CSS
+Each `Computed` entry contains a display mode, font and line height, a whitespace
+mode, an underline flag, colors, dimensions and edges. Box percentages stay in CSS
 units, so `Length::Percent(50.)` means half the relevant basis. Layout resolves
 them against the containing block. Border widths already account for suppressed sides.
-The fixture pass recognizes normal or pre whitespace, underline or none, and
-solid or absent borders. It omits per-side colors and font shorthand.
+The [whitespace mode](../decisions/124-nowrap.md) distinguishes normal, pre and
+nowrap. The fixture pass recognizes underline or none and solid or absent
+borders. It omits per-side colors and font shorthand.
 
 The [declaration parser](../../crates/engine/src/css/declaration.rs)
 maps [flow aliases](../decisions/118-display-flow.md) directly to
@@ -39,8 +40,9 @@ The [shared length resolver](../../crates/engine/src/styled/boxes.rs)
 serves blocks, inline fragments and images. See [ADR 085](../decisions/085-calculated-edges.md).
 
 The [line breaker](../../crates/engine/src/styled/lines.rs) retains edge
-markers until each word fits, including any collapsed space. On line
-completion the [fragment stack](../../crates/engine/src/styled/fragments.rs)
+markers until each unbreakable group fits. The [inline content pass](../../crates/engine/src/styled/lines/content.rs)
+combines words and images across suppressed breaks before measurement.
+On line completion the [fragment stack](../../crates/engine/src/styled/fragments.rs)
 places each background and border ahead of its contents. Continuations
 reuse the same computed style without duplicating horizontal edges.
 Both reverse hits and fragment navigation use the resulting geometry.

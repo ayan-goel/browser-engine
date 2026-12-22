@@ -1,4 +1,5 @@
 mod blocks;
+mod content;
 
 use super::*;
 use fragments::Fragment;
@@ -10,6 +11,7 @@ struct Space {
     style: Inline,
     openings: usize,
     closings: usize,
+    wraps: bool,
 }
 
 #[derive(Default)]
@@ -21,6 +23,8 @@ pub(super) struct Lines<'a> {
     separator: Option<Space>,
     space: Option<Space>,
     after_image: bool,
+    boundary_wraps: Option<bool>,
+    content_count: usize,
     width: f64,
 }
 
@@ -51,68 +55,14 @@ impl<'a> Lines<'a> {
         });
     }
 
-    pub fn text(&mut self, text: &str, style: Inline, pre: bool, flow: &mut Flow<'_>) {
-        if pre {
-            for (i, part) in text.split('\n').enumerate() {
-                if i != 0 {
-                    self.finish(flow, Some(style.line_height));
-                }
-                self.append(part, style, flow);
-            }
-        } else {
-            for part in text.split_inclusive(|c: char| c.is_ascii_whitespace()) {
-                let word = part.trim_ascii_end();
-                self.append(word, style, flow);
-                if word.len() != part.len() {
-                    self.space.get_or_insert(Space {
-                        style,
-                        openings: self.opening.len(),
-                        closings: 0,
-                    });
-                }
-            }
-        }
-    }
-
-    pub fn image(&mut self, image: Replacement<'a>, flow: &mut Flow<'_>) {
-        self.prepare(flow, true);
-        self.word.push(Span {
-            part: Part::Image(image),
-            width: image.width(),
-        });
-    }
-
-    fn append(&mut self, text: &str, style: Inline, flow: &mut Flow<'_>) {
-        if text.is_empty() {
-            return;
-        }
-        self.prepare(flow, false);
-        if !self
-            .word
-            .last_mut()
-            .is_some_and(|s| s.append(text, style, flow.measure))
-        {
-            self.word.push(Span::text(text, style, flow.measure));
-        }
-    }
-
-    fn prepare(&mut self, flow: &mut Flow<'_>, image: bool) {
-        // Delay commitment until the next content so closing edges after
-        // trailing spaces still count toward the preceding word's width.
-        if self.space.is_some() || image || self.after_image {
-            self.commit_word(flow);
-            self.separator = self.space.take();
-        }
-        self.after_image = image;
-        self.word.extend(self.opening.drain(..).map(|edge| Span {
-            part: Part::Start(edge),
-            width: edge.left(),
-        }));
-    }
-
     fn commit_word(&mut self, flow: &mut Flow<'_>) {
         if self.word.is_empty() {
             return;
+        }
+        // Measure each complete span once before testing the group. Measuring
+        // every prefix of a long nowrap sequence would be quadratic.
+        for span in &mut self.word {
+            span.measure(flow.measure);
         }
         let space = self.separator.take();
         if self.line.is_empty() {
@@ -136,7 +86,11 @@ impl<'a> Lines<'a> {
         let split = self.line.len() - space.as_ref().map_or(0, |s| s.closings);
         let first = split.saturating_sub(1);
         let openings = space.as_ref().map_or(0, |s| s.openings);
-        let added = space.map(|s| Span::text(" ", s.style, flow.measure));
+        let added = space.map(|s| {
+            let mut span = Span::pending(" ", s.style);
+            span.measure(flow.measure);
+            span
+        });
         let mut candidate = self.width - self.line[first..].iter().map(|s| s.width).sum::<f64>();
         let mut tail: Option<Span<'a>> = None;
         let mut merged = Vec::new();
@@ -151,7 +105,8 @@ impl<'a> Lines<'a> {
                 && let Part::Text(text, style) = &span.part
             {
                 let previous = last.width;
-                if last.append(text, *style, flow.measure) {
+                if last.append(text, *style) {
+                    last.measure(flow.measure);
                     candidate += last.width - previous;
                     continue;
                 }
@@ -162,7 +117,9 @@ impl<'a> Lines<'a> {
             }
         }
         merged.extend(tail);
-        if candidate > flow.block.width {
+        // Measurement can return infinity for over-budget runs. Preserve the
+        // invalid run for replay refusal without merging the next word into it.
+        if !candidate.is_finite() || candidate > flow.block.width {
             self.flush(flow, None);
             self.width = self.word.iter().map(|s| s.width).sum();
             self.line.append(&mut self.word);
@@ -176,12 +133,14 @@ impl<'a> Lines<'a> {
 
     pub fn finish(&mut self, flow: &mut Flow<'_>, forced: Option<f64>) {
         if forced.is_some() {
+            self.space = None;
             self.prepare(flow, false);
         }
         self.commit_word(flow);
         self.space = None;
         self.separator = None;
         self.after_image = false;
+        self.boundary_wraps = None;
         self.flush(flow, forced);
     }
 

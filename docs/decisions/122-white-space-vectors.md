@@ -41,3 +41,6 @@ is exercised. No runtime or gate change.
 
 [ADR 123](123-space-flow.md) subsequently accepts six aliases with
 separate layout and pixel checks. Keep the original selection fixed.
+
+[ADR 124](124-nowrap.md) replaces the Boolean with a three-mode value
+and extends the same 72 calls to a third prior state for `nowrap`.

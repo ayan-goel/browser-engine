@@ -8,6 +8,60 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Collapsed text without wrapping
+
+**2026-12-22 · Revision 0.74-nowrap.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V02**
+
+[ADR 124](decisions/124-nowrap.md) adds `nowrap`, `collapse nowrap` and
+`nowrap collapse` to styled fixtures. A three-mode value replaces
+`Computed.pre` so line layout can distinguish collapse from wrapping
+without accepting an unsupported fourth mode. Keep complete groups
+pending until a legal break, at the cost of holding more inline spans.
+Measure the assembled text once before fitting to avoid repeated prefix
+scans. An extra traversal event on wrapping changes keeps the correct
+ancestor for images without adding decoration to plain spans.
+
+The original [WPT tests](../tests/wpt/README.md#white-space-selection)
+at `ae8c64b` reproduced 28 matches and 44 known failures. Changing the
+expected lines first exposed exactly five failures on valid line 16,
+computed line 17 and shorthand lines 23–25. All seven initial declaration
+and layout checks failed before implementation. A later regression test
+found a stray leading space in `<span id=t>one<br></span> two`. Clear
+the previous content at a forced break so a closing marker alone cannot
+keep the space alive.
+
+Linux x86-64, Rust 1.88.0, one build job and incremental builds off.
+`cargo test --offline --locked -p engine --lib --test wpt --example viewport --example viewport-alloc -- --nocapture`
+passed in debug and with `--release`. Each ran 203 engine tests, seven
+WPT tests, three viewport checks and six allocation checks. Comparing
+both reports against the original left all other selections unchanged.
+[White-space](verification/rendering.md#offline-white-space-vectors)
+matched 33 of 72 with 39 known failures and no skips, checking three
+prior modes. Combined results were 296 matches, 239 known failures and
+five skips across 540 observations. No unexpected passes, failures,
+crashes or timeouts.
+
+The [release comparison](../benchmarks/compact-edges.md#reproduction)
+matched all twelve cases against `ae8c64b` byte for byte, including both
+scenes and 1024 and 320 px wide frames at 1800 rows. The alias tests
+matched both scenes and frames at 70 and 320 px. With fixed advances,
+1,300 collapsed words formed one run within the input byte count for
+measurement. The pinned painter replayed 4,095 and 4,096 scalar words,
+refused 4,097 and returned no cancelled frame. No timing or memory claim.
+
+Engine formatting, strict all-target engine Clippy, all 23 WPT and
+16 fixture checksums, the single-engine guard, 158 documents and the
+staged whitespace check passed. `sh tests/module.sh` passed on Node
+24.22.1 with no imports, single-use layout, raster and both discovery modes.
+A temporary extension to [the smoke test](../tests/module.mjs) used
+a 40 px body with 20 px line height and a link containing `AB   CD`
+followed by a newline and `EF GH`. Full v2 replies including link regions
+matched both aliases and the collapsed string under pre. Normal and pre
+with the original input both differed.
+
+No workspace suite, Mac, signed worker, live loads or gate changes.
+Other whitespace modes, CSSOM and general Unicode line breaking remain open.
+
 ## White-space aliases
 
 **2026-12-22 · Revision 0.73-space-flow.1 · M6 · X1, R05–R06, V01–V02**

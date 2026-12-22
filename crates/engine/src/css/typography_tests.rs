@@ -1,4 +1,4 @@
-use super::{Display, tests::style};
+use super::{Display, WhiteSpace::*, tests::style};
 
 #[test]
 fn size_uses_parent_and_root_with_independent_line_metrics() {
@@ -40,9 +40,9 @@ fn defaults_and_overrides_for_links_and_text() {
     assert!(!style(page, "z").underline);
     assert_eq!(style(page, "z").color, 0x008000ff);
     let pre = style(page, "p");
-    assert!(pre.pre && pre.font.mono);
+    assert!(pre.white_space == Pre && pre.font.mono);
     let i = style(page, "i");
-    assert!(i.font.italic && !i.pre && !i.font.mono);
+    assert!(i.font.italic && i.white_space == Normal && !i.font.mono);
     let h = style(page, "h");
     assert_eq!(h.display, Display::Block);
     assert!(h.font.bold);
@@ -59,10 +59,10 @@ fn invalid_values_cannot_erase_valid_text_declarations() {
         line-height:normal; font-size:initial; white-space:unset"></span></div>"#;
     let x = style(page, "x");
     assert_eq!(x.font.size, 12.);
-    assert!(x.font.bold && x.font.mono && x.font.italic && x.underline && x.pre);
+    assert!(x.font.bold && x.font.mono && x.font.italic && x.underline && x.white_space == Pre);
     assert_eq!(x.line_height, 18.);
     let y = style(page, "y");
-    assert!(!y.font.bold && !y.font.mono && !y.font.italic && y.pre);
+    assert!(!y.font.bold && !y.font.mono && !y.font.italic && y.white_space == Pre);
     assert_eq!(y.line_height, 19.2);
 }
 
@@ -154,7 +154,7 @@ fn pinned_white_space_declarations_before_cascade() {
         let count = super::declaration::declarations(&css).len();
         assert_eq!(count, expected, "{case:?}");
     }
-    assert_eq!((accepted, invalid, known), (10, 18, 44));
+    assert_eq!((accepted, invalid, known), (15, 18, 39));
 }
 
 #[test]
@@ -164,11 +164,14 @@ fn whitespace_requires_one_complete_supported_combination() {
         "collapse collapse",
         "wrap wrap",
         "preserve",
-        "nowrap",
+        "nowrap nowrap",
         "pre wrap",
         "nowrap preserve wrap",
         "normal collapse",
-        "collapse nowrap",
+        "collapse nowrap collapse",
+        "nowrap wrap",
+        "nowrap initial",
+        "no/**/wrap",
         "collapse inherit",
         "wrap discard-before",
         "preserve-wrap",
@@ -181,7 +184,22 @@ fn whitespace_requires_one_complete_supported_combination() {
         <div style='white-space:wrap'><i id=a></i>
         <i id=b style='white-space:colla\70 se WRAP'></i>
         <i id=c style='white-space:unset'></i></div>";
-    assert!(style(page, "a").pre);
-    assert!(!style(page, "b").pre);
-    assert!(style(page, "c").pre);
+    assert_eq!(style(page, "a").white_space, Pre);
+    assert_eq!(style(page, "b").white_space, Normal);
+    assert_eq!(style(page, "c").white_space, Pre);
+}
+
+#[test]
+fn nowrap_inherits_and_resets_both_components() {
+    let page = r"<style>div{white-space:no\77 rap/**/COLLAPSE!important}</style>
+        <div id=x style='white-space:normal'><b id=a></b>
+        <pre id=b style='white-space:inherit'></pre>
+        <i id=c style='white-space:initial'></i>
+        <i id=d style='white-space:unset'></i>
+        <i id=e style='white-space:pre;white-space:collapse N\6f Wrap'></i>
+        <i id=f style='white-space:nowrap;white-space:preserve wrap!important'></i></div>";
+    for id in ["x", "a", "b", "d", "e", "f"] {
+        assert_eq!(style(page, id).white_space, NoWrap, "{id}");
+    }
+    assert_eq!(style(page, "c").white_space, Normal);
 }

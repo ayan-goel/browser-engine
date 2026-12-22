@@ -89,19 +89,24 @@ pub(super) struct Span<'a> {
 }
 
 impl Span<'_> {
-    pub fn text(text: &str, style: Inline, measure: Measure<'_>) -> Self {
+    pub fn pending(text: &str, style: Inline) -> Self {
         Self {
             part: Part::Text(text.to_owned(), style),
-            width: measure(text, style.font),
+            width: 0.,
         }
     }
 
-    pub fn append(&mut self, text: &str, style: Inline, measure: Measure<'_>) -> bool {
+    pub fn measure(&mut self, measure: Measure<'_>) {
+        if let Part::Text(text, style) = &self.part {
+            self.width = measure(text, style.font);
+        }
+    }
+
+    pub fn append(&mut self, text: &str, style: Inline) -> bool {
         if let Part::Text(buffer, current) = &mut self.part
             && *current == style
         {
             buffer.push_str(text);
-            self.width = measure(buffer, style.font);
             return true;
         }
         false

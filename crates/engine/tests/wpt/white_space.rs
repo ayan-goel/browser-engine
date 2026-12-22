@@ -1,7 +1,7 @@
 #[path = "white_space_cases.rs"]
 mod white_space_cases;
 
-use engine::css::Length;
+use engine::css::{Length, WhiteSpace};
 
 #[test]
 fn pinned_white_space() {
@@ -11,8 +11,8 @@ fn pinned_white_space() {
     let mut known = 0;
     let mut improvements = 0;
     for case in &cases {
-        let prior = ["normal", "pre"];
-        // Each reference must override both prior states. A dropped declaration
+        let prior = ["normal", "pre", "nowrap"];
+        // Each reference must override all three prior states. A dropped declaration
         // can agree with one of them, even when the input is a shorthand.
         let actual = prior.map(|value| {
             let page = format!(
@@ -21,15 +21,19 @@ fn pinned_white_space() {
             );
             let style = super::target_style(&page);
             assert_eq!(style.width(), Length::Px(73.), "{case:?}");
-            if style.pre { "pre" } else { "normal" }
+            match style.white_space {
+                WhiteSpace::Normal => "normal",
+                WhiteSpace::Pre => "pre",
+                WhiteSpace::NoWrap => "nowrap",
+            }
         });
-        let expected = case.reference.map_or(prior, |keyword| [keyword; 2]);
+        let expected = case.reference.map_or(prior, |keyword| [keyword; 3]);
         let id = format!("{}:{} white-space:{}", case.file, case.line, case.input);
         match (case.known_gap(), actual) {
             (true, state) if state == prior => {
                 known += 1;
                 println!(
-                    "{id} known failure: expected {}, retained both controls",
+                    "{id} known failure: expected {}, retained all three controls",
                     expected[0]
                 );
             }
@@ -50,5 +54,5 @@ fn pinned_white_space() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known), (28, 44));
+    assert_eq!((passed, known), (33, 39));
 }

@@ -85,7 +85,7 @@ pub(super) fn block(
         }
     } else if let Some(alt) = attrs.get("alt") {
         let mut lines = Lines::default();
-        lines.text(alt, Inline::new(style, link), style.pre, flow);
+        lines.text(alt, Inline::new(style, link), style.white_space, flow);
         lines.finish(flow, None);
     }
     let child = std::mem::replace(&mut flow.block, parent);

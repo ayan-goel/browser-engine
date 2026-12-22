@@ -125,7 +125,7 @@ fn alternative(flow: &mut Flow<'_>, edge: InlineBox<'_>, text: &str) {
     lines.text(
         text,
         Inline::new(edge.style, edge.link),
-        edge.style.pre,
+        edge.style.white_space,
         flow,
     );
     lines.finish(flow, None);
