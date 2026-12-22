@@ -144,6 +144,14 @@ network APIs. Admit bytes through bounded memory and return only validated
 results. No native fallback on failure. Require denial and exact parity
 checks before any public access. This does not authorize public loading.
 
+**Interpreted worker tests.** Pin Wasmi 2.0.6 with validation and extra
+checks. Require the locally compiled module with no imports. Each invocation
+gets one store, one non-shared memory capped at 192 MiB, one table of at
+most 4,096 elements, a 1 MiB value stack and a 1,024-call depth ceiling.
+Keep the 3 CPU second, 5 wall second and 256 MiB resident process boundaries.
+Cut off each invocation at 500 million Wasmi fuel units. No native document decoder in
+the interpreter executable. Copy only complete bounded messages.
+
 ## Rendering
 
 - **R01–R03** Decode UTF-8 incrementally with BOM, replacement and newline
@@ -639,6 +647,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
 | 0.12b | 2026-12-21 | [Stream-only renderer](docs/progress.md#stream-only-renderer) for A03 and S02. |
+| 0.13a | 2026-12-21 | [Interpreted worker](docs/progress.md#interpreted-worker) for A03 and S01–S04. |
 | 0.13 | 2026-12-21 | [Isolation runtime approval](docs/progress.md#isolation-runtime-approval) for S01–S04. |
 | 0.12d | 2026-12-21 | [Signed child lifecycle](docs/progress.md#signed-child-lifecycle) for B5 and S1. |
 | 0.12c | 2026-12-21 | [Import-free module](docs/progress.md#import-free-module) experiment for A03, S1–S3. |

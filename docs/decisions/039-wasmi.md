@@ -21,3 +21,19 @@ with the native probe, verify real denial of guest access and exact pixel and
 link parity, then reassess the entire [gate](../gates.md). This approval is
 limited to the isolation mechanism. It changes neither broker authority nor
 the prohibition on public scripting.
+
+## Component profile
+
+Pin [Wasmi 2.0.6](https://docs.rs/wasmi/2.0.6/wasmi/) (MIT or Apache-2.0)
+and the Cargo lock. Use portable interpretation, validation, extra checks
+and B-tree collections. Exclude WAT parsing, memory64, SIMD and WASI. Review
+Wasmi core, IR, collections, wasmparser, bitflags, spin and libm on upgrades.
+The macOS binding to Darwin resource controls uses libc. No claim of an
+independent audit of this release. Review advisories before deployment.
+
+A single module can grow to 192 MiB of private memory. The remaining margin
+under the worker's 256 MiB sampled ceiling is for interpreter, executable
+and copies. A workload that exceeds either budget fails. A separate
+500 million unit fuel ceiling bounds guest computation. It is a provisional
+cutoff that admits the controlled color page, not a time measurement. The
+existing OS CPU and parent wall budgets remain independent.

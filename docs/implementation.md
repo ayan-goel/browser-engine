@@ -383,3 +383,9 @@ bounded v2 entry point for the signed test XPC service. It accepts one fixed
 viewport and a caller-provided output buffer. Service interruptions report
 failure and the [client](../tests/macos/ChildChecks.swift) chooses recovery.
 The browser target embeds neither the test client nor the service.
+
+[Wasmi](../crates/isolator/src/lib.rs) runs only in a dedicated interpreter
+worker. Its build script [in the test suite](../tests/isolated.sh) embeds the
+release module at compile time. The [driver](../crates/protocol/examples/isolated-check.rs)
+supplies a trusted executable path. The child reads at most one bounded
+packet, copies the reply and exits. No native rendering fallback.

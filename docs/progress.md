@@ -87,6 +87,30 @@ the test-only ABI rejected stale IDs and truncated input. Mac menu recovery,
 freshness under normal launch, allocation before XPC decoding and the
 shared storage boundary remain open. This is no public loader.
 
+## Interpreted worker
+
+**2026-12-21 · Revision 0.13a · A03, S01–S04 · Controlled evidence**
+
+The [interpreter host](../crates/isolator/src/lib.rs) runs a fixed local
+build under [ADR 039](decisions/039-wasmi.md). No native document engine,
+WASI or broker dependency is linked into this executable. Every request
+creates an empty linker, validated module and fresh store. A copied reply
+still passes the same IPC validation as native fixtures.
+
+Linux x86_64 and signed arm64 macOS 27.2.1 with Rust 1.88 passed
+`sh tests/isolated.sh`. The Mac initially stopped the probe when its output
+went to a regular log under the zero file growth limit. The harness now
+uses a pipe. The signed executable linked only libSystem and libiconv and
+had only App Sandbox. Eleven synthetic host imports were rejected before
+instantiation. A marker existed only in the first of two overlapping memories
+and was absent after replacement. Fuel exhaustion trapped. Both direct and
+controlled HTTPS runs matched all 7,372,800 RGBA bytes and the link.
+Cancellation and clean replacement passed. Linux also passed interpreter
+unit tests and strict Clippy. Native filesystem authority remains in the
+trusted host. The control worker still reproduces shared filenames. Next
+verify real marker denial through the interpreted boundary and signed host.
+No public access.
+
 ## Isolation runtime approval
 
 **2026-12-21 · 21:09 ET · Revision 0.13 · S01–S04**

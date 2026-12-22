@@ -711,3 +711,13 @@ host and helper have distinct bundle identifiers and each has App Sandbox
 only. Require two real connection interruptions, no reply during the second,
 working sibling navigation and a fresh matching frame after explicit recovery.
 The test-only XPC client is separate from the production application.
+
+## Interpreted worker
+
+Install the Rust 1.88 `wasm32-unknown-unknown` standard library with
+`rustup target add wasm32-unknown-unknown` for the selected toolchain. Fetch
+locked dependencies, then run `sh tests/isolated.sh`. It builds only a local
+module. On macOS it signs a fresh worker bundle and verifies its entitlements.
+Check denied host imports, separate memories, fuel, cancellation, restart
+and two exact frame and hit comparisons. Inspect `target/interpreter-tree.txt`.
+The separate native metadata probe must still run.

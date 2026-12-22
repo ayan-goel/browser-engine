@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+# Only a locked local build can become the module. No path from the app,
+# a document or the network is passed to the interpreter.
+export CARGO_TARGET_DIR="$PWD/target"
+cargo rustc --offline --locked -p render-module --release --target wasm32-unknown-unknown -- \
+    -C link-arg=--max-memory=201326592
+export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/render_module.wasm"
+cargo build --offline --locked --release -p isolator --features denial-probe
+cargo build --offline --locked --release -p protocol --example isolated-check
+cargo tree --offline --locked -p isolator -e normal > target/interpreter-tree.txt
+if grep -Eq 'wasi |wasmtime |engine |protocol |browser |resources |tls |broker ' target/interpreter-tree.txt; then
+    echo 'Unexpected interpreter dependency' >&2
+    exit 1
+fi
+worker="$CARGO_TARGET_DIR/release/isolated-renderer"
+if [ "$(uname -s)" = Darwin ]; then
+    app=$(mktemp -d "$CARGO_TARGET_DIR/isolator.XXXXXXXX")
+    trap 'rm -rf "$app"' EXIT
+    bundle="$app/IsolatedRenderer.app"
+    mkdir -p "$bundle/Contents/MacOS"
+    cp crates/protocol/macos/Info.plist "$bundle/Contents/Info.plist"
+    plutil -replace CFBundleIdentifier -string local.browser-engine.interpreted "$bundle/Contents/Info.plist"
+    plutil -replace CFBundleExecutable -string isolated-renderer "$bundle/Contents/Info.plist"
+    cp "$worker" "$bundle/Contents/MacOS/"
+    worker="$bundle/Contents/MacOS/isolated-renderer"
+    codesign --force --sign - --entitlements crates/protocol/macos/Worker.entitlements "$bundle"
+    codesign --verify --strict "$bundle"
+    codesign -d --entitlements - --xml "$worker" > "$app/signed.plist"
+    test "$(plutil -convert json -o - "$app/signed.plist")" = '{"com.apple.security.app-sandbox":true}'
+    otool -L "$worker"
+fi
+# A process with a zero file-size ceiling must report through a pipe, even
+# if the enclosing build redirects stdout to a log file.
+report=$("$worker" --denial-probe)
+printf "%s\n" "$report"
+"$CARGO_TARGET_DIR/release/examples/isolated-check" "$worker"

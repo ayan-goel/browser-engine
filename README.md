@@ -23,8 +23,9 @@ reload and ⌘+, ⌘− or ⌘0 for zoom. Drag across text to select it or use �
 then ⌘C to copy. Find with ⌘F and move between matches with ⌘G or ⇧⌘G.
 Public browsing and scripts are disabled.
 
-Run `make check` for portable tests or `make verify` on a logged-in Mac for
-the full suite, including the [sandbox test](docs/verification.md#signed-fixture-worker). The app is locally signed for development.
+Run `make check` for portable tests. For the [full suite](docs/verification.md)
+on a logged-in Mac, add the Rust target with `rustup target add wasm32-unknown-unknown`
+and run `make verify`. The app is locally signed for development.
 
 [Roadmap](SPEC.md#milestones) · [Build policy](docs/decisions/013-one-engine.md) ·
 [Progress](docs/progress.md) · [Contributing](AGENTS.md)
