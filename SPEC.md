@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.44 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.45 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -340,6 +340,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.45 | 2026-12-22 | [Host and display review](docs/progress.md#host-and-display-review) on the development Mac. |
 | 0.44 | 2026-12-22 | [Directory lock lifetime](docs/progress.md#directory-lock-lifetime) during concurrent launches. |
 | 0.43 | 2026-12-22 | [Recovery layout boundary](docs/progress.md#recovery-layout-boundary) before releasing stale callbacks. |
 | 0.42-actions-shell.1 | 2026-12-22 | M2, B3–B4, D01, S01 [Reader action controls](docs/progress.md#reader-action-controls) in unordered test windows. |

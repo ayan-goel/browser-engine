@@ -195,6 +195,24 @@ The arm64 macOS 27.2.1 offscreen debug self-tests passed immediate
 revocation in both ordinary windows, stale refusal, a close while the
 clear was queued and a new eligible close after completion. No live data.
 
+## Host and display review
+
+**2026-12-22 · Revision 0.45 · M2 · A03, B1, S1 host**
+
+On the Mac build of `b7e3dc7`, strict signature verification passed
+for `local.browser-engine.rust` and `local.browser-engine.hostchecks`.
+The two entitlement dictionaries contained only App Sandbox. The normal
+executable linked libSystem, Objective-C, AppKit, Foundation, CoreGraphics
+and Swift runtime libraries and overlays. This verifies build inputs
+and entitlements. A separate test identity supplies the denial results.
+
+The logged-in Mac reported one NSScreen with backing scale 2. The
+[desktop sequence](verification/shell.md#native-shell) still needs a
+transition between displays with different scales, real keyboard focus,
+clipboard and spoken accessibility checks in a disposable session.
+Existing 1× and 2× rendering comparisons cannot demonstrate that transition.
+No user settings or clipboard changes were made.
+
 ## Directory lock lifetime
 
 **2026-12-22 · Revision 0.44 · M2 · P02–P04**
