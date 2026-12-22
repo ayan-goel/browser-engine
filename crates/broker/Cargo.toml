@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+libc = "0.2.192"
 resources = { path = "../resources" }
 transport = { path = "../transport" }
 tls = { path = "../tls" }

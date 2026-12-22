@@ -7,7 +7,9 @@ pub fn run() {
     let mut tab = Tab::new(7, &path).unwrap();
     let stop = AtomicBool::new(false);
     let url = "https://FIXTURE.test:443/old/start#sample";
+    let marker = super::marker::Marker::arm();
     let page = tab.navigate(8, url, &stop).unwrap();
+    marker.check();
     assert_eq!(page.media, MediaType::Html);
     assert_eq!((page.tab, page.document, page.sequence), (7, 8, 1));
     assert_eq!(page.role, None);

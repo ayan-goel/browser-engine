@@ -167,6 +167,10 @@ Handle stop, deadline and protocol failures by discarding pending results.
 Never retry or replace the prior commit automatically.
 
 [ADR 042](../decisions/042-broker-ipc.md) describes the process lifetime.
+The [launcher](../../crates/broker/src/ipc/launch.rs) sets up only the two
+pipes and null stderr using [spawn actions](../decisions/082-broker-stdio.md).
+Keep exclusive child wait rights with the worker. On Linux the offline
+runner needs glibc 2.34 or later.
 The [child](../../crates/broker/src/ipc/child.rs) has no renderer connection.
 Do not include this executable, its synthetic peer or test trust in the app.
 

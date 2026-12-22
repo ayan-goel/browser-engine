@@ -26,7 +26,7 @@ compile_study() {
         "$study/BrokerStudy.swift" tests/launch-study/Identity.swift tests/launch-study/MessagePipe.swift "$@"
 }
 compile_study "$study/client/"*.swift -o "$template/Contents/MacOS/Host"
-compile_study -import-objc-header "$study/service/Study.h" "$study/service/main.swift" \
+compile_study -import-objc-header "$study/service/Study.h" "$study/service/main.swift" "$study/service/Marker.swift" \
     tests/macos/AccessChecks.swift \
     "$work/libstudy.a" -o "$service/Contents/MacOS/Broker"
 

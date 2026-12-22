@@ -59,6 +59,7 @@
 | [076 · Remove one ordinary visit](076-history-removal.md) | Adopted for M2 | B03, B10, D01, P04, matching saved tabs and retained navigation |
 | [077 · Concurrent signed pages](077-page-pressure.md) | Test only | M4, A03, S03, V03, two admitted document workers and one isolated cancellation |
 | [078 · Manual retry](078-manual-retry.md) | M2 fixtures | One-use failure context with original history movement |
+| [082 · Controlled broker descriptors](082-broker-stdio.md) | Offline | M4, A03, S01–S03, child stdio, descriptor exclusion and exclusive reaping |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

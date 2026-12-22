@@ -7,6 +7,44 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Controlled broker descriptors
+
+**2026-12-22 · Revision 0.52-broker-stdio.1 · M4 · A03, S01–S03 · Partial S1**
+
+On `cd0042e` with the [new controls](verification/network.md#controlled-broker-descriptors),
+Rust 1.88.0's original launcher retained an inheritable writer. Closing
+the parent writer after HTML yielded `WouldBlock` on Linux and macOS.
+The standalone signed study refused operation one with status zero.
+[ADR 082](decisions/082-broker-stdio.md) uses public spawn actions to
+exclude unrelated descriptors without racing a parent-side scan. It adds
+explicit child wait ownership and reuses locked libc 0.2.192. The Linux
+runner now needs glibc 2.34+. No new package, grant or wire change.
+
+On x86_64 Linux with glibc 2.39 and arm64 macOS 27.2.1, locked offline
+`cargo test -p broker` passed 20 library and 18 driver tests plus the
+harness-free example in debug and release. No skips. Strict all-target
+broker Clippy passed in both profiles on both machines. The marker gave
+one byte, then would-block before launch and immediate EOF after closing
+the writer. The same child served CSS. Tests checked the empty environment,
+root directory, FIFO streams and write-only null stderr, rejection of a
+NUL path, cancellation during a blocked read and confirmed reap.
+Linux release `strace` recorded 17 child execs with empty environments,
+34 pipe duplications, 17 null opens, 17 changes to `/`, 17 closures
+from descriptor three upward and zero network calls. Normal dependencies
+exclude the reference server and the release library excludes sockets.rs.
+
+On the Mac, `sh tests/broker-study/run.sh` passed five checksums, two
+bridge tests, signatures and entitlements, the writer check, all 32
+serials, refusal at 33 and three identity mismatches. The same generation
+returned exact HTML, CSS and all three images. Service and child each
+denied six operations after positive controls. No extra connections or
+file changes. Package formatting, the source guard, 16 fixture checksums,
+112 documents and staged whitespace checks passed.
+
+The marker covers the controlled broker only. No full workspace, combined
+page, production identity, atomic validation, descendant or public loading
+checks here. Keep [M4](gates.md#m4--static-browsing) open.
+
 ## Script task costs
 
 **2026-12-22 · Revision 0.52 · M5 · J02–J03, S03**

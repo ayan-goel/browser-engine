@@ -2,7 +2,6 @@ use super::wire::{ATTEMPTS, Id, REFERENCE_LIMIT, TOTAL, URL_LIMIT};
 use super::worker::Worker;
 use super::{Delivery, Error, Subresource, Url, controlled};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Controlled harness only. Use a fresh tab number, an absolute path to
@@ -56,16 +55,7 @@ impl Tab {
         let url = Url::parse(url).map_err(|_| Error::Denied)?;
         controlled(&url)?;
         let id = Id::first(self.tab, document)?;
-        let child = Command::new(&self.path)
-            .arg("--child")
-            .arg(self.tab.to_string())
-            .arg(document.to_string())
-            .env_clear()
-            .current_dir("/")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()?;
+        let child = super::launch::spawn(&self.path, id)?;
         self.worker = Some(Worker {
             id,
             child,
@@ -147,7 +137,7 @@ impl Tab {
     pub fn close(&mut self) -> Result<(), Error> {
         self.base = None;
         if let Some(mut worker) = self.worker.take() {
-            worker.terminate()?;
+            worker.child.process.terminate()?;
         }
         Ok(())
     }

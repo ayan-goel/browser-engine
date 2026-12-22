@@ -1,5 +1,5 @@
 //! Synchronous driver for a single controlled broker hop. No built-in network.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 mod channel;
 mod driver;

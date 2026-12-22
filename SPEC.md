@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.52 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.52-broker-stdio.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -161,6 +161,12 @@ and history, reject a stopped success after a newer reload and keep
 sibling input responsive.
 Recover only on explicit Reload with a new child. Use a separately pinned
 test launcher after interruption. No additional grants or live loading.
+
+Launch the controlled broker with an empty environment, working directory
+`/`, private stdin and stdout pipes and write-only null stderr. Exclude
+all other inherited descriptors at spawn or refuse the launch. Keep
+the existing child arguments, cancellation and reap requirements.
+See [ADR 082](docs/decisions/082-broker-stdio.md).
 
 For the [offline broker study](docs/decisions/058-broker-service.md), bind
 both XPC peers and check the nested controlled broker before each launch.
@@ -355,6 +361,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.52-broker-stdio.1 | 2026-12-22 | M4, A03, S01–S03 [Controlled broker descriptors](docs/progress.md#controlled-broker-descriptors) at child launch. |
 | 0.52 | 2026-12-22 | [Script task costs](docs/progress.md#script-task-costs) for equal-deadline timers and form values under the existing J02–J03 limits. |
 | 0.51 | 2026-12-22 | [Partial resource delivery](docs/progress.md#partial-resource-delivery) after matched broker failures (N3, F03–F04, S02). |
 | 0.50 | 2026-12-22 | [Budget failures in broker replies](docs/progress.md#budget-failures-in-broker-replies) for N3, F03 and S03. |

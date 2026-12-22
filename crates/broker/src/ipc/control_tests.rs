@@ -81,18 +81,24 @@ fn stop_during_blocked_control_read_reaps_child() {
     // A fixed shell builtin acknowledges the first header on a separate
     // pipe, then waits without a descendant or a reply. Tab 10 supplies
     // the newline for read. Stop cannot race ahead of the request.
+    let (reader, input) = std::io::pipe().unwrap();
+    let (output, writer) = std::io::pipe().unwrap();
     let mut child = Command::new("/bin/sh")
         .args(["-c", "read -r header && printf x >&2 && read -r rest"])
         .env_clear()
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
+        .stdin(reader)
+        .stdout(writer)
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let mut signal = child.stderr.take().unwrap();
     let mut worker = Worker {
         id: Id::first(10, 1).unwrap(),
-        child,
+        child: super::launch::Child {
+            process: super::launch::Process::adopt(child),
+            input,
+            output,
+        },
         remaining: TOTAL,
     };
     let stop = AtomicBool::new(false);
@@ -108,6 +114,22 @@ fn stop_during_blocked_control_read_reaps_child() {
             worker.exchange(None, PAGE, url.origin(), &stop).err(),
             Some(Error::Cancelled)
         );
-        assert!(worker.child.try_wait().unwrap().is_some());
+        assert!(worker.child.process.reaped());
     });
+}
+
+#[test]
+fn invalid_executable_path_spends_the_generation_without_dispatch() {
+    let stop = AtomicBool::new(false);
+    let mut tab = super::Tab::new(1, std::path::Path::new("/synthetic\0broker")).unwrap();
+    assert_eq!(
+        tab.navigate(1, PAGE, &stop).err(),
+        Some(Error::Io(ErrorKind::InvalidInput))
+    );
+    assert_eq!(tab.navigate(1, PAGE, &stop).err(), Some(Error::Stale));
+    assert_eq!(
+        tab.fetch(1, Image, "pattern.png", &stop).err(),
+        Some(Error::Stale)
+    );
+    tab.close().unwrap();
 }
