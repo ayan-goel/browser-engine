@@ -1,0 +1,77 @@
+# Offline rendering baseline
+
+Run from a clean checkout on a quiet Linux machine with Rust 1.88, cached
+locked dependencies, GNU time at `/usr/bin/time`, coreutils and procfs.
+The [runner](run.sh) checks [all fixture hashes](../tests/fixtures/SHA256SUMS)
+and builds only the release example offline. Keep other builds and benchmarks
+idle. Store output under ignored `target/` so it cannot dirty the checkout.
+
+```sh
+mkdir -p target
+sh benchmarks/run.sh > target/offline.txt
+```
+
+Use `sh benchmarks/run.sh 0 1` for a quick correctness check. Optional
+arguments are warm-ups (0–10) and measured samples (1–100), in that order.
+Defaults are three and twenty per case. For a single case after building,
+run `target/release/examples/offline color 3 20`. This omits environment
+and memory capture. Reject incomplete reports, failures and dirty runs
+as baselines. The full report must end in `# complete`.
+
+## Workload
+
+The [example](../crates/engine/examples/offline/main.rs) accepts only six
+cases. It runs the styled path on all three Field Notes pages, including
+`index` and `guide` where the native reader may use built-in layout.
+`color` uses compiled CSS and PNG, JPEG and GIF resources. The missing
+image uses alternative text. No lookup leaves memory. The other cases
+use project-authored [generated HTML](../crates/engine/examples/offline/fixtures.rs)
+with 1,000, 10,000 and 100,000 nodes. Six fixed nodes include the document,
+html, head, style, CSS text and body. Each extra block contains one text
+node. Repeated single-character rows exercise large trees with little
+glyph variety. They are not a model of real browsing.
+
+## Measurements
+
+Each case gets one process. Every iteration starts with available bytes,
+fresh styles, decoded image storage, pinned faces and an empty mask cache.
+The process and OS caches can warm across iterations. The first iteration
+supplies a reference RGBA frame retained for exact comparison. The checks
+also cover expected tree, style and link counts, ink, image presence,
+linked background, alternative text, synthetic geometry and narrow reflow.
+A mismatch stops the run. No navigation, profile, worker or network code runs.
+
+- Lines beginning with `#` contain metadata or column headings. Record
+  revision, fixture manifest digest, release toolchain, viewport, machine,
+  load and available power information alongside the observations.
+- Raw rows have phase `warmup` or `sample`, a one-based iteration and wall
+  times in nanoseconds. The first six stages partition `frame_ns` from HTML
+  decode through the first opaque 1024 × 480 CPU frame at scale 1. CSS
+  includes matching and cascade. Images includes empty store setup on pages
+  without images. Fonts includes painter creation. Layout includes text
+  measurement and display list emission. Small intervals include timer noise.
+- `resize_ns` measures full layout at 320 CSS px on the same tree and
+  assets, without repaint. `derived_resize_nodes` counts reachable nodes
+  through the first hidden element on each branch, using computed styles
+  outside the timer. It predicts visits under current full layout.
+  Direct engine counters are unavailable.
+- Summary rows give the sample count, median and unscaled median absolute
+  deviation for each stage, excluding warm-ups. The midpoint of the two
+  middle values defines an even median. Sum stages within an iteration
+  only. Their separate medians need not add to the median frame time.
+- GNU time reports peak process RSS in KiB and total user and system CPU
+  seconds per case. These include setup, warm-ups, two scenes, the reference
+  frame, checks, output and teardown. RSS includes allocator retention and
+  resident mappings. It cannot attribute allocations to individual stages.
+
+This is a single-build baseline. Cold launch, presentation, input latency,
+IPC and paired changes are unavailable. Follow [Comparing builds](../docs/verification.md#comparing-builds)
+for alternating pairs, noise controls and sample requirements before
+reporting changes. No speed threshold or milestone pass follows from a run.
+
+## Recorded observations
+
+Two sequential runs on the same Linux VM at `6c96917` are preserved
+in [A](results/linux-6c96917-a.txt) and [B](results/linux-6c96917-b.txt).
+The [log](../docs/progress.md#linux-rendering-baseline) summarizes the
+dispersion and shared-host limitations. Both used the default counts.

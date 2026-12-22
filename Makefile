@@ -18,6 +18,7 @@ check:
 	cargo fmt --all -- --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
 	cargo test --workspace --locked
+	cargo test --locked -p engine --example offline
 
 native-test: build
 	./target/debug/Reader --self-test

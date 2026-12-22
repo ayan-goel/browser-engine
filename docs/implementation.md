@@ -199,3 +199,10 @@ and a complete supplied address set. Its caller supplies the trusted anchor.
 Pass arbitrary reads to `feed` and deliver any outbound records immediately to
 the same peer. The driver advances broker time before each delivery. A clean
 `eof` produces a broker completion. Cancellation or failure retires the hop.
+
+## Offline measurement
+
+The opt-in [example](../crates/engine/examples/offline/pipeline.rs) calls
+the public engine APIs directly with compiled and generated inputs.
+[Collection](../benchmarks/README.md) runs separately from the browser,
+so timing, memory reporting and correctness checks add no app code.

@@ -348,6 +348,14 @@ failures, timeouts, crashes and skips. Measure stage costs, memory, reflow and
 input latency on paired builds. Crashes, leaks, policy bypasses, stale commits,
 data loss or missing required evidence block the affected milestone.
 
+**Offline baseline (G4, V03).** Measure the Rust pipeline on pinned local
+documents and generated trees of exactly 1,000, 10,000 and 100,000 nodes
+including the root. Keep first-frame timing separate from resize layout.
+Verify output before accepting samples. Retain the environment, raw timings,
+warm-up policy, medians, dispersion and process peak memory. This single-build
+[baseline](benchmarks/README.md) is partial M6 evidence. Paired target builds
+and end-to-end latency remain required.
+
 ## Development
 
 Follow [AGENTS.md](AGENTS.md), [verification](docs/verification.md) and
@@ -358,6 +366,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-safety.2 | 2026-12-21 | M6 G4, V03 [two Linux baseline runs](docs/progress.md#linux-rendering-baseline) at one revision. |
+| 0.6-safety.1 | 2026-12-21 | M6 G4, V03 [offline benchmark](docs/progress.md#offline-benchmark). |
 | 0.9b | 2026-12-21 | [Stream assembly](docs/progress.md#stream-assembly) for F03 and S03. |
 | 0.9a | 2026-12-21 | [Evidence index and structural checks](docs/progress.md#evidence-index). |
 | 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |
