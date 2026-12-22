@@ -166,10 +166,12 @@ signatures and runs the background client directly. It removes its temporary
 bundle. Build products remain under `target` and macOS can retain test
 containers. No browser window or profile is needed.
 
-Require a zero exit and 25 distinct children under one launcher. Keep rows
+Require a zero exit and 27 distinct children under one launcher. Keep rows
 1–3 as warm-ups and use 4–23 for a descriptive median and range. Row 24
-must be killed before receiving input and row 25 must recover. A repeated
-operation must get an explicit refusal. All 24 frames must match the
+must be killed before receiving input and row 25 must recover. Rows 26–27
+add unused resource bytes to reach one byte below and exactly at the 1 MiB
+payload limit. Require `EMSGSIZE` and no child for one byte over. A repeated
+operation must get an explicit refusal. All 26 frames must match the
 [existing oracle](../../tests/macos/FixtureFrame.swift) exactly. A missing
 reply, late result or signature failure fails the run.
 

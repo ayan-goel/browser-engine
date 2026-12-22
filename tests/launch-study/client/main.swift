@@ -32,7 +32,7 @@ func run() throws {
     var seen: Set<Int32> = [launcher, getpid()]
     // Time through validation. The first render must also fit after paying
     // the full cold handshake. Never grant another five seconds on a timeout.
-    for id in 1...Series.recovery {
+    for id in 1...Series.atLimit {
         let done = DispatchSemaphore(value: 0)
         var result: (Data, Int32, UInt64, UInt64)?
         let start = Series.now
@@ -57,6 +57,13 @@ func run() throws {
         let startup = id == 1 ? "\(connected - cold),\(finish - cold)" : ","
         print("\(id),\(pid),\(spawn),\(child),\(finish - start),\(startup)")
     }
+    let excess = DispatchSemaphore(value: 0)
+    proxy.measure(Series.overLimit) { frame, pid, error, child in
+        require(pid == 0 && frame.isEmpty && error == UInt64(EMSGSIZE) && child == 0,
+                "oversize request reached a child")
+        excess.signal()
+    }
+    require(excess.wait(timeout: .now() + 5) == .success, "missing oversize refusal")
     let refused = DispatchSemaphore(value: 0)
     proxy.measure(Series.recovery) { frame, pid, _, _ in
         require(pid == 0 && frame.isEmpty, "duplicate accepted")

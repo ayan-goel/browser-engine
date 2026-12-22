@@ -2,7 +2,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
-#include <limits.h>
 #include <poll.h>
 #include <signal.h>
 #include <spawn.h>
@@ -39,6 +38,27 @@ static int start(const char *path, uint64_t operation, int input, int output, pi
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
     return error;
+}
+
+static bool send_packet(int fd, const uint8_t *data, size_t length, uint64_t deadline) {
+    // A request can exceed the kernel pipe buffer. Nonblocking writes keep
+    // a slow or exited reader inside the same deadline as output and reap.
+    int flags = fcntl(fd, F_GETFL);
+    if (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0 ||
+        fcntl(fd, F_SETNOSIGPIPE, 1) < 0) return false;
+    struct pollfd writer = {.fd = fd, .events = POLLOUT};
+    size_t sent = 0;
+    while (sent < length && now() < deadline) {
+        int ready = poll(&writer, 1, 5);
+        if (ready < 0 && errno == EINTR) continue;
+        if (ready == 0) continue;
+        if (ready < 0 || !(writer.revents & POLLOUT)) return false;
+        ssize_t n = write(fd, data + sent, length - sent);
+        if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+        if (n <= 0) return false;
+        sent += (size_t)n;
+    }
+    return sent == length;
 }
 
 static bool collect(int fd, uint8_t *output, size_t expected, uint64_t deadline) {
@@ -88,9 +108,13 @@ Measurement run_child(const char *path, uint64_t operation, bool cancel,
     Measurement failure = {0}, sample = {0};
     int input[2], output_pipe[2];
     uint64_t begin = now(), deadline = begin + 5000000000ULL;
-    // The fixed request fits atomically in a new empty pipe. The parent
-    // never waits on a write while the child is blocked on its output.
-    if (length > PIPE_BUF || pipe(input) != 0) return failure;
+    // INVARIANT: Reject before opening pipes or launching a process.
+    // The v2 payload budget excludes its fixed operation header.
+    if (length < 32 || length > (1U << 20) + 32) {
+        failure.spawn_error = EMSGSIZE;
+        return failure;
+    }
+    if (pipe(input) != 0) return failure;
     if (pipe(output_pipe) != 0) {
         close(input[0]);
         close(input[1]);
@@ -102,11 +126,9 @@ Measurement run_child(const char *path, uint64_t operation, bool cancel,
     if (error) failure.spawn_error = error;
     close(input[0]);
     close(output_pipe[1]);
-    // A failed exec can close the read end early. Turn EPIPE into an
-    // ordinary failed operation so the launcher can still reap the child.
-    bool complete = !error && !cancel && fcntl(input[1], F_SETNOSIGPIPE, 1) == 0 &&
-                    now() < deadline &&
-                    write(input[1], request, length) == (ssize_t)length;
+    // The tool requires EOF before interpreting a packet. Close the
+    // writing end before collecting even when the entire input fit.
+    bool complete = !error && !cancel && send_packet(input[1], request, length, deadline);
     if (!cancel) close(input[1]);
     complete = complete && collect(output_pipe[0], output, expected, deadline);
     close(output_pipe[0]);

@@ -25,13 +25,13 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     func measure(_ id: UInt64, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void) {
         // The sole connection delivers these synchronous methods serially.
         // Consume the operation before spawning, even if it fails.
-        guard id > 0, id == next, id <= Series.recovery,
+        guard id > 0, id == next, id <= Series.overLimit,
               let tool = Bundle.main.url(forAuxiliaryExecutable: "Raster") else {
             reply(Data(), 0, 0, 0)
             return
         }
         next += 1
-        let request = FixtureFrame.request(id)
+        let request = Series.request(id)
         let cancel = id == Series.cancel
         var frame = Data(count: 36 + 320 * 240 * 4 + 30)
         let sample = request.withUnsafeBytes { input in

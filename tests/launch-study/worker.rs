@@ -27,13 +27,14 @@ fn paint() -> Option<()> {
     if id == 0 || args.next().is_some() {
         return None;
     }
-    // The fixture fits in one atomic pipe write. Reject surplus before
-    // entering the interpreter and bind the IDs independently of stdin.
+    // Check for surplus even if the parent enforced the ceiling. No
+    // short read may be mistaken for the end of a complete packet.
     let mut request = Vec::new();
-    io::stdin().take(513).read_to_end(&mut request).ok()?;
-    if request.len() > 512 {
-        return None;
-    }
+    io::stdin()
+        .lock()
+        .take((isolator::MAX_REQUEST + 1) as u64)
+        .read_to_end(&mut request)
+        .ok()?;
     let frame = isolator::serve(2, [1, id, id], &request).ok()?;
     check_peak();
     io::stdout().lock().write_all(&frame).ok()

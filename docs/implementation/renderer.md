@@ -82,7 +82,9 @@ packet, copies the reply and exits. No native rendering fallback.
 
 The [signed study](../../tests/launch-study/run.sh) starts a separate
 XPC launcher and an inherited, single-use tool for each fixed raster
-request. Only the tool runs Wasmi. The launcher checks the child exit
+request. The launcher writes up to 1 MiB plus the operation header through
+a nonblocking pipe, sharing one deadline with output and reap. The child
+reads to EOF before starting work. Only the tool runs Wasmi. The launcher checks the child exit
 and peak memory before returning a result. The client validates exact
 bytes, IDs and elapsed time. See [ADR 049](../decisions/049-launch-study.md)
 for the differences from the one-shot service and the remaining limits.

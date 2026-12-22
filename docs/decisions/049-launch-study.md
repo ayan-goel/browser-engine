@@ -43,6 +43,16 @@ thread and measures peak bytes, including brief excursions that periodic
 RSS samples could miss. Live termination relies on the wrapper getting
 scheduled. The independent peak check is available only after exit.
 
+## Full-size pipe writes
+
+Revision 0.18 extends the original single-write experiment. The child
+reads through EOF before producing output. Send the complete input in
+a nonblocking loop and close the writer before reading. Blocking writes
+could stall the launcher indefinitely if a child stops consuming input.
+The tradeoff is that future bidirectional streaming would need different
+scheduling. The fixed input, cancellation control and output oracle remain
+independent of content supplied by the client.
+
 ## What remains open
 
 A launcher and its children share sandbox authority and may share container

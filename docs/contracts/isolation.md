@@ -106,7 +106,9 @@ path needs a different design without giving up single use.
 launcher with one test client. Only the launcher may spawn a signed tool
 inheriting its sandbox. Run the unmodified embedded Wasmi library once per
 fixed synthetic raster, close the pipes and require clean exit, a fresh PID
-and exact parent agreement. Keep the same worker budgets.
+and exact parent agreement. Require the complete v2 payload budget to
+fit within the same deadline, including backpressure. Reject a surplus
+byte before launch. Keep the same worker budgets.
 For this test only, sample the child's own RSS high-water mark every 5 ms
 and independently require its kernel-reported peak at reap within 256 MiB.
 A failed measurement invalidates the result. Distinguish

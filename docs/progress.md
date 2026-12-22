@@ -7,6 +7,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Full-size launch requests
+
+**2026-12-21 · Revision 0.18 · A03, R08–R09, S02–S03 · Offline**
+
+The first large request failed at operation 26 under the original
+single-write restriction. The [launcher](decisions/049-launch-study.md#full-size-pipe-writes)
+now handles partial writes under a single deadline. An unused image
+changes the input size while keeping all drawing and hit expectations fixed.
+
+On arm64 macOS 27.2.1, `make launcher-test` passed 27 distinct children
+and 26 exact frames. Payloads of 1,048,575 and 1,048,576 bytes took
+16.058 and 16.288 ms respectively on this run. The launcher refused
+1,048,577 bytes before spawning. The cancellation, recovery and duplicate
+checks passed. These are individual observations, with no claim about
+decoder costs, sustained throughput, general IPC or public isolation.
+
 ## Broker trust selection
 
 **2026-12-21 · Revision 0.17 · F02–F03, S01–S03 · Offline**
