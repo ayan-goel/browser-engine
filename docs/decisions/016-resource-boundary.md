@@ -63,3 +63,7 @@ cannot publish a partial document.
 Before M4, review the address exclusions against current IANA special-purpose
 registries and test the actual resolver, peer binding and TLS identity together.
 A syntactically valid DNS host says nothing about the addresses it resolves to.
+
+[ADR 052](052-special-addresses.md) records the 2026-12-21 registry review,
+four additional exclusions and the renewal procedure. The integrated resolver,
+peer and TLS check remains open.

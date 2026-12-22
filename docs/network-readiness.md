@@ -67,6 +67,10 @@ was available in this snapshot. Complete [ADR 016](decisions/016-resource-bounda
 against both current special-purpose registries. Record every exception and
 test boundaries and adjacent addresses for literals and DNS alike.
 
+**Follow-up after this snapshot.** [ADR 052](decisions/052-special-addresses.md)
+records the dated comparison, four additional exclusions and offline tests.
+The actual resolver and peer checks below remain open.
+
 [Paired DNS](../crates/resources/src/dns/mod.rs) requires both replies and
 matching alias paths. The [connector](../crates/broker/src/driver.rs) checks
 the resolver endpoint, then the numeric TCP peer before writing. It supports

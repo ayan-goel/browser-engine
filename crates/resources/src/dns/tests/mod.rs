@@ -157,3 +157,4 @@ fn require_exact_matching_question_flags_framing_and_record_shape() {
 
 mod aliases;
 mod limits;
+mod special;
