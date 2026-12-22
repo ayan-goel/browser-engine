@@ -88,17 +88,16 @@ This bounds the queue without dropping one. All buffers are copied, have a
 fixed ceiling and are never written in part. An unreadable reply fails the
 operation it names, since ignoring it would strand the load.
 
-One [module](../../crates/session/src/wire.rs) knows the renderer wire. It
-uses v2 and v3 today. Those carry no offset, extent or title, so a page is
-exactly one band tall until v4 replaces them.
+The first [wire adapter](../../crates/session/src/wire.rs) used v2 and v3.
+Those carried no offset, extent or title, so a page was exactly one band
+tall. [ADR 101](101-session-v4.md) replaces that adapter with v4 and
+requires a style mask on the broker receipt.
 
 ## Limits of this record
 
 - Discovery reads at most 64 names. A page with more is refused as too large.
-- A scan on wire v3 cannot say that it refused a document. The person sees a
-  renderer failure where v4 can report unsupported content.
-- The v2 broker reports DNS trouble as a protocol error, so the DNS reason
-  is defined but not reached yet.
+- The v2 broker reports DNS trouble as a protocol error. Only the
+  [wire 3 broker](097-broker-service.md#wire-3) can distinguish it.
 - Replies carry no anchor positions. Following a fragment changes the
   address and history without moving the view.
 - Reopening a closed tab and saving history are not part of the session.

@@ -487,7 +487,12 @@ reach the original page. Never show rejected input in the failure label.
 ## Page session
 
 Run `cargo test --locked --offline -p session` for the state machine and its
-C interface. The layout test needs `cc`. The [enumeration](../../crates/session/tests/interleaving.rs)
+C interface. The layout test needs `cc` and checks the receipt size and
+policy offset, plus the effect offsets for title, extent and band.
+[Policy cases](../../crates/session/tests/policy.rs) cover all four masks
+at the renderer's HTML ceiling and reject unknown or misplaced bits.
+[Band cases](../../crates/session/tests/bands.rs) include stale results,
+changed titles, wrong offsets and inconsistent heights. The [enumeration](../../crates/session/tests/interleaving.rs)
 replays every order of three choices out of 19 from 14 stages of a load,
 then 5,000 seeded walks of 60 choices. After each event the
 [rules](../../crates/session/tests/support/rules.rs) require:
@@ -500,9 +505,19 @@ then 5,000 seeded walks of 60 choices. After each event the
 
 Run `sh tests/session.sh` for all orders of four choices in an optimized
 build and the [service check](../../crates/session/examples/session-check.rs).
-It drives the C interface with the controlled broker and the interpreted
-renderer. Require 7,372,800 matching RGBA bytes after a redirect, one 404
-image left out, typed certificate, status, transport, policy and timeout
-failures with the page kept, and eight held replies ignored after Stop.
-The script also fails if the reader links the session or the session links
-the network stack. This is not evidence for macOS, XPC or a sandbox.
+It drives the C interface with two synthetic broker examples and the
+interpreted v4 renderer. Require the title and 7,372,800 matching RGBA
+bytes after a redirect, one 404 image left out, typed certificate, status,
+transport, policy and timeout failures with the page kept, and nine held
+replies ignored after Stop, including the final raster.
+
+The [wire 3 cases](../../crates/session/examples/session-check/windows.rs)
+compare rows 256–511 with the full native frame. Resize with a reply held
+and require only the new width. Reject corrupted scan and frame fields
+and invalid receipt masks without a commit. Check the broker's CSP fixture
+through resize. Separately inject authored HTML and each mask at the receipt
+boundary to check discovered names and pixel colors in fresh guests.
+Check each scan and raster effect's width, height and offset against the
+outgoing packet. Both broker examples use in-memory peers. The script checks binary markers
+and fails if the reader links the session or the session links the network
+stack. This is not evidence for macOS, XPC or a sandbox.

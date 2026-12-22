@@ -1,5 +1,6 @@
 use super::Session;
 use crate::{Effect, Frame, Reason, View, wire};
+use protocol::Window;
 use resources::Subresource;
 
 /// Fixed-size view of one effect. Lengths describe what `session_copy`
@@ -56,11 +57,15 @@ impl Record {
         self.content_height = view.height;
     }
 
+    fn window(&mut self, window: Window) {
+        self.offset = window.offset;
+        self.width = window.width;
+        self.height = window.height;
+    }
+
     fn frame(&mut self, frame: Frame) -> Vec<u8> {
         self.operation = frame.operation;
-        self.offset = frame.band.offset;
-        self.width = frame.band.viewport.width();
-        self.height = frame.band.viewport.height();
+        self.window(frame.band.window());
         frame.rgba
     }
 }
@@ -78,10 +83,17 @@ fn describe(effect: Effect, packet: Vec<u8>) -> (Record, Current) {
             // INVARIANT: a fragment never leaves the app.
             current.text = url.document_key().to_owned();
         }
-        Effect::Scan { ticket, phase, .. } => {
+        Effect::Scan {
+            ticket,
+            phase,
+            packet,
+        } => {
             record.kind = 2;
             (record.document, record.operation) = (ticket.document, ticket.operation);
             record.mode = wire::mode(Some(phase));
+            // The caller must bound a reply from the request it sent,
+            // even when the viewport changes during discovery.
+            record.window(packet.request().window);
         }
         Effect::Fetch { ticket, role, name } => {
             record.kind = 3;
@@ -96,9 +108,7 @@ fn describe(effect: Effect, packet: Vec<u8>) -> (Record, Current) {
             record.kind = 4;
             (record.document, record.operation) = (ticket.document, ticket.operation);
             record.mode = wire::mode(None);
-            record.offset = band.offset;
-            record.width = band.viewport.width();
-            record.height = band.viewport.height();
+            record.window(band.window());
         }
         Effect::Commit {
             document,

@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 use crate::{BrokerFailure, Reason, Ticket, Viewport};
-use protocol::{RasterFrame, References};
+use protocol::References;
 use resources::{MediaType, Url};
 
 /// A checked broker receipt. The caller must already have authenticated the
@@ -9,16 +9,13 @@ pub struct Received {
     pub final_url: Url,
     pub media: MediaType,
     pub body: Vec<u8>,
+    /// Only HTML may carry the broker's inline style restrictions.
+    pub style_blocks: u8,
 }
 
 /// A validated renderer reply. Still untrusted in meaning: a link is only
 /// a suggestion and the title is only text.
-pub struct Painted {
-    pub frame: RasterFrame,
-    /// Extent of the whole page at this width, not of the frame.
-    pub height: u32,
-    pub title: String,
-}
+pub use protocol::PageFrame as Painted;
 
 pub enum Event {
     /// Absolute address from trusted shell input, already classified there.

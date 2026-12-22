@@ -145,12 +145,14 @@ never replaces the committed URL.
   and commits.
 - [load](../../crates/session/src/load.rs) owns one provisional document and
   [gather](../../crates/session/src/gather.rs) its scans and fetches, using
-  the shared [assembly](../../crates/protocol/src/assembly.rs) as the manifest.
+  [PageAssembly](../../crates/protocol/src/assembly.rs) with the opening
+  receipt's style mask and the launcher's own scan identities.
 - [surface](../../crates/session/src/surface.rs) chooses bands and keeps the
-  links of published frames. Pixels belong to the caller.
+  links of published frames. It checks current coverage, document title
+  and extent at the current size. Pixels belong to the caller.
 - [wire](../../crates/session/src/wire.rs) encodes and validates renderer
-  packets. Only this file changes with the wire version, apart from the
-  request type in `Packet`.
+  [v4 packets](../contracts/isolation.md#page-packets-v4) against the
+  awaited scan phase or full raster window. A document refusal is terminal.
 - [ffi](../../crates/session/src/ffi/mod.rs) implements the
   [C header](../../crates/session/session.h). It holds all unsafe code.
 

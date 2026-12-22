@@ -62,6 +62,9 @@ typedef struct {
     size_t url_length;
     const uint8_t *body;
     size_t body_length;
+    // Required on HTML success. Bits 0 and 1 block style elements and
+    // attributes respectively. Set zero on every other receipt.
+    uint8_t style_blocks;
 } SessionReceipt;
 // Copies both buffers. The URL is the final one, without a fragment.
 int32_t session_broker(void *session, const SessionReceipt *receipt);

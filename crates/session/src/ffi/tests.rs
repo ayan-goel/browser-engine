@@ -6,42 +6,66 @@ use std::process::Command;
 /// moved on one side cannot silently shift the other.
 #[test]
 fn c_and_rust_agree_on_both_records() {
-    let checks = [
-        format!("sizeof(SessionEffect) == {}", size_of::<Record>()),
-        format!("sizeof(SessionReceipt) == {}", size_of::<Receipt>()),
-        format!(
-            "offsetof(SessionEffect, kind) == {}",
-            offset_of!(Record, kind)
-        ),
-        format!(
-            "offsetof(SessionEffect, data_length) == {}",
-            offset_of!(Record, data_length)
-        ),
-        format!(
-            "offsetof(SessionEffect, http_status) == {}",
-            offset_of!(Record, http_status)
-        ),
-        format!(
-            "offsetof(SessionEffect, mode) == {}",
-            offset_of!(Record, mode)
-        ),
-        format!(
-            "offsetof(SessionEffect, can_go_forward) == {}",
-            offset_of!(Record, can_go_forward)
-        ),
-        format!(
-            "offsetof(SessionReceipt, media) == {}",
-            offset_of!(Receipt, media)
-        ),
-        format!(
-            "offsetof(SessionReceipt, body) == {}",
-            offset_of!(Receipt, body)
-        ),
-    ]
-    .map(|check| format!("_Static_assert({check}, \"layout\");\n"))
-    .concat();
+    // Keep explicit offsets for the 64-bit caller even if both definitions
+    // are edited together. A layout change requires rebuilding every peer.
+    macro_rules! layout {
+        ($rust:ty, $c:ident, $size:literal, $($field:ident = $offset:literal),+ $(,)?) => {{
+            assert_eq!(size_of::<$rust>(), $size);
+            let mut checks = format!("_Static_assert(sizeof({}) == {}, \"size\");\n", stringify!($c), $size);
+            $(
+                assert_eq!(offset_of!($rust, $field), $offset);
+                checks.push_str(&format!(
+                    "_Static_assert(offsetof({}, {}) == {}, \"offset\");\n",
+                    stringify!($c), stringify!($field), $offset,
+                ));
+            )+
+            checks
+        }};
+    }
+    let receipt = layout!(
+        Receipt,
+        SessionReceipt,
+        64,
+        document = 0,
+        operation = 8,
+        status = 16,
+        http_status = 20,
+        media = 22,
+        url = 24,
+        url_length = 32,
+        body = 40,
+        body_length = 48,
+        style_blocks = 56,
+    );
+    let effect = layout!(
+        Record,
+        SessionEffect,
+        72,
+        document = 0,
+        operation = 8,
+        retry = 16,
+        kind = 24,
+        reason = 28,
+        offset = 32,
+        scroll = 36,
+        content_height = 40,
+        text_length = 44,
+        title_length = 48,
+        data_length = 52,
+        width = 56,
+        height = 58,
+        http_status = 60,
+        role = 62,
+        mode = 63,
+        can_go_back = 64,
+        can_go_forward = 65,
+    );
     let source = std::env::temp_dir().join(format!("session-abi-{}.c", std::process::id()));
-    std::fs::write(&source, format!("#include \"session.h\"\n{checks}")).unwrap();
+    std::fs::write(
+        &source,
+        format!("#include \"session.h\"\n{receipt}{effect}"),
+    )
+    .unwrap();
     let output = Command::new("cc")
         .args([
             "-std=c11",
@@ -119,6 +143,7 @@ fn unreadable_replies_fail_the_operation_instead_of_stranding_it() {
         status: 0,
         http_status: 0,
         media: 1,
+        style_blocks: 0,
         url: url.as_ptr(),
         url_length: url.len(),
         body: std::ptr::null(),
@@ -143,6 +168,7 @@ fn unreadable_replies_fail_the_operation_instead_of_stranding_it() {
         assert!(session_next(tab.0, &mut effect));
         // The launcher count continues after the number given to it.
         assert_eq!((effect.kind, effect.operation, effect.mode), (2, 41, 1));
+        assert_eq!((effect.width, effect.height, effect.offset), (320, 240, 0));
         let (document, operation) = (effect.document, effect.operation);
         let junk = [0u8; 32];
         assert_eq!(

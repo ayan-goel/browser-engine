@@ -78,6 +78,7 @@
 | [098 · Script session](098-script-session.md) | Test only | M5, J01–J03, S02–S03, fixed inputs, frames per task and document replacement |
 | [099 · Page launcher](099-page-launcher.md) | Controlled M4 | A03, B13, N01–N02, S01–S03, bounded v4 calls, child receipts and recovery |
 | [100 · Local development identity](100-local-identity.md) | Opt-in offline | A03, S01–S04, authenticated signer and build pairing |
+| [101 · Session page packets](101-session-v4.md) | Offline | M4, A03, F04, N01–N02, R05, R08–R09, S02–S03, document policy and window validation across v4 calls |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

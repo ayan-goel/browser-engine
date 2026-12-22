@@ -38,6 +38,46 @@ after live browsing, preserving system DNS for split VPN and encrypted
 configurations. No resolver, setting, entitlement or gate changed.
 Checked document links, the source guard and whitespace.
 
+## Session page packets
+
+**2026-12-22 · Revision 0.65-session-v4.1 · M4 · A03, F04, N01–N02, R05, R08–R09, S02–S03 · Verified on Linux**
+
+[ADR 101](decisions/101-session-v4.md) replaces the temporary session wire
+adapter with v4 and adds the broker's mandatory style mask to the receipt.
+One manifest carries it through both scans and every raster. The launcher
+and manifest now use the same operations. The session publishes a title
+and content height with the first visible band. It supplies the packet's
+width, height and offset on both scans and rasters so the caller can set
+a reply limit even during a resize. The header only appends style_blocks
+to SessionReceipt. SessionEffect keeps its layout.
+
+**Regression checks.** On Linux with Rust 1.88, two new tests failed on
+the previous implementation. A changed title on resize passed unnoticed,
+and inconsistent height on a scrolled-away band halted painting. The session
+now ignores obsolete bands before adopting metadata and compares titles
+even across sizes. Strict Clippy flagged the larger painting stage. Boxing
+the provisional surface adds one allocation per load that reaches paint
+and avoids reserving the whole surface in earlier stages.
+
+**Evidence.** On x86-64 Linux with Rust 1.88.0 and the fixtures at
+`b3f527b`, all 28 tests in `cargo test --locked --offline -p session`
+passed, including the C11 size and field offsets for both records.
+The [service check](verification/shell.md#page-session) passed under
+`sh tests/session.sh`, including 1,824,494 four-event orders and 5,000
+seeded walks. The redirect committed “The color of a pixel” with all
+7,372,800 RGBA bytes matching the native reference. Rows 256–511 also
+matched after scrolling. Resize retired the previous window. Nine held
+replies after Stop and malformed current replies made no commits. Late
+meta policy produced unsupported content without retry. The synthetic
+wire 3 CSP mask survived resize. Authored receipts with all four masks
+produced the expected image requests and colors. The renderer ceiling
+on this branch is 16 KiB. Tests follow PageRequest::MAX_HTML.
+
+Package formatting, strict all-target Clippy, documentation validation,
+the single-engine and binary guards and diff checks passed. No Mac, XPC,
+workspace-wide suite or live traffic. Signed composition and verification
+at any higher limit remain open. No gate changed.
+
 ## Page limit alignment
 
 **2026-12-22 · Revision 0.65 · M4 · F03–F04, S03**

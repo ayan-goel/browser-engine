@@ -101,7 +101,7 @@ fn a_failed_resource_is_left_out_unless_the_broker_has_stopped() {
 
 #[test]
 fn a_document_must_match_the_request_and_fit() {
-    let long = vec![b' '; 16 * 1024 + 1];
+    let long = vec![b' '; protocol::PageRequest::MAX_HTML + 1];
     for (url, media, body, reason) in [
         (
             "https://other.test/a",

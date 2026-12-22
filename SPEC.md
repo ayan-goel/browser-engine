@@ -140,8 +140,15 @@ One pure [session](docs/decisions/095-page-session.md) per tab decides the
 order of broker and renderer work and performs no I/O. Issue document
 numbers once per process. Take renderer operations from the launcher
 connection's counter. Retire each opened document with exactly one cancel.
-Fetch only names from that document's own scans. The offline reader does
-not link this component.
+Fetch only names from that document's own scans. Use one launcher operation
+for the manifest and its v4 scan. Require a [broker receipt](docs/decisions/101-session-v4.md)
+with a two-bit style mask on HTML success and zero on all other outcomes.
+Keep that policy through every scan, band and resize. Expose the trusted
+request window on both scan and raster effects so the shell can bound
+replies before reading them. Match each reply to
+its operation and expected phase or exact window. Commit the validated
+title with the first visible frame and keep it stable across reflows.
+The offline reader does not link this component.
 
 The [renderer contract](docs/contracts/isolation.md) requires fresh Wasmi
 instances with zero imports for isolated rendering. Ayan approved Wasmi
@@ -467,6 +474,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.67 | 2026-12-22 | [Controlled 64 KiB path](docs/progress.md#controlled-64-kib-path) unifies wire 3 and v4 page limits (F03, S03). |
 | 0.66 | 2026-12-22 | [Resolver roadmap](docs/progress.md#resolver-roadmap) keeps system DNS for M4 and adds an optional in-house resolver to M6 (F02, X2). |
+| 0.65-session-v4.1 | 2026-12-22 | M4, A03, F04, N01–N02, R05, R08–R09, S02–S03 [Session page packets](docs/progress.md#session-page-packets) bind document policy, title and bands to v4 operations. |
 | 0.65 | 2026-12-22 | [Page limit alignment](docs/progress.md#page-limit-alignment) between the broker and renderer (F03–F04, S03). |
 | 0.63-sidecar.1 | 2026-12-22 | [Attended desktop checks](docs/progress.md#attended-desktop-checks) separate a real screen move from a change of scale (B01–B05, B10–B12). |
 | 0.64 | 2026-12-22 | [Local development identity](docs/progress.md#local-development-identity) verifies caller signing on the sealed renderer (A03, S01–S04). |

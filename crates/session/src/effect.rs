@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 use crate::Reason;
-use protocol::{Phase, RasterRequest};
+use protocol::{PageRequest, Phase, Window};
 use resources::{Subresource, Url};
 use std::fmt;
 
@@ -45,12 +45,22 @@ pub struct Band {
     pub viewport: Viewport,
 }
 
+impl Band {
+    pub(crate) fn window(self) -> Window {
+        Window {
+            width: self.viewport.width(),
+            height: self.viewport.height(),
+            offset: self.offset,
+        }
+    }
+}
+
 /// Page bytes on their way to a disposable renderer.
 #[derive(Clone, Eq, PartialEq)]
-pub struct Packet(pub(crate) RasterRequest);
+pub struct Packet(pub(crate) PageRequest);
 
 impl Packet {
-    pub fn request(&self) -> &RasterRequest {
+    pub fn request(&self) -> &PageRequest {
         &self.0
     }
 }

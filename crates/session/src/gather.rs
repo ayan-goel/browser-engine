@@ -1,13 +1,14 @@
 #![forbid(unsafe_code)]
-use crate::{BrokerFailure, Counter, Effect, Packet, Reason, Received, Ticket, Viewport};
-use protocol::{Assembly, Error, Operation, Phase, References};
+use crate::{Band, BrokerFailure, Counter, Effect, Packet, Reason, Received, Ticket, Viewport};
+use protocol::{Error, Operation, PageAssembly, Phase, References};
 use resources::{Get, MediaType, Subresource, Url};
 
 /// Both discovery passes and their fetches, one operation at a time.
 pub(crate) struct Gather {
+    tab: u64,
     document: u64,
     pub base: Url,
-    assembly: Assembly,
+    assembly: PageAssembly,
     phase: Phase,
     waiting: Waiting,
     /// The broker counts every fetch it receives, including failed ones.
@@ -17,8 +18,7 @@ pub(crate) struct Gather {
 
 #[derive(Clone, Copy)]
 enum Waiting {
-    /// The renderer's number and the manifest's own phase identity.
-    Names(u64, Operation),
+    Names(Operation),
     Resource,
     Nothing,
 }
@@ -48,10 +48,19 @@ impl Gather {
         if page.media != MediaType::Html {
             return Err(Reason::Unsupported);
         }
-        let (width, height) = (viewport.width(), viewport.height());
+        let window = Band {
+            offset: 0,
+            viewport,
+        }
+        .window();
         let assembly =
-            Assembly::new(tab, document, width, height, page.body).map_err(|_| Reason::TooLarge)?;
+            PageAssembly::with_style_blocks(tab, document, window, page.body, page.style_blocks)
+                .map_err(|error| match error {
+                    Error::Limit => Reason::TooLarge,
+                    _ => Reason::Unavailable,
+                })?;
         let mut gather = Self {
+            tab,
             document,
             base: page.final_url,
             assembly,
@@ -66,7 +75,9 @@ impl Gather {
 
     pub fn names(&self, ticket: Ticket) -> Option<Phase> {
         match self.waiting {
-            Waiting::Names(operation, _) if self.ticket(operation) == ticket => Some(self.phase),
+            Waiting::Names(id) if id.ids() == [self.tab, ticket.document, ticket.operation] => {
+                Some(self.phase)
+            }
             _ => None,
         }
     }
@@ -84,9 +95,12 @@ impl Gather {
 
     fn scan(&mut self, phase: Phase) -> Result<Effect, Reason> {
         let operation = self.renders.allocate().ok_or(Reason::Unavailable)?;
-        let (id, scan) = self.assembly.begin(phase).map_err(names_refused)?;
+        // The manifest and the launcher must agree even when another tab
+        // draws operations between the two scans.
+        let id = Operation::new(self.tab, self.document, operation).map_err(names_refused)?;
+        let scan = self.assembly.begin(phase, id).map_err(names_refused)?;
         self.phase = phase;
-        self.waiting = Waiting::Names(operation, id);
+        self.waiting = Waiting::Names(id);
         Ok(Effect::Scan {
             ticket: self.ticket(operation),
             phase,
@@ -97,7 +111,7 @@ impl Gather {
     /// Call only when `names` matched. The manifest admits every name before
     /// one of them can be fetched.
     pub fn accept(&mut self, names: References) -> Result<(), Reason> {
-        let Waiting::Names(_, id) = self.waiting else {
+        let Waiting::Names(id) = self.waiting else {
             return Err(Reason::Renderer);
         };
         self.waiting = Waiting::Nothing;
@@ -117,7 +131,7 @@ impl Gather {
             .ok_or(Reason::Unavailable)?
             .to_owned();
         let reason = match result {
-            Ok(part) if part.final_url.origin() != self.base.origin() => {
+            Ok(part) if part.style_blocks != 0 || part.final_url.origin() != self.base.origin() => {
                 return Err(Reason::Unavailable);
             }
             Ok(part) => match self.assembly.attach(&name, part.media, part.body) {
