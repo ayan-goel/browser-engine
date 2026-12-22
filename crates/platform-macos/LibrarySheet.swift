@@ -19,6 +19,7 @@ extension ReaderWindow {
 @MainActor
 final class LibrarySheet: NSObject, NSSearchFieldDelegate {
     enum Section: Int { case bookmarks, history, tabs }
+    private static let listHeight: CGFloat = 392
     let panel: NSPanel
     weak var owner: ReaderWindow?
     let store: LibraryStore
@@ -34,7 +35,7 @@ final class LibrarySheet: NSObject, NSSearchFieldDelegate {
         self.owner = owner
         self.store = store
         let width = min(520, owner.window.contentView?.bounds.width ?? 520)
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: 392),
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: Self.listHeight),
                         styleMask: [.titled], backing: .buffered, defer: false)
         super.init()
         panel.title = "Library"
@@ -71,6 +72,9 @@ final class LibrarySheet: NSObject, NSSearchFieldDelegate {
     }
 
     @objc func display() {
+        if content.bounds.height != Self.listHeight {
+            panel.setContentSize(NSSize(width: content.bounds.width, height: Self.listHeight))
+        }
         searchID = UUID()
         repeatSearch = false
         pending = nil

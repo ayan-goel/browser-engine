@@ -38,6 +38,12 @@ case with one final commit.
 on denial without losing forward history. The test has no transport or
 native provider controls.
 
+Check `Cross-window history clear passed.` during native and signed
+runs. A stale clear must leave both windows unchanged. An accepted
+clear must remove both reopen entries immediately and suppress new
+ones until completion. Check `target/library-clear.png` at 440 pt
+for the full description of what is removed and kept.
+
 ## M2 fixture records
 
 Run `cargo test --locked --offline -p browser profile::` for the isolated

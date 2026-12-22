@@ -49,6 +49,10 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         self.library = privateMode ? nil : library
         self.privateMode = privateMode
         super.init()
+        if let library = self.library {
+            NotificationCenter.default.addObserver(self, selector: #selector(discardClosedPage(_:)),
+                name: LibraryStore.clearingHistory, object: library)
+        }
         window.isReleasedWhenClosed = false
         // AppKit must not merge privacy contexts or restore a previous session.
         window.tabbingMode = .disallowed
@@ -159,10 +163,15 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         strip.remove(removed.button)
         // Retain one ordinary fixture reader in RAM. Never retain private pages
         // or fragments, which can carry user-entered data.
-        if !privateMode, !removed.visitedFragment, (try? removed.page.snapshot()) != nil {
+        if !privateMode, library?.clearing != true, !removed.visitedFragment,
+           (try? removed.page.snapshot()) != nil {
             closedPage = removed.page
         }
         select(min(selected, tabs.count - 1))
+    }
+
+    @objc private func discardClosedPage(_ notification: Notification) {
+        closedPage = nil
     }
 
     @objc func reopenTab() {
@@ -172,6 +181,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        NotificationCenter.default.removeObserver(self, name: LibraryStore.clearingHistory, object: library)
         for tab in tabs {
             tab.page.stopLoading()
             #if PAGE_STUDY

@@ -31,6 +31,29 @@ and 26 timeouts on the old binary and zero on the new one. The normal
 worker suite and all 482 Linux checks passed. Host suspension can still
 exhaust a deadline. No script permissions changed.
 
+## Clear recently closed tabs
+
+**2026-12-22 · Revision 0.40 · M2 · B03, B10, P04, D01**
+
+The [cross-window check](../crates/platform-macos/ReopenChecks.swift)
+first reopened a cleared tab. The shared Library now notifies ordinary
+windows synchronously on clear acceptance. Drop retained entries before
+disk acknowledgement and suppress new ones while the clear is pending.
+An edit failure cannot restore a discarded page. An unrelated window
+keeps its entry. This trades a possible lost reopen after a storage error
+for keeping deleted state out of the window.
+
+Compared two local HTML options using the frontend and Blob designs
+guidance, the current native Library and the earlier Chrome and AppKit
+references. The clearer copy lists both removed and preserved records.
+The 440 pt Mac capture initially left most of the panel blank. Compact
+confirmations with no rows now keep the explanation close to its action.
+The revised capture showed the complete message and both buttons.
+
+The arm64 macOS 27.2.1 offscreen debug self-tests passed immediate
+revocation in both ordinary windows, stale refusal, a close while the
+clear was queued and a new eligible close after completion. No live data.
+
 ## Native address boundaries
 
 **2026-12-22 · Revision 0.38 · M2 · B06–B09, N03–N05**

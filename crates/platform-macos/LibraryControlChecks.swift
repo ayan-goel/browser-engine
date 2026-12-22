@@ -125,6 +125,11 @@ enum LibraryControlChecks {
         guard let second = host.librarySheet else { throw Failure("Missing second sheet") }
         select(second, .history)
         try click(second, "Clear History…")
+        try capture(second, "clear", .aqua)
+        guard second.content.bounds.height < 200, second.content.status.visibleRect.height >= 30,
+              second.content.status.stringValue.contains("recently closed tabs") else {
+            throw Failure("Clear confirmation did not explain the reopen effect")
+        }
         try click(second, "Clear History")
         await LibraryChecks.waitForWrites(store)
         guard store.state?.tabs.isEmpty == true, store.state?.history.isEmpty == true else {

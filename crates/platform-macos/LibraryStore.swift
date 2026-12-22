@@ -5,6 +5,7 @@ final class LibraryStore: NSObject {
     typealias State = ProfileClient.State
     typealias Edit = ProfileClient.Edit
     typealias Failure = ProfileClient.Failure
+    static let clearingHistory = Notification.Name("LibraryStoreClearingHistory")
     static let changed = Notification.Name("LibraryStoreChanged")
 
     private let worker = DispatchQueue(label: "local.browser-engine.library", qos: .userInitiated)
@@ -14,7 +15,7 @@ final class LibraryStore: NSObject {
     private(set) var failure: Failure?
     private(set) var busy = false
     private var visits: [String] = []
-    private var clearing = false
+    private(set) var clearing = false
     private var idle: [() -> Void] = []
 
     init(uncertainSyncAt revision: UInt64? = nil, directory: @escaping () throws -> URL) {
@@ -87,6 +88,9 @@ final class LibraryStore: NSObject {
             // actor, clear its acknowledged successor before accepting more.
             visits.removeAll()
             clearing = true
+            // A closed tab is an independent copy of browsing history.
+            // Revoke on acceptance, even if disk acknowledgement is lost.
+            NotificationCenter.default.post(name: Self.clearingHistory, object: self)
             if busy { return true }
         } else if busy {
             return false

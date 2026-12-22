@@ -29,7 +29,7 @@ before bookmarking. Search bookmarks by address or name. Under History,
 turn on Record history for future page changes. Under Saved Tabs, enable
 saving, then choose Save This Window and review the list. Select Open to
 restore one page in a new tab. Both settings start off. Clear History also
-removes saved tabs. Private windows have no Library access.
+removes saved and recently closed tabs across windows. Private windows have no Library access.
 
 Run `make check` for portable tests. For the [full suite](docs/verification.md)
 on a logged-in Mac, add the Rust target with `rustup target add wasm32-unknown-unknown`

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.39 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.40 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -250,7 +250,9 @@ Opt-in lazy restoration, no remote suggestions or telemetry. Never persist
 credentials, submissions, sensitive URLs, private activity or page bodies.
 Strip queries and fragments from automatic visits. Omit sensitive titles and
 redaction-dependent restores. Confirm exact bookmarks. Clear history, site
-data, preferences and transfers independently, invalidate pending writes,
+data, preferences and transfers independently. A history clear revokes
+saved tabs and recently closed entries in every window sharing that profile.
+Invalidate pending writes,
 discard private state on final close, recover transactions and never overwrite
 a damaged or newer profile. Do not migrate the retired host's data silently.
 
@@ -322,6 +324,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.40 | 2026-12-22 | [Clear recently closed tabs](docs/progress.md#clear-recently-closed-tabs) with the owning Library history. |
 | 0.39 | 2026-12-22 | [QuickJS timing](docs/progress.md#quickjs-timing) in development and test builds. |
 | 0.38 | 2026-12-22 | [Native address boundaries](docs/progress.md#native-address-boundaries) for typed hosts and fixture paths. |
 | 0.37 | 2026-12-22 | [Signed delivery checkpoint](docs/progress.md#signed-delivery-checkpoint) and linked component evidence. |

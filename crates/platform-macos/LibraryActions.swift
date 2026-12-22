@@ -101,7 +101,7 @@ extension LibrarySheet {
             content.row([content.name])
             content.note("Use letters, numbers, spaces, hyphens or apostrophes. Limit 64 UTF-8 bytes.")
         case .clear:
-            content.note("Remove all visits and saved tabs. Bookmarks and preferences stay.")
+            content.note("Remove visits, saved tabs and recently closed tabs from all windows. Keep bookmarks and preferences.")
         case .reset:
             content.note("Turn off history and tab saving and remove saved tabs. Keep visits and bookmarks.")
         case .disable:
@@ -114,6 +114,13 @@ extension LibrarySheet {
         }
         let confirm = content.button(intent.title) { [weak self] in self?.confirm() }
         content.confirmation(confirm)
+        // These confirmations have no rows. Keep the effect of the action
+        // next to its controls even at the narrowest supported width.
+        switch intent {
+        case .clear, .reset, .disable:
+            panel.setContentSize(NSSize(width: content.bounds.width, height: 152))
+        default: break
+        }
         if case .rename = intent {
             panel.makeFirstResponder(content.name)
             content.name.currentEditor()?.selectAll(nil)
