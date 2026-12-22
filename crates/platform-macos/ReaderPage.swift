@@ -103,7 +103,9 @@ final class ReaderPage: NSView {
     }
 
     func stopLoading() {
-        if current?.pending != nil || (current?.retry ?? 0) != 0 { send("stop") }
+        // A retained tab must not reopen with the failed destination of
+        // an earlier read, even when that error never offered a retry.
+        if current?.pending != nil || current?.failedAddress != nil { send("stop") }
     }
 
     private func present(_ frame: ReaderSnapshot) {

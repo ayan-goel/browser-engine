@@ -65,6 +65,74 @@ child heap peaks, graphics costs, sustained pressure, live aggregate
 enforcement and visible recovery remain open. No live delivery or gate
 change.
 
+## Remove one history entry
+
+Integration with the retry controls keeps both fields in the v3 native
+frame. The ordinary close path now retires a failed destination even when
+there was no retry action. This prevents a retained closed reader from
+showing an earlier failure that was never part of committed history.
+All 86 browser tests with navigation probes passed on Linux.
+
+**2026-12-22 · Revision 0.45-history-removal.1 · M2 partial · B03, B10, D01, P04**
+
+On top of `243cdf9`, a current ordinary visit and its saved copies share
+one v1 snapshot replacement. Action 13 initially returned Invalid for a
+valid but absent visit. With the new edit it returns Missing. Rust 1.88.0
+on Linux x86_64 passed all 19 profile tests (63 filtered), including
+private denial, malformed keys, stale saves, duplicate pruning, order on
+reopen, recording off, interrupted replacement and uncertain sync.
+
+[ADR 076](decisions/076-history-removal.md) records the tradeoffs.
+The closed reader has the only authoritative Back and Forward stacks.
+The query now requires a live reader and current frame generation. The
+combined profile, history and bridge filter passed 30 tests (54 filtered),
+including the branch that no longer contains the removed key.
+
+The first native regression reopened the selected page before the worker
+returned. Blocking matching closes, reopens and visits during removal
+fixed that race. The debug self-test then passed, including precommit
+stale refusal, uncertain sync and full clear.
+
+**D01.** Applied the frontend UI engineering and Blob designs guidance to
+two internal local HTML mockups. Compared Chrome’s installed History
+strings for selected items and “Remove from history” with AppKit's
+NSButton destructive action and NSAlert cancel and key equivalents.
+With three possible keys, an inline Remove… beside Open keeps its target
+visible without a selection column and separate toolbar. Keep two actions
+on one line at 440 pt and stack the three bookmark actions as before.
+Review one full key and its effect in a 196 pt confirmation. A single
+filtered hit supports ⇧⌘R. Use ⌘Return to confirm so plain Return in
+search cannot delete. Esc cancels. No M7 redesign.
+
+The first control test lacked a keyboard route to History. Added ⌘2 in
+the Library. A second search issued during stale refresh raced the
+control test's read barrier. Now fence the existing refresh directly.
+The first stale prompt still looked actionable. Disabled its button
+and kept a separate refusal check for delayed actions. Reviewed all
+16 corrected [native captures](verification/shell.md#native-library)
+across list, confirmation, stale prompt and no matches at 440 and 520 pt,
+light and dark. Full keys, controls and consequences fit the inline mockup.
+
+**Evidence.** In a private temporary copy on arm64 macOS 27.2.1,
+Swift 6.4.2 and Rust 1.88.0, the offline debug `make native-test` passed.
+The selective checks exercised current, Back, Forward, discarded branch,
+active tab, a separate Library, competing and uncertain writes, and
+matching versus unrelated activity during deletion. Synthetic AppKit
+events covered the keyboard route and native control dispatch, including
+multiple hits, plain Return and pointer confirmation. A regression check
+found a canceled button could confirm a later intent. Binding the action
+to the existing review ID rejects detached controls and a dismissed
+sheet can no longer remove a visit. All 379 build inputs matched the
+final manifest. The Mac passed the same 30 Rust tests (54 filtered).
+The 16 final review images matched the reviewed versions byte for byte.
+Linux also passed browser rustfmt, strict Clippy, the single-engine
+guard, 16 fixture hashes, validation of 109 documents and the
+staged whitespace check.
+
+No storage schema, capture default, entitlement or gate changed.
+No desktop focus, physical input, VoiceOver, signed host, optimized
+build, full workspace or personal profile run. Keep B3, P2 and M2 open.
+
 ## Reader action controls
 
 **2026-12-22 · Revision 0.42-actions-shell.1 · M2 partial · B3–B4, B11–B12, D01, N01–N02, S01**

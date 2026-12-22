@@ -20,6 +20,7 @@
 #define PROFILE_CLEAR_HISTORY 10u
 #define PROFILE_CLEAR_PREFERENCES 11u
 #define PROFILE_SEARCH 12u
+#define PROFILE_REMOVE_VISIT 13u
 
 typedef struct {
     const uint8_t *data;
@@ -51,3 +52,7 @@ typedef struct {
 // returns. Copy rows before releasing the reply once, including on failure.
 const ProfileReply *profile_run(const ProfileRequest *request);
 void profile_release(const ProfileReply *reply);
+
+// Synchronously borrow the idle reader and exact key on the main thread.
+// Only a current snapshot with no matching navigation entry may survive.
+bool profile_can_keep_closed(const void *reader, uint64_t generation, ProfileBytes key);

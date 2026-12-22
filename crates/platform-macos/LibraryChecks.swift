@@ -65,6 +65,8 @@ enum LibraryChecks {
         print("Library storage checks passed.")
         try await checkRecovery(in: parent)
         try await checkReopenClear(in: parent)
+        try await checkVisitRemoval(in: parent)
+        try await LibraryControlChecks.checkHistory(in: parent)
         try await LibraryControlChecks.run(root)
     }
 }

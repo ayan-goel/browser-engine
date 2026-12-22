@@ -19,6 +19,11 @@ extension NavigationChecks {
             throw Failure("Certificate refusal offered an override or changed the current URL")
         }
 
+        page.stopLoading()
+        guard try page.snapshot().failedAddress == nil, host.failedDestination == nil else {
+            throw Failure("Retained failure after stopping a non-retryable read")
+        }
+        try page.expectCounts(3, 2)
         page.nextReply = .transport
         host.goBack()
         await page.settle()

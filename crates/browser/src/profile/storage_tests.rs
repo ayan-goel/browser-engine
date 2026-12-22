@@ -154,3 +154,40 @@ fn reject_shared_paths_and_unsafe_links() {
     symlink(&alias, root.file()).unwrap();
     assert_eq!(store.load(), Err(Error::UnsafePath));
 }
+
+#[test]
+fn remove_visit_prunes_all_matching_tabs_in_one_revision() {
+    let root = Temporary::new();
+    let mut store = Store::open(&root.0, Normal).unwrap();
+    let mut p = Snapshot::default();
+    for cmd in [
+        RecordHistory(true),
+        Visit(COLOR),
+        Visit(GUIDE),
+        Visit(HOME),
+        RecordHistory(false),
+        Restore(true),
+        SaveTabs(&[GUIDE, HOME, GUIDE, COLOR, HOME, GUIDE]),
+        ConfirmBookmark(GUIDE),
+        Rename(GUIDE, "Notes"),
+    ] {
+        p = store.edit(p.revision(), cmd).unwrap();
+    }
+    let old = p.revision();
+    let removed = store.edit(old, RemoveVisit(GUIDE)).unwrap();
+    assert_eq!(removed.revision(), old + 1);
+    assert_eq!(removed.history(), [HOME, COLOR]);
+    assert_eq!(removed.tabs(), [HOME, COLOR, HOME]);
+    assert_eq!(removed.bookmarks(), p.bookmarks());
+    assert!(!removed.recording() && removed.restoring());
+    assert_eq!(store.edit(old, SaveTabs(p.tabs())), Err(Error::Stale));
+    assert_eq!(store.edit(old, RemoveVisit(HOME)), Err(Error::Stale));
+    assert_eq!(store.edit(old + 1, RemoveVisit(GUIDE)), Err(Error::Missing));
+    drop(store);
+    let mut store = Store::open(&root.0, Normal).unwrap();
+    assert_eq!(store.load().unwrap(), removed);
+    // A saved address alone never authorizes deleting a visit.
+    let saved = store.edit(old + 1, SaveTabs(&[GUIDE])).unwrap();
+    assert_eq!(store.edit(old + 2, RemoveVisit(GUIDE)), Err(Error::Missing));
+    assert_eq!(store.load().unwrap(), saved);
+}

@@ -56,6 +56,7 @@
 | [072 · Offline address classification](072-entry-policy.md) | Adopted for M2 fixtures | B06–B09, N03–N05, submitted hosts, fixture precedence and transient search intent |
 | [074 · Signed tab recovery](074-tab-recovery.md) | Test only | M2, B5, B13, A01–A03, N01–N02, signed reloads, premature exit and idle owner loss |
 | [075 · Reader action controls](075-actions-shell.md) | Test only | M2, B3–B4, scoped synthetic control dispatch and selected fixture lifetime |
+| [076 · Remove one ordinary visit](076-history-removal.md) | Adopted for M2 | B03, B10, D01, P04, matching saved tabs and retained navigation |
 | [077 · Concurrent signed pages](077-page-pressure.md) | Test only | M4, A03, S03, V03, two admitted document workers and one isolated cancellation |
 | [078 · Manual retry](078-manual-retry.md) | M2 fixtures | One-use failure context with original history movement |
 

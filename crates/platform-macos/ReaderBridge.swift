@@ -37,6 +37,7 @@ struct ReaderSnapshot {
     let error, pending, failedAddress: String?
     let retry: UInt64
     let scene: Scene
+    var canKeepClosed: @MainActor (String) -> Bool = { _ in false }
 }
 
 private extension ReaderBounds {
@@ -117,7 +118,15 @@ final class ReaderBridge {
             error: frame.error.map { String(cString: $0) },
             pending: frame.pending.map { String(cString: $0) },
             failedAddress: frame.failed_address.map { String(cString: $0) }, retry: frame.retry,
-            scene: .init(height: frame.height, links: links, items: items, runs: runs)
+            scene: .init(height: frame.height, links: links, items: items, runs: runs),
+            canKeepClosed: { [weak self] key in
+                guard let handle = self?.handle else { return false }
+                var text = key
+                return text.withUTF8 { bytes in
+                    profile_can_keep_closed(handle, generation,
+                        ProfileBytes(data: bytes.baseAddress, length: bytes.count))
+                }
+            }
         )
     }
 }

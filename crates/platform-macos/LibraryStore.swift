@@ -16,6 +16,7 @@ final class LibraryStore: NSObject {
     private(set) var busy = false
     private var visits: [String] = []
     private(set) var clearing = false
+    private(set) var removingVisit: String?
     private var idle: [() -> Void] = []
 
     init(uncertainSyncAt revision: UInt64? = nil, directory: @escaping () throws -> URL) {
@@ -63,7 +64,7 @@ final class LibraryStore: NSObject {
     }
 
     func visit(_ address: String) {
-        guard state?.recording == true, !clearing, failure == nil,
+        guard state?.recording == true, !clearing, removingVisit != address, failure == nil,
               Self.canOffer(address) else { return }
         // Only the last occurrence of each of the three keys affects recency.
         // Retain no unbounded queue while disk sync is in flight.
@@ -94,6 +95,11 @@ final class LibraryStore: NSObject {
             if busy { return true }
         } else if busy {
             return false
+        } else if case .removeVisit(let key) = edit {
+            // Never advance a row confirmation to a newer revision. Unlike
+            // Clear History, this edit requires an idle, still-visible visit.
+            guard state?.history.contains(key) == true else { return false }
+            removingVisit = key
         }
         start(edit)
         return true
@@ -110,6 +116,16 @@ final class LibraryStore: NSObject {
             if revision == uncertainSyncAt { throw Failure.durabilityUnknown }
             return committed
         }) { [self] result in
+            if removingVisit != nil {
+                // A failed directory sync follows rename. Retire matches
+                // even then, but release the temporary block on stale edits.
+                switch result {
+                case .success, .failure(.durabilityUnknown):
+                    NotificationCenter.default.post(name: Self.clearingHistory, object: self)
+                case .failure: break
+                }
+                removingVisit = nil
+            }
             switch result {
             case .success(let snapshot):
                 state = snapshot

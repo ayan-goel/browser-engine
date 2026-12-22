@@ -52,6 +52,7 @@ multiple options before building and compare the result with screenshots.
 Schedule the full visual redesign for M7. Keep current work focused on the engine.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
+See the [History row review](docs/progress.md#remove-one-history-entry) for individual deletion.
 The [offscreen action review](docs/progress/2026-12-22-native.md#offscreen-action-workflows)
 covers test-only approval, sample selection and transfer controls.
 The [reader integration review](docs/progress.md#reader-action-controls)
@@ -81,7 +82,8 @@ checks them beside the address and document in a separate test build.
   Preserve history on failure, branch on successful reads, reuse fragments, replace
   on reload and never resubmit a form. Show actionable trusted errors without
   certificate bypasses or automatic retries.
-- **B10–B11** Search, rename and remove bookmarks. Search and clear history.
+- **B10–B11** Search, rename and remove bookmarks. Search history, remove one confirmed
+  fixture key by keyboard or pointer and retain a separate Clear History action.
   File transfers remain gated until isolated. Require explicit chooser, intent,
   safe names, quarantine, collision refusal, progress, cancellation, partial cleanup
   and reveal without automatic opening. Exercise these on synthetic inputs first.
@@ -268,6 +270,10 @@ Strip queries and fragments from automatic visits. Omit sensitive titles and
 redaction-dependent restores. Confirm exact bookmarks. Clear history, site
 data, preferences and transfers independently. A history clear revokes
 saved tabs and recently closed entries in every window sharing that profile.
+Individual removal requires a current visit. Remove every matching saved
+tab and retire each closed tab containing that key in its current, Back or
+Forward entries. Keep open tabs, unrelated records, bookmarks, preferences
+and other profiles intact.
 Invalidate pending writes,
 discard private state on final close, recover transactions and never overwrite
 a damaged or newer profile. Do not migrate the retired host's data silently.
@@ -347,6 +353,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.47 | 2026-12-22 | [Trusted retry controls](docs/progress.md#trusted-retry-controls) show the failed fixture separately. |
 | 0.46 | 2026-12-22 | [Failed reads](docs/progress.md#failed-reads) preserve the eligible history movement for a manual retry. |
 | 0.45-load-pressure.1 | 2026-12-22 | M4, A03, S03, V03 [Concurrent signed pages](docs/progress.md#concurrent-signed-pages) with fixed offline workers. |
+| 0.45-history-removal.1 | 2026-12-22 | M2, B03, B10, D01, P04 [Remove one history entry](docs/progress.md#remove-one-history-entry) across a shared Library. |
 | 0.45 | 2026-12-22 | [Host and display review](docs/progress.md#host-and-display-review) on the development Mac. |
 | 0.44 | 2026-12-22 | [Directory lock lifetime](docs/progress.md#directory-lock-lifetime) during concurrent launches. |
 | 0.43 | 2026-12-22 | [Recovery layout boundary](docs/progress.md#recovery-layout-boundary) before releasing stale callbacks. |

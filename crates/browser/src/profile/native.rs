@@ -55,6 +55,24 @@ impl Bytes {
 }
 
 /// # Safety
+/// Borrow a live, idle main-thread reader or null and a readable key
+/// until return. Never retain a page on a stale or invalid query.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn profile_can_keep_closed(
+    reader: *const crate::bridge::Session,
+    generation: u64,
+    key: Bytes,
+) -> bool {
+    // SAFETY: The shell owns the reader and key throughout this synchronous
+    // query. Only the membership decision leaves the reader.
+    let (reader, key) = unsafe { (reader.as_ref(), key.read(128)) };
+    match (reader, key.and_then(super::fixture)) {
+        (Some(reader), Ok(key)) => reader.can_keep_closed(generation, key),
+        _ => false,
+    }
+}
+
+/// # Safety
 /// Pass null or a live Profile.h request with readable, immutable input
 /// ranges for this call. The trusted shell supplies mode and app directory.
 #[unsafe(no_mangle)]
@@ -124,6 +142,7 @@ fn run(root: &Path, action: u32, expected: u64, args: &[&str]) -> Result<Owned, 
         (10, []) => Some(ClearHistory),
         (11, []) => Some(ClearPreferences),
         (12, [_]) => None,
+        (13, [url]) => Some(RemoveVisit(url)),
         _ => return Err(Error::Invalid),
     };
     let mut store = Store::open(root, Mode::Normal)?;

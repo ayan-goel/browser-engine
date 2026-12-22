@@ -34,6 +34,7 @@ enum ProfileChecks {
         let committed = root.appendingPathComponent("OfflineReader/records")
         let before = try Data(contentsOf: committed)
         try expect(.privateMode) { try isolated.edit(.visit(color), at: ticket) }
+        try expect(.privateMode) { try isolated.edit(.removeVisit(home), at: ticket) }
         try expect(.privateMode) { try isolated.edit(.confirm(color), at: ticket) }
         try expect(.privateMode) { try isolated.edit(.tabs([color]), at: ticket) }
         try expect(.invalid) { try normal.edit(.visit(color + "#sensitive"), at: ticket) }

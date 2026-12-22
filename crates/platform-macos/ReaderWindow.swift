@@ -35,7 +35,17 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private lazy var strip = TabStrip(owner: self)
     var tabCount: Int { tabs.count }
     var page: ReaderPage { tabs[selected].page }
-    var canReopen: Bool { closedPage != nil }
+    var canReopen: Bool { closedPage.map(canRetain) ?? false }
+
+    private func canRetain(_ page: ReaderPage) -> Bool {
+        guard !privateMode, library?.clearing != true, let frame = try? page.snapshot() else {
+            return false
+        }
+        // The current address alone misses hidden Back and Forward entries.
+        // Block matching closes and reopens until the disk result is known.
+        guard let key = library?.removingVisit else { return true }
+        return frame.canKeepClosed(key)
+    }
 
     let location = NSTextField(string: "")
     var currentTab: ReaderTab { tabs[selected] }
@@ -157,19 +167,18 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         strip.remove(removed.button)
         // Retain one ordinary fixture reader in RAM. Never retain private pages
         // or fragments, which can carry user-entered data.
-        if !privateMode, library?.clearing != true, !removed.visitedFragment,
-           (try? removed.page.snapshot()) != nil {
+        if !removed.visitedFragment, canRetain(removed.page) {
             closedPage = removed.page
         }
         select(min(selected, tabs.count - 1))
     }
 
     @objc private func discardClosedPage(_ notification: Notification) {
-        closedPage = nil
+        if !canReopen { closedPage = nil }
     }
 
     @objc func reopenTab() {
-        guard let closedPage else { return }
+        guard let closedPage, canRetain(closedPage) else { return }
         self.closedPage = nil
         append(closedPage)
     }

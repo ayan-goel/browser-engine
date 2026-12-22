@@ -72,6 +72,13 @@ The [native client](../../crates/platform-macos/ProfileClient.swift) copies
 the Rust-owned reply before release. Use it off the main thread and keep
 the observed revision with each edit. Only trusted shell code and synthetic tests call it.
 
+For [one confirmed visit](../decisions/076-history-removal.md), the sheet
+binds the control to its review and sends `RemoveVisit` through the same
+client. The coordinator blocks matching reopens until the outcome is
+known. On the main thread the [profile bridge](../../crates/browser/src/profile/native.rs)
+checks the retained generation and [navigation stacks](../../crates/browser/src/history.rs)
+without copying history into Swift or reading disk.
+
 ## M2 offline actions
 
 [Actions](../../crates/browser/src/actions.rs) binds prompts and one-time replies to
