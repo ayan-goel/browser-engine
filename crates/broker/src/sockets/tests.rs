@@ -2,6 +2,7 @@
 //! authority refuses every other address before a socket exists.
 use super::*;
 use std::net::{Ipv4Addr, Ipv6Addr, TcpListener};
+#[cfg(not(target_os = "macos"))]
 use std::os::fd::AsRawFd;
 use std::sync::mpsc;
 use std::thread;
@@ -109,12 +110,20 @@ fn a_refused_connection_fails_at_once_without_another_attempt() {
     assert!(time < PROMPT, "{time:?}");
 }
 
-#[test]
+/// Call back with a loopback address whose handshake never completes, which
+/// is how an unresponsive public host looks from here.
+#[cfg(target_os = "macos")]
+fn with_unanswered_address(work: impl FnOnce(SocketAddr)) {
+    // Darwin resets a full queue instead of ignoring it. It does route every
+    // 127/8 address to lo0 and drops those that no interface owns.
+    work("127.0.0.2:443".parse().unwrap());
+}
+
+#[cfg(not(target_os = "macos"))]
 #[allow(unsafe_code)]
-fn a_stalled_connect_honours_its_deadline_and_a_stop() {
+fn with_unanswered_address(work: impl FnOnce(SocketAddr)) {
     let (listener, address) = listen();
-    // Shrink the queue and fill it. The kernel then drops further handshakes,
-    // which is how an unresponsive public host looks from here.
+    // Shrink the queue and fill it. Linux then ignores further handshakes.
     // SAFETY: listen changes only the queue length of our live listener.
     assert_eq!(unsafe { libc::listen(listener.as_raw_fd(), 1) }, 0);
     let mut sockets = Sockets::new(Authority::loopback(), &never);
@@ -123,9 +132,16 @@ fn a_stalled_connect_honours_its_deadline_and_a_stop() {
         held.push(stream);
         assert!(held.len() < 64, "the listener never stopped answering");
     }
-    deadline_and_stop(|wait, stopped| {
-        let mut sockets = Sockets::new(Authority::loopback(), stopped);
-        sockets.connect(address, wait).map(drop)
+    work(address);
+}
+
+#[test]
+fn a_stalled_connect_honours_its_deadline_and_a_stop() {
+    with_unanswered_address(|address| {
+        deadline_and_stop(|wait, stopped| {
+            let mut sockets = Sockets::new(Authority::loopback(), stopped);
+            sockets.connect(address, wait).map(drop)
+        });
     });
 }
 

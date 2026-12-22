@@ -29,6 +29,13 @@ It now claims only for a valid launch. One test server also failed on the
 reset that a refused certificate causes. It now treats that as closure, and
 the assertion that no request arrived is unchanged.
 
+The first Mac run failed two of 49 broker cases. One was a defect. Darwin
+reports a closed pipe only when `POLLHUP` is requested, so a child whose owner
+vanished would have worked on to its deadline. Linux reports it regardless and
+hid this. The other was the test's way to stall a connection. Darwin resets a
+full accept queue, so that case now dials an unowned `127/8` address, which
+routes to `lo0`. Its deadline and stop assertions are unchanged.
+
 On x86-64 Linux with Rust 1.88.0 the broker, resources, tls and transport
 suites passed, and the socket and driver cases passed twelve repeat runs.
 The guard refused the real child, a stripped copy, a flagged library, a rogue

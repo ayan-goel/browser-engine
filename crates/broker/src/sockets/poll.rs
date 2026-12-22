@@ -44,8 +44,9 @@ pub(crate) fn wait(
 /// child closes its request pipe to stop work it no longer wants.
 pub(crate) fn hung_up(source: &impl AsFd) -> bool {
     let closed = libc::POLLHUP | libc::POLLERR | libc::POLLNVAL;
+    // Darwin reports a hangup only when asked for it. Linux always does.
     // An unreadable state also means nobody can receive the result.
-    poll(source, 0, Duration::ZERO).map_or(true, |found| found & closed != 0)
+    poll(source, libc::POLLHUP, Duration::ZERO).map_or(true, |found| found & closed != 0)
 }
 
 fn poll(source: &impl AsFd, events: i16, limit: Duration) -> io::Result<i16> {

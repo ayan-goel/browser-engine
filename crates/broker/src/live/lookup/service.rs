@@ -135,7 +135,7 @@ fn family(
     };
     loop {
         // SAFETY: No callback is running, so nothing else borrows context.
-        let settled = unsafe { (&(*shared).family).settled() };
+        let settled = unsafe { &*shared }.family.settled();
         let left = wait.saturating_sub(start.elapsed());
         let limit = if settled { left.min(QUIET) } else { left };
         match poll::wait(&socket, Interest::Read, limit, stopped) {
