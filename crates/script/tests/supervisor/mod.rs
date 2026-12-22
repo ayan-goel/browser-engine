@@ -1,6 +1,7 @@
+use child::Worker;
 use std::path::Path;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+
+mod child;
 
 #[derive(Debug, PartialEq)]
 pub enum Outcome {
@@ -9,29 +10,7 @@ pub enum Outcome {
 }
 
 pub fn run(worker: &Path, args: &[&str]) -> Outcome {
-    let mut child = Command::new(worker)
-        .args(args)
-        .env_clear()
-        .current_dir("/")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    // The outer deadline includes process startup and native work where
-    // the VM interrupt may never fire. Always reap before replacing a worker.
-    let deadline = Instant::now() + Duration::from_secs(2);
-    loop {
-        if let Some(status) = child.try_wait().unwrap() {
-            return Outcome::Code(status.code().expect("unexpected worker crash"));
-        }
-        if Instant::now() >= deadline {
-            child.kill().unwrap();
-            assert!(!child.wait().unwrap().success());
-            return Outcome::Killed;
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    }
+    Worker::start(worker, args).wait()
 }
 
 pub fn exercise(worker: &Path) {
@@ -57,6 +36,8 @@ pub fn exercise(worker: &Path) {
         ("interaction", Code(0)),
         ("navigate", Code(0)),
         ("forms", Code(0)),
+        ("form-mismatch", Code(15)),
+        ("form-reopen", Code(0)),
         ("form-bounds", Code(0)),
         ("fetch", Code(0)),
         ("denied", Code(0)),
@@ -64,4 +45,8 @@ pub fn exercise(worker: &Path) {
         assert_eq!(run(worker, &[case]), expected, "{case}");
         println!("{case} passed");
     }
+    assert_eq!(run(worker, &["timer-control"]), Code(0));
+    Worker::start(worker, &["active-timer"]).navigate();
+    assert_eq!(run(worker, &["replacement"]), Code(0));
+    println!("timer control, cancellation and replacement passed");
 }

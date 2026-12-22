@@ -475,14 +475,47 @@ microtask M between A and B. Compare every 320×100 RGBA pixel to a static
 reference. For navigation, require the old document owner to expire with
 a pending callback and a fresh timer queue to leave only new visible.
 
+For J2 also run the [active timer](../crates/script/src/navigation.rs).
+The control must paint leavingJob then leavingJobTimer. Require exactly
+the byte T from inside the active callback and no stderr. The supervisor
+must kill and reap that worker within the watchdog path, then launch a
+fresh worker. An ordinary deadline exit fails this check. Reuse the same
+element ID, verify no pending timers or submissions and compare newPage
+with the entire static frame after the new timer. Other cases permit no
+output on either stream.
+
 For J3 the [form fixture](../crates/script/fixtures/forms.html) must
-produce one GET and one POST after a cancelled attempt. Compare exact bytes
+produce one GET and one POST with one cancelled attempt on explicit action. Compare exact bytes
 in the [worker assertions](../crates/script/src/requests.rs). Check repeated
 names, omissions, line breaks, non-ASCII bytes and spaces. Require zero
 submissions on replacement. Check 8,191, 8,192 and 8,193 encoded bytes,
 cumulative input edits and the ninth submission. Fetch must render waiting
 before fixture response once. Invalid paths, origins, methods, options and
 oversize encodings yield 13 rejections without a successful read or form.
+Reopening the fixture immediately, after a different page and in a fresh
+worker must restore default values with no submissions. In form-mismatch,
+change only the observed POST copy. Require status 15 with both streams empty.
+
+### Offline request observation
+
+For additional Linux x86_64 evidence after the script tests, run each of
+forms, form-mismatch, form-reopen, form-bounds, fetch, denied, timer-control
+and replacement as `$name` below. Use strace 6.8 summary mode only, with
+an empty environment. Never log arguments, buffers or worker output.
+
+```sh
+calls=%network,%ipc,write,writev,pwrite64,pwritev,pwritev2,sendfile,splice,vmsplice,tee,copy_file_range,io_submit,io_uring_setup,io_uring_enter,process_vm_writev,execve
+counts=$(mktemp)
+timeout 2 env -i strace --kill-on-exit -f -c -U name,calls -e trace="$calls" \
+    -o "$counts" target/debug/script-worker "$name" </dev/null >/dev/null 2>&1
+echo "$?"
+cat "$counts"
+```
+
+Expect status zero except for the mismatch. Require one execve and total
+one for each filtered summary. Any additional call, timeout or missing
+summary fails the observation. This samples selected system calls only.
+It cannot rule out mapped file changes or establish Mac isolation.
 
 For an interrupted writer, run
 `cargo test --offline --locked -p browser profile::storage::restart`.

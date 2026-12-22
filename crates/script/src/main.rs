@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod dom;
+mod navigation;
 mod offline;
 mod page;
 #[cfg(all(target_os = "macos", feature = "sandbox-test"))]
@@ -39,7 +40,12 @@ fn exercise(case: &str) -> Result<(), Failure> {
         }
         "interaction" => page::interaction(),
         "navigate" => page::navigate(),
-        "forms" => requests::forms(),
+        "timer-control" => navigation::timer(false),
+        "active-timer" => navigation::timer(true),
+        "replacement" => navigation::replacement(),
+        "forms" => requests::forms(false),
+        "form-mismatch" => requests::forms(true),
+        "form-reopen" => requests::reopen(),
         "form-bounds" => requests::bounds(),
         "fetch" => requests::fetch(),
         "denied" => requests::denied(),

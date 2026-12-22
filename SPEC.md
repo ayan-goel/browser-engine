@@ -396,6 +396,10 @@ inline scripts in document order. Ignore external and module scripts.
 Dispatch synthetic events over a fixed ancestor path. Drain promise jobs
 before the next timer and re-render dirty content at task boundaries.
 Replacing the test document retires its VM and callbacks before the next load.
+For the mid-timer case only, permit a fixed one-byte signal from the running
+callback. The supervisor must kill and reap its own worker before opening the
+replacement, reject any other output and check fresh pixels and empty queues.
+The signal carries no page data or authority.
 
 **Fixture submissions.** In the compiled case only, support text input
 values, cancelable requestSubmit and UTF-8 URL-encoded GET and POST to
@@ -403,7 +407,9 @@ values, cancelable requestSubmit and UTF-8 URL-encoded GET and POST to
 Drop fragments. Reject other paths, origins, options and methods locally.
 Limit cumulative text input edits and each encoded form to 8 KiB,
 with at most eight submissions per document. Keep request comparisons
-inside the worker and discard all data on replacement.
+inside the worker and discard all data on replacement. Even a mismatched
+request must fail silently with a fixed status. Reopening the form fixture
+requires a new explicit test action to submit.
 
 ## Data
 
@@ -500,6 +506,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-interaction.2 | 2026-12-21 | J03, N04, P01–P04 [silent request comparisons and fixture reopens](docs/progress.md#silent-request-comparisons). |
+| 0.6-interaction.1 | 2026-12-21 | J01–J03, N01–N02, S03 [navigation during a timer](docs/progress.md#navigation-during-a-timer). |
 | 0.6-inline.3 | 2026-12-21 | R07–R08 [pending inline images](docs/progress.md#pending-inline-images). |
 | 0.6-inline.2 | 2026-12-21 | R06–R08 [inline fragments](docs/progress.md#inline-fragments). |
 | 0.6-inline.1 | 2026-12-21 | R06–R08 [block image placement](docs/progress.md#block-image-placement). |

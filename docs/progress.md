@@ -86,6 +86,53 @@ warnings denied then passed. Checked image centering and hit boundaries
 at 320 and 1024 CSS px. No native checks. Next, wrap inline edges and
 resolve inline IDs after line breaks.
 
+## M5 offline interaction checks
+
+### Silent request comparisons
+
+**2026-12-21 · Revision 0.6-interaction.2 · J03, N04, P01–P04 · Partial J3**
+
+The scripted form previously submitted on every open. Move initiation
+behind an explicit fixture action and repin its hash. Reopen immediately,
+after an intervening page and in a new process after failure. Check default
+values and empty submissions after draining callbacks. This tests page
+lifetime without modeling native history or giving the parent any form data.
+
+A deliberate mismatch in the worker's observed POST copy first tripped
+the supervisor's stderr check. An assertion could expose the expected
+payload in panic source. Use fixed status 15 instead of a panic or a
+generic error so the control proves the comparison ran. Neither stream
+may carry bytes on success or failure.
+
+Linux x86_64 Rust 1.88 locked offline debug script tests passed all 27
+invocations. All-target all-feature Clippy with warnings denied and both
+fixture hashes passed. [Count-only tracing](verification.md#offline-request-observation)
+with strace 6.8 showed one execve and zero selected network, IPC or write
+calls per case across eight runs, including the mismatch. This excludes
+neither mapped writes nor other channels. Mac syscall evidence, native
+reload, history and crash recovery remain open. Next review job admission.
+
+### Navigation during a timer
+
+**2026-12-21 · Revision 0.6-interaction.1 · J01–J03, N01–N02, S03 · Partial J2**
+
+The [control](../crates/script/src/navigation.rs) submits once and paints
+leavingJob then leavingJobTimer. For cancellation, signal inside that same
+timer after queuing both edits and keep executing JS under the usual deadline.
+A sleep could miss the callback. The [parent](../crates/script/tests/supervisor/child.rs)
+instead waits for one byte on the owned pipe under its two-second watchdog.
+Require SIGKILL and reap before starting another child. Reject all other
+stdout and stderr without storing or printing contents. This costs one
+reader thread for the signal. If the VM deadline wins, the test fails.
+
+Linux x86_64 Rust 1.88, locked offline script suite. The initial control
+returned unknown case (2). All 25 invocations then passed, including the
+old between-turn test, mid-timer kill and a fresh worker with no inherited
+timer or submission. Its own timer painted newPage with exact static
+320×100 pixels. All-target all-feature Clippy passed with warnings denied.
+This verifies the supervisor only. Native shell responsiveness, late IPC
+frames and target integration remain open. Next check form failure output.
+
 ## Reader acceptance replay
 
 **2026-12-21 · Revision 0.11a · R4–R6, N1**

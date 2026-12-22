@@ -2,23 +2,48 @@ use crate::offline::Submission;
 use crate::page::Page;
 use crate::runtime::Failure;
 
-pub fn forms() -> Result<(), Failure> {
+fn open_form() -> Result<Page, Failure> {
     let page = Page::open(include_str!("../fixtures/forms.html"))?;
+    page.vm.drain_timers()?;
+    page.vm
+        .eval(r#"if (byId("term").value !== "old" || byId("edit").value !== "") throw Error();"#)?;
+    assert!(page.dom.borrow().offline.submissions.is_empty());
+    Ok(page)
+}
+
+pub fn reopen() -> Result<(), Failure> {
+    open_form().map(drop)
+}
+
+pub fn forms(mismatch: bool) -> Result<(), Failure> {
+    let page = open_form()?;
+    page.vm.eval("submitForms()")?;
     {
-        let dom = page.dom.borrow();
-        let [Submission::Get(get), Submission::Post(post, body)] = &dom.offline.submissions[..]
+        let mut dom = page.dom.borrow_mut();
+        let [Submission::Get(get), Submission::Post(post, body)] = &mut dom.offline.submissions[..]
         else {
             return Err(Failure::Script);
         };
-        // Never include the URL query or form bytes in a failure report.
-        assert!(get.as_str() == "fixture://reader/submit?q=A+%2B%26%2F%C3%A9&tag=first&tag=second");
-        assert!(post.as_str() == "fixture://reader/submit");
-        assert!(body == "a+b=%E2%98%95%3D%7E*&empty=");
+        // Corrupt only the observed copy to exercise the comparison failure
+        // without issuing another submission or accepting external data.
+        if mismatch {
+            body.clear();
+        }
+        // A panic can print the assertion source, including expected bytes.
+        // Return only a distinct status so generic script errors fail the test.
+        if get.as_str() != "fixture://reader/submit?q=A+%2B%26%2F%C3%A9&tag=first&tag=second"
+            || post.as_str() != "fixture://reader/submit"
+            || body != "a+b=%E2%98%95%3D%7E*&empty="
+        {
+            return Err(Failure::Mismatch);
+        }
     }
     drop(page);
+    reopen()?;
     let next = Page::open("<p>new</p>")?;
     assert!(next.dom.borrow().offline.submissions.is_empty());
-    Ok(())
+    drop(next);
+    reopen()
 }
 
 pub fn fetch() -> Result<(), Failure> {

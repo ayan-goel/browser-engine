@@ -212,7 +212,9 @@ so timing, memory reporting and correctness checks add no app code.
 The [supervisor](../crates/script/tests/supervisor/mod.rs) launches only
 [compiled cases](../crates/script/src/main.rs). A [VM](../crates/script/src/runtime.rs)
 drains native jobs after each task and advances [virtual timers](../crates/script/src/tasks.js).
-See [ADR 023](decisions/023-script.md) and the
+A [single-use child](../crates/script/tests/supervisor/child.rs) checks
+output and retires a [running timer](../crates/script/src/navigation.rs)
+before starting its replacement. See [ADR 023](decisions/023-script.md) and the
 [signed check](verification.md#m5-script-experiments). No browser call path exists.
 
 [Document edits](../crates/engine/src/html/dom/mutation.rs) preflight the
@@ -265,6 +267,8 @@ by node handle. Serialize named, enabled descendant text inputs in tree order
 with the [form encoder](../crates/script/src/offline/encode.rs). Only a
 non-cancelled submit event can record a form. Fetch reads one compiled
 string on a virtual timer and permits one response text consumption.
+The [request cases](../crates/script/src/requests.rs) invoke submission
+explicitly and return a fixed mismatch status without printing form data.
 
 The [native client](../crates/platform-macos/ProfileClient.swift) copies
 the Rust-owned reply before release. Use it off the main thread and keep

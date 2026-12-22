@@ -14,6 +14,7 @@ pub enum Failure {
     Heap,
     Jobs,
     Timers,
+    Mismatch,
 }
 
 pub struct Vm {
