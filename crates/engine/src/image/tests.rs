@@ -27,9 +27,10 @@ fn original_stripes_are_top_down_with_intrinsic_size() {
 fn malformed_inputs_never_publish_partial_output() {
     let mut images = Images::default();
     assert_eq!(images.decode(PNG), Ok(0));
-    for bytes in [JPEG, b"GIF89a", b"<svg/>", b""] {
+    for bytes in [JPEG, b"GIF00a", b"<svg/>", b""] {
         assert_eq!(images.decode(bytes), Err(DecodeError::Unsupported));
     }
+    assert_eq!(images.decode(b"GIF89a"), Err(DecodeError::Malformed));
     for end in 8..PNG.len() {
         assert_eq!(images.decode(&PNG[..end]), Err(DecodeError::Malformed));
     }

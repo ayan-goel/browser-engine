@@ -1,0 +1,145 @@
+//! Static GIF87a and GIF89a images. No disposal or delay applies until a
+//! second frame, so only the first image's graphic control affects the pixels.
+
+#[cfg(test)]
+mod code_tests;
+mod lzw;
+#[cfg(test)]
+mod tests;
+
+use super::{DecodeError, Image, rgba_len};
+use DecodeError::{Limit, Malformed};
+
+type Result<T> = std::result::Result<T, DecodeError>;
+
+pub(super) fn decode(mut bytes: &[u8], remaining: usize) -> Result<Image> {
+    if !matches!(take(&mut bytes, 6)?, b"GIF87a" | b"GIF89a") {
+        return Err(Malformed);
+    }
+    let width = dimension(&mut bytes)?;
+    let height = dimension(&mut bytes)?;
+    // INVARIANT: Charge the full logical screen, even for a one-pixel frame.
+    let size = rgba_len(width, height, remaining)?;
+    let flags = take(&mut bytes, 3)?[0];
+    let global = palette(&mut bytes, flags)?;
+    let transparent = first_image(&mut bytes)?;
+
+    let left = dimension(&mut bytes)?;
+    let top = dimension(&mut bytes)?;
+    let columns = dimension(&mut bytes)?;
+    let rows = dimension(&mut bytes)?;
+    // Each operand came from a 16-bit field. Check the sums in u32 before
+    // constructing any destination indices, including transparent pixels.
+    if columns == 0 || rows == 0 || left + columns > width || top + rows > height {
+        return Err(Malformed);
+    }
+    let flags = byte(&mut bytes)?;
+    let colors = palette(&mut bytes, flags)?.or(global).ok_or(Malformed)?;
+    if transparent.is_some_and(|i| usize::from(i) >= colors.len()) {
+        return Err(Malformed);
+    }
+
+    let mut rgba = Vec::new();
+    rgba.try_reserve_exact(size)
+        .map_err(|_| Limit("allocation"))?;
+    // Uncovered pixels reveal the page. A transparent index leaves the
+    // zeroed pixel intact regardless of its palette entry's RGB values.
+    rgba.resize(size, 0);
+    let mut positions = row_order(rows, flags & 0x40 != 0).flat_map(|row| {
+        let start = (top + row) * width + left;
+        start..start + columns
+    });
+    lzw::decode(bytes, |index| {
+        let offset = positions.next().ok_or(Malformed)? as usize * 4;
+        let &[r, g, b] = colors.get(usize::from(index)).ok_or(Malformed)?;
+        if Some(index) != transparent {
+            rgba[offset..offset + 4].copy_from_slice(&[r, g, b, 255]);
+        }
+        Ok(())
+    })?;
+    if positions.next().is_some() {
+        return Err(Malformed);
+    }
+    Ok(Image {
+        width,
+        height,
+        rgba,
+    })
+}
+
+fn row_order(rows: u32, interlaced: bool) -> impl Iterator<Item = u32> {
+    // Empty passes vanish naturally for short images. Streaming the four
+    // passes avoids a frame-sized index buffer or a second pixel copy.
+    let passes: &[(u32, usize)] = if interlaced {
+        &[(0, 8), (4, 8), (2, 4), (1, 2)]
+    } else {
+        &[(0, 1)]
+    };
+    passes
+        .iter()
+        .flat_map(move |&(start, step)| (start..rows).step_by(step))
+}
+
+fn first_image(bytes: &mut &[u8]) -> Result<Option<u8>> {
+    let mut transparent = None;
+    loop {
+        match byte(bytes)? {
+            0x2c => return Ok(transparent),
+            0x21 => (),
+            _ => return Err(Malformed),
+        }
+        match byte(bytes)? {
+            0xf9 => {
+                let [flags, _, _, index] = block(bytes)? else {
+                    return Err(Malformed);
+                };
+                transparent = (flags & 1 != 0).then_some(*index);
+                if byte(bytes)? != 0 {
+                    return Err(Malformed);
+                }
+                continue;
+            }
+            0x01 => {
+                // Plain text consumes graphic control even though we skip
+                // rendering it. Comments and application data do not.
+                if block(bytes)?.len() != 12 {
+                    return Err(Malformed);
+                }
+                transparent = None;
+            }
+            0xff => {
+                if block(bytes)?.len() != 11 {
+                    return Err(Malformed);
+                }
+            }
+            _ => (),
+        }
+        while !block(bytes)?.is_empty() {}
+    }
+}
+
+fn palette<'a>(bytes: &mut &'a [u8], flags: u8) -> Result<Option<&'a [[u8; 3]]>> {
+    if flags & 0x80 == 0 {
+        return Ok(None);
+    }
+    let entries = 2usize << (flags & 7);
+    Ok(Some(take(bytes, entries * 3)?.as_chunks::<3>().0))
+}
+
+fn dimension(bytes: &mut &[u8]) -> Result<u32> {
+    let pair = take(bytes, 2)?.try_into().map_err(|_| Malformed)?;
+    Ok(u16::from_le_bytes(pair).into())
+}
+
+fn block<'a>(bytes: &mut &'a [u8]) -> Result<&'a [u8]> {
+    let length = byte(bytes)?;
+    take(bytes, usize::from(length))
+}
+
+fn byte(bytes: &mut &[u8]) -> Result<u8> {
+    bytes.split_off_first().copied().ok_or(Malformed)
+}
+
+fn take<'a>(bytes: &mut &'a [u8], size: usize) -> Result<&'a [u8]> {
+    bytes.split_off(..size).ok_or(Malformed)
+}

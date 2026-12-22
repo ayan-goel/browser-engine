@@ -1,6 +1,7 @@
 //! Document-owned raster images for the bundled reader.
 #![forbid(unsafe_code)]
 
+mod gif;
 mod png;
 #[cfg(test)]
 mod tests;
@@ -58,6 +59,8 @@ impl Images {
         let remaining = MAX_LIVE - self.live_bytes;
         let image = if bytes.starts_with(png::SIGNATURE) {
             png::decode(bytes, remaining)?
+        } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+            gif::decode(bytes, remaining)?
         } else {
             return Err(DecodeError::Unsupported);
         };

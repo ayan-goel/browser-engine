@@ -153,3 +153,17 @@ in [cascade](../crates/engine/src/css/tests.rs),
 [box](../crates/engine/src/css/box_tests.rs) tests exercise the computed
 map without font measurement, disk resources or network access. Geometry and
 pixel checks remain separate.
+
+### GIF calibration
+
+After integrating the image module, run
+`cargo test --locked -p engine --lib image::gif` and check that all 11 cases
+run. The original [pattern.gif](../tests/fixtures/pattern.gif) is project
+test data with no third-party material or separate license. Its
+[checksum](../tests/fixtures/SHA256SUMS) pins a 4×3 GIF89a image. Read rows
+as `RGB.`, `GB.R`, `B.RG` with opaque full-intensity primaries and transparent
+black dots. The hand-packed LZW codes are 4, 0, 1, 2 at three bits then
+3, 7, 3, 0, 8, 6, 5 at four bits, least significant bit first.
+Verify the screen dimensions and exact channels before layout. Synthetic
+cases cover clipped or empty rectangles, both palettes, pass order, extensions,
+dictionary limits, malformed streams, truncation and remaining RGBA bytes.

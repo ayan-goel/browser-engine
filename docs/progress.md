@@ -114,6 +114,44 @@ resumes after its block. All 10 tests passed with
 and `cargo clippy --locked -p engine --all-targets -- -D warnings`. No native
 or layout checks. Next, resolve typography, relative units and box properties.
 
+## First GIF frame
+
+**2026-12-21 · Revision 0.6-gif.1 · M3 R07, S03 · Partial R4 and S3**
+
+The [GIF decoder](../crates/engine/src/image/gif.rs) produces straight RGBA8
+for the first image. Uncovered pixels stay transparent so an offset frame
+reveals the document background. This ignores the logical screen's background
+color. The decoder checks the trailer or next block marker after image data
+and leaves later frames unvalidated. Plain text consumes graphic control
+without drawing text. No animation, frame disposal or timing.
+
+Following [ADR 013](decisions/013-one-engine.md), the decoder uses only safe
+Rust and the standard library. It reads borrowed sub-blocks and writes directly
+into the checked screen buffer. Tracking interlace passes and bit positions
+across blocks costs more state than joining the input and sorting rows but
+avoids both extra buffers. A fixed 16 KiB of LZW arrays bounds working storage
+even for long phrases. A frozen full table permits delayed clears. Rejecting
+incomplete data instead of displaying partial output excludes some damaged GIFs.
+
+On Linux x86_64 with Rust 1.88.0, nine initial tests failed against a stub.
+With temporary image-store wiring, all 11 [GIF tests](verification.md#gif-calibration)
+passed, as did strict Clippy for the engine library and tests, engine formatting,
+the single-engine guard and all three fixture hashes. Two local experiments
+provided additional checks without adding dependencies.
+
+- Pillow 10.2.0 read the hand-packed calibration pixels as expected. Exact RGBA
+  matched for 72/72 synthetic Pillow GIFs, from 1×1 to 512×512 with two, 16 or
+  256 indices, interlace on and off, and optional transparent black.
+- Each possible single-byte substitution of the 52-byte fixture completed
+  without a panic. All 5,478 successes had the declared buffer length. After
+  each of 7,782 errors the original fixture decoded into slot zero. This
+  exercised recovery without classifying every mutation for conformance.
+
+The production image store now dispatches both recognized GIF signatures.
+All 95 workspace tests passed under `make check` on Linux, including the
+11 GIF cases. A truncated recognized header returns a malformed-data error.
+Placement, cancellation and native presentation remain separate checks.
+
 ## Display list
 
 **2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**

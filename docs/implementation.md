@@ -48,3 +48,8 @@ units, so `Length::Percent(50.)` means half the relevant basis. Only layout
 can determine that basis. Border widths already account for suppressed sides.
 The fixture pass recognizes normal or pre whitespace, underline or none, and
 solid or absent borders. It omits per-side colors and font shorthand.
+
+The M3 [GIF decoder](../crates/engine/src/image/gif.rs) parses the screen,
+extensions and first image. Its [LZW reader](../crates/engine/src/image/gif/lzw.rs)
+streams palette indices into frame order. [Calibration](verification.md#gif-calibration)
+covers decoding independently of placement.
