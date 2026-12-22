@@ -132,7 +132,7 @@ On macOS the [sandbox target](../tests/protocol.mk) builds a temporary
 [entitlements](../crates/protocol/macos/Worker.entitlements). The
 [test harness](../crates/protocol/examples/sandbox-check.rs) supplies
 temporary controls to a [test-only probe](../crates/protocol/src/bin/fixture-worker/probe.rs)
-and exercises layout through the same signed binary. The default worker
+and checks layout and [raster parity](../crates/protocol/tests/support/color.rs) through the same signed binary. The default worker
 has no probe mode.
 
 The [static response policy](../crates/resources/src/policy.rs) consumes

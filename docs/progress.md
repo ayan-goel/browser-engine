@@ -254,6 +254,37 @@ No engine changes, macOS run, JS harness, CSSOM or live tests. Escaped
 function names remain unsupported. Recheck both cases when tokenizer work
 is in scope. M6 still requires M4, M5 and the remaining compatibility checks.
 
+### Raster parity
+
+**2026-12-21 · 0.6-worker.3 · A03, R05–R09, S01–S03 · Partial R4–R5 and S1–S3**
+
+The [portable test and signed harness](verification.md#offline-fixture-ipc)
+share a direct in-process fixture render. Predecode the three pinned images
+and supply the known sheet independently of worker resource handling.
+Compare every RGBA byte on the same host, then compare the link and its
+adjacent rows against scene hit testing. A fixed screenshot would catch
+shared engine changes but require a separate baseline review. This test
+isolates process parity. It cannot detect shared engine defects.
+
+Rust 1.88.0 on Linux x86_64 and arm64 macOS 27.2.1. Locked offline all-feature
+protocol tests passed 29/29 on each, including v1 regressions. Strict all-target
+all-feature protocol Clippy and fixture hashes passed on each. Linux protocol
+formatting and single-engine guard passed. Each debug child matched all
+7,372,800 bytes at 1,024 × 1,800 and the return link.
+
+On the Mac a checksum-verified temporary source archive passed
+`make -f tests/protocol.mk sandbox-test`. The signed release child matched
+the same bytes and link against its local render. The signature and exact
+App Sandbox entitlement passed. Only libSystem linked directly. The three
+positive controls succeeded, all six file, profile and loopback probes
+reported permission denied, and the signed v1 layout, cancellation, failure
+preservation and recovery checks passed.
+
+Next, integrate the synthetic broker driver. No native shell or workspace-wide
+run here. The test bundle does not establish production launch, cross-document
+storage isolation or aggregate CPU and memory limits. Public inputs, scripting
+and distribution remain gated.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

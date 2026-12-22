@@ -423,6 +423,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-worker.3 | 2026-12-21 | A03, R05–R09, S01–S03 [raster parity](docs/progress.md#raster-parity). |
 | 0.6-wpt.1 | 2026-12-21 | [Offline CSS color vectors](docs/progress.md#offline-css-color-vectors) for R05, V02 and X1. |
 | 0.6-worker.2 | 2026-12-21 | A03, N01–N02, R05–R09, S01–S03 [raster child](docs/progress.md#raster-child). |
 | 0.6-worker.1 | 2026-12-21 | A03, R08–R09, S01–S03 [raster IPC v2](docs/progress.md#raster-ipc-v2). |

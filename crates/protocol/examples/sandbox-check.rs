@@ -9,6 +9,9 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+#[path = "../tests/support/color.rs"]
+mod color;
+
 fn main() {
     let args: Vec<_> = std::env::args_os().collect();
     assert_eq!(args.len(), 3);
@@ -69,6 +72,7 @@ fn main() {
     assert_eq!(report, expected.as_bytes());
     print!("{expected}");
     exercise_layout(worker);
+    color::check(worker);
 }
 
 fn exercise_layout(worker: &Path) {

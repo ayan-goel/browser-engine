@@ -418,6 +418,16 @@ P1–P2 real restart, crash and privacy inspection cases separate.
 
 ## Offline raster worker
 
+For R05–R09 and the v2 exchange, run
+`cargo test --locked --offline -p protocol --test color -- --nocapture`.
+The [comparison](../crates/protocol/tests/support/color.rs) sends the
+pinned color page, sheet, PNG, JPEG and GIF through a real pipe. Independently
+prepare those fixtures with the engine in process. Require the styled header,
+three images, alt text and return link. Compare all 7,372,800 RGBA bytes
+at 1,024 × 1,800, scale one, scroll zero. Check link hits across the viewport
+at each pixel center in and immediately above and below the link rows.
+This checks parity on each host, without an independent rendering oracle.
+
 Run `cargo test --offline --locked -p protocol --test raster_wire` for
 [v2](../crates/protocol/tests/raster_wire.rs). Check wrong roles, aliases,
 version and operation mismatches, every truncated prefix, forged budgets,
