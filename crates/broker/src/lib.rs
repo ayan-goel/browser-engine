@@ -3,6 +3,7 @@
 
 mod channel;
 mod driver;
+pub mod ipc;
 
 pub use channel::{Channel, ControlledIo};
 use driver::Hop;

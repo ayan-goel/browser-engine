@@ -756,3 +756,22 @@ Check that the signed interpreter reports seven denied operations in each
 of three guest instances. Absence, timeout and refused connection do not
 count. A native control must see the empty file before and after all probes.
 Build the ordinary module separately from the fixed denial-test module.
+
+### Controlled broker process
+
+Run `cargo test --offline --locked -p broker` in debug and with `--release`.
+The [wire tests](../crates/broker/src/ipc/tests.rs) check header rejection,
+stale replies on a pipe, truncation, role and budget boundaries, cancellation
+and expiry with a buffered result. The [example checks](../crates/broker/examples/controlled/checks.rs)
+run separately without a test harness. Expect successful exit after exact
+fixture comparisons, relative CSS after a redirect, policy and media
+rejections, local 404 recovery, cancellation during TLS, stopped and obsolete
+generations, and exhaustion of 64 attempts. Test filters still run this
+whole example.
+
+Build the [example](implementation.md#controlled-broker-process) and run
+`strace -f -qq -e trace=%network,open,openat,creat,execve target/release/examples/controlled-broker`
+on Linux. Review child launches and startup opens. Expect zero network calls
+and no fixture or profile file opens. Check the normal broker dependency tree
+and release library inputs as in [controlled connector](#controlled-connector).
+Runtime observation alone cannot establish OS denials or signed renderer parity.

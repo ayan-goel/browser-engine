@@ -1201,6 +1201,42 @@ rustls and rcgen test-only. Formatting, strict all-target TLS Clippy, docs
 and single-engine checks passed. No positive public chain, live I/O, Mac build
 or release review. The isolation gate remains closed.
 
+## Controlled broker process
+
+**2026-12-21 · Revision 0.6-ipc-broker.1 · A03, F01–F04, N01–N02, S01–S03 · Partial M4**
+
+[Private pipes](decisions/042-broker-ipc.md) now carry one controlled
+document and up to 64 reference attempts in sequence. One child keeps the
+scheduler's final base and budgets across discovery passes. This trades
+parallelism for simple cancellation and avoids reconstructing origin state
+from renderer input. The [Cargo example](../crates/broker/examples/controlled-broker.rs)
+keeps test certificates and the reference server out of normal builds.
+The harness pays for a fresh peer on each hop and one I/O thread per
+exchange. The watchdog can interrupt blocked pipes independently.
+
+The first process test lacked the IPC entry point. A later TLS cancellation
+surfaced as generic failure. A dedicated empty cancellation reply now retires
+the generation. Cargo forwarded test filters to the example, initially
+causing a failed launch. Filtered test builds now run the whole self-check.
+
+On Linux x86_64 with Rust 1.88, [broker checks](verification.md#controlled-broker-process)
+passed in debug and release, 23 tests plus the standalone process checks in
+each build. The process delivered exact HTML, CSS and three images after
+a redirect. Wrong origins, file references, stale generations, mistyped
+media, a local 404, stop, TLS cancellation and attempt exhaustion behaved as
+expected. A replayed stylesheet reply failed on an OS pipe. Strict all-target
+broker Clippy, formatting and documentation checks passed. Normal dependencies
+excluded rustls and rcgen. Release library inputs excluded sockets and peer
+fixtures. Each traced run launched six children with empty environments.
+No network calls. Child opens covered only runtime libraries, loader cache
+and process maps. A trace establishes observed use only.
+
+Next connect the [signed rendering harness](implementation.md#controlled-broker-process).
+The expiry test uses a buffered reply and expired deadline. Real stalled
+process timing, OS denials, descriptor review, cross-tab scheduling, signed
+Mac verification and full workspace tests remain outside this result.
+No public loading, entitlement, reader or script changes.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

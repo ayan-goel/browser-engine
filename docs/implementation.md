@@ -397,3 +397,23 @@ worker. Its build script [in the test suite](../tests/isolated.sh) embeds the
 release module at compile time. The [driver](../crates/protocol/examples/isolated-check.rs)
 supplies a trusted executable path. The child reads at most one bounded
 packet, copies the reply and exits. No native rendering fallback.
+
+### Controlled broker process
+
+Build the [test executable](../crates/broker/examples/controlled-broker.rs)
+with `cargo build --locked --offline --release -p broker --example controlled-broker`.
+For the signed raster experiment, use `broker` only as a harness
+dev-dependency. Give [Tab::new](../crates/broker/src/ipc/host.rs) a fresh
+tab number and the absolute path to `target/release/examples/controlled-broker`.
+Run off the UI thread and pass a fresh initially false `AtomicBool` for
+stop. Call `navigate(document, "https://fixture.test/color.html#sample", &stop)`.
+Use the returned HTML body for the [isolated discovery](#isolated-discovery)
+passes. For each validated name call `fetch(document, kind, name, &stop)`
+with `Subresource::Style` then `Subresource::Image`. Keep exact names.
+Require CSS with UTF-8 bytes and PNG, JPEG or GIF for pictures. Omit
+`absent.png` only on `ipc::Error::Missing`. Close the tab and compare the
+assembled packet, raster and hits with the existing reference.
+
+[ADR 042](decisions/042-broker-ipc.md) describes the wire and lifetime.
+The [child](../crates/broker/src/ipc/child.rs) has no renderer connection.
+Do not include this executable, its synthetic peer or test trust in the app.

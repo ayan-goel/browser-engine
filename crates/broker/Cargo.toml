@@ -13,3 +13,10 @@ transport = { path = "../transport" }
 tls = { path = "../tls" }
 rcgen = { version = "0.13.2", default-features = false, features = ["ring"] }
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std"] }
+
+# Exercise the very binary the signed renderer harness can launch. Its
+# synthetic trust and reference peer require dev-dependencies only.
+[[example]]
+name = "controlled-broker"
+test = true
+harness = false
