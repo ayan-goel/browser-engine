@@ -32,7 +32,8 @@ advance order, line breaking and all limits unchanged.
 
 ## Checks and rollback
 
-Use the [retained workloads](../../benchmarks/README.md#viewport-allocation-requests).
+The [clean captures](../../benchmarks/README.md#block-layout-storage) compare
+`d9835dd` with `931f4ff` on the retained workloads.
 Require no increase in calls or requested bytes on any case and verify
 the complete scenes and software frames against the earlier revision.
 Keep [compatibility counts](../../tests/wpt/README.md#combined-observations)

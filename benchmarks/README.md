@@ -209,6 +209,46 @@ These synchronous Rust counts include the full requested size of each
 reallocation. They cannot establish peak or retained bytes, time spent
 in allocation, or the effect of any proposed optimization.
 
+### Block layout storage
+
+[ADR 120](../docs/decisions/120-layout-storage.md) changes scratch storage
+within a single layout. On December 22, 2026, the same x86_64 Linux VM
+ran two clean release captures per revision with Rust 1.88.0, glibc 2.39,
+one build job and the same fixture manifest. Use the commands above
+on each revision in a clean checkout. Replay all four files.
+
+- Baseline `d9835dd` [A](results/viewport-alloc-d9835dd-a.txt) and
+  [B](results/viewport-alloc-d9835dd-b.txt)
+- Reuse `931f4ff` [A](results/viewport-alloc-931f4ff-a.txt) and
+  [B](results/viewport-alloc-931f4ff-b.txt)
+
+Each row gives **calls / requested bytes** for layout at 320 px.
+Every cycle, including all three warm-ups, returned the same pair for
+a given case and build. The minimum, median and maximum over the 100
+steady cycles in each process coincide.
+
+| Case | Baseline | Reuse | Reduction |
+| --- | --- | --- | --- |
+| index | 1,389 / 160,799 | 1,343 / 142,303 | 46 / 18,496 |
+| guide | 672 / 80,263 | 650 / 70,215 | 22 / 10,048 |
+| color | 787 / 114,700 | 753 / 100,428 | 34 / 14,272 |
+| 1000 | 1,513 / 886,321 | 521 / 536,369 | 992 / 349,952 |
+| 10000 | 15,021 / 10,795,141 | 5,029 / 7,277,189 | 9,992 / 3,517,952 |
+| 100000 | 150,027 / 97,742,797 | 50,035 / 62,544,845 | 99,992 / 35,197,952 |
+
+Compare rows by case, phase and iteration, including warm-ups two and
+three. Require identical workload headers, scroll and repaint counts and
+bytes, and no increases in either layout column. All rows passed. The
+resize total fell by the same amount as layout in every case. The flat
+generated trees contain one short word per block. Text and scene output
+still allocate, and longer blocks can exceed the reuse bound.
+
+For an independent output check, build the [comparison probe](compact-edges.md#reproduction)
+on these two revisions. Run its `compare` function on all twelve cases,
+omitting the timing and RSS steps. The [progress log](../docs/progress.md#block-layout-storage)
+also records the 480-row comparison. Captures were sequential. There
+is no timing comparison, live heap measurement or signed worker result.
+
 ## Recorded observations
 
 See [calculated style memory](style-memory.md) for a separate paired

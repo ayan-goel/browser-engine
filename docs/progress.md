@@ -34,13 +34,24 @@ both scenes and all three 480-row frames for each of the six retained
 workloads against the same baseline. Both used the release engine and
 compared serialized scenes and raw buffers byte for byte.
 
-Two clean baseline captures agreed. Running the unchanged allocation
-example on the working tree reduced both layout measures in all 618
-cycles. At 100,000 nodes the count fell from 150,027 to 50,035 and
-requested bytes from 97,742,797 to 62,544,845. Scroll and repaint
-requests were identical. Repeat on the clean commit for the record.
-These counts give no timing or peak memory result. Target hardware,
-signed workers and full workspace verification remain separate.
+The [four clean captures](../benchmarks/README.md#block-layout-storage)
+at `d9835dd` and `931f4ff` reproduced the working tree comparison.
+All 1,236 paired cycles reduced both layout measures. At 100,000 nodes
+the count fell from 150,027 to 50,035 and requested bytes from
+97,742,797 to 62,544,845. Scroll and repaint requests were identical.
+All reports replayed and both Python allocation controls passed.
+These counts give no timing or peak memory result.
+
+With one job and locked offline inputs, debug and release each passed
+191 engine library tests, six allocation example tests and six WPT
+tests. Both revisions matched the [468 observations](../tests/wpt/README.md#combined-observations)
+in both profiles, including 263 matches, 200 known display failures,
+five skips and no unexpected results, crashes or timeouts. Engine
+formatting, strict all-target Clippy, fixture and WPT hashes, source
+guard, 154 documents and staged whitespace checks passed. The release
+Wasm smoke test under Node 24.22.1 passed with no imports, single-use
+layout, raster and both discovery modes. Target hardware, signed workers
+and full workspace verification remain separate.
 
 ## Classify terminal failures
 
