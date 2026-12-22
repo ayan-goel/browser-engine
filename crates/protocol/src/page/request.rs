@@ -37,7 +37,7 @@ impl PageRequest {
         }
     }
 
-    pub const MAX_HTML: usize = 16 * 1024;
+    pub const MAX_HTML: usize = 64 * 1024;
 
     pub(crate) fn payload_len(&self) -> Result<usize, Error> {
         self.window.pixel_bytes()?;

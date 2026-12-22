@@ -196,7 +196,8 @@ A window is width u16, height u16 and offset u32. Axes are 1–2,048 px and the
 offset and content height are at most 1,048,576 px. Resource and hit records
 keep their [v2 form](../decisions/025-raster-ipc.md). Hit coordinates are
 relative to the frame. The whole request payload stays within 1 MiB.
-HTML remains capped at 16 KiB. Each request requires the response policy
+The [measured renderer ceiling](../../benchmarks/page-cost.md) is 64 KiB
+of HTML on v4 only. Broker wire 3 also accepts 64 KiB. Wire 2 and renderer v1–v3 keep 16 KiB. Each request requires the response policy
 byte at offset 40. Zero permits inline CSS. Bit 0 blocks style elements
 and bit 1 blocks style attributes. Reject other bits. The little-endian
 HTML byte length starts at 41, followed by HTML at 45. Keep the same policy

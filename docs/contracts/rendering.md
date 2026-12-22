@@ -34,7 +34,11 @@ Continue rejecting negative literal padding. See [ADR 085](../decisions/085-calc
 CPU frame. Pin eight Liberation Serif and Mono faces. Center ascent and descent
 in each line. Replay items against their own document images, clipping at pixel
 centers. Composite onto white. Return opaque top-down RGBA8. The painter's
-text mask cache expires with the document.
+text masks and [glyph geometry](../../crates/engine/src/font/shapes.rs)
+expire with the document. Reserve at most 4,096 shapes and 131,072 spans
+in the geometry cache. Charge per-run outline, segment, crossing and write
+limits even on reuse. Resolve winding before translating fractional x
+positions to the 4×4 sample grid.
 
 **Frame transfer.** The offline bridge copies a versioned, owned metadata
 snapshot and presents an opaque RGBA viewport produced in Rust. The native

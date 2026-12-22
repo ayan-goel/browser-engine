@@ -113,3 +113,27 @@ fn short_metrics_reuse_the_last_full_advance() {
         Ok(1593. / 128.)
     );
 }
+
+#[test]
+fn every_way_to_measure_a_line_agrees() {
+    let texts = [
+        "A café — déjà vu, ÄV xy. Καφές",
+        "AVATAR To. We Yo, P.A. 'Tis fly",
+        "na\u{ef}ve e\u{301}a\u{302} \u{301}x e\u{301}",
+        "tab\tand\u{a0}\u{2603}\u{2014}",
+    ];
+    let mono = include_bytes!("fixture/LiberationMono-Regular.ttf");
+    for font in [Font::bundled().unwrap(), Font::parse(mono).unwrap()] {
+        for text in texts {
+            // Shaping always uses the general lookup and never the tables.
+            let whole = font.shape(text, 13.7).unwrap().advance;
+            assert_eq!(font.measure(text, 13.7), Ok(whole));
+        }
+        for left in ' '..='~' {
+            let pairs: String = (' '..='~').flat_map(|right| [left, right]).collect();
+            let advance = font.shape(&pairs, 13.7).unwrap().advance;
+            assert_eq!(font.measure(&pairs, 13.7), Ok(advance));
+        }
+        assert_eq!(font.measure(&"A".repeat(4097), 16.), Err(FontError::Limit));
+    }
+}

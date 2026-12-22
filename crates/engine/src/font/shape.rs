@@ -1,7 +1,16 @@
 use super::{Font, FontError::*, Glyph, Result, Run, sfnt::unsigned};
 
+const MAX_SCALARS: usize = 4096;
+
 impl Font<'_> {
     pub fn measure(&self, text: &str, px: f64) -> Result<f64> {
+        // Repeated wrap candidates share many glyphs. Sum cached design
+        // units exactly and scale once, just like the shaping path.
+        if text.len() <= MAX_SCALARS
+            && let Some(units) = self.ascii.measure(self, text)
+        {
+            return Ok(units as f64 * self.scale(px)?);
+        }
         self.position(text, px, |_| {})
     }
 
@@ -11,12 +20,17 @@ impl Font<'_> {
         Ok(Run { glyphs, advance })
     }
 
-    fn glyph(&self, ch: char) -> Result<u16> {
+    pub(super) fn glyph(&self, ch: char) -> Result<u16> {
         let id = self.cmap.lookup(ch)?;
         if id >= self.count {
             return Err(Malformed);
         }
         Ok(id)
+    }
+
+    pub(super) fn advance(&self, id: u16) -> Result<u16> {
+        let metric = id.min(self.long_metrics - 1);
+        unsigned(self.horizontal, 4 * metric as usize)
     }
 
     fn fallback(&self) -> Result<u16> {
@@ -31,7 +45,7 @@ impl Font<'_> {
         Ok(0)
     }
 
-    fn kern(&self, left: u16, right: u16) -> i16 {
+    pub(super) fn kern(&self, left: u16, right: u16) -> i16 {
         let target = (u32::from(left) << 16) | u32::from(right);
         let (mut low, mut high) = (0, self.pairs.len() / 6);
         while low < high {
@@ -51,7 +65,7 @@ impl Font<'_> {
         let scale = self.scale(px)?;
         // Count before composing pairs so arbitrary strings cannot bypass
         // the per-run allocation and lookup budget.
-        if text.chars().nth(4096).is_some() {
+        if text.chars().nth(MAX_SCALARS).is_some() {
             return Err(Limit);
         }
         let mut input = text.char_indices().peekable();
@@ -90,8 +104,7 @@ impl Font<'_> {
                 cluster,
                 x: pen * scale,
             });
-            let metric = id.min(self.long_metrics - 1);
-            let advance = f64::from(unsigned(self.horizontal, 4 * metric as usize)?);
+            let advance = f64::from(self.advance(id)?);
             center = pen + advance * 0.5;
             pen += advance;
             previous = Some(id);

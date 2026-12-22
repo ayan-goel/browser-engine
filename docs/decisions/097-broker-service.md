@@ -32,11 +32,11 @@ rejected, since a confused peer could then choose the weaker rule.
 ## Page weight
 
 [`resources::page`](../../crates/resources/src/lib.rs) holds the numbers that
-the pipe and the renderer's packet share. Allow 16 KiB of HTML, 64 KiB per
+the pipe and the renderer's packet share. Allow 64 KiB of HTML, 64 KiB per
 stylesheet and 1 MiB for all delivered bodies. A [test](../../crates/protocol/tests/page_budget.rs)
 compares the document ceiling with PageRequest and probes the sheet and
-packet ceilings. Increase the HTML limit only alongside measured renderer
-evidence under ADR 094. The [S03 body ceilings](../../SPEC.md#security) still apply
+packet ceilings. Revision 0.67 follows the [measured v4 limit](../../benchmarks/page-cost.md).
+The original 16 KiB limit still applies to the older studies. The [S03 body ceilings](../../SPEC.md#security) still apply
 first, inside the child.
 
 A sheet or image that is too heavy is left out and the page goes on. On wire 2

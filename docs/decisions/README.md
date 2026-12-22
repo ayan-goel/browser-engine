@@ -68,11 +68,11 @@
 | [087 · Controlled broker stop](087-broker-stop.md) | Offline | M4, A03, F03, N01–N02, S02–S03, bounded pipe waits, terminal status and capacity |
 | [088 · Active packaged stop](088-active-stop.md) | Controlled M4 | A03, B13, S02–S03, client deadline and explicit termination receipt |
 | [089 · Calculated style memory](089-style-memory.md) | Assessment only | M6, V03, S03, R05–R06, paired native release RSS and value sizes |
+| [090 · Signed broker Stop](090-broker-lease.md) | Controlled M4 | A03, F03, N01–N02, S02–S03, shared XPC deadline, checked cleanup and same-service recovery |
 | [091 · Compact computed edges](091-compact-edges.md) | Offline fixtures | M6, R05–R06, S03, V01–V03, inline coefficients and grouped unit tags |
 | [092 · Page path](092-page-path.md) | Plan | M4, A01–A03, B06–B09, F01–F04, N01–N05, S01–S03, roles, service contracts and activation order |
-| [090 · Signed broker Stop](090-broker-lease.md) | Controlled M4 | A03, F03, N01–N02, S02–S03, shared XPC deadline, checked cleanup and same-service recovery |
 | [093 · Network child](093-live-broker.md) | Not activated | M4, F01–F04, N01–N05, S01–S04, sockets, system resolver, public intent, clock window and build guard |
-| [094 · Page packets](094-page-packets.md) | Controlled M4 | A03, R08–R09, N01–N02, S01–S03, structural launcher admission, wire version 4 and tall pages |
+| [094 · Page packets](094-page-packets.md) | Controlled M4 | A03, R08–R09, N01–N02, S01–S03, v4 policy and app validation, tall pages, 64 KiB renderer and launcher contract |
 | [095 · Page session](095-page-session.md) | Offline | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03, load order, retirement, bands and typed failures |
 | [097 · Broker service](097-broker-service.md) | Controlled component | M4, A03, F01–F04, N01–N05, S01–S03, public pipe contract, page budgets, response headers and the packaged service |
 | [098 · Script session](098-script-session.md) | Test only | M5, J01–J03, S02–S03, fixed inputs, frames per task and document replacement |

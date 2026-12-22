@@ -12,7 +12,7 @@ mod tests;
 #[cfg(test)]
 mod text_tests;
 
-use crate::font::{Font as Face, FontError};
+use crate::font::{Font as Face, FontError, Shapes};
 use crate::image::Images;
 use crate::layout::{Font, Item, Paint, Rect, Scene};
 use frame::Frame;
@@ -62,6 +62,7 @@ impl std::error::Error for PaintError {}
 pub struct Painter {
     faces: [Face<'static>; 8],
     masks: Masks,
+    shapes: Shapes,
 }
 
 impl Painter {
@@ -69,6 +70,7 @@ impl Painter {
         Ok(Self {
             faces: text::faces()?,
             masks: Masks::default(),
+            shapes: Shapes::default(),
         })
     }
 

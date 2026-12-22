@@ -21,7 +21,7 @@ pub use url::{Url, UrlError};
 /// renderer's packet must agree, or a page passes one only to fail the other.
 pub mod page {
     /// The document alone.
-    pub const HTML: usize = 16 * 1024;
+    pub const HTML: usize = 64 * 1024;
     /// One stylesheet. The renderer charges all sheets of a page together
     /// against the same number.
     pub const SHEET: usize = 64 * 1024;

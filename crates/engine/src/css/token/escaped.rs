@@ -38,6 +38,8 @@ fn next(source: &mut &str) -> Option<char> {
 
 pub(super) fn raw<'a>(source: &mut &'a str) -> &'a str {
     let start = *source;
+    // Escapes are rare. Take the plain run before looking for one.
+    super::word(source);
     while next(source).is_some() {}
     &start[..start.len() - source.len()]
 }

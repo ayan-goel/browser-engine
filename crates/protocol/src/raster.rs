@@ -63,7 +63,14 @@ pub(crate) fn text(bytes: &[u8]) -> Result<&str, Error> {
 }
 
 pub(crate) fn opaque(bytes: &[u8]) -> Result<(), Error> {
-    if bytes.iter().skip(3).step_by(4).any(|&alpha| alpha != 255) {
+    // Fold two pixels at a time without branching. The guest runs this over
+    // every frame it sends and the host over every frame it accepts.
+    let mask = u64::from_ne_bytes([0, 0, 0, 255, 0, 0, 0, 255]);
+    let (pairs, rest) = bytes.as_chunks::<8>();
+    let all = pairs
+        .iter()
+        .fold(mask, |all, pair| all & u64::from_ne_bytes(*pair));
+    if all != mask || rest.get(3).is_some_and(|&alpha| alpha != 255) {
         return Err(Error::Malformed);
     }
     Ok(())

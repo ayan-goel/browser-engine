@@ -59,31 +59,38 @@ struct Text {
 
 impl Text {
     fn append(&mut self, valid: &str) -> Result<(), ParseError> {
-        for character in valid.chars() {
-            if !self.started {
-                self.started = true;
-                if character == '\u{feff}' {
-                    continue;
-                }
-            }
-            // A CR and LF in separate buffers still form one line ending.
-            let skip_lf = self.after_cr && character == '\n';
-            self.after_cr = character == '\r';
-            if skip_lf {
-                continue;
-            }
-            let normalized = match character {
-                '\r' => '\n',
-                '\0' => '�',
-                other => other,
-            };
-            // Limit the final representation including NUL replacements and
-            // incomplete UTF-8 at EOF, before either can expand past the cap.
-            if self.text.len() + normalized.len_utf8() > 16 << 20 {
-                return Err(ParseError::Limit("decoded bytes"));
-            }
-            self.text.push(normalized);
+        let mut rest = valid;
+        if !self.started && !rest.is_empty() {
+            self.started = true;
+            rest = rest.strip_prefix('\u{feff}').unwrap_or(rest);
         }
+        // A CR and LF in separate buffers still form one line ending.
+        if std::mem::take(&mut self.after_cr) {
+            rest = rest.strip_prefix('\n').unwrap_or(rest);
+        }
+        // Copy whole runs between the two bytes that need replacement. Both
+        // are ASCII, so every split falls on a character boundary.
+        while let Some(at) = rest.bytes().position(|b| matches!(b, b'\r' | 0)) {
+            let (run, tail) = rest.split_at(at);
+            self.push(run)?;
+            let carriage = tail.starts_with('\r');
+            self.push(if carriage { "\n" } else { "\u{fffd}" })?;
+            rest = &tail[1..];
+            if carriage {
+                self.after_cr = rest.is_empty();
+                rest = rest.strip_prefix('\n').unwrap_or(rest);
+            }
+        }
+        self.push(rest)
+    }
+
+    fn push(&mut self, run: &str) -> Result<(), ParseError> {
+        // Limit the final representation including NUL replacements and
+        // incomplete UTF-8 at EOF, before either can expand past the cap.
+        if self.text.len() + run.len() > 16 << 20 {
+            return Err(ParseError::Limit("decoded bytes"));
+        }
+        self.text.push_str(run);
         Ok(())
     }
 }

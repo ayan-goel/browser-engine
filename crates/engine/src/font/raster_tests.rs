@@ -91,7 +91,8 @@ fn a_quadratic_arch_covers_ten_of_sixteen_samples_per_pixel() {
         scan.line(a, b)
     })
     .unwrap();
-    scan.fill(&mut samples, 2).unwrap();
+    let spans = scan.spans().unwrap();
+    scan.fill(&spans, 0., 0, &mut samples, 2).unwrap();
     assert_eq!(samples.map(u16::count_ones), [10, 10]);
 }
 
@@ -122,7 +123,8 @@ fn implied_midpoints_match_explicit_ones_across_contour_closure() {
             scan.line(a, b)
         })
         .unwrap();
-        scan.fill(&mut samples, 4).unwrap();
+        let spans = scan.spans().unwrap();
+        scan.fill(&spans, 0., 0, &mut samples, 4).unwrap();
         samples
     };
     assert_eq!(render(&implicit), render(&explicit));

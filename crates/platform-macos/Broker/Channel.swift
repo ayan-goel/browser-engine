@@ -52,7 +52,7 @@ enum BrokerLimits {
         }
         guard http == 0, (1...self.url).contains(url), body >= 0 else { return false }
         switch role {
-        case 0: return media == 1 && blocks <= 3 && body <= 16 * 1024
+        case 0: return media == 1 && blocks <= 3 && body <= 64 * 1024
         case 1: return media == 2 && blocks == 0 && body <= 64 * 1024
         case 2: return (3...5).contains(media) && blocks == 0 && body <= packet
         default: return false

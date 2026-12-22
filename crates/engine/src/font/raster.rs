@@ -1,9 +1,8 @@
 use super::{
-    Bounds, Budget, Font,
+    Bounds, Font,
     FontError::*,
     Result,
-    curve::{self, Pixel},
-    scan::Scanner,
+    shapes::{Shapes, Work},
 };
 
 #[derive(Debug, PartialEq)]
@@ -28,7 +27,7 @@ struct Rect {
 }
 
 impl Rect {
-    fn new(b: Bounds, x: f64, scale: f64) -> Result<Self> {
+    fn new(b: &Bounds, x: f64, scale: f64) -> Result<Self> {
         // Reserve signed headroom for differences and 4x sample positions.
         // Corrupt advances can place even a small glyph far from the origin.
         if x.abs() > 134_217_728. {
@@ -73,6 +72,18 @@ impl Font<'_> {
         &self,
         text: &str,
         px: f64,
+        cancelled: impl FnMut() -> bool,
+    ) -> Result<Mask> {
+        self.rasterize_cached(0, &mut Shapes::default(), text, px, cancelled)
+    }
+
+    /// The face number separates fonts that share one cache.
+    pub(crate) fn rasterize_cached(
+        &self,
+        face: usize,
+        shapes: &mut Shapes,
+        text: &str,
+        px: f64,
         mut cancelled: impl FnMut() -> bool,
     ) -> Result<Mask> {
         if cancelled() {
@@ -80,21 +91,21 @@ impl Font<'_> {
         }
         let run = self.shape(text, px)?;
         let scale = self.scale(px)?;
-        let mut budget = Budget::default();
+        let mut work = Work::default();
         let mut glyphs = Vec::new();
         let mut bounds = None;
         for glyph in run.glyphs {
             if cancelled() {
                 return Err(Cancelled);
             }
-            let outline = self.outlines.read(glyph.id, &mut budget)?;
-            if let Some(b) = outline.bounds() {
+            let shape = shapes.get(self, face, px, glyph.id, scale, &mut work)?;
+            if let Some(b) = &shape.bounds {
                 let rect = Rect::new(b, glyph.x, scale)?;
                 bounds = Some(match bounds {
                     Some(previous) => rect.union(previous),
                     None => rect,
                 });
-                glyphs.push((glyph.x, outline));
+                glyphs.push((glyph.x, shape));
             }
         }
         let rect = bounds.unwrap_or_default();
@@ -102,39 +113,42 @@ impl Font<'_> {
         let mut samples = Vec::new();
         samples.try_reserve_exact(area).map_err(|_| Limit)?;
         samples.resize(area, 0u16);
-        let mut scan = Scanner::default();
-        for (x, outline) in glyphs {
+        for (x, shape) in glyphs {
             if cancelled() {
                 return Err(Cancelled);
             }
-            let origin = Pixel {
-                x: x - f64::from(rect.left),
-                y: -f64::from(rect.top),
-            };
-            for contour in outline.contours() {
-                curve::flatten(contour, origin, scale, &mut |a, b| scan.line(a, b))?;
-            }
-            scan.fill(&mut samples, width)?;
+            let origin = x - f64::from(rect.left);
+            let top = (shape.top - rect.top) as usize;
+            work.scan
+                .fill(&shape.spans, origin, top, &mut samples, width)?;
         }
         if cancelled() {
             return Err(Cancelled);
         }
-        let mut alpha = Vec::new();
-        alpha.try_reserve_exact(area).map_err(|_| Limit)?;
-        alpha.extend(
-            samples
-                .into_iter()
-                .map(|s| ((s.count_ones() * 255 + 8) / 16) as u8),
-        );
         Ok(Mask {
             left: rect.left,
             top: rect.top,
             width,
             height,
-            alpha,
+            alpha: coverage(&samples)?,
             advance: run.advance,
         })
     }
+}
+
+fn coverage(samples: &[u16]) -> Result<Vec<u8>> {
+    let mut alpha = Vec::new();
+    alpha.try_reserve_exact(samples.len()).map_err(|_| Limit)?;
+    alpha.resize(samples.len(), 0);
+    // Most of a line of text is empty, so test four pixels at a time.
+    for (alpha, samples) in alpha.chunks_mut(4).zip(samples.chunks(4)) {
+        if samples.iter().fold(0, |all, s| all | s) != 0 {
+            for (alpha, s) in alpha.iter_mut().zip(samples) {
+                *alpha = ((s.count_ones() * 255 + 8) / 16) as u8;
+            }
+        }
+    }
+    Ok(alpha)
 }
 
 #[cfg(test)]

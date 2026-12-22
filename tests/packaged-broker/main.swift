@@ -79,8 +79,11 @@ func held(_ doc: UInt64, nanos: UInt64 = 7_000_000_000) -> ResultBox {
 func run() {
     require(!BrokerLimits.validReply(role: 0, status: 0, http: 0, media: 1,
                                      blocks: 4, url: 1, body: 0), "unknown CSP bits")
-    require(!BrokerLimits.validReply(role: 0, status: 0, http: 0, media: 1,
-                                     blocks: 0, url: 1, body: 16385), "HTML limit")
+    for length in [65535, 65536, 65537] {
+        let accepted = BrokerLimits.validReply(role: 0, status: 0, http: 0, media: 1,
+                                               blocks: 0, url: 1, body: length)
+        require(accepted == (length <= 65536), "HTML limit")
+    }
     require(send(1, 1, 1, 0, page, nanos: 0).take().status == 9, "expired submission")
     let first = send(1, 1, 1, 0, page)
     if ["client", "service", "tool"].contains(mode) {

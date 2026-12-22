@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Controlled 64 KiB path
+
+**2026-12-22 · Revision 0.67 · M4 · F03–F04, S02–S03**
+
+The [target measurements](../benchmarks/page-cost.md) now support
+64 KiB of HTML through broker wire 3, its Swift receiver and renderer
+v4. The earlier versions still require 16 KiB. At 128 KiB a later window
+exhausted the existing fuel allowance. No CPU, memory or fuel limit
+changed. This is an admission cap, not a guarantee for arbitrary pages.
+
+Three cross-crate budget checks, five broker weight tests and the
+Pages.h native validation suite passed on Linux. Require the signed
+broker and launcher controls in `make verify` and test the Swift receiver
+at 65,535, 65,536 and 65,537 bytes. The session and signed composition
+remain separate steps. The app still has no public network permission.
+
+At `7927150`, 562 Linux and 602 Mac Rust tests passed. The signed native
+script checks measured 510,960 stack bytes at the deepest accepted call.
+The app refused six external operations at startup and after the self-test.
+
 ## Resolver roadmap
 
 **2026-12-22 · Revision 0.66 · M4 and M6 · F02, X2**
@@ -420,6 +440,51 @@ targets, source guard, documentation and diff checks passed. No workspace,
 desktop, full signed study, unconfirmed-wait fault injection, development
 identity, broker composition or public run. Integrate the session and
 signed services separately. All activation gates remain closed.
+
+## Interpreted page costs
+
+**2026-12-22 · Revision 0.58-packets.4 · M4 · A03, R05–R09, V03, S02–S03 · Controlled renderer only**
+
+[ADR 094](decisions/094-page-packets.md#renderer-capacity) selects 64 KiB
+for v4 HTML. The 1 MiB packet, legacy versions, controlled broker, fuel,
+memory, CPU and deadline limits stay in force. This increases renderer
+capacity only. Public input remains disabled.
+
+[Raw measurements and reproduction](../benchmarks/page-cost.md) cover
+16, 64, 128, 256 and 512 KiB on Linux and an M3 Pro. Each platform
+matched 34 reference replies with eight expected fuel stops. A 128 KiB
+opening frame hid a failure when scrolling. The worst 64 KiB window
+used 381,938,638 of 500 million fuel. On the Mac the 64 KiB maxima
+were 0.314050 s CPU, 0.325009 s wall and 96.3 MiB peak RSS. The ordinary
+ad hoc worker matched the native control on all three operations at
+65,535 and 65,536 bytes and refused all three at 65,537 with no output.
+
+The baseline failed even a one-row 16 KiB render. Retain the selector
+index, byte scans, width and shape caches, row paint and guest allocator.
+A separate paragraph path, new node hashing and reader API changes proved
+unnecessary. Exclude the scratch native profiler, an unverified 128 KiB
+default and a probe that would run past the fuel cutoff. The initial
+ASCII shortcut exhausted fuel on the accented 64 KiB later window.
+Caching pairs within mixed runs restored headroom. Two fixed fuel slices
+again captured the same advancing partial fill, at 7,680 and 40,320
+pixels on both machines. A variable-step probe could stop during memory
+growth, so keep the [fixed check](decisions/071-paint-checkpoint.md).
+
+Rust 1.88.0 release checks on both machines passed 172 engine tests,
+four pinned WPT checks, 29 reader cases, 14 v4 protocol cases, five
+isolator unit tests, six image admission cases, four interpreted page
+and policy cases, two allocator tests and the C caller. Linux also
+passed the debug engine and WPT suites and seven protocol unit tests.
+The Linux isolation suite passed import and storage denials, cancellation,
+recovery, controlled broker cases and complete pinned color replies.
+Strict Clippy passed for native engine, protocol, isolator and module
+targets with the ABI, measurement and checkpoint features and for the
+wasm32 module. Formatting, 16 fixture and 13 WPT hashes, source guard,
+documentation and diff checks passed. The C caller now runs in
+`make check`. The Mac runs used a private
+offscreen checkout and no signing account. No workspace, Swift, packaged
+XPC, aggregate pressure or public run. Repeat signed cancellation, denial
+and resource checks on the composed services before any activation.
 
 ## App reply validation
 

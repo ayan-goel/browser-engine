@@ -13,8 +13,11 @@ would break the [zero-import boundary](039-wasmi.md).
 Only the study wrapper enables the [paint checkpoint](../../crates/isolator/src/checkpoint.rs).
 For operation 32 on tab 1 it checks the fixed dimensions and markup and
 uses the ordinary import-free module with independent v2 IDs. Wasmi pauses
-the same invocation twice on fuel exhaustion. Allot 3.7 million units
-including setup, then at most 600,000 more. Both stops fall inside the
+the same invocation twice on fuel exhaustion. The original calibration used 3.7 million
+units including setup, then at most 600,000 more. Since the
+[page optimizations](094-page-packets.md#renderer-capacity), allot
+5,654,000 then 5,000 because face setup takes longer and opaque rows
+copy in one step. Both stops fall inside the
 body fill on the pinned build. Together they use less than the ordinary
 500 million ceiling. A trap, early finish or changed paint phase fails.
 

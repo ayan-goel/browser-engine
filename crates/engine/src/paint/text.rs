@@ -57,7 +57,7 @@ impl Painter {
         let face = &self.faces[key];
         let metrics = face.metrics(size)?;
         let mask = self.masks.get(key, size, &run.text, || {
-            Ok(face.rasterize_with_cancel(&run.text, size, cancelled)?)
+            Ok(face.rasterize_cached(key, &mut self.shapes, &run.text, size, cancelled)?)
         })?;
         // Distribute extra leading equally above ascent and below descent.
         // Always snap ties upward numerically. Rounding away from zero would

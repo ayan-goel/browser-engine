@@ -1,13 +1,80 @@
 use super::{
     declaration::{Declaration, Specified, declarations},
-    selector::Selector,
+    selector::{Key, Selector},
     token::{Token::*, tokenize, trim},
 };
 use crate::html::{Document, NodeId, NodeKind};
+use std::collections::HashMap;
 
 pub(super) struct Rule<'a> {
     selectors: Vec<Selector<'a>>,
     declarations: Vec<Declaration>,
+}
+
+/// Author rules reachable from the subject of each selector. A theme has
+/// hundreds of rules and an element matches a few, so testing every pair
+/// dominated the cascade.
+#[derive(Default)]
+pub(super) struct Rules<'a> {
+    list: Vec<Rule<'a>>,
+    ids: HashMap<&'a str, Vec<usize>>,
+    classes: HashMap<&'a str, Vec<usize>>,
+    tags: HashMap<String, Vec<usize>>,
+    rest: Vec<usize>,
+}
+
+impl<'a> Rules<'a> {
+    fn new(list: Vec<Rule<'a>>) -> Self {
+        let mut rules = Self::default();
+        for (index, rule) in list.iter().enumerate() {
+            for selector in &rule.selectors {
+                // File each arm once under its most selective name. The full
+                // match still runs, so a bucket only has to be a superset.
+                let bucket = match selector.key() {
+                    Key::Id(id) => rules.ids.entry(id).or_default(),
+                    Key::Class(class) => rules.classes.entry(class).or_default(),
+                    // HTML names are lowercase and selectors ignore case.
+                    Key::Tag(tag) => rules.tags.entry(tag.to_ascii_lowercase()).or_default(),
+                    Key::Any => &mut rules.rest,
+                };
+                if bucket.last() != Some(&index) {
+                    bucket.push(index);
+                }
+            }
+        }
+        rules.list = list;
+        rules
+    }
+
+    fn candidates(&self, doc: &Document, id: NodeId) -> Vec<usize> {
+        if self.list.is_empty() {
+            return Vec::new();
+        }
+        let mut found = self.rest.clone();
+        if let Some(NodeKind::Element { name, attributes }) = doc.get(id).map(|n| &n.kind) {
+            let mut add = |list: Option<&Vec<usize>>| found.extend(list.into_iter().flatten());
+            add(self.tags.get(name.as_str()));
+            if let Some(id) = attributes.get("id") {
+                add(self.ids.get(id.as_str()));
+            }
+            if let Some(list) = attributes.get("class") {
+                // Repeated class tokens must not multiply the candidate
+                // buffer by the length of an untrusted attribute.
+                let mut seen = std::collections::HashSet::new();
+                for class in list.split_ascii_whitespace() {
+                    if let Some(bucket) = self.classes.get(class)
+                        && seen.insert(class)
+                    {
+                        add(Some(bucket));
+                    }
+                }
+            }
+        }
+        // Restore source order and drop rules reached through several arms.
+        found.sort_unstable();
+        found.dedup();
+        found
+    }
 }
 
 fn sheet<'a>(source: &'a str, rules: &mut Vec<Rule<'a>>) {
@@ -39,7 +106,7 @@ pub(super) fn stylesheets<'a>(
     elements: &[NodeId],
     linked: &dyn Fn(&str) -> Option<&'a str>,
     policy: super::InlinePolicy,
-) -> Vec<Rule<'a>> {
+) -> Rules<'a> {
     let mut rules = Vec::new();
     for &id in elements {
         let node = doc.get(id).unwrap();
@@ -86,19 +153,21 @@ pub(super) fn stylesheets<'a>(
             }
         }
     }
-    rules
+    Rules::new(rules)
 }
 
 pub(super) fn apply(
     doc: &Document,
     id: NodeId,
-    rules: &[Rule<'_>],
+    rules: &Rules<'_>,
     inline: &str,
     style: &mut Specified,
 ) {
     let mut matches: Vec<_> = rules
-        .iter()
-        .filter_map(|rule| {
+        .candidates(doc, id)
+        .into_iter()
+        .filter_map(|index| {
+            let rule = &rules.list[index];
             let score = rule
                 .selectors
                 .iter()
@@ -111,7 +180,11 @@ pub(super) fn apply(
     // Author declarations override the UA defaults, inline wins within each
     // importance level, and important rules follow all normal declarations.
     matches.sort_by_key(|&(score, _)| score);
-    let inline = declarations(inline);
+    let inline = if inline.is_empty() {
+        Vec::new()
+    } else {
+        declarations(inline)
+    };
     for important in [false, true] {
         for declaration in matches
             .iter()
@@ -121,4 +194,20 @@ pub(super) fn apply(
             declaration.apply(style, important);
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn repeated_class_tokens_and_selector_arms_keep_one_ordered_candidate() {
+    let html = format!(
+        "<style>.b, .a, #x {{color:red}} P {{color:green}} .a {{color:blue}}</style>\
+        <p id=x class='{}'>",
+        "a b ".repeat(4096)
+    );
+    let doc = crate::html::parse([html.as_bytes()], None).unwrap();
+    let elements = super::elements(&doc);
+    let rules = stylesheets(&doc, &elements, &|_| None, Default::default());
+    let id = *elements.last().unwrap();
+    assert_eq!(rules.candidates(&doc, id), [0, 1, 2]);
+    assert_eq!(super::compute(&doc, &|_| None)[&id].color, 0xff0000ff);
 }

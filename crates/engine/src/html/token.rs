@@ -18,12 +18,32 @@ pub(super) struct Tokens<'a> {
     raw: Option<String>,
 }
 
-fn space(c: char) -> bool {
-    matches!(c, '\t' | '\n' | '\x0c' | '\r' | ' ')
+// Every character with meaning inside a tag is ASCII. Scanning bytes finds
+// the same boundaries as scanning characters without decoding each one.
+fn space(c: u8) -> bool {
+    matches!(c, b'\t' | b'\n' | b'\x0c' | b'\r' | b' ')
 }
 
-fn delimiter(c: char) -> bool {
-    space(c) || matches!(c, '/' | '>')
+fn delimiter(c: u8) -> bool {
+    space(c) || matches!(c, b'/' | b'>')
+}
+
+fn skip(rest: &str, ignored: impl Fn(u8) -> bool) -> &str {
+    let start = rest.bytes().position(|c| !ignored(c));
+    &rest[start.unwrap_or(rest.len())..]
+}
+
+/// The next byte that can open markup or be text, in one pass.
+fn markup(rest: &str) -> usize {
+    let bytes = rest.as_bytes();
+    let mut start = 0;
+    while let Some(at) = bytes[start..].iter().position(|&c| c == b'<') {
+        if is_markup(&rest[start + at..]) {
+            return start + at;
+        }
+        start += at + 1;
+    }
+    bytes.len()
 }
 
 fn is_markup(rest: &str) -> bool {
@@ -49,7 +69,9 @@ impl<'a> Tokens<'a> {
                 .find_map(|(i, _)| {
                     let tag = &self.rest[i + 2..];
                     let (prefix, tail) = tag.split_at_checked(name.len())?;
-                    (prefix.eq_ignore_ascii_case(&name) && tail.starts_with(delimiter)).then_some(i)
+                    (prefix.eq_ignore_ascii_case(&name)
+                        && tail.bytes().next().is_some_and(delimiter))
+                    .then_some(i)
                 })
                 .unwrap_or(self.rest.len());
             if end != 0 {
@@ -66,11 +88,7 @@ impl<'a> Tokens<'a> {
         if self.rest.is_empty() {
             return Ok(Token::Eof);
         }
-        let end = self
-            .rest
-            .match_indices('<')
-            .find(|(i, _)| is_markup(&self.rest[*i..]))
-            .map_or(self.rest.len(), |(i, _)| i);
+        let end = markup(self.rest);
         if end != 0 {
             return Ok(Token::Text(expand(self.take(end)?)));
         }
@@ -114,7 +132,7 @@ impl<'a> Tokens<'a> {
         let mut attributes = Attributes::new();
         let mut count = 0;
         loop {
-            rest = rest.trim_start_matches(|c| space(c) || c == '/');
+            rest = skip(rest, |c| space(c) || c == b'/');
             if rest.is_empty() || rest.starts_with('>') {
                 break;
             }
@@ -124,14 +142,15 @@ impl<'a> Tokens<'a> {
             if count > super::MAX_ATTRIBUTES {
                 return Err(ParseError::Limit("attributes"));
             }
-            let key = until(&mut rest, |c| delimiter(c) || c == '=');
+            let key = until(&mut rest, |c| delimiter(c) || c == b'=');
             if key.is_empty() {
+                // Only a leading '=' stops an empty key here.
                 rest = &rest[1..];
                 continue;
             }
-            rest = rest.trim_start_matches(space);
+            rest = skip(rest, space);
             let value = if let Some(tail) = rest.strip_prefix('=') {
-                rest = tail.trim_start_matches(space);
+                rest = skip(tail, space);
                 attribute(&mut rest)
             } else {
                 ""
@@ -158,20 +177,20 @@ impl<'a> Tokens<'a> {
     }
 }
 
-fn until<'a>(rest: &mut &'a str, stop: impl Fn(char) -> bool) -> &'a str {
-    let end = rest.find(stop).unwrap_or(rest.len());
+fn until<'a>(rest: &mut &'a str, stop: impl Fn(u8) -> bool) -> &'a str {
+    let end = rest.bytes().position(stop).unwrap_or(rest.len());
     let (prefix, tail) = rest.split_at(end);
     *rest = tail;
     prefix
 }
 
 fn attribute<'a>(rest: &mut &'a str) -> &'a str {
-    if let Some(quote @ ('\'' | '"')) = rest.chars().next() {
+    if let Some(quote @ (b'\'' | b'"')) = rest.bytes().next() {
         *rest = &rest[1..];
         let value = until(rest, |c| c == quote);
-        *rest = rest.strip_prefix(quote).unwrap_or(rest);
+        *rest = rest.get(1..).unwrap_or("");
         value
     } else {
-        until(rest, |c| space(c) || c == '>')
+        until(rest, |c| space(c) || c == b'>')
     }
 }

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.66 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.67 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -402,16 +402,22 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
 | Fixture IPC v1 | 32-byte header, 16 KiB HTML plus 1–4,096 CSS px width, 64 KiB reply payload, absolute geometry up to 1,048,576 CSS px, 5 s worker runtime |
 | Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
-| Page IPC v4 | 32-byte header, 1 MiB request payload including 16 KiB HTML and the v2 resource records, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
+| Page IPC v4 | 32-byte header, 1 MiB request payload including 64 KiB HTML and the v2 resource records, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | macOS fixture worker (v1–v4) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
-| Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 16 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
+| Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 64 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 Reserve 16 KiB of the script stack ceiling for native callbacks below
 QuickJS's entry check. Require the measured callback depth to fit within
 512 KiB. See the [stack check](docs/verification/script.md#script-limits-in-bytes-and-time).
+
+The [v4 cost study](benchmarks/page-cost.md) qualifies the 64 KiB renderer
+input only for controlled documents. Broker wire 3 uses the same limit. Fuel,
+memory, CPU and wall checks still apply independently to every frame.
+Keep per-painter glyph geometry separate from run text and masks. Cache
+at most 4,096 shapes and 131,072 spans and charge all run budgets on hits.
 
 Apply Darwin CPU limits before handling input. The driver rejects a worker
 on a resident sample above the ceiling or a task query failure. If Darwin
@@ -459,6 +465,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.67 | 2026-12-22 | [Controlled 64 KiB path](docs/progress.md#controlled-64-kib-path) unifies wire 3 and v4 page limits (F03, S03). |
 | 0.66 | 2026-12-22 | [Resolver roadmap](docs/progress.md#resolver-roadmap) keeps system DNS for M4 and adds an optional in-house resolver to M6 (F02, X2). |
 | 0.65 | 2026-12-22 | [Page limit alignment](docs/progress.md#page-limit-alignment) between the broker and renderer (F03–F04, S03). |
 | 0.63-sidecar.1 | 2026-12-22 | [Attended desktop checks](docs/progress.md#attended-desktop-checks) separate a real screen move from a change of scale (B01–B05, B10–B12). |
@@ -474,9 +481,10 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.59 | 2026-12-22 | Integrate [signed broker Stop](docs/decisions/090-broker-lease.md) with the page path contracts (A03, F03, N01–N02, S02–S03). |
 | 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |
 | 0.62-launch-pages.1 | 2026-12-22 | [Offline page launcher](docs/progress.md#offline-page-launcher) for M4, A03, B13, N01–N02 and S01–S03. No gate change. |
+| 0.58-packets.4 | 2026-12-22 | M4, A03, R05–R09, V03, S03 [Interpreted page costs](docs/progress.md#interpreted-page-costs) under existing budgets. |
 | 0.58-packets.3 | 2026-12-22 | M4, A03, N01–N02, S02–S03 [App reply validation](docs/progress.md#app-reply-validation) through Pages.h. |
 | 0.58-packets.2 | 2026-12-22 | M4, F04, A03, R05, S02–S03 [Inline style restrictions](docs/progress.md#inline-style-restrictions) in v4 only. |
-| 0.58-packets.1 | 2026-12-22 | M4, A03, R08–R09, N01–N02, S01–S03 [General page packets](docs/progress.md#general-page-packets) replace byte comparison in the packaged renderer. No gate change. |
+| 0.58-packets.1 | 2026-12-22 | M4, A03, R08–R09, N01–N02, S01–S03 [General page packets](docs/progress.md#general-page-packets) define v4 windows, titles and the launcher contract. No gate change. |
 | 0.58 | 2026-12-22 | [Page path contracts](docs/progress.md#page-path-contracts) join both services to a tab (M4, A03, B06–B09, S01–S03). No gate change. |
 | 0.58-live-broker.1 | 2026-12-22 | M4, F01–F04, N01–N05, S01–S04 [Network child](docs/progress.md#network-child) with sockets, system lookup, public intent, a clock window and a stop on a closed Darwin pipe. Not activated and no gate change. |
 | 0.56-compact-edges.1 | 2026-12-22 | M6, R05–R06, V01–V03, S03 [Compact computed edges](docs/progress.md#compact-computed-edges) compare owned style storage on synthetic pages. No CSS or gate change. |

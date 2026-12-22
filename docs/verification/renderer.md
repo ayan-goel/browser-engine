@@ -353,3 +353,15 @@ Require exact limits, status codes, clearing on refusal, and valid owned
 results after overwriting both input packets. The negative cases include
 every truncated prefix, trailing bytes, misbound IDs, roles, lengths, title,
 opacity, geometry, regions, name syntax and duplicates.
+
+## Interpreted page costs
+
+Run `sh benchmarks/page-cost.sh` for [five synthetic sizes](../../benchmarks/page-cost.md).
+Compare each completed reply to the native oracle. Record every trap and
+timeout. Use the ordinary guest for `sh tests/isolated.sh`, including
+the [64 KiB page](../../crates/isolator/tests/page.rs), both scans and
+first, middle and last frames. Require no reply for the first excess byte.
+Run `cargo test --release --locked --offline -p render-module --lib` to
+exercise size classes, zeroing, alignment and reallocation across the
+System boundary. Keep the [paint checkpoint](../decisions/071-paint-checkpoint.md)
+on the release Wasm module. Never use the study copy for an app build.

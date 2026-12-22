@@ -12,6 +12,7 @@ run: build
 	./target/debug/Reader
 
 check:
+	sh tests/pages.sh
 	python3 tests/documentation.py
 	python3 -B tests/page-study/pressure/test_pair.py
 	sh tests/single-engine.sh
@@ -56,6 +57,8 @@ verify: check native-test signed-host-test
 	$(MAKE) page-test
 	$(MAKE) pressure-test
 	$(MAKE) packaged-test
+	sh tests/launch-pages/run.sh
+	sh tests/packaged-broker/run.sh
 	./target/release/Reader --self-test
 	@nm -gjU target/actions-shell/checks > target/action-symbols.txt
 	@nm -gjU $(BINARY) > target/browser-symbols.txt

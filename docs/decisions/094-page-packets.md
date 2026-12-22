@@ -13,8 +13,8 @@ and signatures. No socket, entitlement or public route is added.
 
 Keep v1–v3 and their 16 KiB documents unchanged. The studies still use them.
 Version 4 carries both scans and the raster for one document. It differs in
-its window, length and policy fields. The HTML length is 32 bits wide with its own ceiling. The raster
-names a vertical offset. The reply reports the whole content height.
+its window, length and policy fields. The HTML length is 32 bits wide
+with its own ceiling. The raster names a vertical offset. The reply reports the whole content height.
 
 A tall page is a series of frames. Each frame is the same document-space
 painting seen through a different window. The painter computes every edge
@@ -73,3 +73,37 @@ but avoids tying image lifetime to a Swift byte buffer or interpreting
 wire data in Swift. Releasing the owner never reads mutable length fields
 from the caller. The optional feature keeps these symbols out of the guest
 and the default reader. The shell still owns stale delivery and sender checks.
+
+## Renderer capacity
+
+Admit up to 64 KiB of v4 HTML in the 1 MiB packet. The
+[measurements](../../benchmarks/page-cost.md) include stylesheet and
+image discovery, initial paint and a later maximum-size frame. The
+128 KiB first frame alone would have hidden fuel exhaustion when scrolling.
+A larger fuel grant, native retry or retained renderer would change the
+isolation contract. Keep all three out of this path. The original broker and earlier
+renderer versions keep their 16 KiB ceilings. [Broker wire 3](097-broker-service.md)
+uses the measured 64 KiB limit as of revision 0.67.
+
+Index each selector arm by one required subject name, then restore source
+order and recheck full selectors. Deduplicate repeated class names before
+expanding matching buckets. Use ASCII delimiter scans only where a byte
+cannot split UTF-8. Keep the existing line breaker. A second paragraph
+algorithm and a new node hasher would enlarge the behavior and API changes
+without being needed for the measured cap.
+
+The painter reuses printable advances and kerning, and caches glyph spans
+by face, size and glyph before positioning. This trades bounded storage
+for fewer outline decodes. Keep the existing mask limits separate.
+Charge a cache hit as a fresh decode, then charge sample writes at the
+actual placement. An eviction drops all cached entries, though the
+current run can retain its own references until painting ends. Opaque
+rows copy in order. [ADR 071](071-paint-checkpoint.md) records the new
+fuel calibration for the same two partial-fill observations.
+
+Only the single-threaded, import-free guest uses the small-block allocator.
+Its 32 classes are multiples of 16 bytes up to 512. Larger or more aligned
+allocations go directly to System. The free lists reuse released storage,
+and unused chunk tails and freed blocks still cost linear memory until
+the instance ends. Reject an atomic build. No cross-request heap survives.
+The host retains the same memory and fuel enforcement even for the study.
