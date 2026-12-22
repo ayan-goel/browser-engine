@@ -6,6 +6,9 @@ mod exchange;
 mod frame;
 mod harness;
 mod page;
+#[cfg(all(feature = "page-abi", not(target_family = "wasm")))]
+#[allow(unsafe_code)]
+mod page_abi;
 mod raster;
 pub mod render;
 mod supervisor;

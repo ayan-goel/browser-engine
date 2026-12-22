@@ -16,6 +16,7 @@ const MAX_EXTENT: u32 = 1 << 20;
 
 /// Pixels of one frame at unit scale. The offset counts whole document rows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(C)]
 pub struct Window {
     pub width: u16,
     pub height: u16,

@@ -7,6 +7,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## App reply validation
+
+**2026-12-22 · Revision 0.58-packets.3 · M4 · A03, N01–N02, S02–S03 · Verified on Linux**
+
+The [Pages.h test](verification/renderer.md#app-reply-validation) links the
+native protocol archive and exercises all five functions from C. Rust owns
+the decoded result until release, avoiding a caller pin on the original
+buffer at the cost of the reader's pixel copy. [ADR 094](decisions/094-page-packets.md#app-ownership)
+keeps policy, operation and sender ownership outside that view.
+
+Rust 1.88.0 release and C11 checks passed for both discovery roles, frame,
+typed failures, independent field mutations, all truncated prefixes and
+ownership after input overwrite. Strict protocol Clippy with the feature,
+formatting, source and documentation checks passed. The standalone archive
+build requires `--lib` to select one target. No Swift, signed launch, Mac,
+live or workspace run. Exercise the admission path in the packaged caller
+separately. No gate or wire change.
+
 ## Inline style restrictions
 
 **2026-12-22 · Revision 0.58-packets.2 · M4 · F04, A03, R05, S02–S03 · Verified offline**

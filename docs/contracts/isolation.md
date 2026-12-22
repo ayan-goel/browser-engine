@@ -316,3 +316,12 @@ void page_names_free(const PageNames *names);
 
 Strings are UTF-8 and end with NUL. A null hit target is an inert blocker.
 Results own copies and outlive the input. Free each accepted result once.
+
+Enable the native `protocol` feature `page-abi` in the app archive or link
+`target/release/libprotocol.a` from [the standalone build](../../tests/pages.sh).
+Keep the input readable and immutable for the call and provide a separate,
+aligned writable output pointer slot. Check the receipt, current operation
+and deadline independently. Any status except PageAccepted clears the slot.
+An empty list has count zero and a null pointer. Free a result using its
+original pointer exactly once, after the last use of any field. Null frees
+are harmless.

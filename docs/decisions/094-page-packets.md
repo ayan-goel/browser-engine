@@ -59,3 +59,14 @@ on every pass because a direct raster has no evidence of a prior scan.
 This costs one byte per request. There is no optional suffix or fallback
 to an older v4 layout. Upgrade both peers together. Refuse meta http-equiv
 even when both bits are set. Linked resources still need broker approval.
+
+## App ownership
+
+The [native ABI](../../crates/protocol/src/page_abi.rs) borrows a bounded
+packet for one call. The Rust reader validates the entire frame or name list.
+Only a success publishes a C view. A single owner holds the decoded pixels
+and NUL-terminated copies of strings. This costs one bounded pixel copy
+but avoids tying image lifetime to a Swift byte buffer or interpreting
+wire data in Swift. Releasing the owner never reads mutable length fields
+from the caller. The optional feature keeps these symbols out of the guest
+and the default reader. The shell still owns stale delivery and sender checks.
