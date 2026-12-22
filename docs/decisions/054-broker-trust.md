@@ -12,6 +12,9 @@ This assessment changes no anchors or permissions.
 [ADR 056](056-trust-filter.md) implements the conservative exclusion for
 offline tests. The maintenance requirements below still apply.
 
+[ADR 093](093-live-broker.md#clock-and-trust-age) limits a public child to 90
+days after the comparison below.
+
 ## Source comparison
 
 The [exact pin](../../crates/tls/Cargo.toml) is webpki-roots 1.0.12,

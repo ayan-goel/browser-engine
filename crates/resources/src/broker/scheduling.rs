@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use super::{Broker, BrokerError, Dispatch, Failure, Fetch, Flight};
+use super::{Broker, BrokerError, Dispatch, Failure, Fetch, Flight, Ticket};
 use crate::{ResponseDecoder, Subresource};
 
 const ACTIVE_LIMIT: usize = 16;
@@ -8,6 +8,15 @@ const DOCUMENT_LIMIT: usize = 8;
 const ORIGIN_LIMIT: usize = 8;
 const HEADER_TIME: Duration = Duration::from_secs(10);
 const TOTAL_TIME: Duration = Duration::from_secs(30);
+
+impl Flight {
+    fn awaiting_headers(&self) -> bool {
+        !self
+            .decoder
+            .as_ref()
+            .is_some_and(ResponseDecoder::headers_received)
+    }
+}
 
 impl Broker {
     /// Reserve a slot before considering any supplied answers. The caller
@@ -58,6 +67,17 @@ impl Broker {
         document < DOCUMENT_LIMIT && origin < ORIGIN_LIMIT
     }
 
+    /// Time left for this hop at the last clock tick. A driver that waits no
+    /// longer than this cannot sleep through the header or total deadline.
+    pub fn remaining(&self, ticket: Ticket) -> Result<Duration, BrokerError> {
+        let flight = &self.active[self.slot(ticket)?];
+        let total = TOTAL_TIME.saturating_sub(self.now - flight.fetch.queued);
+        if flight.awaiting_headers() {
+            return Ok(total.min(HEADER_TIME.saturating_sub(self.now - flight.dispatched)));
+        }
+        Ok(total)
+    }
+
     /// Set elapsed time since the controlled run began, including idle ticks.
     /// Reports each timeout once, freeing its slot before returning.
     #[must_use = "Handle timed-out requests before delivering more events."]
@@ -80,12 +100,7 @@ impl Broker {
             // Total time takes precedence when a tick crosses both limits.
             let error = if now - flight.fetch.queued > TOTAL_TIME {
                 BrokerError::TotalTimeout
-            } else if now - flight.dispatched > HEADER_TIME
-                && !flight
-                    .decoder
-                    .as_ref()
-                    .is_some_and(ResponseDecoder::headers_received)
-            {
+            } else if now - flight.dispatched > HEADER_TIME && flight.awaiting_headers() {
                 BrokerError::HeaderTimeout
             } else {
                 continue;

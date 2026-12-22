@@ -9,6 +9,7 @@ embed_broker() (
     mkdir -p "$broker/Contents/MacOS"
     cargo build --locked --offline --release -p broker -p resources --lib
     cp target/release/examples/checked-broker "$controlled"
+    sh tests/network-child.sh target/release/libbroker.rlib "$controlled"
     rustc --edition 2024 -O -Dwarnings --cfg page_study --crate-type staticlib \
         "$source_dir/service/bridge.rs" -L dependency=target/release/deps \
         --extern broker=target/release/libbroker.rlib --extern resources=target/release/libresources.rlib \

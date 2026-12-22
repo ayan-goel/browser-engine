@@ -7,6 +7,54 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Network child
+
+**2026-12-22 · Revision 0.58-live-broker.1 · M4 · F01–F04, N01–N05, S01–S04 · Component**
+
+The broker can now make a real HTTPS request, but no build that ships or runs
+contains the code. [ADR 093](decisions/093-live-broker.md) records the choices
+and the nine things activation still needs. The adapter owns a single-use
+authority, connects without blocking and notices a stop within a 50 ms slice.
+Public documents have their own scheduler mode, keep their queries and get
+the 10 s and 30 s limits of S03. The controlled path keeps its rules and waits.
+
+**The resolver choice changed during the work.** Reading `resolv.conf` and
+sending UDP was the expected route. On macOS 27.2.1 that file says most
+processes do not consult it, and plain queries would bypass encrypted DNS and
+split VPN rules. The child asks the system service instead, through a call
+libSystem already exports. It gives up seeing DNS messages and alias chains.
+
+A first version claimed the authority before checking the launch arguments.
+It now claims only for a valid launch. One test server also failed on the
+reset that a refused certificate causes. It now treats that as closure, and
+the assertion that no request arrived is unchanged.
+
+The first Mac run failed two of 49 broker cases. One was a defect. Darwin
+reports a closed pipe only when `POLLHUP` is requested, so a child whose owner
+vanished would have worked on to its deadline. Linux reports it regardless and
+hid this. The other was the test's way to stall a connection. Darwin resets a
+full accept queue, so that case now dials an unowned `127/8` address, which
+routes to `lo0`. Its deadline and stop assertions are unchanged.
+
+On x86-64 Linux with Rust 1.88.0 the broker, resources, tls and transport
+suites passed 212 tests, and the socket and driver cases passed twelve
+repeat runs. On arm64 macOS 27.2.1 the same suites passed 214 at `6b2e21f`,
+with twelve clean repeats. The two extra cases asked the real system service
+for `localhost` from the Mac's own records and stopped a lookup early.
+
+Signed ad hoc with App Sandbox alone, that same lookup failed to reach the
+service. The child under the same signature denied loopback and private URLs
+and reported a transport failure for an `.invalid` name, each within 0.2 s.
+It links the same two system libraries as the controlled child. The app,
+broker study, packaged app and page study built and passed with the guard at
+`dae3ee2`. The later fix touches only flagged and test code.
+
+The guard refused the real child, a stripped copy, a flagged library, a rogue
+recipe and an app dependency on the broker. It passed the ordinary library
+and controlled example. No public address or resolver was contacted, so a
+public lookup, a public certificate and the entitlement remain unverified.
+No gate change.
+
 ## Signed broker Stop
 
 **2026-12-22 · Revision 0.56-broker-lease.1 · M4 · A03, F03, N01–N02, S02–S03 · Partial N3**

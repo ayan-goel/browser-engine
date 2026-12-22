@@ -36,6 +36,9 @@ a sibling's failure. Validate the ticket before advancing shared time.
 
 ## Inactive socket boundary
 
+[ADR 093](093-live-broker.md#socket-authority) replaces the empty receiver
+below. The adapter is constructible there but stays out of ordinary builds.
+
 The [adapter](../../crates/broker/src/sockets.rs) uses standard Rust sockets
 for the Apple Silicon target. Keep it private to unit-test compilation and
 require an empty enum as the receiver for each open. A Cargo feature would

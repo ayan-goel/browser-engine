@@ -20,6 +20,8 @@ mod wire;
 mod worker;
 
 pub use child::serve;
+#[cfg(any(test, network_child))]
+pub(crate) use child::{Rules, serve_with};
 pub use host::Tab;
 pub(crate) use launch::Process;
 pub use worker::{Budget, LeaseState};

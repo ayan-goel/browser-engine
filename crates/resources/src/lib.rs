@@ -16,6 +16,12 @@ pub use request::{Get, PinnedGet, RequestError, Subresource};
 pub use response::{DocumentBudget, HttpError, Response, ResponseDecoder};
 pub use url::{Url, UrlError};
 
+/// The same address policy as literals and answers, for a connector that
+/// rechecks its numeric peer immediately before opening a socket.
+pub fn permits_peer(address: std::net::IpAddr) -> bool {
+    address::check_public(address).is_ok()
+}
+
 /// A complete reply for one exchange. The caller must still check the active
 /// generation before committing a prepared frame or changing browser history.
 pub struct Delivery {
@@ -35,5 +41,11 @@ impl Delivery {
         url.origin().host() == "fixture.test"
             && url.origin().port() == Some(443)
             && !url.request_target().contains('?')
+    }
+
+    /// A public document keeps its query because the user or the origin
+    /// itself supplied it. The query stays out of history and diagnostics.
+    pub fn permits_public(url: &Url) -> bool {
+        url.origin().scheme() == "https" && !dns::is_literal(url.origin().host())
     }
 }

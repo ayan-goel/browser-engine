@@ -1,15 +1,44 @@
 use super::reply::Content;
 use super::wire::{Id, TOTAL, check_body};
-use super::{Error, Subresource, controlled};
+use super::{Delivery, Error, Subresource};
 use crate::Outcome;
 use resources::Url;
 use resources::broker::{Broker, Completion, Dispatch, DocumentId, Intent, RequestId};
 use std::io::{BufRead, Write};
 use std::time::Instant;
 
+/// What one child may load. Fixed by its entry point, never by a message.
+pub(crate) struct Rules {
+    pub intent: Intent,
+    pub broker: fn() -> Broker,
+    pub admits: fn(&Url) -> bool,
+    /// Characters that keep a name off the pipe before it is parsed.
+    pub refused: &'static [char],
+}
+
+// Fragments belong to the caller. Queries could carry state from a
+// previous action. Neither belongs on this controlled pipe.
+const CONTROLLED: Rules = Rules {
+    intent: Intent::Controlled,
+    broker: Broker::default,
+    admits: Delivery::permits_fixture,
+    refused: &['?', '#'],
+};
+
 /// The test launcher supplies both identities separately from the inherited
 /// streams. Only the test executable owns the synthetic peer and trust root.
 pub fn serve(
+    tab: u64,
+    document: u64,
+    input: impl BufRead,
+    output: impl Write,
+    drive: impl FnMut(&mut Broker, Dispatch, &Instant) -> Outcome,
+) -> Result<(), Error> {
+    serve_with(&CONTROLLED, tab, document, input, output, drive)
+}
+
+pub(crate) fn serve_with(
+    rules: &Rules,
     tab: u64,
     document: u64,
     mut input: impl BufRead,
@@ -17,7 +46,7 @@ pub fn serve(
     mut drive: impl FnMut(&mut Broker, Dispatch, &Instant) -> Outcome,
 ) -> Result<(), Error> {
     let mut id = Id::first(tab, document)?;
-    let mut broker = Broker::default();
+    let mut broker = (rules.broker)();
     let mut base = None;
     let mut remaining = TOTAL;
     let start = Instant::now();
@@ -28,8 +57,8 @@ pub fn serve(
         if !broker.advance(start.elapsed())?.is_empty() {
             return Err(Error::Malformed);
         }
-        let result = queue(&mut broker, base, kind, &name).and_then(|request| {
-            let delivery = load(&mut broker, request, kind, |b, dispatch| {
+        let result = queue(rules, &mut broker, base, kind, &name).and_then(|request| {
+            let delivery = load(rules, &mut broker, request, kind, |b, dispatch| {
                 drive(b, dispatch, &start)
             })?;
             check_body(delivery.media, delivery.body.len(), remaining)?;
@@ -51,21 +80,22 @@ pub fn serve(
 }
 
 fn queue(
+    rules: &Rules,
     broker: &mut Broker,
     base: Option<DocumentId>,
     kind: Option<Subresource>,
     name: &str,
 ) -> Result<RequestId, Error> {
-    // Fragments belong to the caller. Queries could carry state from a
-    // previous action. Neither belongs on this controlled pipe.
-    if name.contains(['?', '#']) {
+    if name.contains(rules.refused) {
         return Err(Error::Denied);
     }
     match (base, kind) {
         (None, None) => {
             let url = Url::parse(name).map_err(|_| Error::Denied)?;
-            controlled(&url)?;
-            broker.navigate(None, Intent::Controlled, url)
+            if !(rules.admits)(&url) {
+                return Err(Error::Denied);
+            }
+            broker.navigate(None, rules.intent, url)
         }
         (Some(document), Some(role)) => broker.enqueue(document, role, name),
         _ => return Err(Error::Malformed),
@@ -74,6 +104,7 @@ fn queue(
 }
 
 fn load(
+    rules: &Rules,
     broker: &mut Broker,
     request: RequestId,
     role: Option<Subresource>,
@@ -87,8 +118,8 @@ fn load(
             return Err(Error::Stale);
         }
         // A Location may introduce a query even when the first request
-        // was clean. Cancel it before the next synthetic DNS question.
-        if controlled(&work.url).is_err() {
+        // was clean. Cancel a refused hop before its next DNS question.
+        if !(rules.admits)(&work.url) {
             broker.cancel(request)?;
             return Err(Error::Policy);
         }

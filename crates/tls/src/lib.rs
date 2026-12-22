@@ -11,7 +11,7 @@ mod session;
 mod tickets;
 mod wire;
 
-pub use certificate::Trust;
+pub use certificate::{Moment, Trust};
 pub use handshake::{Authenticated, Handshake};
 pub use session::Session;
 
@@ -30,6 +30,8 @@ pub enum Error {
     Negotiation,
     Protection,
     Certificate,
+    /// The clock is implausible or the compiled root review has expired.
+    Clock,
     Name,
     Signature,
     Finished,

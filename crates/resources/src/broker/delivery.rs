@@ -4,7 +4,7 @@ use super::{Broker, BrokerError, Completion, Failure, Resource, Ticket};
 use crate::{PinnedGet, ResponseDecoder, StaticError, StaticResponse};
 
 impl Broker {
-    fn slot(&self, ticket: Ticket) -> Result<usize, BrokerError> {
+    pub(super) fn slot(&self, ticket: Ticket) -> Result<usize, BrokerError> {
         // INVARIANT: Check the exact hop before any mutation, including
         // failures. A delayed error must not retire a newer redirect.
         self.active
@@ -22,6 +22,19 @@ impl Broker {
             .as_ref()
             .map(|_| ())
             .ok_or(BrokerError::NotPinned)
+    }
+
+    /// The name a system resolver may look up for this exact hop. Refuse a
+    /// second resolution so two answer sets can never compete for one pin.
+    pub fn unresolved_host(&self, ticket: Ticket) -> Result<&str, BrokerError> {
+        let flight = &self.active[self.slot(ticket)?];
+        if flight.decoder.is_some() {
+            return Err(BrokerError::AlreadyPinned);
+        }
+        if flight.queries.is_some() {
+            return Err(BrokerError::Resolving);
+        }
+        Ok(flight.fetch.get.url().origin().host())
     }
 
     /// Retain the exact pair in the active hop. Ticket retirement drops both

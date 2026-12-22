@@ -70,6 +70,8 @@ test boundaries and adjacent addresses for literals and DNS alike.
 **Follow-up after this snapshot.** [ADR 052](decisions/052-special-addresses.md)
 records the dated comparison, four additional exclusions and offline tests.
 The actual resolver and peer checks below remain open.
+[ADR 093](decisions/093-live-broker.md) supplies the adapter, resolver choice
+and clock policy, and lists what activation still needs. Nothing ships it.
 
 [Paired DNS](../crates/resources/src/dns/mod.rs) requires both replies and
 matching alias paths. The [connector](../crates/broker/src/driver.rs) checks

@@ -8,6 +8,9 @@ using the standard library. A system resolver would add ambient I/O and
 hide message validation. [The existing policy](../../crates/resources/src/request.rs)
 still decides whether the complete set can produce a numeric peer.
 
+[ADR 093](093-live-broker.md#resolver) uses the system service for public
+lookups. This parser remains the path for controlled peers.
+
 ## Identity and completeness
 
 Derive both absolute questions from a single HTTPS GET plan. Keep the plan

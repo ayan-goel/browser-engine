@@ -1,45 +1,58 @@
-use crate::{Channel, ControlledIo, Controls, Error};
-use resources::broker::{Broker, Completion, Failure, Ticket};
+use crate::{Channel, ControlledIo, Error};
+use resources::broker::{Broker, BrokerError, Completion, Failure, Ticket};
 use std::io::{self, ErrorKind};
 use std::net::SocketAddr;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use transport::Exchange;
 
 // A stalled peer gets one bounded wait per call. The broker separately
 // charges the full hop and queue time, including successful short reads.
-const WAIT: Duration = Duration::from_secs(1);
+pub(super) const WAIT: Duration = Duration::from_secs(1);
 const DNS_LIMIT: usize = 4096;
 
 pub(super) struct Hop<'a> {
     pub broker: &'a mut Broker,
     pub ticket: Ticket,
-    pub controls: Controls<'a>,
+    pub elapsed: &'a dyn Fn() -> Duration,
+    pub cancelled: &'a AtomicBool,
+    /// The longest single wait, asked again before every operation.
+    pub wait: fn(&Broker, Ticket) -> Result<Duration, BrokerError>,
     pub other_timeouts: Vec<Failure>,
 }
 
 impl Hop<'_> {
     pub fn run(
         &mut self,
+        resolver: SocketAddr,
+        [a, aaaa]: [u16; 2],
         io: &mut impl ControlledIo,
         trust: tls::Trust<'_>,
     ) -> Result<Completion, Error> {
         // Claim the exact ticket before ticking. A stale redirect shares
         // its successor's request ID and could otherwise consume its timeout.
-        let [a, aaaa] = self.controls.ids;
         let queries = self.broker.questions(self.ticket, a, aaaa)?;
         // Release the broker borrow so clock ticks can retire both questions.
         let questions = [queries.a().to_vec(), queries.aaaa().to_vec()];
-        let (a, aaaa) = self.resolve(io, questions)?;
+        let (a, aaaa) = self.resolve(io, resolver, questions)?;
         self.checkpoint()?;
-        let (mut exchange, hello) = Exchange::from_dns(self.broker, self.ticket, &a, &aaaa, trust)?;
+        let (exchange, hello) = Exchange::from_dns(self.broker, self.ticket, &a, &aaaa, trust)?;
+        let peer = exchange.peer();
+        let stream = self.attempt(|wait| io.tcp(peer, wait))?;
+        self.transfer(stream, exchange, &hello)
+    }
 
+    pub fn transfer(
+        &mut self,
+        mut stream: impl Channel,
+        mut exchange: Exchange,
+        hello: &[u8],
+    ) -> Result<Completion, Error> {
         // INVARIANT: Only the numeric pin selected from both answers can
         // receive TLS bytes. The broker retains the original DNS identity.
         let peer = exchange.peer();
-        let mut stream = self.attempt(|wait| io.tcp(peer, wait))?;
         self.verify(&stream, peer)?;
-        self.write(&mut stream, &hello)?;
+        self.write(&mut stream, hello)?;
         // Keep one fixed read buffer. Exchange owns all partial TLS records.
         let mut bytes = [0; 8192];
         loop {
@@ -55,9 +68,9 @@ impl Hop<'_> {
     fn resolve(
         &mut self,
         io: &mut impl ControlledIo,
+        resolver: SocketAddr,
         [a, aaaa]: [Vec<u8>; 2],
     ) -> Result<(Vec<u8>, Vec<u8>), Error> {
-        let resolver = self.controls.resolver;
         let mut channel = self.attempt(|wait| io.udp(resolver, wait))?;
         self.verify(&channel, resolver)?;
         let mut query = |bytes: &[u8]| {
@@ -111,22 +124,23 @@ impl Hop<'_> {
         Ok(())
     }
 
-    fn attempt<T>(
+    pub fn attempt<T>(
         &mut self,
         operation: impl FnOnce(Duration) -> io::Result<T>,
     ) -> Result<T, Error> {
         let start = self.checkpoint()?;
-        let result = operation(WAIT);
+        let wait = (self.wait)(self.broker, self.ticket)?;
+        let result = operation(wait);
         // Even a successful read arriving late cannot unlock a GET or
         // publish a response. Discard platform diagnostics with peer data.
-        if self.checkpoint()? - start > WAIT {
+        if self.checkpoint()? - start > wait {
             return Err(Error::Io(ErrorKind::TimedOut));
         }
         result.map_err(|err| Error::Io(err.kind()))
     }
 
     fn checkpoint(&mut self) -> Result<Duration, Error> {
-        let now = (self.controls.elapsed)();
+        let now = (self.elapsed)();
         let mut timeout = None;
         // Advancing a shared broker can expire siblings. Deliver their
         // failures exactly once, separately from this ticket's outcome.
@@ -140,7 +154,7 @@ impl Hop<'_> {
         if let Some(error) = timeout {
             return Err(Error::Broker(error));
         }
-        if self.controls.cancelled.load(Ordering::Relaxed) {
+        if self.cancelled.load(Ordering::Relaxed) {
             return Err(Error::Cancelled);
         }
         Ok(now)
