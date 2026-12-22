@@ -7,6 +7,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Controlled page driver
+
+**2026-12-22 · Revision 0.26 · M4 · A03, F02, N01–N02, S02**
+
+[ADR 063](decisions/063-controlled-page.md) connects the fixed action
+sequence to the host receipt validator. A separate static library keeps
+these test controls out of the app. The three Linux adapter checks passed
+for packet capacity, one complete nine-step exchange and terminal
+rejection of stale, misordered, oversized and malformed input. The native
+renderer supplies only the test oracle. No XPC or public run in this slice.
+
+The preceding `9e1f7f7` tree passed 450 Rust tests in Linux `make check`.
+On arm64 macOS 27.2.1 `make verify` passed 454 Rust tests including the
+standalone broker bridge test, the host and profile recovery cases,
+signing controls and the separate launcher and broker studies. All 514
+tracked files matched the development tree.
+
 ## External raster receipts
 
 **2026-12-22 · Revision 0.25 · A03, R08–R09, N01–N02, S02**

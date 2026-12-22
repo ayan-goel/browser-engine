@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.25 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.26 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -284,6 +284,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.26 | 2026-12-22 | [Controlled page driver](docs/progress.md#controlled-page-driver) for a two-service fixture host. |
 | 0.25 | 2026-12-22 | [External raster receipts](docs/progress.md#external-raster-receipts) for bounded single-use replies. |
 | 0.24 | 2026-12-22 | [Document receipts](docs/progress.md#document-receipts) through discovery and the final frame. |
 | 0.23-record-sync.1 | 2026-12-22 | M2, P02–P04 [native Library recovery](docs/progress.md#native-library-recovery) after an uncertain commit. Test coverage only. |

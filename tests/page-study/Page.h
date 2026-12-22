@@ -1,0 +1,11 @@
+#include <stddef.h>
+#include <stdint.h>
+
+typedef struct Page Page;
+Page *page_new(void);
+void page_free(Page *page);
+// Positive results select a broker fixture. Negative results select one
+// renderer phase. Zero commits the page and INT32_MIN retires a failed run.
+int32_t page_step(Page *page, int32_t action, int32_t status,
+                  const uint8_t *url, size_t size, const uint8_t *body, size_t count);
+size_t page_packet(const Page *page, uint8_t *output, size_t capacity);

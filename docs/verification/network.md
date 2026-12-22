@@ -294,3 +294,11 @@ service's caller requirement before the interrupted handshake counts.
 Require a signing error for the wrong service pin and a specific empty
 identity refusal for the wrong nested executable pin. No OS access probes,
 live networking or reader activity are part of this run.
+
+## Controlled page driver
+
+Use `sh tests/page-study/build.sh` on Linux or Mac with the pinned Rust
+toolchain. Require a complete sequence of six simulated broker deliveries
+and three native renderer replies, a failed copy into a short destination
+without writing any bytes, and permanent refusal after an invalid event.
+The adapter tests exercise no OS connections or browser privileges.

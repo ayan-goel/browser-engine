@@ -208,3 +208,12 @@ Other actions select fixed error controls. Only the service owns a
 [controlled broker process](#controlled-broker-process). The signed
 client neither spawns it nor interprets the v2 pipe. See
 [ADR 058](../decisions/058-broker-service.md) for limits and lifetime.
+
+## Controlled page driver
+
+[The study adapter](../../tests/page-study/Page.h) owns one serial
+[page](../../tests/page-study/flow.rs). Start at action 1. Positive
+actions select a broker fixture. Negative actions request a scan or frame
+with the bytes from `page_packet`. Feed validated replies to `page_step`
+and retire immediately on failure. Zero means the entire page was verified.
+Free the page exactly once. See [ADR 063](../decisions/063-controlled-page.md).
