@@ -32,6 +32,7 @@ extension ReaderWindow: NSMenuItemValidation {
         }
     }
 
+    #if !PAGE_STUDY
     func menu() -> NSMenu {
         // Leave targets nil so the key window's responder chain owns its shortcuts.
         // Keeping a target here would direct later windows to the first reader.
@@ -72,6 +73,7 @@ extension ReaderWindow: NSMenuItemValidation {
         NSApp.windowsMenu = windows
         return bar
     }
+    #endif
 }
 
 private extension NSMenu {

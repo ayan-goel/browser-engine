@@ -150,6 +150,11 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         // Reopening can preserve this very session. Revoke its ticket before
         // removing the selected tab, while callbacks still have a valid owner.
         page.stopLoading()
+        #if PAGE_STUDY
+        // A retained tab can outlive a close and be reopened without a new
+        // local snapshot. Retire its old delivery independently of the view.
+        page.retireStudyDelivery()
+        #endif
         let removed = tabs.remove(at: selected)
         strip.remove(removed.button)
         // Retain one ordinary fixture reader in RAM. Never retain private pages
@@ -167,7 +172,12 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        for tab in tabs { tab.page.stopLoading() }
+        for tab in tabs {
+            tab.page.stopLoading()
+            #if PAGE_STUDY
+            tab.page.retireStudyDelivery()
+            #endif
+        }
         librarySheet?.dismiss()
         text.detach()
         resetFind()

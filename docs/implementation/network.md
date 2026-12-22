@@ -261,3 +261,9 @@ Call `page_display` only on the serial owner after a successful final
 step. Copy the address and pixels before freeing the page. Earlier
 steps and retired pages have no display. Keep the byte pointers out
 of asynchronous callbacks.
+
+The signed page build compiles the ordinary shell views with a separate
+entry point. [StudyFrame](../../tests/page-study/Display.swift) uses the
+shared sRGB image constructor. The frame and its checked address enter
+the reader together. Only the test build has this input. Keep loading,
+copying and generation verification separate from drawing.

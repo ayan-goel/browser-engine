@@ -107,6 +107,9 @@ struct PageDisplay {
     rgba_len: usize,
     width: u16,
     height: u16,
+    painted_bottom: u16,
+    link_top: u16,
+    link_bottom: u16,
 }
 
 #[unsafe(no_mangle)]
@@ -119,6 +122,19 @@ unsafe extern "C" fn page_display(page: *const Page, output: *mut PageDisplay) -
     let Some((address, frame)) = owner.display() else {
         return false;
     };
+    // The comparison viewport includes blank padding. For this fixture
+    // the root fill spans the full document. Retain the last painted edge
+    // so scrolling cannot move the entire article above the viewport.
+    let Some(bottom) = frame.hits.iter().map(|hit| hit.bottom).max() else {
+        return false;
+    };
+    let Some(link) = frame
+        .hits
+        .iter()
+        .find(|hit| hit.target.as_deref() == Some("index.html#navigation"))
+    else {
+        return false;
+    };
     *out = PageDisplay {
         url: address.as_str().as_ptr(),
         url_len: address.as_str().len(),
@@ -126,6 +142,9 @@ unsafe extern "C" fn page_display(page: *const Page, output: *mut PageDisplay) -
         rgba_len: frame.rgba.len(),
         width: frame.width,
         height: frame.height,
+        painted_bottom: bottom,
+        link_top: link.top,
+        link_bottom: link.bottom,
     };
     true
 }

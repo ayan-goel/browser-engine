@@ -359,3 +359,10 @@ local 404, raster and final validation. Each row has one five-second
 deadline. Total time across all three rows also includes refusal controls
 between rows. These times are diagnostic and do not represent browsing
 latency. Failure at any stage invalidates the run.
+
+The combined build now also requires the [offscreen reader checks](../../tests/page-study/PresentationChecks.swift).
+Verify both captures in `target/page-top.png` and `target/page-end.png`.
+Require an unchanged background selection, the final address and frame on
+the second tab, a fully visible return link after scrolling and rejection
+on a retained closed tab. The test driver writes only the two bounded PNG
+captures outside the sandbox. No personal profile or clipboard is involved.

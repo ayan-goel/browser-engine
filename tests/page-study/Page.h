@@ -1,3 +1,4 @@
+#include "../../crates/platform-macos/Reader.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -17,6 +18,9 @@ typedef struct {
     size_t rgba_len;
     uint16_t width;
     uint16_t height;
+    uint16_t painted_bottom;
+    uint16_t link_top;
+    uint16_t link_bottom;
 } PageDisplay;
 
 // Copy both slices before advancing or dropping this page.

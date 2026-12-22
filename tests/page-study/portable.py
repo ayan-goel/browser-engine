@@ -24,6 +24,7 @@ class Display(c.Structure):
     _fields_ = [
         ("url", c.c_void_p), ("url_len", c.c_size_t), ("rgba", c.c_void_p),
         ("rgba_len", c.c_size_t), ("width", c.c_uint16), ("height", c.c_uint16),
+        ("painted_bottom", c.c_uint16), ("link_top", c.c_uint16), ("link_bottom", c.c_uint16),
     ]
 
 
@@ -82,6 +83,8 @@ try:
     view = Display()
     assert display(page, c.byref(view))
     assert (view.width, view.height, view.rgba_len) == (1024, 1800, 7372800)
+    assert view.link_top < view.link_bottom <= view.painted_bottom < view.height
+    assert (view.link_top, view.link_bottom, view.painted_bottom) == (1080, 1106, 1194)
     address = b"https://fixture.test/color.html"
     assert view.url_len == len(address) and c.string_at(view.url, view.url_len) == address
     oracle = (work / "outputs/page-3.reply").read_bytes()

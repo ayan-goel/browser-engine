@@ -16,6 +16,21 @@ final class ReaderPage: NSView {
 
     required init?(coder: NSCoder) { nil }
 
+    #if PAGE_STUDY
+    private var checked: StudyFrame?
+    private var acceptsStudyFrame = true
+
+    func retireStudyDelivery() { acceptsStudyFrame = false }
+
+    func admit(_ frame: StudyFrame, generation: UInt64) -> Bool {
+        guard acceptsStudyFrame, let current, checked == nil, current.pending == nil,
+              current.generation == generation, generation < UInt64.max else { return false }
+        checked = frame
+        present(frame.snapshot(generation: generation + 1, viewport: bounds.size, y: 0, replacing: true))
+        return true
+    }
+    #endif
+
     private var bitmap: CGImage?
     private var current: ReaderSnapshot?
     var onPresent: ((ReaderSnapshot) -> Void)?
@@ -37,6 +52,17 @@ final class ReaderPage: NSView {
     }
 
     func send(_ action: String, _ a: Double = 0, _ b: Double = 0) {
+        #if PAGE_STUDY
+        // The fixed raster has no local DOM. Never dispatch input against
+        // the home document that occupied this tab before delivery.
+        if let checked, let current {
+            guard action == "scroll" || action == "resize" else { return }
+            let y = current.scroll + (action == "scroll" ? a / current.zoom : 0)
+            present(checked.snapshot(generation: current.generation, viewport: bounds.size,
+                                     y: y, replacing: false))
+            return
+        }
+        #endif
         do {
             let frame = try bridge.send(action, a, b)
             if frame.pending == nil { navigation.removeWaiting(for: self) }
@@ -100,6 +126,12 @@ final class ReaderPage: NSView {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.fill()
         guard let current else { return }
+        #if PAGE_STUDY
+        if let checked {
+            checked.draw(current, in: bounds)
+            return
+        }
+        #endif
         if bitmap == nil {
             bitmap = bridge.bitmap(for: current, size: bounds.size,
                                    scale: window?.backingScaleFactor ?? 1)

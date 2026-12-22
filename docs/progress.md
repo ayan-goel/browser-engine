@@ -7,6 +7,32 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed reader presentation
+
+**2026-12-22 · Revision 0.32 · M2/M4 · A03, B2, B5, D01, N01–N02, R08–R09**
+
+The signed study now presents [checked pixels](decisions/063-controlled-page.md#native-reader)
+in the existing native reader. It verifies stale, duplicate, background
+and retained-close delivery, final address, tab title, scroll and closure.
+The earlier comparison dropped the pixels after validating them.
+
+**D01.** Reviewed the existing dark reader capture, Chrome's appearance
+controls, [Safari's separate tabs and address](https://support.apple.com/guide/safari/customize-the-safari-window-ibrw1012/mac)
+and [Apple's toolbar guidance](https://developer.apple.com/design/human-interface-guidelines/toolbars).
+Applied the frontend and Blob designs guidance to two local HTML mockups.
+Fitting the full 1,800 px frame shrank the article to an unreadable column.
+Fitting the viewport width retained its margins and left the URL in trusted
+chrome. Reviewed both native captures. The first end capture clipped the
+return link above a blank viewport. Using the last painted edge fixed it.
+The test now checks the complete return-link span at the final offset.
+
+Linux passed the portable page comparison and four adapter tests. On
+arm64 macOS 27.2.1 `make page-test` passed 30 children and all signing
+and packet checks. Six receipts and three replies matched in 370.133 ms
+on the last run, excluding presentation. The window stayed offscreen.
+The fixed raster supports scroll and tab changes only. Link activation,
+text semantics, live loading and ordinary application routing remain open.
+
 ## Checked frame ownership
 
 **2026-12-22 · Revision 0.31 · M4 · A03, R08–R09, N01–N02, S02**

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.31 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.32 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -296,6 +296,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.32 | 2026-12-22 | [Signed reader presentation](docs/progress.md#signed-reader-presentation) displays checked pixels in a native tab. |
 | 0.31 | 2026-12-22 | [Checked frame ownership](docs/progress.md#checked-frame-ownership) at the host presentation boundary. |
 | 0.30 | 2026-12-22 | [Broker reply pipes](docs/progress.md#broker-reply-pipes) validate both lengths before receiving bytes. |
 | 0.29 | 2026-12-22 | [Bounded renderer pipes](docs/progress.md#bounded-renderer-pipes) check sizes before copying bulk data. |

@@ -3,6 +3,7 @@ set -eu
 test "$(uname -s -m)" = "Darwin arm64"
 export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$PWD/target"
 study=tests/launch-study
+mode_arg=${1:-}
 build=$(uuidgen)
 export BROWSER_LAUNCH_BUILD="$build"
 sh tests/build-renderer.sh
@@ -59,11 +60,17 @@ swiftc -swift-version 5 -warnings-as-errors -O "$study/MessagePipe.swift" \
 "$work/pipe-check" >&2
 compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
-if test "${1:-}" = --page; then
+if test "$mode_arg" = --page; then
     sh tests/page-study/build.sh
-    compile_study -D PAGE_STUDY -import-objc-header tests/page-study/Page.h \
+    set --
+    for src in crates/platform-macos/*.swift; do
+        case "$src" in */main.swift|*Checks.swift) continue ;; esac
+        set -- "$@" "$src"
+    done
+    # The signed client supplies its own application entry and test harness.
+    compile_study -D PAGE_STUDY -import-objc-header tests/page-study/Page.h "$@" \
         "$study/client/"*.swift \
-        tests/broker-study/BrokerStudy.swift tests/page-study/Driver.swift \
+        tests/broker-study/BrokerStudy.swift tests/page-study/*.swift \
         target/page-study/libpage.a -o "$app/Contents/MacOS/Study"
 else
     compile_study "$study/client/"*.swift -o "$app/Contents/MacOS/Study"
@@ -92,7 +99,7 @@ code_hash() {
     codesign -dvvv "$1" 2> "$work/signature.txt"
     sed -n 's/^CDHash=//p' "$work/signature.txt"
 }
-if test "${1:-}" = --page; then
+if test "$mode_arg" = --page; then
     . tests/page-study/embed.sh
     embed_broker
 fi

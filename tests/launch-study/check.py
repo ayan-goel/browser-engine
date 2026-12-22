@@ -1,4 +1,5 @@
 """Supply only synthetic, reachable controls for the local launcher build."""
+import base64
 import os
 from pathlib import Path
 import socket
@@ -15,6 +16,29 @@ def snapshot(root):
         st = path.lstat()
         entries.append((path, st.st_size, st.st_ino, st.st_mtime_ns))
     return entries
+
+
+def run_study(env):
+    # Accept only the two test-authored PNGs. Neither a page nor an XPC
+    # reply may choose a destination. Keep captures out of the timing CSV.
+    remaining = {b"capture-top": "page-top.png", b"capture-end": "page-end.png"} if sys.argv[1:] else {}
+    command = ["sh", "tests/launch-study/run.sh", *sys.argv[1:]]
+    with subprocess.Popen(command, env=env, stdout=subprocess.PIPE) as process:
+        for line in iter(lambda: process.stdout.readline(12 << 20), b""):
+            if not line.endswith(b"\n"):
+                raise SystemExit("Invalid launcher output length")
+            if not line.startswith(b"capture-"):
+                sys.stdout.buffer.write(line)
+                continue
+            name, payload = line[:-1].split(b" ", 1)
+            if name not in remaining:
+                raise SystemExit("Unexpected capture")
+            png = base64.b64decode(payload, validate=True)
+            if not png.startswith(b"\x89PNG\r\n\x1a\n") or len(png) > 8 << 20:
+                raise SystemExit("Invalid capture")
+            (Path("target") / remaining.pop(name)).write_bytes(png)
+    if process.returncode or remaining:
+        raise SystemExit("Incomplete launcher run")
 
 
 if sys.argv[1:] not in ([], ["--page"]):
@@ -45,7 +69,7 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
                         "-o", swift], check=True)
         subprocess.run([swift, root, port], stdout=sys.stderr, check=True, timeout=5)
         listener.accept()[0].close()
-        subprocess.run(["sh", "tests/launch-study/run.sh", *sys.argv[1:]], env=env, check=True)
+        run_study(env)
         listener.setblocking(False)
         try:
             listener.accept()[0].close()

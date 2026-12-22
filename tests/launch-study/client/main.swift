@@ -1,5 +1,9 @@
 import Foundation
 import Security
+#if PAGE_STUDY
+import AppKit
+let selfTest = true
+#endif
 
 func require(_ condition: Bool, _ reason: String) {
     guard condition else {
@@ -92,6 +96,7 @@ func run() throws {
     print("operation,child_pid,spawn_ns,child_ns,request_ns,cold_ns,first_total_ns")
     #if PAGE_STUDY
     var page: PageDriver?
+    let presentation = try DispatchQueue.main.sync { try PresentationChecks() }
     #endif
     var seen: Set<Int32> = [launcher, getpid()]
     // Time through validation. The first render must also fit after paying
@@ -143,6 +148,11 @@ func run() throws {
         let startup = id == 1 ? "\(connected - cold),\(finish - cold)" : ","
         print("\(id),\(pid),\(spawn),\(child),\(finish - start),\(startup)")
     }
+    #if PAGE_STUDY
+    guard let page else { throw ReaderChecks.Failure("No completed page") }
+    let display = try page.presentation()
+    try DispatchQueue.main.sync { try presentation.finish(display) }
+    #endif
     let excess = DispatchSemaphore(value: 0)
     proxy.measure(Series.overLimit) { frame, pid, error, child in
         require(pid == 0 && frame.isEmpty && error == UInt64(EMSGSIZE) && child == 0,
@@ -158,8 +168,24 @@ func run() throws {
     require(refused.wait(timeout: .now() + 5) == .success, "missing refusal")
 }
 
-do {
-    try run()
-} catch {
-    require(false, "\(error)")
+func exercise() {
+    do {
+        try run()
+    } catch {
+        require(false, "\(error)")
+    }
 }
+
+#if PAGE_STUDY
+// Keep AppKit available while the signed services run. All exercise windows
+// remain unordered, with no activation, profile or user session restoration.
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+DispatchQueue.global(qos: .userInitiated).async {
+    exercise()
+    exit(EXIT_SUCCESS)
+}
+app.run()
+#else
+exercise()
+#endif

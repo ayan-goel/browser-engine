@@ -55,3 +55,20 @@ owner or making another call. Keeping the owner alive costs a full
 frame during this handoff but avoids a second interpretation of raw
 wire bytes in platform code. Only the signed page study archive links
 the browser library with the adapter.
+
+## Native reader
+
+Compile `PAGE_STUDY` only in the signed test client. Use the existing
+ReaderWindow, tab strip, address field and bitmap constructor. Run the
+process exchanges on a background queue and copy both slices before
+dispatching a presentation on the main actor. The original tab remains
+selected until the second page has committed. Reject a changed generation,
+duplicate delivery or retired tab, including one kept alive for reopen.
+
+The fixed frame preserves the full 1,024 × 1,800 comparison. Its root
+fill reaches row 1,194. Use that checked lower edge for scrolling and
+retain the actual image height for drawing. This shortcut applies only
+to this fixture. A general renderer needs document extent and reflow for
+the current viewport. The trusted study supplies the fixed title. No
+signed result may dispatch input to a previous document's local DOM.
+The ordinary browser still opens only its compiled local pages.

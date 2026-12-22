@@ -100,3 +100,21 @@ final class PageDriver {
         }
     }
 }
+
+extension PageDriver {
+    func presentation() throws -> CheckedPixels {
+        var view = PageDisplay()
+        guard page_display(page, &view), view.width == 1024, view.height == 1800,
+              view.link_top < view.link_bottom, view.link_bottom <= view.painted_bottom,
+              view.painted_bottom <= view.height, view.rgba_len == 1024 * 1800 * 4, (1...64).contains(view.url_len),
+              let address = view.url, let pixels = view.rgba else {
+            throw ReaderChecks.Failure("No committed page")
+        }
+        // Rust owns the page until the next call. Copy both slices before
+        // crossing onto the main actor and releasing the process driver.
+        let url = String(decoding: UnsafeBufferPointer(start: address, count: view.url_len), as: UTF8.self)
+        return CheckedPixels(address: url, pixels: Data(bytes: pixels, count: view.rgba_len),
+                             bottom: Double(view.painted_bottom),
+                             link: Double(view.link_top)..<Double(view.link_bottom))
+    }
+}
