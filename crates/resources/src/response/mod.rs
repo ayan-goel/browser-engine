@@ -1,0 +1,175 @@
+mod chunk;
+mod head;
+
+use std::fmt;
+
+const BODY_LIMIT: usize = 8 * 1024 * 1024;
+const METADATA_LIMIT: usize = 64 * 1024;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HttpError {
+    InvalidLine,
+    InvalidStatus,
+    InvalidHeader,
+    FieldLimit,
+    MetadataLimit,
+    UnsupportedEncoding,
+    InvalidFraming,
+    InvalidChunk,
+    UnsupportedTrailer,
+    BodyLimit,
+    Truncated,
+    Surplus,
+    Cancelled,
+}
+
+/// Field names are lowercase. Separate occurrences retain their wire order.
+/// A framed response still requires content and security policy checks.
+#[derive(Default)]
+pub struct Response {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: Vec<u8>,
+}
+
+impl fmt::Debug for Response {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Response")
+            .field("status", &self.status)
+            .field("body_len", &self.body.len())
+            .finish_non_exhaustive()
+    }
+}
+
+pub struct ResponseDecoder(Result<Parser, HttpError>);
+
+impl Default for ResponseDecoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ResponseDecoder {
+    pub fn new() -> Self {
+        Self(Ok(Parser::default()))
+    }
+
+    /// Returns true at the only legal message boundary. Surplus bytes are fatal,
+    /// even if they arrive in a later call.
+    pub fn push(&mut self, bytes: &[u8]) -> Result<bool, HttpError> {
+        let parser = self.0.as_mut().map_err(|&mut error| error)?;
+        if let Err(error) = parser.consume(bytes) {
+            // INVARIANT: Failures release partial bytes and cannot be resumed.
+            self.0 = Err(error);
+            return Err(error);
+        }
+        Ok(matches!(parser.phase, Phase::Done))
+    }
+
+    pub fn cancel(&mut self) {
+        if self.0.is_ok() {
+            self.0 = Err(HttpError::Cancelled);
+        }
+    }
+
+    pub fn finish(self) -> Result<Response, HttpError> {
+        let parser = self.0?;
+        if !matches!(parser.phase, Phase::Done) {
+            return Err(HttpError::Truncated);
+        }
+        Ok(parser.response)
+    }
+}
+
+#[derive(Default)]
+struct Parser {
+    phase: Phase,
+    response: Response,
+    metadata: usize,
+    line: Vec<u8>,
+}
+
+#[derive(Clone, Copy, Default)]
+enum Phase {
+    #[default]
+    Status,
+    Fields,
+    Fixed(usize),
+    Size,
+    Chunk(usize),
+    ChunkEnd,
+    Trailer,
+    Done,
+}
+
+impl Parser {
+    fn consume(&mut self, mut bytes: &[u8]) -> Result<(), HttpError> {
+        while !bytes.is_empty() {
+            match self.phase {
+                Phase::Done => return Err(HttpError::Surplus),
+                Phase::Fixed(remaining) | Phase::Chunk(remaining) => {
+                    // Both declarations were checked against the remaining budget.
+                    // Only allocate for received data, never the advertised length.
+                    let count = remaining.min(bytes.len());
+                    self.response.body.extend_from_slice(&bytes[..count]);
+                    bytes = &bytes[count..];
+                    let left = remaining - count;
+                    self.phase = match (self.phase, left) {
+                        (Phase::Fixed(_), 0) => Phase::Done,
+                        (Phase::Fixed(_), _) => Phase::Fixed(left),
+                        (_, 0) => Phase::ChunkEnd,
+                        _ => Phase::Chunk(left),
+                    };
+                }
+                _ => {
+                    self.line_byte(bytes[0])?;
+                    bytes = &bytes[1..];
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn line_byte(&mut self, byte: u8) -> Result<(), HttpError> {
+        // Charge delimiters and chunk extensions too. Otherwise arbitrarily
+        // many framing bytes could be processed for a tiny payload.
+        if self.metadata == METADATA_LIMIT {
+            return Err(HttpError::MetadataLimit);
+        }
+        self.metadata += 1;
+        if self.line.last() == Some(&b'\r') {
+            if byte != b'\n' {
+                return Err(HttpError::InvalidLine);
+            }
+            self.line.pop();
+            self.phase = self.next_phase()?;
+            self.line.clear();
+        } else if byte == b'\n' {
+            return Err(HttpError::InvalidLine);
+        } else {
+            self.line.push(byte);
+        }
+        Ok(())
+    }
+
+    fn next_phase(&mut self) -> Result<Phase, HttpError> {
+        let line = std::str::from_utf8(&self.line).map_err(|_| HttpError::InvalidLine)?;
+        match self.phase {
+            Phase::Status => {
+                self.response.status = head::status(line)?;
+                Ok(Phase::Fields)
+            }
+            Phase::Fields if line.is_empty() => head::framing(&self.response),
+            Phase::Fields => {
+                head::field(line, &mut self.response.headers)?;
+                Ok(Phase::Fields)
+            }
+            Phase::Size => chunk::size(line, BODY_LIMIT - self.response.body.len()),
+            Phase::ChunkEnd if line.is_empty() => Ok(Phase::Size),
+            Phase::ChunkEnd => Err(HttpError::InvalidChunk),
+            Phase::Trailer if line.is_empty() => Ok(Phase::Done),
+            Phase::Trailer => Err(HttpError::UnsupportedTrailer),
+            _ => unreachable!("only line phases dispatch a completed line"),
+        }
+    }
+}

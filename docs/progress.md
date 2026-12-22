@@ -197,6 +197,67 @@ under `make check`, including precise slot and byte accounting. Navigation
 cancellation, layout, peak memory and native checks remain open. No change
 to network, scripting, privacy or distribution gates.
 
+## Offline transport
+
+### Response framing
+
+**2026-12-21 · Revision 0.6-transport.3 · F01, F03, N01–N02, S03 · Partial N2, N3 and S3**
+
+Added an incremental HTTP/1.1 GET decoder. It reports one complete boundary,
+keeps HTTP error statuses and releases partial bytes on cancellation or error.
+[ADR 016](decisions/016-resource-boundary.md#response-framing) records the
+framing and storage tradeoffs. Headers retain separate occurrences in order
+for future policy checks. Diagnostic formatting omits header and body contents.
+
+Linux x86_64, Rust 1.88.0. Response tests first failed on missing exports.
+All 23 tests passed with `cargo test --locked --offline -p resources` in debug
+and with `--release`. Cases covered every split and premature EOF of short
+valid examples, malformed fields and chunks, cancellation, excess data and
+boundaries for 8 MiB payloads, 64 KiB metadata and 100 fields. Strict all-target
+Clippy, formatting and single-engine guard passed. Both original site tests
+passed in a temporary copy of `site.rs` built with `rustc --test` against
+`resources::Url` and `url.document_key()`.
+
+Integrated the resolver in the reader and removed the external URL dependency.
+All 131 workspace tests passed under `make check` on Linux. Resolver and peer
+verification, scheduling, decompression, response policy, TLS and broker
+isolation remain open. Public loading stays disabled.
+
+### Checked GET plans
+
+**2026-12-21 · Revision 0.6-transport.2 · F01–F03, S03 · Partial N2 and S3**
+
+Offline plans resolve style, image and redirect targets against the original
+origin. A [separate pinning step](decisions/016-resource-boundary.md#request-plans)
+captures the first acceptable endpoint only after the whole supplied set passes.
+Only the pinned type emits bytes. Fixed request headers avoid credentials and
+header injection at the cost of content negotiation and connection reuse.
+
+Linux x86_64, Rust 1.88.0. Request tests first failed on missing exports. All
+12 package tests passed with `cargo test --offline --locked -p resources`, as
+did package formatting and strict all-target Clippy. Synthetic cases covered
+mixed and changed answers, literal matching, five redirects and rejection of a
+sixth, cross-origin denial and exact IPv6 and DNS wire bytes without fragments.
+No DNS queries, sockets, TLS, Mac or full workspace run. Next, frame fragmented
+HTTP responses and verify cancellation and size limits.
+
+### Resource addresses
+
+**2026-12-21 · Revision 0.6-transport.1 · F01–F02, B06, N03–N05, S03 · Partial N2 and S3**
+
+Added the standalone `resources` workspace member. The canonical URL stores
+its serialized form so history, fragment lookup and request targets can borrow
+the same bytes. This costs an extra copy of the host but avoids rebuilding
+keys. [ADR 016](decisions/016-resource-boundary.md) explains the strict subset
+and tradeoffs. The reader migration followed during integration.
+
+Linux x86_64, Rust 1.88.0. The URL suite first failed on missing exports.
+All 7 synthetic tests passed with `cargo test --locked --offline -p resources`,
+including empty query and fragment distinctions, authority refusals, DNS and
+port bounds and the 8 KiB ceiling. Package formatting, strict all-target Clippy
+and the single-engine guard passed. No native, full workspace or live checks.
+Next, verify all supplied addresses, redirects and wire bytes offline.
+
 ## Display list
 
 **2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**

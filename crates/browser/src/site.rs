@@ -1,4 +1,4 @@
-use url::Url;
+use resources::Url;
 
 const HOME: &str = "fixture://reader/index.html";
 const GUIDE: &str = "fixture://reader/guide.html";
@@ -39,7 +39,7 @@ impl Page {
 }
 
 fn document_key(url: &Url) -> &str {
-    &url[..url::Position::AfterQuery]
+    url.document_key()
 }
 
 #[cfg(test)]

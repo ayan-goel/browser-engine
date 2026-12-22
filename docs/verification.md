@@ -178,3 +178,15 @@ cosine result documented in the test. The hand-coded scans cover grayscale,
 subsampling, clipping, padding and restart markers. Verify that truncated,
 unsupported and over-budget frames never yield partial pixels. Check store
 accounting and layout separately after integration.
+
+## Offline transport
+
+Run `cargo test --locked --offline -p resources` for the isolated subset of N2,
+N3 and S3. Check equivalent origins, unsupported destinations, exact fixture keys,
+relative paths, escaped separators and limits with the synthetic URL cases.
+Compare exact GET bytes and numeric peers, reject mixed answer sets, retry the
+policy with changed answers after redirects and stop before a sixth hop.
+Feed fixed and chunked responses whole, bytewise and across every split.
+Check truncated and malformed input, cancellation, status preservation, extra
+bytes and below/at/above the payload, framing and field count ceilings.
+These tests have no resolver, socket or browser privileges.

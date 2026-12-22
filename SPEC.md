@@ -179,6 +179,13 @@ pixels and stored images to 100,000 per document in addition to S03.
 - **F04** No persistent HTTP cache initially. Enforce applicable Fetch, CSP and
   mixed-content restrictions before loads. Block unsupported required policies.
 
+**Controlled wire tests.** The [resource crate](docs/decisions/016-resource-boundary.md)
+bounds canonical ASCII URLs at 8 KiB. Reader drafts retain their smaller limit.
+Only a checked peer plan serializes an HTTP/1.1 GET. Accept identity responses
+with a definite length, chunked or bodyless framing. Cap status, headers and
+chunk syntax at 64 KiB combined and 100 header fields. Reject conflicting
+framing, nonempty trailers, truncation and surplus bytes. No socket authority.
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -247,6 +254,9 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.5-css.1 | 2026-12-21 | R05 [fixture cascade](docs/progress.md#fixture-cascade) for display and colors. |
 | 0.6-gif.1 | 2026-12-21 | M3 R07 and S03 [first GIF frame](docs/progress.md#first-gif-frame) in isolation. |
 | 0.6-jpeg.1 | 2026-12-21 | [Baseline JPEG](docs/progress.md#baseline-jpeg) for R07 and S03. |
+| 0.6-transport.3 | 2026-12-21 | [Incremental response framing](docs/progress.md#response-framing) for F01, F03 and S03. |
+| 0.6-transport.2 | 2026-12-21 | [Checked GET plans and serialization](docs/progress.md#checked-get-plans) for F01–F03. |
+| 0.6-transport.1 | 2026-12-21 | [Offline URL and origin subset](docs/progress.md#resource-addresses) for F01–F02. |
 | 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
 | 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |

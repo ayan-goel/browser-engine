@@ -60,3 +60,13 @@ The [JPEG decoder](../crates/engine/src/image/jpeg.rs) combines a
 [integer pixel transform](../crates/engine/src/image/jpeg/transform.rs).
 [ADR 015](decisions/015-baseline-jpeg.md) explains its memory bounds
 and scan restrictions.
+
+## Offline M4 preparation
+
+The separate [resources crate](../crates/resources/src/lib.rs) parses absolute URLs,
+address entry and link references. [Origin](../crates/resources/src/origin.rs)
+validates authority and [address policy](../crates/resources/src/address.rs)
+filters literals and supplied answers. [GET plans](../crates/resources/src/request.rs)
+require a checked endpoint before serialization. The [response decoder](../crates/resources/src/response/mod.rs)
+tracks a single message across reads and separates [header rules](../crates/resources/src/response/head.rs)
+from [chunk syntax](../crates/resources/src/response/chunk.rs). The reader uses this URL resolver without issuing HTTP requests.
