@@ -25,9 +25,10 @@ no chroma subsampling). The decoder checks describe its expected pixels below.
 Exercise all five PNG filters, transparency, invalid chunks, checksums,
 truncation, bad codes and compressed output shorter or longer than declared.
 Check failure leaves the prior index valid and budgets unchanged. The
-document limit test seeds the byte counter close to the ceiling, so it
-establishes accounting only. R4 layout, painting, navigation cancellation
-and S3 peak memory require separate integration checks.
+seeded PNG test checks accounting. The [mixed-format case](image-costs.md)
+fills the full store and the separate interpreter checks exercise the
+fixed fuel limit. R4 layout, painting, navigation cancellation and S3
+peak memory require separate integration checks.
 
 ## GIF calibration
 

@@ -47,6 +47,7 @@
 | [062 · Signed renderer requests](062-renderer-requests.md) | Test only | Fixed discovery and raster packets through the signed client |
 | [063 · Controlled page host](063-controlled-page.md) | Test only | One owner for fixed broker and renderer receipts |
 | [064 · Native navigation proof](064-navigation-proof.md) | Test only | Fixed replies and reader counters through native fixture jobs |
+| [065 · Image decoder costs](065-image-costs.md) | Assessment only | M4, R07, A03, S03, live RGBA accounting, scratch and whole-raster fuel exhaustion |
 | [067 · Bounded renderer pipes](067-bounded-pipes.md) | Test only | Independent length and pipe checks before copying |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
