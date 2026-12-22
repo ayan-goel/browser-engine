@@ -149,8 +149,10 @@ SHA-256 `53b06a7b7af16bcf4111715a60ea7af4d37c158fbfb90b60309215b864cee7de`,
 and Cargo.toml.orig matched upstream. Other additions were the lock, VCS
 metadata and 106 pregenerated files. Regenerated all 11 Apple arm64
 `ios64` assembly sources byte-identically on Linux. No proof of the exact
-packaging environment, native objects or target binary. The [Wasmi audits](https://github.com/wasmi-labs/wasmi/blob/73043945031ca07ab283bcad9d0d45c0c01cb4c7/README.md#security-audits)
-cover 0.31 and 0.36–0.38. They do not establish coverage of 2.0.6.
+packaging environment, native objects or target binary. The [Wasmi README](https://github.com/wasmi-labs/wasmi/blob/73043945031ca07ab283bcad9d0d45c0c01cb4c7/README.md#security-audits)
+lists audits for 0.31 and 0.36–0.38. It does not establish coverage of 2.0.6.
+[ADR 105](105-audit-scope.md#original-reports) qualifies this README
+range against the reports and adds release, advisory and signing evidence.
 
 ## Still blocking a trial
 

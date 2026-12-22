@@ -316,6 +316,10 @@ A wrong tool pin must terminate admission with Untrusted and no spawn.
 
 ## Interpreted worker
 
+Check the [candidate inventory](network.md#audit-coverage) separately
+from the worker run. The [published reports](../decisions/105-audit-scope.md#original-reports)
+cover older Wasmi releases.
+
 Run the [native Wasmi checks](image-costs.md#native-wasmi-host) separately
 for image admission under the fixed profile. The signed native worker
 still decodes its three large PNGs. The guest should refuse their expansion

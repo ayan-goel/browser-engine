@@ -54,7 +54,8 @@ windows of the redirected page with its title and one missing image,
 typed certificate, HTTP and connection failures, a stale response after Stop,
 both inline CSP restrictions through every phase, and a restored Back frame.
 All destinations are fixed synthetic inputs. No normal reader or personal
-profile is involved.
+profile is involved. Compare the [reviewed inputs](verification/network.md#audit-coverage)
+with the actual signed artifacts. See [signing limits](decisions/105-audit-scope.md#signed-build-and-closure).
 
 ## D0 · Documentation
 
