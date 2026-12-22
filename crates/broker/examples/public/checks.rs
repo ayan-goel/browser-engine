@@ -35,6 +35,19 @@ pub fn run() {
         assert_eq!(other.navigate(document, url, &stop).err(), Some(expected));
         assert!(!other.occupied());
     }
+    other
+        .navigate(12, "https://fixture.test/csp", &stop)
+        .unwrap();
+    assert_eq!(other.style_blocks(12), Ok(3));
+    assert_eq!(other.style_blocks(11), Err(Error::Stale));
+    assert_eq!(
+        other
+            .fetch(12, Subresource::Style, "color.css", &stop)
+            .err(),
+        Some(Error::Policy)
+    );
+    other.close().unwrap();
+    assert_eq!(other.style_blocks(12), Err(Error::Stale));
     concurrent(&pool);
     // The first tab kept its child through all of that.
     assert!(

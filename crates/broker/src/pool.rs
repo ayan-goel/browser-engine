@@ -1,12 +1,13 @@
 //! Host-side admission for single-document children. One pool is shared by
 //! all windows. Each child issues at most one exchange at a time.
-use crate::ipc::{Budget, Contract, Delivery, Error, Process, Tab};
-use resources::{Origin, Subresource, Url};
+use crate::ipc::{Budget, Contract, Error, Process, Tab};
+use resources::Origin;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+mod client;
 #[cfg(test)]
 mod tests;
 
@@ -136,122 +137,4 @@ pub struct Client<'a> {
     channel: Tab,
     current: Option<(u64, Slot<'a>)>,
     last: u64,
-}
-
-impl Client<'_> {
-    pub fn id(&self) -> u64 {
-        self.id
-    }
-
-    pub fn navigate(
-        &mut self,
-        document: u64,
-        target: &str,
-        stop: &AtomicBool,
-    ) -> Result<Delivery, Error> {
-        self.navigate_with(document, target, Budget::within(stop, self.pool.contract))
-    }
-
-    pub fn navigate_with(
-        &mut self,
-        document: u64,
-        target: &str,
-        budget: Budget<'_>,
-    ) -> Result<Delivery, Error> {
-        if document <= self.last {
-            return Err(Error::Stale);
-        }
-        self.last = document;
-        self.close()?;
-        budget.check()?;
-        let url = Url::parse(target).map_err(|_| Error::Denied)?;
-        if url.origin().scheme() != "https" {
-            return Err(Error::Denied);
-        }
-        if self.pool.contract == Contract::Public {
-            // A refused destination must not wait behind admitted ones.
-            self.pool.contract.admit(&url)?;
-        }
-        // A slot lasts through dependent fetches. Reserving while idle
-        // sacrifices some throughput but also bounds the process count.
-        let slot = self.pool.wait(url.origin(), &budget)?;
-        self.current = Some((document, slot));
-        let result = self.channel.navigate_with(document, url.as_str(), budget);
-        self.release_if_idle();
-        result
-    }
-
-    /// A bodyless failure must match the document assembler as well as
-    /// the private pipe. Reject drift before sending or spending a slot.
-    pub fn fetch_next(
-        &mut self,
-        expected: [u64; 3],
-        role: Subresource,
-        target: &str,
-        stop: &AtomicBool,
-    ) -> Result<Delivery, Error> {
-        if !self.channel.expects(expected) {
-            return Err(Error::Stale);
-        }
-        self.fetch(expected[1], role, target, stop)
-    }
-
-    pub fn fetch(
-        &mut self,
-        document: u64,
-        role: Subresource,
-        target: &str,
-        stop: &AtomicBool,
-    ) -> Result<Delivery, Error> {
-        let budget = Budget::within(stop, self.pool.contract);
-        self.fetch_with(document, role, target, budget)
-    }
-
-    pub fn fetch_with(
-        &mut self,
-        document: u64,
-        role: Subresource,
-        target: &str,
-        budget: Budget<'_>,
-    ) -> Result<Delivery, Error> {
-        let Some((active, _)) = &self.current else {
-            return Err(Error::Stale);
-        };
-        if *active != document {
-            return Err(Error::Stale);
-        }
-        let result = self.channel.fetch_with(document, role, target, budget);
-        self.release_if_idle();
-        result
-    }
-
-    /// Whether a child still belongs to this client, running or unconfirmed.
-    pub fn occupied(&self) -> bool {
-        self.channel.occupied()
-    }
-
-    pub fn close(&mut self) -> Result<(), Error> {
-        let result = self.channel.close();
-        self.release_if_idle();
-        result
-    }
-
-    fn release_if_idle(&mut self) {
-        // An abnormal exit is a failure with a confirmed wait. A failed
-        // wait, including during the first navigation, still occupies a slot.
-        if !self.channel.occupied() {
-            self.current = None;
-        }
-    }
-}
-
-impl Drop for Client<'_> {
-    fn drop(&mut self) {
-        if let Err(Error::Cleanup { failure, .. }) = self.close() {
-            if let Some((_, slot)) = &mut self.current {
-                slot.pending = self.channel.pending.take();
-            }
-            failure.report_on_drop();
-        }
-    }
 }

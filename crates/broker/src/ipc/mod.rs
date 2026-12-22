@@ -11,6 +11,8 @@ mod host;
 #[allow(unsafe_code)]
 mod launch;
 #[cfg(test)]
+mod policy_tests;
+#[cfg(test)]
 mod public_tests;
 mod reply;
 #[cfg(test)]

@@ -299,6 +299,11 @@ before public loading. This approval does not open the gate.
   mixed-content restrictions before loads. Reject Fetch bad ports before DNS.
   Block unsupported required policies. Omit linked sheets whose integrity
   metadata cannot be verified.
+  On wire 3, enforce [document CSP](docs/decisions/097-broker-service.md#static-response-policy)
+  before scheduling each resource and carry both inline style restrictions on
+  every HTML receipt. Block unverified nonce and hash exceptions. Refuse
+  opaque sandbox documents and retain the renderer's meta pragma refusal.
+  Discard cookies, preload hints and reporting fields without side effects.
   In [controlled responses](docs/contracts/transport.md), validate any redirect
   media declaration before the next hop. Reject HTML and CSS with a UTF-16
   byte order mark before releasing text to the UTF-8-only path.
@@ -411,7 +416,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
-| 0.61-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N05, S01–S03 [Broker service](docs/progress.md#broker-service) gains the public pipe contract and shared page budgets. Not activated and no gate change. |
+| 0.61-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N05, S01–S03 [Broker service](docs/progress.md#broker-service) gains the public pipe contract, shared page budgets and static response checks. Not activated and no gate change. |
 | 0.60 | 2026-12-22 | Integrate the unshipped [network child](docs/decisions/093-live-broker.md) with caller-bound broker delivery (F01–F04, N01–N05, S01–S04). No gate change. |
 | 0.59 | 2026-12-22 | Integrate [signed broker Stop](docs/decisions/090-broker-lease.md) with the page path contracts (A03, F03, N01–N02, S02–S03). |
 | 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |

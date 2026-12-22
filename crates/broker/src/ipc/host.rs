@@ -15,6 +15,7 @@ pub struct Tab {
     worker: Option<Worker>,
     pub(crate) pending: Option<Process>,
     base: Option<Url>,
+    pub(crate) style_blocks: Option<u8>,
     attempts: u64,
 }
 
@@ -35,6 +36,7 @@ impl Tab {
             worker: None,
             pending: None,
             base: None,
+            style_blocks: None,
             attempts: 0,
         })
     }
@@ -161,7 +163,10 @@ impl Tab {
         let worker = self.worker.as_mut().ok_or(Error::Stale)?;
         let result = worker.exchange(kind, target, initial.origin(), &mut budget);
         match budget.accept(result) {
-            Ok(delivery) => {
+            Ok((delivery, blocks)) => {
+                if kind.is_none() {
+                    self.style_blocks = Some(blocks);
+                }
                 worker.remaining -= delivery.body.len();
                 Ok(delivery)
             }
@@ -192,6 +197,7 @@ impl Tab {
         // Keep the pipes until shutdown to avoid inducing a spurious SIGPIPE,
         // then discard both even if a later close must finish the wait.
         self.base = None;
+        self.style_blocks = None;
         let _pipes = self.worker.take().map(|worker| {
             self.pending = Some(worker.child.process);
             (worker.child.input, worker.child.output)

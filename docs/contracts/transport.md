@@ -146,7 +146,7 @@ of at most 50 ms so a stop closes the socket promptly. No UDP, retry or
 second address. See [ADR 093](../decisions/093-live-broker.md).
 
 **Network child, not activated (A03, F01–F04, N01–N05, S01–S04).** Speak
-broker IPC v2 with a scheduler that admits Live intent only. Look names up
+broker IPC v3 with a scheduler that admits Live intent only. Look names up
 through the macOS system service for each hop and refuse the set if any
 answer is denied or withdrawn. Wait no longer than the hop's remaining
 header or total time. Admit queries and refuse fragments and numeric hosts.
@@ -179,7 +179,9 @@ without an address as DNS. Report a later lookup failure as transport. Refuse
 wire 2 in both directions. Bound bodies by the [shared page
 weight](../decisions/097-broker-service.md#page-weight). Leave out one sheet or
 image above its page or HTTP ceiling and keep the document. A document above
-its ceiling fails. No public input until activation.
+its ceiling fails. Apply the [wire 3 field rules](../decisions/097-broker-service.md#static-response-policy)
+inside the child. Require the two-bit CSP mask on every HTML success and
+preserve it across all scans and rasters. No public input until activation.
 
 **Controlled receipts.** Both ends enforce the fixture origin. Before launch
 or lookup the host validates each initial destination against its own state.

@@ -5,6 +5,7 @@ use resources::Origin;
 use std::io::{Read, Write};
 
 pub(super) struct Content {
+    pub style_blocks: u8,
     pub url: Url,
     pub media: MediaType,
     pub body: Vec<u8>,
@@ -31,6 +32,14 @@ impl Id {
         match result {
             Ok(content) => {
                 let media = match content.media {
+                    // Use distinct tags so an older peer cannot silently
+                    // render a restricted document with no policy.
+                    MediaType::Html if self.contract == Contract::Public => {
+                        match content.style_blocks {
+                            bits @ 0..=3 => 21 + bits,
+                            _ => return Err(Error::Malformed),
+                        }
+                    }
                     MediaType::Html => 4,
                     MediaType::Css => 5,
                     MediaType::Png => 6,
@@ -79,19 +88,36 @@ impl Id {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(super) fn read_reply(
+        self,
+        input: impl Read,
+        role: Option<Subresource>,
+        remaining: usize,
+        initial: &Origin,
+    ) -> Result<Delivery, Error> {
+        self.read_receipt(input, role, remaining, initial)
+            .map(|(receipt, _)| receipt)
+    }
+
+    pub(super) fn read_receipt(
         self,
         mut input: impl Read,
         role: Option<Subresource>,
         remaining: usize,
         initial: &Origin,
-    ) -> Result<Delivery, Error> {
+    ) -> Result<(Delivery, u8), Error> {
         let (tag, length) = self.read_header(&mut input)?;
         if tag & 0xc0 != role_bits(role) || (self.sequence == 1) != role.is_none() {
             return Err(Error::Malformed);
         }
+        let mut blocks = 0;
         let media = match (tag & 0x3f, role) {
-            (4, None) => MediaType::Html,
+            (4, None) if self.contract == Contract::Fixture => MediaType::Html,
+            (code @ 21..=24, None) if self.contract == Contract::Public => {
+                blocks = code - 21;
+                MediaType::Html
+            }
             (5, Some(Subresource::Style)) => MediaType::Css,
             (6, Some(Subresource::Image)) => MediaType::Png,
             (7, Some(Subresource::Image)) => MediaType::Jpeg,
@@ -138,15 +164,18 @@ impl Id {
         }
         let mut body = vec![0; size];
         input.read_exact(&mut body)?;
-        Ok(Delivery {
-            tab: self.tab,
-            document: self.document,
-            sequence: self.sequence,
-            role,
-            final_url,
-            media,
-            body,
-        })
+        Ok((
+            Delivery {
+                tab: self.tab,
+                document: self.document,
+                sequence: self.sequence,
+                role,
+                final_url,
+                media,
+                body,
+            },
+            blocks,
+        ))
     }
 }
 

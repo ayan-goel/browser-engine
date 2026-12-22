@@ -1,4 +1,6 @@
 use super::*;
+use resources::{Subresource, Url};
+use std::sync::atomic::AtomicBool;
 
 #[test]
 fn per_origin_and_global_slots_return_after_cancellation() {

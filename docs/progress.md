@@ -24,6 +24,22 @@ ceiling now waits in the app's pool, where the studies refuse it.
 or image that is too heavy, which on wire 2 ends the page. The numbers live in
 one place and tests compare two of the three with the existing renderer.
 
+**Static policy.** Wire 3 discards reviewed inert metadata, applies header
+CSP to each resource and carries two inline restrictions with the document.
+The first regression run admitted an opaque sandbox. It now refuses the
+document before accepting its origin. Keep meta pragmas refused and omit
+nonce or hash exceptions until the guest can prove them. The alternative
+of passing nonces would lose the original markup needed for that check.
+Separate the pool client from admission so receipt state stays with its
+document. [Threat review](decisions/097-broker-service.md#static-response-policy)
+and [reproduction](verification/network.md#wire-3-static-policy).
+
+Linux x86-64, Rust 1.88.0, passed 102 resources tests, 41 broker IPC and
+pool tests, the synthetic public-broker self-check, strict all-target
+Clippy for both crates, formatting, documentation, source and diff checks.
+No live reads, shell, renderer or signed integration checks here. Next
+connect the controlled service and verify policy propagation in composition.
+
 ## Network child
 
 **2026-12-22 · Revision 0.58-live-broker.1 · M4 · F01–F04, N01–N05, S01–S04 · Component**

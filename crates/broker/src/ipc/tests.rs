@@ -32,6 +32,7 @@ fn identity_role_and_size_precede_payload_reads() {
             &mut bytes,
             Some(Style),
             Ok(Content {
+                style_blocks: 0,
                 url: initial(),
                 media: MediaType::Css,
                 body: vec![9],
@@ -55,6 +56,7 @@ fn receiver_refuses_stale_wrong_media_and_truncated_replies() {
         &mut bytes,
         Some(Style),
         Ok(Content {
+            style_blocks: 0,
             url: initial(),
             media: MediaType::Css,
             body: vec![0],
@@ -170,6 +172,7 @@ fn expired_and_stopped_operations_discard_buffered_success() {
             writer,
             None,
             Ok(Content {
+                style_blocks: 0,
                 url: initial(),
                 media: MediaType::Html,
                 body: vec![1],

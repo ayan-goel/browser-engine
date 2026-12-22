@@ -82,6 +82,7 @@ impl From<BrokerError> for Error {
             },
             BrokerError::Response(_)
             | BrokerError::Request(_)
+            | BrokerError::Forbidden
             | BrokerError::Dns(dns::Error::Request(_)) => Self::Policy,
             BrokerError::Dns(_) => Self::Dns,
             BrokerError::Stale => Self::Stale,

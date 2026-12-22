@@ -35,13 +35,13 @@ impl Recheck {
         assert_eq!(work.ticket.request(), self.first.request());
         if work.ticket == self.first {
             assert_eq!(ids, [1, 2]);
-            return super::redirect("/color.html");
+            return super::fixtures::redirect("/color.html");
         }
         // A third dispatch or a replay of the first ticket fails before
         // it can create a replacement peer.
         assert_eq!(ids, [3, 4]);
         assert_eq!(work.url.as_str(), "https://fixture.test/color.html");
-        super::fixture("/color.html").unwrap()
+        super::fixtures::fixture("/color.html").unwrap()
     }
 
     pub(super) fn configure(&self, ticket: Ticket, memory: &mut Memory) {

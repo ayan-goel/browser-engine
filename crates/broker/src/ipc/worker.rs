@@ -103,7 +103,7 @@ impl Worker {
         target: &str,
         initial: &Origin,
         budget: &mut Budget<'_>,
-    ) -> Result<Delivery, Error> {
+    ) -> Result<(Delivery, u8), Error> {
         budget.check()?;
         let request = Pipe {
             end: &mut self.child.input,
@@ -116,7 +116,8 @@ impl Worker {
             received: false,
             budget,
         };
-        self.id.read_reply(response, kind, self.remaining, initial)
+        self.id
+            .read_receipt(response, kind, self.remaining, initial)
     }
 }
 

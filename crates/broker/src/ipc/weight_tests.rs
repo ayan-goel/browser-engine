@@ -138,6 +138,7 @@ fn a_child_that_sends_too_much_breaks_the_contract() {
         &mut reply,
         Some(Style),
         Ok(Content {
+            style_blocks: 0,
             url: url.clone(),
             media: MediaType::Css,
             body: vec![0; page::SHEET + 1],

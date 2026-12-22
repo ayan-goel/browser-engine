@@ -146,6 +146,11 @@ fn load(
                 if resource.request == request && resource.url == target =>
             {
                 return Ok(Content {
+                    style_blocks: if role.is_none() {
+                        broker.style_blocks(request.document())?
+                    } else {
+                        0
+                    },
                     url: resource.url,
                     media: resource.media,
                     body: resource.body,
