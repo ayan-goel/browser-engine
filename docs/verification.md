@@ -210,3 +210,12 @@ The pinned é reaches 1,424 design units above the baseline and e reaches 965.
 The synthetic quadratic arch covers 10 of 16 samples in each of two pixels.
 Check counters, fractional offsets, mask cancellation and independent work
 limits. Repeat with `--release` before the test filter.
+
+## Native shell
+
+[Shell checks](../crates/platform-macos/ShellChecks.swift) exercise independent
+windows and tabs, private disposal, last-tab close, overflow, reopen, draft suspension,
+Esc, Return and denied navigation with intact forward history offline.
+Manually test ⌘+/−/0 and moving the window between displays. Check that the
+File and Document menus affect only the key window. Close an ordinary tab,
+switch to a private window and verify ⇧⌘T stays unavailable there.

@@ -11,6 +11,13 @@ make browser
 open target/Browser.app
 ```
 
+Use ⌘N or ⇧⌘N for a normal or private window. Open and close tabs with ⌘T
+and ⌘W, switch with ⇧⌘[ / ⇧⌘] and reopen the last eligible tab with ⇧⌘T
+in the same normal window. Closing the last tab closes its window.
+
+Press ⌘L, enter `fixture://reader/guide.html` and press Return. Esc discards
+a draft. Leaving the field shows the current address until ⌘L resumes editing.
+
 Tab focuses a link and Return opens it. Use ⌘[ and ⌘] for history, ⌘R to
 reload and ⌘+, ⌘− or ⌘0 for zoom. Public browsing and scripts are disabled.
 

@@ -22,6 +22,12 @@ It has no network or user-selected file entitlement.
    applies the inverse viewport transform. The baseline uses Georgia and Menlo
    with system fallback pending the [font migration](decisions/013-one-engine.md).
 
+6. The [shell](../crates/platform-macos/ReaderWindow.swift) owns independent
+   [tabs](../crates/platform-macos/TabStrip.swift) and attaches the selected
+   reader to a clipped viewport. [Menus](../crates/platform-macos/ReaderMenu.swift)
+   route actions through the key window. The [address editor](../crates/platform-macos/ReaderAddress.swift)
+   hands submitted text to the Rust reader. No profile or window restoration.
+
 See [progress](progress.md) for demonstrated behavior and [the spec](../SPEC.md)
 for remaining work.
 

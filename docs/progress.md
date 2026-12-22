@@ -338,6 +338,56 @@ implementation, `cargo test --offline --locked -p engine --lib font::` passed
 engine Clippy and all four manifest hashes passed. Next verify outline bounds
 before painting. No native, packaging, workspace or integration checks here.
 
+## M2 native shell
+
+Integrated the per-tab drafts and navigation with the in-repository resolver.
+The first combined native build reused a Swift module cache through a different
+path. Swift 6.4.2 reported duplicate modules and crashed. A fresh build directory
+passed both the reader and shell checks on arm64 macOS 27.2.1. The full Linux
+workspace passed 159 tests after the preceding font integration. Native image
+presentation is still pending.
+
+### Address editing
+
+**2026-12-21 · Revision 0.6-shell.2 · B01–B04, B07, N03 · Partial B1 and B2**
+
+⌘L resumes the tab's draft. Esc discards it. Losing focus shows the committed
+URL to avoid mistaking unfinished input for page identity. Only Return sends
+text through `ReaderPage.open` to Rust, avoiding a second URL policy in Swift.
+Native editing supports selection, copy and paste. No provider, suggestions,
+remote loads or persisted drafts. Fixture loads complete synchronously, so
+there is no provisional load to stop.
+
+Checked the Swift changes in a temporary copy of integration revision `5bf6bcf`
+on arm64 macOS 27.2.1 with Swift 6.4.2 and Rust 1.88. This branch alone lacks
+that revision's Rust resolver bridge. Tests exposed a draft being overwritten
+during focus transfer and the field editor restoring the old URL before its
+Return action. Restoring drafts after focus and distinguishing Return from
+blur corrected both. `make native-test` passed including overflow, labels,
+focus, draft suspension, Esc, Return, successful navigation and local HTTPS
+denial with forward history intact. Clipboard and live menu dispatch remain
+manual. Next verify page find and accessible document actions.
+
+### Fixture windows and tabs
+
+**2026-12-21 · Revision 0.6-shell.1 · B01–B05, P01 · Partial B1 and P1**
+
+Normal and visibly private windows own independent Rust readers. Only the selected
+view is attached, so inactive readers keep state without participating in input
+or resize. Native tab merging and restoration are disabled. Keeping one eligible
+normal reader in memory preserves its history at the cost of one extra page.
+A global stack would carry activity between windows. Closing a private tab
+discards it immediately and closing a window clears all of its readers.
+
+On arm64 macOS 27.2.1 with Swift 6.4.2 and Rust 1.88, the new checks first
+failed to compile against the single reader. Then `make native-test` passed the
+original fixtures, independent navigation, zoom, scroll, focus, tab switching,
+reopen, private reader disposal and final window close. Reviewed the offscreen
+capture. The Mac disconnected before rerunning the reopened title adjustment
+and overflow assertion. The Swift syntax and single-engine checks passed on
+Linux. Native shortcut dispatch, VoiceOver, display changes and post-restart
+privacy inspection remain unverified. Next add local address entry and find.
+
 ## Display list
 
 **2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**

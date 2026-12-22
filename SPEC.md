@@ -46,6 +46,10 @@ separate approval. Distribution requires S04 and owner approval.
   stop and focus. Keep independent draft, viewport, scroll and zoom per tab.
   Support ⌘T/W, ⇧⌘T for eligible normal tabs, ⌘N, ⇧⌘N, ⌘L, ⌘R, Esc and ⌘[ / ⌘].
   Close a window with its last tab. Background tabs cannot take focus.
+  Keep one closed, fragment-free fixture tab in the same ordinary window.
+  Private windows never retain closed tabs. Disable native window restoration.
+  Show the committed address on blur and resume a per-tab draft with ⌘L.
+  Esc and submission discard the draft.
 - **B04–B05** Expose ordered accessible text and link actions, keyboard focus,
   selection, copy, paste, ⌘F find in both directions and ⌘+/−/0 zoom. Browser
   shortcuts take priority. Clear matches on navigation.
@@ -276,6 +280,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-fonts.3 | 2026-12-21 | [Bounded run masks](docs/progress.md#font-masks). |
 | 0.6-fonts.2 | 2026-12-21 | [TrueType control bounds](docs/progress.md#font-outlines). |
 | 0.6-fonts.1 | 2026-12-21 | [Pinned face and Latin metrics](docs/progress.md#font-metrics). |
+| 0.6-shell.2 | 2026-12-21 | [Address editing](docs/progress.md#address-editing) for B01–B04, B07 and N03. |
+| 0.6-shell.1 | 2026-12-21 | [Fixture windows and tabs](docs/progress.md#fixture-windows-and-tabs) for B01–B05 and P01. |
 | 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
 | 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |
