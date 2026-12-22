@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.55 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.56 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -386,6 +386,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.56 | 2026-12-22 | [Interrupted launcher pipes](docs/progress.md#interrupted-launcher-pipes) exercise caller loss during reads and writes (A03, B13, S02–S03). |
 | 0.55 | 2026-12-22 | [Active packaged stop](docs/progress.md#active-packaged-stop) under one client deadline (A03, B13, S02–S03). |
 | 0.54 | 2026-12-22 | [Signed renderer tab delivery](docs/progress.md#signed-renderer-tab-delivery) covers committed, stopped and refused packaged reads (B5, N01–N02, S02). |
 | 0.53-launch-review.1 | 2026-12-22 | M4, A03, S01–S04 [Signed launch review](docs/progress.md#signed-launch-review) of caller identity, child execution and cancellation. No gate change. |

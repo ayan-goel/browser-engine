@@ -39,3 +39,19 @@ Do not emit a frame even if some bytes reached the launcher before Stop.
 The notification does not prove where the guest was in decoding or paint.
 Keep the separate [paint checkpoint](071-paint-checkpoint.md), process-loss
 testing, same-service recovery, descriptor review and public gates open.
+
+## Loss of the only writer
+
+A cooperative Stop does not show what happens when its owner exits.
+The [standalone control](../../tests/packaged/Owner.c) uses a process
+that owns the last writer and exits without sending a cancellation
+message. Retain the ordinary data pipe's opposite end in the driver.
+This keeps a short read or broken pipe from satisfying the test. A full
+request cannot fit in the undrained pipe and a single byte cannot finish
+a frame. Require both transfers to retire on the independent EOF.
+
+For the final case run the packaged C launch path with a private synthetic
+tool. Close the caller only after the complete request. Demand the real
+reap acknowledgement and a subsequent ECHILD for the owned PID. This
+isolates pipe lifetime from XPC delivery. The test does not reproduce a
+macOS app crash or establish XPC invalidation ordering.

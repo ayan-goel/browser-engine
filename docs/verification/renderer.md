@@ -267,7 +267,11 @@ scans, stop the raster after request delivery and confirm reap without
 receiving frame bytes. A held completed result is insufficient here.
 Check the [pipe controls](../../tests/packaged/Transfer.c) for an open
 writer, expired deadline, forbidden data, EOF and invalid descriptor.
-No test may activate a window, load the Library or use a user destination.
+The [caller-loss control](../../tests/packaged/Owner.c) requires EOF
+from an exited process during incomplete input and output, a confirmed
+kill and a second wait returning ECHILD. It uses a private test tool
+outside XPC. No test may activate a window, load the Library or use a user
+destination.
 See [ADR 083](../decisions/083-packaged-renderer.md) for the scope.
 
 ## Interpreted worker

@@ -90,4 +90,6 @@ isolated-browser:
 packaged-test: isolated-browser
 	clang -O2 -Wall -Wextra -Werror tests/packaged/Transfer.c -o target/isolated/lifetime-check
 	target/isolated/lifetime-check
+	clang -fblocks -O2 -Wall -Wextra -Werror -mmacosx-version-min=14.0 tests/packaged/Owner.c -o target/isolated/owner-check
+	target/isolated/owner-check
 	python3 -B tests/packaged/verify.py

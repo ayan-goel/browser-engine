@@ -7,6 +7,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Interrupted launcher pipes
+
+**2026-12-22 · Revision 0.56 · M4 · A03, B13, S02–S03**
+
+[ADR 088](decisions/088-active-stop.md#loss-of-the-only-writer) distinguishes
+an explicit Stop from losing the only writer. A separate macOS test runs
+the same C transfer and process owner with a synthetic caller. The caller
+exits during an incomplete write, during an incomplete read, and after
+the launcher's complete input transfer. The third case requires no output,
+a confirmed reap and no remaining wait right for that child.
+
+On arm64 macOS 27.2.1 the standalone control passed once and on five
+further runs with warnings as errors and a macOS 14 deployment target.
+No runtime or privilege changes. Signed XPC caller loss, guest progress
+at cancellation and end-to-end recovery remain open. The integrated
+suite for this revision is separate.
+
 ## Active packaged stop
 
 **2026-12-22 · Revision 0.55 · M4 · A03, B13, S02–S03**
