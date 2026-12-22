@@ -17,6 +17,9 @@ def snapshot(root):
     return entries
 
 
+if sys.argv[1:] not in ([], ["--page"]):
+    raise SystemExit("Expected no argument or --page")
+
 with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as directory:
     root = Path(directory)
     (root / "profile").mkdir()
@@ -42,7 +45,7 @@ with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as direc
                         "-o", swift], check=True)
         subprocess.run([swift, root, port], stdout=sys.stderr, check=True, timeout=5)
         listener.accept()[0].close()
-        subprocess.run(["sh", "tests/launch-study/run.sh"], env=env, check=True)
+        subprocess.run(["sh", "tests/launch-study/run.sh", *sys.argv[1:]], env=env, check=True)
         listener.setblocking(False)
         try:
             listener.accept()[0].close()

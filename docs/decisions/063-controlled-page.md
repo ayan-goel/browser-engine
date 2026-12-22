@@ -23,3 +23,25 @@ arbitrary links, public transport, browser navigation or production
 identity. Check XPC envelopes in the client, verify the complete frame
 against the build reference and release the temporary page after use.
 The Rust adapter alone cannot establish process isolation or sender identity.
+
+## Combined client
+
+Keep [the broker](061-broker-pictures.md) and
+[launcher](062-renderer-requests.md) as sibling XPC bundles with
+independent CDHash pins in the test client. Each service verifies
+the client build and its own tool separately. Share only the fixture
+tab and document numbers and the external denial controls. The broker
+never receives renderer packets. The renderer never sees URLs from
+the service or requests a fetch.
+
+Build the client separately from the smaller launcher study. It adds
+a Rust static library and a second signed service but keeps the original
+negative controls intact. Compare each outbound packet to the signed
+fixture only after assembling it. The drawing and link bytes must match
+before the final receipt is accepted. There is no fallback to playing
+the stored request when assembly fails.
+
+The portable test loads the two adapters in one trusted Python process.
+It checks the same C interfaces and uses real disposable Rust children.
+This costs two additional library builds and cannot reproduce XPC,
+macOS signing, timing or App Sandbox. Do not use it as Mac evidence.

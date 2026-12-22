@@ -56,15 +56,23 @@ compile_study() {
 }
 compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
-compile_study "$study/client/main.swift" "$study/client/RequestChecks.swift" -o "$app/Contents/MacOS/Study"
+if test "${1:-}" = --page; then
+    sh tests/page-study/build.sh
+    compile_study -D PAGE_STUDY -import-objc-header tests/page-study/Page.h \
+        "$study/client/main.swift" "$study/client/RequestChecks.swift" \
+        tests/broker-study/Study.swift tests/page-study/Driver.swift \
+        target/page-study/libpage.a -o "$app/Contents/MacOS/Study"
+else
+    compile_study "$study/client/main.swift" "$study/client/RequestChecks.swift" -o "$app/Contents/MacOS/Study"
+fi
 
-# The two independent sandboxes have no grants. Only their innermost
-# executable inherits, and its direct parent must be the launcher.
+# The independent services have no grants. Only a nested tool may
+# inherit, and only from its own sandboxed service.
 sign_study() {
     codesign --force --sign - --options runtime -i "$2" --entitlements "$3" "$1"
     codesign --verify --strict "$1"
     codesign -d --entitlements - --xml "$1" > "$work/actual.plist"
-    python3 - "$work/actual.plist" "$1" "$tool" <<'PY'
+    python3 - "$work/actual.plist" "$3" "$work/tool.plist" <<'PY'
 import plistlib
 import sys
 expected = {"com.apple.security.app-sandbox": True}
@@ -81,6 +89,10 @@ code_hash() {
     codesign -dvvv "$1" 2> "$work/signature.txt"
     sed -n 's/^CDHash=//p' "$work/signature.txt"
 }
+if test "${1:-}" = --page; then
+    . tests/page-study/embed.sh
+    embed_broker
+fi
 # Sign each immutable fixture inside out. The negative controls change
 # one expectation at a time without changing any identifier or entitlement.
 template=$app

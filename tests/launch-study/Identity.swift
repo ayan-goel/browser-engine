@@ -15,10 +15,10 @@ enum Identity {
         return "identifier \"\(client)\" and info[StudyBuild] = \"\(build.uuidString)\""
     }
 
-    static func nestedRequirement(_ identifier: String) -> String? {
+    static func nestedRequirement(_ identifier: String, key: String = "NestedCDHash") -> String? {
         // XPC raises an exception for malformed requirements. Interpolate
         // only fixed role names and a single 20-byte CDHash from the parent.
-        guard let hash = Bundle.main.object(forInfoDictionaryKey: "NestedCDHash") as? String,
+        guard let hash = Bundle.main.object(forInfoDictionaryKey: key) as? String,
               hash.utf8.count == 40,
               hash.utf8.allSatisfy({ "0123456789abcdef".utf8.contains($0) }) else { return nil }
         return "identifier \"\(identifier)\" and cdhash H\"\(hash)\""

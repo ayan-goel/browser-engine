@@ -21,6 +21,7 @@ requires invalid styled packets and three controlled signing mismatches
 to fail before launch.
 The suite also runs the [signed broker study](verification/network.md#signed-offline-broker)
 for synthetic v2 delivery and file and loopback denials in the service.
+The [combined client](verification/network.md#combined-page) must also pass.
 Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.app`.
 
 The original Field Notes fixtures are project-authored. The native test writes

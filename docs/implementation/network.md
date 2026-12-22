@@ -247,3 +247,10 @@ actions select a broker fixture. Negative actions request a scan or frame
 with the bytes from `page_packet`. Feed validated replies to `page_step`
 and retire immediately on failure. Zero means the entire page was verified.
 Free the page exactly once. See [ADR 063](../decisions/063-controlled-page.md).
+
+The [combined driver](../../tests/page-study/Driver.swift) uses
+`BrokerCDHash` for the broker and `NestedCDHash` for the launcher.
+[The build](../../tests/page-study/embed.sh) compiles the fixed tab 2
+service and adds it to the launcher template before the enclosing app
+is signed. The smaller launcher study remains independent. No study
+executable is part of Browser.app.

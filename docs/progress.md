@@ -7,6 +7,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed page client
+
+**2026-12-22 · Revision 0.27 · M4 · A03, B06–B09, F01–F04, N01–N02, S01–S03**
+
+The [combined test client](decisions/063-controlled-page.md#combined-client)
+keeps the launcher and broker in separate services. The renderer request
+now comes from broker deliveries and verified scan results. The signed
+build's reference bytes are only comparison inputs. Keep the standalone
+studies to isolate setup failures.
+
+On Linux the [portable path](verification/network.md#combined-page)
+delivered HTML after a redirect, one sheet, PNG, JPEG, GIF and one local
+404 through the controlled child. Three fresh interpreted processes
+matched all request and reply bytes, including the full frame and link
+geometry. A Linux `strace -f -qq -e trace=%network` of the portable
+driver and its children reported no network calls. Both adapter
+configurations rejected mixed tab settings. Linux `make check` passed
+451 Rust tests and all fixture, format, Clippy and documentation checks.
+The Mac went offline before the new combined build could compile or
+run. Do not merge until signed verification passes. Public loading stays
+disabled. No new privileges or production executable changes.
+
 ## Controlled page driver
 
 **2026-12-22 · Revision 0.26 · M4 · A03, F02, N01–N02, S02**

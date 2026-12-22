@@ -52,6 +52,7 @@ impl<F: Send + 'static> Tab<F> {
         })
     }
 
+    #[cfg(not(target_family = "wasm"))]
     pub(crate) fn into_frame(mut self) -> Result<F, Error> {
         self.frame.take().ok_or(Error::Unauthorized)
     }

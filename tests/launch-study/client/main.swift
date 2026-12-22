@@ -89,6 +89,9 @@ func run() throws {
         return
     }
     print("operation,child_pid,spawn_ns,child_ns,request_ns,cold_ns,first_total_ns")
+    #if PAGE_STUDY
+    var page: PageDriver?
+    #endif
     var seen: Set<Int32> = [launcher, getpid()]
     // Time through validation. The first render must also fit after paying
     // the full cold handshake. Never grant another five seconds on a timeout.
@@ -103,7 +106,20 @@ func run() throws {
             done.signal()
         }
         if let step = Series.page(id) {
-            proxy.render(id, packet: try pagePacket(step.sequence), reply: receive)
+            #if PAGE_STUDY
+            if page == nil {
+                let driver = try PageDriver(until: deadline)
+                require(seen.insert(driver.pid).inserted, "reused broker PID")
+                page = driver
+            }
+            guard let page else { throw ReaderChecks.Failure("Missing page owner") }
+            let packet = page.packet(step.sequence, until: deadline)
+            let expected = try pagePacket(step.sequence)
+            require(packet == expected, "broker packet differs from signed fixture")
+            #else
+            let packet = try pagePacket(step.sequence)
+            #endif
+            proxy.render(id, packet: packet, reply: receive)
         } else {
             proxy.measure(id, reply: receive)
         }
@@ -114,6 +130,12 @@ func run() throws {
                 "missing or repeated process at \(id)")
         require(id == Series.cancel ? frame.isEmpty : Series.accepts(frame, for: id),
                 "wrong output at \(id)")
+        #if PAGE_STUDY
+        if let step = Series.page(id) {
+            guard let page else { throw ReaderChecks.Failure("Lost page owner") }
+            page.accept(step.sequence, frame)
+        }
+        #endif
         let finish = Series.now
         require(finish < deadline && spawn > 0 && spawn <= child && child <= finish - start,
                 "timing at \(id)")

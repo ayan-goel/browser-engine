@@ -310,3 +310,21 @@ toolchain. Require a complete sequence of six simulated broker deliveries
 and three native renderer replies, a failed copy into a short destination
 without writing any bytes, and permanent refusal after an invalid event.
 The adapter tests exercise no OS connections or browser privileges.
+
+## Combined page
+
+On Linux with the pinned wasm32 target, run `sh tests/page-study/portable.sh`.
+This [driver](../../tests/page-study/portable.py) requires Python 3 with
+assertions enabled. It compiles both adapters locally. Require the exact
+action order, rejection of tab 7 and a repeated document, and equality of
+every request and reply against the native build reference.
+
+On a logged-in arm64 Mac run `make page-test` or the full `make verify`.
+Require all [launcher controls](renderer.md#disposable-renderer-launcher)
+and the signed page completion message on stderr. Inspect `target/page.csv`.
+Row 28 includes broker startup, the document and first scan. Row 29
+includes the CSS delivery and image scan. Row 30 includes the images,
+local 404, raster and final validation. Each row has one five-second
+deadline. Total time across all three rows also includes refusal controls
+between rows. These times are diagnostic and do not represent browsing
+latency. Failure at any stage invalidates the run.

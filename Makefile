@@ -34,7 +34,7 @@ BUNDLE := $(HOST)/Bundle
 APP := target/Browser.app
 BINARY := $(APP)/Contents/MacOS/Browser
 
-.PHONY: browser verify launcher-test
+.PHONY: browser verify launcher-test page-test
 browser: release
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp crates/engine/src/font/fixture/OFL.txt $(APP)/Contents/Resources/OFL.txt
@@ -50,6 +50,7 @@ verify: check native-test signed-host-test
 	sh tests/isolated.sh
 	$(MAKE) launcher-test
 	sh tests/broker-study/run.sh
+	$(MAKE) page-test
 	./target/release/Reader --self-test
 	@otool -L $(BINARY) > target/frameworks.txt
 	@! grep -Eq '/(Web[K]it|WebCore|JavaScriptCore)\.framework/' target/frameworks.txt
@@ -59,5 +60,11 @@ launcher-test:
 	python3 tests/launch-study/check.py > target/launcher.csv.partial
 	mv target/launcher.csv.partial target/launcher.csv
 	cat target/launcher.csv
+
+page-test:
+	mkdir -p target
+	python3 tests/launch-study/check.py --page > target/page.csv.partial
+	mv target/page.csv.partial target/page.csv
+	cat target/page.csv
 
 include tests/macos/host.mk
