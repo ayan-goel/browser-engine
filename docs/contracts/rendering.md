@@ -11,6 +11,25 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Percentages are resolved during layout. Metadata stays hidden
 even with author display overrides.
 
+## Calculated edges
+
+Only margin and padding shorthands and longhands admit a flat `calc()` of
+1–32 signed px, em, rem, ex or percentage terms in at most 1,024 argument
+bytes. Require whitespace on both sides of binary `+` and `-`. Reject the
+whole declaration for missing units (even zero), other operators, groups,
+nested functions, unknown units, nonfinite numbers or coefficient overflow.
+Use the [font-relative fallback](https://www.w3.org/TR/css-values-4/#ex)
+of half an em for ex because fixture styles receive no x-height metric.
+Keep standalone units and other property grammars unchanged.
+
+Resolve font units with the element and root sizes before inheritance.
+Retain mixed pixel and percentage contributions through reflow. Allow
+signed margins. Apply the padding minimum after resolution, including
+after adding the percentage contribution for each containing width.
+Continue rejecting negative literal padding. See [ADR 085](../decisions/085-calculated-edges.md).
+
+## Fixture rendering
+
 **Fixture compositor.** [ADR 021](../decisions/021-cpu-paint.md) defines the
 CPU frame. Pin eight Liberation Serif and Mono faces. Center ascent and descent
 in each line. Replay items against their own document images, clipping at pixel

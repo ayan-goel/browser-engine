@@ -172,7 +172,9 @@ fn pinned_box_declarations_reject_invalid_inputs_before_cascade() {
     // A computed fallback alone cannot distinguish parser rejection from
     // accepting a declaration that happens to leave the same edges in place.
     let mut rejected = 0;
-    for case in box_cases::cases() {
+    let cases = box_cases::cases();
+    assert_eq!(cases.len(), 72);
+    for case in cases {
         let css = format!("{}:{}", case.property, case.input);
         let declarations = super::declaration::declarations(&css);
         let invalid = case.expected == box_cases::Expected::Invalid;

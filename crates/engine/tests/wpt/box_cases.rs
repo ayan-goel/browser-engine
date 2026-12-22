@@ -9,52 +9,44 @@ pub(super) struct Case {
 #[derive(PartialEq)]
 pub(super) enum Expected {
     Invalid,
-    Literal,
+    Literal(&'static str),
+    Resolved(&'static str),
     Longhands([&'static str; 4]),
 }
 
 pub(super) fn cases() -> Vec<Case> {
     let mut cases = Vec::new();
     macro_rules! select {
-        ($file:literal, $selected:expr, $excluded:expr) => {{
+        ($file:literal, $lines:expr) => {{
             let source = include_str!(concat!("../../../../tests/wpt/", $file));
-            cases.extend(selection($file, source, &$selected, &$excluded));
+            cases.extend(selection($file, source, &$lines));
         }};
     }
 
-    select!("margin-computed.html", [28, 29, 37, 39, 41, 43], [30, 31]);
-    select!("margin-invalid.html", [15, 16, 17, 19, 20, 21, 22], []);
-    select!("margin-shorthand.html", [14, 21, 28, 35], []);
+    select!("margin-computed.html", [28, 29, 30, 31, 37, 39, 41, 43]);
+    select!("margin-invalid.html", [15, 16, 17, 19, 20, 21, 22]);
+    select!("margin-shorthand.html", [14, 21, 28, 35]);
     select!(
         "margin-valid.html",
-        [15, 16, 18, 19, 20, 26, 27, 29, 30, 31],
-        [17, 22, 23, 24, 28]
+        [15, 16, 17, 18, 19, 20, 22, 23, 24, 26, 27, 28, 29, 30, 31]
     );
     select!(
         "padding-computed.html",
-        [33, 34, 36, 37, 38, 39],
-        [41, 42, 43, 45, 46, 47, 48]
+        [33, 34, 36, 37, 38, 39, 41, 42, 43, 45, 46, 47, 48]
     );
     select!(
         "padding-invalid.html",
-        [15, 16, 17, 18, 19, 21, 22, 23, 25, 26],
-        []
+        [15, 16, 17, 18, 19, 21, 22, 23, 25, 26]
     );
-    select!("padding-shorthand.html", [14, 21, 28, 35], []);
+    select!("padding-shorthand.html", [14, 21, 28, 35]);
     select!(
         "padding-valid.html",
-        [14, 15, 18, 19, 20, 21, 23, 24, 25],
-        [16, 28]
+        [14, 15, 16, 18, 19, 20, 21, 23, 24, 25, 28]
     );
     cases
 }
 
-fn selection(
-    file: &'static str,
-    source: &'static str,
-    selected: &[usize],
-    excluded: &[usize],
-) -> Vec<Case> {
+fn selection(file: &'static str, source: &'static str, selected: &[usize]) -> Vec<Case> {
     // Account for every call at its original line, including those requiring
     // calculations or resolved values. Never select rows by engine output.
     let lines = source.lines().collect::<Vec<_>>();
@@ -64,9 +56,7 @@ fn selection(
         .filter(|(_, line)| line.trim_start().starts_with("test_"))
         .map(|(index, _)| index + 1)
         .collect();
-    let mut reviewed = [selected, excluded].concat();
-    reviewed.sort_unstable();
-    assert_eq!(calls, reviewed, "unreviewed selection in {file}");
+    assert_eq!(calls, selected, "unreviewed selection in {file}");
     selected
         .iter()
         .map(|&line| row(file, line, &lines[line - 1..]))
@@ -99,19 +89,27 @@ fn row(file: &'static str, line: usize, lines: &[&'static str]) -> Case {
         assert_eq!(lines[5], "});");
         (name, input, Expected::Longhands(values))
     } else {
-        let (property, input) = call
-            .strip_prefix('"')
+        let quote = call.chars().next().unwrap();
+        assert!(matches!(quote, '"' | '\''));
+        let args = call
+            .strip_prefix(quote)
             .unwrap()
-            .strip_suffix("\");")
+            .strip_suffix(");")
             .unwrap()
-            .split_once("\", \"")
+            .strip_suffix(quote)
             .unwrap();
-        let expected = match kind {
-            "invalid" => Expected::Invalid,
-            "computed" | "valid" => Expected::Literal,
+        let fields: Vec<_> = args.split(&format!("{quote}, {quote}")).collect();
+        let [property, input, rest @ ..] = fields.as_slice() else {
+            panic!("missing arguments at {file}:{line}");
+        };
+        let expected = match (kind, rest) {
+            ("invalid", []) => Expected::Invalid,
+            ("computed", []) | ("valid", []) => Expected::Literal(input),
+            ("valid", [value]) => Expected::Literal(value),
+            ("computed", [value]) => Expected::Resolved(value),
             _ => panic!("unexpected call at {file}:{line}"),
         };
-        (property, input, expected)
+        (*property, *input, expected)
     };
 
     // These literals go into a quoted style attribute. Fail on escapes or

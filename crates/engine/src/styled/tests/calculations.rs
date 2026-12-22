@@ -1,0 +1,31 @@
+use super::*;
+
+#[test]
+fn reflow_resolves_signed_and_clamped_edges_against_parent_content_width() {
+    let source = "<body style='margin:0'><main style='width:50%'>
+        <div style='margin-left:calc(12.5% - 24px);padding:calc(25% - 50px) calc(5px + 25%);
+        background:red;line-height:20px'>x</div></main>";
+    let doc = parse([source.as_bytes()], None).unwrap();
+    let styles = crate::css::compute(&doc, &|_| None);
+    // Reuse one computed map across the zero crossing to catch early clamping.
+    for (width, left, top, inset) in [(320., -4., 0., 45.), (1024., 40., 78., 133.)] {
+        let scene = layout(&doc, &styles, width, &|_, _| 10.);
+        let rect = scene.items[0].bounds;
+        assert_eq!(rect.x, left);
+        assert_eq!(rect.width, width / 2. - rect.x);
+        assert_eq!(rect.height, 20. + top * 2.);
+        assert_eq!((scene.runs[0].x, scene.runs[0].y), (rect.x + inset, top));
+    }
+}
+
+#[test]
+fn inline_edges_affect_wrapping_and_clickable_padding() {
+    let source = "<body style='margin:0;line-height:20px'>a <a href=x
+        style='margin-left:calc(1px - 3px);padding:0 calc(50% - 20px) 0 calc(20px - 50%)'>b</a>";
+    let scene = render(source, 60.);
+    assert_eq!(scene.runs[1].x, 18.);
+    assert_eq!(scene.hit_test(37., 1.), Some(0));
+    assert_eq!(scene.hit_test(38., 1.), None);
+    let narrow = render(source, 30.);
+    assert_eq!((narrow.runs[1].x, narrow.runs[1].y), (3., 20.));
+}

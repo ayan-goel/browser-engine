@@ -11,7 +11,10 @@ and end-to-end latency remain required.
 **Offline CSS evidence (V01–V02, X1).** Compare the [pinned WPT subset](../../tests/wpt/README.md)
 against computed RGBA8, margin and padding edges and invalid declaration
 fallback in Rust. Check box declaration acceptance separately before the
-cascade. Preserve units and compare all sides before layout. Count every
-selected vector once, including known gaps. Unexpected results in either
-direction fail the run. This measures fixture styles only. No script execution,
+cascade. Preserve units and compare all sides before layout for literal,
+validity and shorthand references. For explicit resolved pixel references,
+compare all sides using normal flow with the pinned containing width and
+font size. Count every selected vector once, including known gaps. Unexpected
+results in either direction fail the run. This measures fixture styles and
+normal-flow geometry only. No script execution,
 CSSOM serialization, public access or M6 qualification.

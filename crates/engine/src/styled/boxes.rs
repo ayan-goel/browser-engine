@@ -4,6 +4,16 @@ pub(super) fn px(value: Length, basis: f64) -> Option<f64> {
     match value {
         Length::Px(n) => Some(n),
         Length::Percent(n) => Some(basis * (n / 100.)),
+        Length::Calc {
+            px,
+            percent,
+            nonnegative,
+        } => {
+            // A negative offset may become positive on resize. Clamp only
+            // the used padding, preserving signed margins at every width.
+            let value = (px + basis * (percent / 100.)).clamp(f64::MIN, f64::MAX);
+            Some(if nonnegative { value.max(0.) } else { value })
+        }
         Length::Auto => None,
     }
 }

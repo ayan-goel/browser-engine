@@ -6,6 +6,9 @@ use std::collections::HashMap;
 mod border;
 #[cfg(test)]
 mod box_tests;
+mod calc;
+#[cfg(test)]
+mod calc_tests;
 mod cascade;
 mod color;
 mod declaration;

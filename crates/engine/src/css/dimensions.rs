@@ -1,8 +1,9 @@
 use super::{
     Computed,
+    calc::Sum,
     declaration::Choice::{self, *},
     edges::{Edges, Sides, side},
-    token::Token::{self, Name},
+    token::Token::{self, Function, Name},
     units::Measure,
 };
 
@@ -12,12 +13,19 @@ pub enum Length {
     Px(f64),
     /// Percentages are in CSS units. A value of 100 fills the containing block.
     Percent(f64),
+    /// Mixed edges retain the range restriction until the containing width is known.
+    Calc {
+        px: f64,
+        percent: f64,
+        nonnegative: bool,
+    },
 }
 
 #[derive(Clone, Copy)]
 pub(super) enum Size {
     Auto,
     Length(Measure),
+    Calc { sum: Sum, nonnegative: bool },
 }
 
 fn size(tokens: &[Token<'_>]) -> Option<Size> {
@@ -27,8 +35,13 @@ fn size(tokens: &[Token<'_>]) -> Option<Size> {
     }
 }
 
-fn margin(tokens: &[Token<'_>]) -> Option<Size> {
+fn edge(tokens: &[Token<'_>], padding: bool) -> Option<Size> {
     match tokens {
+        [Function(name, args)] if name.eq_ignore_ascii_case("calc") => Some(Size::Calc {
+            sum: Sum::parse(args)?,
+            nonnegative: padding,
+        }),
+        _ if padding => Measure::nonnegative(tokens).map(Size::Length),
         [Name(_)] => size(tokens),
         [token] => Measure::parse(*token).map(Size::Length),
         _ => None,
@@ -39,7 +52,7 @@ pub(super) struct Dimensions {
     width: Choice<Size>,
     height: Choice<Size>,
     margin: [Choice<Size>; 4],
-    padding: [Choice<Measure>; 4],
+    padding: [Choice<Size>; 4],
 }
 
 impl Dimensions {
@@ -54,7 +67,7 @@ impl Dimensions {
             }
             "p" | "pre" => Some(1.),
             "ol" | "ul" => {
-                padding[3] = Value(Measure::Px(40.));
+                padding[3] = px(40.);
                 Some(1.)
             }
             "blockquote" => {
@@ -90,13 +103,14 @@ impl Dimensions {
         let size = |value| match value {
             Size::Auto => Length::Auto,
             Size::Length(m) => length(m),
+            Size::Calc { sum, nonnegative } => sum.resolve(em, rem, nonnegative),
         };
         output.width = self.width.resolve(Length::Auto, parent.width, size);
         output.height = self.height.resolve(Length::Auto, parent.height, size);
         output.margin = Edges::from(self.margin)
             .resolve(parent.margin, |v, p| v.resolve(Length::Px(0.), p, size));
         output.padding = Edges::from(self.padding)
-            .resolve(parent.padding, |v, p| v.resolve(Length::Px(0.), p, length));
+            .resolve(parent.padding, |v, p| v.resolve(Length::Px(0.), p, size));
     }
 }
 
@@ -104,20 +118,20 @@ pub(super) enum DimensionProperty {
     Width(Choice<Size>),
     Height(Choice<Size>),
     Margin(Sides<Size>),
-    Padding(Sides<Measure>),
+    Padding(Sides<Size>),
 }
 
 impl DimensionProperty {
     pub fn parse(name: &str, values: &[Token<'_>]) -> Option<Self> {
-        let (name, edge) = match name.split_once('-') {
+        let (name, index) = match name.split_once('-') {
             Some((name, edge)) => (name, Some(side(edge)?)),
             None => (name, None),
         };
         Some(match name {
-            "width" if edge.is_none() => Self::Width(Choice::parse(values, false, size)?),
-            "height" if edge.is_none() => Self::Height(Choice::parse(values, false, size)?),
-            "margin" => Self::Margin(Sides::parse(edge, values, margin)?),
-            "padding" => Self::Padding(Sides::parse(edge, values, Measure::nonnegative)?),
+            "width" if index.is_none() => Self::Width(Choice::parse(values, false, size)?),
+            "height" if index.is_none() => Self::Height(Choice::parse(values, false, size)?),
+            "margin" => Self::Margin(Sides::parse(index, values, |v| edge(v, false))?),
+            "padding" => Self::Padding(Sides::parse(index, values, |v| edge(v, true))?),
             _ => return None,
         })
     }
