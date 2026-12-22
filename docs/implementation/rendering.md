@@ -10,15 +10,18 @@ The M1 layout path remains separate. See [ADR 009](../decisions/009-styles.md).
 
 Each `Computed` entry contains a display mode, font and line height, whitespace
 and underline flags, colors, dimensions and edges. Box percentages stay in CSS
-units, so `Length::Percent(50.)` means half the relevant basis. Only layout
-can determine that basis. Border widths already account for suppressed sides.
+units, so `Length::Percent(50.)` means half the relevant basis. Layout resolves
+them against the containing block. Border widths already account for suppressed sides.
 The fixture pass recognizes normal or pre whitespace, underline or none, and
 solid or absent borders. It omits per-side colors and font shorthand.
 
-The [calculation parser](../../crates/engine/src/css/calc.rs) collects
-length and percentage terms without recursion. [Typography](../../crates/engine/src/css/typography.rs)
-resolves [line height](../decisions/110-line-calc.md) to pixels using the
-final font size. Only a multiplier needs separate inheritance state.
+The [edge parser](../../crates/engine/src/css/calc.rs) collects flat sums.
+The [line parser](../../crates/engine/src/css/line_calc/parser.rs) checks
+types and precedence with bounded nesting. [Container state](../../crates/engine/src/css/container.rs)
+travels with the inheritance stack. [Typography](../../crates/engine/src/css/typography.rs)
+resolves [line height](../decisions/115-line-sign.md) with the final font
+size and the ancestor query width. Only a numeric result passes a factor
+to descendants. Expression trees expire with the cascade.
 
 For edges, [dimensions](../../crates/engine/src/css/dimensions.rs)
 resolve font units before inheritance. When a percentage contribution remains,

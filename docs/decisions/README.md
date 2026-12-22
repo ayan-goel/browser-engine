@@ -93,6 +93,7 @@
 | [112 · Synthetic issuer status](112-issuer-status.md) | Test only | M4, F03, S03–S04, complete CRLs, freshness and rollback on one generated path |
 | [113 · Embedded CT counts](113-ct-model.md) | Test only | M4, F03, S04, log states, operator diversity, lifetime tiers and list age without authenticated CT |
 | [114 · Compiler inputs](114-audit-evidence.md) | Offline evidence | M4, A03, F03, S04, unpacked registry equality and Linux compiler inputs |
+| [115 · Container units in line height](115-line-sign.md) | Offline fixtures | M6, X1, V01–V02, R05–R06, typed products, sign and definite container widths |
 | [116 · Offline WPT display](116-display-vectors.md) | Partial M6 evidence | X1, V01–V02, R05–R06, paired display calls, declaration rejection and scripted skips |
 | [117 · Retained viewport costs](117-viewport-cost.md) | Offline | M6, V03–V04, repeated scroll and width changes on six Linux workloads |
 

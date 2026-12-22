@@ -49,3 +49,26 @@ fn calculated_line_height_uses_font_size_across_resize_and_restyle() {
         }
     }
 }
+
+#[test]
+fn container_line_height_tracks_restyle_and_survives_viewport_reflow() {
+    let source = "<link rel=stylesheet href=theme><body style='margin:0'>
+        <main style='container-type:inline-size;padding:10px'>
+        <div style='line-height:calc(20px + sign(10cqw - 30px)*5px)'>
+        <a href=x>one two</a></div></main>";
+    let doc = parse([source.as_bytes()], None).unwrap();
+    for (width, height) in [(200, 15.), (300, 20.), (400, 25.)] {
+        let sheet = format!("main {{width:{width}px}}");
+        let styles = crate::css::compute(&doc, &|_| Some(&sheet));
+        // Only the declared content width affects this calculation. A
+        // viewport resize must not substitute the viewport or padding box.
+        for viewport in [320., 1024.] {
+            let scene = layout(&doc, &styles, viewport, &|text, _| text.len() as f64 * 30.);
+            let last = scene.runs.last().unwrap();
+            assert_eq!(last.height, height);
+            assert_eq!(last.y, if width == 200 { 10. + height } else { 10. });
+            assert_eq!(scene.hit_test(last.x, last.y + height - 1.), Some(0));
+            assert_eq!(scene.hit_test(last.x, last.y + height), None);
+        }
+    }
+}

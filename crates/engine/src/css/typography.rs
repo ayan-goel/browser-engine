@@ -1,7 +1,7 @@
 use super::{
     Computed,
-    calc::Sum,
     declaration::Choice::{self, *},
+    line_calc::Calculation,
     token::{
         Token::{self, *},
         trim,
@@ -13,14 +13,15 @@ use crate::layout::Font;
 pub(super) const INITIAL_SIZE: f64 = 16.;
 pub(super) const NORMAL: f64 = 1.2;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(super) enum Height {
     Factor(f64),
     Length(Measure),
-    Calc(Sum),
+    Calc(Calculation),
 }
 
 pub(super) struct Text {
+    query_width: Option<f64>,
     size: Choice<Measure>,
     height: Choice<Height>,
     bold: Choice<bool>,
@@ -31,7 +32,7 @@ pub(super) struct Text {
 }
 
 impl Text {
-    pub fn defaults(name: &str, link: bool) -> Self {
+    pub fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Self {
         let heading = match name {
             "h1" => Some(2.),
             "h2" => Some(1.5),
@@ -43,6 +44,7 @@ impl Text {
         };
         let enabled = |yes| if yes { Value(true) } else { Inherit };
         Self {
+            query_width,
             size: heading.map_or(Inherit, |em| Value(Measure::Em(em))),
             height: Inherit,
             bold: enabled(heading.is_some() || matches!(name, "b" | "strong")),
@@ -75,17 +77,17 @@ impl Text {
         // Unitless line-height is inherited as a multiplier. Lengths and
         // percentages freeze at this element's size before inheritance.
         let rem = if root { size } else { rem };
-        let factor = self
-            .height
-            .resolve(Some(NORMAL), factor, |height| match height {
-                Height::Factor(n) => Some(n),
-                Height::Length(_) | Height::Calc(_) => None,
-            });
-        output.line_height = match self.height {
-            Value(Height::Length(n)) => n.pixels(size, rem),
-            Value(Height::Calc(sum)) => sum.line_height(size, rem),
-            _ => factor.map_or(parent.line_height, |n| scale(n, size)),
+        let (pixels, factor) = match &self.height {
+            Value(Height::Length(n)) => (n.pixels(size, rem), None),
+            Value(Height::Calc(calc)) => calc.resolve(size, rem, self.query_width),
+            Value(Height::Factor(n)) => (scale(*n, size), Some(*n)),
+            Initial => (scale(NORMAL, size), Some(NORMAL)),
+            Inherit => (
+                factor.map_or(parent.line_height, |n| scale(n, size)),
+                factor,
+            ),
         };
+        output.line_height = pixels;
         factor
     }
 }
@@ -104,7 +106,11 @@ impl TextProperty {
     pub fn apply(&self, text: &mut Text) {
         match *self {
             Self::Size(value) => text.size = value,
-            Self::LineHeight(value) => text.height = value,
+            // With no viewport in this pass, unresolved cqw declarations
+            // cannot displace a supported lower-priority height.
+            Self::LineHeight(Value(Height::Calc(ref calc)))
+                if !calc.supported(text.query_width) => {}
+            Self::LineHeight(ref value) => text.height = value.clone(),
             Self::Bold(value) => text.bold = value,
             Self::Italic(value) => text.italic = value,
             Self::Mono(value) => text.mono = value,
@@ -121,7 +127,7 @@ impl TextProperty {
                 [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(Height::Factor(NORMAL)),
                 [Number(n, "")] if *n >= 0. => Some(Height::Factor(*n)),
                 [Function(name, args)] if name.eq_ignore_ascii_case("calc") => {
-                    Sum::parse(args).map(Height::Calc)
+                    Calculation::parse(args).map(Height::Calc)
                 }
                 _ => Measure::nonnegative(v).map(Height::Length),
             })?),

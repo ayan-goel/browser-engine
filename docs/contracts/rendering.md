@@ -13,7 +13,7 @@ even with author display overrides.
 
 ## Calculated edges
 
-Margin and padding shorthands and longhands, plus line height, admit a flat `calc()` of
+Margin and padding shorthands and longhands admit a flat `calc()` of
 1–32 signed px, em, rem, ex or percentage terms in at most 1,024 argument
 bytes. Require whitespace on both sides of binary `+` and `-`. Reject the
 whole declaration for missing units (even zero), other operators, groups,
@@ -30,12 +30,23 @@ Continue rejecting negative literal padding. See [ADR 085](../decisions/085-calc
 
 ## Calculated line height
 
-For [line height](../decisions/110-line-calc.md), use the same flat sums.
-Resolve percentages against the element’s computed font size. Clamp the
-final height to a nonnegative finite pixel value before inheritance, even
-on the root. A resize keeps this value. A new style pass recomputes it.
-Negative literals remain invalid. Unitless multipliers and `normal` still
-scale with each descendant’s font. Unitless calculations are unsupported.
+Extend [flat sums](../decisions/110-line-calc.md) for line height with
+[typed arithmetic](../decisions/115-line-sign.md). Inside `calc()`, accept
+numbers, the edge units above, `cqw`, parentheses, `sign()` and products
+with at least one numeric operand. Require compatible summands and the
+same additive whitespace. Share 32 literal terms and 1,024 argument bytes
+across the expression. Allow 32 nested groups or functions. Reject invalid
+or excessive declarations as a unit.
+
+For `container-type`, support `normal` and `inline-size` in horizontal flow.
+Resolve `cqw` against the nearest ancestor container's content width when
+its block has an explicit length or a percentage with a known block basis.
+Ignore a height requiring an unavailable width, including auto widths and
+the absent small viewport fallback. Resolve percentages against the
+element's computed font. Evaluate signed operands before clamping the
+result to a nonnegative finite value. Inherit numbers as factors and
+lengths or percentages as pixels. A resize reuses the map. A new style
+pass recomputes it. Negative literals remain invalid.
 
 ## Fixture rendering
 

@@ -158,6 +158,52 @@ features, native target and signed images unverified. Obtain independent
 coverage and repeat on a supported target as [ADR 105](decisions/105-audit-scope.md#signed-build-and-closure)
 requires before considering a trial.
 
+## Container units in line height
+
+**2026-12-22 · Revision 0.71-line-sign.1 · M6 · X1, V01–V02, R05–R06 · Partial**
+
+At `36e6072` the debug runner reproduced three 17 px fallbacks among
+31 calls. Replaying the computed file with its actual inline-size rule
+still failed lines 39–41. Seven focused checks failed before implementation.
+[ADR 115](decisions/115-line-sign.md) resolves typed expressions during
+cascade, with separate inheritance for numbers and lengths. Keep only
+definite ancestor widths on the stack. This preserves reuse on resize
+and the 232-byte computed style ceiling, at the cost of omitting auto
+width and viewport fallback. The arithmetic extension is limited to line
+height. Margin and padding retain their flat grammar.
+
+A threshold regression found that `sign(7cqw - 7px)` returned one at
+100 px. Multiplying before division keeps this cancellation exact without
+rounding away a small positive difference. A nesting control also rejected
+31 functions under an initial eight-level prototype. Use the CSS Values
+minimum of 32 inside calc, retaining the overall term and byte limits.
+
+On x86-64 Linux with Rust 1.88.0 and one build job, both debug and release
+[focused checks](verification/rendering.md#offline-line-height-vectors)
+passed 68 CSS and styled tests, five WPT tests and six offline example
+tests. All 16 WPT checksums passed. The parser accepted 23 declarations
+and rejected eight invalid ones. Computed lines 39–41 match 200, 2 and
+5 px. The [31 calls](../tests/wpt/README.md#line-height-selection)
+give 30 matches and the separate computed `normal` keyword skip.
+Colors matched 90/90 and boxes 72/72. Across those three selections,
+192 of 193 matched with one skip. No failures, crashes or timeouts.
+
+The release Wasm build and zero-import smoke checks passed under
+`sh tests/module.sh`. A separate Node 24.22.1 check used the same
+single-use v2 harness to compare 13 complete 320 × 240 raster replies
+against literal line heights, each distinct from a 31 px control.
+With a 40 px parent and a linked 12 px child, the three calculations
+matched a factor of 5 and lengths of 2 and 5 px. Other cases covered
+zero and positive signs, exact cancellation, unavailable width,
+invalid products and expression limits through 2,000 nested functions.
+All six workloads in `sh benchmarks/run.sh 0 1` completed through
+100,000 nodes. This dirty-tree run checks correctness only.
+
+Formatting, strict all-target engine Clippy, the single-engine source
+guard, documentation and staged whitespace checks passed. No Mac,
+live traffic, full workspace, signed worker or distribution checks.
+M6 remains open. Public loading and scripting remain disabled.
+
 ## Combined offline checks
 
 **2026-12-22 · Revision 0.70 · M4 and M6 · F03, S01–S04, V03, X1**

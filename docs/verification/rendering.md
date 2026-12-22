@@ -161,10 +161,9 @@ padding crossing zero. Verify inline wrap and hit boundaries separately.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in debug and release. Compare the [31 calls](../../tests/wpt/README.md#line-height-selection)
-separately from the Cargo test count. Require 27 matches, three known
-calculation failures, one skipped computed keyword and zero unexpected
-results. The CSS unit test must find 20 accepted declarations, eight
-invalid rejections and three rejected calculations. Apply the color
+separately from the Cargo test count. Require 30 matches, one skipped
+computed keyword and zero failures. The CSS unit test must find 23
+accepted declarations and eight invalid rejections. Apply the color
 reporting rules and [review each changed result](../decisions/108-line-height.md#limits-and-review).
 
 For [calculated line height](../decisions/110-line-calc.md), repeat the
@@ -173,6 +172,14 @@ both parser limits and pixel inheritance across changes of font size.
 In the [resize test](../../crates/engine/src/styled/tests/calculations.rs),
 check link bounds and line advance at 320 and 1024 px. Restyling the same
 document must change the advance from 24 to 14 px.
+
+For [container calculations](../decisions/115-line-sign.md), require
+200, 2 and 5 px on computed lines 39–41. Run the [arithmetic cases](../../crates/engine/src/css/line_tests.rs)
+with the same CSS filter. Check exact cancellation, invalid types,
+the shared term and byte limits, nesting limits, unavailable widths
+and number versus pixel inheritance. At both viewports, restyle the
+container to 200, 300 and 400 px. Require 15, 20 and 25 px line heights
+and the corresponding link bounds.
 
 ## Offline display vectors
 

@@ -293,8 +293,13 @@ session. Never load the socket child or grant network access in this build.
   [bounded additive calculations](docs/contracts/rendering.md#calculated-edges).
   Expose dimensions and edges as owned lengths through computed style accessors.
   Resolve [calculated line height](docs/decisions/110-line-calc.md) with the
-  element’s computed font size as the percentage basis. Clamp the sum to
-  zero before inheriting pixels. For edges, resolve font units during
+  element’s computed font size as the percentage basis. Support bounded
+  [line-height arithmetic](docs/decisions/115-line-sign.md) with groups,
+  multiplication and `sign()` inside `calc()`. Use `cqw` only with a known
+  content width on the nearest horizontal inline-size block container.
+  Preserve the prior cascade choice when that context is unavailable.
+  Clamp the final result at zero. Inherit numbers as multipliers and
+  length-percentage results as pixels. For edges, resolve font units during
   style computation and percentage terms against
   the containing width on each layout. Clamp calculated padding to zero
   only after resolving the sum. Collapse ordinary sibling margins. Verify empty
@@ -519,6 +524,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.71-viewport.1 | 2026-12-22 | [Retained viewport costs](docs/progress.md#retained-viewport-costs) measure scroll paint and width changes separately on offline fixtures (M6, V03–V04). |
 | 0.71-wpt-expand.1 | 2026-12-22 | [Offline display vectors](docs/progress.md#offline-display-vectors) track declaration acceptance, computed display and skipped position and float cases at the existing WPT pin (M6, X1, V01–V02, R05–R06). No runtime or gate change. |
 | 0.71-audit-evidence.1 | 2026-12-22 | M4, A03, F03, S04 [Unpacked dependency evidence](docs/progress.md#unpacked-dependency-evidence) compares registry sources with locked archives and distinguishes Linux compiler inputs from Apple target assumptions. No gate change. |
+| 0.71-line-sign.1 | 2026-12-22 | [Container units in line height](docs/progress.md#container-units-in-line-height) for offline M6, X1, V01–V02, R05–R06. |
 | 0.70 | 2026-12-22 | M4 and M6 [Combined offline checks](docs/progress.md#combined-offline-checks) verify certificate fixtures, signer controls and measured stage summaries (F03, S01–S04, V03, X1). |
 | 0.70-query-history.1 | 2026-12-22 | M4, B06–B09, F02, P01 [Navigation without query replay](docs/progress.md#navigation-without-query-replay) keeps query-bearing addresses out of Back and Forward stacks. |
 | 0.70-reply-owner.1 | 2026-12-22 | M4, A03, S02–S03 [Broker reply ownership](docs/progress.md#broker-reply-ownership) checks active receipt ownership before accepting a reply pipe. |

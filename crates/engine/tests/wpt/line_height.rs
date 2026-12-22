@@ -5,19 +5,24 @@ use engine::css::Length;
 fn pinned_line_height() {
     let cases = line_cases::cases();
     assert_eq!(cases.len(), 31);
-    let mut known = 0;
+    let source = include_str!("../../../../tests/wpt/line-height-computed.html");
+    let target = r#"<div id="target">"#;
+    assert_eq!(source.matches(target).count(), 1);
     let mut failures = 0;
-    let mut improvements = 0;
     let mut skipped = 0;
     for case in &cases {
         // The prior value differs from every pixel reference and the parent's
         // normal height. A rejected input must also leave the next declaration intact.
-        let page = format!(
-            r#"<div style="width:100px;font-size:40px">
-                 <div id="target" style="line-height:17px;line-height:{};width:73px"></div>
-               </div>"#,
-            case.input
+        // Keep the pinned container rule and ancestry. The parser treats
+        // script elements as inert text, and no external sheet is allowed.
+        let page = source.replace(
+            target,
+            &format!(
+                r#"<div id="target" style="line-height:17px;line-height:{};width:73px">"#,
+                case.input
+            ),
         );
+        case.check_calculation();
         let style = super::target_style(&page);
         let id = format!("{}:{} line-height:{}", case.file, case.line, case.input);
         assert_eq!(style.font.size, 40., "{id}");
@@ -32,28 +37,18 @@ fn pinned_line_height() {
                 continue;
             }
         };
-        // Unexpected passes also need review. An unsupported calculation
-        // must leave precisely the prior height until its baseline changes.
         let actual = style.line_height;
-        let gap = case.known_gap();
-        if gap && actual == 17. {
-            known += 1;
-            println!("{id} known failure: expected {expected}px, got {actual}px");
-        } else if actual != expected {
+        if actual != expected {
             failures += 1;
             println!("{id} unexpected result: reference {expected}px, got {actual}px");
-        } else if gap {
-            improvements += 1;
-            println!("{id} unexpected pass: got {actual}px");
         }
     }
     println!(
-        "CSS line-height vectors: selected={}, passed={}, known failures={known}, \
-         unexpected failures={failures}, unexpected passes={improvements}, skipped={skipped}",
+        "CSS line-height vectors: selected={}, passed={}, known failures=0, \
+         unexpected failures={failures}, skipped={skipped}",
         cases.len(),
-        cases.len() - known - failures - improvements - skipped
+        cases.len() - failures - skipped
     );
     assert_eq!(skipped, 1);
-    assert_eq!((failures, improvements), (0, 0));
-    assert_eq!(known, 3);
+    assert_eq!(failures, 0);
 }

@@ -45,14 +45,10 @@ fn calc_rejects_incomplete_sums_and_unsupported_properties() {
         "1px/**/+ 2px",
         "1px +/**/2px",
         "1px + 0",
-        "0",
-        "2",
         "0% 2px",
         "+ 2px",
-        "1em * 3",
         "1px / 0",
         "calc(1px)",
-        "(2em)",
         "auto",
         "1deg",
         "1px + 1vw",
@@ -67,6 +63,14 @@ fn calc_rejects_incomplete_sums_and_unsupported_properties() {
         ] {
             assert!(declarations(&css).is_empty(), "{css}");
         }
+    }
+    // The expanded grammar applies only to line height.
+    for (args, pixels) in [("0", 0.), ("2", 32.), ("1em * 3", 48.), ("(2em)", 32.)] {
+        let css = format!("margin:1px calc({args}) 3px!important");
+        assert!(declarations(&css).is_empty(), "{css}");
+        let page =
+            format!("<div id=x style='line-height:17px;line-height:calc({args})!important'>");
+        assert_eq!(style(&page, "x").line_height, pixels, "{args}");
     }
     for css in [
         "width:calc(1px)",

@@ -35,3 +35,7 @@ No CSSOM, script, container queries or platform privileges are added.
 To roll back, remove the line-height branch and restore the four prior
 failure expectations together. Edge support and stored documents require
 no migration.
+
+[ADR 115](115-line-sign.md) extends this grammar to numeric calculations,
+products, groups and sign with a known ancestor width for cqw. It revises
+the three remaining calculation expectations and preserves the keyword skip.

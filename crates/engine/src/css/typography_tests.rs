@@ -116,8 +116,8 @@ fn pinned_line_height_declarations_before_cascade() {
     for case in line_cases::cases() {
         let css = format!("line-height:{}", case.input);
         let count = super::declaration::declarations(&css).len();
-        let expected_acceptance =
-            !matches!(case.reference, line_cases::Reference::Invalid) && !case.known_gap();
+        case.check_calculation();
+        let expected_acceptance = !matches!(case.reference, line_cases::Reference::Invalid);
         assert_eq!(
             count,
             usize::from(expected_acceptance),
@@ -127,5 +127,5 @@ fn pinned_line_height_declarations_before_cascade() {
         );
         accepted += count;
     }
-    assert_eq!(accepted, 20);
+    assert_eq!(accepted, 23);
 }

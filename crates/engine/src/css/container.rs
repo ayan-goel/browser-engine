@@ -1,0 +1,41 @@
+use super::{Computed, Display, Length, declaration::Choice};
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct Context {
+    inline_size: bool,
+    block_width: Option<f64>,
+    pub query_width: Option<f64>,
+}
+
+impl Context {
+    pub fn descend(self, container: Choice<bool>, style: &Computed) -> Self {
+        let inline_size = container.resolve(false, self.inline_size, |v| v);
+        // The style map survives resize. Only propagate content widths
+        // independent of the viewport, following normal flow's percentage basis.
+        let block_width = match style.display {
+            Display::None => None,
+            Display::Inline => self.block_width,
+            Display::Block => match style.width() {
+                Length::Px(px) => Some(px),
+                Length::Percent(percent) => self
+                    .block_width
+                    .map(|width| width * (percent / 100.))
+                    .filter(|width| width.is_finite()),
+                Length::Auto | Length::Calc { .. } => None,
+            },
+        };
+        // An unresolved nearer container must not expose an outer width.
+        let query_width = if !inline_size {
+            self.query_width
+        } else if style.display == Display::Block {
+            block_width
+        } else {
+            None
+        };
+        Self {
+            inline_size,
+            block_width,
+            query_width,
+        }
+    }
+}
