@@ -6,3 +6,8 @@ resolver = "3"
 edition = "2024"
 rust-version = "1.88"
 publish = false
+
+# The embedded interpreter must reach the same queue boundaries under the
+# real 100 ms task deadline in development. Keep Rust guards in debug mode.
+[profile.dev.package.rquickjs-sys]
+opt-level = 2

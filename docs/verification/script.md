@@ -92,3 +92,37 @@ Expect 1,999 completions across two tasks after a cancellation. Check
 first-failure retention, conservative rejection accounting and queue
 operations after built-in methods change. These checks do not measure
 native queue length.
+
+## Development timing
+
+Run `cargo test --locked --offline -p script --test worker -- --nocapture`.
+The test profile inherits the development optimization for rquickjs-sys.
+Keep the Rust checks and wall-clock watchdog intact. A stalled or busy
+host can still consume the whole deadline.
+
+For the optional Linux contention comparison, use a disposable development
+host. Save a copy of `target/debug/script-worker` from the previous build
+and supply both absolute paths to this script. It reports exit counts,
+including all failures. It is diagnostic only. Do not run this CPU-sharing
+experiment inside the regular suite.
+
+```python
+from collections import Counter
+import os
+import subprocess
+import sys
+
+core = str(min(os.sched_getaffinity(0)))
+for binary in sys.argv[1:]:
+    for case in ("async-mixed", "async-at"):
+        results = Counter()
+        for _ in range(3):
+            group = [subprocess.Popen(["taskset", "-c", core, binary, case],
+                                      env={}, cwd="/") for _ in range(20)]
+            results.update(child.wait(timeout=2) for child in group)
+        print(binary, case, results)
+```
+
+Expect exit 13 for async-mixed and 0 for async-at. Report any exit 10 as
+a timeout separately. The worker clock excludes process startup. The
+supervisor still bounds the entire process separately.

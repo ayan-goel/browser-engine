@@ -7,6 +7,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## QuickJS timing
+
+**2026-12-22 · Revision 0.39 · M5 · J02, S03 · Test reliability**
+
+On Linux `make check` at `7f2d345` failed the async-mixed case with
+deadline code 10 instead of job refusal 13. Isolated runs did not reproduce
+it. Sharing a CPU reproduced it on the unchanged binary. The original
+run has no scheduling trace, so its exact interruption is unknown.
+
+[Development builds](../Cargo.toml) now optimize just rquickjs-sys,
+which compiles the interpreter. This costs extra time on the first build.
+Rust checks, release settings, the 100 ms wall deadline and every expected
+worker exit stay unchanged. A longer timeout or accepting either code
+would obscure whether the queue limit actually fired.
+
+The [diagnostic](verification/script.md#development-timing) ran three
+groups of 20 workers per case on one Linux CPU. The previous binary
+timed out 29/60 times on async-mixed and 31/60 on async-at. The tuned
+binary returned 60/60 job refusals and 60/60 successes respectively.
+A second comparison after applying the manifest change reproduced 12
+and 26 timeouts on the old binary and zero on the new one. The normal
+worker suite and all 482 Linux checks passed. Host suspension can still
+exhaust a deadline. No script permissions changed.
+
 ## Native address boundaries
 
 **2026-12-22 · Revision 0.38 · M2 · B06–B09, N03–N05**
