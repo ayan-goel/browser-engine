@@ -503,6 +503,12 @@ then 5,000 seeded walks of 60 choices. After each event the
 - unchanged address and history flags on failure
 - no frame of an old size and no blank row once painting has finished
 
+The [navigation cases](../../crates/session/tests/navigation.rs) also
+check that Reload retains the exact active query but Back and Forward
+skip it after departure. Cover an empty query, a redirected query,
+branching and Close. The [stack tests](../../crates/session/src/history.rs)
+distinguish fragments and encoded punctuation from query delimiters.
+
 Run `sh tests/session.sh` for all orders of four choices in an optimized
 build and the [service check](../../crates/session/examples/session-check.rs).
 It drives the C interface with two synthetic broker examples and the

@@ -33,6 +33,9 @@ fn a_load_runs_in_order_and_commits_the_final_address_with_its_fragment() {
         ("Fixture", 0, 35)
     );
     assert_eq!(host.tab.pending(), None);
+    // A query added by a redirect is subject to the same exclusion.
+    host.load("/after");
+    assert!(!host.tab.can_go_back());
 }
 
 #[test]
@@ -136,4 +139,46 @@ fn a_link_needs_a_frame_on_screen_and_an_open_hit() {
     host.settle();
     assert_eq!(host.url(), "https://fixture.test/b");
     assert!(host.send(click(operation, 15, 0)).is_empty(), "retired");
+}
+
+#[test]
+fn leaving_a_query_never_creates_a_replayable_address() {
+    let mut host = Host::new();
+    host.load("/first");
+    host.load("/middle?private=1");
+    assert_eq!(host.url(), "https://fixture.test/middle?private=1");
+    let reload = host.send(Event::Reload);
+    let Effect::Open { url, .. } = &reload[0] else {
+        panic!("missing reload")
+    };
+    assert_eq!(url.request_target(), "/middle?private=1");
+    host.settle();
+    host.load("/last");
+    host.send(Event::Back);
+    host.settle();
+    assert_eq!(host.url(), "https://fixture.test/first");
+    assert!(!host.tab.can_go_back());
+    host.send(Event::Forward);
+    host.settle();
+    assert_eq!(host.url(), "https://fixture.test/last");
+}
+
+#[test]
+fn branching_from_a_sensitive_page_forgets_both_it_and_the_old_future() {
+    let mut host = Host::new();
+    host.load("/a");
+    host.load("/b?");
+    host.load("/c");
+    host.send(Event::Back);
+    host.settle();
+    assert_eq!(host.url(), "https://fixture.test/a");
+    host.load("/d?new");
+    assert!(!host.tab.can_go_forward());
+    host.send(Event::Back);
+    host.settle();
+    assert!(!host.tab.can_go_forward());
+    host.load("/x?current");
+    host.send(Event::Close);
+    assert!(host.tab.address().is_none());
+    assert!(!host.tab.can_go_back() && !host.tab.can_go_forward());
 }

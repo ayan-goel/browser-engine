@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.70-reply-owner.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.70-query-history.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -334,7 +334,10 @@ before public loading. This approval does not open the gate.
   under M6. Keep system DNS available for VPN and encrypted DNS users.
   Refuse numeric hosts. Admit
   queries on documents and same-origin resources, and keep them out of
-  history, logs and errors. Only that child may contain socket code. The app,
+  history, logs and errors. Keep the active address for display and
+  Reload. Skip a query-bearing URL entirely when leaving it, including
+  in Back and Forward. Never request a redacted substitute. Only that
+  child may contain socket code. The app,
   study and test builds must fail if they link it.
 - **F03** Implement the scheduler, HTTP framing, decompression and TLS 1.3 handshake
   and records here. Use audited libraries for **all cryptographic primitives and
@@ -492,6 +495,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.70-query-history.1 | 2026-12-22 | M4, B06–B09, F02, P01 [Navigation without query replay](docs/progress.md#navigation-without-query-replay) keeps query-bearing addresses out of Back and Forward stacks. |
 | 0.70-reply-owner.1 | 2026-12-22 | M4, A03, S02–S03 [Broker reply ownership](docs/progress.md#broker-reply-ownership) checks active receipt ownership before accepting a reply pipe. |
 | 0.69-launch-binding.1 | 2026-12-22 | [Launch binding check](docs/progress.md#launch-binding-check) for synthetic helpers (M4, A03, S01–S04). No gate change. |
 | 0.69-audit-scope.1 | 2026-12-22 | [Audit coverage](docs/progress.md#audit-coverage) of the M4 candidate libraries and signed fixture build (A03, F03, S04). Public use remains blocked. |

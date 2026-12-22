@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Navigation without query replay
+
+**2026-12-22 · Revision 0.70-query-history.1 · M4 · B06–B09, F02, P01**
+
+Both new navigation cases failed at `d3e1324`. Back could replay a
+query, including an empty one. The [session decision](decisions/095-page-session.md#query-history)
+preserves the address of the active document and excludes it from both
+stacks when its request target has a query. On close the tab releases
+all three entries or collections even while the host retains its handle.
+No change to the profile, its defaults or the bundled reader.
+
+All 31 Linux session tests passed, including redirected reload in each
+direction, branch truncation and the existing seeded walks. Formatting,
+strict all-target session Clippy and documentation checks passed.
+Signed session verification remains separate.
+
 ## Broker reply ownership
 
 **2026-12-22 · Revision 0.70-reply-owner.1 · M4 · A03, S02–S03**

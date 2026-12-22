@@ -27,6 +27,23 @@ At most two documents are live in a tab: the committed page and one load.
 Each has at most one call running. Late, repeated and unknown replies do
 nothing.
 
+## Query history
+
+The [isolation review](109-isolation-matrix.md) identified a discrepancy
+between F02 and tab traversal. Keep the exact active address for display,
+relative links and Reload. When leaving that document, never transfer a
+query-bearing entry into either traversal stack. This includes an empty
+query and one introduced by the final redirect. Use the request target
+to avoid mistaking a question mark in a fragment or an encoded path for
+a query. Clear the active address and both stacks on Close.
+
+Skipping the entry means Back and Forward can pass over a page the person
+visited. It avoids replaying sensitive data and avoids turning a redacted
+path into a request to a different resource. A successful branch still
+clears the old future. Failures and Stop leave the visible page intact.
+The one-use Retry described below stays separate from traversal.
+The session still writes no visits or restore data.
+
 ## Ending a document
 
 *Cancel* is the only release signal. Every opened document gets exactly one,

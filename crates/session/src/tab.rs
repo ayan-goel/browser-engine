@@ -113,6 +113,9 @@ impl Tab {
                 self.retire(&mut out);
                 let page = self.page.take().map(|page| page.document());
                 out.extend(page.map(|document| Effect::Cancel { document }));
+                // The address for Reload may contain a query. Release it
+                // on Close even if the host retains the session for late replies.
+                self.history = History::default();
                 self.closed = true;
             }
             Event::Resize(viewport) => self.resize(viewport, &mut out),
