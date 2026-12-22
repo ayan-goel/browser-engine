@@ -229,6 +229,51 @@ On a reviewed update, change the pin and lock together, explain the new
 membership in the trust test and repeat the offline TLS, transport and
 broker suites in debug and release. Record any missing policy cases.
 
+### Audit coverage
+
+For [ADR 105](../decisions/105-audit-scope.md), run from the repository
+root with Python 3.11+, Cargo 1.88 and a populated standard crates.io cache.
+
+```sh
+python3 -B tests/audit-scope/check.py
+```
+
+The [check](../../tests/audit-scope/check.py) runs locked offline Cargo
+tree and metadata queries. It does not compile the target. Compare the
+[reviewed rows](../../tests/audit-scope/reviewed.txt) by package, version,
+enabled features (dash for none), roles and archive SHA-256 or workspace
+origin. Resolve each role separately. A build suffix means present only
+when including build edges. Verify all 20 cached archives against the
+lock and six packaged revision claims including ring's dirty flag.
+Missing cache entries or changes require investigation. Preserve a
+reviewed baseline until differences are explained.
+
+- Apple arm64 target, normal and build edges only. The reader has no
+  external crates. The session with protocol/page-abi adds libc. The
+  broker has nine normal and three build-only external packages. The
+  embedded isolator has nine normal packages. The wasm32 guest adds none.
+  The sets overlap. Feature and package membership does not prove graph
+  topology, source contents after unpacking, effective compiler flags or
+  linkage. Check the signed example's dev edges separately with
+  `cargo tree --locked --offline --target aarch64-apple-darwin -p broker -e normal,build,dev`.
+- Inspect both entitlement inputs, then verify actual grants, hardening,
+  identity and pins in the [Mac composition](../verification.md#signed-service-composition).
+  Source equality cannot establish signing or execution. Keep signer
+  identifiers and certificates out of evidence.
+- Outside the product, fetch only individually chosen public references
+  to separate new files. Never use downloaded strings as commands or
+  destinations. Hash the three reports and compare their scope sections.
+  Compare each package's original manifest and src files to the recorded
+  revision, [including ring's generated inputs](#independent-pre-trial-checks).
+  For Wasmi use crates/wasmi, crates/core, crates/ir and crates/collections.
+- Recheck crates.io release dates, checksums, yanks, support and maintainer
+  advisories alongside RustSec. Repeat the [global GitHub query](https://api.github.com/advisories?ecosystem=rust&affects=wasmi&per_page=100)
+  for each reviewed name, recording withdrawals, affected and fixed
+  ranges and any additional pages. Compare [Wasmi](https://github.com/wasmi-labs/wasmi/security/advisories),
+  [ring](https://github.com/briansmith/ring/security/advisories) and
+  [webpki](https://github.com/rustls/webpki/security/advisories) directly.
+  Reassess even if the lock is unchanged.
+
 ### Independent pre-trial checks
 
 Repeat the [registry](#special-purpose-addresses) and [trust](#trust-maintenance)

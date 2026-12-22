@@ -38,6 +38,40 @@ error domain and code on each supported OS before relying on the refusal
 criterion. Ownership, sandbox behavior and resource accounting still
 require a design and integration tests in both services.
 
+## Audit coverage
+
+**2026-12-22 · Revision 0.69-audit-scope.1 · M4 · A03, F03, S04 · Blocked**
+
+[ADR 105](decisions/105-audit-scope.md) compares three original reports,
+upstream sources, releases, maintainer policies, RustSec and GitHub records
+with `258b29d`. No applicable unpatched entry surfaced for the six focus
+packages. The Wasmi repository lists a fixed 2.0 advisory absent from
+the global reviewed results and RustSec. No report establishes coverage
+of the exact Apple Silicon build. The local signing evidence covers
+synthetic peers. Keep the public, scripting and distribution gates closed.
+
+Use a [separate offline inventory](verification/network.md#audit-coverage)
+to expose changed target features, roles and archives. A workspace-wide
+tree would include test peers and combine unrelated features. Separate
+queries cost more and require a populated Cargo cache. They cannot prove
+the linked binary. All five trees, 20 archive checksums, six packaged
+revision claims and both entitlement inputs matched. Nine in-memory
+negative controls refused a changed version, feature, build role, lock
+digest, missing row, dirty flag, archive digest, numeric grant and extra
+grant. All six index records and original manifests matched. The crates.io
+package API refused access, so release checks used the public sparse index
+and upstream records.
+
+On x86_64 Linux, Python 3.12.3 and Rust 1.88.0, locked offline debug
+`cargo test -p tls --lib certificate::` passed 16/16 selected (eight
+filtered) and `cargo test -p isolator --lib` passed 3/3. None ignored.
+Workspace formatting and scoped strict Clippy for tls, broker and isolator
+libraries and tests passed. The source guard, 137 documents and staged
+whitespace checks passed. No full suite, release build, Mac run,
+assembly regeneration, product traffic, signing or entitlement change.
+Recheck webpki support before February 24, 2027. Obtain independent
+coverage and verify the actual signed target on a supported toolchain.
+
 ## Isolated heap measurements
 
 **2026-12-22 · Revision 0.69 · M5 · J02, S03**
