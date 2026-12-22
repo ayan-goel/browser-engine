@@ -1,6 +1,6 @@
 # 097 · The broker service the app will ship
 
-**In progress, offline · 2026-12-22 · M4 · A03, F01–F04, N01–N05, S01–S03**
+**Controlled component, offline · 2026-12-22 · M4 · A03, F01–F04, N01–N05, S01–S03**
 
 [ADR 093](093-live-broker.md#what-activation-still-needs) lists what stands
 between the network child and a public read. This record covers items 3 to 6:
@@ -32,11 +32,12 @@ rejected, since a confused peer could then choose the weaker rule.
 ## Page weight
 
 [`resources::page`](../../crates/resources/src/lib.rs) holds the numbers that
-the pipe and the renderer's packet share: 512 KiB of HTML, 64 KiB per
+the pipe and the renderer's packet share: 16 KiB of HTML, 64 KiB per
 stylesheet and 1 MiB for all delivered bodies. A [test](../../crates/protocol/tests/page_budget.rs)
-probes the sheet and packet ceilings of the existing renderer. The HTML
-number follows the measurements for ADR 094 and is provisional until that
-record is final. The [S03 body ceilings](../../SPEC.md#security) still apply
+probes the sheet and packet ceilings of the existing renderer. The
+provisional 512 KiB estimate in the first pipe build exceeded the 16 KiB limit on the actual
+page path. Keep 16 KiB at both boundaries until a measured change lands.
+The [S03 body ceilings](../../SPEC.md#security) still apply
 first, inside the child.
 
 A sheet or image that is too heavy is left out and the page goes on. On wire 2
@@ -102,3 +103,45 @@ DOM or verify source hashes, so suppress those styles. This sacrifices
 some formatting. Meta http-equiv remains refused before discovery and raster.
 Do not enable any public input until every renderer request carries and
 enforces the same mask, including redraws.
+
+## Packaged service
+
+Use one [XPC service](../../crates/platform-macos/Broker/Service/main.swift)
+per app with one pinned caller. A second connection cannot acquire an
+existing document. Send opens in increasing document order across windows.
+The service accepts at most 32 document owners, including queued work and
+releases. This permits one waiting group beside 16 slots without permitting
+an unlimited queue. A document holds at most one call and one cancellation.
+A new generation on that tab follows checked release on its serial queue.
+Different tabs use independent queues and one process-wide Rust pool. A
+single serial service would allow a stalled image to block another tab.
+Separate services would lose global admission. One active exchange per child
+is stricter than eight per document. Retain the eight-per-origin limit too.
+
+The host issues a monotonic deadline at most 35 seconds ahead and keeps
+the only writer of the cancellation pipe. [Lease polling](090-broker-lease.md)
+covers launch admission, slot waits and both directions of child I/O. Pass
+one read-only pipe per payload, check lengths and require exact EOF.
+Each sender retains at most 16 writers. Closing the lease interrupts work
+without queuing behind the exchange. A Stop retires the local callback
+first. Its empty failure is **not** evidence of cleanup. Only the separate
+release reply acknowledges a checked close. It has its own five-second
+deadline and cannot extend response acceptance. Expiry suppresses a reply
+even if buffered. An idle document still needs explicit release. The
+caller should release after the last fetch so committed tabs need no slot.
+
+On caller loss, close all remaining owners on their queues. The service
+records cleanup failure separately and refuses replacements on a failed
+close. An OS failure can still prevent reap under [ADR 087](087-broker-stop.md).
+Observing a child gone after caller exit does not reveal its exit status.
+
+The service requires the signed host identifier and build UUID. The host
+pins the service identifier and CDHash separately from Launcher. The
+service checks its fixed child identifier and CDHash before opening each
+document. Only App Sandbox and child inheritance are present. Keep the
+unchanged-bundle assumption of [ADR 086](086-production-launch.md). Ad hoc
+signatures prove no publisher and a path check is not atomic with spawn.
+The default build has no access checks or progress interface. Only the
+separate test option substitutes the denial companion and enables notices.
+See [the signed run](../verification/network.md#packaged-broker). No live
+authority, shell composition or distribution is part of this component.

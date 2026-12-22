@@ -132,8 +132,10 @@ checks the inherited offline sandbox separately. The [controlled broker](verific
 excludes an inheritable test writer at launch. [Rust stop checks](verification/network.md#controlled-broker-stop)
 cover blocked reads and writes and retention of unconfirmed slots.
 [Signed broker Stop](progress.md#signed-broker-stop) checks a stalled
-reply and explicit recovery on the same service. Abrupt signed caller
-loss remains open. Review the production
+reply and explicit recovery on the same service. The separate
+[packaged broker check](verification/network.md#packaged-broker) observed
+the stalled child disappear after abrupt signed caller loss. This does
+not prove its wait status or cover all phases. Review the production
 broker, descriptor provenance, inheritance and service lifetime before public use.
 
 | Case | Evidence in tree | Next check |

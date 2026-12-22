@@ -1,0 +1,54 @@
+#!/bin/sh
+set -eu
+test "$(uname -s -m)" = "Darwin arm64"
+app=$1
+build=$2
+host=crates/platform-macos
+src=$host/Broker
+service="$app/Contents/XPCServices/Broker.xpc"
+tool="$service/Contents/MacOS/Controlled"
+id=local.browser-engine.rust.broker
+export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$(pwd -P)/target"
+out="$CARGO_TARGET_DIR/release"
+mkdir -p "$service/Contents/MacOS" "$CARGO_TARGET_DIR"
+work=$(mktemp -d "$CARGO_TARGET_DIR/broker.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+cargo build --release --locked --offline -p broker -p resources --lib
+cargo build --release --locked --offline -p broker --example public-broker
+cp "$out/examples/public-broker" "$tool"
+cp "$src/Service/Info.plist" "$service/Contents"
+plutil -replace ClientBuild -string "$build" "$service/Contents/Info.plist"
+rustc --edition 2024 -O -D warnings "$src/Service/bridge.rs" --crate-type staticlib \
+    -L "dependency=$out/deps" --extern "broker=$out/libbroker.rlib" \
+    --extern "resources=$out/libresources.rlib" -o "$work/libservice.a"
+
+checks=${3:-}
+set --
+if test "$checks" = --checks; then
+    : "${STUDY_ROOT:?}" "${STUDY_PORT:?}"
+    cargo build --release --locked --offline -p broker --example checked-public
+    cp "$out/examples/checked-public" "$tool"
+    "$tool" --positive-control
+    plutil -replace AccessRoot -string "$STUDY_ROOT" "$service/Contents/Info.plist"
+    plutil -replace AccessPort -string "$STUDY_PORT" "$service/Contents/Info.plist"
+    set -- -D BROKER_CHECKS tests/macos/AccessChecks.swift
+fi
+swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
+    -module-cache-path "$CARGO_TARGET_DIR/broker-swift" -D PACKAGED_RENDERER \
+    -import-objc-header "$src/Service/Bridge.h" "$host/Renderer/Identity.swift" \
+    "$src/Channel.swift" "$src/BrokerPipe.swift" "$src/Service/"*.swift "$@" \
+    "$work/libservice.a" -o "$service/Contents/MacOS/Broker"
+
+# Local offline builds only. Pin inside out so each seal covers its child.
+sign_broker() {
+    codesign --force --sign - --options runtime -i "$2" --entitlements "$3" "$1"
+    codesign --verify --strict "$1"
+    codesign -dvvv "$1" 2>"$work/signature"
+    hash=$(sed -n 's/^CDHash=//p' "$work/signature")
+    test "${#hash}" = 40
+    plutil -replace "$4" -string "$hash" "$5/Contents/Info.plist"
+}
+sign_broker "$tool" "$id.child" "$host/Renderer/Launcher/Raster.entitlements" NestedCDHash "$service"
+sign_broker "$service" "$id" "$host/Bundle/Browser.entitlements" BrokerCDHash "$app"
+sh tests/network-child.sh "$service"

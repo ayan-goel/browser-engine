@@ -241,3 +241,12 @@ Pass one [caller pipe and deadline](../decisions/090-broker-lease.md)
 per exchange. Share the same acceptance deadline with both ends of the
 reply pipe. Acknowledge active Stop only after observed caller EOF and
 checked child retirement. Require checked close before reporting usage.
+
+**Packaged broker, controlled input only.** Share one signed connection
+and one admission pool. Bind every call to its current tab, document,
+operation and role. Allow up to 32 admitted or retiring owners, one active
+exchange per owner and 16 children overall. Transfer no archived URLs or
+bodies. Require bounded pipes, checked release and a fresh explicit open
+after cancellation. Use the [lease and identity rules](../decisions/097-broker-service.md#packaged-service).
+Keep probes outside the ordinary service and keep the network child out
+of every packaged build.

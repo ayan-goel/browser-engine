@@ -580,3 +580,31 @@ Require zero dispatch on CSP refusal, intersected inline restrictions,
 no cookie or referrer in a later GET, no preload, and a stale policy
 read after close. Wire 2 must still reject unsupported fields. See
 [ADR 097](../decisions/097-broker-service.md#static-response-policy).
+
+### Packaged broker
+
+On arm64 macOS 14 or later with offline dependencies, run
+`sh tests/packaged-broker/run.sh`. It builds an ad hoc signed command-line
+host inside a temporary app bundle. No window or live load. Check the
+ordinary packaged service first, then a separate instrumented build with
+the same client and bridge. Require exact fixture bytes, local omissions,
+a concurrent peer during a partial read, early and active Stop, expiry,
+CSP, DNS and same-service recovery. Check caller, service and child pin
+mismatches, exact entitlements and six external denials each in service
+and child with positive controls. The abrupt-exit case requires an observed
+live child after a partial reply and its disappearance within two seconds,
+before its five-second fallback. It cannot certify a wait status.
+
+To embed just the service in an offline test bundle, compile
+`crates/platform-macos/Broker/*.swift` and the existing Renderer/Identity.swift
+with `-D PACKAGED_RENDERER`. Set StudyBuild to the build UUID. Run
+`sh crates/platform-macos/Broker/package.sh "$app" "$build"` from the root
+after creating the app plist and before signing the outer app. This writes
+BrokerCDHash and leaves Launcher’s pin alone. Use only a new temporary
+bundle. The script signs its nested components ad hoc.
+
+For the [bridge tests](../../tests/packaged-broker/bridge.sh) alone use
+`cargo build --locked --offline -p broker -p resources --lib`,
+`cargo build --locked --offline -p broker --example public-broker` and
+`sh tests/packaged-broker/bridge.sh "$PWD/target/debug"`. Run rustfmt
+separately on the service bridge with edition 2024.

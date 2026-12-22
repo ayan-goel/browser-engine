@@ -162,3 +162,7 @@ only for the configuration actually exercised.
 - [Broker, HTTP and TLS](verification/network.md)
 - [Process boundaries and rendering](verification/renderer.md)
 - [Script execution and forms](verification/script.md)
+
+The [packaged broker](verification/network.md#packaged-broker) is a
+separate offscreen Mac check. Its controlled XPC host and denial builds
+are outside the ordinary reader and the existing signed studies.

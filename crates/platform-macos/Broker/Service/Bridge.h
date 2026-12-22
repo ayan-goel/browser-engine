@@ -1,0 +1,22 @@
+#pragma once
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+// A serial owner must consume each handle once with broker_release.
+// The poll callback and both byte ranges are borrowed only for the call.
+// The output buffer must hold 8192 + 1048576 bytes, URL first.
+typedef struct BrokerDocument BrokerDocument;
+typedef struct {
+    uint32_t status;
+    uint16_t http_status, media;
+    uint8_t style_blocks;
+    size_t url_length, body_length;
+} BrokerResult;
+
+bool broker_configure(const char *executable);
+BrokerDocument *broker_document(uint64_t tab, uint64_t document);
+BrokerResult broker_exchange(BrokerDocument *owner, uint64_t operation, uint8_t role,
+                             const uint8_t *name, size_t length, uint8_t *output,
+                             int32_t (*poll)(void *, bool), void *context);
+bool broker_release(BrokerDocument *owner);

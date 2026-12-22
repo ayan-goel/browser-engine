@@ -9,7 +9,7 @@ See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 
 ## Broker service
 
-**2026-12-22 · Revision 0.61-broker-service.1 · M4 · A03, F01–F04, N01–N05, S01–S03 · In progress**
+**2026-12-22 · Revision 0.61-broker-service.1 · M4 · A03, F01–F04, N01–N05, S01–S03 · Controlled component**
 
 [ADR 097](decisions/097-broker-service.md) records the choices.
 
@@ -20,7 +20,9 @@ wire 3 over the same in-memory peers. Its self-check covers a DNS name with
 no address and six stalled loads beside a working one. A load over a capacity
 ceiling now waits in the app's pool, where the studies refuse it.
 
-**Page weight.** Wire 3 delivers up to 512 KiB of HTML and leaves out a sheet
+**Page weight.** The first wire 3 build allowed 512 KiB of HTML.
+The current renderer still takes only 16 KiB. The service build therefore
+limits wire 3 to 16 KiB too. Wire 3 leaves out a sheet
 or image that is too heavy, which on wire 2 ends the page. The numbers live in
 one place and tests compare two of the three with the existing renderer.
 
@@ -37,8 +39,37 @@ and [reproduction](verification/network.md#wire-3-static-policy).
 Linux x86-64, Rust 1.88.0, passed 102 resources tests, 41 broker IPC and
 pool tests, the synthetic public-broker self-check, strict all-target
 Clippy for both crates, formatting, documentation, source and diff checks.
-No live reads, shell, renderer or signed integration checks here. Next
-connect the controlled service and verify policy propagation in composition.
+The policy slice used no live reads, shell, renderer or signed integration.
+
+**Packaged service.** [One signed service](decisions/097-broker-service.md#packaged-service)
+runs independent serial tab queues under one admission pool. This allows
+concurrent loads without multiplying capacity per service. Releasing a
+document drains its queue before replacement. Keeping an owner through
+fetches consumes a slot even between calls. The coordinator must release
+it when finished. [Client contract](implementation/network.md#packaged-brokerxpc).
+
+The added immediate Stop check initially failed checked close. The writer
+could already be closed before XPC admission. Keep the stopped lease long
+enough to acknowledge release without launching or reading input. The
+same case and explicit recovery then passed.
+
+On arm64 macOS 27.2.1 with Rust 1.88.0 and Swift 6.4.2, the offscreen
+[ad hoc signed checks](verification/network.md#packaged-broker) passed
+with the ordinary packaged service and a separate probe build. The latter
+checked three mismatched identities, exact rights, six file and loopback
+denials in each of service and child with positive controls, two tabs,
+local 404, skipped sequence, early and partial-reply Stop, expiry, CSP,
+DNS and replacement on the same service. The observer saw a live held
+child disappear within two seconds of abrupt caller exit. This is not
+a wait status or proof for other phases.
+
+Both bridge tests passed on Mac and Linux. Linux also passed the 41 IPC
+and pool tests after resizing, the public-broker self-check, strict Clippy
+for both crates and the standalone bridge tests, rustfmt, source guards,
+documentation and diff checks. No live traffic, entitlement changes, UI,
+full workspace run or distribution. Next verify the separate signed
+composition with Launcher, session and repeated renderer policy delivery.
+Production signing and atomic launch verification remain open.
 
 ## Network child
 

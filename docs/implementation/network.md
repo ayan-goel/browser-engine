@@ -332,3 +332,25 @@ The signed service runs a [checked wrapper](../../crates/broker/examples/checked
 before entering the controlled broker. The ordinary example remains
 separate and performs no access probes. Both XPC studies build the
 wrapper after the harness has created its private synthetic endpoints.
+
+## Packaged Broker.xpc
+
+[BrokerClient](../../crates/platform-macos/Broker/Client.swift) accepts one
+open, sequential fetch effects and cancel for each document. Share one
+instance across windows. Call submit in emission order with the tab,
+document, operation, UTF-8 text bytes and a CLOCK_MONOTONIC nanosecond
+deadline. Role 0 opens, 1 loads a sheet and 2 loads an image. Dispatch
+the completion back to the session owner and check currency. Copy
+[receipt](../../crates/platform-macos/Broker/Receipt.swift) status, HTTP
+code, media, styleBlocks, URL and body unchanged. Require the two CSP bits
+on every renderer request. Keep a heavy part local as a policy omission.
+Call cancel even after failure. Its Boolean completion alone reports
+checked release. Once released, ignore later cancel effects for that same
+document locally. Invalidation disables the client. Never replay requests.
+
+The [service bridge](../../crates/platform-macos/Broker/Service/bridge.rs)
+configures one Rust pool from the fixed bundle location. It holds exclusive
+per-document handles and copies bounded URL and body bytes into Swift-owned
+storage. A local refusal may consume a session operation without writing a
+pipe request. Validate those counters separately. See the
+[contract](../decisions/097-broker-service.md#packaged-service).
