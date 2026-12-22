@@ -163,3 +163,27 @@ fn explicit_reset_and_invalid_border_keep_earlier_valid_values() {
     assert_eq!(x.border_color, 0xff0000ff);
     assert_eq!(x.color, 0x000080ff);
 }
+
+#[path = "../../tests/wpt/box_cases.rs"]
+mod box_cases;
+
+#[test]
+fn pinned_box_declarations_reject_invalid_inputs_before_cascade() {
+    // A computed fallback alone cannot distinguish parser rejection from
+    // accepting a declaration that happens to leave the same edges in place.
+    let mut rejected = 0;
+    for case in box_cases::cases() {
+        let css = format!("{}:{}", case.property, case.input);
+        let declarations = super::declaration::declarations(&css);
+        let invalid = case.expected == box_cases::Expected::Invalid;
+        assert_eq!(
+            declarations.len(),
+            usize::from(!invalid),
+            "{}:{} {css}",
+            case.file,
+            case.line
+        );
+        rejected += usize::from(invalid);
+    }
+    assert_eq!(rejected, 17);
+}

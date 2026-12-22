@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.52 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.52-more-standards.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -355,6 +355,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.52-more-standards.1 | 2026-12-22 | [Offline margin and padding vectors](docs/progress.md#offline-margin-and-padding-vectors) for M6, X1, V01–V02 and R05–R06. |
 | 0.52 | 2026-12-22 | [Script task costs](docs/progress.md#script-task-costs) for equal-deadline timers and form values under the existing J02–J03 limits. |
 | 0.51 | 2026-12-22 | [Partial resource delivery](docs/progress.md#partial-resource-delivery) after matched broker failures (N3, F03–F04, S02). |
 | 0.50 | 2026-12-22 | [Budget failures in broker replies](docs/progress.md#budget-failures-in-broker-replies) for N3, F03 and S03. |
