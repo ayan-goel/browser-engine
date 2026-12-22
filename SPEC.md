@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.72 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.73-ct-reference.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -377,6 +377,9 @@ before public loading. This approval does not open the gate.
   timestamp counts, log eligibility, operator diversity and a separate
   freshness cutoff. Neither metadata nor a hypothetical count establishes
   a signature or permits a request.
+  Keep the [Linux CT reference](docs/decisions/121-ct-reference.md)
+  separate from the browser. Check only pinned historical fixtures
+  offline under explicit trust. No result supplies broker evidence.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
   Prioritize documents, critical CSS then visible images. Bound
@@ -527,6 +530,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.73-ct-reference.1 | 2026-12-22 | M4, F03, S04 [Historical CT reference](docs/progress.md#historical-ct-reference) checks embedded signatures independently of the counts model. No gate change. |
 | 0.72 | 2026-12-22 | M5, J02, S03 [Classify terminal failures](docs/progress.md#classify-terminal-failures) checks the task deadline before walking the failed VM heap. |
 | 0.71 | 2026-12-22 | M6, R05–R06, V01–V04, X1 [Flow and container integration](docs/progress.md#flow-and-container-integration) checks how the computed display type affects the width used for line height. |
 | 0.71-issuer-status.1 | 2026-12-22 | M4, F03, S03–S04 [Synthetic issuer status](docs/progress.md#synthetic-issuer-status) checks complete offline CRL coverage and freshness on one fixture path. No gate change. |

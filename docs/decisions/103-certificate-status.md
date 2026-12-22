@@ -122,7 +122,9 @@ help without changing [ADR 020](020-tls.md).
   Keep this observation test-only. No custom signature or certificate code.
 
 [ADR 113](113-ct-model.md) exercises these counts on synthetic inputs.
-The verifier and owner decision below remain open.
+[ADR 121](121-ct-reference.md) verifies three historical signatures
+with a separate Linux test. The product verifier and owner decision
+below remain open.
 
 ### Proposed owner decision
 

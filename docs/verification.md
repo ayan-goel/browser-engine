@@ -16,6 +16,8 @@ the [signer metadata tests](../tests/composition/test_pins.py),
 Clippy and locked workspace tests. These checks use no signing identity.
 On Linux, [broker process tests](verification/network.md#controlled-broker-descriptors)
 require glibc 2.34 or later.
+Run the [historical CT reference](verification/network.md#historical-ct-reference)
+separately on Linux with OpenSSL 3. Neither make target runs it.
 For `make verify`, use a logged-in Apple Silicon Mac and the
 [additional Rust target](verification/renderer.md#interpreted-worker).
 This also runs debug and optimized native checks, independent signed host

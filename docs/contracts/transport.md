@@ -121,6 +121,9 @@ Keep the handshake unchanged.
 Keep the [embedded CT model](../decisions/113-ct-model.md) confined to
 integration tests. No model output, SCT identifier or timestamp may
 stand in for authenticated evidence on a server path.
+The [Linux reference](../decisions/121-ct-reference.md) checks historical
+SCT signatures in isolation. Keep its library, root file, keys and
+results outside the product.
 
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from

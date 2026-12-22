@@ -483,6 +483,58 @@ both input orders when a current log shares an operator with retired logs.
 Expect three webpki observations for Amazon and zero for TÜBİTAK.
 Neither count proves CT. The signature cases use labels only.
 
+### Historical CT reference
+
+Run the opt-in [ADR 121](../decisions/121-ct-reference.md) check from
+a trusted immutable checkout on Linux with a C11 compiler, GNU linker,
+CT-enabled OpenSSL 3 headers and `libcrypto.so.3`, GNU sha256sum and
+strace with tracing permitted. The [runner](../../tests/ct-reference/run.sh)
+checks six hashes before compiling. It uses installed OpenSSL headers
+under `/usr/local/include/node` if the system CT header is missing.
+Review the printed header and runtime versions. No dependency download.
+
+```sh
+sh tests/ct-reference/run.sh
+cargo test --locked --offline -p tls --lib certificate::roots::paths
+cargo test --locked --offline -p tls --test transparency
+```
+
+Require the exact Amazon path at the [upstream instant](#retained-root-paths).
+Expect hostname mismatch for `wrong.invalid`, expiry one second after
+validity and local issuer failure for an absent root, absent issuer,
+substituted issuer or unrelated leaf. Check the absence of an SCT
+extension on the TÜBİTAK leaf separately. Require three embedded
+signatures, each valid at its own millisecond and at the path instant.
+Each must report unknown log with an empty store and invalid with
+the other issuer, a clock one millisecond early or a swapped signature.
+Require the untouched original to verify again. Require exit zero and
+an empty network trace. The Rust checks establish path and model
+behavior independently. They never consume the C results.
+
+To review the [key material](../../tests/ct-reference/logs.cnf) again,
+use a local copy of the exact Mozilla header linked in ADR 121. Check
+the three printed SHA-256 values against its table in fixture order.
+The reference run needs no source downloads.
+
+```sh
+python3 - CTKnownLogs.h <<'PYTHON'
+import base64, hashlib, pathlib, re, sys
+source = pathlib.Path(sys.argv[1]).read_bytes()
+if hashlib.sha256(source).hexdigest() != "747b4190b6459358f37f9c5f28c83f0b0ab8cfc098800c90ae6ca559b45bc03c":
+    sys.exit("Unreviewed header")
+lines = source.decode().splitlines()
+keys = []
+for first in (44, 164, 144):
+    row = "".join(lines[first - 1:first + 9])
+    spki = bytes.fromhex("".join(re.findall(r"\\x([0-9a-f]{2})", row)))
+    keys.append(base64.b64encode(spki).decode())
+    print(hashlib.sha256(spki).hexdigest())
+config = pathlib.Path("tests/ct-reference/logs.cnf").read_text()
+if keys != re.findall(r"^key = (.+)$", config, re.M):
+    sys.exit("Key mismatch")
+PYTHON
+```
+
 ## Controlled HTTPS
 
 Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)
