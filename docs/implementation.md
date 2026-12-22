@@ -92,3 +92,17 @@ positions. Obtain the ascent with `metrics(px)?.ascent`. At the target pixel
 size, call `rasterize(text, px)?` and add `left` and `top` to the baseline
 origin. Composite `alpha` as coverage with a stride of `width` bytes. A blank
 mask still has an advance. Propagate errors without committing partial ink.
+
+## M3 CPU paint
+
+[Painter](../crates/engine/src/paint.rs) parses the eight pinned faces at
+creation. Pass its `measure` callback to reader or styled layout. Supply
+`render` with the resulting scene, matching image store and a `View` holding
+physical width and height, zoom times backing scale, CSS scroll and optional
+focused link index. The [frame](../crates/engine/src/paint/frame.rs) returns
+opaque top-down RGBA8, four bytes per pixel with no row padding.
+
+[Text](../crates/engine/src/paint/text.rs) selects the face for both paths.
+The [cache](../crates/engine/src/paint/masks.rs) retains uncolored coverage
+and original text. Keep the painter document-local. See
+[ADR 021](decisions/021-cpu-paint.md) for cancellation, limits and licensing.

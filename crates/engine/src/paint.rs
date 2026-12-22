@@ -1,0 +1,167 @@
+//! CPU replay of trusted fixture display lists into opaque RGBA8.
+#![forbid(unsafe_code)]
+
+mod frame;
+mod masks;
+mod text;
+
+#[cfg(test)]
+mod replay_tests;
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod text_tests;
+
+use crate::font::{Font as Face, FontError};
+use crate::image::Images;
+use crate::layout::{Font, Item, Paint, Rect, Scene};
+use frame::Frame;
+use masks::Masks;
+
+#[derive(Clone, Copy, Debug)]
+pub struct View {
+    /// Physical pixel dimensions.
+    pub width: usize,
+    pub height: usize,
+    /// Reader zoom multiplied by the display backing scale.
+    pub scale: f64,
+    /// Document offset in CSS pixels.
+    pub scroll: f64,
+    pub focus: Option<usize>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum PaintError {
+    InvalidView,
+    InvalidGeometry,
+    MissingImage,
+    MissingRun,
+    Limit,
+    Font(FontError),
+    Cancelled,
+}
+
+impl From<FontError> for PaintError {
+    fn from(error: FontError) -> Self {
+        match error {
+            FontError::Cancelled => Self::Cancelled,
+            _ => Self::Font(error),
+        }
+    }
+}
+
+impl std::fmt::Display for PaintError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Unable to paint document ({self:?}).")
+    }
+}
+
+impl std::error::Error for PaintError {}
+
+/// Retains run text in memory. Drop with its owning document.
+pub struct Painter {
+    faces: [Face<'static>; 8],
+    masks: Masks,
+}
+
+impl Painter {
+    pub fn new() -> Result<Self, PaintError> {
+        Ok(Self {
+            faces: text::faces()?,
+            masks: Masks::default(),
+        })
+    }
+
+    pub fn measure(&self, text: &str, font: Font) -> f64 {
+        if font.size == 0. {
+            return 0.;
+        }
+        // Layout's callback cannot return a typed error. An unmeasurable
+        // candidate forces a wrap. If retained, its geometry fails replay.
+        self.faces[text::index(font)]
+            .measure(text, font.size)
+            .unwrap_or(f64::INFINITY)
+    }
+
+    /// The caller must pair the scene with its own document's image store.
+    pub fn render(
+        &mut self,
+        scene: &Scene,
+        images: &Images,
+        view: View,
+    ) -> Result<Vec<u8>, PaintError> {
+        self.render_with_cancel(scene, images, view, || false)
+    }
+
+    /// Cancellation discards the entire frame, including after the last item.
+    pub fn render_with_cancel(
+        &mut self,
+        scene: &Scene,
+        images: &Images,
+        view: View,
+        mut cancelled: impl FnMut() -> bool,
+    ) -> Result<Vec<u8>, PaintError> {
+        if cancelled() {
+            return Err(PaintError::Cancelled);
+        }
+        let mut frame = Frame::new(view)?;
+        for item in &scene.items {
+            if cancelled() {
+                return Err(PaintError::Cancelled);
+            }
+            self.draw(&mut frame, scene, images, item, &mut cancelled)?;
+        }
+        if cancelled() {
+            return Err(PaintError::Cancelled);
+        }
+        Ok(frame.pixels)
+    }
+
+    fn draw(
+        &mut self,
+        frame: &mut Frame,
+        scene: &Scene,
+        images: &Images,
+        item: &Item,
+        cancelled: &mut dyn FnMut() -> bool,
+    ) -> Result<(), PaintError> {
+        let view = frame.view;
+        let clip = view.clip(item.clip)?;
+        if clip.width <= 0. || clip.height <= 0. {
+            return Ok(());
+        }
+        let bounds = view.project(item.bounds)?;
+        let visible = clip.intersect(bounds);
+        let focused = item.link.is_some() && item.link == view.focus;
+        match item.paint {
+            Paint::Text {
+                run,
+                color,
+                underline,
+            } => {
+                let run = scene.runs.get(run).ok_or(PaintError::MissingRun)?;
+                let default = if item.link.is_some() {
+                    0x0000eeff
+                } else {
+                    0x202124ff
+                };
+                let style = text::Style {
+                    color: color.unwrap_or(default),
+                    underline,
+                    focused,
+                };
+                self.draw_text(frame, run, bounds, clip, style, cancelled)?;
+            }
+            _ if visible.width <= 0. || visible.height <= 0. => {}
+            Paint::Fill { color } => frame.fill(visible, color),
+            Paint::Image { index } => {
+                let image = images.get(index).ok_or(PaintError::MissingImage)?;
+                frame.image(visible, bounds, image);
+                if focused {
+                    frame.ring(visible, bounds);
+                }
+            }
+        }
+        Ok(())
+    }
+}

@@ -219,3 +219,19 @@ Esc, Return and denied navigation with intact forward history offline.
 Manually test ⌘+/−/0 and moving the window between displays. Check that the
 File and Document menus affect only the key window. Close an ordinary tab,
 switch to a private window and verify ⇧⌘T stays unavailable there.
+
+## M3 CPU compositing
+
+With the [font implementation](decisions/014-fonts.md) present, run
+`shasum -a 256 -c tests/fixtures/SHA256SUMS`, then
+`cargo test --locked -p engine --lib paint::` and
+`cargo test --locked --release -p engine --lib paint::`.
+
+The [replay suite](../crates/engine/src/paint/replay_tests.rs) checks synthetic
+styled content and the bundled reader. For R5, compare the scene and every
+output byte with fresh layout and paint after viewport or content changes.
+Check the expected border, padding and image colors independently. Other
+paint cases exercise masks for all eight faces, fractional clips, negative
+bearings, scroll across zero, focus, alpha, cancellation and resource limits.
+Before distribution, verify the [license](../crates/engine/src/font/fixture/OFL.txt)
+is present in the built bundle. These tests do not exercise presentation.

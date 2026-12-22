@@ -388,6 +388,41 @@ and overflow assertion. The Swift syntax and single-engine checks passed on
 Linux. Native shortcut dispatch, VoiceOver, display changes and post-restart
 privacy inspection remain unverified. Next add local address entry and find.
 
+## CPU compositing
+
+**2026-12-21 · Revision 0.6-paint.1 · M3 R07–R09, S03–S04 · Partial R4, R5, N1 and S3**
+
+[CPU paint](decisions/021-cpu-paint.md) replays fills, borders, images and
+text with one CSS-to-device transform. Use opaque white with dark reader
+text and blue links so pixels stay independent of system appearance.
+Author colors take priority. A translucent background preserves focused
+text contrast on white. An inset ring keeps focus visible on opaque images
+at the cost of covering edge pixels. A font-relative underline with a
+one-pixel minimum keeps the cue visible at low zoom without parsing another
+font table. It may cross descenders.
+
+The first test overestimated the top row of a 32 px A by one. The pinned
+1352-unit height reaches the last sample in row 13. A separate regression
+reproduced a two-row scroll jump as the baseline crossed zero. Ties now
+snap toward positive infinity instead of away from zero. Per-run snapping
+keeps fractional advances but does not support subpixel origin phases.
+
+On Linux x86_64 Rust 1.88.0, using the font module and regular face from
+`34d0e6e` locally, all 15 [paint tests](verification.md#m3-cpu-compositing)
+passed in debug and release. Cached frames matched fresh output byte for
+byte across scroll, focus, scale, resize, recolor and text edits. Cases
+include the original reader at 0.5× through 6×, styled PNG placement,
+transparent GIF, partial alpha, clip edges, all eight faces, cancelled
+frames, cache eviction and frame limit arithmetic. Engine formatting,
+strict locked all-target Clippy, single-engine guard and all 12 local
+manifest checks passed. The shared OFL notice matches upstream after
+whitespace cleanup. Staged whitespace and 20 new local links passed with
+the font decision from the same test revision.
+
+Integrate the font module before building this slice. Native presentation,
+bundle license inspection, full workspace checks, generation rejection and
+peak memory measurement remain open. No network, script or release change.
+
 ## Display list
 
 **2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**

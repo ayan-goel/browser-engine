@@ -140,6 +140,12 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Percentages are resolved during layout. Metadata stays hidden
 even with author display overrides.
 
+**Fixture compositor.** [ADR 021](docs/decisions/021-cpu-paint.md) defines the
+CPU frame. Pin eight Liberation Serif and Mono faces. Center ascent and descent
+in each line. Replay items against their own document images, clipping at pixel
+centers. Composite onto white. Return opaque top-down RGBA8. The painter's
+text mask cache expires with the document.
+
 **Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
 TrueType fixture. Support Unicode cmap 4/12, horizontal metrics, legacy kerning,
 simple and compound outlines, Latin clusters, approximate combining marks
@@ -240,6 +246,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | HTML | 100,000 nodes, depth 256, 256 attributes per tag, 1 MiB per token |
 | Font | 8 MiB per face, 4,096 Unicode scalars per run, 0 < size ≤ 512 px |
 | Outlines | 12 glyph levels, 16,384 glyph visits and 262,144 points per run |
+| Fixture paint | 33,554,432 pixels per frame, 512 cached runs and 16 MiB of text and coverage per painter |
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
@@ -282,6 +289,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-fonts.1 | 2026-12-21 | [Pinned face and Latin metrics](docs/progress.md#font-metrics). |
 | 0.6-shell.2 | 2026-12-21 | [Address editing](docs/progress.md#address-editing) for B01–B04, B07 and N03. |
 | 0.6-shell.1 | 2026-12-21 | [Fixture windows and tabs](docs/progress.md#fixture-windows-and-tabs) for B01–B05 and P01. |
+| 0.6-paint.1 | 2026-12-21 | M3 R07–R09 and S03–S04 [CPU compositing](docs/progress.md#cpu-compositing). |
 | 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
 | 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |
