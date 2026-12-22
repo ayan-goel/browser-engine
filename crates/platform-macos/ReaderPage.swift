@@ -86,7 +86,7 @@ final class ReaderPage: NSView {
             present(frame)
             if let job = bridge.dispatch() {
                 #if PAGE_STUDY
-                if action == "reload", let studyReload {
+                if (action == "reload" || action.hasPrefix("retry:")), let studyReload {
                     studyReload.begin(job)
                     return
                 }
@@ -103,7 +103,7 @@ final class ReaderPage: NSView {
     }
 
     func stopLoading() {
-        if current?.pending != nil { send("stop") }
+        if current?.pending != nil || (current?.retry ?? 0) != 0 { send("stop") }
     }
 
     private func present(_ frame: ReaderSnapshot) {

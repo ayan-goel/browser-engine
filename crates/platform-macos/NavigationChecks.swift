@@ -52,6 +52,7 @@ enum NavigationChecks {
         try await checkCapacityAndFailure(host, queue)
         #if NAVIGATION_PROBE
         try await checkFixtureReplies()
+        try await retryControls()
         #endif
         print("Native navigation checks passed.")
     }

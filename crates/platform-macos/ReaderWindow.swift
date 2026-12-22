@@ -39,8 +39,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
 
     let location = NSTextField(string: "")
     var currentTab: ReaderTab { tabs[selected] }
-    private let issue = NSTextField(labelWithString: "")
-    private lazy var issueHeight = issue.heightAnchor.constraint(equalToConstant: 0)
+    private let issue = ReaderNotice()
     private(set) lazy var back = button("chevron.left", "Back", #selector(goBack))
     private(set) lazy var forward = button("chevron.right", "Forward", #selector(goForward))
 
@@ -67,11 +66,6 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         let toolbar = makeToolbar()
         let divider = NSBox()
         divider.boxType = .separator
-        issue.textColor = .systemRed
-        issue.alignment = .center
-        issue.lineBreakMode = .byTruncatingTail
-        issue.isHidden = true
-
         let chrome = NSStackView(views: [strip, toolbar, find])
         chrome.orientation = .vertical
         chrome.alignment = .width
@@ -87,7 +81,6 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
             strip.heightAnchor.constraint(equalToConstant: 36),
             toolbar.heightAnchor.constraint(equalToConstant: 48),
             issue.topAnchor.constraint(equalTo: chrome.bottomAnchor),
-            issueHeight,
             divider.topAnchor.constraint(equalTo: issue.bottomAnchor),
             divider.heightAnchor.constraint(equalToConstant: 1),
             viewport.topAnchor.constraint(equalTo: divider.bottomAnchor),
@@ -145,7 +138,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         if location.currentEditor() == nil { location.stringValue = snapshot.url }
         back.isEnabled = snapshot.canBack
         forward.isEnabled = snapshot.canForward
-        showIssue(snapshot.error, pending: snapshot.pending)
+        issue.show(snapshot.error, pending: snapshot.pending, failed: snapshot.failedAddress,
+                   retry: snapshot.retry, page: page)
     }
 
     @objc func closeTab() {
@@ -199,30 +193,10 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         onClose?()
     }
 
-    private var loading = false
-    var visibleLoading: String? { loading ? visibleStatus : nil }
-    var visibleIssue: String? { loading ? nil : visibleStatus }
+    var visibleLoading: String? { issue.visibleLoading }
+    var visibleIssue: String? { issue.visibleIssue }
+    var failedDestination: String? { issue.failedDestination }
+    var retryButton: NSButton? { issue.retryButton }
 
-    private var visibleStatus: String? {
-        guard issue.superview != nil, !issue.isHiddenOrHasHiddenAncestor, !issue.bounds.isEmpty else {
-            return nil
-        }
-        return issue.stringValue
-    }
-
-    func showIssue(_ message: String?, pending: String? = nil) {
-        // Keep provisional destinations out of the address field and tab
-        // title. A fragment or query can carry user input, even in fixtures.
-        let destination = pending.map { $0.prefix { $0 != "#" && $0 != "?" } }
-        let text = message ?? destination.map { "Loading " + $0 }
-        let provisional = message == nil && destination != nil
-        guard issue.stringValue != text ?? "" || provisional != loading else { return }
-        loading = provisional
-        issue.stringValue = text ?? ""
-        issue.textColor = provisional ? .secondaryLabelColor : .systemRed
-        issue.setAccessibilityLabel(provisional ? "Pending destination" : "Page error")
-        // Keep both states outside page coordinates so neither hides a link.
-        issue.isHidden = text == nil
-        issueHeight.constant = text == nil ? 0 : 26
-    }
+    func showIssue(_ message: String?) { issue.show(message) }
 }

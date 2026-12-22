@@ -195,6 +195,30 @@ The arm64 macOS 27.2.1 offscreen debug self-tests passed immediate
 revocation in both ordinary windows, stale refusal, a close while the
 clear was queued and a new eligible close after completion. No live data.
 
+## Trusted retry controls
+
+**2026-12-22 · Revision 0.47 · M2 · B2, B07–B09, D01**
+
+[ReaderNotice](../crates/platform-macos/ReaderNotice.swift) displays the
+reason and admitted fixture key separately from the address field.
+Only a fresh button on the selected reader can consume a retry number.
+Esc and closure retire outstanding offers. The signed study keeps any
+eligible reload on its own fixture path.
+
+Applied the frontend and Blob designs guidance and reviewed two 440 pt
+local mockups against the existing reader, Safari and Apple's
+[toolbar guidance](https://developer.apple.com/design/human-interface-guidelines/toolbars).
+A single row left little room for the address. The two-line version
+keeps the reason above the full failed key. The first AppKit captures
+showed poor alignment, a stretched button and a clipped host. Explicit
+label widths, button hugging and narrower toolbar gaps fixed the layout.
+The final dark capture shows the whole host and failed address.
+
+On arm64 macOS 27.2.1 `make navigation-test` passed a failed traversal,
+rejected certificate override, stale button after a tab switch, explicit
+retry, duplicate refusal, Forward and rejected userinfo. The cases use
+synthetic replies and unordered windows. No public navigation.
+
 ## Failed reads
 
 **2026-12-22 · Revision 0.46 · M2 · B08–B09, N01–N02, P04**

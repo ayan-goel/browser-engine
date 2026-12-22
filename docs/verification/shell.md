@@ -367,3 +367,12 @@ out of the timing CSV. The windows stay unordered. No profile is opened.
 See [ADR 074](../decisions/074-tab-recovery.md) for what the model exercises.
 The [signed host](#signed-fixture-loss-and-recovery) still tests unclean
 quit and manual selection separately. No production interruption claim.
+
+## Failed reads and retry
+
+Run `make navigation-test` and inspect `target/navigation/target/retry.png`
+at 440 points. The pending line must be gone. The reason and failed
+fixture key are above the retained article. The host in the field stays
+readable. Require no button on a certificate refusal, no activation from
+a detached button and one new dispatch from Retry. Forward must still
+reach the original page. Never show rejected input in the failure label.

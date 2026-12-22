@@ -11,7 +11,9 @@ extension ReaderWindow: NSTextFieldDelegate {
         location.usesSingleLineMode = true
         location.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         location.textColor = .secondaryLabelColor
-        location.lineBreakMode = .byTruncatingMiddle
+        // Preserve the scheme and host when a narrow field cannot show
+        // the entire path. Editing still exposes the full value.
+        location.lineBreakMode = .byTruncatingTail
         location.setAccessibilityLabel("Document address")
         location.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         location.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -24,8 +26,8 @@ extension ReaderWindow: NSTextFieldDelegate {
         bar.distribution = .fill
         bar.edgeInsets = NSEdgeInsets(top: 0, left: 14, bottom: 0, right: 18)
         bar.spacing = 6
-        bar.setCustomSpacing(16, after: home)
-        bar.setCustomSpacing(16, after: reload)
+        bar.setCustomSpacing(8, after: home)
+        bar.setCustomSpacing(8, after: reload)
         return bar
     }
 
