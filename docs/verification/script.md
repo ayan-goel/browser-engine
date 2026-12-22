@@ -3,7 +3,7 @@
 ## M5 script experiments
 
 Use Rust 1.88 and a C compiler. Fetch locked dependencies before going offline.
-Verify all four files with `shasum -a 256 -c crates/script/fixtures/SHA256SUMS`
+Verify all five files with `shasum -a 256 -c crates/script/fixtures/SHA256SUMS`
 before building. Run `cargo test --offline --locked -p script -- --nocapture` for the
 [worker suite](../../crates/script/tests/supervisor/mod.rs). On Apple Silicon
 run `sh crates/script/macos/check.sh` to exercise a signed release copy.
@@ -82,12 +82,45 @@ scale one against separately parsed, script-free HTML. The two references
 must differ in pixels. The original event case stays at 320×100.
 Native control appearance and live form use remain outside this check.
 
+## MDN event delegation
+
+Both suites must report `mdn-delegation passed` for the pinned
+[MDN tiles](../decisions/084-mdn-delegation.md#source-review). The
+[driver](../../crates/script/src/page/delegation.rs) expects silent
+success. Check ID case, wrapper identity, first and last element children,
+four invalid selectors, five invalid RGB writes and refusal to overwrite
+another declaration.
+
+The [observer](../../crates/script/src/page/delegation.js) records two
+container capture listeners (C, D), two tile listeners (T, S), a container
+bubble listener (B) after MDN's edit and a body listener (O). Require the
+expected target, current target and phase at each step, then null current
+target and phase zero. Reuse the cancelable bubbling event except for
+the separate non-bubbling control.
+
+| Action | Trace | Cumulative random samples | Result |
+| --- | --- | --- | --- |
+| Stop in capture | CD | 0 | No edit or cancellation |
+| Stop at target | CDTS | 0 | No edit or cancellation |
+| Non-bubbling click | CDTS | 0 | No edit or cancellation |
+| Click first tile | CDTSBO | 3 | First tile RGB (0, 127, 191) |
+| Click last and stop in B | CDTSB | 6 | Last tile RGB (191, 0, 127) |
+| Prevent default on first | CDTSBO | 9 | First tile RGB (127, 191, 0), dispatch returns false |
+| Click last on fresh page | CDTSBO | 3 | Only last tile RGB (0, 127, 191) |
+
+Compare both white initial frames and all four changed frames against
+independent rectangles at 320×1616, scale one. Require empty text and
+all 2,068,480 RGBA bytes per frame. With floats unsupported, the two
+76×100 rectangles start at (8, 8) and (8, 1508). Check no extra paint,
+pending timer, fixture read or submission. Require the old owner to
+expire before reopening and a stale style edit to fail without repaint.
+
 ## Offline request observation
 
 For additional Linux x86_64 evidence after the script tests, run each of
-mdn-prevent-default, forms, form-mismatch, form-reopen, form-bounds, fetch, denied, timer-control
-and replacement as `$name` below. Use strace 6.8 summary mode only, with
-an empty environment. Never log arguments, buffers or worker output.
+mdn-prevent-default, mdn-delegation, forms, form-mismatch, form-reopen,
+form-bounds, fetch, denied, timer-control and replacement as `$name` below.
+Use strace 6.8 summary mode only, with an empty environment. Never log arguments, buffers or worker output.
 
 ```sh
 calls=%network,%ipc,write,writev,pwrite64,pwritev,pwritev2,sendfile,splice,vmsplice,tee,copy_file_range,io_submit,io_uring_setup,io_uring_enter,process_vm_writev,execve

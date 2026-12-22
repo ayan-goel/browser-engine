@@ -24,13 +24,25 @@ wrapper indices to the [element and event subset](../../crates/script/src/dom.js
 sources and check text and pixels at explicit task boundaries. An uncaught
 script or render error terminates the case with a fixed failure status.
 
-The [MDN case](../../crates/script/src/page/mdn.rs) runs a [pinned page](../decisions/080-offline-page.md)
-through that same parser and VM. For `document.querySelector`, accept one
-tag of ASCII letters, scan the connected tree in document order and reuse
-the first matching element's wrapper. Compare HTML tag names without
-case distinctions. Missing elements yield null and unsupported selector
-strings throw SyntaxError. The driver keeps only a weak owner reference
-and a generation-bound paragraph handle across replacement.
+The [MDN form](../../crates/script/src/page/mdn.rs) and
+[MDN tiles](../../crates/script/src/page/delegation.rs) run through that
+same parser and VM. The [element bindings](../../crates/script/src/dom/elements.rs)
+match one tag or `#` followed by an ID in document order. Both names
+accept only ASCII letters. Tags ignore ASCII case. IDs use exact comparison. Missing elements
+yield null and unsupported selector strings throw SyntaxError. Child lookup
+skips text and reuses the document's wrappers. Both drivers check ownership
+and a generation-bound handle across replacement.
+
+The [tile driver](../../crates/script/src/page/delegation.js) fixes the
+random samples after page setup. The page listener writes
+`event.target.style.backgroundColor`. The setter accepts three unsigned
+decimal bytes in comma-separated `rgb()` with optional spaces and writes
+through the existing attribute edit budget. It can replace an empty style
+or its own single declaration. Invalid colors or other declarations cause
+a TypeError without an edit. No general style getter or CSSOM is exposed.
+A VM-local weak set marks stopped events between listener groups.
+Dispatch cleanup clears the mark independently of default prevention.
+See [ADR 084](../decisions/084-mdn-delegation.md).
 
 [Offline bindings](../../crates/script/src/offline.rs) store synthetic edits
 by node handle. Charge the full edit before stripping line breaks. Borrow

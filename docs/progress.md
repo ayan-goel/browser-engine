@@ -71,6 +71,45 @@ reviewed for the relevant APIs and signing guidance. On Linux,
 checks passed. No builds, Mac runs, signing, permission changes, public
 requests by the browser or gate changes.
 
+## MDN event delegation
+
+**2026-12-22 · Revision 0.53-mdn-interaction.1 · M5 · J1, J01–J02, R03, R05, R08, S04**
+
+The [compiled case](verification/script.md#mdn-event-delegation) runs MDN's
+unchanged 1,257-byte Useful event target example. The HTML and shared
+CC0 license matched the [upstream blobs](decisions/084-mdn-delegation.md#source-review).
+This older revision has a self-contained example. The video example would
+need media APIs. The initial run returned script status 3 on the tag-only
+binding. The first RGB check also rejected spaces after commas. Accept
+spaces around decimal channels while rejecting extra declarations.
+The driver fixes nine random samples to make extra calls observable and
+replay colors without changing the page listener.
+
+Capture and target stops preserved the second listener in each group
+and suppressed the delegated edit. Non-bubbling dispatch also left the
+frame clean. A bubble stop suppressed the body listener after the edit.
+With default prevention, dispatch returned false and the first tile
+still repainted. All six 320×1616 frames matched independent expectations
+in all 2,068,480 RGBA bytes each. Floats remain unsupported, so this tests
+vertical tiles. The old owner expired and a stale edit failed without
+repaint. A fresh last-tile click used only the new listener and samples.
+No fixture reads, submissions or pending timers.
+
+With Rust 1.88.0, the [Linux debug and signed Mac release suites](verification/script.md#m5-script-experiments)
+each passed all 47 supervised cases without skips or unexpected exits.
+Both MDN cases exited silently. On x86_64 Linux the
+[filtered syscall summaries](verification/script.md#offline-request-observation)
+each recorded one execve and nothing else. On arm64 macOS 27.2.1, 351
+transferred files matched SHA-256 checks before building. Strict ad hoc
+signature verification, App Sandbox alone, only libSystem linked directly
+and all six synthetic denials passed. Five fixture hashes, strict script
+Clippy, package formatting, the source guard, 115 documents and staged
+whitespace checks passed.
+
+This checks compiled inputs only. No workspace run, Mac syscall trace,
+reader integration or public scripting. Keep M5 open for isolated input
+and late-frame checks. No changes to runtime limits, scheduling or grants.
+
 ## Packaged renderer
 
 **2026-12-22 · Revision 0.53 · M4 · A03, S01–S03**

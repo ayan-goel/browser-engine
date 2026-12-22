@@ -3,6 +3,7 @@
     const wrappers = new Map();
     const ids = new WeakMap();
     const listeners = new WeakMap();
+    const stopped = new WeakSet();
 
     function checked(value) {
         if (value === undefined) throw new TypeError("invalid DOM edit");
@@ -24,12 +25,16 @@
             Object.assign(this, { type, bubbles, cancelable, defaultPrevented: false,
                 target: null, currentTarget: null, eventPhase: 0 });
         }
+        stopPropagation() { stopped.add(this); }
         preventDefault() {
             if (this.cancelable) this.defaultPrevented = true;
         }
     }
 
     function invoke(node, event, capture, phase) {
+        // Stopping propagation skips later invocations. Listeners already
+        // in this phase on this node must still run in registration order.
+        if (stopped.has(event)) return;
         event.currentTarget = node;
         event.eventPhase = phase;
         for (const listener of [...listeners.get(node)]) {
@@ -42,7 +47,17 @@
     class Element {
         constructor() {
             listeners.set(this, []);
+            const node = this;
+            Object.defineProperty(this, "style", {
+                value: {
+                    set backgroundColor(value) {
+                        checked(api.background(ids.get(node), value));
+                    }
+                }
+            });
         }
+        get firstElementChild() { return wrap(api.edgeChild(ids.get(this), false)); }
+        get lastElementChild() { return wrap(api.edgeChild(ids.get(this), true)); }
         get parentElement() { return wrap(api.parent(ids.get(this))); }
         get textContent() { return api.text(ids.get(this)); }
         set textContent(text) { checked(api.replace(ids.get(this), String(text))); }
@@ -79,6 +94,8 @@
                 if (event.bubbles) for (const p of path) invoke(p, event, false, 3);
                 return !event.defaultPrevented;
             } finally {
+                // Dispatch ends even if a fixture callback throws.
+                stopped.delete(event);
                 event.currentTarget = null;
                 event.eventPhase = 0;
             }
@@ -111,7 +128,7 @@
     });
     globalThis.Event = Event;
     globalThis.document = {
-        querySelector: selector => wrap(api.firstTag(selector)),
+        querySelector: selector => wrap(api.query(selector)),
         getElementById: key => wrap(api.lookup(key)),
         createElement: name => wrap(checked(api.create(name)))
     };

@@ -9,6 +9,8 @@ may load an external page or choose source bytes at runtime. The signed
 probe and budget checks still precede the case. The portable suite uses
 the same fixed inputs and supervisor without a macOS sandbox.
 
+[ADR 084](084-mdn-delegation.md) adds a second reviewed example and ID lookup.
+
 ## Source review
 
 The MDN Learning Area contributors published
