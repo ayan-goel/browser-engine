@@ -31,7 +31,8 @@ BINARY := $(APP)/Contents/MacOS/Browser
 
 .PHONY: browser verify
 browser: release
-	mkdir -p $(APP)/Contents/MacOS
+	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
+	cp crates/engine/src/font/fixture/OFL.txt $(APP)/Contents/Resources/OFL.txt
 	cp $(BUNDLE)/Info.plist $(APP)/Contents/Info.plist
 	cp target/release/Reader $(BINARY)
 	codesign --force --sign - --entitlements $(BUNDLE)/Browser.entitlements $(APP)

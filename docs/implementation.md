@@ -70,3 +70,19 @@ filters literals and supplied answers. [GET plans](../crates/resources/src/reque
 require a checked endpoint before serialization. The [response decoder](../crates/resources/src/response/mod.rs)
 tracks a single message across reads and separates [header rules](../crates/resources/src/response/head.rs)
 from [chunk syntax](../crates/resources/src/response/chunk.rs). The reader uses this URL resolver without issuing HTTP requests.
+
+## TrueType fonts
+
+[Font parsing and Latin positioning](../crates/engine/src/font.rs) run independently
+of the host. [ADR 014](decisions/014-fonts.md) records the pinned face and license.
+[Outline decoding](../crates/engine/src/font/outline.rs) expands contours before
+measuring control bounds. [Run rasterization](../crates/engine/src/font/raster.rs)
+uses [quadratic subdivision](../crates/engine/src/font/curve.rs) and
+[scan conversion](../crates/engine/src/font/scan.rs).
+
+For R07, reuse `engine::font::Font::bundled()?`. Use `measure(text, px)?` for
+the advance and `shape(text, px)?` for glyph IDs, UTF-8 cluster starts and pen
+positions. Obtain the ascent with `metrics(px)?.ascent`. At the target pixel
+size, call `rasterize(text, px)?` and add `left` and `top` to the baseline
+origin. Composite `alpha` as coverage with a stride of `width` bytes. A blank
+mask still has an advance. Propagate errors without committing partial ink.

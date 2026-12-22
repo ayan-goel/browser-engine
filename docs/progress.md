@@ -275,6 +275,69 @@ port bounds and the 8 KiB ceiling. Package formatting, strict all-target Clippy
 and the single-engine guard passed. No native, full workspace or live checks.
 Next, verify all supplied addresses, redirects and wire bytes offline.
 
+## Offline fonts
+
+### Font masks
+
+**2026-12-21 · 0.6-fonts.3 · M3 · R07–R08, S03 · Partial R4–R5**
+
+Added [whole-run masks](implementation.md) with fractional pen positions,
+baseline offsets, quadratic subdivision, independent scan budgets and
+cancellation between glyphs. [ADR 014](decisions/014-fonts.md) records the
+sampling and work limits. The first space–A test expected an 8 px offset.
+The fixture's −113 unit kern and 20 unit bearing give 6 px at 32 px.
+Corrected the expectation. Visual review at 14, 18, 26, 32 and 46 px exposed
+a trailing circumflex over q. Centering the mark's header bounds on the base
+advance fixed the 32 px regression (x = 8 instead of 16) and avoided
+decoding outlines during wrapping. Rechecked the result visually. Stacked
+marks and anchor positioning remain approximate.
+
+Linux x86_64, Rust 1.88. The [focused command](verification.md#reader-cases)
+passed 27/27 in debug and release with offline locked dependencies. Strict
+engine Clippy and formatting passed. Cases include a two-pixel arch with
+independently counted samples, implied points, overlap, cancellation, visible
+fallback, Latin-1 runs through 96 px and controlled budget failures. No new
+dependencies. No native, workspace, reader integration, peak-memory or timing
+claims. Next connect to layout and paint, ship the OFL notice with any bundle
+that uses the face, then verify real reader geometry and pixels on macOS.
+
+### Font outlines
+
+**2026-12-21 · 0.6-fonts.2 · M3 · R07, S03 · Partial R4**
+
+Decoded short and long loca tables, simple flags and deltas, compound
+matrices, translations and point attachments. Recomputing control bounds
+costs a point walk but prevents undersized header boxes from clipping ink.
+A single point array keeps attachment indices local to each component.
+Reject cycles, oversized transforms (absolute coordinates over 65,536
+design units) and excess work across siblings. Skip instructions without
+execution. Expose read-only contours to inspect point order and curve flags
+independently of paint. The first Clippy run caught unused curve flags
+before this inspection API and its test landed.
+
+On Linux x86_64, Rust 1.88, the focused font command passed 15/15 and
+strict engine Clippy passed. All 2,602 pinned glyphs decoded, including
+empty records. Compared A, O, e and é control bounds with independent
+header values. Synthetic tests covered false bounds, rotation, attachment,
+truncation, cycles, repeated flags and budget failures. Next rasterize the
+verified outlines. No native checks or pixel claims in this slice.
+
+### Font metrics
+
+**2026-12-21 · 0.6-fonts.1 · M3 · R07, S03–S04 · Partial R4**
+
+Pinned Liberation Serif Regular 2.1.5 and its license. The Rust sfnt reader
+supports Unicode cmap 4 and 12, short and long horizontal metrics and legacy
+pair kerning. [ADR 014](decisions/014-fonts.md) explains the shared pen and
+one-face fallback. A bounded binary search keeps lookups small at the cost
+of requiring ordered groups. Mark positioning outside Latin-1 is approximate.
+
+On Linux x86_64, Rust 1.88, the initial tests lacked the face API. After
+implementation, `cargo test --offline --locked -p engine --lib font::` passed
+7/7 including AV at 2694/128 px, source clusters and malformed offsets. Strict
+engine Clippy and all four manifest hashes passed. Next verify outline bounds
+before painting. No native, packaging, workspace or integration checks here.
+
 ## Display list
 
 **2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**

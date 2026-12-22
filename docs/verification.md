@@ -198,3 +198,15 @@ images above. Their checksums are in the same fixture manifest. Run
 `cargo test --locked -p browser color_page` for the reference-width replay.
 Expect 120×60 PNG, 90×60 JPEG, 64×48 enlarged GIF, a visible alternative
 and no metadata or hidden marker. Never resolve the sheet as a document.
+
+## TrueType fonts
+
+Run `cargo test --locked -p engine --lib font::` for the isolated R4 font cases.
+Check the [pinned assets](decisions/014-fonts.md) with the fixture manifest.
+At 16 px the AV pair advances 2694/128 px including kerning. Check UTF-8
+clusters, composed accents, fallback, invalid ranges and resource limits.
+Decode all 2,602 glyphs and check control bounds before comparing ink.
+The pinned é reaches 1,424 design units above the baseline and e reaches 965.
+The synthetic quadratic arch covers 10 of 16 samples in each of two pixels.
+Check counters, fractional offsets, mask cancellation and independent work
+limits. Repeat with `--release` before the test filter.

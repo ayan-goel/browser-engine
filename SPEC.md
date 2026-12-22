@@ -136,6 +136,12 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Percentages are resolved during layout. Metadata stays hidden
 even with author display overrides.
 
+**Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
+TrueType fixture. Support Unicode cmap 4/12, horizontal metrics, legacy kerning,
+simple and compound outlines, Latin clusters, approximate combining marks
+and unhinted 4×4 coverage. Never execute font bytecode. A cancelled operation
+cannot publish a partial mask.
+
 **Styled fixture.** `fixture://reader/color.html` adds a third document,
 with one linked stylesheet and three compiled images. Each resource class
 has its own exact allowlist. Prepare computed styles and decoded images
@@ -228,6 +234,9 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Bodies | 8 MiB encoded, 16 MiB decoded per resource, 64 MiB decoded per document |
 | Images | 16 million pixels each, 128 MiB live decoded buffers per document |
 | HTML | 100,000 nodes, depth 256, 256 attributes per tag, 1 MiB per token |
+| Font | 8 MiB per face, 4,096 Unicode scalars per run, 0 < size ≤ 512 px |
+| Outlines | 12 glyph levels, 16,384 glyph visits and 262,144 points per run |
+| Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
@@ -264,6 +273,9 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-transport.3 | 2026-12-21 | [Incremental response framing](docs/progress.md#response-framing) for F01, F03 and S03. |
 | 0.6-transport.2 | 2026-12-21 | [Checked GET plans and serialization](docs/progress.md#checked-get-plans) for F01–F03. |
 | 0.6-transport.1 | 2026-12-21 | [Offline URL and origin subset](docs/progress.md#resource-addresses) for F01–F02. |
+| 0.6-fonts.3 | 2026-12-21 | [Bounded run masks](docs/progress.md#font-masks). |
+| 0.6-fonts.2 | 2026-12-21 | [TrueType control bounds](docs/progress.md#font-outlines). |
+| 0.6-fonts.1 | 2026-12-21 | [Pinned face and Latin metrics](docs/progress.md#font-metrics). |
 | 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
 | 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |
