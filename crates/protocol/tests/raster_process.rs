@@ -152,3 +152,24 @@ fn largest_viewport_and_failed_layout_do_not_publish_partial_results() {
     assert_eq!(tab.finish(id(2)), Err(Error::Rejected(Failure::Layout)));
     assert_eq!(tab.frame().unwrap().width, 2048);
 }
+
+#[test]
+fn unsupported_document_policy_cannot_replace_a_checked_frame() {
+    let mut tab = tab();
+    tab.start(id(1), request("<body>good")).unwrap();
+    tab.finish(id(1)).unwrap();
+    let previous = tab.frame().unwrap().rgba.clone();
+    for (i, source) in [
+        "<meta charset=iso-8859-1>",
+        "<meta http-equiv=Content-Security-Policy content=none>",
+        "<base href='/other/'>",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let op = id(i as u64 + 2);
+        tab.start(op, request(source)).unwrap();
+        assert_eq!(tab.finish(op), Err(Error::Rejected(Failure::Document)));
+        assert!(tab.frame().unwrap().rgba == previous);
+    }
+}

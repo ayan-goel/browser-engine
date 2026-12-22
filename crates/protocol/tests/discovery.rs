@@ -123,3 +123,23 @@ fn a_sheet_requiring_integrity_is_neither_requested_nor_applied() {
     assert_eq!(scan(shared, Phase::Sheets).unwrap(), ["site.css"]);
     assert!(scan(shared, Phase::Images).unwrap().is_empty());
 }
+
+#[test]
+fn an_unsupported_declaration_refuses_both_scans_even_after_a_link() {
+    for tag in [
+        "<MeTa charset=windows-1252>",
+        "<meta hidden charset='UTF-16LE'>",
+        "<meta charset>",
+        "<meta http-equiv=Content-Security-Policy content=none>",
+        "<base href='/other/'>",
+    ] {
+        let source = format!("<link rel=stylesheet href=site.css><img src=p>{tag}");
+        for phase in [Phase::Sheets, Phase::Images] {
+            assert!(scan(&source, phase).is_err(), "{tag}");
+        }
+    }
+    for label in ["utf-8", "UTF8", " uTf-8 "] {
+        let source = format!("<meta charset='{label}'><link rel=stylesheet href=site.css>");
+        assert_eq!(scan(&source, Phase::Sheets).unwrap(), ["site.css"]);
+    }
+}

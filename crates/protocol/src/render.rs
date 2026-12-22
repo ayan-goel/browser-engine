@@ -3,7 +3,11 @@
 mod discover;
 mod raster;
 use crate::{Error, Failure, Frame, Operation, Phase, Reply, Request, TextRun};
-use engine::{css, html, styled};
+use engine::{
+    css,
+    html::{self, Document, NodeKind},
+    styled,
+};
 use std::io::{Read, Write};
 
 #[derive(Clone, Copy)]
@@ -14,8 +18,39 @@ pub enum Mode {
     Images,
 }
 
+fn static_document(bytes: &[u8]) -> Result<Document, Failure> {
+    // INVARIANT: A direct raster request cannot rely on a previous scan.
+    // Refuse unsupported policy and encoding declarations before the first
+    // stylesheet callback, even if a hidden or late node supplies them.
+    if matches!(bytes, [0xfe, 0xff, ..] | [0xff, 0xfe, ..]) {
+        return Err(Failure::Document);
+    }
+    let doc = html::parse([bytes], None).map_err(|_| Failure::Document)?;
+    let mut stack = vec![doc.root()];
+    while let Some(id) = stack.pop() {
+        let node = doc.get(id).ok_or(Failure::Document)?;
+        stack.extend(node.children.iter().copied());
+        let NodeKind::Element { name, attributes } = &node.kind else {
+            continue;
+        };
+        if name == "base" {
+            return Err(Failure::Document);
+        }
+        if name == "meta" {
+            let unsupported = attributes.get("charset").is_some_and(|label| {
+                let label = label.trim_ascii();
+                !label.eq_ignore_ascii_case("utf-8") && !label.eq_ignore_ascii_case("utf8")
+            });
+            if unsupported || attributes.contains_key("http-equiv") {
+                return Err(Failure::Document);
+            }
+        }
+    }
+    Ok(doc)
+}
+
 fn layout(request: Request) -> Reply {
-    let Ok(document) = html::parse([request.html.as_slice()], None) else {
+    let Ok(document) = static_document(&request.html) else {
         return Reply::Failed(Failure::Document);
     };
     // Never resolve linked resources. Fixed advances isolate wrapping from

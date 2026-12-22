@@ -1,7 +1,7 @@
 use crate::{Discovery, Error, Operation, Phase, References, Resource};
 use engine::{
     css::{self, Display},
-    html::{self, NodeKind},
+    html::NodeKind,
 };
 use std::{
     cell::RefCell,
@@ -15,7 +15,7 @@ pub(super) fn serve(
     output: impl Write,
 ) -> Result<(), Error> {
     let packet = Discovery::read(input, id, phase)?.request;
-    let doc = html::parse([packet.html.as_slice()], None).map_err(|_| Error::Malformed)?;
+    let doc = super::static_document(&packet.html).map_err(Error::Rejected)?;
     let names = RefCell::new(References::default());
     let record = |name: &str| -> Result<(), Error> {
         let mut list = names.borrow_mut();
@@ -44,11 +44,6 @@ pub(super) fn serve(
         let node = doc.get(id).ok_or(Error::Malformed)?;
         let visible = parent_visible && styles.get(&id).is_none_or(|s| s.display != Display::None);
         if let NodeKind::Element { name, attributes } = &node.kind {
-            // Even a hidden policy directive can change resource authority.
-            // Until these directives are implemented reject the entire scan.
-            if name == "base" || name == "meta" && attributes.contains_key("http-equiv") {
-                return Err(Error::Unauthorized);
-            }
             if phase == Phase::Images
                 && visible
                 && name == "img"

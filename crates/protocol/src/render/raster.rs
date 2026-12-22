@@ -5,7 +5,7 @@ use crate::{
     Error, Failure, HitRegion, Operation, RasterFrame, RasterRequest, Resource, local_target,
 };
 use engine::css;
-use engine::html::{self, NodeKind};
+use engine::html::NodeKind;
 use engine::image::Images;
 use engine::layout::Scene;
 use engine::paint::{Painter, View};
@@ -33,7 +33,7 @@ pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> 
 }
 
 fn render(request: RasterRequest) -> Result<RasterFrame, Failure> {
-    let doc = html::parse([request.html.as_slice()], None).map_err(|_| Failure::Document)?;
+    let doc = super::static_document(&request.html)?;
     // Repeated references can expand a small packet into many copies of
     // parsed rules. Stop supplying bytes on overflow and discard the cascade.
     let remaining = Cell::new(Some(64 * 1024_usize));

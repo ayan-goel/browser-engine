@@ -117,6 +117,22 @@ fn deliver(broker: &mut Broker, work: Dispatch, start: &Instant, ids: [u16; 2]) 
 fn fixture(path: &str) -> Option<Vec<u8>> {
     let (media, bytes): (&str, &[u8]) = match path {
         "/old/start" => return Some(redirect("/color.html")),
+        "/unsupported-redirect" => {
+            return Some(b"HTTP/1.1 302 Found\r\nLocation: /color.html\r\nContent-Type: text/plain\r\nContent-Length: 0\r\n\r\n".to_vec());
+        }
+        "/utf16" => ("text/html", b"\xff\xfe<\0p\0>\0"),
+        "/late-policy" => (
+            "text/html",
+            b"<link rel=stylesheet href=color.css><meta http-equiv=Content-Security-Policy content=none>",
+        ),
+        "/late-encoding" => (
+            "text/html",
+            b"<link rel=stylesheet href=color.css><meta charset=windows-1252>",
+        ),
+        "/protected" => (
+            "text/html",
+            b"<link rel=stylesheet href=color.css integrity=required><p>Offline text",
+        ),
         "/old/sheet" => return Some(redirect("/color.css")),
         "/cross-origin" => return Some(redirect("https://other.test/color.html")),
         "/query-redirect" => return Some(redirect("/color.html?private")),

@@ -7,6 +7,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Static document admission
+
+**2026-12-22 · Revision 0.35 · M4 · R01, F02–F04, N2–N3, S02**
+
+[ADR 070](decisions/070-static-response-review.md#integrated-document-admission)
+now requires one shared document check before CSS lookup. The first test
+admitted a late Windows-1252 declaration. All six discovery and six
+direct raster tests now pass, including stale-frame preservation and
+mixed-case UTF-8 labels.
+
+On Linux, `sh tests/isolated.sh` passed the broker refusals, policy and
+encoding scan failures and local stylesheet omission with no dependent
+fetches. The ordinary full-page comparisons and six embedded image cases
+still passed. Strict broker and protocol Clippy passed. This covers only
+controlled inputs. No public authority, personal data or OS traffic.
+
 ## Integrity metadata
 
 **2026-12-22 · Revision 0.34 · M4 · F04, R05, S02**

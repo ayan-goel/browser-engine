@@ -67,6 +67,12 @@ Apply the v1 generation checks, clean exit requirement, cancellation and
 failure preservation to raster replacements. Retain v1 unchanged.
 Neither version accepts public documents or grants access.
 
+**Static admission.** Before stylesheet lookup on every isolated path,
+reject UTF-16 byte order marks, unsupported meta charset labels, base
+elements and meta http-equiv declarations even after eligible links.
+The controlled renderer accepts only UTF-8 and UTF8 labels, ignoring
+case and surrounding ASCII whitespace.
+
 **Offline discovery v3.** First request linked CSS through the stylesheet
 pass. Then use the supplied sheets to find visible image references.
 Omit links with nonempty integrity metadata from lookup and application

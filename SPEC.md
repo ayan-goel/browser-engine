@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.34 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.35 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -304,6 +304,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.35 | 2026-12-22 | [Static document admission](docs/progress.md#static-document-admission) before discovery and rasterization. |
 | 0.34 | 2026-12-22 | [Integrity metadata](docs/progress.md#integrity-metadata) on linked sheets blocks unverified use. |
 | 0.33 | 2026-12-22 | [Blocked ports](docs/progress.md#blocked-ports) before broker admission. |
 | 0.32-response-review.1 | 2026-12-22 | M4, F02–F04, R01 [static response review](docs/progress.md#static-response-review) covers redirect metadata, text encoding and remaining policy gaps. |

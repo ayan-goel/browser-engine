@@ -82,3 +82,19 @@ still require integrated admission checks.
    404s only. Verify policy and media failures, cancellation during decoding,
    cache and log privacy, slot reuse and visible recovery across the full
    path. The [M4 gates](../gates.md#m4--static-browsing) remain open.
+
+## Integrated document admission
+
+Revision 0.35 adds a shared check to the isolated layout, discovery and
+raster entry points. Require the supported UTF-8 subset, reject UTF-16
+marks and reject unsupported parsed charset declarations, base elements
+and meta http-equiv directives. Inspect the whole parsed tree before CSS
+lookup, including hidden nodes and declarations after a link. Rechecking
+at each entry costs a tree walk. It avoids trusting that a caller always
+ran the correct scan on the same bytes.
+
+This conservative policy can reject a document that a full HTML encoding
+algorithm would display. It covers the engine's parsed tree only. It
+does not implement encoding sniffing, CSP evaluation, integrity digests
+or general Fetch behavior. The [process checks](../../crates/protocol/examples/isolated-check/policy.rs)
+use only the synthetic broker and local interpreter.

@@ -378,3 +378,14 @@ Require an unchanged background selection, the final address and frame on
 the second tab, a fully visible return link after scrolling and rejection
 on a retained closed tab. The test driver writes only the two bounded PNG
 captures outside the sandbox. No personal profile or clipboard is involved.
+
+## Integrated static policy
+
+Run `sh tests/isolated.sh`. Require the blocked-port refusal, invalid
+redirect and UTF-16 broker refusals, then two isolated scan failures
+with no eligible references. The final controlled page has a stylesheet
+that requires integrity checking. Require empty sheet and image lists
+and a rendered page with visible text. The separate successful color
+page must still match every pixel and the return link. Also run
+`cargo test --locked --offline -p protocol --test discovery --test raster_process`
+to exercise directly supplied packets and preservation of earlier pixels.
