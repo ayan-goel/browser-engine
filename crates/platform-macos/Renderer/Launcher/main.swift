@@ -4,6 +4,7 @@ import Security
 final class Launcher: NSObject, NSXPCListenerDelegate, BundledRenderer {
     private var owner: NSXPCConnection?
     private var next: UInt64 = 1
+    private var children = Set<Int32>()
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         guard owner == nil, let requirement = Identity.clientRequirement(from: .main) else { return false }
@@ -22,7 +23,7 @@ final class Launcher: NSObject, NSXPCListenerDelegate, BundledRenderer {
     func render(_ sequence: UInt64, until deadline: UInt64, caller: FileHandle,
                 reply: @escaping (FileHandle?, Int, Int32) -> Void) {
         let now = MessagePipe.now
-        guard next == sequence, (1...3).contains(sequence), now < deadline,
+        guard next == sequence, let step = SealedStep(sequence), now < deadline,
               deadline - now <= 5_000_000_000, MessagePipe.acceptsCaller(caller),
               let owner else {
             reply(nil, 0, 0)
@@ -33,8 +34,8 @@ final class Launcher: NSObject, NSXPCListenerDelegate, BundledRenderer {
         next = 0
         let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/Raster")
         guard let requirement = Identity.nestedRequirement(Identity.raster),
-              let request = BundledPage.resource(sequence, "request", BundledPage.maxRequest),
-              let size = BundledPage.resource(sequence, "size", 8),
+              let request = step.packet(reply: false),
+              let size = BundledPage.resource(step.phase, "size", 8),
               let expected = Int(String(decoding: size, as: UTF8.self)),
               (32...BundledPage.maxReply).contains(expected) else {
             reply(nil, 0, 0)
@@ -46,27 +47,33 @@ final class Launcher: NSObject, NSXPCListenerDelegate, BundledRenderer {
             return
         }
 
-        let mode: UInt32 = sequence == 1 ? 3 : sequence == 2 ? 4 : 2
-        let job = RenderJob(tab: 2, document: 1, request: sequence, mode: mode)
+        let mode: UInt32 = step.phase == 1 ? 3 : step.phase == 2 ? 4 : 2
+        let job = RenderJob(tab: 2, document: step.document, request: sequence, mode: mode)
         var data = Data(count: expected)
         let progress = owner.remoteObjectProxyWithErrorHandler { _ in } as! RendererProgress
         defer { withExtendedLifetime(caller) {} }
         let sample = request.withUnsafeBytes { input in
             data.withUnsafeMutableBytes { output in
-                render_once(tool.path, job, deadline, caller.fileDescriptor, { progress.rasterSent() },
+                render_once(tool.path, job, deadline, caller.fileDescriptor, { progress.rasterSent(sequence) },
                             input.baseAddress, input.count, output.baseAddress, expected)
             }
         }
-        guard MessagePipe.now < deadline else { reply(nil, 0, 0); return }
-        if sample.cancelled {
-            reply(nil, 0, -2)
-            return
-        }
-        guard sample.pid > 0, let pipe = MessagePipe.send(data, deadline: deadline) else {
+        guard MessagePipe.now < deadline, sample.pid > 0, children.insert(sample.pid).inserted else {
             reply(nil, 0, 0)
             return
         }
-        next = sequence + 1
+        if sample.cancelled {
+            // Only a reaped first raster may leave a fresh scan available.
+            // No work starts until another explicit request arrives.
+            if sequence == 3 { next = 4 }
+            reply(nil, 0, -2)
+            return
+        }
+        guard let pipe = MessagePipe.send(data, deadline: deadline) else {
+            reply(nil, 0, 0)
+            return
+        }
+        next = step.phase == 3 ? 0 : sequence + 1
         reply(pipe, expected, sample.pid)
     }
 }

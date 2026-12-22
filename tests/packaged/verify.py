@@ -71,6 +71,13 @@ def tab(app, mode, expected):
     lines = run.stdout.splitlines()
     refused = expected == b"Packaged tab retained its original document"
     stopped = mode == "--verify-renderer-active"
+    if stopped:
+        check(len(lines) == 7 and lines[2] == b"Active renderer stopped and reaped",
+              "Stop must complete before manual recovery")
+        for row, line in enumerate(lines[3:6], 4):
+            check(line.startswith(f"Renderer operation {row} matched ".encode()), "Missing fresh reply")
+        check(lines[-1] == expected, "Missing recovered document")
+        del lines[2:6]
     if refused:
         check(b"Renderer reply rejected" in run.stderr.splitlines(), "Missing tab rejection")
     if expected == b"Packaged tab committed and drew the isolated page":
@@ -118,7 +125,7 @@ def verify():
     execute(APP, 3, 0)
     tab(APP, "--verify-renderer-tab", b"Packaged tab committed and drew the isolated page")
     tab(APP, "--verify-renderer-stop", b"Packaged tab discarded late pixels")
-    tab(APP, "--verify-renderer-active", b"Active renderer stopped and reaped")
+    tab(APP, "--verify-renderer-active", b"Explicit recovery drew a fresh frame on the same launcher")
     tab(APP, "--verify-renderer-close", b"Reopened tab discarded late pixels")
     for mode, reason in [
         ("client", b"Renderer connection interrupted"),

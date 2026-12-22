@@ -265,6 +265,9 @@ The changed-pixel copy must match only the two scans, reject the raster
 and retain the original address and history. The active case `--verify-renderer-active` must match only the two
 scans, stop the raster after request delivery and confirm reap without
 receiving frame bytes. A held completed result is insufficient here.
+It must then match operations 4–6 from new children on the same launcher
+after an explicit read. Reject output that orders recovery before the
+stop receipt.
 Check the [pipe controls](../../tests/packaged/Transfer.c) for an open
 writer, expired deadline, forbidden data, EOF and invalid descriptor.
 The [caller-loss control](../../tests/packaged/Owner.c) requires EOF

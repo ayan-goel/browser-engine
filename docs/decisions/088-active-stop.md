@@ -38,7 +38,8 @@ Do not emit a frame even if some bytes reached the launcher before Stop.
 
 The notification does not prove where the guest was in decoding or paint.
 Keep the separate [paint checkpoint](071-paint-checkpoint.md), process-loss
-testing, same-service recovery, descriptor review and public gates open.
+testing, descriptor review and public gates open. [Recovery](#recovery-on-the-same-service)
+was added in revision 0.57.
 
 ## Loss of the only writer
 
@@ -55,3 +56,21 @@ tool. Close the caller only after the complete request. Demand the real
 reap acknowledgement and a subsequent ECHILD for the owned PID. This
 isolates pipe lifetime from XPC delivery. The test does not reproduce a
 macOS app crash or establish XPC invalidation ordering.
+
+## Recovery on the same service
+
+Relaunching the service costs more than the five-second limit
+([ADR 049](049-launch-study.md)), so recovery must reuse it. Consume
+admission before each generation starts and restore it only from two
+facts: the launcher's confirmed reap and the client's bodyless receipt.
+A timeout, a rejected reply or a lost connection leaves admission spent.
+
+Number operations 1–3 for the first document and 4–6 for the second.
+Both ends derive the headers independently from the signed template.
+The alternative of resetting the counter would make an old raster reply
+valid for the new document. Reject any repeated child PID in either
+generation. The exported progress object refers weakly to the first job,
+which avoids a connection cycle and drops notices for a retired job.
+
+The check allows exactly one recovery. A general session needs an
+unbounded monotonic document counter in place of the fixed table.

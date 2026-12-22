@@ -96,7 +96,8 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
 // Run before AppKit or Library initialization. No user profile, file
 // argument, address or clipboard is needed to verify the sealed page.
 if CommandLine.arguments.dropFirst().elementsEqual(["--verify-renderer"]) {
-    exit(RendererCheck.read() != nil ? EXIT_SUCCESS : EXIT_FAILURE)
+    let lease = RenderLease()
+    exit(lease.session.read(lease) != nil ? EXIT_SUCCESS : EXIT_FAILURE)
 }
 if CommandLine.arguments.count == 2,
    let mode = PackagedTab.Mode(rawValue: CommandLine.arguments[1]) {

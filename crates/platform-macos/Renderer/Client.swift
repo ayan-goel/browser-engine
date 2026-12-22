@@ -2,26 +2,44 @@ import Foundation
 
 // A bounded, profile-free diagnostic for the packaged application.
 // All expected replies come from the signed application, never the service.
-enum RendererCheck {
-    static func read(_ lease: RenderLease = RenderLease()) -> Data? {
-        let cold = MessagePipe.now
+final class RendererCheck: @unchecked Sendable {
+    private let lock = NSLock()
+    private var connection: NSXPCConnection?
+    private var launcher: Int32?
+    private var children = Set<Int32>()
+    private var next: UInt64 = 1
+
+    deinit { connection?.invalidate() }
+
+    private func connect(_ lease: RenderLease) -> NSXPCConnection? {
+        if let connection { return connection }
         guard let requirement = Identity.nestedRequirement(Identity.launcher) else { return nil }
         let connection = NSXPCConnection(serviceName: Identity.launcher)
         connection.setCodeSigningRequirement(requirement)
         connection.remoteObjectInterface = NSXPCInterface(with: BundledRenderer.self)
         connection.exportedInterface = NSXPCInterface(with: RendererProgress.self)
-        connection.exportedObject = lease
+        connection.exportedObject = RasterNotice(lease)
         connection.resume()
-        defer { lease.stop(); connection.invalidate() }
+        self.connection = connection
+        return connection
+    }
 
-        var children = Set<Int32>()
-        var launcher: Int32?
+    func read(_ lease: RenderLease) -> Data? {
+        // Consume admission before starting. Only an authenticated stop
+        // receipt below can authorize a new generation on this connection.
+        guard lease.session === self, lock.try() else { return nil }
+        defer { lock.unlock() }
+        let first = next
+        guard first == 1 || first == 4, !lease.wasStopped else { return nil }
+        next = 0
+        defer { lease.stop() }
+        let cold = MessagePipe.now
+        guard let connection = connect(lease) else { return nil }
         var raster: Data?
-        for sequence in 1...3 {
-            let start = sequence == 1 ? cold : MessagePipe.now
+        for row in first...(first + 2) {
+            let start = row == first ? cold : MessagePipe.now
             let deadline = start + 5_000_000_000
-            let row = UInt64(sequence)
-            guard let expected = BundledPage.resource(row, "reply", BundledPage.maxReply) else { return nil }
+            guard let step = SealedStep(row), let expected = step.packet(reply: true) else { return nil }
             let ready = DispatchSemaphore(value: 0)
             var child: Int32?
             // Foundation supplies an NSProxy for the registered interface.
@@ -58,7 +76,7 @@ enum RendererCheck {
                 }
                 // Only the sealed 1024 × 1800 raster has pixels. Retain
                 // bytes from the child, never the build's comparison file.
-                if row == 3 {
+                if step.phase == 3 {
                     let end = 36 + 1024 * 1800 * 4
                     guard reply.count >= end, reply.prefix(4) == Data([66, 69, 2, 2]),
                           reply[32..<36] == Data([0, 4, 8, 7]) else { return }
@@ -74,6 +92,7 @@ enum RendererCheck {
             guard peer > 0, peer != getpid(), launcher == nil || peer == launcher else { return nil }
             if child == -2 {
                 lease.confirm()
+                if lease.wasReaped { next = 4 }
                 return nil
             }
             guard !lease.wasStopped, peer != child, child != getpid(),
@@ -83,6 +102,6 @@ enum RendererCheck {
             guard elapsed < 5_000_000_000 else { return nil }
             print("Renderer operation \(row) matched \(expected.count) bytes in \(elapsed) ns")
         }
-        return children.count == 3 ? raster : nil
+        return children.count == (first == 1 ? 3 : 5) ? raster : nil
     }
 }

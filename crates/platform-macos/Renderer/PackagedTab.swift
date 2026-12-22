@@ -103,7 +103,9 @@ final class PackagedTab {
             }
             switch mode {
             case .open: print("Packaged tab retained its original document")
-            case .active: print("Active renderer stopped and reaped")
+            case .active:
+                print("Active renderer stopped and reaped")
+                try await owner.recover(page, host)
             case .stop: print("Packaged tab discarded late pixels")
             case .close: print("Reopened tab discarded late pixels")
             }
@@ -126,14 +128,33 @@ final class PackagedTab {
         print("Packaged tab committed and drew the isolated page")
     }
 
-    private func checkDraw(_ page: ReaderPage, _ expected: CGImage, _ label: String) throws {
+    private func recover(_ page: ReaderPage, _ host: ReaderWindow) async throws {
+        let fresh = PackagedTab(RenderLease(session: lease.session))
+        page.packaged = fresh
+        page.open("color.html")
+        await page.settle()
+        let frame = try page.snapshot()
+        guard frame.url == Self.color, frame.error == nil, frame.pending == nil,
+              host.location.stringValue == Self.color, frame.canBack, !frame.canForward,
+              let image = fresh.image else { throw ReaderBridge.Failure.unavailable }
+        try fresh.checkDraw(page, image, nil)
+        host.goBack()
+        await page.settle()
+        let home = try page.snapshot()
+        guard !home.canBack, home.canForward, home.url == "fixture://reader/index.html",
+              fresh.image == nil else { throw ReaderBridge.Failure.unavailable }
+        print("Explicit recovery drew a fresh frame on the same launcher")
+    }
+
+    private func checkDraw(_ page: ReaderPage, _ expected: CGImage, _ label: String?) throws {
         drawn = nil
         guard let surface = page.bitmapImageRepForCachingDisplay(in: page.bounds) else {
             throw ReaderBridge.Failure.unavailable
         }
         page.cacheDisplay(in: page.bounds, to: surface)
-        guard drawn === expected,
-              let png = surface.representation(using: .png, properties: [:]),
+        guard drawn === expected else { throw ReaderBridge.Failure.unavailable }
+        guard let label else { return }
+        guard let png = surface.representation(using: .png, properties: [:]),
               png.count <= 8 << 20 else { throw ReaderBridge.Failure.unavailable }
         // Only this immutable, synthetic document is eligible. The
         // unsandboxed verifier owns both fixed capture destinations.

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.56 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.57 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -148,7 +148,9 @@ on the current ticket. Stop, closure or a refused frame may never install
 the replacement. Share each absolute monotonic deadline with the signed
 launcher. On active Stop, retire the job before signalling the child owner.
 Require confirmed termination and reap with no frame before acknowledging
-that stop. Keep standard reader navigation unchanged.
+that stop. Only an explicit new read after confirmed raster cancellation
+can start the second generation on the same service. Keep standard
+reader navigation unchanged.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -392,6 +394,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.57 | 2026-12-22 | [Packaged recovery](docs/progress.md#packaged-recovery) after active stop on the same service (A03, B13, N01–N02). |
 | 0.56 | 2026-12-22 | [Interrupted launcher pipes](docs/progress.md#interrupted-launcher-pipes) exercise caller loss during reads and writes (A03, B13, S02–S03). |
 | 0.55-style-memory.1 | 2026-12-22 | M6, V03, S03 [Calculated style memory](docs/progress.md#calculated-style-memory) on paired offline builds. No gate change. |
 | 0.55 | 2026-12-22 | [Active packaged stop](docs/progress.md#active-packaged-stop) under one client deadline (A03, B13, S02–S03). |

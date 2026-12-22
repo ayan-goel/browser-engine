@@ -90,7 +90,7 @@ final class ReaderQueue {
                 if let lease = job.lease {
                     // Deliver an unprepared job on failure. Rust retains
                     // the old page without a local fallback for this read.
-                    guard let pixels = RendererCheck.read(lease),
+                    guard let pixels = lease.session.read(lease),
                           let image = ReaderBridge.image(bytes: pixels, width: 1024, height: 1800)
                     else { return }
                     job.verifiedImage = image

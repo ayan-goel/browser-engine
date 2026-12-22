@@ -104,7 +104,8 @@ The [marker control](progress/2026-12-22-isolation.md#launcher-storage-controls)
 denial of native storage shared across tabs. The [paint stop](progress.md#disposable-paint-cancellation)
 covers a suspended partial fill and an explicit fresh replacement.
 [Active packaged Stop](progress.md#active-packaged-stop) confirms child
-termination after raster request delivery. Production identity, atomic
+termination after raster request delivery, and [packaged recovery](progress.md#packaged-recovery)
+draws a fresh frame on the same launcher afterwards. Production identity, atomic
 launch verification, concurrency, caller exit and interruption at an
 identified decode or paint step remain open.
 [Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external

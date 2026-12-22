@@ -7,6 +7,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Packaged recovery
+
+**2026-12-22 · Revision 0.57 · M4 · A03, B13, N01–N02**
+
+Stopping an active raster previously ended the only sequence its launcher
+would accept. [ADR 088](decisions/088-active-stop.md#recovery-on-the-same-service)
+now admits one fresh scan, but only after the launcher reaped the cancelled
+child and the app received that receipt. Nothing restarts by itself. Each
+side builds the second generation's packets from its own signed template,
+so a late reply for the first document fails the byte comparison even
+though both documents have the same body.
+
+On arm64 macOS 27.2.1 `make packaged-test` passed. After an active Stop the
+app opened the page again explicitly, matched operations 4–6 from three
+new children under the same launcher process, drew the frame and returned
+with Back. The four signing and reply mismatch controls still refused.
+The result covers one recovery of one sealed page. Repeated recoveries,
+arbitrary documents and the integrated suite are separate.
+
 ## Interrupted launcher pipes
 
 **2026-12-22 · Revision 0.56 · M4 · A03, B13, S02–S03**
