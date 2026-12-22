@@ -1,7 +1,7 @@
 import Foundation
 
 enum BrokerPins {
-    static let service = "local.browser-engine.rust.broker"
+    static let service = Identity.client + ".broker"
     static let child = service + ".child"
 
     static func caller() -> String? {

@@ -118,3 +118,19 @@ errors without record contents on failure. No renderer or page access.
 one explicit repeat of a failed eligible fixture navigation. Preserve
 the old address, page and both history stacks until the new read commits.
 No automatic dispatch, rejected input disclosure or exception to TLS policy.
+
+## Composed services
+
+The [controlled service client](../decisions/096-signed-pages.md) uses
+one off-main session and two independently authenticated XPC connections.
+Take all effects before applying another event. The broker returns one
+canonical document URL, typed content and a mandatory style policy.
+Transfer its bytes without interpreting HTML in the client. Only the
+session can issue a resource fetch. Check cleanup before the first frame
+and retain no broker child for later scrolling.
+
+The session frame, title and destination commit together. A stopped
+navigation must reject an already completed reply without emitting a
+scan. A prior page keeps its history on navigation failure. Never allow
+data from an unconfirmed renderer or lost broker to replace it.
+The test client has no ordinary browser or profile entry point.

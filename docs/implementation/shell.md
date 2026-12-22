@@ -159,3 +159,14 @@ never replaces the committed URL.
 The crate builds as a Rust library. The signed composition must link it into
 the single static archive with the reader, since two archives would carry
 two Rust runtimes and two document counters.
+
+## Two-service page driver
+
+[PageSession](../../crates/platform-macos/Pages/Session.swift) owns one
+Rust handle. Copy the bounded text, title and bytes immediately after
+each effect. [PageDriver](../../crates/platform-macos/Pages/Driver.swift)
+calls BrokerClient for opens and fetches. Match the receipt's IDs, then
+return its URL, body and style mask to Rust. Use PageClient on its serial
+owner for every scan and frame. The callback reports observations for
+the offscreen test. A real UI still needs asynchronous scheduling and
+a foreground generation check before presentation.

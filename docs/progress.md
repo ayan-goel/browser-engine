@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed page composition
+
+**2026-12-22 · Revision 0.68 · M4 · A03, N01–N05, S01–S03**
+
+The [two-service driver](decisions/096-signed-pages.md) sends real v4
+packets derived from the controlled broker's wire 3 responses. It checks
+cleanup before painting and keeps the socket implementation out of the
+host, both services and their tools. Only the test app sees the comparison
+pixels. Public loading and distribution remain disabled.
+
+On arm64 macOS 27.2.1, `make composition-test` and the separately
+authorized `make signed-composition-test` both passed. Each checked
+all five sandbox grants and signing identities, matched 2,097,152 RGBA
+bytes across two 1,024 × 256 windows, and verified the redirected URL,
+title and one omitted image. Certificate, HTTP and connection failures
+kept history intact. A held broker reply after Stop caused no work.
+Both inline restrictions reached each scan and the raster. Back restored
+the second window on a newer document. The Swift client type-checked.
+The v4 Rust session passed 611 Linux tests with the 64 KiB limit and
+the real-pipe session checks. The combined full suites remain separate.
+No public destination, user profile or visible UI was involved.
+
 ## Controlled 64 KiB path
 
 **2026-12-22 · Revision 0.67 · M4 · F03–F04, S02–S03**

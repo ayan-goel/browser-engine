@@ -192,6 +192,12 @@ redirect checks at the reviewed revision.
    downloads, persistent HTTP cache, automatic retries or fallback. Public
    scripting needs separate approval. Distribution needs S04 and owner approval.
 
+The [signed composition](decisions/096-signed-pages.md) exercises both
+controlled services and the Rust session in one profile-free client.
+It does not close B6, authorize a public load or replace the physical
+display check. Keep the app path, simultaneous pressure and launch
+integrity checks separate.
+
 ## M5 · Offline interaction
 
 [Signed script checks](verification/script.md#m5-script-experiments) use a separate

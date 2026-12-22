@@ -43,6 +43,19 @@ The original Field Notes fixtures are project-authored. The native test writes
 reflow, keyboard and pointer navigation, fragments and visible error recovery.
 Manually test ⌘+/−/0 and moving the window between displays.
 
+## Signed service composition
+
+On an Apple Silicon Mac with the Wasm target, run `make composition-test`
+separately or as part of `make verify`.
+With separate local signing approval, also run `make signed-composition-test`.
+[ADR 096](decisions/096-signed-pages.md) explains the boundary.
+Require independent signatures, sandbox grants and nested pins, two exact
+windows of the redirected page with its title and one missing image,
+typed certificate, HTTP and connection failures, a stale response after Stop,
+both inline CSP restrictions through every phase, and a restored Back frame.
+All destinations are fixed synthetic inputs. No normal reader or personal
+profile is involved.
+
 ## D0 · Documentation
 
 Check local paths, anchors, tables, case IDs, decision index and status claims.

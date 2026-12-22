@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.67 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.68 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -248,6 +248,12 @@ bound both directions and use one monotonic deadline and caller lease.
 Require checked cleanup on release, expiry or caller loss. Retire a failed
 owner before another load. Grant no network access and keep probes separate.
 
+The [signed composition](docs/decisions/096-signed-pages.md) connects
+the Rust coordinator to both XPC services in a profile-free offline
+build. Resolve only compiled test responses. Release the document broker
+before the first raster and commit only checked replies to the current
+session. Never load the socket child or grant network access in this build.
+
 ## Rendering
 
 - **R01–R03** Decode UTF-8 incrementally with BOM, replacement and newline
@@ -472,6 +478,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.68 | 2026-12-22 | [Signed page composition](docs/progress.md#signed-page-composition) runs one session through both controlled services (M4, A03, N01–N02, S02–S03). |
 | 0.67 | 2026-12-22 | [Controlled 64 KiB path](docs/progress.md#controlled-64-kib-path) unifies wire 3 and v4 page limits (F03, S03). |
 | 0.66 | 2026-12-22 | [Resolver roadmap](docs/progress.md#resolver-roadmap) keeps system DNS for M4 and adds an optional in-house resolver to M6 (F02, X2). |
 | 0.65-session-v4.1 | 2026-12-22 | M4, A03, F04, N01–N02, R05, R08–R09, S02–S03 [Session page packets](docs/progress.md#session-page-packets) bind document policy, title and bands to v4 operations. |

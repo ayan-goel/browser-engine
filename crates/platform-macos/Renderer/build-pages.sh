@@ -17,7 +17,12 @@ export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/renderer.wasm"
 cargo build --release --offline --locked -p isolator --features embedded --bin isolated-renderer
 cp "$CARGO_TARGET_DIR/release/isolated-renderer" "$service/Contents/MacOS/Raster"
 clang -O2 -Wall -Wextra -Werror -fblocks -c "$launcher/PageChild.c" -o "$work/child.o"
-swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
+case "${2:-}" in
+    ""|--composition) set -- ;;
+    --signed-composition) set -- -D LOCAL_DEVELOPMENT -D PAGE_COMPOSITION ;;
+    *) exit 2 ;;
+esac
+swiftc "$@" -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
     -D PACKAGED_RENDERER -module-cache-path "$(pwd -P)/target/swift-cache" \
     -import-objc-header "$launcher/PageChild.h" "$work/child.o" \
     "$src/Identity.swift" "$src/MessagePipe.swift" "$src/PageChannel.swift" \

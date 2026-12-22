@@ -1,0 +1,106 @@
+import Foundation
+
+enum PageFailure: Error {
+    case session, output, cleanup, deadline, operation, renderer
+}
+
+struct PageEffect {
+    let record: SessionEffect
+    let text: Data
+    let title: Data
+    let bytes: Data
+
+    init(_ session: UnsafeMutableRawPointer, _ effect: SessionEffect) throws {
+        record = effect
+        // Copy now. Taking even the next effect retires all borrowed data.
+        func copy(_ field: Int, _ length: UInt32, _ limit: Int) throws -> Data {
+            guard length <= limit else { throw PageFailure.output }
+            guard length != 0 else { return Data() }
+            var data = Data(count: Int(length))
+            let size = data.withUnsafeMutableBytes { buffer in
+                session_copy(session, UInt32(field), buffer.bindMemory(to: UInt8.self).baseAddress, buffer.count)
+            }
+            guard size == length else { throw PageFailure.output }
+            return data
+        }
+        text = try copy(SessionText, effect.text_length, BrokerLimits.url)
+        title = try copy(SessionTitle, effect.title_length, 512)
+        let frame = effect.kind == EffectCommit || effect.kind == EffectShow
+        bytes = try copy(SessionData, effect.data_length, frame ? 16 << 20 : (1 << 20) + 32)
+        if frame {
+            let width = Int(effect.width), height = Int(effect.height)
+            guard (1...2048).contains(width), (1...2048).contains(height),
+                  bytes.count == width * height * 4 else { throw PageFailure.output }
+        }
+    }
+}
+
+// One serial owner calls this bridge. Neither XPC callback may access
+// the session pointer, including on cancellation or delayed delivery.
+final class PageSession {
+    let tab: UInt64
+    private let handle: UnsafeMutableRawPointer
+
+    init(tab: UInt64, width: UInt16, height: UInt16, counter: UnsafeMutableRawPointer) throws {
+        guard let value = session_new(tab, width, height, counter) else { throw PageFailure.session }
+        self.tab = tab
+        handle = value
+    }
+
+    deinit { session_free(handle) }
+
+    private func take(_ status: Int32) throws -> [PageEffect] {
+        guard status == SessionAccepted else { throw PageFailure.session }
+        var record = SessionEffect()
+        var effects = [PageEffect]()
+        while session_next(handle, &record) {
+            effects.append(try PageEffect(handle, record))
+        }
+        return effects
+    }
+
+    func navigate(_ address: String) throws -> [PageEffect] {
+        let status = Data(address.utf8).withUnsafeBytes {
+            session_navigate(handle, $0.bindMemory(to: UInt8.self).baseAddress, $0.count)
+        }
+        return try take(status)
+    }
+
+    func command(_ command: Int, _ value: UInt64 = 0) throws -> [PageEffect] {
+        try take(session_command(handle, UInt32(command), value))
+    }
+
+    func scroll(_ document: UInt64, _ offset: UInt32) throws -> [PageEffect] {
+        try take(session_scroll(handle, document, offset))
+    }
+
+    func broker(_ input: BrokerReceipt) throws -> [PageEffect] {
+        let status = input.url.withUnsafeBytes { address in
+            input.body.withUnsafeBytes { body in
+                var receipt = SessionReceipt(document: input.document, operation: input.operation,
+                    status: input.status, http_status: input.httpStatus, media: input.media,
+                    url: address.bindMemory(to: UInt8.self).baseAddress, url_length: address.count,
+                    body: body.bindMemory(to: UInt8.self).baseAddress, body_length: body.count,
+                    style_blocks: input.styleBlocks)
+                return session_broker(handle, &receipt)
+            }
+        }
+        return try take(status)
+    }
+
+    func render(_ record: SessionEffect, _ result: PageResult) throws -> [PageEffect] {
+        let status: Int
+        switch result.outcome {
+        case .accepted, .layoutFailed, .documentFailed: status = RenderComplete
+        case .timeout: status = RenderTimeout
+        case .unavailable, .untrusted, .unconfirmed: status = RenderUnavailable
+        default: status = RenderFailed
+        }
+        let bytes = result.bytes ?? Data()
+        let accepted = bytes.withUnsafeBytes {
+            session_render(handle, record.document, record.operation, UInt32(status),
+                           $0.bindMemory(to: UInt8.self).baseAddress, $0.count)
+        }
+        return try take(accepted)
+    }
+}

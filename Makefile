@@ -59,6 +59,7 @@ verify: check native-test signed-host-test
 	$(MAKE) packaged-test
 	sh tests/launch-pages/run.sh
 	sh tests/packaged-broker/run.sh
+	$(MAKE) composition-test
 	./target/release/Reader --self-test
 	@nm -gjU target/actions-shell/checks > target/action-symbols.txt
 	@nm -gjU $(BINARY) > target/browser-symbols.txt
@@ -104,3 +105,11 @@ packaged-test: isolated-browser
 development-test:
 	sh crates/platform-macos/Renderer/package.sh --development
 	python3 -B tests/packaged/development.py
+
+.PHONY: composition-test signed-composition-test
+composition-test:
+	sh tests/composition/run.sh --composition
+
+# Only the separately authorized local check selects an existing identity.
+signed-composition-test:
+	sh tests/composition/run.sh --signed-composition

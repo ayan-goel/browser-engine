@@ -25,7 +25,13 @@ rustc --edition 2024 -O -D warnings "$src/Service/bridge.rs" --crate-type static
 
 checks=${3:-}
 set --
-if test "$checks" = --checks; then
+if test "$checks" = --signed-composition || test "$checks" = --composition; then
+    . "$host/Pages/signing.sh"
+    select_signer "$checks"
+    id="$identifier.broker"
+    plutil -replace CFBundleIdentifier -string "$id" "$service/Contents/Info.plist"
+    if test "$identity" != -; then set -- -D LOCAL_DEVELOPMENT -D PAGE_COMPOSITION; fi
+elif test "$checks" = --checks; then
     : "${STUDY_ROOT:?}" "${STUDY_PORT:?}"
     cargo build --release --locked --offline -p broker --example checked-public
     cp "$out/examples/checked-public" "$tool"
@@ -33,12 +39,23 @@ if test "$checks" = --checks; then
     plutil -replace AccessRoot -string "$STUDY_ROOT" "$service/Contents/Info.plist"
     plutil -replace AccessPort -string "$STUDY_PORT" "$service/Contents/Info.plist"
     set -- -D BROKER_CHECKS tests/macos/AccessChecks.swift
+elif test -n "$checks"; then
+    exit 2
 fi
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
     -module-cache-path "$CARGO_TARGET_DIR/broker-swift" -D PACKAGED_RENDERER \
     -import-objc-header "$src/Service/Bridge.h" "$host/Renderer/Identity.swift" \
     "$src/Channel.swift" "$src/BrokerPipe.swift" "$src/Service/"*.swift "$@" \
     "$work/libservice.a" -o "$service/Contents/MacOS/Broker"
+
+if test "$checks" = --signed-composition || test "$checks" = --composition; then
+    seal "$tool" "$id.child" "$host/Renderer/Launcher/Raster.entitlements"
+    pin_child "$service"
+    seal "$service" "$id" "$host/Bundle/Browser.entitlements"
+    plutil -replace BrokerCDHash -string "$hash" "$app/Contents/Info.plist"
+    sh tests/network-child.sh "$service"
+    exit 0
+fi
 
 # Local offline builds only. Pin inside out so each seal covers its child.
 sign_broker() {

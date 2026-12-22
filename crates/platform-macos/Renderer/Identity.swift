@@ -2,7 +2,9 @@ import Foundation
 import Security
 
 enum Identity {
-    #if LOCAL_DEVELOPMENT
+    #if LOCAL_DEVELOPMENT && PAGE_COMPOSITION
+    static let client = "local.browser-engine.rust.signedpages"
+    #elseif LOCAL_DEVELOPMENT
     static let client = "local.browser-engine.rust.signedcheck"
     #elseif PACKAGED_RENDERER
     static let client = "local.browser-engine.rust"
