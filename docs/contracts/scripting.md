@@ -1,7 +1,8 @@
 # Script experiments
 
 **M5 component experiment.** The [script worker](../decisions/023-script.md)
-accepts only compiled synthetic case names. A separate test supervisor kills and
+accepts only compiled case names. One [reviewed MDN page](../decisions/080-offline-page.md)
+runs with synthetic field values and events. A separate test supervisor kills and
 reaps stalled children. Test QuickJS limits and denial probes before interaction
 fixtures. No reader linkage, runtime document input or public script mode.
 

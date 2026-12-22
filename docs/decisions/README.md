@@ -59,6 +59,7 @@
 | [076 · Remove one ordinary visit](076-history-removal.md) | Adopted for M2 | B03, B10, D01, P04, matching saved tabs and retained navigation |
 | [077 · Concurrent signed pages](077-page-pressure.md) | Test only | M4, A03, S03, V03, two admitted document workers and one isolated cancellation |
 | [078 · Manual retry](078-manual-retry.md) | M2 fixtures | One-use failure context with original history movement |
+| [080 · One compiled MDN page](080-offline-page.md) | Test only | M5, J01–J02, R03, S04, unchanged teaching example and local event dispatch |
 | [082 · Controlled broker descriptors](082-broker-stdio.md) | Offline | M4, A03, S01–S03, child stdio, descriptor exclusion and exclusive reaping |
 | [083 · Packaged renderer](083-packaged-renderer.md) | Offline development | M4, A03, S01–S03, sealed scans and raster with a probe-free tool |
 

@@ -5,7 +5,8 @@ M2 and M3 can advance independently. M4 needs both. M5 needs M3.
 M3 subsequently passed the controlled checks. M2, M4 and M5 remain open. Use [the spec](../SPEC.md#milestones) for requirements
 and the [verification guide](verification.md#recording-results) to record each
 result on the revision tested. **Mac** means a logged-in Apple Silicon target.
-Use synthetic inputs and temporary profiles throughout. Ayan must approve
+Use synthetic inputs and temporary profiles throughout. The J1 worker also
+embeds one [reviewed teaching page](decisions/080-offline-page.md). Ayan must approve
 any change to privacy defaults or addition of privileges. Keep the current
 [design process](../SPEC.md#design) for UI work.
 
@@ -184,6 +185,6 @@ disconnected from scripts. Verify isolation before executing fixture scripts.
 
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |
-| J1 | [Event fixture](../crates/script/src/page.rs) checks dispatch, prevention, promise and timer order, text and pixels at selected checkpoints. | Retain those assertions through isolated fixture input and task-boundary rendering. Verify dirty work reaches only the current document. |
+| J1 | [Event fixture](../crates/script/src/page.rs) checks dispatch, prevention, promise and timer order, text and pixels at selected checkpoints. The [MDN case](progress.md#offline-mdn-page) checks current and stale edits on two loads of the same page. | Retain those assertions through isolated fixture input and task-boundary rendering. Verify dirty work and late frames reach only the current document. |
 | J2 | [Supervisor](../crates/script/tests/supervisor/mod.rs) kills a stall and exercises exhaustion. It [replaces a worker](progress/2026-12-21-script.md#navigation-during-a-timer) during a timer and checks fresh pixels. [A secondary promise budget](decisions/034-job-admission.md) catches mixed async bursts. [Budget probes](progress/2026-12-21-script.md#script-budget-boundaries) cover clock comparisons, allocation requests and adjacent recursion depths. | Measure actual stack and heap byte boundaries, interrupt latency and VM-level pending-job limits. **Mac** Repeat through native navigation and verify shell responsiveness and rejection of late callbacks and frames. |
 | J3 | [Worker assertions](../crates/script/src/requests.rs) compare GET and POST bytes, local denials, replacement and deferred fetch. [Reopens and failed comparisons](progress/2026-12-21-script.md#silent-request-comparisons) check silent output with Linux syscall counts. | **Mac** Observe the actual fixture run for zero socket opens, body writes or IPC transfers. Verify reload, history and recovery never replay a submission. Keep observations free of body data. |

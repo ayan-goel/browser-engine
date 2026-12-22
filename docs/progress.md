@@ -70,6 +70,41 @@ The marker covers the controlled broker only. No full workspace, combined
 page, production identity, atomic validation, descendant or public loading
 checks here. Keep [M4](gates.md#m4--static-browsing) open.
 
+## Offline MDN page
+
+**2026-12-22 · Revision 0.52-offline-pages.1 · M5 · J1, J01–J02, R03, S04**
+
+The compiled worker ran the complete 1,057-byte MDN Learning Area
+[Prevent default example](decisions/080-offline-page.md#source-review),
+including its unchanged inline JavaScript. Both upstream files matched
+the pinned Git blobs. The first run returned script status 3 without
+`querySelector`. A regular expression in the binding also broke the
+authored interaction case in this restricted VM. Validate tag names
+in Rust to keep the same VM features. A document walk per lookup
+preserves tree order without maintaining another index.
+
+The [case](verification/script.md#mdn-prevent-default) painted both
+labels, left a complete synthetic form alone and cancelled with
+“You need to fill in both names!” for either missing field. On reopening
+the same bytes, the old DOM owner expired and its paragraph handle
+returned `Stale` without dirtying the new page. All four frames matched
+independently authored static markup in text runs and all 256,000 RGBA
+bytes each. The taller viewport includes the warning. The reference
+shares the software renderer. No fixture reads or submissions occurred.
+
+With Rust 1.88.0, the [Linux debug and signed Mac release suites](verification/script.md#m5-script-experiments)
+each passed all 46 supervised cases, including the original limits and
+mid-timer cancellation. No skips or unexpected exits. Linux x86_64
+[filtered tracing](verification/script.md#offline-request-observation)
+of the MDN case counted only one execve. On arm64 macOS 27.2.1 the
+ad hoc signature verified with only App Sandbox, only libSystem linked
+directly and all six synthetic access probes denied. The four fixture
+hashes, targeted strict Clippy, formatting, single-engine guard,
+112 document checks and staged whitespace check passed.
+The Linux run provides no OS sandbox evidence. Full workspace checks,
+native navigation with late frames and public scripting remain separate.
+No reader, permissions or distribution change.
+
 ## Script task costs
 
 **2026-12-22 · Revision 0.52 · M5 · J02–J03, S03**

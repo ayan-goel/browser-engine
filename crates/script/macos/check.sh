@@ -3,6 +3,7 @@ set -eu
 test "$(uname -s)" = Darwin && test "$(uname -m)" = arm64
 sw_vers -productVersion
 rustc --version
+shasum -a 256 -c crates/script/fixtures/SHA256SUMS
 export CARGO_TARGET_DIR="$PWD/target/script-test"
 cargo build --release --offline --locked -p script --features sandbox-test \
     --bin script-worker --example script-check
