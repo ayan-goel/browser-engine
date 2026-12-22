@@ -132,3 +132,28 @@ The reader frame ABI v3 adds `failed_address` and `retry`. Only a nonzero
 retry number enables a single `retry:<number>` job. Dispatch and deliver it
 with the same ownership rules as an ordinary navigation. The failed key
 never replaces the committed URL.
+
+## Page session
+
+[`Tab::handle`](../../crates/session/src/tab.rs) maps one
+[event](../../crates/session/src/event.rs) to a list of
+[effects](../../crates/session/src/effect.rs).
+
+- [travel](../../crates/session/src/tab/travel.rs) handles addresses, links,
+  history movement, stop and retry.
+- [replies](../../crates/session/src/tab/replies.rs) handles service results
+  and commits.
+- [load](../../crates/session/src/load.rs) owns one provisional document and
+  [gather](../../crates/session/src/gather.rs) its scans and fetches, using
+  the shared [assembly](../../crates/protocol/src/assembly.rs) as the manifest.
+- [surface](../../crates/session/src/surface.rs) chooses bands and keeps the
+  links of published frames. Pixels belong to the caller.
+- [wire](../../crates/session/src/wire.rs) encodes and validates renderer
+  packets. Only this file changes with the wire version, apart from the
+  request type in `Packet`.
+- [ffi](../../crates/session/src/ffi/mod.rs) implements the
+  [C header](../../crates/session/session.h). It holds all unsafe code.
+
+The crate builds as a Rust library. The signed composition must link it into
+the single static archive with the reader, since two archives would carry
+two Rust runtimes and two document counters.

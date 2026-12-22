@@ -1,0 +1,199 @@
+#![forbid(unsafe_code)]
+use crate::gather::Gather;
+use crate::history::Plan;
+use crate::surface::{Arrival, Surface};
+use crate::{
+    Band, BrokerFailure, Counter, Effect, Frame, Painted, Reason, Received, Ticket, Viewport,
+};
+use protocol::References;
+use resources::Url;
+
+/// One provisional document. It owns everything a commit needs and touches
+/// nothing visible, so dropping it is a complete cancellation.
+pub(crate) struct Load {
+    pub document: u64,
+    pub plan: Plan,
+    stage: Stage,
+}
+
+enum Stage {
+    Opening,
+    // Boxed because the manifest dwarfs the other stages.
+    Gathering(Box<Gather>),
+    Painting { base: Url, surface: Surface },
+}
+
+/// What the first accepted frame hands to the tab in one step.
+pub(crate) struct Ready {
+    pub plan: Plan,
+    pub surface: Surface,
+    pub frame: Frame,
+    pub title: String,
+}
+
+/// Shared values that belong to the tab rather than to one load.
+pub(crate) struct Context {
+    pub tab: u64,
+    pub viewport: Viewport,
+    pub renders: Counter,
+}
+
+impl Load {
+    pub fn open(document: u64, plan: Plan) -> (Self, Effect) {
+        let effect = Effect::Open {
+            ticket: Ticket {
+                document,
+                operation: 1,
+            },
+            url: plan.entry.url.clone(),
+        };
+        let stage = Stage::Opening;
+        (
+            Self {
+                document,
+                plan,
+                stage,
+            },
+            effect,
+        )
+    }
+
+    pub fn gather(&self) -> Option<&Gather> {
+        match &self.stage {
+            Stage::Gathering(gather) => Some(gather),
+            _ => None,
+        }
+    }
+
+    pub fn surface(&mut self) -> Option<&mut Surface> {
+        match &mut self.stage {
+            Stage::Painting { surface, .. } => Some(surface),
+            _ => None,
+        }
+    }
+
+    pub fn running(&self, ticket: Ticket) -> Option<Band> {
+        match &self.stage {
+            Stage::Painting { surface, .. } => surface.running(ticket),
+            _ => None,
+        }
+    }
+
+    /// A mismatched ticket is a late reply. It changes nothing.
+    pub fn broker(
+        &mut self,
+        ticket: Ticket,
+        result: Result<Received, BrokerFailure>,
+        context: &Context,
+        out: &mut Vec<Effect>,
+    ) -> Result<(), Reason> {
+        match &mut self.stage {
+            Stage::Opening if (ticket.document, ticket.operation) == (self.document, 1) => {
+                let page = result.map_err(BrokerFailure::reason)?;
+                let (gather, scan) = Gather::start(
+                    context.tab,
+                    self.document,
+                    &self.plan.entry.url,
+                    context.viewport,
+                    page,
+                    context.renders.clone(),
+                )?;
+                self.stage = Stage::Gathering(Box::new(gather));
+                out.push(scan);
+                Ok(())
+            }
+            Stage::Gathering(gather) if gather.resource(ticket) => {
+                out.extend(gather.attach(result)?);
+                self.advance(context, out)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    pub fn scanned(
+        &mut self,
+        ticket: Ticket,
+        result: Result<References, Reason>,
+        context: &Context,
+        out: &mut Vec<Effect>,
+    ) -> Result<(), Reason> {
+        let Stage::Gathering(gather) = &mut self.stage else {
+            return Ok(());
+        };
+        if gather.names(ticket).is_none() {
+            return Ok(());
+        }
+        gather.accept(result?)?;
+        self.advance(context, out)
+    }
+
+    fn advance(&mut self, context: &Context, out: &mut Vec<Effect>) -> Result<(), Reason> {
+        let Stage::Gathering(gather) = &mut self.stage else {
+            return Ok(());
+        };
+        if gather.advance(out)? {
+            return Ok(());
+        }
+        let Stage::Gathering(gather) = std::mem::replace(&mut self.stage, Stage::Opening) else {
+            unreachable!("the stage was matched above");
+        };
+        let base = gather.base.clone();
+        let mut surface = Surface::new(
+            self.document,
+            gather.finish()?,
+            // The scans used the size at open. Paint at the current one.
+            context.viewport,
+            self.plan.entry.scroll,
+            context.renders.clone(),
+        );
+        out.extend(surface.paint()?);
+        self.stage = Stage::Painting { base, surface };
+        Ok(())
+    }
+
+    /// Returns the load itself while it still needs a frame.
+    pub fn painted(
+        mut self,
+        result: Result<Painted, Reason>,
+        out: &mut Vec<Effect>,
+    ) -> (Self, Result<Option<Ready>, Reason>) {
+        let Stage::Painting { base, mut surface } =
+            std::mem::replace(&mut self.stage, Stage::Opening)
+        else {
+            unreachable!("the caller matched a running raster");
+        };
+        let outcome = match surface.arrive(result) {
+            Arrival::Failed(reason) => Err(reason),
+            // The restored scroll was past the end, or the window changed.
+            // Commit only a frame that covers the view as it is now.
+            Arrival::Obsolete => match surface.paint() {
+                Ok(next) => {
+                    out.extend(next);
+                    self.stage = Stage::Painting { base, surface };
+                    Ok(None)
+                }
+                Err(reason) => Err(reason),
+            },
+            Arrival::Ready { frame, title } => {
+                let mut plan = self.plan.clone();
+                plan.entry.url = committed(&plan.entry.url, base);
+                Ok(Some(Ready {
+                    plan,
+                    surface,
+                    frame,
+                    title,
+                }))
+            }
+        };
+        (self, outcome)
+    }
+}
+
+/// The broker never sees a fragment. Carry the requested one across any
+/// redirect, unless the longer final path leaves no room for it.
+fn committed(requested: &Url, base: Url) -> Url {
+    requested
+        .fragment()
+        .and_then(|fragment| base.join(&format!("#{fragment}")).ok())
+        .unwrap_or(base)
+}

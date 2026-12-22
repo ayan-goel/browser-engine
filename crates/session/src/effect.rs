@@ -1,0 +1,161 @@
+#![forbid(unsafe_code)]
+use crate::Reason;
+use protocol::{Phase, RasterRequest};
+use resources::{Subresource, Url};
+use std::fmt;
+
+/// Identity of one service call. Broker operations count from one within a
+/// document. Renderer operations come from the launcher connection, whose
+/// numbers rise across every document it draws.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct Ticket {
+    pub document: u64,
+    pub operation: u64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct Viewport {
+    width: u16,
+    height: u16,
+}
+
+impl Viewport {
+    /// The packet's ceiling on each axis, which bounds a frame to 16 MiB.
+    pub const MAX: u16 = 2048;
+
+    pub fn new(width: u16, height: u16) -> Option<Self> {
+        let valid = |n| (1..=Self::MAX).contains(&n);
+        (valid(width) && valid(height)).then_some(Self { width, height })
+    }
+
+    pub fn width(self) -> u16 {
+        self.width
+    }
+
+    pub fn height(self) -> u16 {
+        self.height
+    }
+}
+
+/// The part of a page one raster covers: the full width, starting at a
+/// vertical offset in page pixels, as tall as the viewport.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct Band {
+    pub offset: u32,
+    pub viewport: Viewport,
+}
+
+/// Page bytes on their way to a disposable renderer.
+#[derive(Clone, Eq, PartialEq)]
+pub struct Packet(pub(crate) RasterRequest);
+
+impl Packet {
+    pub fn request(&self) -> &RasterRequest {
+        &self.0
+    }
+}
+
+// Page content must stay out of diagnostics, including test failures.
+impl fmt::Debug for Packet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Packet")
+            .field("html_len", &self.0.html.len())
+            .field("resources", &self.0.resources.len())
+            .finish()
+    }
+}
+
+#[derive(Clone, Eq, PartialEq)]
+pub struct Frame {
+    /// Names the frame for link activation and for a later discard.
+    pub operation: u64,
+    pub band: Band,
+    pub rgba: Vec<u8>,
+}
+
+impl fmt::Debug for Frame {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Frame")
+            .field("operation", &self.operation)
+            .field("band", &self.band)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Scroll and extent are in page pixels. Both can change once a renderer
+/// reports the height, so every published frame repeats them.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct View {
+    pub scroll: u32,
+    pub height: u32,
+}
+
+/// Work for the caller, to be carried out in order. Renderer calls from all
+/// tabs on one connection must be issued in the order they were emitted,
+/// because the launcher refuses a number lower than its last.
+#[derive(Debug, Eq, PartialEq)]
+pub enum Effect {
+    /// Start one broker document. Send only the URL's document key.
+    Open { ticket: Ticket, url: Url },
+    Scan {
+        ticket: Ticket,
+        phase: Phase,
+        packet: Packet,
+    },
+    Fetch {
+        ticket: Ticket,
+        role: Subresource,
+        name: String,
+    },
+    Raster {
+        ticket: Ticket,
+        band: Band,
+        packet: Packet,
+    },
+    /// Install address, title, view and first frame together. No fetch for
+    /// this document follows, so its broker lease can end here.
+    Commit {
+        document: u64,
+        url: Url,
+        title: String,
+        view: View,
+        frame: Frame,
+    },
+    /// Another band of the committed page.
+    Show {
+        document: u64,
+        view: View,
+        frame: Frame,
+    },
+    /// Release a frame that no longer covers the view.
+    Discard { document: u64, operation: u64 },
+    /// The address and history moved within the committed document.
+    Move { document: u64, url: Url, view: View },
+    /// One sheet or image was left out. The page continues without it.
+    Omit {
+        document: u64,
+        name: String,
+        reason: Reason,
+    },
+    /// Stop both services for this document and release its frames. Emitted
+    /// exactly once per opened document, whether or not work is running.
+    Cancel { document: u64 },
+    /// The committed page, its scroll and its history are unchanged.
+    Fail {
+        /// Absent when the address was refused before a document existed.
+        document: Option<u64>,
+        reason: Reason,
+        /// Origin and path only. Absent for text that never parsed.
+        destination: Option<String>,
+        /// Pass back in [`crate::Event::Retry`]. Valid once.
+        retry: Option<u64>,
+    },
+}
+
+/// A query or fragment can carry private state, so neither is shown for an
+/// address that has not been committed.
+pub(crate) fn label(url: &Url) -> String {
+    let target = url.request_target();
+    let path = target.split_once('?').map_or(target, |(path, _)| path);
+    format!("{}{path}", url.origin())
+}

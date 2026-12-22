@@ -24,6 +24,8 @@ happen only inside the guest.
 
 ## Coordinator
 
+[ADR 095](095-page-session.md) records the implemented behavior.
+
 Put the sequence in a new pure Rust crate, `crates/session`. It performs
 no I/O and holds no clock. Swift reports events and carries out effects.
 Driving both services from Swift would put the authority checks beside

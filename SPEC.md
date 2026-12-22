@@ -109,6 +109,9 @@ HTTP error separately from transport failure. Prepare native fixture replacement
 off the main thread. Esc with page focus stops a pending replacement. Keep
 same-document moves local and publish only a current result on the main thread.
 See the [shell contract](docs/contracts/shell.md) for queue limits.
+For isolated pages, give a typed reason for each failure and offer one manual
+retry only where [repeating may help](docs/decisions/095-page-session.md#failure).
+Paint tall pages as bands and discard any that miss the current view or size.
 In a separate native test build, bind fixed synthetic redirects and certificate,
 HTTP and transport failures to dispatched fixture jobs. Count document dispatches
 and history commits on the reader. Keep the app free of these test controls.
@@ -132,6 +135,13 @@ Bound queues and coalesce obsolete resizes without reordering navigation or inpu
 Trusted bundled fixtures may run in process. Public documents require a fresh
 sandboxed renderer per document and broker-only networking. Validate version,
 sender, authority, IDs, sizes, offsets and variants before allocation or mutation.
+
+One pure [session](docs/decisions/095-page-session.md) per tab decides the
+order of broker and renderer work and performs no I/O. Issue document
+numbers once per process. Take renderer operations from the launcher
+connection's counter. Retire each opened document with exactly one cancel.
+Fetch only names from that document's own scans. The offline reader does
+not link this component.
 
 The [renderer contract](docs/contracts/isolation.md) requires fresh Wasmi
 instances with zero imports for isolated rendering. Ayan approved Wasmi
@@ -396,6 +406,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.58-session.1 | 2026-12-22 | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03 [Page session](docs/progress.md#page-session) orders one tab's work over controlled services. No reader or gate change. |
 | 0.58 | 2026-12-22 | [Page path contracts](docs/progress.md#page-path-contracts) join both services to a tab (M4, A03, B06–B09, S01–S03). No gate change. |
 | 0.56-compact-edges.1 | 2026-12-22 | M6, R05–R06, V01–V03, S03 [Compact computed edges](docs/progress.md#compact-computed-edges) compare owned style storage on synthetic pages. No CSS or gate change. |
 | 0.57 | 2026-12-22 | [Packaged recovery](docs/progress.md#packaged-recovery) after active stop on the same service (A03, B13, N01–N02). |

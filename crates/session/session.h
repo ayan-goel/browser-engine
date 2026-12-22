@@ -1,0 +1,116 @@
+#pragma once
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+// One tab from trusted intent to a committed page. Rust decides the order.
+// The shell carries out effects and reports what happened. Call each session
+// from one thread. After every accepted call, take effects with session_next
+// until it returns false and carry them out in that order.
+
+// Operation numbers for one launcher connection. Create it with the
+// connection and give it to every session that renders there. Issue renderer
+// calls from all of those sessions in the order their effects were taken.
+void *session_launcher_new(uint64_t last);
+uint64_t session_launcher_next(const void *launcher);
+void session_launcher_free(void *launcher);
+
+// Axes are 1 to 2048 page pixels. Null reports an invalid argument. Close
+// the session and take its effects before freeing it.
+void *session_new(uint64_t tab, uint16_t width, uint16_t height, const void *launcher);
+void session_free(void *session);
+
+// SessionBusy means effects are waiting and the event was not applied.
+// An event for retired work is accepted and has no effects.
+enum { SessionAccepted = 0, SessionBusy = 1, SessionInvalid = 2 };
+
+enum {
+    SessionBack = 1,
+    SessionForward = 2,
+    SessionReload = 3,
+    SessionRetry = 4, // Value is the retry number from a failure.
+    SessionStop = 5,
+    SessionClose = 6,
+};
+int32_t session_navigate(void *session, const uint8_t *text, size_t length);
+int32_t session_command(void *session, uint32_t command, uint64_t value);
+int32_t session_resize(void *session, uint16_t width, uint16_t height);
+int32_t session_scroll(void *session, uint64_t document, uint32_t offset);
+// The frame's document and operation, and a point in that frame.
+int32_t session_activate(void *session, uint64_t document, uint64_t operation,
+                         uint16_t x, uint16_t y);
+
+enum {
+    BrokerLoaded = 0,
+    BrokerDenied = 1,
+    BrokerDNS = 2,
+    BrokerTransport = 3,
+    BrokerProtocol = 4,
+    BrokerCertificate = 5,
+    BrokerStatus = 6,
+    BrokerPolicy = 7,
+    BrokerLimit = 8,
+    BrokerTimeout = 9,
+    BrokerLost = 10,
+};
+enum { MediaHTML = 1, MediaCSS = 2, MediaPNG = 3, MediaJPEG = 4, MediaGIF = 5 };
+typedef struct {
+    uint64_t document, operation;
+    uint32_t status;
+    uint16_t http_status, media;
+    const uint8_t *url;
+    size_t url_length;
+    const uint8_t *body;
+    size_t body_length;
+} SessionReceipt;
+// Copies both buffers. The URL is the final one, without a fragment.
+int32_t session_broker(void *session, const SessionReceipt *receipt);
+
+// Pass the complete reply with RenderComplete and no bytes otherwise.
+enum { RenderComplete = 0, RenderFailed = 1, RenderTimeout = 2, RenderUnavailable = 3 };
+int32_t session_render(void *session, uint64_t document, uint64_t operation,
+                       uint32_t status, const uint8_t *reply, size_t length);
+
+enum {
+    EffectOpen = 1,     // Text is the URL for the broker.
+    EffectScan = 2,     // Data is the renderer request.
+    EffectFetch = 3,    // Text is the reference, with a role.
+    EffectRaster = 4,   // Data is the renderer request.
+    EffectCommit = 5,   // Text is the address, data the first frame's RGBA.
+    EffectShow = 6,     // Data is another frame's RGBA.
+    EffectDiscard = 7,  // Release that frame.
+    EffectMove = 8,     // Text is the address within the same document.
+    EffectOmit = 9,     // Text is the reference that was left out.
+    EffectCancel = 10,  // Stop both services and release the document.
+    EffectFail = 11,    // Text is the origin and path, or empty.
+};
+enum {
+    ReasonAddress = 1,
+    ReasonDNS = 2,
+    ReasonConnection = 3,
+    ReasonCertificate = 4,
+    ReasonStatus = 5,
+    ReasonUnsupported = 6,
+    ReasonTooLarge = 7,
+    ReasonRenderer = 8,
+    ReasonTimeout = 9,
+    ReasonUnavailable = 10,
+};
+enum { RoleStyle = 1, RoleImage = 2 };
+
+// Fields that an effect does not use are zero. The history flags describe
+// the tab after the event, so they are valid on every effect.
+typedef struct {
+    uint64_t document, operation, retry;
+    uint32_t kind, reason, offset, scroll, content_height;
+    uint32_t text_length, title_length, data_length;
+    uint16_t width, height, http_status;
+    uint8_t role, mode;
+    bool can_go_back, can_go_forward;
+} SessionEffect;
+bool session_next(void *session, SessionEffect *effect);
+
+// Copy a part of the last effect taken. Returns its length, or zero without
+// writing when it is empty or larger than the capacity.
+enum { SessionText = 1, SessionTitle = 2, SessionData = 3 };
+size_t session_copy(const void *session, uint32_t part, uint8_t *output, size_t capacity);
