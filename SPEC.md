@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.15 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.15a · 2026-12-21 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -226,8 +226,9 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 Apply Darwin CPU limits before handling input. The driver rejects a worker
 on a resident sample above the ceiling or a task query failure. If Darwin
 reports the task gone, still require clean exit within the deadline.
-This watchdog samples at nominal 5 ms intervals and cannot prevent brief
-overshoots. Keep public input disabled. See [ADR 035](docs/decisions/035-worker-limits.md).
+This test watchdog samples at nominal 5 ms intervals and can miss brief
+overshoots. Its private Darwin query is unsuitable for production. Require
+a supported mechanism with equivalent limits before public activation. Keep public input disabled. See [ADR 035](docs/decisions/035-worker-limits.md).
 
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
 public use. **S04.** Track dependency provenance, licenses, updates and OS support.
@@ -257,6 +258,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.15a | 2026-12-21 | [Resident memory review](docs/progress.md#resident-memory-review) for S03–S04. |
 | 0.15 | 2026-12-21 | [One-shot verification](docs/progress.md#one-shot-signed-renderer). XPC relaunch exceeds the production deadline. |
 | 0.6-signed-xpc.2 | 2026-12-21 | B5, A03, S01–S03 [one-shot signed renderer](docs/progress.md#one-shot-signed-renderer) with access denials in each painting process. |
 | 0.6-signed-xpc.1 | 2026-12-21 | A03, R08–R09, S02–S03 [signed frame comparison](docs/progress.md#signed-frame-comparison). |

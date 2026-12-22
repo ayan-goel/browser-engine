@@ -7,6 +7,17 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Resident memory review
+
+**2026-12-21 · Revision 0.15a · S03–S04**
+
+The launcher study identified a private Darwin query in the fixture supervisor.
+Confirmed its status against [Apple's header](decisions/035-worker-limits.md#production-constraint).
+A source search found the call only in the protocol supervisor. The locked
+normal dependency trees of `browser` and `isolator` exclude that crate.
+Kept the existing 256 MiB sampled ceiling and flagged the production gap.
+Documentation and dependency review only. No new launch or OS test.
+
 ## One-shot signed renderer
 
 **2026-12-21 · Revision 0.6-signed-xpc.2 · B5, A03, S01–S03 · Controlled, test only**

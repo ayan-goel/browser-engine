@@ -65,7 +65,9 @@ result proves containment of the signed application or its broker.
   and [independent supervision](../crates/protocol/src/supervisor.rs)
   or equivalent evidence on the actual path. Verify zero file growth,
   3 CPU seconds, 5 seconds of wall time and 256 MiB sampled resident memory.
-  Sampling can miss peaks.
+  Sampling can miss peaks. The [existing sampler](decisions/035-worker-limits.md#production-constraint)
+  calls a private Darwin API. Require a supported whole-process control
+  before production use.
   **Update.** The [one-shot service](progress.md#one-shot-signed-renderer)
   now refuses repeat calls, exits after each reply and passes the full fixture
   comparison and six denials in each painting process. Relaunch takes about

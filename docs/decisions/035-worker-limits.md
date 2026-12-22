@@ -42,3 +42,13 @@ ESRCH can precede waitable exit. Keep waiting for status under the same
 deadline in that case only. Sampling adds system calls and may miss peaks
 between checks. Compression, descendants and concurrent tabs require
 separate assessment. No new entitlement or task port is required.
+
+## Production constraint
+
+Apple's [libproc.h](https://github.com/apple-oss-distributions/xnu/blob/main/libsyscall/wrappers/libproc/libproc.h)
+classifies its process information interfaces, including `proc_pidinfo`, as
+private. The existing [sampler](../../crates/protocol/src/supervisor/resident.rs)
+is evidence for fixture tests only. Do not move it into a shipped launcher.
+A post-exit peak or a limit on guest memory alone cannot replace a live
+whole-process limit. Retain the ceiling and verify a supported alternative
+on the target OS before deployment.
