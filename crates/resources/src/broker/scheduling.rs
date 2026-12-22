@@ -38,6 +38,7 @@ impl Broker {
             fetch,
             dispatched: self.now,
             decoder: None,
+            queries: None,
         });
         Some(dispatch)
     }

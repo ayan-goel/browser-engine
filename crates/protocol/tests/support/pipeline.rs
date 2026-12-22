@@ -122,14 +122,17 @@ fn deliver(
     let work = broker.dispatch().unwrap();
     assert_eq!(work.ticket.request(), expected);
     let mut peer = Peer::new(false, true);
-    // A numeric answer is test data only. All bytes flow through memory,
-    // and the signed worker is never given TLS state or a network handle.
-    let (mut client, hello) = Exchange::start(
-        broker,
-        work.ticket,
-        &["93.184.216.34".parse().unwrap()],
-        &peer.root,
-    )?;
+    // Each controlled hop has a separate synthetic DNS pair. No resolver
+    // or socket is used. The client verifies the original name over TLS.
+    let questions = broker.questions(work.ticket, 0x124a, 0x947b)?;
+    let mut a = questions.a().to_vec();
+    let mut aaaa = questions.aaaa().to_vec();
+    a[2..4].copy_from_slice(&[0x81, 0x80]);
+    aaaa[2..4].copy_from_slice(&[0x81, 0x80]);
+    a[7] = 1;
+    a.extend([0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 30, 0, 4, 93, 184, 216, 34]);
+    let (mut client, hello) = Exchange::from_dns(broker, work.ticket, &a, &aaaa, &peer.root)?;
+    assert_eq!(client.peer().to_string(), "93.184.216.34:443");
     peer.deliver(&hello);
     for chunk in peer.outgoing().concat().chunks(17) {
         peer.deliver(&client.feed(broker, chunk)?);

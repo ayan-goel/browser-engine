@@ -99,6 +99,8 @@ pub enum BrokerError {
     NotReady,
     NotPinned,
     AlreadyPinned,
+    Resolving,
+    Dns(crate::dns::Error),
     ClockReversed,
     HeaderTimeout,
     TotalTimeout,

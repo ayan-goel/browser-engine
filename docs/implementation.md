@@ -302,10 +302,8 @@ binds both address sets to the same path before `Get::pin`. Drop the pair
 on cancellation and construct a fresh pair per redirect. Numeric literals
 continue to use `Get::pin(&[])`. A plan confers no network permission.
 
-The controlled broker and TLS exchange still take supplied address slices.
-For the next integration, let the broker create the pair from its stored
-GET for a live dispatch ticket, recheck that ticket and its deadline on
-completion, and install the resulting pin once. The exchange would need
-a constructor taking the ticket and its broker-validated pin so it never
-pins a second time. Retire the hop on failure and discard both replies on
-cancellation. See [ADR 030](decisions/030-offline-dns.md).
+The [broker](../crates/resources/src/broker/delivery.rs) stores one active
+question pair per ticket. `Exchange::from_dns` consumes the answer sets
+once. The integration test uses synthetic messages. A caller must advance
+the clock before delivering responses and must never reuse an ID pair on
+a shared live channel. See [ADR 030](decisions/030-offline-dns.md).

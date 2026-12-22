@@ -40,6 +40,7 @@ struct Flight {
     fetch: Fetch,
     dispatched: Duration,
     decoder: Option<ResponseDecoder>,
+    queries: Option<crate::dns::Queries>,
 }
 
 impl Fetch {

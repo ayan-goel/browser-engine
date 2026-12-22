@@ -353,7 +353,10 @@ answer can complete one family. Reject alias-only answers, unrelated
 records, extra sections and surplus bytes. Pass all addresses together
 to the existing pin check, A first. Keep the original HTTPS identity.
 [ADR 030](docs/decisions/030-offline-dns.md) limits this to supplied bytes.
-No lookup, cache, retry, socket or change to broker authority.
+A broker ticket holds the active pair. Cancellation, deadline and replacement
+retire both questions. Accept only one resolution method per hop, and
+authenticate TLS against the original hostname. The test harness supplies
+DNS bytes and synthetic IDs. It issues no real lookup, retry or socket call.
 
 ## Scripting
 
@@ -506,6 +509,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.3 | 2026-12-21 | [Controlled HTTP content coding](docs/progress.md#controlled-http-coding) for F01–F04 and S03. |
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
+| 0.11b | 2026-12-21 | [Broker DNS lifecycle](docs/progress.md#broker-dns-lifecycle) for F01–F03 and N02. |
 | 0.11a | 2026-12-21 | [Reader acceptance replay](docs/progress.md#reader-acceptance-replay) at pinned widths for R4–R6 and N1. |
 | 0.11 | 2026-12-21 | [Isolated discovery](docs/progress.md#isolated-discovery) for N03 and F01–F04. |
 | 0.10 | 2026-12-21 | [HTTPS to pixels](docs/progress.md#https-to-pixels) for F01–F04, R07–R09 and A03. |

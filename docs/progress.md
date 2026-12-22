@@ -525,6 +525,20 @@ case IDs, with S1 split into host and shared checks. The documentation
 check validated 33 documents and the single-engine guard passed.
 No runtime suites, Mac, network or personal data used in this review.
 
+## Broker DNS lifecycle
+
+**2026-12-21 · Revision 0.11b · F01–F03, N02 · Controlled input**
+
+A ticket now holds the pending DNS pair. This costs one small copy of the
+request but binds incoming answers to the active hop. Cancelling or timing
+out retires the pair and a rejected address cannot be resubmitted with one
+family omitted. TLS receives the validated pin and checks the original name.
+
+The first regression lacked the ticket API. Linux Rust 1.88 then passed
+three [resolution tests](../crates/resources/tests/resolution.rs), strict
+Clippy and the controlled pipeline with synthetic DNS bytes. Both child
+renders matched 7,372,800 RGBA bytes. No DNS traffic or socket access.
+
 ## Offline DNS messages
 
 **2026-12-21 · Revision 0.6-dns.1 · F02, S03 · Partial M4, N2**

@@ -24,6 +24,44 @@ impl Broker {
             .ok_or(BrokerError::NotPinned)
     }
 
+    /// Retain the exact pair in the active hop. Ticket retirement drops both
+    /// questions, so a delayed response can never authorize its replacement.
+    pub fn questions(
+        &mut self,
+        ticket: Ticket,
+        a_id: u16,
+        aaaa_id: u16,
+    ) -> Result<&crate::dns::Queries, BrokerError> {
+        let index = self.slot(ticket)?;
+        let flight = &mut self.active[index];
+        if flight.decoder.is_some() {
+            return Err(BrokerError::AlreadyPinned);
+        }
+        if flight.queries.is_some() {
+            return Err(BrokerError::Resolving);
+        }
+        let queries = crate::dns::Queries::new(flight.fetch.get.clone(), a_id, aaaa_id)
+            .map_err(BrokerError::Dns)?;
+        Ok(flight.queries.insert(queries))
+    }
+
+    /// Supply both complete answers after advancing the broker clock.
+    pub fn resolve(
+        &mut self,
+        ticket: Ticket,
+        a: &[u8],
+        aaaa: &[u8],
+    ) -> Result<PinnedGet, BrokerError> {
+        let index = self.slot(ticket)?;
+        let flight = &mut self.active[index];
+        if flight.decoder.is_some() {
+            return Err(BrokerError::AlreadyPinned);
+        }
+        let queries = flight.queries.take().ok_or(BrokerError::NotReady)?;
+        let result = queries.pin(a, aaaa).map_err(BrokerError::Dns);
+        self.install(index, result)
+    }
+
     /// Supply all synthetic answers for this hop. A rejected answer set
     /// terminates the request without exposing a serialized GET.
     pub fn pin(&mut self, ticket: Ticket, answers: &[IpAddr]) -> Result<PinnedGet, BrokerError> {
@@ -32,14 +70,33 @@ impl Broker {
         if flight.decoder.is_some() {
             return Err(BrokerError::AlreadyPinned);
         }
-        match flight.fetch.get.clone().pin(answers) {
+        if flight.queries.is_some() {
+            return Err(BrokerError::Resolving);
+        }
+        let result = flight
+            .fetch
+            .get
+            .clone()
+            .pin(answers)
+            .map_err(BrokerError::Request);
+        self.install(index, result)
+    }
+
+    fn install(
+        &mut self,
+        index: usize,
+        result: Result<PinnedGet, BrokerError>,
+    ) -> Result<PinnedGet, BrokerError> {
+        // A refused pin consumes the flight. The caller cannot retry the
+        // same ticket with only a subset of the original answer set.
+        match result {
             Ok(pinned) => {
-                flight.decoder = Some(ResponseDecoder::new());
+                self.active[index].decoder = Some(ResponseDecoder::new());
                 Ok(pinned)
             }
             Err(error) => {
-                self.cancel(ticket.request())?;
-                Err(BrokerError::Request(error))
+                self.cancel(self.active[index].fetch.id)?;
+                Err(error)
             }
         }
     }

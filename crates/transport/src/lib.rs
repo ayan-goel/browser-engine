@@ -49,6 +49,26 @@ impl Exchange {
         root: &[u8],
     ) -> Result<(Self, Vec<u8>), Error> {
         let pinned = broker.pin(ticket, answers)?;
+        Self::from_pin(broker, ticket, pinned, root)
+    }
+
+    pub fn from_dns(
+        broker: &mut Broker,
+        ticket: Ticket,
+        a: &[u8],
+        aaaa: &[u8],
+        root: &[u8],
+    ) -> Result<(Self, Vec<u8>), Error> {
+        let pinned = broker.resolve(ticket, a, aaaa)?;
+        Self::from_pin(broker, ticket, pinned, root)
+    }
+
+    fn from_pin(
+        broker: &mut Broker,
+        ticket: Ticket,
+        pinned: PinnedGet,
+        root: &[u8],
+    ) -> Result<(Self, Vec<u8>), Error> {
         // INVARIANT: The broker owns the intended origin. A supplied answer
         // can select a route, never the identity used to verify the peer.
         let name = pinned.request().url().origin().host();
