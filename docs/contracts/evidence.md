@@ -17,6 +17,9 @@ For [block storage](../decisions/120-layout-storage.md), compare the six
 workloads with the same probe on both builds and check geometry and pixels
 independently across revisions.
 
+The [target replay](../../benchmarks/apple.md) records Darwin process
+peaks separately from synchronous Rust allocation requests.
+
 The [paired Apple Silicon study](../../benchmarks/style-memory.md) covers
 native child peak RSS for the calculated-edge change. Paired steady-state
 timing, end-to-end latency, actual allocation counts and signed worker

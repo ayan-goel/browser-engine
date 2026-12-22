@@ -18,6 +18,10 @@ class Viewport(unittest.TestCase):
         lines.append("# case=1000 peak_rss_kib=42 user_s=0.02 system_s=0.01")
         columns, memory = case_rows(iter(lines), "1000")
         self.assertEqual(memory, 42)
+        darwin = lines[:-1] + [lines[-1].replace("kib=42", "bytes=43008")]
+        self.assertEqual(case_rows(iter(darwin), "1000", "bytes"), (columns, memory))
+        with self.assertRaises(ValueError):
+            case_rows(iter(darwin), "1000")
         self.assertEqual(columns[0], (50.5, 25, 95))
         self.assertEqual(columns[-1], (10, 0, 10))
         for index, old, new in [(0, "257", "240"), (0, "998", "999"), (1, "warm", "sample"),

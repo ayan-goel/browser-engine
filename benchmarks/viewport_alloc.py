@@ -1,4 +1,4 @@
-"""Capture or replay Rust requests for the six retained viewport cases on Linux."""
+"""Capture or replay Rust requests for the six retained viewport cases on Linux and replay Apple Silicon reports."""
 from datetime import datetime, timezone
 from hashlib import sha256
 import os
@@ -42,7 +42,7 @@ def case_rows(lines, case):
 def parse(report):
     lines = iter(report.splitlines())
     require(re.fullmatch(r"# revision=[a-f0-9]{40} tree=clean utc=\S+", next(lines, "")), "source")
-    require(next(lines, "").startswith("# Linux "), "host")
+    require(next(lines, "").startswith(("# Linux ", "# Darwin arm64 ")), "host")
     require(next(lines, "").startswith("# profile=release jobs=1 rustc 1.88.0 "), "compiler")
     require(next(lines, "") == "# manifest_sha256=" + sha256(MANIFEST.read_bytes()).hexdigest(), "manifest")
     require(next(lines, "") == COLUMNS, "columns")

@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Apple Silicon workloads
+
+**2026-12-22 · Revision 0.74-apple.1 · M6 · V03–V04**
+
+Ran the [target measurements](../benchmarks/apple.md) with Rust 1.88.0
+on the M3 Pro, macOS 27.2.1, low-power mode off. The staged Git trees
+matched the three commits before measuring. All 36 release example
+checks passed across the three builds. Ten raw reports transferred with
+matching SHA-256 digests. Linux independently replayed the six timing
+reports, four allocation reports and malformed counter controls.
+
+The six-case native runs cover 276 fresh document iterations at
+`258b29d`. The retained runs cover 2,472 timing cycles and a separate
+2,472 allocation cycles across `d9835dd` and `ae8c64b`. Timings ran after
+verification stopped. Each of the 1,236 allocation pairs used fewer
+requests and fewer requested bytes in layout. The largest case went
+from 150,027 to 50,035 calls. Counts do not imply a speed or peak
+memory improvement. The 100,000-node process peak exceeded 760 MiB
+in each retained timing run. This is an oversized native fixture.
+Signed-worker pressure and desktop event latency remain separate.
+
 ## White-space aliases
 
 **2026-12-22 · Revision 0.73-space-flow.1 · M6 · X1, R05–R06, V01–V02**

@@ -38,5 +38,8 @@ Require no increase in calls or requested bytes on any case and verify
 the complete scenes and software frames against the earlier revision.
 Keep [compatibility counts](../../tests/wpt/README.md#combined-observations)
 separate. No timing, live heap, worker budget or target hardware claim.
+The [Apple Silicon replay](../../benchmarks/apple.md#allocation-results)
+checks the combined build and compares allocation requests against
+both Linux captures. The comparison includes other CSS changes.
 Rollback restores suspension of the entire line formatter at block
 entry and replacement on exit. No data migration or API change.
