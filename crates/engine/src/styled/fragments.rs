@@ -1,0 +1,99 @@
+use super::*;
+use inline::{Part, Span};
+
+pub(super) struct Fragment<'a> {
+    edge: InlineBox<'a>,
+    x: f64,
+    first: usize,
+    continuation: bool,
+}
+
+impl Fragment<'_> {
+    fn paint(&self, flow: &mut Flow<'_>, right: f64, height: f64, last: bool) {
+        let edge = self.edge;
+        let style = edge.style;
+        let mut border = style.border_width;
+        let inset = edge.inset();
+        if self.continuation {
+            border.left = 0.;
+        }
+        if !last {
+            border.right = 0.;
+        }
+        let rect = Rect {
+            x: self.x,
+            y: flow.block.y + (height - style.line_height) / 2. - inset.top,
+            width: right - self.x,
+            height: style.line_height + inset.top + inset.bottom,
+        };
+        if !self.continuation {
+            edge.locate(&mut flow.scene, rect.y);
+        }
+        flow.scene.height = flow.scene.height.max(rect.y + rect.height);
+        boxes::decorate(&mut flow.scene, self.first, rect, style, border, edge.link);
+    }
+}
+
+pub(super) fn emit<'a>(
+    flow: &mut Flow<'_>,
+    line: &mut Vec<Span<'a>>,
+    active: &mut Vec<Fragment<'a>>,
+    forced: Option<f64>,
+) {
+    let mut x = flow.block.x;
+    let mut height = forced.unwrap_or_default().max(flow.block.line_height);
+    flow.block.gap();
+    for fragment in active.iter_mut() {
+        fragment.first = flow.scene.items.len();
+        fragment.x = x;
+        fragment.continuation = true;
+        height = height.max(fragment.edge.style.line_height);
+    }
+    height = line.iter().map(Span::height).fold(height, f64::max);
+    for span in line.drain(..) {
+        match span.part {
+            Part::Start(edge) => active.push(Fragment {
+                edge,
+                x: x + edge.margin().left,
+                first: flow.scene.items.len(),
+                continuation: false,
+            }),
+            Part::End => {
+                let fragment = active.pop().expect("inline visits are paired");
+                let right = x + span.width - fragment.edge.margin().right;
+                fragment.paint(flow, right, height, true);
+            }
+            Part::Text(text, style) => {
+                let run = Run {
+                    text,
+                    x,
+                    y: flow.block.y + (height - style.line_height) / 2.,
+                    width: span.width,
+                    height: style.line_height,
+                    font: style.font,
+                    link: style.link,
+                };
+                let scene = &mut flow.scene;
+                scene.items.push(Item {
+                    bounds: run.bounds(),
+                    clip: None,
+                    link: style.link,
+                    paint: Paint::Text {
+                        run: scene.runs.len(),
+                        color: Some(style.color),
+                        underline: style.underline,
+                    },
+                });
+                scene.runs.push(run);
+            }
+            Part::Image(image) => image.place(flow, x, height),
+        }
+        x += span.width;
+    }
+    // Close inner fragments first. Each outer decoration then moves in
+    // front of the nested items in the list, so playback paints it beneath.
+    for fragment in active.iter().rev() {
+        fragment.paint(flow, x, height, false);
+    }
+    flow.block.y += height;
+}

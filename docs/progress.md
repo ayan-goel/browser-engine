@@ -7,6 +7,85 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Styled fixture geometry
+
+### Pending inline images
+
+**2026-12-21 · Revision 0.6-inline.3 · R07–R08 · Partial M3 R4–R5**
+
+Inline images now keep their declared dimensions with or without pixels.
+The fixture lookup has one absent state for pending and failed resources.
+Share alt text behavior between them and repeat layout on arrival. With
+one specified side, measuring the alt text before placement costs another
+local text pass but avoids assuming a ratio. Two specified sides need no
+estimate. A transparent fill preserves the linked rectangle while the
+pixels are absent. Only a decoded image can emit an image index. Alt
+text can overflow a fixed height. No asynchronous loader was introduced.
+
+All three [pending cases](../crates/engine/src/styled/tests/pending.rs)
+first failed. A 70 px reservation vanished, alt text merged into the
+following word and the percentage-sized image missed a wrap. With
+the fix, the two-axis case keeps following text, anchor and hit geometry
+identical on arrival at 320 and 1024 CSS px. The one-axis cases replace
+the estimate with the intrinsic ratio on the same DOM.
+
+Linux x86_64 Rust 1.88 passed locked offline engine tests (156 unit,
+three integration), the browser color page replay, all-target engine
+Clippy with warnings denied and the [color parity check](verification.md#offline-raster-worker).
+Both child comparisons matched all 7,372,800 RGBA bytes and the return
+link. All six offline example checks passed in debug and release.
+`sh benchmarks/run.sh 0 1` verified fixture hashes and completed all
+six cases through 100,000 nodes on the working tree. This was a
+correctness run only. No Mac, paired performance or public testing.
+Mixed-font baseline alignment and broader compatibility remain open.
+
+### Inline fragments
+
+**2026-12-21 · Revision 0.6-inline.2 · R06–R08 · Partial M3 R4–R5**
+
+Inline margins and decoration now participate in word fitting. Queue edge
+markers with words and keep a stack of open fragments across lines.
+Reusing block decoration avoids a second paint tree but moves descendant
+items when outer widths become known. Only the first and last fragments
+carry side edges. Transparent linked padding emits a transparent fill for
+reverse hits. Inline IDs reserve tree order on entry and acquire the first
+border-box top after wrapping. Empty IDs retain their flow position.
+Images fit with their own edges and align to the bottom of the line.
+
+The first five new [geometry cases](../crates/engine/src/styled/tests/fragments.rs)
+failed on missing edges, a missing image ID and an ID at 10 instead of
+38 px. Follow-up cases caught spaces outside their owner's decoration
+and a surviving space after a forced break. Retaining edge counts with
+the collapsed space costs extra tail measurement but keeps both the
+unbroken order and the trimmed wrap. A nested block suspends ancestor
+fragments. A separate CPU test checks the outer border, both backgrounds
+and foreground ink at 320 and 1024 CSS px.
+
+Linux x86_64 Rust 1.88 passed 17 styled cases plus the added CPU case,
+15 paint tests and the browser color page reflow check offline and locked.
+Strict engine Clippy and formatting passed. No Mac or public
+content. The formatter still centers mixed text heights, uses line height
+for text box geometry and can split kerning at decorated or ID boundaries.
+Next, reserve declared inline image space before decoding.
+
+### Block image placement
+
+**2026-12-21 · Revision 0.6-inline.1 · R06–R08 · Partial M3 R4**
+
+A block image now participates in normal sibling flow and records its ID
+at the top border. Resolve size before opening the block so auto margins
+center the actual image and line height cannot enlarge it. Reusing the
+block formatter costs a local style copy but keeps margin collapse and
+decoration order shared. Missing images retain declared space. Alt text
+may overflow a fixed height like other block text.
+
+On Linux x86_64 Rust 1.88, the two new cases first reported a missing ID
+and a 40 px advance where 20 px was expected. All nine styled tests,
+three CPU replay tests and offline locked all-target engine Clippy with
+warnings denied then passed. Checked image centering and hit boundaries
+at 320 and 1024 CSS px. No native checks. Next, wrap inline edges and
+resolve inline IDs after line breaks.
+
 ## Reader acceptance replay
 
 **2026-12-21 · Revision 0.11a · R4–R6, N1**

@@ -185,12 +185,24 @@ An indefinite containing height makes percentage height auto. Collapse only
 adjacent vertical block margins. Inline content creates anonymous lines with
 soft breaks at ASCII whitespace. Preformatted lines preserve explicit newlines.
 No clipping at a fixed-height block unless a separate clip applies.
+Include horizontal inline margins, padding and borders when choosing breaks.
+Keep the left edge on the first fragment and the right on the last. Paint
+each fragment's background and solid borders before its contents. Vertical
+padding and borders on text extend outside the centered line-height box
+without changing the advance. Use the first rendered fragment for inline
+IDs after wrapping, retaining the first matching ID in document order.
 
 **R07 placement.** Keep images document-local. Resolve a declared size from
 CSS before HTML attributes, compute the missing side from intrinsic ratio
 and keep both intrinsic dimensions when neither side is supplied. Reflow
 from the same DOM when an image becomes available. Missing images expose
-alt text. Paint inline images as indivisible fragments with their own hit bounds.
+alt text. Size a block image against its parent before resolving auto margins.
+Its content box uses the resolved dimensions without an anonymous line.
+Reserve declared block dimensions during fallback and lay out alt text inside.
+Paint inline images as indivisible fragments with their own hit bounds.
+Before decoding, reserve each specified dimension and use the alt text
+to size any unknown side. Once available, the intrinsic ratio replaces
+that estimate. With no declared dimensions or pixels, flow alt text normally.
 
 **JPEG subset.** Decode one 8-bit baseline Huffman scan in grayscale or
 YCbCr (4:4:4, 4:2:2 or 4:2:0). Check restart markers and require a complete
@@ -488,6 +500,9 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-inline.3 | 2026-12-21 | R07–R08 [pending inline images](docs/progress.md#pending-inline-images). |
+| 0.6-inline.2 | 2026-12-21 | R06–R08 [inline fragments](docs/progress.md#inline-fragments). |
+| 0.6-inline.1 | 2026-12-21 | R06–R08 [block image placement](docs/progress.md#block-image-placement). |
 | 0.6-dns.1 | 2026-12-21 | [Offline DNS messages](docs/progress.md#offline-dns-messages) for F02 and S03. |
 | 0.6-audit.1 | 2026-12-21 | G1–G4, V01–V04 [M2–M5 evidence review](docs/progress.md#single-engine-gate-review) and [open checks](docs/gates.md). No contract change. |
 | 0.6-profile.4 | 2026-12-21 | [Interrupted profile save](docs/progress.md#interrupted-profile-save) for P01–P04 and V01. |

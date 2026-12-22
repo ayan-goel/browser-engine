@@ -5,14 +5,19 @@ use crate::layout::{Font, Item, Paint, Rect, Run, Scene};
 use std::collections::HashMap;
 
 mod boxes;
+mod fragments;
+mod inline;
 mod lines;
 mod picture;
+mod replacement;
 pub use picture::Picture;
 #[cfg(test)]
 mod tests;
 
 use boxes::{Block, BoxStart};
-use lines::{Inline, Lines};
+use inline::{Inline, InlineBox};
+use lines::Lines;
+use replacement::Replacement;
 
 type Measure<'a> = &'a dyn Fn(&str, Font) -> f64;
 
@@ -24,6 +29,7 @@ struct Flow<'a> {
 
 enum Visit<'a> {
     Enter(NodeId, &'a Computed, Option<usize>),
+    End(InlineBox<'a>),
     Close(BoxStart, Block, &'a Computed, Option<usize>),
 }
 
@@ -49,6 +55,7 @@ pub fn with_images(
         measure,
     };
     let mut lines = Lines::default();
+    let mut suspended = Vec::new();
     let root = Computed::default();
     // Keep formatting contexts off the native call stack even at the
     // parser's maximum nesting depth. Reject foreign style handles by lookup.
@@ -56,10 +63,15 @@ pub fn with_images(
     while let Some(action) = pending.pop() {
         let (id, inherited, mut link) = match action {
             Visit::Enter(id, style, link) => (id, style, link),
+            Visit::End(edge) => {
+                lines.end(edge, &mut flow);
+                continue;
+            }
             Visit::Close(start, mut parent, style, link) => {
                 lines.finish(&mut flow, None);
                 start.close(flow.block, &mut parent, style, &mut flow.scene, link);
                 flow.block = parent;
+                lines = suspended.pop().expect("every block suspends its parent");
                 continue;
             }
         };
@@ -83,33 +95,61 @@ pub fn with_images(
                     link = Some(flow.scene.links.len());
                     flow.scene.links.push(target.clone());
                 }
-                if name == "img" {
-                    let inline = Inline::new(style, link);
-                    if style.display == Display::Block {
-                        lines.finish(&mut flow, None);
-                    }
-                    if let Some(image) = picture(id).filter(|p| p.width > 0 && p.height > 0) {
-                        let size = image.size(style, attributes, &flow.block);
-                        lines.image(image.index, size, inline, &mut flow);
-                    } else if let Some(alt) = attributes.get("alt") {
-                        lines.text(alt, inline, style.pre, &mut flow);
-                    }
-                    if style.display == Display::Block {
-                        lines.finish(&mut flow, None);
-                    }
-                    continue;
-                }
+                let id_attr = attributes.get("id");
+                let image = (name == "img")
+                    .then(|| picture(id))
+                    .flatten()
+                    .filter(|p| p.width > 0 && p.height > 0);
                 if style.display == Display::Block {
                     lines.finish(&mut flow, None);
+                    if name == "img" {
+                        picture::block(&mut flow, style, attributes, image, link);
+                        continue;
+                    }
                     let (start, child) = BoxStart::open(&mut flow.block, style, &flow.scene);
                     let parent = std::mem::replace(&mut flow.block, child);
+                    // A block can split an inline. Keep its children out of
+                    // the suspended ancestor fragments until the block closes.
+                    suspended.push(std::mem::take(&mut lines));
                     pending.push(Visit::Close(start, parent, style, link));
-                }
-                if let Some(anchor) = attributes.get("id") {
-                    flow.scene
-                        .anchors
-                        .entry(anchor.clone())
-                        .or_insert(flow.block.y);
+                    if let Some(anchor) = id_attr {
+                        flow.scene
+                            .anchors
+                            .entry(anchor.clone())
+                            .or_insert(flow.block.y);
+                    }
+                } else {
+                    // Reserve IDs in tree order. Only their first owner can
+                    // replace the fallback coordinate after line breaking.
+                    let anchor = id_attr.filter(|id| !flow.scene.anchors.contains_key(*id));
+                    if let Some(id) = anchor {
+                        flow.scene
+                            .anchors
+                            .insert(id.clone(), flow.block.y + flow.block.pending);
+                    }
+                    let edge = InlineBox {
+                        style,
+                        link,
+                        anchor: anchor.map(String::as_str),
+                        basis: flow.block.width,
+                    };
+                    if name == "img"
+                        && let Some(replacement) =
+                            Replacement::resolve(edge, attributes, image, &flow)
+                    {
+                        lines.image(replacement, &mut flow);
+                        continue;
+                    }
+                    if edge.needed() {
+                        lines.start(edge);
+                        pending.push(Visit::End(edge));
+                    }
+                    if name == "img" {
+                        if let Some(alt) = attributes.get("alt") {
+                            lines.text(alt, Inline::new(style, link), style.pre, &mut flow);
+                        }
+                        continue;
+                    }
                 }
                 if name == "br" {
                     lines.finish(&mut flow, Some(style.line_height));

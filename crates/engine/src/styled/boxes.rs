@@ -9,7 +9,7 @@ pub(super) fn px(value: Length, basis: f64) -> Option<f64> {
 }
 
 pub(super) fn fill(scene: &mut Scene, bounds: Rect, color: u32, link: Option<usize>) {
-    if color & 255 != 0 && bounds.width > 0. && bounds.height > 0. {
+    if (color & 255 != 0 || link.is_some()) && bounds.width > 0. && bounds.height > 0. {
         scene.items.push(Item {
             bounds,
             clip: None,
@@ -127,39 +127,55 @@ impl BoxStart {
             height: bottom - self.outside.y,
             ..self.outside
         };
-        let b = style.border_width;
-        if style.background & 255 == 0 && b.top + b.bottom + b.left + b.right == 0. {
-            return;
-        }
-        // Only now is the auto height known. Rotate the few new decorations
-        // before their own children so the parent never paints over its text.
-        let end = scene.items.len();
-        fill(scene, rect, style.background, link);
-        for edge in [
-            Rect {
-                height: b.top,
-                ..rect
-            },
-            Rect {
-                y: bottom - b.bottom,
-                height: b.bottom,
-                ..rect
-            },
-            Rect {
-                width: b.left,
-                y: rect.y + b.top,
-                height: rect.height - b.top - b.bottom,
-                ..rect
-            },
-            Rect {
-                x: rect.x + rect.width - b.right,
-                width: b.right,
-                y: rect.y + b.top,
-                height: rect.height - b.top - b.bottom,
-            },
-        ] {
-            fill(scene, edge, style.border_color, link);
-        }
-        scene.items[self.first..].rotate_left(end - self.first);
+        decorate(scene, self.first, rect, style, style.border_width, link);
     }
+}
+
+pub(super) fn decorate(
+    scene: &mut Scene,
+    first: usize,
+    rect: Rect,
+    style: &Computed,
+    b: crate::css::Edges<f64>,
+    link: Option<usize>,
+) {
+    // A transparent linked box still needs a hit region for its padding.
+    // Avoid a second item for plain links whose text already owns its hits.
+    if style.background & 255 == 0
+        && b == crate::css::Edges::all(0.)
+        && (link.is_none() || style.padding == crate::css::Edges::all(Length::Px(0.)))
+    {
+        return;
+    }
+    let bottom = rect.y + rect.height;
+    // Auto block heights and sliced inline widths become final on close.
+    // Keep each decoration below its descendants but above earlier siblings.
+    let end = scene.items.len();
+    fill(scene, rect, style.background, link);
+    for edge in [
+        Rect {
+            height: b.top,
+            ..rect
+        },
+        Rect {
+            y: bottom - b.bottom,
+            height: b.bottom,
+            ..rect
+        },
+        Rect {
+            width: b.left,
+            y: rect.y + b.top,
+            height: rect.height - b.top - b.bottom,
+            ..rect
+        },
+        Rect {
+            x: rect.x + rect.width - b.right,
+            width: b.right,
+            y: rect.y + b.top,
+            height: rect.height - b.top - b.bottom,
+        },
+    ] {
+        fill(scene, edge, style.border_color, link);
+    }
+    scene.items[first..].rotate_left(end - first);
 }

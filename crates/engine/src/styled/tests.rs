@@ -119,3 +119,34 @@ fn image_arrival_reflows_alt_text_and_preserves_link_geometry() {
         assert_eq!(scene.items[2].bounds.width, 120.);
     }
 }
+
+mod fragments;
+
+#[test]
+fn cpu_replay_keeps_nested_fills_below_their_contents() {
+    use crate::paint::{Painter, View};
+    let source = "<body style='margin:0;line-height:24px'>\
+        <span style='padding:0 4px;border:2px solid red;background-color:blue'>\
+        <b style='padding:0 4px;background-color:white'>I</b></span>";
+    let mut painter = Painter::new().unwrap();
+    for width in [320, 1024] {
+        let scene = render(source, width as f64);
+        let view = View {
+            width,
+            height: 24,
+            scale: 1.,
+            scroll: 0.,
+            focus: None,
+        };
+        let frame = painter
+            .render(&scene, &crate::image::Images::default(), view)
+            .unwrap();
+        let pixel = |x: usize, y: usize| &frame[4 * (y * width + x)..][..4];
+        assert_eq!(pixel(0, 12), [255, 0, 0, 255]);
+        assert_eq!(pixel(2, 12), [0, 0, 255, 255]);
+        assert_eq!(pixel(6, 12), [255; 4]);
+        assert!((0..24).any(|y| (10..20).any(|x| pixel(x, y)[0] < 128)));
+    }
+}
+
+mod pending;

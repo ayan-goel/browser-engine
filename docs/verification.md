@@ -534,3 +534,16 @@ conflicts, orphan records, invalid targets and pointers into address data.
 [Boundary tests](../crates/resources/src/dns/tests/limits.rs) exercise
 below, at and above each DNS ceiling. No external lookups, broker ticket
 integration, live peer verification or resolver cancellation are exercised.
+
+Run `cargo test --offline --locked -p engine --lib styled::` for R4.
+Check block image size, centering, sibling margins, ID and linked border
+hits at both widths. Compare fallback and decoded block advances with a
+declared height shorter than the parent line height.
+For inline flow, check exact fit and a one-pixel overflow with closing
+padding, leading and trailing collapsed spaces, nested decorations across soft
+and forced breaks, linked padding, overlapping siblings and post-wrap IDs.
+Check opaque nested fill and ink samples with the pinned CPU painter.
+Repeat inline layout on one DOM with absent and decoded images. With two
+declared sides, compare the link bounds, ID, following text and total
+advance at both widths. With one side, check the transition from measured
+alt text to the decoded aspect ratio. Never emit an unavailable image index.

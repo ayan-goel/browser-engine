@@ -1,0 +1,118 @@
+use super::*;
+use crate::css::Edges;
+
+#[derive(Clone, Copy)]
+pub(super) struct InlineBox<'a> {
+    pub style: &'a Computed,
+    pub link: Option<usize>,
+    pub anchor: Option<&'a str>,
+    pub basis: f64,
+}
+
+impl InlineBox<'_> {
+    pub fn needed(self) -> bool {
+        let style = self.style;
+        self.anchor.is_some()
+            || style.background & 255 != 0
+            || style.border_width != Edges::all(0.)
+            || style.padding != Edges::all(Length::Px(0.))
+            || self.margin().left != 0.
+            || self.margin().right != 0.
+    }
+
+    pub fn margin(self) -> Edges<f64> {
+        self.resolve(self.style.margin, Edges::all(0.))
+    }
+
+    pub fn inset(self) -> Edges<f64> {
+        self.resolve(self.style.padding, self.style.border_width)
+    }
+
+    fn resolve(self, values: Edges<Length>, extra: Edges<f64>) -> Edges<f64> {
+        let length = |v| boxes::px(v, self.basis).unwrap_or_default();
+        Edges {
+            top: length(values.top) + extra.top,
+            right: length(values.right) + extra.right,
+            bottom: length(values.bottom) + extra.bottom,
+            left: length(values.left) + extra.left,
+        }
+    }
+
+    pub fn left(self) -> f64 {
+        self.margin().left + self.inset().left
+    }
+
+    pub fn right(self) -> f64 {
+        self.margin().right + self.inset().right
+    }
+
+    pub fn locate(self, scene: &mut Scene, y: f64) {
+        if let Some(id) = self.anchor {
+            scene.anchors.insert(id.to_owned(), y);
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct Inline {
+    pub font: Font,
+    pub line_height: f64,
+    pub color: u32,
+    pub underline: bool,
+    pub link: Option<usize>,
+}
+
+impl Inline {
+    pub fn new(style: &Computed, link: Option<usize>) -> Self {
+        Self {
+            font: style.font,
+            line_height: style.line_height,
+            color: style.color,
+            underline: style.underline,
+            link,
+        }
+    }
+}
+
+#[derive(Clone)]
+pub(super) enum Part<'a> {
+    Start(InlineBox<'a>),
+    End,
+    Text(String, Inline),
+    Image(Replacement<'a>),
+}
+
+#[derive(Clone)]
+pub(super) struct Span<'a> {
+    pub part: Part<'a>,
+    pub width: f64,
+}
+
+impl Span<'_> {
+    pub fn text(text: &str, style: Inline, measure: Measure<'_>) -> Self {
+        Self {
+            part: Part::Text(text.to_owned(), style),
+            width: measure(text, style.font),
+        }
+    }
+
+    pub fn append(&mut self, text: &str, style: Inline, measure: Measure<'_>) -> bool {
+        if let Part::Text(buffer, current) = &mut self.part
+            && *current == style
+        {
+            buffer.push_str(text);
+            self.width = measure(buffer, style.font);
+            return true;
+        }
+        false
+    }
+
+    pub fn height(&self) -> f64 {
+        match self.part {
+            Part::Start(edge) => edge.style.line_height,
+            Part::End => 0.,
+            Part::Text(_, style) => style.line_height,
+            Part::Image(image) => image.height(),
+        }
+    }
+}

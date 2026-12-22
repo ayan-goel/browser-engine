@@ -307,3 +307,18 @@ question pair per ticket. `Exchange::from_dns` consumes the answer sets
 once. The integration test uses synthetic messages. A caller must advance
 the clock before delivering responses and must never reuse an ID pair on
 a shared live channel. See [ADR 030](decisions/030-offline-dns.md).
+
+The [line breaker](../crates/engine/src/styled/lines.rs) retains edge
+markers until each word fits, including any collapsed space. On line
+completion the [fragment stack](../crates/engine/src/styled/fragments.rs)
+places each background and border ahead of its contents. Continuations
+reuse the same computed style without duplicating horizontal edges.
+Both reverse hits and fragment navigation use the resulting geometry.
+
+The [image formatter](../crates/engine/src/styled/picture.rs) resolves CSS
+and HTML dimensions against the containing block before applying intrinsic
+ratio. A block image uses the ordinary box formatter, with alt text laid
+out inside its declared dimensions when decoding fails. A sized
+[inline image](../crates/engine/src/styled/replacement.rs) uses the same
+outer fragment for pixels and fallback. When one axis is unknown, a local
+pass measures the alternative text before placing the fragment.

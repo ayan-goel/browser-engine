@@ -1,0 +1,132 @@
+use super::*;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy)]
+enum Content<'a> {
+    Decoded(usize),
+    Alternative(&'a str),
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Replacement<'a> {
+    edge: InlineBox<'a>,
+    width: f64,
+    height: f64,
+    content: Content<'a>,
+}
+
+impl<'a> Replacement<'a> {
+    pub fn resolve(
+        edge: InlineBox<'a>,
+        attrs: &'a BTreeMap<String, String>,
+        image: Option<Picture>,
+        flow: &Flow<'_>,
+    ) -> Option<Self> {
+        let (width, height, content) = if let Some(image) = image {
+            let (w, h) = image.size(edge.style, attrs, &flow.block);
+            (w, h, Content::Decoded(image.index))
+        } else {
+            let declared = picture::declared(edge.style, attrs, &flow.block);
+            let text = attrs.get("alt").map_or("", String::as_str);
+            let (w, h) = match declared {
+                // With no dimensions to reserve, alt text can wrap with the
+                // surrounding text. A single known side needs a local estimate.
+                (None, None) => return None,
+                (Some(w), Some(h)) => (w, h),
+                (w, h) => {
+                    let mut local = Flow {
+                        block: Block::viewport(w.unwrap_or(flow.block.width)),
+                        scene: Scene::default(),
+                        measure: flow.measure,
+                    };
+                    alternative(&mut local, edge, text);
+                    let widest = local.scene.runs.iter().map(|r| r.width).fold(0., f64::max);
+                    (w.unwrap_or(widest), h.unwrap_or(local.block.y))
+                }
+            };
+            (w, h, Content::Alternative(text))
+        };
+        Some(Self {
+            edge,
+            width,
+            height,
+            content,
+        })
+    }
+
+    pub fn width(self) -> f64 {
+        self.edge.left() + self.width + self.edge.right()
+    }
+
+    pub fn height(self) -> f64 {
+        let margin = self.edge.margin();
+        let inset = self.edge.inset();
+        self.height + margin.top + margin.bottom + inset.top + inset.bottom
+    }
+
+    pub fn place(self, flow: &mut Flow<'_>, x: f64, line_height: f64) {
+        let edge = self.edge;
+        let inset = edge.inset();
+        let margin = edge.margin();
+        let outer_height = self.height + inset.top + inset.bottom;
+        let rect = Rect {
+            x: x + margin.left,
+            y: flow.block.y + line_height - margin.bottom - outer_height,
+            width: self.width + inset.left + inset.right,
+            height: outer_height,
+        };
+        let bounds = Rect {
+            x: rect.x + inset.left,
+            y: rect.y + inset.top,
+            width: self.width,
+            height: self.height,
+        };
+        let scene = &mut flow.scene;
+        edge.locate(scene, rect.y);
+        let first = scene.items.len();
+        boxes::decorate(
+            scene,
+            first,
+            rect,
+            edge.style,
+            edge.style.border_width,
+            edge.link,
+        );
+        scene.height = scene.height.max(rect.y + rect.height);
+        match self.content {
+            Content::Decoded(index) => {
+                if bounds.width > 0. && bounds.height > 0. {
+                    scene.items.push(Item {
+                        bounds,
+                        clip: None,
+                        link: edge.link,
+                        paint: Paint::Image { index },
+                    });
+                }
+            }
+            Content::Alternative(text) => {
+                // Preserve linked space without publishing a fictitious
+                // image handle. Alt text can overflow a fixed-height box.
+                boxes::fill(scene, bounds, 0, edge.link);
+                let mut child = Block::viewport(bounds.width);
+                child.x = bounds.x;
+                child.y = bounds.y;
+                let parent = std::mem::replace(&mut flow.block, child);
+                alternative(flow, edge, text);
+                flow.scene.height = flow.scene.height.max(flow.block.y);
+                flow.block = parent;
+            }
+        }
+    }
+}
+
+fn alternative(flow: &mut Flow<'_>, edge: InlineBox<'_>, text: &str) {
+    let mut lines = Lines::default();
+    lines.text(
+        text,
+        Inline::new(edge.style, edge.link),
+        edge.style.pre,
+        flow,
+    );
+    lines.finish(flow, None);
+}
