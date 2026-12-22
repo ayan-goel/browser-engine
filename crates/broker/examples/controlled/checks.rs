@@ -9,6 +9,9 @@ pub fn run() {
     let url = "https://FIXTURE.test:443/old/start#sample";
     let page = tab.navigate(8, url, &stop).unwrap();
     assert_eq!(page.media, MediaType::Html);
+    assert_eq!((page.tab, page.document, page.sequence), (7, 8, 1));
+    assert_eq!(page.role, None);
+    assert_eq!(page.final_url.as_str(), "https://fixture.test/color.html");
     assert!(page.body == include_bytes!("../../../../tests/fixtures/color.html"));
     assert!(matches!(
         tab.fetch(7, Subresource::Style, "color.css", &stop),
@@ -20,20 +23,30 @@ pub fn run() {
         .fetch(8, Subresource::Style, "./color.css", &stop)
         .unwrap();
     assert_eq!(sheet.media, MediaType::Css);
+    assert_eq!(sheet.final_url.as_str(), "https://fixture.test/color.css");
+    assert_eq!(sheet.role, Some(Subresource::Style));
     assert!(sheet.body == include_bytes!("../../../../tests/fixtures/color.css"));
     for name in [
         "https://other.test/pattern.png",
         "//fixture.test:8443/x",
         "file:///tmp/x",
+        "pattern.png?private",
+        "#local",
     ] {
         assert!(matches!(
             tab.fetch(8, Subresource::Image, name, &stop),
             Err(Error::Denied)
         ));
     }
+    let moved = tab
+        .fetch(8, Subresource::Style, "old/sheet#sample", &stop)
+        .unwrap();
+    assert_eq!(moved.final_url, sheet.final_url);
+    assert_eq!(moved.sequence, sheet.sequence + 1);
+    assert!(moved.body == sheet.body);
     assert!(matches!(
         tab.fetch(8, Subresource::Style, "pattern.png", &stop),
-        Err(Error::Failed)
+        Err(Error::Policy)
     ));
     assert!(matches!(
         tab.fetch(8, Subresource::Image, "absent.png", &stop),
@@ -58,6 +71,7 @@ pub fn run() {
     ] {
         let image = tab.fetch(8, Subresource::Image, name, &stop).unwrap();
         assert_eq!(image.media, media);
+        assert_eq!(image.final_url.request_target(), format!("/{name}"));
         assert!(image.body == bytes);
     }
     assert!(matches!(tab.navigate(8, url, &stop), Err(Error::Stale)));
@@ -73,6 +87,7 @@ pub fn run() {
         .unwrap();
     tab.close().unwrap();
     cancellation(&mut tab);
+    failures(&mut tab);
 }
 
 fn cancellation(tab: &mut Tab) {
@@ -109,4 +124,41 @@ fn cancellation(tab: &mut Tab) {
         Err(Error::Limit)
     ));
     tab.close().unwrap();
+}
+
+fn failures(tab: &mut Tab) {
+    let stop = AtomicBool::new(false);
+    let mut document = 14;
+    for (path, error) in [
+        ("wrong-cert", Error::Certificate),
+        ("status", Error::HttpStatus(503)),
+        ("transport", Error::Transport),
+        ("policy", Error::Policy),
+        ("protocol", Error::Protocol),
+        ("cross-origin", Error::Policy),
+        ("query-redirect", Error::Policy),
+        ("color.html?private", Error::Denied),
+    ] {
+        let target = format!("https://fixture.test/{path}");
+        assert_eq!(tab.navigate(document, &target, &stop).err(), Some(error));
+        assert_eq!(
+            tab.fetch(document, Subresource::Image, "pattern.png", &stop)
+                .err(),
+            Some(Error::Stale)
+        );
+        document += 1;
+    }
+
+    tab.navigate(document, "https://fixture.test/color.html", &stop)
+        .unwrap();
+    assert_eq!(
+        tab.fetch(document, Subresource::Image, "stall.png", &stop)
+            .err(),
+        Some(Error::Timeout)
+    );
+    assert_eq!(
+        tab.fetch(document, Subresource::Image, "pattern.png", &stop)
+            .err(),
+        Some(Error::Stale)
+    );
 }

@@ -1,11 +1,9 @@
-use super::wire::{Id, TOTAL};
-use super::{Delivery, Error, Subresource};
+use super::wire::{ATTEMPTS, Id, REFERENCE_LIMIT, TOTAL, URL_LIMIT};
+use super::worker::Worker;
+use super::{Delivery, Error, Subresource, Url, controlled};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, RecvTimeoutError};
-use std::thread;
-use std::time::{Duration, Instant};
 
 /// Controlled harness only. Use a fresh tab number, an absolute path to
 /// the trusted example and a background thread. Keep committed frames in
@@ -15,6 +13,8 @@ pub struct Tab {
     tab: u64,
     last: u64,
     worker: Option<Worker>,
+    base: Option<Url>,
+    attempts: u64,
 }
 
 impl Tab {
@@ -27,6 +27,8 @@ impl Tab {
             tab,
             last: 0,
             worker: None,
+            base: None,
+            attempts: 0,
         })
     }
 
@@ -46,6 +48,13 @@ impl Tab {
         if stop.load(Ordering::Acquire) {
             return Err(Error::Cancelled);
         }
+        if !(1..=URL_LIMIT).contains(&url.len()) {
+            return Err(Error::Limit);
+        }
+        // Reject before launch. Only the canonical document key crosses
+        // the pipe, even when the trusted caller supplies a fragment.
+        let url = Url::parse(url).map_err(|_| Error::Denied)?;
+        controlled(&url)?;
         let id = Id::first(self.tab, document)?;
         let child = Command::new(&self.path)
             .arg("--child")
@@ -62,7 +71,10 @@ impl Tab {
             child,
             remaining: TOTAL,
         });
-        self.exchange(None, url, stop)
+        self.attempts = 0;
+        let delivery = self.exchange(None, url.document_key(), &url, stop)?;
+        self.base = Some(delivery.final_url.clone());
+        Ok(delivery)
     }
 
     pub fn fetch(
@@ -75,19 +87,38 @@ impl Tab {
         if document != self.last {
             return Err(Error::Stale);
         }
+        let base = self.base.as_ref().ok_or(Error::Stale)?;
+        if stop.load(Ordering::Acquire) {
+            self.close()?;
+            return Err(Error::Cancelled);
+        }
+        // Count local refusals against the same budget. Only transmitted
+        // requests advance the child sequence, keeping the pipe in sync.
+        if self.attempts >= ATTEMPTS || !(1..=REFERENCE_LIMIT).contains(&reference.len()) {
+            self.close()?;
+            return Err(Error::Limit);
+        }
+        self.attempts += 1;
+        let initial = base.join(reference).map_err(|_| Error::Denied)?;
+        controlled(&initial)?;
+        let name = reference.split('#').next().unwrap();
+        if name.is_empty() || initial.origin() != base.origin() {
+            return Err(Error::Denied);
+        }
         let worker = self.worker.as_mut().ok_or(Error::Stale)?;
         worker.id = worker.id.next()?;
-        self.exchange(Some(kind), reference, stop)
+        self.exchange(Some(kind), name, &initial, stop)
     }
 
     fn exchange(
         &mut self,
         kind: Option<Subresource>,
         target: &str,
+        initial: &Url,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
         let worker = self.worker.as_mut().ok_or(Error::Stale)?;
-        let result = worker.exchange(kind, target, stop);
+        let result = worker.exchange(kind, target, initial.origin(), stop);
         // Stop can race the I/O thread's final join after a complete reply.
         if stop.load(Ordering::Acquire) {
             self.close()?;
@@ -95,7 +126,7 @@ impl Tab {
         }
         match &result {
             Ok(delivery) => worker.remaining -= delivery.body.len(),
-            Err(Error::Denied | Error::Missing | Error::Failed) if kind.is_some() => {}
+            Err(error) if kind.is_some() && error.local() => {}
             // A broken or stopped pipe loses synchronization. Never reuse it
             // for another request, even if a late reply was already buffered.
             Err(_) => self.close()?,
@@ -104,6 +135,7 @@ impl Tab {
     }
 
     pub fn close(&mut self) -> Result<(), Error> {
+        self.base = None;
         if let Some(mut worker) = self.worker.take() {
             worker.terminate()?;
         }
@@ -114,85 +146,5 @@ impl Tab {
 impl Drop for Tab {
     fn drop(&mut self) {
         let _ = self.close();
-    }
-}
-
-struct Worker {
-    id: Id,
-    child: Child,
-    remaining: usize,
-}
-
-impl Worker {
-    fn terminate(&mut self) -> Result<(), Error> {
-        if self.child.try_wait()?.is_none() {
-            self.child.kill()?;
-            self.child.wait()?;
-        }
-        Ok(())
-    }
-
-    fn exchange(
-        &mut self,
-        kind: Option<Subresource>,
-        target: &str,
-        stop: &AtomicBool,
-    ) -> Result<Delivery, Error> {
-        if stop.load(Ordering::Acquire) {
-            return Err(Error::Cancelled);
-        }
-        let id = self.id;
-        let remaining = self.remaining;
-        let mut input = self.child.stdin.take().ok_or(Error::Failed)?;
-        let mut output = self.child.stdout.take().ok_or(Error::Failed)?;
-        let deadline = Instant::now() + Duration::from_secs(5);
-        let result = thread::scope(|scope| {
-            // Bound both writing and reading. The watchdog retains the child
-            // handle so cancellation can unblock either pipe before joining.
-            let (tx, rx) = mpsc::sync_channel(1);
-            let writer = &mut input;
-            let reader = &mut output;
-            thread::Builder::new().spawn_scoped(scope, move || {
-                let reply = id
-                    .write_request(writer, kind, target)
-                    .and_then(|_| id.read_reply(reader, kind, remaining));
-                let _ = tx.send(reply);
-            })?;
-            let reply = receive(rx, deadline, stop);
-            if matches!(reply, Err(Error::Timeout | Error::Cancelled)) {
-                self.terminate()?;
-            }
-            reply
-        });
-        self.child.stdin = Some(input);
-        self.child.stdout = Some(output);
-        result
-    }
-}
-
-pub(super) fn receive(
-    rx: mpsc::Receiver<Result<Delivery, Error>>,
-    deadline: Instant,
-    stop: &AtomicBool,
-) -> Result<Delivery, Error> {
-    // Check again after each wake, even on success. A completed message
-    // must lose to a stop or expiry that occurred while waiting.
-    let check = || {
-        if stop.load(Ordering::Acquire) {
-            return Err(Error::Cancelled);
-        }
-        deadline
-            .checked_duration_since(Instant::now())
-            .ok_or(Error::Timeout)
-    };
-    loop {
-        match rx.recv_timeout(check()?.min(Duration::from_millis(5))) {
-            Ok(reply) => {
-                check()?;
-                return reply;
-            }
-            Err(RecvTimeoutError::Timeout) => continue,
-            Err(RecvTimeoutError::Disconnected) => return Err(Error::Failed),
-        }
     }
 }

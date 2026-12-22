@@ -1,0 +1,148 @@
+use super::wire::{Id, URL_LIMIT, check_body};
+use super::{Delivery, Error, MediaType, Subresource, Url, controlled};
+use resources::Origin;
+use std::io::{Read, Write};
+
+pub(super) struct Content {
+    pub url: Url,
+    pub media: MediaType,
+    pub body: Vec<u8>,
+}
+
+// The upper two bits bind even an empty error to the pending role.
+// Requests never set either bit, so a reflected frame cannot be a reply.
+fn role_bits(role: Option<Subresource>) -> u8 {
+    match role {
+        None => 0x40,
+        Some(Subresource::Style) => 0x80,
+        Some(Subresource::Image) => 0xc0,
+    }
+}
+
+impl Id {
+    pub(super) fn write_reply(
+        self,
+        mut out: impl Write,
+        role: Option<Subresource>,
+        result: Result<Content, Error>,
+    ) -> Result<(), Error> {
+        let tag = role_bits(role);
+        match result {
+            Ok(content) => {
+                let media = match content.media {
+                    MediaType::Html => 4,
+                    MediaType::Css => 5,
+                    MediaType::Png => 6,
+                    MediaType::Jpeg => 7,
+                    MediaType::Gif => 8,
+                };
+                let url = content.url.document_key().as_bytes();
+                let length = 2 + url.len() + content.body.len();
+                out.write_all(&self.header(tag | media, length))?;
+                out.write_all(&(url.len() as u16).to_le_bytes())?;
+                out.write_all(url)?;
+                out.write_all(&content.body)?;
+            }
+            Err(error) => {
+                let code = match error {
+                    Error::Denied => 9,
+                    Error::Missing | Error::HttpStatus(_) => 10,
+                    Error::Policy => 11,
+                    Error::Limit => 12,
+                    Error::Cancelled => 13,
+                    Error::Timeout => 14,
+                    Error::Certificate => 15,
+                    Error::Transport => 16,
+                    Error::Protocol => 17,
+                    Error::Malformed => return Err(error),
+                    Error::Stale => 18,
+                    Error::Io(_) => return Err(error),
+                };
+                let status = match error {
+                    Error::Missing => Some(404),
+                    Error::HttpStatus(code) => Some(code),
+                    _ => None,
+                };
+                out.write_all(&self.header(tag | code, if status.is_some() { 2 } else { 0 }))?;
+                if let Some(status) = status {
+                    out.write_all(&status.to_le_bytes())?;
+                }
+            }
+        }
+        out.flush()?;
+        Ok(())
+    }
+
+    pub(super) fn read_reply(
+        self,
+        mut input: impl Read,
+        role: Option<Subresource>,
+        remaining: usize,
+        initial: &Origin,
+    ) -> Result<Delivery, Error> {
+        let (tag, length) = self.read_header(&mut input)?;
+        if tag & 0xc0 != role_bits(role) || (self.sequence == 1) != role.is_none() {
+            return Err(Error::Malformed);
+        }
+        let media = match (tag & 0x3f, role) {
+            (4, None) => MediaType::Html,
+            (5, Some(Subresource::Style)) => MediaType::Css,
+            (6, Some(Subresource::Image)) => MediaType::Png,
+            (7, Some(Subresource::Image)) => MediaType::Jpeg,
+            (8, Some(Subresource::Image)) => MediaType::Gif,
+            (10, _) if length == 2 => return Err(Error::status(read_u16(&mut input)?)),
+            (9..=18, _) if length != 0 => return Err(Error::Malformed),
+            (9, _) => return Err(Error::Denied),
+            (11, _) => return Err(Error::Policy),
+            (12, _) => return Err(Error::Limit),
+            (13, _) => return Err(Error::Cancelled),
+            (14, _) => return Err(Error::Timeout),
+            (15, _) => return Err(Error::Certificate),
+            (16, _) => return Err(Error::Transport),
+            (17, _) => return Err(Error::Protocol),
+            (18, _) => return Err(Error::Stale),
+            _ => return Err(Error::Malformed),
+        };
+        // Even a maximum URL cannot account for excess payload. Bound the
+        // frame before reading the prefix and both fields before allocating.
+        check_body(media, length.saturating_sub(URL_LIMIT + 2), remaining)?;
+        if length < 3 {
+            return Err(Error::Malformed);
+        }
+        let url_len = usize::from(read_u16(&mut input)?);
+        if !(1..=URL_LIMIT).contains(&url_len) || url_len + 2 > length {
+            return Err(Error::Malformed);
+        }
+        let size = length - 2 - url_len;
+        check_body(media, size, remaining)?;
+        let mut bytes = vec![0; url_len];
+        input.read_exact(&mut bytes)?;
+        let name = std::str::from_utf8(&bytes).map_err(|_| Error::Malformed)?;
+        let final_url = Url::parse(name).map_err(|_| Error::Malformed)?;
+        // A redirect may change the path. A forged base must never install
+        // a new authority or change the interpretation of subsequent names.
+        if final_url.document_key() != name
+            || final_url.origin() != initial
+            || controlled(&final_url).is_err()
+        {
+            return Err(Error::Malformed);
+        }
+        let mut body = vec![0; size];
+        input.read_exact(&mut body)?;
+        Ok(Delivery {
+            tab: self.tab,
+            document: self.document,
+            sequence: self.sequence,
+            role,
+            final_url,
+            media,
+            body,
+        })
+    }
+}
+
+fn read_u16(input: &mut impl Read) -> Result<u16, Error> {
+    let mut bytes = [0; 2];
+    input.read_exact(&mut bytes)?;
+    Ok(u16::from_le_bytes(bytes))
+}

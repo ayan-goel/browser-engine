@@ -8,9 +8,9 @@ publish.workspace = true
 [dependencies]
 resources = { path = "../resources" }
 transport = { path = "../transport" }
+tls = { path = "../tls" }
 
 [dev-dependencies]
-tls = { path = "../tls" }
 rcgen = { version = "0.13.2", default-features = false, features = ["ring"] }
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std"] }
 

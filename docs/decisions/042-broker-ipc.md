@@ -31,6 +31,10 @@ and reaps the child. Check the generation again before presenting results.
 
 ## Wire v1
 
+[ADR 047](047-broker-receipts.md) supersedes this wire format. The v1
+contract below records the original fixture experiment. Current peers
+require v2 and reject mixed versions.
+
 Use a separate magic from [renderer traffic](019-fixture-ipc.md). Each
 32-byte header contains ASCII BR, byte 1, a tag byte, then little-endian
 nonzero u64 tab, document and sequence numbers followed by a little-endian

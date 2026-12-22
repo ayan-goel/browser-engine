@@ -129,10 +129,7 @@ impl Client<'_> {
         let result = self.channel.fetch(document, role, target, stop);
         // A document-local miss retains the child. Terminal outcomes
         // require cleanup before a new document can claim this slot.
-        if !matches!(
-            result,
-            Ok(_) | Err(Error::Missing | Error::Denied | Error::Failed)
-        ) {
+        if result.as_ref().is_err_and(|e| !e.local()) {
             self.close()?;
         }
         result

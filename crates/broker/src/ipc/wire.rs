@@ -1,8 +1,11 @@
-use super::{Delivery, Error, MediaType, Subresource};
+use super::{Error, MediaType, Subresource};
 use std::io::{Read, Write};
 
+pub(super) const ATTEMPTS: u64 = 64;
 pub(super) const TOTAL: usize = 1024 * 1024;
-const VERSION: &[u8; 3] = b"BR\x01";
+pub(super) const URL_LIMIT: usize = 8192;
+pub(super) const REFERENCE_LIMIT: usize = 256;
+const VERSION: &[u8; 3] = b"BR\x02";
 
 #[derive(Clone, Copy)]
 pub(super) struct Id {
@@ -26,7 +29,7 @@ impl Id {
     pub fn next(self) -> Result<Self, Error> {
         // Count refusals too. Otherwise an endless series of failed lookups
         // could keep one generation active without consuming its byte budget.
-        if self.sequence >= 65 {
+        if self.sequence > ATTEMPTS {
             return Err(Error::Limit);
         }
         Ok(Self {
@@ -35,7 +38,7 @@ impl Id {
         })
     }
 
-    fn header(self, tag: u8, length: usize) -> [u8; 32] {
+    pub(super) fn header(self, tag: u8, length: usize) -> [u8; 32] {
         let mut bytes = [0; 32];
         bytes[..3].copy_from_slice(VERSION);
         bytes[3] = tag;
@@ -46,7 +49,7 @@ impl Id {
         bytes
     }
 
-    fn read_header(self, input: &mut impl Read) -> Result<(u8, usize), Error> {
+    pub(super) fn read_header(self, input: &mut impl Read) -> Result<(u8, usize), Error> {
         let mut header = [0; 32];
         input.read_exact(&mut header)?;
         if &header[..3] != VERSION {
@@ -67,7 +70,11 @@ impl Id {
         if (self.sequence == 1) != kind.is_none() {
             return Err(Error::Malformed);
         }
-        let cap = if kind.is_none() { 8192 } else { 256 };
+        let cap = if kind.is_none() {
+            URL_LIMIT
+        } else {
+            REFERENCE_LIMIT
+        };
         if !(1..=cap).contains(&len) {
             return Err(Error::Limit);
         }
@@ -110,62 +117,6 @@ impl Id {
             kind,
             String::from_utf8(bytes).map_err(|_| Error::Malformed)?,
         ))
-    }
-
-    pub fn write_reply(
-        self,
-        mut out: impl Write,
-        result: Result<Delivery, Error>,
-    ) -> Result<(), Error> {
-        let (tag, body) = match result {
-            Ok(Delivery { media, body }) => {
-                let tag = match media {
-                    MediaType::Html => 4,
-                    MediaType::Css => 5,
-                    MediaType::Png => 6,
-                    MediaType::Jpeg => 7,
-                    MediaType::Gif => 8,
-                };
-                (tag, body)
-            }
-            Err(Error::Denied) => (9, vec![]),
-            Err(Error::Missing) => (10, vec![]),
-            Err(Error::Failed) => (11, vec![]),
-            Err(Error::Limit) => (12, vec![]),
-            Err(Error::Cancelled) => (13, vec![]),
-            Err(other) => return Err(other),
-        };
-        out.write_all(&self.header(tag, body.len()))?;
-        out.write_all(&body)?;
-        out.flush()?;
-        Ok(())
-    }
-
-    pub fn read_reply(
-        self,
-        mut input: impl Read,
-        kind: Option<Subresource>,
-        remaining: usize,
-    ) -> Result<Delivery, Error> {
-        let (tag, length) = self.read_header(&mut input)?;
-        let media = match (tag, kind) {
-            (4, None) => MediaType::Html,
-            (5, Some(Subresource::Style)) => MediaType::Css,
-            (6, Some(Subresource::Image)) => MediaType::Png,
-            (7, Some(Subresource::Image)) => MediaType::Jpeg,
-            (8, Some(Subresource::Image)) => MediaType::Gif,
-            (9..=13, _) if length != 0 => return Err(Error::Malformed),
-            (9, _) => return Err(Error::Denied),
-            (10, _) => return Err(Error::Missing),
-            (11, _) => return Err(Error::Failed),
-            (12, _) => return Err(Error::Limit),
-            (13, _) => return Err(Error::Cancelled),
-            _ => return Err(Error::Malformed),
-        };
-        check_body(media, length, remaining)?;
-        let mut body = vec![0; length];
-        input.read_exact(&mut body)?;
-        Ok(Delivery { media, body })
     }
 }
 

@@ -1,3 +1,4 @@
+use super::reply::Content;
 use super::wire::*;
 use super::*;
 use resources::Subresource::{Image, Style};
@@ -9,6 +10,10 @@ const DOC: Id = Id {
     sequence: 1,
 };
 const CSS: Id = Id { sequence: 2, ..DOC };
+
+fn initial() -> Url {
+    Url::parse("https://fixture.test/start").unwrap()
+}
 
 #[test]
 fn identity_role_and_size_precede_payload_reads() {
@@ -23,7 +28,9 @@ fn identity_role_and_size_precede_payload_reads() {
         let mut bytes = Vec::new();
         CSS.write_reply(
             &mut bytes,
-            Ok(Delivery {
+            Some(Style),
+            Ok(Content {
+                url: initial(),
                 media: MediaType::Css,
                 body: vec![9],
             }),
@@ -31,7 +38,10 @@ fn identity_role_and_size_precede_payload_reads() {
         .unwrap();
         bytes[index] ^= 0xff;
         let mut input = Cursor::new(bytes);
-        assert!(CSS.read_reply(&mut input, Some(Style), TOTAL).is_err());
+        assert!(
+            CSS.read_reply(&mut input, Some(Style), TOTAL, initial().origin())
+                .is_err()
+        );
         assert_eq!(input.position(), 32);
     }
 }
@@ -41,7 +51,9 @@ fn receiver_refuses_stale_wrong_media_and_truncated_replies() {
     let mut bytes = Vec::new();
     CSS.write_reply(
         &mut bytes,
-        Ok(Delivery {
+        Some(Style),
+        Ok(Content {
+            url: initial(),
             media: MediaType::Css,
             body: vec![0],
         }),
@@ -55,26 +67,33 @@ fn receiver_refuses_stale_wrong_media_and_truncated_replies() {
     assert!(matches!(
         CSS.next()
             .unwrap()
-            .read_reply(&mut reader, Some(Style), TOTAL),
+            .read_reply(&mut reader, Some(Style), TOTAL, initial().origin()),
         Err(Error::Stale)
     ));
     assert!(matches!(
-        CSS.read_reply(&bytes[..], Some(Image), TOTAL),
+        CSS.read_reply(&bytes[..], Some(Image), TOTAL, initial().origin()),
         Err(Error::Malformed)
     ));
     for end in 0..bytes.len() {
-        assert!(CSS.read_reply(&bytes[..end], Some(Style), TOTAL).is_err());
+        assert!(
+            CSS.read_reply(&bytes[..end], Some(Style), TOTAL, initial().origin())
+                .is_err()
+        );
     }
     assert!(matches!(
-        CSS.read_reply(&bytes[..], Some(Style), 0),
+        CSS.read_reply(&bytes[..], Some(Style), 0, initial().origin()),
         Err(Error::Limit)
     ));
-    assert!(CSS.read_reply(&bytes[..], Some(Style), 1).is_ok());
+    assert!(
+        CSS.read_reply(&bytes[..], Some(Style), 1, initial().origin())
+            .is_ok()
+    );
     let mut failure = Vec::new();
-    CSS.write_reply(&mut failure, Err(Error::Missing)).unwrap();
+    CSS.write_reply(&mut failure, Some(Image), Err(Error::Missing))
+        .unwrap();
     failure[28] = 1;
     assert!(matches!(
-        CSS.read_reply(&failure[..], Some(Image), TOTAL),
+        CSS.read_reply(&failure[..], Some(Image), TOTAL, initial().origin()),
         Err(Error::Malformed)
     ));
 }
@@ -143,13 +162,18 @@ fn expired_and_stopped_operations_discard_buffered_success() {
         // a race against the I/O thread or a scheduler delay.
         let (tx, rx) = mpsc::sync_channel(1);
         tx.send(Ok(Delivery {
+            tab: DOC.tab,
+            document: DOC.document,
+            sequence: DOC.sequence,
+            role: None,
+            final_url: initial(),
             media: MediaType::Html,
             body: vec![1],
         }))
         .unwrap();
         let deadline = Instant::now() + Duration::from_secs(delay);
         assert_eq!(
-            host::receive(rx, deadline, &AtomicBool::new(stopped)).err(),
+            worker::receive(rx, deadline, &AtomicBool::new(stopped)).err(),
             Some(expected)
         );
     }

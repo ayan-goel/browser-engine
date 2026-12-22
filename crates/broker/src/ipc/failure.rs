@@ -1,0 +1,72 @@
+use super::Error;
+use crate::Error as Driver;
+use resources::broker::BrokerError;
+use resources::{StaticError, dns};
+use std::io::ErrorKind;
+
+impl Error {
+    pub(crate) fn local(&self) -> bool {
+        // Only complete, recoverable refusals keep a subresource pipe in
+        // sync. A timeout always invalidates the entire generation.
+        matches!(
+            self,
+            Self::Denied
+                | Self::Missing
+                | Self::HttpStatus(_)
+                | Self::Policy
+                | Self::Certificate
+                | Self::Transport
+        )
+    }
+
+    pub(super) fn status(code: u16) -> Self {
+        // The static policy consumes 200 and supported redirects itself.
+        // Reject impossible terminal statuses even from the private pipe.
+        match code {
+            200 | 301 | 302 | 303 | 307 | 308 => Self::Malformed,
+            404 => Self::Missing,
+            201..=599 => Self::HttpStatus(code),
+            _ => Self::Malformed,
+        }
+    }
+}
+
+impl From<Driver> for Error {
+    fn from(error: Driver) -> Self {
+        // Never forward a peer's diagnostic, certificate, headers or body.
+        match error {
+            Driver::Cancelled => Self::Cancelled,
+            Driver::Io(ErrorKind::TimedOut) => Self::Timeout,
+            Driver::Io(_) => Self::Transport,
+            Driver::PeerMismatch => Self::Policy,
+            Driver::DatagramSize => Self::Protocol,
+            Driver::Broker(error) | Driver::Exchange(transport::Error::Broker(error)) => {
+                error.into()
+            }
+            Driver::Exchange(transport::Error::Tls(
+                tls::Error::Certificate | tls::Error::Name | tls::Error::Signature,
+            )) => Self::Certificate,
+            Driver::Exchange(transport::Error::Tls(tls::Error::Truncated)) => Self::Transport,
+            Driver::Exchange(_) => Self::Protocol,
+        }
+    }
+}
+
+impl From<BrokerError> for Error {
+    fn from(error: BrokerError) -> Self {
+        match error {
+            BrokerError::HeaderTimeout | BrokerError::TotalTimeout => Self::Timeout,
+            BrokerError::Denied => Self::Denied,
+            BrokerError::Transport => Self::Transport,
+            BrokerError::Capacity | BrokerError::IdExhausted => Self::Limit,
+            BrokerError::Response(StaticError::Status(code)) => Self::status(code),
+            BrokerError::Response(StaticError::Framing(_)) => Self::Protocol,
+            BrokerError::Response(_)
+            | BrokerError::Request(_)
+            | BrokerError::Dns(dns::Error::Request(_)) => Self::Policy,
+            BrokerError::Dns(_) => Self::Protocol,
+            BrokerError::Stale => Self::Stale,
+            _ => Self::Malformed,
+        }
+    }
+}

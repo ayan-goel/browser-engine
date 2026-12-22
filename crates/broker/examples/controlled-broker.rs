@@ -61,17 +61,27 @@ fn deliver(broker: &mut Broker, work: Dispatch, start: &Instant, ids: [u16; 2]) 
         };
     };
     let peer = Peer::new(false, true);
-    let root = peer.root.clone();
+    // A fresh unrelated authority exercises the real verifier. Even the
+    // correct DNS name must not let this peer receive a GET.
+    let root = if path == "/wrong-cert" {
+        Peer::new(false, true).root
+    } else {
+        peer.root.clone()
+    };
     let mut memory = Memory {
         peer: Some(peer),
         stride: usize::MAX,
         response,
         ..Memory::default()
     };
-    if path == "/cancel.png" {
-        // Inject cancellation during the first TLS read without a timing race.
-        memory.fault = Fault::CancelRead;
-    }
+    // Inject at the channel boundary so the stall and cancellation tests
+    // never depend on real-time sleeps or delayed server responses.
+    memory.fault = match path {
+        "/cancel.png" => Fault::CancelRead,
+        "/stall.png" => Fault::StallTcp,
+        "/transport" => Fault::NoProgress,
+        _ => Fault::None,
+    };
     let stop = memory.stop.clone();
     let controls = Controls {
         resolver: "192.0.2.1:53".parse().unwrap(),
@@ -83,26 +93,40 @@ fn deliver(broker: &mut Broker, work: Dispatch, start: &Instant, ids: [u16; 2]) 
     let outcome = broker::drive(broker, work.ticket, controls, &mut memory);
     assert_eq!(memory.questions, [1, 28]);
     assert_eq!(memory.connections, ["93.184.216.34:443".parse().unwrap()]);
+    assert!(memory.stream_dropped);
     if path == "/cancel.png" {
         assert!(matches!(outcome.result, Err(broker::Error::Cancelled)));
-        assert!(memory.request.is_empty() && memory.stream_dropped);
+    }
+    if matches!(
+        path,
+        "/cancel.png" | "/stall.png" | "/transport" | "/wrong-cert"
+    ) {
+        assert!(outcome.result.is_err() && memory.request.is_empty());
     } else {
         let expected = format!(
             "GET {path} HTTP/1.1\r\nHost: fixture.test\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
         );
         assert!(memory.request == expected.as_bytes());
-        assert!(memory.closed && memory.stream_dropped);
+        // Invalid framing can retire the exchange before the TLS close.
+        if path != "/protocol" {
+            assert!(memory.closed);
+        }
     }
     outcome
 }
 
 fn fixture(path: &str) -> Option<Vec<u8>> {
     let (media, bytes): (&str, &[u8]) = match path {
-        "/old/start" => {
-            return Some(
-                b"HTTP/1.1 302 Found\r\nLocation: /color.html\r\nContent-Length: 0\r\n\r\n"
-                    .to_vec(),
-            );
+        "/old/start" => return Some(redirect("/color.html")),
+        "/old/sheet" => return Some(redirect("/color.css")),
+        "/cross-origin" => return Some(redirect("https://other.test/color.html")),
+        "/query-redirect" => return Some(redirect("/color.html?private")),
+        "/status" => {
+            return Some(b"HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\n\r\n".to_vec());
+        }
+        "/protocol" => return Some(b"invalid status\r\n\r\n".to_vec()),
+        "/policy" => {
+            return Some(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nSet-Cookie: x=y\r\nContent-Length: 0\r\n\r\n".to_vec());
         }
         "/color.html" => (
             "text/html",
@@ -124,7 +148,7 @@ fn fixture(path: &str) -> Option<Vec<u8>> {
             "image/jpeg",
             include_bytes!("../../../tests/fixtures/pattern.jpg"),
         ),
-        "/absent.png" | "/cancel.png" => {
+        "/absent.png" | "/cancel.png" | "/stall.png" | "/wrong-cert" | "/transport" => {
             return Some(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".to_vec());
         }
         _ => return None,
@@ -136,4 +160,9 @@ fn fixture(path: &str) -> Option<Vec<u8>> {
     .into_bytes();
     response.extend_from_slice(bytes);
     Some(response)
+}
+
+fn redirect(destination: &str) -> Vec<u8> {
+    format!("HTTP/1.1 302 Found\r\nLocation: {destination}\r\nContent-Length: 0\r\n\r\n")
+        .into_bytes()
 }

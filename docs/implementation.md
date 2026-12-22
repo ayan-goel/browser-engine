@@ -414,7 +414,20 @@ Require CSS with UTF-8 bytes and PNG, JPEG or GIF for pictures. Omit
 `absent.png` only on `ipc::Error::Missing`. Close the tab and compare the
 assembled packet, raster and hits with the existing reference.
 
-[ADR 042](decisions/042-broker-ipc.md) describes the wire and lifetime.
+[ADR 047](decisions/047-broker-receipts.md) defines v2 on both ends.
+Rebuild the example with the harness. Each [delivery](../crates/broker/src/ipc/mod.rs)
+includes `tab`, `document`, wire `sequence`, `role` (None for HTML), a
+`resources::Url` in `final_url`, `media` and `body`. Check the generation again
+when installing a frame. Commit the document's final URL with the prepared
+page. Keep any local fragment separate. Queries are denied. For a redirect
+use `https://fixture.test/old/start`, which lands on `/color.html`.
+The [failure mapping](../crates/broker/src/ipc/failure.rs) separates
+`Certificate`, `HttpStatus(code)`, `Missing` (404), `Transport`, `Policy`,
+`Timeout` and `Protocol`. A malformed control frame reports `Malformed`.
+Handle stop, deadline and protocol failures by discarding pending results.
+Never retry or replace the prior commit automatically.
+
+[ADR 042](decisions/042-broker-ipc.md) describes the process lifetime.
 The [child](../crates/broker/src/ipc/child.rs) has no renderer connection.
 Do not include this executable, its synthetic peer or test trust in the app.
 

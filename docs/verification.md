@@ -762,12 +762,24 @@ Build the ordinary module separately from the fixed denial-test module.
 Run `cargo test --offline --locked -p broker` in debug and with `--release`.
 The [wire tests](../crates/broker/src/ipc/tests.rs) check header rejection,
 stale replies on a pipe, truncation, role and budget boundaries, cancellation
-and expiry with a buffered result. The [example checks](../crates/broker/examples/controlled/checks.rs)
+and expiry with a buffered result. The [receipt tests](../crates/broker/src/ipc/tests_v2.rs)
+reject mixed v1/v2 traffic, invalid identities, wrong roles, impossible
+statuses, decorated or noncanonical final URLs and origin changes. Check
+below, at and above the 8 KiB final URL limit. The [control tests](../crates/broker/src/ipc/control_tests.rs)
+stop an acknowledged but unanswered pipe exchange and verify child exit.
+Simulate timed-out I/O, header and total deadlines with a followup already
+queued. Require one timeout and no further dispatch.
+
+The [example checks](../crates/broker/examples/controlled/checks.rs)
 run separately without a test harness. Expect successful exit after exact
 fixture comparisons, relative CSS after a redirect, policy and media
 rejections, local 404 recovery, cancellation during TLS, stopped and obsolete
 generations, and exhaustion of 64 attempts. Test filters still run this
-whole example.
+whole example. Require `/old/start` and `/old/sheet` to return their final
+canonical addresses. Check `/wrong-cert` emits no GET, `/status` reports
+503, and `/transport`, `/policy` and `/protocol` are distinct. Deny both
+`/cross-origin` and `/query-redirect`. After `stall.png`, require timeout
+then a stale followup. After `absent.png`, require successful images.
 
 Build the [example](implementation.md#controlled-broker-process) and run
 `strace -f -qq -e trace=%network,open,openat,creat,execve target/release/examples/controlled-broker`

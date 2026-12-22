@@ -1,8 +1,9 @@
+use super::reply::Content;
 use super::wire::{Id, TOTAL, check_body};
-use super::{Delivery, Error, Subresource};
+use super::{Error, Subresource, controlled};
 use crate::Outcome;
-use resources::broker::{Broker, BrokerError, Completion, Dispatch, DocumentId, Intent, RequestId};
-use resources::{StaticError, Url};
+use resources::Url;
+use resources::broker::{Broker, Completion, Dispatch, DocumentId, Intent, RequestId};
 use std::io::{BufRead, Write};
 use std::time::Instant;
 
@@ -24,15 +25,11 @@ pub fn serve(
         let (kind, name) = id.read_request(&mut input)?;
         // An idle pipe must not charge time to a future request. Exactly
         // one operation may be outstanding, so no sibling can have expired.
-        if !broker
-            .advance(start.elapsed())
-            .map_err(|_| Error::Failed)?
-            .is_empty()
-        {
-            return Err(Error::Failed);
+        if !broker.advance(start.elapsed())?.is_empty() {
+            return Err(Error::Malformed);
         }
         let result = queue(&mut broker, base, kind, &name).and_then(|request| {
-            let delivery = load(&mut broker, request, |b, dispatch| {
+            let delivery = load(&mut broker, request, kind, |b, dispatch| {
                 drive(b, dispatch, &start)
             })?;
             check_body(delivery.media, delivery.body.len(), remaining)?;
@@ -42,9 +39,10 @@ pub fn serve(
             base = Some(request.document());
             Ok(delivery)
         });
-        let retire = (kind.is_none() && result.is_err())
-            || matches!(result, Err(Error::Cancelled | Error::Limit));
-        id.write_reply(&mut output, result)?;
+        let retire = result
+            .as_ref()
+            .is_err_and(|err| kind.is_none() || !err.local());
+        id.write_reply(&mut output, kind, result)?;
         if retire || input.fill_buf()?.is_empty() {
             return Ok(());
         }
@@ -58,53 +56,60 @@ fn queue(
     kind: Option<Subresource>,
     name: &str,
 ) -> Result<RequestId, Error> {
+    // Fragments belong to the caller. Queries could carry state from a
+    // previous action. Neither belongs on this controlled pipe.
+    if name.contains(['?', '#']) {
+        return Err(Error::Denied);
+    }
     match (base, kind) {
         (None, None) => {
             let url = Url::parse(name).map_err(|_| Error::Denied)?;
-            // The controlled peer is the only destination. Deny other names
-            // and ports before scheduling even a synthetic DNS question.
-            if url.origin().host() != "fixture.test" || url.origin().port() != Some(443) {
-                return Err(Error::Denied);
-            }
+            controlled(&url)?;
             broker.navigate(None, Intent::Controlled, url)
         }
         (Some(document), Some(role)) => broker.enqueue(document, role, name),
         _ => return Err(Error::Malformed),
     }
-    .map_err(|_| Error::Denied)
+    .map_err(Error::from)
 }
 
 fn load(
     broker: &mut Broker,
     request: RequestId,
+    role: Option<Subresource>,
     mut drive: impl FnMut(&mut Broker, Dispatch) -> Outcome,
-) -> Result<Delivery, Error> {
+) -> Result<Content, Error> {
     loop {
         // A redirect re-enters dispatch with the same logical request but a
         // new ticket. The scheduler enforces the hop limit and origin checks.
         let work = broker.dispatch().ok_or(Error::Stale)?;
-        if work.ticket.request() != request {
+        if work.ticket.request() != request || work.kind != role {
             return Err(Error::Stale);
         }
+        // A Location may introduce a query even when the first request
+        // was clean. Cancel it before the next synthetic DNS question.
+        if controlled(&work.url).is_err() {
+            broker.cancel(request)?;
+            return Err(Error::Policy);
+        }
+        let target = work.url.clone();
         let outcome = drive(broker, work);
         if !outcome.other_timeouts.is_empty() {
             return Err(Error::Stale);
         }
         match outcome.result {
             Ok(Completion::Redirect(_)) => continue,
-            Ok(Completion::Loaded(resource)) if resource.request == request => {
-                return Ok(Delivery {
+            Ok(Completion::Loaded(resource))
+                if resource.request == request && resource.url == target =>
+            {
+                return Ok(Content {
+                    url: resource.url,
                     media: resource.media,
                     body: resource.body,
                 });
             }
             Ok(_) => return Err(Error::Stale),
-            Err(crate::Error::Broker(BrokerError::Response(StaticError::Status(404)))) => {
-                return Err(Error::Missing);
-            }
-            Err(crate::Error::Cancelled) => return Err(Error::Cancelled),
-            Err(crate::Error::Broker(BrokerError::Denied)) => return Err(Error::Denied),
-            Err(_) => return Err(Error::Failed),
+            Err(error) => return Err(error.into()),
         }
     }
 }

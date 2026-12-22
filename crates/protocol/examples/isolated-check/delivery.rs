@@ -14,6 +14,11 @@ pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
         .navigate(2, "https://fixture.test/old/start#sample", &stop)
         .unwrap();
     assert_eq!(doc.media, MediaType::Html);
+    assert_eq!(doc.final_url.as_str(), "https://fixture.test/color.html");
+    assert_eq!(
+        (doc.tab, doc.document, doc.sequence, doc.role),
+        (broker.id(), 2, 1, None)
+    );
     assert!(matches!(
         broker.fetch(1, Subresource::Style, "color.css", &stop),
         Err(Error::Stale)
@@ -37,7 +42,14 @@ pub(super) fn fetch(worker: &Path, broker_path: &Path) -> RasterRequest {
         };
         while let Some(name) = page.next_name().map(str::to_owned) {
             match broker.fetch(2, role, &name, &stop) {
-                Ok(resource) => page.attach(&name, resource.media, resource.body).unwrap(),
+                Ok(resource) => {
+                    assert_eq!(
+                        (resource.tab, resource.document, resource.role),
+                        (broker.id(), 2, Some(role))
+                    );
+                    assert_eq!(resource.final_url.origin(), doc.final_url.origin());
+                    page.attach(&name, resource.media, resource.body).unwrap()
+                }
                 Err(Error::Missing) if role == Subresource::Image => {
                     missing += 1;
                     page.omit(&name).unwrap();

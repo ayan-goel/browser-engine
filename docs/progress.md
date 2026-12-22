@@ -1330,6 +1330,48 @@ rustls and rcgen test-only. Formatting, strict all-target TLS Clippy, docs
 and single-engine checks passed. No positive public chain, live I/O, Mac build
 or release review. The isolation gate remains closed.
 
+## Controlled broker receipts
+
+**2026-12-21 · Revision 0.6-receipts.1 · A03, B06–B09, F01–F04, N01–N02, S01–S03 · Partial M4**
+
+[ADR 047](decisions/047-broker-receipts.md) replaces the [v1 wire](#controlled-broker-process)
+in the offline example. Each success binds a canonical final URL and body to
+the pending tab, generation, sequence and role. The host independently checks
+the initial target and final origin. It pays for another parse and one base
+URL so redirects can never transfer authority. Queries are refused because
+removing one could change the requested resource. Only the fragment-free
+key or reference crosses the pipe. Local refusals count toward the attempt
+ceiling without consuming a wire sequence.
+
+The old response could neither identify a redirect destination nor separate
+a stalled child from an ordinary failed image. V2 carries fixed failure codes
+and validated status numbers. The existing workspace TLS crate is now a
+direct broker dependency for matching certificate errors without inspecting
+diagnostic strings. The transport already required it. No external dependency
+or lockfile change. Both peers drop the document on every timeout. This
+can forfeit remaining images, while 404 still allows subsequent requests.
+The new receipt tests first failed to compile against the body-only API.
+The initial example also denied the new stylesheet redirect until its
+compiled fixture was added.
+
+On Linux x86_64 with Rust 1.88, [broker checks](verification.md#controlled-broker-process)
+passed in debug and release, 31 tests plus standalone child checks in each.
+Wrong trust sent no GET. HTML and CSS redirects returned their final paths.
+Mixed IDs, roles and versions, invalid final URLs, status forgery, origin
+changes and query redirects failed closed. A stopped control read reaped its
+child. Simulated I/O, header and total deadlines each left a queued request
+unread. A stalled image made the next fetch stale. The 404 case still
+delivered three later images. Broker formatting, strict all-target Clippy,
+documentation and the single-engine guard passed. The normal dependency tree
+excluded rustls and rcgen. Release library inputs excluded socket and peer
+fixtures. The Linux release trace showed 13 child launches with empty
+environments, no network calls and no profile or fixture file opens.
+
+Next verify trusted shell commit and history behavior for B2 and signed
+raster integration for B6 static. No Mac, full workspace, sandbox, live
+connection or public browsing checks in this slice. Public access stays
+blocked.
+
 ## Controlled broker process
 
 **2026-12-21 · Revision 0.6-ipc-broker.1 · A03, F01–F04, N01–N02, S01–S03 · Partial M4**

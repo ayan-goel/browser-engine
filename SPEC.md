@@ -486,7 +486,7 @@ library adapter only in broker unit-test builds. It must have no constructible
 authority, runtime switch or executable. Never invoke it in controlled tests.
 Use synthetic channels for all runtime evidence.
 
-**Controlled broker IPC v1 (A03, F01–F04, N01–N02, S01–S03).** Bind a
+**Controlled broker IPC v2 (A03, B06–B09, F01–F04, N01–N02, S01–S03).** Bind a
 private pipe pair to a trusted test executable, tab and document at launch.
 Admit one synthetic HTTPS document on fixture.test at port 443, then only
 same-origin sheets and images against its accepted final base. Use the
@@ -496,7 +496,19 @@ builds. Validate direction, version, role, exact next identity and limits
 before payload allocation. Reject stale replies. Stop, replacement, timeout
 and protocol failure retire the child and its state. Local resource failures
 may leave the document usable. No grants, ambient lookup, public input or
-OS isolation claim. See [ADR 042](docs/decisions/042-broker-ipc.md).
+OS isolation claim. Retain [v1 fixture evidence](docs/decisions/042-broker-ipc.md)
+without version negotiation or fallback.
+
+**Controlled receipts.** Both ends enforce the fixture origin. Before launch
+or lookup the host validates each initial destination against its own state.
+Keep fragments local and deny queries, including on redirected hops. Accept
+only a canonical, undecorated final URL matching the expected origin together
+with role-matched media and a complete body. Bind successes and failures to
+the exact tab, document, sequence and role. Resolve subsequent references
+against the accepted document only. Separate certificate, HTTP status,
+transport, policy, timeout and protocol errors without peer diagnostics.
+A local 404 permits another reference. Any transport, scheduler or control
+deadline retires the generation. See [ADR 047](docs/decisions/047-broker-receipts.md).
 
 **Separated delivery test.** Give the controlled broker and Wasmi renderer
 different signed identities. The test driver passes only accepted bodies,
@@ -625,7 +637,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | macOS fixture worker (v1–v3) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
-| Controlled broker IPC v1 | 32-byte header, 8 KiB URL, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
+| Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 Apply Darwin CPU limits before handling input. The driver rejects a worker
@@ -693,6 +705,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.6-nav.1 | 2026-12-21 | B2, B5, N01–N02 [provisional reader navigation](docs/progress.md#provisional-reader-navigation) on bundled fixtures. |
+| 0.6-receipts.1 | 2026-12-21 | A03, B06–B09, F01–F04, N01–N02, S01–S03 [controlled broker receipts](docs/progress.md#controlled-broker-receipts). |
 | 0.6-ipc-broker.1 | 2026-12-21 | A03, F01–F04, N01–N02, S01–S03 [controlled broker process](docs/progress.md#controlled-broker-process). |
 | 0.6-trust.3 | 2026-12-21 | F03, S03 [discarded session tickets](docs/progress.md#discarded-session-tickets). |
 | 0.6-trust.2 | 2026-12-21 | F03 [TLS signature choices](docs/progress.md#tls-signature-choices). |
