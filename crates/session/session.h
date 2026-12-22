@@ -66,7 +66,9 @@ typedef struct {
     // attributes respectively. Set zero on every other receipt.
     uint8_t style_blocks;
 } SessionReceipt;
-// Copies both buffers. The URL is the final one, without a fragment.
+// Keep every nonnull buffer readable for its full length through the call.
+// Only a current broker success can copy buffers. Queued effects take
+// priority over stale receipt acceptance. Omit the final URL's fragment.
 int32_t session_broker(void *session, const SessionReceipt *receipt);
 
 // Pass the complete reply with RenderComplete and no bytes otherwise.

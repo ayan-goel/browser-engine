@@ -36,10 +36,19 @@ impl Session {
     /// This bounds the queue to the effects of a single event and keeps a
     /// cancel from overtaking work the caller has not seen.
     fn apply(&mut self, event: Event) -> i32 {
+        self.apply_with(|_| Some(event))
+    }
+
+    /// Busy preserves the last effect. An accepted event ends its copy
+    /// lifetime even if the ticket is stale and needs no decoding.
+    fn apply_with(&mut self, decode: impl FnOnce(&Tab) -> Option<Event>) -> i32 {
         if !self.queue.is_empty() {
             return BUSY;
         }
         self.current = None;
+        let Some(event) = decode(&self.tab) else {
+            return ACCEPTED;
+        };
         let mut effects = VecDeque::from(self.tab.handle(event));
         while let Some(effect) = effects.pop_front() {
             match wire::encode(self.tab.id(), &effect) {

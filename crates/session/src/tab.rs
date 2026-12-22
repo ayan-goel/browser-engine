@@ -70,6 +70,12 @@ impl Tab {
         self.history.forward().is_some()
     }
 
+    pub(crate) fn awaiting_broker(&self, ticket: Ticket) -> bool {
+        self.load
+            .as_ref()
+            .is_some_and(|load| load.awaiting_broker(ticket))
+    }
+
     pub fn awaiting(&self, ticket: Ticket) -> Option<Awaiting> {
         let page = self.page.as_ref().and_then(|page| page.running(ticket));
         page.map(Awaiting::Pixels).or_else(|| {

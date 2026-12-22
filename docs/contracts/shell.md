@@ -40,8 +40,15 @@ the next event. Issue renderer calls from every tab on a launcher connection
 in the order taken. On cancel, stop both services for that document and
 release its frames. Report every service outcome, including a lost service,
 or the load waits forever. Enforce call deadlines in the shell, since the
-session has no clock. Never retry on the session's behalf. No Swift caller
-exists yet. [ADR 095](../decisions/095-page-session.md) gives the rules.
+session has no clock. Never retry on the session's behalf.
+[ADR 095](../decisions/095-page-session.md) gives the rules for the
+[controlled caller](../decisions/096-signed-pages.md).
+
+For [broker receipts](../decisions/111-broker-freshness.md), supply
+readable buffers through the call even for retired work. Queued effects
+take priority. Otherwise accept a stale receipt with no effects and
+without reading the URL or body. Only a matching open or fetch can
+consume either buffer. An invalid current reply still resolves the call.
 
 For [v4 sessions](../decisions/101-session-v4.md), rebuild both sides with
 the appended SessionReceipt.style_blocks byte (offset 56, record size 64

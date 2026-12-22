@@ -101,9 +101,11 @@ up on bands that might have worked and prevents a crash on every scroll.
 
 The [C header](../../crates/session/session.h) takes one event, then hands
 out effects until none remain. A new event is refused while effects wait.
-This bounds the queue without dropping one. All buffers are copied, have a
-fixed ceiling and are never written in part. An unreadable reply fails the
-operation it names, since ignoring it would strand the load.
+This bounds the queue without dropping one. Copies have a fixed ceiling
+and are never written in part. An unreadable reply fails the
+current operation it names, since ignoring it would strand the load.
+[ADR 111](111-broker-freshness.md) checks for queued effects and matches
+the broker call before reading its buffers.
 
 The first [wire adapter](../../crates/session/src/wire.rs) used v2 and v3.
 Those carried no offset, extent or title, so a page was exactly one band

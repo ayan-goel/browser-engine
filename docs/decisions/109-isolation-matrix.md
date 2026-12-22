@@ -78,6 +78,9 @@ bytes per scan or a 2048 × 2048 maximum window with 16 MiB RGBA,
    can copy a bounded success before [Load](../../crates/session/src/load.rs)
    checks the ticket. Move freshness checks ahead of those copies and
    verify no stale grants, history or pixels. Retain the final commit check.
+   [ADR 111](111-broker-freshness.md) addresses the Rust session check
+   after this review. The [Swift reader](097-broker-service.md)
+   now checks call ownership independently. Verify both in the signed app.
 3. **S3.** Exercise active Stop and caller loss through the driver during
    I/O, decode and paint. The synchronous driver waits for the broker
    and uses a default renderer lease with no exposed Stop handle.

@@ -154,7 +154,10 @@ never replaces the committed URL.
   [v4 packets](../contracts/isolation.md#page-packets-v4) against the
   awaited scan phase or full raster window. A document refusal is terminal.
 - [ffi](../../crates/session/src/ffi/mod.rs) implements the
-  [C header](../../crates/session/session.h). It holds all unsafe code.
+  [C header](../../crates/session/session.h). It holds the library's unsafe
+  code. [Broker admission](../decisions/111-broker-freshness.md) checks
+  the queue and the load's outstanding call before accessing either buffer.
+  The load checks the same ticket again when handling the event.
 
 The crate builds as a Rust library. The signed composition must link it into
 the single static archive with the reader, since two archives would carry
