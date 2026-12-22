@@ -84,7 +84,11 @@ move from a revocable stage into a mode-specific in-memory collection.
 The [standalone adapter](../../tests/macos/actions/bridge.rs) lends a
 single owner to the [AppKit workflows](../../tests/macos/actions/Workflow.swift)
 for a synchronous test run. [ADR 055](../decisions/055-fixture-actions.md)
-keeps synthetic inputs out of the reader and signed host.
+keeps synthetic inputs out of the app and signed host. The separate
+[reader test](../decisions/075-actions-shell.md) installs that same panel
+in trusted chrome. [The host](../../tests/macos/actions/shell/ActionHost.swift)
+observes selection after control dispatch, chains the selected page's
+presentation callback and uses the reader's close notification.
 
 ## Signed host boundary
 

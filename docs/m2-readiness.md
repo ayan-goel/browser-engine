@@ -11,8 +11,9 @@ moved to M4 static and M6. Search setup, media and full session continuity
 remain outside the demonstrated subset. [ADR 036](decisions/036-broker-authority.md)
 excludes live scripts, login, submissions and downloads.
 
-**After this snapshot.** The [pending address line](progress.md#provisional-addresses)
-and [cross-window clear](progress.md#clear-recently-closed-tabs) now have
+**After this snapshot.** The [pending address line](progress.md#provisional-addresses),
+[cross-window clear](progress.md#clear-recently-closed-tabs) and
+[reader action controls](progress.md#reader-action-controls) now have
 offscreen native evidence. The original findings below describe `0f30be3`.
 Use the [gate checklist](gates.md) for current remaining checks.
 
@@ -152,7 +153,7 @@ strace -f -qq -e trace=%network,openat,rename,renameat,renameat2,fsync \
 
 On a logged-in Apple Silicon test Mac with cached dependencies and the
 [Wasm target](verification/renderer.md#interpreted-worker), use
-`make native-test navigation-test fixture-actions-test` for B1–B4. For
+`make native-test navigation-test fixture-actions-test actions-shell-test` for B1–B4. For
 B5, P1–P2 and S1 host run the [signed suite](verification/shell.md#signed-native-host) once
 with its local controls. It also builds the ordinary app. Check the same
 build without relaunching the signed probes.

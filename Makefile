@@ -53,6 +53,12 @@ verify: check native-test signed-host-test
 	sh tests/broker-study/run.sh
 	$(MAKE) page-test
 	./target/release/Reader --self-test
+	@nm -gjU target/actions-shell/checks > target/action-symbols.txt
+	@nm -gjU $(BINARY) > target/browser-symbols.txt
+	@for symbol in _fixture_run _fixture_step; do \
+		grep -Fxq "$$symbol" target/action-symbols.txt || exit 1; \
+		if grep -Fxq "$$symbol" target/browser-symbols.txt; then exit 1; fi; \
+	done
 	@otool -L $(BINARY) > target/frameworks.txt
 	@! grep -Eq '/(Web[K]it|WebCore|JavaScriptCore)\.framework/' target/frameworks.txt
 

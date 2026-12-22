@@ -54,6 +54,8 @@ The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-libra
 Chrome's local managers and AppKit controls with two fixture mockups.
 The [offscreen action review](docs/progress/2026-12-22-native.md#offscreen-action-workflows)
 covers test-only approval, sample selection and transfer controls.
+The [reader integration review](docs/progress.md#reader-action-controls)
+checks them beside the address and document in a separate test build.
 
 ## Browser behavior
 
@@ -87,6 +89,11 @@ covers test-only approval, sample selection and transfer controls.
   one-time grants to origin and capability. Revoke on navigation or closure.
   Cancel on stop. Isolate renderer failure to its tab, offer manual recovery,
   review after unclean exit and prevent crash loops.
+  In a dedicated [test shell](docs/decisions/075-actions-shell.md), bind the
+  synthetic B11–B12 controls to the selected reader tab and its committed
+  fixture. Require a fresh AppKit control dispatch for each request and
+  decision. Revoke on backgrounding, navigation, closure and privacy switches.
+  Keep test input and in-memory effects outside the app and signed host.
 
 ## Navigation
 
@@ -326,6 +333,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.44 | 2026-12-22 | [Directory lock lifetime](docs/progress.md#directory-lock-lifetime) during concurrent launches. |
 | 0.43 | 2026-12-22 | [Recovery layout boundary](docs/progress.md#recovery-layout-boundary) before releasing stale callbacks. |
+| 0.42-actions-shell.1 | 2026-12-22 | M2, B3–B4, D01, S01 [Reader action controls](docs/progress.md#reader-action-controls) in unordered test windows. |
 | 0.42 | 2026-12-22 | [Reopen shortcuts after clear](docs/progress.md#reopen-shortcuts-after-clear) in two ordinary windows. |
 | 0.41 | 2026-12-22 | [Provisional addresses](docs/progress.md#provisional-addresses) shown separately from the committed page and draft. |
 | 0.40 | 2026-12-22 | [Clear recently closed tabs](docs/progress.md#clear-recently-closed-tabs) with the owning Library history. |

@@ -2,7 +2,26 @@ import AppKit
 
 private final class DecisionButton: NSButton {
     var perform: () -> Void = {}
+    #if ACTION_SHELL
+    private var clicking = false
+
+    // Only the synchronous test click may reach this control's target once.
+    // A direct selector invocation or a recursive click carries no intent.
+    override func performClick(_ sender: Any?) {
+        guard !clicking, isEnabled, !isHiddenOrHasHiddenAncestor,
+              let view = superview as? DecisionView, view.acceptsInput() else { return }
+        clicking = true
+        defer { clicking = false }
+        super.performClick(sender)
+    }
+
+    @objc func choose() {
+        guard clicking, let view = superview as? DecisionView else { return }
+        view.dispatch(self, perform)
+    }
+    #else
     @objc func choose() { perform() }
+    #endif
 }
 
 final class DecisionView: NSView {
@@ -12,6 +31,26 @@ final class DecisionView: NSView {
     let detail = NSTextField(labelWithString: "")
     private let rule = NSBox()
     private(set) var buttons: [NSButton] = []
+
+    #if ACTION_SHELL
+    var acceptsInput: () -> Bool = { false }
+    private var dispatching = false
+    private var unused = false
+
+    fileprivate func dispatch(_ button: NSButton, _ action: () -> Void) {
+        guard !dispatching, acceptsInput(), buttons.contains(button) else { return }
+        dispatching = true
+        unused = true
+        defer { dispatching = false; unused = false }
+        action()
+    }
+
+    func consumeInput() -> Bool {
+        guard unused, acceptsInput() else { return false }
+        unused = false
+        return true
+    }
+    #endif
 
     override var isFlipped: Bool { true }
 

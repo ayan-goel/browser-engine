@@ -55,3 +55,20 @@ navigation-test:
 		$(HOST)/*.swift tests/macos/navigation/*.swift target/navigation/debug/libbrowser.a \
 		-o target/navigation/Reader
 	cd target/navigation && mkdir -p target && ./Reader --self-test
+
+# Compile the actual reader controls without its launch code, profile setup
+# or self-test suites. Use one Rust archive for the reader and actions.
+ACTION_SHELL := target/actions-shell
+ACTION_VIEWS := $(filter-out $(HOST)/main.swift %Checks.swift,$(wildcard $(HOST)/*.swift))
+.PHONY: actions-shell-test
+verify: actions-shell-test
+actions-shell-test:
+	mkdir -p $(ACTION_SHELL)
+	cargo build --offline --locked -p browser
+	rustc --edition=2024 -D warnings --crate-type=staticlib --extern browser=target/debug/libbrowser.rlib \
+		-L dependency=target/debug/deps $(ACTIONS)/bridge.rs -o $(ACTION_SHELL)/libfixture.a
+	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -D ACTION_SHELL \
+		-module-cache-path "$(CURDIR)/$(ACTION_SHELL)/swift-cache" -import-objc-header $(ACTIONS)/shell/Shell.h \
+		$(ACTION_VIEWS) $(ACTIONS)/DecisionView.swift $(ACTIONS)/Workflow.swift $(ACTIONS)/Assertions.swift \
+		$(ACTIONS)/shell/*.swift $(ACTION_SHELL)/libfixture.a -o $(ACTION_SHELL)/checks
+	$(ACTION_SHELL)/checks

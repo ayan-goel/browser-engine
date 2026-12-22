@@ -3,11 +3,12 @@
 **Test only · 2026-12-22 · M2 · B11–B12, D01, S01 · Extends [033](033-offline-actions.md)**
 
 The [Mac check](../../tests/macos/host.mk) compiles a separate static
-adapter against the ordinary browser rlib. Only a standalone executable
-links it and the AppKit controls. A browser feature or host command-line
-switch could put synthetic gestures in a product build. Keeping them
-outside both targets costs a separate compile and leaves real shell
-routing and input provenance unverified.
+adapter against the ordinary browser rlib. The standalone executable links
+it and the AppKit controls. [ADR 075](075-actions-shell.md) adds a
+second test executable with reader controls. A browser feature or host
+command-line switch could put synthetic gestures in a product build.
+Keeping them outside both targets costs a separate compile. The original
+standalone test leaves shell routing and input provenance unverified.
 
 One synchronous callback borrows a Rust owner on the main thread. No
 pointer survives the callback. The [driver](../../tests/macos/actions/workflow.rs)

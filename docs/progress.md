@@ -7,6 +7,49 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reader action controls
+
+**2026-12-22 · Revision 0.42-actions-shell.1 · M2 partial · B3–B4, B11–B12, D01, N01–N02, S01**
+
+The [dedicated shell](decisions/075-actions-shell.md) uses real reader
+tabs, address submission and page delivery with the existing Rust action
+model. A direct selector initially confirmed a handoff without a control
+click. The shell now consumes a single synthetic input inside the current
+button's AppKit dispatch. The original standalone tests retain deliberate
+injection for policy checks. Both targets keep fixed inputs and in-memory
+effects outside the app and signed host.
+
+**D01.** Reviewed Chrome's Notifications and Automatic Downloads settings
+and the macOS SDK's NSAlert message, consequence and button hierarchy.
+Applied the frontend and Blob designs guidance to two local HTML mockups.
+A bottom panel separated the origin from the address. Chose the existing
+decision panel below the toolbar, reserving 168 points of page height.
+First captures showed the panel painting over tabs and address. Clipped
+its drawing and verified the composited pixel check failed without the
+clip. Reviewed all 20 corrected images across five states at 440 and 940
+points in light and dark. The narrow address truncates in the middle.
+The prompt retains the full origin, mode, choices and room for the page.
+
+**Evidence.** In a private temporary copy of the relevant sources and
+fixtures from `5260986` with these changes, arm64 macOS 27.2.1, Swift
+6.4.2 and Rust 1.88.0 passed [both targets](verification/shell.md#reader-action-controls)
+with `make actions-shell-test fixture-actions-test`. Both reported B3 and B4.
+Direct calls and late approvals failed. Selection, tab close, provisional
+navigation, reload, stop, denial, private transitions and window close
+revoked intent. An edited draft left the fragment-free origin intact.
+One sample delivered once. Cancellation and reload each discarded a
+three-byte stage. A six-byte retry survived a case-only collision.
+Final private close permitted the same name in a fresh private window.
+`nm -gU` found reader and adapter entry points in the test executable
+and neither adapter symbol in the debug browser archive. Linux standalone
+rustfmt and strict Clippy, the source guard, all 16 fixture hashes,
+validation of 107 documents and staged whitespace checks passed.
+
+**Open.** Synthetic clicks and key windows do not establish physical
+input, desktop focus or VoiceOver. One window per mode and one fixture
+origin only. No live transfer, OS quarantine, external launch, personal
+data, full workspace or signed host run. B3, B4 and M2 remain open.
+
 ## Reopen shortcuts after clear
 
 **2026-12-22 · Revision 0.42 · M2 · B03, P01–P04**
