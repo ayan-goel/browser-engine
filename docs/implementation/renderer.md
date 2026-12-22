@@ -77,3 +77,12 @@ worker. Its build script [in the test suite](../../tests/isolated.sh) embeds the
 release module at compile time. The [driver](../../crates/protocol/examples/isolated-check.rs)
 supplies a trusted executable path. The child reads at most one bounded
 packet, copies the reply and exits. No native rendering fallback.
+
+## Dedicated launcher
+
+The [signed study](../../tests/launch-study/run.sh) starts a separate
+XPC launcher and an inherited, single-use tool for each fixed raster
+request. Only the tool runs Wasmi. The launcher checks the child exit
+and peak memory before returning a result. The client validates exact
+bytes, IDs and elapsed time. See [ADR 049](../decisions/049-launch-study.md)
+for the differences from the one-shot service and the remaining limits.

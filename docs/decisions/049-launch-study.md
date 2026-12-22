@@ -1,0 +1,56 @@
+# 049 · Can a dedicated XPC launcher retain single use?
+
+**Offline assessment only · 2026-12-21 · M4 · A03, S02–S03, R08–R09, V03**
+
+The [one-shot service](../progress.md#one-shot-signed-renderer) takes about
+10 seconds to restart. Keeping its interpreter alive would share native
+process state between documents. Raising the five-second deadline would
+hide a launch cost. Instead, keep just one trusted launcher for the duration
+of a separate, synthetic test. Give each render a new child and new pipes.
+
+## What Apple supports
+
+- [XPC services](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingXPCServices.html)
+  have their own sandboxes. The background client and launcher each have
+  only App Sandbox under different test identifiers.
+- [Sandbox inheritance](https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/EnablingAppSandbox.html)
+  applies to a child created by `posix_spawn`. It conveys the parent's
+  static sandbox rights. Only the launcher spawns the tool. Inheriting
+  from the reader or broker would expose the wrong authority.
+- [Embedding a helper tool](https://developer.apple.com/documentation/xcode/embedding-a-helper-tool-in-a-sandboxed-app)
+  specifies exactly App Sandbox and `com.apple.security.inherit` for
+  the tool. Put it inside the launcher's MacOS directory. Sign inside out
+  with the hardened runtime, check exact entitlement dictionaries and
+  verify the nested signatures. Ad hoc signatures are for local use only.
+
+## Study boundary
+
+One client sends serial operation numbers. The launcher constructs
+the fixed request internally. It passes one operation argument, an empty
+environment and private stdin and stdout with other descriptors closed or
+redirected. The [study entry point](../../tests/launch-study/worker.rs)
+uses [the same limits](../../crates/protocol/src/bin/fixture-worker/limits.rs)
+and [embedded interpreter](039-wasmi.md) for exactly one v2 raster. No
+browser, broker, input file, network, denial probe or native rendering path
+is present. The client compares every byte with the existing fixture oracle.
+
+The target SDK labels the interfaces in `libproc.h` private. Avoid copying
+the [standalone supervisor's](035-worker-limits.md) query into this study.
+Use Darwin `getrusage(RUSAGE_SELF)` for live peak checks in the trusted
+wrapper and `wait4` for the launcher's independent final check. A peak
+above 256 MiB or a missing reading invalidates a frame. This adds a monitor
+thread and measures peak bytes, including brief excursions that periodic
+RSS samples could miss. Live termination relies on the wrapper getting
+scheduled. The independent peak check is available only after exit.
+
+## What remains open
+
+A launcher and its children share sandbox authority and may share container
+metadata. A native compromise can still threaten that state. Do not infer
+[storage denial](038-renderer-storage.md) from distinct PIDs or matching
+frames. The study trusts its temporary build and launcher. It does not
+authenticate peers at runtime or repeat the six access checks. It exercises
+one cancellation before input, without testing caller loss during painting,
+overlapping tabs or launch after launcher failure. The existing one-shot
+test and [public gates](../gates.md) remain required. See the
+[measurements](../progress.md#offline-launch-study).

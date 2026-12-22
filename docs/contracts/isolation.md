@@ -101,3 +101,15 @@ An unsandboxed control must succeed at the same six operations first.
 This path stays test-only. macOS delays relaunch of an exited service by
 about 10 s, which the 5 s worker deadline cannot absorb. A production launch
 path needs a different design without giving up single use.
+
+**Separate offline launch study.** Measure a persistent, sandbox-only XPC
+launcher with one test client. Only the launcher may spawn a signed tool
+inheriting its sandbox. Run the unmodified embedded Wasmi library once per
+fixed synthetic raster, close the pipes and require clean exit, a fresh PID
+and exact parent agreement. Keep the same worker budgets.
+For this test only, sample the child's own RSS high-water mark every 5 ms
+and independently require its kernel-reported peak at reap within 256 MiB.
+A failed measurement invalidates the result. Distinguish
+cold connection cost from request latency and include both for the first
+deadline. No renderer reuse, arbitrary content, browser or broker inheritance,
+production adoption or substitution for the one-shot denial checks.

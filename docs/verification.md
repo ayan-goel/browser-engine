@@ -13,6 +13,8 @@ For `make verify`, use a logged-in Apple Silicon Mac and the
 [additional Rust target](verification/renderer.md#interpreted-worker).
 This also runs debug and optimized native checks, independent signed host
 and worker tests, signature validation, plist lint and framework inspection.
+The [launcher check](verification/renderer.md#disposable-renderer-launcher)
+measures first-frame latency and fresh child lifetimes separately.
 Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.app`.
 
 The original Field Notes fixtures are project-authored. The native test writes

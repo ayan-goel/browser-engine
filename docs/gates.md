@@ -79,6 +79,11 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
   Exercise cancellation, visible failure and recovery under concurrent load.
   Record dependency review, OS, signing and outstanding release checks.
 
+The [launcher study](progress.md#offline-launch-study) demonstrates a way
+to meet the 5 s deadline for a fixed raster. Runtime identity, launch-path
+denials, concurrent requests, cancellation while painting and private
+storage isolation remain open for this architecture.
+
 ## M4 · Static browsing
 
 | Case | Evidence in tree | Next check |

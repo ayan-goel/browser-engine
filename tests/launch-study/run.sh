@@ -1,0 +1,70 @@
+#!/bin/sh
+set -eu
+test "$(uname -s -m)" = "Darwin arm64"
+export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$PWD/target"
+study=tests/launch-study
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo build --offline --locked --release -p isolator --features embedded \
+    --message-format=json > target/launch-build.json
+# Resolve the exact libc artifact from this build even with a populated cache.
+libc=$(python3 - <<'PY'
+import json
+with open("target/launch-build.json") as lines:
+    artifacts = [json.loads(line) for line in lines]
+[path] = [f for entry in artifacts if entry.get("target", {}).get("name") == "libc"
+          for f in entry.get("filenames", []) if f.endswith(".rlib")]
+print(path)
+PY
+)
+work=$(mktemp -d "$PWD/target/launch-study.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+app="$work/Study.app"
+service="$app/Contents/XPCServices/Launcher.xpc"
+tool="$service/Contents/MacOS/Raster"
+mkdir -p "$app/Contents/MacOS" "$service/Contents/MacOS"
+identifier=local.browser-engine.launch-study
+sandbox=crates/protocol/macos/Worker.entitlements
+cp crates/protocol/macos/Info.plist "$app/Contents/Info.plist"
+cp tests/macos/xpc/Info.plist "$service/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$identifier" "$app/Contents/Info.plist"
+plutil -replace CFBundleName -string Study "$app/Contents/Info.plist"
+plutil -replace CFBundleExecutable -string Study "$app/Contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$identifier.launcher" "$service/Contents/Info.plist"
+plutil -replace CFBundleExecutable -string Launcher "$service/Contents/Info.plist"
+cp "$sandbox" "$work/tool.plist"
+/usr/libexec/PlistBuddy -c 'Add :com.apple.security.inherit bool true' "$work/tool.plist"
+
+rustc --edition 2024 -O -D warnings "$study/worker.rs" -L dependency=target/release/deps \
+    --extern libc="$libc" --extern isolator=target/release/libisolator.rlib -o "$tool"
+clang -O2 -Wall -Wextra -Werror -c "$study/launcher/Child.c" -o "$work/Child.o"
+compile_study() {
+    swiftc -swift-version 5 -warnings-as-errors -O "$study/Study.swift" tests/macos/FixtureFrame.swift "$@"
+}
+compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
+    "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
+compile_study "$study/client/main.swift" -o "$app/Contents/MacOS/Study"
+
+# The two independent sandboxes have no grants. Only their innermost
+# executable inherits, and its direct parent must be the launcher.
+sign_study() {
+    codesign --force --sign - --options runtime -i "$2" --entitlements "$3" "$1"
+    codesign --verify --strict "$1"
+    codesign -d --entitlements - --xml "$1" > "$work/actual.plist"
+    python3 - "$work/actual.plist" "$1" "$tool" <<'PY'
+import plistlib
+import sys
+expected = {"com.apple.security.app-sandbox": True}
+if sys.argv[2] == sys.argv[3]:
+    expected["com.apple.security.inherit"] = True
+with open(sys.argv[1], "rb") as stream:
+    actual = plistlib.load(stream)
+if actual != expected or any(value is not True for value in actual.values()):
+    raise SystemExit("Unexpected signed entitlements")
+PY
+}
+sign_study "$tool" "$identifier.launcher.raster" "$work/tool.plist"
+sign_study "$service" "$identifier.launcher" "$sandbox"
+sign_study "$app" "$identifier" "$sandbox"
+codesign --verify --deep --strict "$app"
+"$app/Contents/MacOS/Study"
