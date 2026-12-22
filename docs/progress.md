@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Guard the desktop clipboard
+
+**2026-12-22 · Revision 0.63 · M2 · B04–B05, P01**
+
+The shell wrapper previously saved the general clipboard before checking
+the screen lock. Its exit trap could restore old data over a later copy.
+The [visible check](verification/shell.md#visible-desktop-run) now takes
+a bounded plain-text snapshot in memory after the lock and idle checks.
+Restore only while the fixture still owns that pasteboard change. This
+skips unsupported representations and avoids passing contents through a
+shell. There is no atomic comparison-and-write operation in this API.
+
+On Apple Silicon macOS, Swift type checking and `make desktop-rehearse`
+passed with focus, accessibility order, Library presentation and a
+private pasteboard. The original Unicode text with trailing newlines
+survived, a newer copy won and image data was refused. The general
+clipboard, visible windows and second display remain untested.
+
 ## Desktop shell evidence
 
 **2026-12-22 · Revision 0.58-desktop.1 · M2 · A02, B01–B05, B10–B12, S01–S02 · Partial**

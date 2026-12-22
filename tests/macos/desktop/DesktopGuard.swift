@@ -39,7 +39,8 @@ enum DesktopGuard {
         guard started >= 0 else { return }
         // Our own events never enter the HID system, so a shorter idle time
         // than this run means that the person came back.
-        if idle < ProcessInfo.processInfo.systemUptime - started {
+        if locked || CGDisplayIsAsleep(CGMainDisplayID()) != 0 ||
+            idle < ProcessInfo.processInfo.systemUptime - started {
             finish("Stopped: someone used the Mac. The remaining checks did not run.", 4)
         }
     }

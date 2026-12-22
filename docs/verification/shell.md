@@ -81,9 +81,13 @@ make desktop-test
 It takes real key status for the focus cases, presents Library as a sheet
 with a temporary profile and shows the B3 and B4 fixture windows. The
 program exits 3 without showing anything if the screen is locked, asleep or recently used,
-and 4 if someone returns. The [clipboard step](../../tests/macos/desktop/run.sh)
-runs only when plain text is all the clipboard holds. It keeps that text in
-the shell, never prints it and puts it back.
+and 4 if someone returns. The [clipboard step](../../tests/macos/desktop/Clipboard.swift)
+runs only in visible desktop mode after the idle check. Preserve one
+plain-text item or an empty board in process. Skip mixed, multiple or
+unsupported items and representations over 1 MiB. Require the actual
+copy and paste result before giving desktop credit. A changed board
+must never be overwritten on cleanup. The rehearsal uses only a private
+board and checks original bytes, later copies and non-text refusal.
 
 For the backing-scale move, connect a display with a different scale and run:
 

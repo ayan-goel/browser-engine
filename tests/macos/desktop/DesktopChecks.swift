@@ -17,7 +17,9 @@ struct DesktopChecks {
         case "--displays":
             DesktopGuard.begin(attended: true)
             try await DisplayChecks(focus: Self.focus).run()
-        case "--hold": try await hold()
+        case "--hold":
+            DesktopGuard.begin(attended: true)
+            try await hold()
         default: throw Failure("Choose --rehearse, --desktop, --displays or --hold")
         }
     }
@@ -26,10 +28,10 @@ struct DesktopChecks {
         try await FocusChecks(focus: Self.focus).run()
         let library = try await openLibrary()
         try await presentLibrary(library)
-        if ProcessInfo.processInfo.environment["BE_CLIPBOARD"] == "1" {
+        if mode == "--desktop" {
             try await copyAndPaste()
         } else {
-            print("Clipboard check did not run.")
+            try Clipboard.rehearse()
         }
     }
 
@@ -107,29 +109,42 @@ struct DesktopChecks {
         button.performClick(nil)
     }
 
-    /// The caller saves and restores the clipboard. This program never
-    /// reads it before writing its own fixture text.
+    /// Only the visible, guarded mode reaches the general pasteboard.
     private func copyAndPaste() async throws {
         let host = ReaderWindow()
         defer { host.window.close() }
         try await Self.focus(host.window)
         try ShortcutChecks.press("a", 0)
         guard let copied = host.text.selectedText else { throw Failure("Nothing selected") }
+        DesktopGuard.check()
         let board = NSPasteboard.general
-        let count = board.changeCount
-        try ShortcutChecks.press("c", 8)
-        guard board.changeCount > count, board.string(forType: .string) == copied else {
-            throw Failure("Copy missed the clipboard")
+        guard let original = Clipboard(board) else {
+            print("Skipped clipboard check. The pasteboard could not be preserved.")
+            return
         }
         let address = try host.page.snapshot().url
-        try ShortcutChecks.press("l", 37)
-        try ShortcutChecks.press("v", 9)
-        guard let editor = host.location.currentEditor() as? NSTextView, editor.string == copied else {
-            throw Failure("Paste did not reach the address field")
+        DesktopGuard.check()
+        guard original.unchanged else { throw Failure("Clipboard changed before copy") }
+        try ShortcutChecks.press("c", 8)
+        let copy = board.changeCount
+        guard !original.unchanged, board.string(forType: .string) == copied else {
+            throw Failure("Copy missed the clipboard")
         }
-        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
-        guard host.location.stringValue == address, try host.page.snapshot().url == address,
-              host.currentTab.draft == nil else { throw Failure("Escape kept pasted text") }
+        do {
+            try ShortcutChecks.press("l", 37)
+            guard board.changeCount == copy else { throw Failure("Clipboard changed before paste") }
+            try ShortcutChecks.press("v", 9)
+            guard let editor = host.location.currentEditor() as? NSTextView, editor.string == copied else {
+                throw Failure("Paste did not reach the address field")
+            }
+            editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+            guard host.location.stringValue == address, try host.page.snapshot().url == address,
+                  host.currentTab.draft == nil else { throw Failure("Escape kept pasted text") }
+        } catch {
+            try original.restore(after: copy)
+            throw error
+        }
+        try original.restore(after: copy)
         print("Copy and paste passed.")
     }
 
