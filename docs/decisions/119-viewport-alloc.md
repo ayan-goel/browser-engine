@@ -26,6 +26,9 @@ This does not measure a cold launch. Exclude all three warm-ups from
 the steady median and range. Repeat the whole capture to expose variation
 across processes. No timing, speed comparison or regression threshold.
 
+The [two Linux runs](../../benchmarks/README.md#allocation-results-at-55a7df0)
+report every stage on the unchanged engine from `08164df`.
+
 ## Counting rules
 
 The [allocator](../../crates/engine/examples/viewport-alloc/counter.rs)

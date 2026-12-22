@@ -22,8 +22,19 @@ fixture, dependency, UI or gate changes.
 Without counting, the known-size and interval controls failed. With
 counting, all six example tests passed in debug and release on Linux
 x86_64 with Rust 1.88.0 and one job. Two Python replay tests, formatting
-and strict all-target engine Clippy passed. Capture both full runs after
-committing the probe so the reports identify a clean revision.
+and strict all-target engine Clippy passed. The single-engine source
+guard, fixture hashes, documentation and diff checks passed. The original
+timing example also passed its three release tests and both Python controls.
+
+Both [clean captures](../benchmarks/README.md#allocation-results-at-55a7df0)
+at `55a7df0` matched the six ADR 117 workload headers. All 1,236 cycles
+including warm-ups reproduced the narrow scene and three RGBA frames.
+Both reports replayed successfully. An independent row comparison found
+identical counts and bytes between runs. Steady scroll and repaint each requested
+one frame. At 100,000 nodes, layout requested 97,742,797 bytes across
+150,027 calls on every cycle. The total includes full reallocation sizes.
+No timing, live heap or signed worker inference. Paired target measurements
+remain open.
 
 ## Linux viewport observations
 
