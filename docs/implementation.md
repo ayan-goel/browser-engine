@@ -134,3 +134,39 @@ On macOS the [sandbox target](../tests/protocol.mk) builds a temporary
 temporary controls to a [test-only probe](../crates/protocol/src/bin/fixture-worker/probe.rs)
 and exercises layout through the same signed binary. The default worker
 has no probe mode.
+
+The [static response policy](../crates/resources/src/policy.rs) consumes
+the HTTP decoder with `finish_static(&get)`. It returns content with a
+checked media declaration, a new unpinned GET plan or a typed failure.
+[ADR 022](decisions/022-offline-broker.md) describes the field allowlist.
+
+The [HTTP budget](../crates/resources/src/response/budget.rs) belongs to
+the document. Pass the same budget to `push_for_document` for every read,
+including redirects. Plain `push` remains for standalone framing checks.
+Use `headers_received` after a successful read to distinguish header and
+body stalls. Neither a completed header nor a body boundary publishes data.
+
+### Controlled broker
+
+Keep one [Broker](../crates/resources/src/broker/mod.rs) for all simulated
+documents. The [driver tests](../crates/resources/tests/broker/static_page.rs)
+show how to supply a fake transport without changing the reader.
+
+1. Call `navigate(previous, Intent::Controlled, url)` from a trusted fixture
+   driver. Save the request ID and its document ID. A replacement retires
+   the prior generation only on admission. The shell keeps the old page.
+2. [Advance time](../crates/resources/src/broker/scheduling.rs) before
+   each event and while idle. Handle all returned failures. Call `dispatch`
+   while it returns work. Each ticket reserves a slot, even before pinning.
+3. [Pin and deliver](../crates/resources/src/broker/delivery.rs) with the
+   full synthetic answer set and the same ticket. Use only the checked
+   peer and serialized bytes. Call `push` for each read and `finish` at EOF,
+   or `transport_failed` for a lost transport. A redirect already queued
+   the next hop. Never reuse the old ticket or retry a rejected request.
+4. On `Completion::Loaded`, match the request and final URL to the current
+   document before consuming bytes. After a document succeeds, `enqueue`
+   each known stylesheet or visible image by relative or absolute reference.
+   No HTML discovery or image decoding occurs in the broker.
+5. Use `cancel` for an individual request or `close` for the generation.
+   Discard external work on timeout, cancellation, replacement or closure.
+   The broker owns no connection, persistent cache or renderer.

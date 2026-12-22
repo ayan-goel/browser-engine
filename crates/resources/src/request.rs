@@ -20,7 +20,7 @@ pub enum Subresource {
 
 /// A destination plan. The caller must separately establish navigation intent,
 /// permission to fetch and which policy applies to the response.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Get {
     url: Url,
     subresource: Option<Subresource>,
@@ -41,6 +41,10 @@ impl Get {
 
     pub fn url(&self) -> &Url {
         &self.url
+    }
+
+    pub(crate) fn redirects(&self) -> u8 {
+        self.redirects
     }
 
     pub fn kind(&self) -> Option<Subresource> {

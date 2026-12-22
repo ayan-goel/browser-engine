@@ -166,6 +166,9 @@ never public renderer IPC.
 | 0.6-protocol.3 | 2026-12-21 | M4 A03, S01–S03 [fixture sandbox](docs/progress.md#fixture-sandbox). |
 | 0.6-protocol.2 | 2026-12-21 | M4 A03, N01–N02, S01–S03 [fixture worker](docs/progress.md#fixture-worker). |
 | 0.6-protocol.1 | 2026-12-21 | M4 A03, S01–S03 [fixture IPC v1](docs/progress.md#fixture-ipc-v1). |
+| 0.6-broker.3 | 2026-12-21 | [Scheduled static loads](docs/progress.md#scheduled-static-loads) for F01–F04, N01–N05, A03 and S03. |
+| 0.6-broker.2 | 2026-12-21 | [Document body accounting](docs/progress.md#document-body-accounting) for F03, S03 and N3. |
+| 0.6-broker.1 | 2026-12-21 | [Static response policy](docs/progress.md#static-response-policy) for F02–F04, N02 and N2–N3. |
 | 0.8 | 2026-12-21 | [Design workflow](docs/progress.md#design-workflow) and M7 acceptance. |
 | 0.7a | 2026-12-21 | [Rust frame presentation](docs/progress.md#rust-frame-presentation) for A02, R07–R09. |
 **Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
@@ -246,6 +249,33 @@ with no extra entitlements. Only the opt-in test build may probe synthetic
 sentinels and a harness-owned loopback listener outside the IPC interface.
 Require explicit permission denial after positive controls. This evidence
 alone cannot qualify a public renderer or a broker.
+
+**Controlled static responses.** After complete framing, admit only status
+200 with a single explicit media type matching the request. Accept HTML
+and CSS with optional UTF-8 charset, and PNG, GIF and JPEG images. Reject
+unrecognized fields, unsupported policies and ambiguous metadata before
+delivery or redirect. Follow only 301, 302, 303, 307 and 308 with one
+nonempty same-origin Location. Preserve other statuses as typed failures.
+See [ADR 022](docs/decisions/022-offline-broker.md).
+
+**Controlled body accounting.** Count decoded HTTP payload bytes before
+buffering, excluding framing. Share one cumulative allowance across the
+document and all its resources, including partial, rejected and redirected
+responses. Cancellation cannot refund work. For identity coding the
+encoded ceiling binds first. Header receipt requires the complete validated
+header block, independent of message completion.
+
+**Offline scheduling.** The controlled [broker](docs/decisions/022-offline-broker.md)
+accepts synthetic navigation only. Never trigger live requests, callbacks
+or submissions. Each successful document unlocks same-origin CSS and
+visible images relative to its final URL. Prefer documents, then CSS,
+then images in FIFO order among eligible peers. Bound each broker at
+64 open document contexts and 256 unfinished requests. Enforce the S03
+concurrency ceilings plus eight active hops per origin across documents.
+A trusted monotonic clock drives inclusive deadlines from initial enqueue
+for total time and from each dispatch for headers, including peer selection.
+Replace or close cancels the generation. Reject late events from an older
+hop, request or document. Subresource failures stay local.
 
 ## Scripting
 

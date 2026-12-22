@@ -291,3 +291,48 @@ development sandbox container. No real browser profile is involved.
 
 This exercises an ad hoc signed test bundle launched by the standalone
 harness. Repeat S1–S3 through the actual shell and broker before M4.
+
+### Static response policy
+
+Run `cargo test --locked --offline -p resources --test static_policy`.
+The [synthetic HTTP messages](../crates/resources/tests/static_policy.rs)
+exercise each media destination and redirect status, invalid fields,
+unsupported policies on both paths, wrong origins, HTTP failures and
+truncation. No bytes are sent or rendered.
+
+### Decoded body budgets
+
+Run `cargo test --locked --offline -p resources --lib --test decoded`.
+The [integration tests](../crates/resources/tests/decoded.rs) feed
+64 MiB of identity payload and try another byte across concurrent decoders.
+Verify framing is free, discarded output stays charged and a different
+document has an independent balance. Unit tests check the 16 MiB decoded
+ceiling by arithmetic only. No decompression or peak memory evidence.
+
+### Controlled broker
+
+Run `cargo test --locked --offline -p resources --test broker` for the
+controlled N2–N3 subset. Repeat the complete resource package tests
+with and without `--release`. Use the project-authored synthetic HTTP
+inputs in this revision and the [pinned PNG](../tests/fixtures/pattern.png).
+Check the fixture manifest before comparing bytes.
+
+- [Admission and hops](../crates/resources/tests/broker.rs) must reject
+  live intent, callbacks, submissions, premature reads, mixed answers,
+  origin changes, a sixth redirect and stale or foreign tickets.
+- [Scheduling](../crates/resources/tests/broker/scheduling.rs) must
+  honor FIFO priority ties and continue past a saturated origin. Check
+  eight per document and origin, sixteen overall, queue and context
+  limits, slot reuse, close, replacement and cancellation.
+- [Clock cases](../crates/resources/tests/broker/timing.rs) straddle the
+  inclusive deadlines by one millisecond. Expire stalled pins, headers,
+  bodies and queued requests. Reject clock reversal.
+- The [fake transport](../crates/resources/tests/broker/static_page.rs)
+  must record five exact GETs for a redirect, HTML, CSS, missing image
+  and valid PNG, including a different checked peer on the second hop.
+  Check terminal media, policy and framing failures, repeated explicit
+  requests, no fallback, zero sends on rejected pins and an independent
+  allowance after another document exhausts 64 MiB.
+
+No OS denial, real peer binding, cache persistence audit, target memory
+measurement, browser integration or TLS is demonstrated by these checks.

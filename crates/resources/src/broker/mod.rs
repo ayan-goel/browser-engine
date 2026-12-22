@@ -1,0 +1,160 @@
+//! Controlled static loads driven exclusively by supplied answers, bytes and time.
+//! The driver must advance the monotonic clock before delivering timed events.
+
+mod delivery;
+mod scheduling;
+mod types;
+
+use std::collections::HashMap;
+use std::time::Duration;
+
+use crate::{DocumentBudget, Get, ResponseDecoder, Subresource, Url};
+
+pub use types::*;
+
+// Bound retained origins and URL storage even if the driver never dispatches.
+const MAX_DOCUMENTS: usize = 64;
+const MAX_UNFINISHED: usize = 256;
+
+#[derive(Default)]
+pub struct Broker {
+    documents: HashMap<DocumentId, Document>,
+    pending: Vec<Fetch>,
+    active: Vec<Flight>,
+    now: Duration,
+}
+
+#[derive(Default)]
+struct Document {
+    base: Option<Get>,
+    budget: DocumentBudget,
+}
+
+struct Fetch {
+    id: RequestId,
+    get: Get,
+    queued: Duration,
+}
+
+struct Flight {
+    fetch: Fetch,
+    dispatched: Duration,
+    decoder: Option<ResponseDecoder>,
+}
+
+impl Fetch {
+    fn ticket(&self) -> Ticket {
+        Ticket {
+            request: self.id,
+            hop: self.get.redirects(),
+        }
+    }
+}
+
+impl Broker {
+    /// Supply the old generation to retire all of its work on acceptance.
+    /// The shell owns any previously committed page and its history.
+    pub fn navigate(
+        &mut self,
+        previous: Option<DocumentId>,
+        intent: Intent,
+        url: Url,
+    ) -> Result<RequestId, BrokerError> {
+        if intent != Intent::Controlled {
+            return Err(BrokerError::Denied);
+        }
+        let get = Get::document(url).map_err(BrokerError::Request)?;
+        if let Some(old) = previous {
+            self.document(old)?;
+        } else if self.documents.len() == MAX_DOCUMENTS {
+            return Err(BrokerError::Capacity);
+        }
+        // Check space before invalidation. At capacity a replacement can
+        // still reuse a slot if it actually retires an unfinished request.
+        if self.full() && !self.work().any(|f| Some(f.id.document()) == previous) {
+            return Err(BrokerError::Capacity);
+        }
+        let id = RequestId::allocate(None)?;
+        if let Some(old) = previous {
+            self.close(old)?;
+        }
+        self.documents.insert(id.document(), Document::default());
+        self.queue(id, get);
+        Ok(id)
+    }
+
+    /// Submit a critical sheet or visible image after accepting the document.
+    pub fn enqueue(
+        &mut self,
+        document: DocumentId,
+        kind: Subresource,
+        reference: &str,
+    ) -> Result<RequestId, BrokerError> {
+        let base = self
+            .document(document)?
+            .base
+            .as_ref()
+            .ok_or(BrokerError::NotReady)?;
+        if self.full() {
+            return Err(BrokerError::Capacity);
+        }
+        let get = base
+            .subresource(kind, reference)
+            .map_err(BrokerError::Request)?;
+        let id = RequestId::allocate(Some(document))?;
+        self.queue(id, get);
+        Ok(id)
+    }
+
+    pub fn decoded_bytes(&self, document: DocumentId) -> Result<usize, BrokerError> {
+        Ok(self.document(document)?.budget.used())
+    }
+
+    fn document(&self, id: DocumentId) -> Result<&Document, BrokerError> {
+        self.documents.get(&id).ok_or(BrokerError::Stale)
+    }
+
+    fn queue(&mut self, id: RequestId, get: Get) {
+        self.pending.push(Fetch {
+            id,
+            get,
+            queued: self.now,
+        });
+    }
+
+    fn full(&self) -> bool {
+        self.pending.len() + self.active.len() == MAX_UNFINISHED
+    }
+
+    fn work(&self) -> impl Iterator<Item = &Fetch> {
+        self.pending
+            .iter()
+            .chain(self.active.iter().map(|a| &a.fetch))
+    }
+
+    pub fn close(&mut self, id: DocumentId) -> Result<(), BrokerError> {
+        self.documents.remove(&id).ok_or(BrokerError::Stale)?;
+        self.pending.retain(|f| f.id.document() != id);
+        self.active.retain(|a| a.fetch.id.document() != id);
+        Ok(())
+    }
+
+    /// Cancel the logical request, including any current redirect hop.
+    pub fn cancel(&mut self, id: RequestId) -> Result<(), BrokerError> {
+        if !self.work().any(|f| f.id == id) {
+            return Err(BrokerError::Stale);
+        }
+        self.pending.retain(|f| f.id != id);
+        self.active.retain(|a| a.fetch.id != id);
+        self.retire_unready(id);
+        Ok(())
+    }
+
+    fn retire_unready(&mut self, id: RequestId) {
+        // A pending document admits no children. Its failure releases the
+        // context, while a failed child must leave the accepted base intact.
+        if self.documents[&id.document()].base.is_none() {
+            self.documents.remove(&id.document());
+        }
+    }
+}

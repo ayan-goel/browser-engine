@@ -1,7 +1,10 @@
+mod budget;
 mod chunk;
 mod head;
 
 use std::fmt;
+
+pub use budget::DocumentBudget;
 
 const BODY_LIMIT: usize = 8 * 1024 * 1024;
 const METADATA_LIMIT: usize = 64 * 1024;
@@ -18,6 +21,8 @@ pub enum HttpError {
     InvalidChunk,
     UnsupportedTrailer,
     BodyLimit,
+    DecodedLimit,
+    DocumentLimit,
     Truncated,
     Surplus,
     Cancelled,
@@ -57,13 +62,28 @@ impl ResponseDecoder {
     /// Returns true at the only legal message boundary. Surplus bytes are fatal,
     /// even if they arrive in a later call.
     pub fn push(&mut self, bytes: &[u8]) -> Result<bool, HttpError> {
+        self.push_for_document(bytes, &mut DocumentBudget::default())
+    }
+
+    /// Share the same budget across all reads and requests for one document.
+    pub fn push_for_document(
+        &mut self,
+        bytes: &[u8],
+        budget: &mut DocumentBudget,
+    ) -> Result<bool, HttpError> {
         let parser = self.0.as_mut().map_err(|&mut error| error)?;
-        if let Err(error) = parser.consume(bytes) {
+        if let Err(error) = parser.consume(bytes, budget) {
             // INVARIANT: Failures release partial bytes and cannot be resumed.
             self.0 = Err(error);
             return Err(error);
         }
         Ok(matches!(parser.phase, Phase::Done))
+    }
+
+    pub fn headers_received(&self) -> bool {
+        self.0
+            .as_ref()
+            .is_ok_and(|parser| !matches!(parser.phase, Phase::Status | Phase::Fields))
     }
 
     pub fn cancel(&mut self) {
@@ -103,7 +123,7 @@ enum Phase {
 }
 
 impl Parser {
-    fn consume(&mut self, mut bytes: &[u8]) -> Result<(), HttpError> {
+    fn consume(&mut self, mut bytes: &[u8], budget: &mut DocumentBudget) -> Result<(), HttpError> {
         while !bytes.is_empty() {
             match self.phase {
                 Phase::Done => return Err(HttpError::Surplus),
@@ -111,6 +131,8 @@ impl Parser {
                     // Both declarations were checked against the remaining budget.
                     // Only allocate for received data, never the advertised length.
                     let count = remaining.min(bytes.len());
+                    // With identity coding the payload is already decoded.
+                    budget.charge(self.response.body.len(), count)?;
                     self.response.body.extend_from_slice(&bytes[..count]);
                     bytes = &bytes[count..];
                     let left = remaining - count;

@@ -93,6 +93,72 @@ formatting, strict all-target Clippy and the single-engine guard passed.
 Next, bind the checks to a real worker and exercise cancellation. No target
 OS, process, whole-workspace or live integration evidence in this slice.
 
+## Offline resource broker
+
+### Scheduled static loads
+
+**2026-12-21 · 0.6-broker.3 · F01–F04, N01–N05, A03, S03 · Controlled M4 N2–N3 subset**
+
+Added a [single-owner broker](implementation.md#controlled-broker) with
+bounded queues, checked peer selection per hop, priority dispatch and
+document cancellation. [ADR 022](decisions/022-offline-broker.md#scheduling-and-lifetime)
+records the limits, clock and identity tradeoffs. Clone one bounded GET
+for the fake transport so the broker retains the authoritative plan while
+the caller owns the pin. The driver supplies discovered resource references
+to keep HTML parsing outside the transport. No reader or dependency changes.
+
+Linux x86_64 Rust 1.88.0. The broker tests first failed on missing exports.
+All 48 tests passed with `cargo test --locked --offline -p resources`
+and again with `--release`. The [15 broker cases](verification.md#controlled-broker)
+covered intent denial, stale events, header and total stalls, limits
+and recovery. The fake recorded five expected GETs, including a changed
+peer and a local 404. An invalid pin emitted zero. A second document
+still loaded after the first exhausted 64 MiB. The nine fixture checksums,
+single-engine guard, package formatting, strict all-target Clippy, local
+documentation links and staged whitespace passed.
+
+No full workspace or Mac tests. No DNS, sockets, TLS, decompression,
+sandbox, memory measurement or live browsing. N2–N3 and M4 remain open
+for integration and review. Next, verify cancellation and identity across
+the isolated driver boundary before considering a live transport.
+
+### Document body accounting
+
+**2026-12-21 · 0.6-broker.2 · F03, S03 · Partial M4 N3 and S3**
+
+Charge identity payload spans when the parser consumes them. Waiting until
+finish would allow concurrent requests to buffer more than the document
+limit. Counting even the valid prefix of a rejected span keeps accounting
+independent of read splits but can exhaust the budget on failed responses.
+Reuse parser phases to expose validated header receipt without rescanning.
+
+Linux x86_64 Rust 1.88.0. The initial tests failed on missing budget and
+header APIs. All 33 locked offline resource tests passed, including the
+[five budget and header checks](verification.md#decoded-body-budgets).
+Real fixed and chunked bodies reached 64 MiB and the next byte failed.
+The 16 MiB per-resource check used counters since identity input stops at
+8 MiB. Package formatting, strict all-target Clippy and staged whitespace
+passed. No workspace, native, memory or live checks. Next, enforce a single
+budget per broker document and release stalled requests.
+
+### Static response policy
+
+**2026-12-21 · 0.6-broker.1 · F02–F04, N02 · Partial M4 N2–N3**
+
+The [static classifier](decisions/022-offline-broker.md) uses the complete
+response to reject unknown fields before delivery or redirect. This narrow
+allowlist costs compatibility but avoids guessing which policies are safe
+to ignore. Keep the framing API separate for transport diagnostics. Report
+HTTP status independently of parser errors. Only accepted content carries
+bytes and diagnostic formatting omits the body.
+
+Linux x86_64 Rust 1.88.0. The policy tests first failed on missing exports.
+All 28 tests passed with `cargo test --offline --locked -p resources`,
+including five [policy tests](verification.md#static-response-policy).
+Package formatting, strict all-target Clippy and staged whitespace passed.
+No workspace, native or live checks. Next, bind each response to a scheduled
+request, check deadlines and account for document-wide decoded bytes.
+
 ## Design workflow
 
 **2026-12-21 · Revision 0.8 · D01, D1 · Planned**
