@@ -120,3 +120,8 @@ obtains a signed raster or observes premature exit. Only the matched
 delivery can replace the displayed bitmap. An idle interruption belongs
 to that successful job, independent of scroll. [ADR 074](../decisions/074-tab-recovery.md)
 describes the boundary between trusted scene preparation and signed paint.
+
+The reader frame ABI v3 adds `failed_address` and `retry`. Only a nonzero
+retry number enables a single `retry:<number>` job. Dispatch and deliver it
+with the same ownership rules as an ordinary navigation. The failed key
+never replaces the committed URL.

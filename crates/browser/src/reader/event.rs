@@ -30,16 +30,22 @@ impl Reader {
         // Loading failures must carry their own ticket through fail().
         if action == "renderer-failed" {
             if self.pending.is_none() {
+                self.failure = None;
                 self.error = Some("Page rendering stopped. Reload to try again.".into());
             }
             return None;
+        }
+        if let Some(token) = action.strip_prefix("retry:") {
+            return self.retry(token.parse().ok()?);
         }
         // Showing a failure banner resizes the view. Geometry changes must
         // not dismiss the message that triggered them.
         if action != "resize" {
             self.error = None;
+            self.failure = None;
         }
         if !a.is_finite() || !b.is_finite() {
+            self.failure = None;
             self.error = Some("Invalid viewport coordinates.".into());
             return None;
         }

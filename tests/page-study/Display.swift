@@ -31,7 +31,7 @@ struct StudyFrame {
         return ReaderSnapshot(
             generation: generation, replacedDocument: replacing, url: address,
             title: "The color of a pixel", canBack: false, canForward: false,
-            scroll: min(end, max(0, y)), zoom: zoom, focus: nil, error: nil, pending: nil,
+            scroll: min(end, max(0, y)), zoom: zoom, focus: nil, error: nil, pending: nil, failedAddress: nil, retry: 0,
             scene: .init(height: height, links: [], items: [], runs: []))
     }
 

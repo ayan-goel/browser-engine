@@ -140,6 +140,11 @@ fn a_missing_result_only_fails_its_own_navigation() {
         assert!(reader_deliver(reader, retry, &mut frame));
         assert!(!(*frame).can_back && (*frame).pending.is_null());
         assert!((*reader).reader.snapshot().error.is_some());
+        assert_eq!(
+            CStr::from_ptr((*frame).failed_address).to_bytes(),
+            b"fixture://reader/guide.html"
+        );
+        assert!((*frame).retry > 0);
         reader_release(frame);
         reader_job_free(stopped);
         reader_job_free(retry);

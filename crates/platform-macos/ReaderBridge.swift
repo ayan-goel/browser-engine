@@ -34,7 +34,8 @@ struct ReaderSnapshot {
     let canBack, canForward: Bool
     let scroll, zoom: Double
     let focus: Int?
-    let error, pending: String?
+    let error, pending, failedAddress: String?
+    let retry: UInt64
     let scene: Scene
 }
 
@@ -90,7 +91,7 @@ final class ReaderBridge {
         // Copy text and geometry before releasing it, including on error.
         defer { reader_release(pointer) }
         let frame = pointer.pointee
-        guard frame.version == 2 else { throw Failure.unavailable }
+        guard frame.version == 3 else { throw Failure.unavailable }
         let generation = frame.generation
         func index(_ value: Int) -> Int? { value == 0 ? nil : value - 1 }
         let runs = (0..<frame.run_count).map { i in
@@ -115,6 +116,7 @@ final class ReaderBridge {
             scroll: frame.scroll, zoom: frame.zoom, focus: index(frame.focus),
             error: frame.error.map { String(cString: $0) },
             pending: frame.pending.map { String(cString: $0) },
+            failedAddress: frame.failed_address.map { String(cString: $0) }, retry: frame.retry,
             scene: .init(height: frame.height, links: links, items: items, runs: runs)
         )
     }

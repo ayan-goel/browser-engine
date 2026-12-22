@@ -195,6 +195,20 @@ The arm64 macOS 27.2.1 offscreen debug self-tests passed immediate
 revocation in both ordinary windows, stale refusal, a close while the
 clear was queued and a new eligible close after completion. No live data.
 
+## Failed reads
+
+**2026-12-22 · Revision 0.46 · M2 · B08–B09, N01–N02, P04**
+
+The [owning reader](decisions/078-manual-retry.md) retains a failed
+eligible navigation once and exposes only its safe key and retry number.
+Retaining a plan costs one entry, preserving the exact Back or Forward
+movement. A fragment can be sensitive. Do not retain it for retry.
+
+All 82 Linux browser tests with the navigation probe passed, including
+new one-use, stale, redaction, denial and traversal cases. The native
+frame test confirmed the key and number. Strict Clippy passed. The
+AppKit button and full native checks remain separate.
+
 ## Host and display review
 
 **2026-12-22 · Revision 0.45 · M2 · A03, B1, S1 host**

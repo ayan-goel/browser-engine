@@ -84,3 +84,8 @@ confirm durability separately. Never repair or replace an unsupported file.
 supply a version, window mode, private app directory, action, bounded UTF-8
 arguments and observed revision for edits. Return owned results and typed
 errors without record contents on failure. No renderer or page access.
+
+**Failed reads.** [ADR 078](../decisions/078-manual-retry.md) allows
+one explicit repeat of a failed eligible fixture navigation. Preserve
+the old address, page and both history stacks until the new read commits.
+No automatic dispatch, rejected input disclosure or exception to TLS policy.

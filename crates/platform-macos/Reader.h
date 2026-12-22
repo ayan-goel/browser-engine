@@ -30,7 +30,8 @@ typedef struct {
     const ReaderFragment *items;
     size_t item_count;
     bool can_back, can_forward;
-    const char *pending;
+    const char *pending, *failed_address;
+    uint64_t retry;
 } ReaderHeader;
 
 // A view owns one opaque handle. Call exclusively on the main thread.

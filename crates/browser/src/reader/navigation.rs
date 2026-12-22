@@ -27,6 +27,12 @@ impl From<BrokerError> for LoadFailure {
     }
 }
 
+pub(super) struct FailedRead {
+    pub(super) address: String,
+    pub(super) retry: u64,
+    plan: Option<Navigation>,
+}
+
 pub(super) struct Pending {
     id: Ticket,
     nav: Navigation,
@@ -137,14 +143,45 @@ impl Reader {
         self.retire(id).is_some()
     }
 
-    pub(crate) fn fail(&mut self, id: Ticket, error: impl Into<LoadFailure>) -> bool {
-        if !self.cancel(id) {
-            return false;
+    pub(super) fn retry(&mut self, token: u64) -> Option<Ticket> {
+        // A delayed button must not retire newer work. Only the original
+        // history movement can be consumed and it gets a fresh generation.
+        if token == 0 || self.pending.is_some() || self.failure.as_ref()?.retry != token {
+            return None;
         }
+        let plan = self.failure.take()?.plan?;
+        self.error = None;
+        self.provision(plan)
+    }
+
+    pub(crate) fn fail(&mut self, id: Ticket, error: impl Into<LoadFailure>) -> bool {
+        let Some(slot) = self.retire(id) else {
+            return false;
+        };
         // Use trusted diagnostics only. A late error cannot dismiss newer work
         // or present a worker-supplied string as a browser message.
         use LoadFailure::Broker;
-        self.error = Some(match error.into() {
+        let reason = error.into();
+        // INVARIANT: Only an admitted, undecorated fixture read can retain
+        // its history plan. Never save a rejected address, redirect or
+        // fragment for replay. A certificate refusal has no override.
+        let url = &slot.nav.entry.page.url;
+        let eligible = id.hop == 0
+            && url.fragment().is_none()
+            && matches!(
+                reason,
+                Broker(
+                    BrokerError::Transport
+                        | BrokerError::NotReady
+                        | BrokerError::Response(StaticError::Status(_))
+                )
+            );
+        self.failure = Some(FailedRead {
+            address: url.document_key().to_owned(),
+            retry: if eligible { id.generation } else { 0 },
+            plan: eligible.then_some(slot.nav),
+        });
+        self.error = Some(match reason {
             #[cfg(any(test, feature = "navigation-probe"))]
             LoadFailure::Certificate => "Certificate verification failed.".into(),
             Broker(BrokerError::Response(StaticError::Status(code))) => {

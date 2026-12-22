@@ -24,6 +24,8 @@ pub struct Snapshot<'a> {
     pub(crate) can_forward: bool,
     pub(crate) scene: &'a Scene,
     pub(crate) error: Option<&'a str>,
+    pub(crate) failed_address: Option<&'a str>,
+    pub(crate) retry: u64,
 }
 
 pub struct Reader {
@@ -46,6 +48,7 @@ pub struct Reader {
     viewport: Viewport,
     focus: Option<usize>,
     error: Option<String>,
+    failure: Option<navigation::FailedRead>,
 }
 
 impl Reader {
@@ -72,6 +75,7 @@ impl Reader {
             viewport: Viewport::default(),
             focus: None,
             error: None,
+            failure: None,
         })
     }
 
@@ -107,6 +111,8 @@ impl Reader {
             can_forward: self.history.forward().is_some(),
             scene: &self.scene,
             error: self.error.as_deref(),
+            failed_address: self.failure.as_ref().map(|f| f.address.as_str()),
+            retry: self.failure.as_ref().map_or(0, |f| f.retry),
         }
     }
 
