@@ -1,0 +1,97 @@
+use super::*;
+use crate::html::parse;
+
+fn render(source: &str, width: f64) -> Scene {
+    let doc = parse([source.as_bytes()], None).unwrap();
+    let styles = crate::css::compute(&doc, &|_| None);
+    // Fixed advances isolate box positions and wrap decisions from font files.
+    layout(&doc, &styles, width, &|text, _| {
+        text.chars().count() as f64 * 10.
+    })
+}
+
+#[test]
+fn content_box_and_sibling_collapse_at_reference_widths() {
+    let source = r#"<style>
+    body {margin:0} main {width:50%;margin:0 auto;padding:10px;border:2px solid #123456;background-color:#fff}
+    p {margin:10px 0 20px; line-height:20px} .two {margin-top:12px}
+    </style><main><p>one</p><p class=two>two</p></main>"#;
+    for width in [320., 1024.] {
+        let scene = render(source, width);
+        assert_eq!(scene.runs.len(), 2);
+        assert_eq!(scene.runs[0].x, width * 0.25);
+        assert_eq!(scene.runs[0].y, 22.);
+        assert_eq!(scene.runs[1].y, 62.);
+        assert_eq!(scene.height, 114.);
+        assert_eq!(
+            scene.items[0].bounds,
+            Rect {
+                x: width * 0.25 - 12.,
+                y: 0.,
+                width: width / 2. + 24.,
+                height: 114.
+            }
+        );
+        assert_eq!(scene.items[1].paint, Paint::Fill { color: 0x123456ff });
+        assert_eq!(scene.items[1].bounds.height, 2.);
+    }
+}
+
+#[test]
+fn negative_margins_fixed_height_and_hidden_subtrees() {
+    let scene = render(
+        "<body style='margin:0'><div style='height:50px;margin-bottom:-5px'></div><div style='margin-top:8px'><a href='x' style='display:none'>skip</a>visible</div>",
+        320.,
+    );
+    assert_eq!(scene.runs[0].y, 53.);
+    assert_eq!(scene.runs[0].text, "visible");
+    assert!(scene.links.is_empty());
+}
+
+#[test]
+fn soft_breaks_preserve_unbreakable_words_and_partial_link_targets() {
+    let scene = render(
+        "<main style='width:75px;line-height:24px'>1 <a href='a'>two thre<b>e</b> six</a> lastword</main>",
+        320.,
+    );
+    assert_eq!(scene.links, ["a"]);
+    let links: Vec<_> = scene.runs.iter().filter(|r| r.link == Some(0)).collect();
+    assert_eq!(
+        links.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(),
+        ["two", "thre", "e", "six"]
+    );
+    assert_eq!(links[1].y, links[2].y);
+    assert_eq!(links[3].y - links[1].y, 24.);
+    for run in links {
+        assert_eq!(scene.hit_test(run.x + 1., run.y + 1.), Some(0));
+    }
+    assert_eq!(scene.hit_test(80., 9.), None);
+    assert_eq!(scene.runs.last().unwrap().width, 80.);
+}
+
+#[test]
+fn preformatted_text_and_breaks_leave_blank_lines() {
+    let scene = render(
+        "<div style='white-space:pre;line-height:25px'> a  b\n\nc<br>d</div>",
+        320.,
+    );
+    assert_eq!(scene.runs[0].text, " a  b");
+    assert_eq!(scene.runs[2].y - scene.runs[0].y, 75.);
+}
+
+#[test]
+fn measure_the_joined_text_before_committing_a_line() {
+    let doc = parse([b"<div style='width:30px'>a b</div>".as_slice()], None).unwrap();
+    let styles = crate::css::compute(&doc, &|_| None);
+    let scene = layout(&doc, &styles, 320., &|text, _| {
+        if text == "a b" { 31. } else { 10. }
+    });
+    assert_eq!(scene.runs.len(), 2);
+}
+
+#[test]
+fn empty_link_does_not_create_a_dead_keyboard_target() {
+    let scene = render("<a href='empty'> </a><a href='visible'>ok</a>", 320.);
+    assert_eq!(scene.links, ["visible"]);
+    assert_eq!(scene.link_bounds(0), Some(scene.runs[0].bounds()));
+}

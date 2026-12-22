@@ -5,6 +5,25 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Styled flow
+
+**2026-12-21 · Revision 0.6c · R06–R09 · Partial R4**
+
+The [formatter](../crates/engine/src/styled.rs) turns the R3 style map into
+block backgrounds, borders and lines. An explicit stack avoids nesting layout
+calls. Closing a block rotates its decoration before the child paint items.
+This costs extra moves for deeply nested colored blocks but avoids a second
+tree. Mixed-sign sibling margins, fixed height and inline wrapping have
+independent geometry tests. Two regressions caught an empty keyboard target
+and a line that fit only when measured in separate pieces. Final visibility
+now determines link indices and candidate widths use the joined text.
+
+Linux x86_64 Rust 1.88, locked `make check` passed 84 tests including six
+style-to-scene checks and reference widths of 320 and 1024. The formatter
+is separate from the baseline reader until a styled page is connected.
+Inline edge decoration, baseline alignment across different font sizes,
+images and native pixel comparisons are still open.
+
 ## Image decoding
 
 **2026-12-21 · Revision 0.5-images.1 · M3 R07 and S03 · Decoder slice verified**

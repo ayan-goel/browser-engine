@@ -136,6 +136,13 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Percentages are resolved during layout. Metadata stays hidden
 even with author display overrides.
 
+**Styled flow.** Use the CSS viewport as the initial containing block.
+Resolve percentage widths, margins and padding against the content width.
+An indefinite containing height makes percentage height auto. Collapse only
+adjacent vertical block margins. Inline content creates anonymous lines with
+soft breaks at ASCII whitespace. Preformatted lines preserve explicit newlines.
+No clipping at a fixed-height block unless a separate clip applies.
+
 **PNG subset.** The [document store](docs/decisions/010-image-decoding.md)
 accepts noninterlaced 8-bit PNG with validated chunks, CRC, zlib and bounded
 DEFLATE. Publish straight RGBA8 only after all checks. Limit axes to 16,384
@@ -218,6 +225,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6c | 2026-12-21 | [Styled flow](docs/progress.md#styled-flow) for R06–R09. |
 | 0.5-images.1 | 2026-12-21 | M3 R07 and S03 [fixture decoding](docs/progress.md#image-decoding) with document-local budgets. |
 | 0.5-css.3 | 2026-12-21 | R05–R06 [box and color values](docs/progress.md#box-and-color-values) for layout. |
 | 0.5-css.2 | 2026-12-21 | R05–R06 [computed typography](docs/progress.md#computed-typography) and relative units. |
