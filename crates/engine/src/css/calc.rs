@@ -9,8 +9,8 @@ use super::{
 
 // Bound the secondary token buffer before scanning the body. The term limit
 // separately caps arithmetic, including expressions with very short tokens.
-const MAX_BYTES: usize = 1024;
-const MAX_TERMS: usize = 32;
+pub(super) const MAX_BYTES: usize = 1024;
+pub(super) const MAX_TERMS: usize = 32;
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Sum {
@@ -51,7 +51,7 @@ impl Sum {
         None
     }
 
-    fn add(&mut self, token: Token<'_>, sign: f64) -> Option<()> {
+    pub(super) fn add(&mut self, token: Token<'_>, sign: f64) -> Option<()> {
         let Number(n, unit) = token else { return None };
         // Unitless zero is still a number inside a calculation. Styles have
         // no x-height metric, so use the CSS Values fallback of half an em.
@@ -74,10 +74,22 @@ impl Sum {
         (px + scale(self.rem, rem)).clamp(f64::MIN, f64::MAX)
     }
 
-    pub fn line_height(self, em: f64, rem: f64) -> f64 {
-        // Line height already has its percentage basis. A negative length
-        // can still yield a positive height, so clamp only the complete sum.
-        (self.length_px(em, rem) + scale(self.percent / 100., em)).clamp(0., f64::MAX)
+    pub(super) fn combine(self, other: Self, factor: f64) -> Option<Self> {
+        let sum = Self {
+            px: self.px + factor * other.px,
+            em: self.em + factor * other.em,
+            rem: self.rem + factor * other.rem,
+            percent: self.percent + factor * other.percent,
+        };
+        [sum.px, sum.em, sum.rem, sum.percent]
+            .iter()
+            .all(|n| n.is_finite())
+            .then_some(sum)
+    }
+
+    pub(super) fn signed_pixels(self, em: f64, rem: f64) -> f64 {
+        // A negative intermediate value can change the result of sign().
+        (self.length_px(em, rem) + percentage(self.percent, em)).clamp(f64::MIN, f64::MAX)
     }
 
     pub fn resolve(self, em: f64, rem: f64, nonnegative: bool) -> Length {
@@ -91,5 +103,16 @@ impl Sum {
                 nonnegative,
             }
         }
+    }
+}
+
+pub(super) fn percentage(value: f64, basis: f64) -> f64 {
+    // Multiply first to keep exact integer thresholds exact inside sign().
+    // Divide first only when the intermediate product would overflow.
+    let product = value * basis;
+    if product.is_finite() {
+        product / 100.
+    } else {
+        scale(value / 100., basis)
     }
 }

@@ -35,3 +35,6 @@ scope and tests. No product behavior or gate changes here.
 
 [ADR 110](110-line-calc.md) revises four of these expectations after
 adding flat sums. The three remaining failures and keyword skip stay pinned.
+
+[ADR 115](115-line-sign.md) closes the three calculation gaps in the
+pinned container context. The computed keyword comparison remains skipped.

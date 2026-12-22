@@ -77,14 +77,16 @@ and computed style checks, including repeated inputs from different files.
 
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| [line-height-computed.html](line-height-computed.html) | 24, 26–34, 36–37, 39–41 | 15 | 11 | 3 | 1 |
+| [line-height-computed.html](line-height-computed.html) | 24, 26–34, 36–37, 39–41 | 15 | 14 | 0 | 1 |
 | [line-height-invalid.html](line-height-invalid.html) | 14, 16–18, 20–23 | 8 | 8 | 0 | 0 |
 | [line-height-valid.html](line-height-valid.html) | 14, 16–22 | 8 | 8 | 0 | 0 |
-| Total | | 31 | 27 | 3 | 1 |
+| Total | | 31 | 30 | 0 | 1 |
 
 The [unit test](../../crates/engine/src/css/typography_tests.rs) checks
 each declaration before the cascade. The [runner](../../crates/engine/tests/wpt/line_height.rs)
-uses the computed fixture's 100 px parent width and 40 px inherited font.
+inserts a target declaration in a fresh copy of the computed fixture.
+Keep its inline-size container, 100 px content width and 40 px inherited
+font. Script elements remain inert.
 For computed calls, take the third argument or the input itself and compare
 exact pixel values. For validity calls, also check the local pixel conversion
 at 40 px. Require invalid calls to preserve 17 px and all calls to preserve
@@ -96,13 +98,13 @@ a following 73 px width.
 - [Flat sums](../../docs/decisions/110-line-calc.md) on computed lines 34,
   36 and 37 match 90, 0 and 30 px respectively. Valid line 22 is accepted
   and matches the local 90 px reference.
-- Computed lines 39–41 expect 200, 2 and 5 px. These calculations require
-  container units and `sign()`. All three are rejected and retain 17 px.
-  No container query context is implemented.
+- Computed lines 39–41 match 200, 2 and 5 px. The [container calculation](../../docs/decisions/115-line-sign.md)
+  gives `sign(2cqw - 10px)` a value of −1. The three results distinguish
+  a number, a percentage and a length.
 
 [ADR 108](../../docs/decisions/108-line-height.md) requires review on any
-change to those results. Across all three selections, 189 of 193 calls or
-array rows match, three are known failures and one is skipped.
+change to those results. Across these three selections, 192 of 193 calls
+or array rows match, with zero failures and one skip.
 
 ## Reproduction
 

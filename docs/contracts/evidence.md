@@ -21,7 +21,9 @@ cascade. Preserve units and compare all sides before layout for literal,
 validity and shorthand references. For explicit resolved pixel references,
 compare all sides using normal flow with the pinned containing width and
 font size. For [line height](../decisions/108-line-height.md), check declaration
-acceptance and resolved pixels separately. Report the computed keyword
+acceptance and resolved pixels separately. Preserve the computed file's
+[container context](../decisions/115-line-sign.md) and compare the number,
+percentage and length results exactly. Report the computed keyword
 as skipped while only pixels are observable. Count every selected vector
 once, including known gaps. Unexpected results in either direction fail
 the run. This measures fixture styles and normal-flow geometry only.

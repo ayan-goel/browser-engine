@@ -46,6 +46,7 @@ impl<T> Choice<T> {
 
 pub(super) struct Specified {
     pub display: Choice<Display>,
+    pub inline_size: Choice<bool>,
     pub text: Text,
     pub dimensions: Dimensions,
     pub border: Border,
@@ -58,12 +59,18 @@ enum Property {
     Border(BorderProperty),
     Text(TextProperty),
     Display(Choice<Display>),
+    InlineSize(Choice<bool>),
     Color(Choice<Color>),
     Background(Choice<Color>),
 }
 
 fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
     Some(match name {
+        "container-type" => Property::InlineSize(Choice::parse(values, false, |v| match v {
+            [Name(s)] if s.eq_ignore_ascii_case("inline-size") => Some(true),
+            [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(false),
+            _ => None,
+        })?),
         "display" => Property::Display(Choice::parse(values, false, |v| {
             let [Name(s)] = v else { return None };
             match s.to_ascii_lowercase().as_str() {
@@ -102,6 +109,7 @@ impl Declaration {
             Property::Dimension(ref value) => value.apply(&mut style.dimensions),
             Property::Border(ref value) => value.apply(&mut style.border),
             Property::Text(ref value) => value.apply(&mut style.text),
+            Property::InlineSize(value) => style.inline_size = value,
             Property::Display(value) => style.display = value,
             Property::Color(value) => style.color = value,
             Property::Background(value) => style.background = value,

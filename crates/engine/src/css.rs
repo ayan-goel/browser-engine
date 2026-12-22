@@ -11,10 +11,14 @@ mod calc;
 mod calc_tests;
 mod cascade;
 mod color;
+mod container;
 mod declaration;
 mod dimensions;
 mod edges;
 mod lengths;
+mod line_calc;
+#[cfg(test)]
+mod line_tests;
 mod selector;
 #[cfg(test)]
 mod tests;
@@ -81,7 +85,7 @@ impl Default for Computed {
     }
 }
 
-fn defaults(name: &str, link: bool) -> Specified {
+fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Specified {
     let display = match name {
         "html" | "body" | "div" | "main" | "section" | "header" | "footer" | "aside"
         | "article" | "nav" | "form" | "address" | "hr" | "p" | "pre" | "ol" | "ul" | "li"
@@ -90,9 +94,10 @@ fn defaults(name: &str, link: bool) -> Specified {
     };
     Specified {
         display: Value(display),
+        inline_size: Initial,
         dimensions: Dimensions::defaults(name),
         border: Border::initial(),
-        text: Text::defaults(name, link),
+        text: Text::defaults(name, link, query_width),
         color: if link {
             Value(Color::Rgba(0x0000eeff))
         } else {
@@ -144,7 +149,12 @@ pub fn compute_with_policy<'a>(
     let mut rem = INITIAL_SIZE;
     // Preorder keeps the inheritance stack bounded by HTML nesting depth.
     // Keep only metadata that cannot be recovered from the public values.
-    let mut ancestors = vec![(doc.root(), Some(NORMAL), Edges::all(false))];
+    let mut ancestors = vec![(
+        doc.root(),
+        Some(NORMAL),
+        Edges::all(false),
+        container::Context::default(),
+    )];
     for id in ids {
         let node = doc.get(id).unwrap();
         let NodeKind::Element { name, attributes } = &node.kind else {
@@ -156,14 +166,18 @@ pub fn compute_with_policy<'a>(
         {
             ancestors.pop();
         }
-        let &(_, parent_factor, parent_solid) =
+        let &(_, parent_factor, parent_solid, context) =
             ancestors.last().expect("preorder includes every parent");
         let root = node.parent == Some(doc.root());
         let parent = node
             .parent
             .and_then(|id| styles.get(&id))
             .unwrap_or(&initial);
-        let mut specified = defaults(name, name == "a" && attributes.contains_key("href"));
+        let mut specified = defaults(
+            name,
+            name == "a" && attributes.contains_key("href"),
+            context.query_width,
+        );
         let inline = if policy.block_attributes {
             ""
         } else {
@@ -204,7 +218,8 @@ pub fn compute_with_policy<'a>(
         let solid = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);
-        ancestors.push((id, factor, solid));
+        let child_context = context.descend(specified.inline_size, &result);
+        ancestors.push((id, factor, solid, child_context));
         styles.insert(id, result);
     }
     styles
