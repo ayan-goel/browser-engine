@@ -124,6 +124,50 @@ identity controls passed on the same Mac. The first validated frame took
 137.463 ms and the full color page took 217.161 ms. The preceding 0.19
 tree passed 436 Rust tests on Linux and 439 on Mac with all native checks.
 
+## Signed profile relaunch
+
+**2026-12-21 · Revision 0.16-relaunch.1 · M2 partial · P01–P04**
+
+The [signed host](verification/shell.md#signed-native-host) now runs three
+times against one fresh test folder. Clearing before the first exit hid
+whether saved tabs could survive for deliberate selection. The extra
+launch costs another shell self-test but checks actual process separation
+without changing the app or [Library policy](decisions/044-native-library.md).
+Ordinary and private windows visit the same guide. A private-only color
+visit also distinguishes a leak of a numeric document key. The ordinary
+label is a positive byte control for the private fragment and rejected
+rename. A synthetic failed child diagnostic reproduced marker disclosure
+in the harness. The driver now checks captured streams before reporting
+any failure and exercises that order with a contaminated control.
+
+The second process opens just the middle saved tab, queues Clear in the
+same main-actor turn as a save and checks both revisions. A synced copy
+of the pre-clear file simulates an abandoned complete replacement. The
+third launch checks recovery and refusal of reads and edits against
+truncated v1 and future headers in separate directories. This keeps fault
+injection out of production code. The Rust children exit after file sync
+before rename and after rename before directory sync. The latter uses the
+real staging method and an explicit filesystem rename. A separate test
+keeps the lock and substitutes a pipe for the final sync descriptor.
+This forces an error after actual replacement without a volume fault.
+Reload sees cleared tabs and the previous revision cannot save again.
+
+**Evidence.** On x86_64 Linux and arm64 macOS 27.2.1, Rust 1.88
+passed all 16 tests in `cargo test --locked --offline -p browser profile::`.
+On that Mac with Swift 6.4.2, `make signed-host-test` passed the three
+launches (76, 77, 0), marker checks, selection, queued clear, recovery
+and invalid files. App Sandbox alone, the external controls, six denials
+per launch and four retiring one-shot renderers passed. Re-running
+`python3 tests/macos/verify-host.py` with the diagnostic regression
+control passed against the same signed binaries. Linux browser formatting
+and strict Clippy for browser tests without dependencies passed. The
+documentation checker validated 76 files.
+
+**Limits.** Offscreen test windows, synthetic records and captured host
+output only. No personal profiles, system log inspection, migration,
+power-loss simulation or native sync failure. Full workspace verification
+remains separate. No production or gate change. See [remaining cases](gates.md#m2--shell-and-privacy).
+
 ## Launcher integration
 
 **2026-12-21 · Revision 0.16 · A03, R08–R09, S02–S03, V03**

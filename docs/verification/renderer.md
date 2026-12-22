@@ -144,7 +144,7 @@ An over-depth guest failure must leave the entire output buffer untouched.
 The test-only XPC client is separate from the production application.
 
 Require the unsandboxed control to succeed at all six file and socket
-operations before either signed launch. Expect four frames from four
+operations before the three signed host launches. Expect four frames from four
 different processes, each with six permission errors recorded after
 painting. Within one process a repeated call must be refused explicitly and
 a competing connection must fail. A stop must return no frame. Every

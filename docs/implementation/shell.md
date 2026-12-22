@@ -55,8 +55,9 @@ No reader or native entry point calls this model.
 
 `make verify` builds the [test host](../../tests/macos/host.mk) separately with
 `HOST_PROBE` and a private test identity. Only this variant exercises the
-external sentinels, loopback denials and controlled restart. Normal launch
-keeps automatic persistence disabled.
+external sentinels, loopback denials and [three launches](../verification/shell.md#signed-native-host)
+for private isolation, saved tabs and recovery. Normal launch keeps
+automatic persistence disabled by default.
 
 The Wasmi [host probe](../../crates/isolator/src/host_probe.rs) is a feature-gated,
 bounded v2 entry point for the signed test XPC service. It accepts one fixed
