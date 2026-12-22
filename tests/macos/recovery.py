@@ -11,9 +11,9 @@ def supervise(commands, events):
     # The host owns the schedule. Only this driver can start a process.
     # Pass one private pipe pair serially, never a path or a profile descriptor.
     with commands, events:
-        for mode in (b"L", b"I", b"I", b"L"):
+        for index, mode in enumerate((b"L", b"I", b"I", b"L"), start=1):
             if commands.read(1) != mode:
-                raise SystemExit("Missing fixture launch or wrong phase")
+                raise SystemExit(f"Missing fixture launch or wrong phase at step {index}")
             # One disposable helper consumes only the release byte. The host
             # receives the exit event only after the driver reaps this child.
             result = subprocess.run(
@@ -43,5 +43,6 @@ def run_with_helpers(command):
                 command, cwd="/", env={"BE_FIXTURE_PIPE": str(descriptor)},
                 stdin=receiver, pass_fds=(descriptor,), capture_output=True, timeout=150,
             )
-        running.result()
-        return result
+        # Preserve the signed host's own error when it exits before the
+        # next helper. The caller still requires both outcomes to pass.
+        return result, running.exception()

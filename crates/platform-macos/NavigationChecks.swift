@@ -174,5 +174,10 @@ func waitForDelivery(_ delivery: DispatchGroup?) async {
 }
 
 extension ReaderPage {
-    func settle() async { await waitForDelivery(lastDelivery) }
+    func settle() async {
+        await waitForDelivery(lastDelivery)
+        // The committed URL can arrive a layout pass before the loading
+        // line disappears. Sample geometry only after that resize.
+        window?.contentView?.layoutSubtreeIfNeeded()
+    }
 }

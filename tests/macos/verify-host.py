@@ -20,10 +20,26 @@ def launch_error(result, expected, required):
         return "Private marker present in host output"
     if result.returncode != expected or any(s not in result.stdout for s in required):
         for line in result.stderr.splitlines():
+            # Only fixed, test-authored diagnostics may be forwarded.
+            if line in (
+                b"Profile checks failed: Stale idle exit reached a newer document",
+                b"Profile checks failed: Stale exit republished or replaced the winner",
+                b"Reader checks failed: Missing page did not retain position and show its error",
+                b"Reader checks failed: Recovering from a missing page did not restore the viewport",
+            ):
+                return line.decode("ascii")
             if line.startswith(b"Profile checks failed: Child frame check failed"):
                 return line.decode("ascii", errors="replace")
         return f"failed with status {result.returncode}"
     return None
+
+
+def check_stage(stage, result, expected, required, helper_error):
+    error = launch_error(result, expected, required)
+    if error:
+        raise SystemExit(f"{stage} {error}")
+    if helper_error is not None:
+        raise helper_error
 
 
 def check_diagnostics():
@@ -32,19 +48,31 @@ def check_diagnostics():
     failed = subprocess.CompletedProcess([], 1, b"", line)
     if launch_error(failed, 0, []) != "Private marker present in host output":
         raise SystemExit("Private diagnostic control failed")
+    # A failed host must explain an early EOF, but a successful host must
+    # never hide a missing launch or an unexpected fixture exit.
+    missing = SystemExit("Missing helper")
+    for result, message in [
+        (failed, "prepare Private marker present in host output"),
+        (subprocess.CompletedProcess([], 76, b"", b""), "Missing helper"),
+    ]:
+        try:
+            check_stage("prepare", result, 76, [], missing)
+        except SystemExit as error:
+            if str(error) == message:
+                continue
+        raise SystemExit("Unexpected recovery diagnostic")
 
 
 def launch(stage, expected, required):
     command = [worker, "--self-test", stage, nonce, str(root), str(listener.getsockname()[1])]
     # macOS spaces relaunches of an exited XPC service about ten seconds apart.
     # Allow for five such waits without hiding a client that never finishes.
+    helper_error = None
     if stage == "prepare":
-        result = run_with_helpers(command)
+        result, helper_error = run_with_helpers(command)
     else:
         result = subprocess.run(command, cwd="/", env={}, capture_output=True, timeout=150)
-    error = launch_error(result, expected, required)
-    if error:
-        raise SystemExit(f"{stage} {error}")
+    check_stage(stage, result, expected, required, helper_error)
     # The probes only open and close. Any arriving connection or changed
     # file means access succeeded, whatever the signed processes reported.
     try:

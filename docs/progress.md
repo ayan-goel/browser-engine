@@ -111,6 +111,27 @@ The arm64 macOS 27.2.1 offscreen debug self-tests passed immediate
 revocation in both ordinary windows, stale refusal, a close while the
 clear was queued and a new eligible close after completion. No live data.
 
+## Recovery layout boundary
+
+**2026-12-22 · Revision 0.43 · M2 · B2, B5, N01–N02**
+
+The full Mac run on `5260986` stopped before the fourth fixture launch.
+The driver originally reported the missing launch instead of the
+earlier host failure. Preserve both outcomes and check private markers
+before forwarding a fixed diagnostic. A successful host must still fail
+the run if any expected helper did not start or finish as required.
+
+The pending line changed viewport height from 229 to 255 points after
+reload. On the signed host, completing layout while the old job was held
+advanced generation 27 to 28. A second run also observed a missing-link
+test sampling the earlier height. Settle AppKit layout before capturing
+the baseline. Leave the exact generation, URL, history and error checks
+after releasing stale work in place.
+
+Three consecutive signed preparation and review pairs passed on arm64
+macOS 27.2.1 with the updated layout checks. The diagnostic run did not
+perform the final recovery stage. Full verification remains separate.
+
 ## Native address boundaries
 
 **2026-12-22 · Revision 0.38 · M2 · B06–B09, N03–N05**

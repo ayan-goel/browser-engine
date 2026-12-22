@@ -4,6 +4,11 @@ See the [focused M2 runs](../m2-readiness.md#focused-m2-runs) for shared setup a
 
 ## Native shell
 
+The [recovery driver](../../tests/macos/verify-host.py) requires both the
+signed host and every helper to finish as expected. When comparing frame
+generations, settle pending layout while older callbacks remain held.
+Check the exact generation again after their release.
+
 [Shell checks](../../crates/platform-macos/ShellChecks.swift) exercise independent
 windows and tabs, private disposal, last-tab close, overflow, reopen, draft suspension,
 Esc, Return and denied navigation with intact forward history offline.

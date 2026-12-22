@@ -107,7 +107,7 @@ enum RecoveryChecks {
         }
         guard prepared.wait(timeout: .now() + 5) == .success else { throw Failure("No prepared job") }
         try visit(page, guide) { host.refresh() }
-        let reloaded = try DispatchQueue.main.sync { try page.snapshot() }
+        let reloaded = try settledSnapshot(host, page)
         DispatchQueue.main.sync { gate.release() }
         try wait(late)
         try retired.end()
@@ -116,6 +116,16 @@ enum RecoveryChecks {
         }
 
         try stopBeforeExit(host, queue, page, scroll: before.scroll)
+    }
+
+    private static func settledSnapshot(_ host: ReaderWindow, _ page: ReaderPage) throws -> ReaderSnapshot {
+        // Hiding the provisional line can resize the viewport after the job
+        // returns. Finish that layout while obsolete callbacks are still held
+        // so any subsequent generation change remains a hard failure.
+        try DispatchQueue.main.sync {
+            host.window.contentView?.layoutSubtreeIfNeeded()
+            return try page.snapshot()
+        }
     }
 
     private static func stopBeforeExit(
@@ -132,7 +142,7 @@ enum RecoveryChecks {
             guard try page.snapshot().pending == nil else { throw Failure("Stop waited for exit") }
         }
         try visit(page, guide) { host.refresh() }
-        let winner = try DispatchQueue.main.sync { try page.snapshot() }
+        let winner = try settledSnapshot(host, page)
         try stopped.end()
         try wait(stale)
         try DispatchQueue.main.sync {
