@@ -3,6 +3,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::ParseError;
 
+mod mutation;
+pub use mutation::EditError;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct NodeId {
     generation: u64,
@@ -32,6 +35,8 @@ pub struct Node {
 pub struct Document {
     generation: u64,
     nodes: Vec<Node>,
+    edit_bytes: usize,
+    dirty: bool,
 }
 
 impl Document {
@@ -44,6 +49,8 @@ impl Document {
             .map_err(|_| ParseError::Limit("document identities"))?;
         Ok(Self {
             generation,
+            edit_bytes: 0,
+            dirty: true,
             nodes: vec![Node {
                 kind: NodeKind::Document,
                 children: Vec::new(),
@@ -67,15 +74,16 @@ impl Document {
     }
 
     pub(super) fn append(&mut self, parent: NodeId, kind: NodeKind) -> Result<NodeId, ParseError> {
-        // Only fresh children can be attached. This preserves acyclicity and
-        // caps arena growth even for a flat stream of tiny tags.
+        let id = self.allocate(kind).ok_or(ParseError::Limit("nodes"))?;
+        self.attach(parent, id);
+        Ok(id)
+    }
+
+    fn allocate(&mut self, kind: NodeKind) -> Option<NodeId> {
+        // Detached nodes retain their indices and still consume arena slots.
         if self.nodes.len() >= 100_000 {
-            return Err(ParseError::Limit("nodes"));
+            return None;
         }
-        assert!(
-            self.get(parent).is_some(),
-            "parent must belong to this builder"
-        );
         let id = NodeId {
             generation: self.generation,
             index: self.nodes.len(),
@@ -83,10 +91,16 @@ impl Document {
         self.nodes.push(Node {
             kind,
             children: Vec::new(),
-            parent: Some(parent),
+            parent: None,
         });
-        self.nodes[parent.index].children.push(id);
-        Ok(id)
+        Some(id)
+    }
+
+    fn attach(&mut self, parent: NodeId, child: NodeId) {
+        debug_assert!(self.get(parent).is_some());
+        debug_assert!(self.get(child).unwrap().parent.is_none());
+        self.nodes[child.index].parent = Some(parent);
+        self.nodes[parent.index].children.push(child);
     }
 }
 
@@ -109,3 +123,6 @@ mod tests {
         assert!(first.get(other.root()).is_none());
     }
 }
+
+#[cfg(test)]
+mod edits;

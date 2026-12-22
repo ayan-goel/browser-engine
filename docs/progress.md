@@ -88,6 +88,50 @@ the single-engine guard and all 16 fixture hashes passed.
 Next, collect a clean release baseline. No paired builds, target hardware,
 native workflow, workspace-wide checks or M6 acceptance in this slice.
 
+## M5 script experiments
+
+After integration, 142 engine tests and the compiled script harness passed
+on Linux with Rust 1.88, as did strict all-feature Clippy. The full Mac
+verification target now includes the signed script worker checks.
+
+### Bounded DOM edits
+
+**2026-12-21 · Revision 0.6-script.2 · J02, R03, S03 · Component verified**
+
+Use [arena edits](../crates/engine/src/html/dom/mutation.rs) so existing
+handles survive moves without a second DOM. Keep detached slots until document
+drop instead of recycling them. This consumes the node budget sooner but
+prevents stale aliases. A cumulative UTF-8 allowance bounds repeated writes
+independently of the VM heap. A single dirty bit favors full recomputation
+over per-subtree tracking for the first fixture.
+
+Linux x86_64 Rust 1.88 locked HTML tests passed 15/15, including four new cases
+for reciprocal moves and detached roots, stale and cyclic operations, nested
+subtree depth, attribute replacement, cumulative bytes and full-arena failure
+without content loss. Engine all-target Clippy passed with warnings denied.
+No UI or JS path calls these methods yet. Next verify event-driven rerendering.
+
+### Script worker limits
+
+**2026-12-21 · Revision 0.6-script.1 · J01, S01–S04 · Component only**
+
+[ADR 023](decisions/023-script.md) isolates compiled cases in a fresh process.
+Use a sorted bounded timer array in place of repeated full scans, trading
+shifts for predictable dispatch order without clock sleeps. The first stub
+failed the watchdog test. The stack probe exposed QuickJS-NG's specific
+“Maximum call stack size exceeded” exception and now checks it explicitly.
+
+Linux x86_64 Rust 1.88 locked script tests, all-target all-feature Clippy
+with warnings denied and the single-engine guard passed. The [signed check](verification.md#m5-script-experiments)
+passed all 16 cases on arm64 macOS 27.2.1, Rust 1.88 release. Only libSystem
+linked directly and only App Sandbox was present. Both synthetic files denied
+read and write, connect and listen failed with permission denied, and the
+watchdog reaped a native stall. Verified task and promise interruption,
+stack and heap exhaustion, queue limits and fresh-process recovery. Exact
+heap, stack and time boundaries, aggregate peak measurements, VM-internal
+enqueue enforcement, reader responsiveness and production IPC remain open.
+Next exercise document mutation under these controls.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

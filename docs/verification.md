@@ -381,3 +381,24 @@ rejection, bounded controls and statistics. Use `sh benchmarks/run.sh` to
 collect six sequential cases. Verify each process peak, the raw stage sums,
 sample counts and summaries. Preserve the complete report. This does not
 exercise the paired target builds above.
+
+## M5 script experiments
+
+Use Rust 1.88 and a C compiler. Fetch locked dependencies before going offline.
+Run `cargo test --offline --locked -p script -- --nocapture` for the
+[worker suite](../crates/script/tests/supervisor/mod.rs). On Apple Silicon
+run `sh crates/script/macos/check.sh` to exercise a signed release copy.
+Require strict signature verification, only App Sandbox, no system renderer,
+and permission denials on both read and write opens of both synthetic files,
+a loopback connection and a bind after positive controls. The probe feature
+is test-only. It never receives a script or opens a personal profile.
+
+Expect a killed native stall, rejected unknown case, separate deadline, stack,
+heap and queue failures, 999 and 1,000 successful timer and job registrations,
+1,001 rejected, bounded rescheduling and a fresh working timer after failures.
+Check the forbidden globals and rejected module import. The portable suite
+alone supplies no OS isolation evidence. See [limitations](decisions/023-script.md).
+
+For R03 and J02 run `cargo test --locked -p engine --lib html::`.
+Check [edits](../crates/engine/src/html/dom/edits.rs) for retained handles,
+reciprocal links, stale documents and atomic rejection at resource limits.

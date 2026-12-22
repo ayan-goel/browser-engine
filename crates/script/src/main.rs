@@ -1,0 +1,76 @@
+//! Development-only probes. No path accepts script source or document bytes.
+#![forbid(unsafe_code)]
+
+#[cfg(all(target_os = "macos", feature = "sandbox-test"))]
+mod probe;
+mod runtime;
+
+use runtime::{Failure, Vm};
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    #[cfg(all(target_os = "macos", feature = "sandbox-test"))]
+    if let [flag, root, port] = &args[..]
+        && flag == "--probe"
+    {
+        return probe::check(root, port);
+    }
+    let [case] = &args[..] else {
+        return ExitCode::from(2);
+    };
+    match exercise(case) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(reason) => ExitCode::from(reason as u8),
+    }
+}
+
+fn exercise(case: &str) -> Result<(), Failure> {
+    match case {
+        // A deliberate native stall verifies the supervisor independently
+        // of QuickJS and the interrupt callback.
+        "stall" => {
+            std::thread::sleep(std::time::Duration::from_secs(10));
+            Ok(())
+        }
+        _ => script(case),
+    }
+}
+
+fn script(case: &str) -> Result<(), Failure> {
+    let source = match case {
+        "loop" => "for (;;) {}",
+        "microtask-loop" => "Promise.resolve().then(() => { for (;;) {} });",
+        "stack" => "function recur() { return 1 + recur(); } recur();",
+        "heap" => "new ArrayBuffer(64 * 1024 * 1024);",
+        "jobs" => "for (let i=0; i<1001; ++i) Promise.resolve().then(() => {});",
+        "chained" => "function again(){ Promise.resolve().then(again); } again();",
+        "timers" => "for (let i=0; i<1001; ++i) setTimeout(() => {}, 1);",
+        "reschedule" => "function again() { setTimeout(again); } again();",
+        "mixed" => "for (let i=0; i<1000; ++i) setTimeout(() => {}, 1); queueMicrotask(() => {});",
+        "timers-below" => "for (let i=0; i<999; ++i) setTimeout(() => {}, 0);",
+        "timers-at" => "for (let i=0; i<1000; ++i) setTimeout(() => {}, 0);",
+        "below" => "for (let i=0; i<999; ++i) queueMicrotask(() => {});",
+        "at" => "for (let i=0; i<1000; ++i) Promise.resolve().then(() => {});",
+        "no-io" => {
+            r#"
+            for (const key of ["os","std","process","require","fetch","load","print",
+                             "readFile","XMLHttpRequest","WebSocket","Worker","Deno"]) {
+                if (key in globalThis) throw Error(key);
+            }
+            globalThis.blocked = false;
+            import("std").catch(() => { blocked = true; });
+        "#
+        }
+        "recovered" => "globalThis.ready = false; setTimeout(() => { ready = true; }, 1);",
+        _ => return Err(Failure::Unknown),
+    };
+    let vm = Vm::new()?;
+    vm.eval(source)?;
+    vm.drain_timers()?;
+    match case {
+        "no-io" => vm.eval("if (!blocked) throw Error();"),
+        "recovered" => vm.eval("if (!ready) throw Error();"),
+        _ => Ok(()),
+    }
+}

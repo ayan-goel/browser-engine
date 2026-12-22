@@ -121,7 +121,7 @@ impl<'a> Tokens<'a> {
             // Include duplicates in the work budget even though the first
             // occurrence wins. Always consume one character on malformed input.
             count += 1;
-            if count > 256 {
+            if count > super::MAX_ATTRIBUTES {
                 return Err(ParseError::Limit("attributes"));
             }
             let key = until(&mut rest, |c| delimiter(c) || c == '=');

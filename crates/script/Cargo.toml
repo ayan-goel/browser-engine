@@ -1,0 +1,17 @@
+[package]
+name = "script"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rquickjs = "=0.14.0"
+
+[features]
+sandbox-test = []
+
+[[bin]]
+name = "script-worker"
+path = "src/main.rs"
+test = false

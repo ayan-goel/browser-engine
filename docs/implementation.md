@@ -206,3 +206,16 @@ The opt-in [example](../crates/engine/examples/offline/pipeline.rs) calls
 the public engine APIs directly with compiled and generated inputs.
 [Collection](../benchmarks/README.md) runs separately from the browser,
 so timing, memory reporting and correctness checks add no app code.
+
+## M5 worker
+
+The [supervisor](../crates/script/tests/supervisor/mod.rs) launches only
+[compiled cases](../crates/script/src/main.rs). A [VM](../crates/script/src/runtime.rs)
+drains native jobs after each task and advances [virtual timers](../crates/script/src/tasks.js).
+See [ADR 023](decisions/023-script.md) and the
+[signed check](verification.md#m5-script-experiments). No browser call path exists.
+
+[Document edits](../crates/engine/src/html/dom/mutation.rs) preflight the
+existing arena and invalidate computed state via `Document::take_dirty`.
+Only ASCII element and attribute names starting with a letter and continuing
+with letters, digits, hyphen, underscore or colon are accepted for edits.

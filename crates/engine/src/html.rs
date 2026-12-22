@@ -6,7 +6,10 @@ mod tests;
 mod token;
 mod tree;
 
-pub use dom::{Document, Node, NodeId, NodeKind};
+pub use dom::{Document, EditError, Node, NodeId, NodeKind};
+
+const MAX_DEPTH: usize = 256;
+const MAX_ATTRIBUTES: usize = 256;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ParseError {

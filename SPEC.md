@@ -303,6 +303,17 @@ content, attributes, create, append and remove. No modules, privileged globals,
 native filesystem, process or network APIs. Interrupt over-budget tasks, enforce
 an independent watchdog and retire old callbacks and roots on navigation.
 
+**M5 component experiment.** The [script worker](docs/decisions/023-script.md)
+accepts only compiled synthetic case names. A separate test supervisor kills and
+reaps stalled children. Test QuickJS limits and denial probes before interaction
+fixtures. No reader linkage, runtime document input or public script mode.
+
+**Fixture DOM edits.** Keep detached nodes addressable only by the original
+document until teardown. Check cycles, subtree depth and arena budgets before
+changing either parent. Bound cumulative new names, attribute values and
+replacement text to 1 MiB of UTF-8 per document, including detached edits.
+Signal dirty rendering on tree, attribute and text changes.
+
 ## Data
 
 **P01–P04.** Separate normal local records from private in-memory state.
@@ -366,6 +377,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-script.2 | 2026-12-21 | [Bounded DOM edits](docs/progress.md#bounded-dom-edits) for J02, R03 and S03. |
+| 0.6-script.1 | 2026-12-21 | [Script worker limits](docs/progress.md#script-worker-limits) for J01, S01–S04. |
 | 0.6-safety.2 | 2026-12-21 | M6 G4, V03 [two Linux baseline runs](docs/progress.md#linux-rendering-baseline) at one revision. |
 | 0.6-safety.1 | 2026-12-21 | M6 G4, V03 [offline benchmark](docs/progress.md#offline-benchmark). |
 | 0.9b | 2026-12-21 | [Stream assembly](docs/progress.md#stream-assembly) for F03 and S03. |

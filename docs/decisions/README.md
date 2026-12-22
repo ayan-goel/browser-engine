@@ -13,6 +13,7 @@
 | [020 · Offline TLS](020-tls.md) | Accepted for M4 component work | TLS 1.3 byte stream and trust boundary |
 | [021 · CPU frame replay](021-cpu-paint.md) | Adopted for M3 fixtures | Physical pixels, mask lifetime and sibling faces |
 | [022 · Offline static resource broker](022-offline-broker.md) | Accepted | Controlled scheduling, deadlines and static response policy |
+| [023 · Compiled scripting experiments](023-script.md) | Adopted for M5 components | Worker isolation, QuickJS and queue budgets |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

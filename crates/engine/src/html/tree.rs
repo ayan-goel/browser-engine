@@ -78,7 +78,7 @@ impl Builder {
     fn element(&mut self, name: String, attributes: Attributes) -> Result<(), ParseError> {
         // Count implied ancestors, excluding the document root. Limiting
         // actual tree depth also bounds later recursive layout operations.
-        if self.open.len() > 256 {
+        if self.open.len() > super::MAX_DEPTH {
             return Err(ParseError::Limit("nesting"));
         }
         let void = matches!(
