@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.63 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.64 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -162,6 +162,13 @@ Require confirmed termination and reap with no frame before acknowledging
 that stop. Only an explicit new read after confirmed raster cancellation
 can start the second generation on the same service. Keep standard
 reader navigation unchanged.
+
+For local sandboxed verification only, the owner authorized an existing
+Apple Development identity on 2026-12-22 at 15:14 ET. No certificate
+creation, account changes, enrollment, new grants, distribution or public
+activation. Keep the opt-in [signer check](docs/decisions/100-local-identity.md)
+separate from ad hoc tests. Absence or ambiguity must never silently
+downgrade a requested signed run.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -427,6 +434,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.64 | 2026-12-22 | [Local development identity](docs/progress.md#local-development-identity) verifies caller signing on the sealed renderer (A03, S01–S04). |
 | 0.63 | 2026-12-22 | [Guard the desktop clipboard](docs/progress.md#guard-the-desktop-clipboard) before access and preserve intervening changes (B04–B05, P01). |
 | 0.62 | 2026-12-22 | Enforce the [whole script stack ceiling](docs/progress.md#script-stack-ceiling) and integrate [app access checks](docs/progress.md#desktop-shell-evidence) (M2, M5, J01–J03, B01–B05, S01–S03). |
 | 0.58-desktop.1 | 2026-12-22 | M2, A02, B01–B05, B10–B12, S01–S02 [Desktop shell evidence](docs/progress.md#desktop-shell-evidence) closes S1 host and names controls for assistive clients. Visible checks remain open. |

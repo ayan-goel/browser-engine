@@ -95,3 +95,9 @@ packaged-test: isolated-browser
 	clang -fblocks -O2 -Wall -Wextra -Werror -mmacosx-version-min=14.0 tests/packaged/Owner.c -o target/isolated/owner-check
 	target/isolated/owner-check
 	python3 -B tests/packaged/verify.py
+
+# Local opt-in only. Neither verify nor a normal build may select an account.
+.PHONY: development-test
+development-test:
+	sh crates/platform-macos/Renderer/package.sh --development
+	python3 -B tests/packaged/development.py

@@ -2,7 +2,9 @@ import Foundation
 import Security
 
 enum Identity {
-    #if PACKAGED_RENDERER
+    #if LOCAL_DEVELOPMENT
+    static let client = "local.browser-engine.rust.signedcheck"
+    #elseif PACKAGED_RENDERER
     static let client = "local.browser-engine.rust"
     #else
     private static let client = "local.browser-engine.launch-study"
@@ -16,8 +18,35 @@ enum Identity {
         // sandbox exception. Ad hoc signatures cannot prove a publisher.
         guard let value = service.object(forInfoDictionaryKey: "ClientBuild") as? String,
               let build = UUID(uuidString: value) else { return nil }
-        return "identifier \"\(client)\" and info[StudyBuild] = \"\(build.uuidString)\""
+        let pair = "identifier \"\(client)\" and info[StudyBuild] = \"\(build.uuidString)\""
+        #if LOCAL_DEVELOPMENT
+        guard let signer = developmentSigner(service) else { return nil }
+        return pair + " and " + signer
+        #else
+        return pair
+        #endif
     }
+
+    #if LOCAL_DEVELOPMENT
+    private static func developmentSigner(_ service: Bundle) -> String? {
+        // An Info.plist field is never an executable requirement. Validate
+        // the two signed values, then construct a fixed Apple chain check.
+        guard let leaf = service.object(forInfoDictionaryKey: "DevelopmentLeaf") as? String,
+              leaf.utf8.count == 40,
+              leaf.utf8.allSatisfy({ "0123456789ABCDEF".utf8.contains($0) }),
+              let team = service.object(forInfoDictionaryKey: "DevelopmentTeam") as? String,
+              team.utf8.count == 10,
+              team.utf8.allSatisfy({ "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".utf8.contains($0) })
+        else { return nil }
+        let rule = "anchor apple generic and certificate leaf = H\"\(leaf)\"" +
+            " and certificate leaf[subject.OU] = \"\(team)\"" +
+            " and certificate 1[field.1.2.840.113635.100.6.2.1] exists"
+        var requirement: SecRequirement?
+        guard SecRequirementCreateWithString(rule as CFString, [], &requirement) == errSecSuccess
+        else { return nil }
+        return rule
+    }
+    #endif
 
     static func nestedRequirement(_ identifier: String, key: String = "NestedCDHash") -> String? {
         // XPC raises an exception for malformed requirements. Interpolate
