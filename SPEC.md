@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.71-viewport.2 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.71-viewport-alloc.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -504,6 +504,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.71-viewport-alloc.1 | 2026-12-22 | [Viewport allocation requests](docs/progress.md#viewport-allocation-requests) isolate scroll, resize layout and repaint on six offline fixtures (M6, V03–V04). |
 | 0.71-viewport.2 | 2026-12-22 | [Linux viewport observations](docs/progress.md#linux-viewport-observations) retain both 100-sample runs on a shared host (M6, V03–V04). |
 | 0.71-viewport.1 | 2026-12-22 | [Retained viewport costs](docs/progress.md#retained-viewport-costs) measure scroll paint and width changes separately on offline fixtures (M6, V03–V04). |
 | 0.70 | 2026-12-22 | M4 and M6 [Combined offline checks](docs/progress.md#combined-offline-checks) verify certificate fixtures, signer controls and measured stage summaries (F03, S01–S04, V03, X1). |

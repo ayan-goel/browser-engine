@@ -10,6 +10,9 @@ warm-up policy, medians, dispersion and process peak memory. This single-build
 The [retained viewport study](../../benchmarks/README.md#retained-viewport)
 separates repaint after scrolling from the reflow and repaint on resize.
 Timing begins with an available scene, after any input handling.
+The separate [allocation example](../decisions/119-viewport-alloc.md)
+counts Rust requests at the same stage boundaries on native Linux.
+It provides no timing or peak memory evidence.
 
 The [paired Apple Silicon study](../../benchmarks/style-memory.md) covers
 native child peak RSS for the calculated-edge change. Paired steady-state

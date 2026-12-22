@@ -155,6 +155,32 @@ The 100,000-node resize MAD was 32.11 and 76.12 ms. Treat these as
 observations under contention. Further comparisons require a quiet
 target and alternating builds. No performance threshold follows here.
 
+## Viewport allocation requests
+
+On Linux with Rust 1.88.0 and the locked dependencies cached, use a
+clean checkout. Run the [allocation example](../crates/engine/examples/viewport-alloc/main.rs)
+separately from timing. The [runner](viewport_alloc.py) checks the fixture
+hashes, builds offline with one job and launches the six cases sequentially.
+
+```sh
+mkdir -p target
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+cargo test --offline --locked -p engine --example viewport-alloc -- --test-threads=1
+cargo test --release --offline --locked -p engine --example viewport-alloc -- --test-threads=1
+python3 -B benchmarks/test_viewport_alloc.py
+python3 -B benchmarks/viewport_alloc.py --capture >target/alloc-a.txt
+python3 -B benchmarks/viewport_alloc.py --capture >target/alloc-b.txt
+python3 -B benchmarks/viewport_alloc.py target/alloc-a.txt
+python3 -B benchmarks/viewport_alloc.py target/alloc-b.txt
+```
+
+[ADR 119](../docs/decisions/119-viewport-alloc.md) defines the counters.
+Each row contains calls and requested bytes for scroll, layout and repaint,
+in that order. Replay checks the fixed work and all 618 rows, computes
+total resize within each cycle and reports the first warm-up beside the
+steady minimum, median and maximum. Reject a missing completion marker,
+a failed capture or a dirty checkout. Keep both raw runs.
+
 ## Recorded observations
 
 See [calculated style memory](style-memory.md) for a separate paired

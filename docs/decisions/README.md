@@ -91,6 +91,7 @@
 | [110 · Calculated line height](110-line-calc.md) | Offline fixtures | M6, X1, V01–V02, R05–R06, bounded sums resolved before inheritance |
 | [111 · Broker receipt freshness](111-broker-freshness.md) | Offline | M4, A03, N01–N02, S02–S03, Rust session admission before URL and body copies |
 | [117 · Retained viewport costs](117-viewport-cost.md) | Offline | M6, V03–V04, repeated scroll and width changes on six Linux workloads |
+| [119 · Viewport allocation requests](119-viewport-alloc.md) | Opt-in offline | M6, V03–V04, Rust calls and requested bytes per scroll, layout and repaint |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

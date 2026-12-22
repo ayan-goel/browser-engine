@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Viewport allocation requests
+
+**2026-12-22 · Revision 0.71-viewport-alloc.1 · M6 · V03–V04**
+
+The [separate probe](../benchmarks/README.md#viewport-allocation-requests)
+counts Rust requests for the six retained workloads on the engine from
+`08164df`. [ADR 119](decisions/119-viewport-alloc.md) keeps the allocator
+out of the existing timer at the cost of maintaining a second short loop.
+The runner checks workload metadata against the timing study. No runtime,
+fixture, dependency, UI or gate changes.
+
+Without counting, the known-size and interval controls failed. With
+counting, all six example tests passed in debug and release on Linux
+x86_64 with Rust 1.88.0 and one job. Two Python replay tests, formatting
+and strict all-target engine Clippy passed. Capture both full runs after
+committing the probe so the reports identify a clean revision.
+
 ## Linux viewport observations
 
 **2026-12-22 · Revision 0.71-viewport.2 · M6 · V03–V04**
