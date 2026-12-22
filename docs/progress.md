@@ -7,6 +7,42 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Redirect peer checks
+
+**2026-12-22 · Revision 0.49-recheck-hops.1 · M4 · F01–F03, N03–N05 · Partial N2**
+
+The [controlled example](verification/network.md#redirect-peer-checks)
+now drives three redirect scenarios through `Tab::navigate`. Each second
+hop used a fresh ticket and DNS pair. A valid pair changed the sole pin
+from `93.184.216.34:443` to `93.184.216.35:443`. Both TLS peers received
+`fixture.test` SNI and the exact GET with that Host. Adding loopback AAAA
+prevented a second connection. Reporting the old peer on the new stream
+caused zero writes and immediate stream disposal. Neither refusal retried.
+Both returned `Policy`, rejected a fetch and a replacement using the spent
+generation, then delivered the exact color page and canonical final URL
+on explicit fresh navigation.
+
+Keep the distinct DNS and peer errors and traffic assertions inside the
+child. Adding diagnostic fields would change the [v2 protocol](decisions/047-broker-receipts.md).
+A failed assertion breaks the pipe, so the host can detect failure but
+cannot diagnose the specific child assertion. Before adding the fixtures,
+the first mixed case failed as expected with `Denied` for an unknown path.
+
+On `f164a6f` with this revision, x86_64 Linux and Rust 1.88.0,
+`cargo test --locked --offline -p broker` passed 17 library tests, 18
+driver tests and the harness-free example in both debug and release.
+None ignored or filtered. Strict all-target broker Clippy passed in both
+profiles. Package formatting, the source guard, 16 fixture checksums,
+validation of 111 documents and staged whitespace review passed.
+Normal dependencies exclude the reference server. The release library
+excludes the socket adapter. Linux `strace` saw zero network calls in the debug test binaries
+and release example, no fixture or profile opens in the example and
+exactly one child for each of tab 9's four generations.
+
+No production changes, new authority or gate changes. No workspace,
+Mac, signed shell, actual DNS or socket tests. Repeat on the isolated
+target path under the [remaining M4 checks](gates.md#m4--static-browsing).
+
 ## Signed scene stability
 
 **2026-12-22 · Revision 0.49 · M2 · B5, B13, A03**

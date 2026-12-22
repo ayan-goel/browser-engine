@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.49 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.49-recheck-hops.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -350,6 +350,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.49-recheck-hops.1 | 2026-12-22 | M4, N2, F01–F03, N03–N05 [Redirect peer checks](docs/progress.md#redirect-peer-checks) across controlled broker pipes. |
 | 0.49 | 2026-12-22 | [Signed scene stability](docs/progress.md#signed-scene-stability) while the toolbar changes height. |
 | 0.48 | 2026-12-22 | [Reader quick start](docs/progress.md#reader-quick-start) with history controls and build requirements. |
 | 0.47 | 2026-12-22 | [Trusted retry controls](docs/progress.md#trusted-retry-controls) show the failed fixture separately. |

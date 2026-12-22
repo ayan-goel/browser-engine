@@ -29,8 +29,11 @@ impl Channel for Resolver<'_> {
         assert!(self.packet.is_empty());
         let kind = u16::from_be_bytes(bytes[bytes.len() - 4..bytes.len() - 2].try_into().unwrap());
         self.memory.questions.push(kind);
+        self.memory
+            .query_ids
+            .push(u16::from_be_bytes([bytes[0], bytes[1]]));
         let address: &[u8] = match kind {
-            1 => &[93, 184, 216, 34],
+            1 => self.memory.v4.as_ref().unwrap_or(&[93, 184, 216, 34]),
             28 => &self.memory.v6,
             _ => panic!("Unexpected query"),
         };
