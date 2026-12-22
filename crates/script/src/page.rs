@@ -1,0 +1,115 @@
+use crate::dom::{self, Dom, Shared};
+use crate::runtime::{Failure, Vm};
+use engine::html::{self, Document};
+use engine::image::Images;
+use engine::paint::{Painter, View};
+use engine::{css, styled};
+use std::rc::Rc;
+
+pub struct Page {
+    pub vm: Vm,
+    pub dom: Shared,
+    painter: Painter,
+}
+
+impl Page {
+    pub fn open(source: &'static str) -> Result<Self, Failure> {
+        let document = html::parse([source.as_bytes()], None).map_err(|_| Failure::Script)?;
+        let dom = Dom::new(document);
+        let vm = Vm::new()?;
+        vm.task(|ctx| dom::install(ctx, dom.clone()))?;
+        // Snapshot sources before running any handlers. This fixture path
+        // has no script loader or script execution on later insertions.
+        let scripts = dom.borrow().scripts();
+        for script in scripts {
+            vm.eval(&script)?;
+        }
+        Ok(Self {
+            vm,
+            dom,
+            painter: Painter::new().map_err(|_| Failure::Script)?,
+        })
+    }
+
+    pub fn paint(&mut self) -> Result<Option<Frame>, Failure> {
+        let mut dom = self.dom.borrow_mut();
+        if !dom.document.take_dirty() {
+            return Ok(None);
+        }
+        render(&mut self.painter, &dom.document).map(Some)
+    }
+}
+
+#[derive(PartialEq)]
+pub struct Frame {
+    pub text: Vec<String>,
+    pixels: Vec<u8>,
+}
+
+fn render(painter: &mut Painter, document: &Document) -> Result<Frame, Failure> {
+    let styles = css::compute(document, &|_| None);
+    let scene = styled::layout(document, &styles, 320., &|text, font| {
+        painter.measure(text, font)
+    });
+    let view = View {
+        width: 320,
+        height: 100,
+        scale: 1.,
+        scroll: 0.,
+        focus: None,
+    };
+    let pixels = painter
+        .render(&scene, &Images::default(), view)
+        .map_err(|_| Failure::Script)?;
+    Ok(Frame {
+        text: scene.runs.into_iter().map(|run| run.text).collect(),
+        pixels,
+    })
+}
+
+pub fn interaction() -> Result<(), Failure> {
+    let mut page = Page::open(include_str!("../fixtures/event.html"))?;
+    let before = page.paint()?.ok_or(Failure::Script)?;
+    assert_eq!(before.text, ["Go", "idle"]);
+    assert!(page.paint()?.is_none());
+    page.vm.eval("fire()")?;
+    let mut last = page.paint()?.ok_or(Failure::Script)?;
+    assert_eq!(last.text, ["CTUP", "end"]);
+    for expected in ["CTUPAM", "CTUPAMB", "CTUPAMBL"] {
+        assert!(page.vm.tick()?);
+        last = page.paint()?.ok_or(Failure::Script)?;
+        assert_eq!(last.text, [expected, "end"]);
+    }
+    assert!(!page.vm.tick()?);
+    assert!(page.paint()?.is_none());
+    let reference =
+        b"<body style='margin:0'><main><p style='color:red'>CTUPAMBL</p><span>end</span></main>";
+    let document = html::parse([reference.as_slice()], None).unwrap();
+    // The same pinned fonts and software rasterizer permit exact channel
+    // comparison. A reused stale frame must also differ from this reference.
+    assert!(before.pixels != last.pixels);
+    assert!(last == render(&mut Painter::new().unwrap(), &document)?);
+    Ok(())
+}
+
+pub fn navigate() -> Result<(), Failure> {
+    let page = Page::open(
+        r#"<p id="out">old</p><script>
+        const out = document.getElementById("out");
+        setTimeout(() => {
+            out.textContent = "leaving";
+            setTimeout(() => { out.textContent = "late"; }, 10);
+        }, 1);
+    </script>"#,
+    )?;
+    let old = Rc::downgrade(&page.dom);
+    assert!(page.vm.tick()?);
+    // Navigation between timer turns retires the old VM, including the
+    // pending closure and its element wrapper, before creating the new one.
+    drop(page);
+    assert!(old.upgrade().is_none());
+    let mut replacement = Page::open("<p id=out>new</p>")?;
+    assert!(!replacement.vm.tick()?);
+    assert_eq!(replacement.paint()?.unwrap().text, ["new"]);
+    Ok(())
+}

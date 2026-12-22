@@ -449,3 +449,22 @@ Check the hashes first and repeat the Cargo command with `--release` before
 Report all selected rows, mismatches, unexpected passes and skips. Record any
 crash or external timeout as an incomplete run. There is no per-row watchdog.
 See [ADR 027](decisions/027-offline-wpt.md) for the limits of this evidence.
+
+Verify project-authored HTML using
+`shasum -a 256 -c crates/script/fixtures/SHA256SUMS`. The
+[event case](../crates/script/fixtures/event.html) starts at Go and idle.
+Require CTUP for capture, target, upward bubbling and promise, plus end
+from the appended span. The prevented action and cancelled timeout add
+nothing. Two equal deadlines and one later timer produce CTUPAMBL with the
+microtask M between A and B. Compare every 320×100 RGBA pixel to a static
+reference. For navigation, require the old document owner to expire with
+a pending callback and a fresh timer queue to leave only new visible.
+
+For J3 the [form fixture](../crates/script/fixtures/forms.html) must
+produce one GET and one POST after a cancelled attempt. Compare exact bytes
+in the [worker assertions](../crates/script/src/requests.rs). Check repeated
+names, omissions, line breaks, non-ASCII bytes and spaces. Require zero
+submissions on replacement. Check 8,191, 8,192 and 8,193 encoded bytes,
+cumulative input edits and the ninth submission. Fetch must render waiting
+before fixture response once. Invalid paths, origins, methods, options and
+oversize encodings yield 13 rejections without a successful read or form.

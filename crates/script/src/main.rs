@@ -1,8 +1,12 @@
 //! Development-only probes. No path accepts script source or document bytes.
 #![forbid(unsafe_code)]
 
+mod dom;
+mod offline;
+mod page;
 #[cfg(all(target_os = "macos", feature = "sandbox-test"))]
 mod probe;
+mod requests;
 mod runtime;
 
 use runtime::{Failure, Vm};
@@ -33,6 +37,12 @@ fn exercise(case: &str) -> Result<(), Failure> {
             std::thread::sleep(std::time::Duration::from_secs(10));
             Ok(())
         }
+        "interaction" => page::interaction(),
+        "navigate" => page::navigate(),
+        "forms" => requests::forms(),
+        "form-bounds" => requests::bounds(),
+        "fetch" => requests::fetch(),
+        "denied" => requests::denied(),
         _ => script(case),
     }
 }

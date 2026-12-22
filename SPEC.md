@@ -334,6 +334,20 @@ changing either parent. Bound cumulative new names, attribute values and
 replacement text to 1 MiB of UTF-8 per document, including detached edits.
 Signal dirty rendering on tree, attribute and text changes.
 
+**Fixture interactions.** After parsing one compiled document, run classic
+inline scripts in document order. Ignore external and module scripts.
+Dispatch synthetic events over a fixed ancestor path. Drain promise jobs
+before the next timer and re-render dirty content at task boundaries.
+Replacing the test document retires its VM and callbacks before the next load.
+
+**Fixture submissions.** In the compiled case only, support text input
+values, cancelable requestSubmit and UTF-8 URL-encoded GET and POST to
+`fixture://reader/submit`. Resolve GET fetch only to `fixture://reader/data`.
+Drop fragments. Reject other paths, origins, options and methods locally.
+Limit cumulative text input edits and each encoded form to 8 KiB,
+with at most eight submissions per document. Keep request comparisons
+inside the worker and discard all data on replacement.
+
 ## Data
 
 **P01–P04.** Separate normal local records from private in-memory state.
@@ -423,6 +437,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-script.4 | 2026-12-21 | [Offline forms and fetch](docs/progress.md#offline-forms-and-fetch) for J03 and N04. |
+| 0.6-script.3 | 2026-12-21 | [Event and render replay](docs/progress.md#event-and-render-replay) for J01–J02, R08–R09. |
 | 0.6-worker.3 | 2026-12-21 | A03, R05–R09, S01–S03 [raster parity](docs/progress.md#raster-parity). |
 | 0.6-wpt.1 | 2026-12-21 | [Offline CSS color vectors](docs/progress.md#offline-css-color-vectors) for R05, V02 and X1. |
 | 0.6-worker.2 | 2026-12-21 | A03, N01–N02, R05–R09, S01–S03 [raster child](docs/progress.md#raster-child). |

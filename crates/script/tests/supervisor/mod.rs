@@ -54,6 +54,12 @@ pub fn exercise(worker: &Path) {
         ("at", Code(0)),
         ("no-io", Code(0)),
         ("recovered", Code(0)),
+        ("interaction", Code(0)),
+        ("navigate", Code(0)),
+        ("forms", Code(0)),
+        ("form-bounds", Code(0)),
+        ("fetch", Code(0)),
+        ("denied", Code(0)),
     ] {
         assert_eq!(run(worker, &[case]), expected, "{case}");
         println!("{case} passed");

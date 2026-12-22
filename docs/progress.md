@@ -285,6 +285,55 @@ run here. The test bundle does not establish production launch, cross-document
 storage isolation or aggregate CPU and memory limits. Public inputs, scripting
 and distribution remain gated.
 
+### Offline forms and fetch
+
+**2026-12-21 · Revision 0.6-script.4 · J03, N04, S03 · Component J3**
+
+Compare the GET URL and POST bytes inside the disposable worker. Reuse the
+resource URL resolver and exact allowlist, never the broker. Separate edited
+input values from attributes to preserve defaults. Retain up to eight
+submissions for observation instead of passing requests over IPC. This costs
+bounded local memory but avoids any persistence or body transfer. Schedule
+a fixture read on a virtual timer so handlers can observe ordering
+without transport. The limited form subset omits submitter overrides, nested
+or associated controls, keyboard editing, validation and native navigation.
+
+Linux x86_64 offline locked and signed arm64 macOS 27.2.1 release passed all
+22 [worker cases](verification.md#m5-script-experiments) with Rust 1.88.
+Both fixture checksums and script Clippy with all targets and features
+passed on both machines. Linux formatting and single-engine guards passed.
+Verified exact Unicode encoding, duplicate order, cancellation, fresh state,
+8 KiB and eight-submission boundaries, deferred fetch, one-shot text and
+13 local denials with zero observations. The Mac repeated all six sandbox
+denials. No system-call trace or whole-browser suite was run for this slice.
+M5 stays open for integration, general VM limits and remaining S1–S3 checks.
+No change to public or app scripting.
+
+### Event and render replay
+
+**2026-12-21 · Revision 0.6-script.3 · J01–J02, R08–R09 · Partial J1–J2**
+
+Run compiled classic sources after parsing. This avoids parser reentry at
+the cost of parser-blocking script semantics. Document-local wrapper indices
+retain identity across moves. A fixed dispatch path survives target removal.
+Render at selected checkpoints with the existing CPU painter instead of
+transferring pixels from a worker. This exercises dirty state, skips and
+exact replay without granting IPC authority.
+
+One Linux run returned a generic script failure for the loop case before
+interaction support. Four direct probes returned the expected deadline and
+the cause was not reproduced. The task clock now starts after fixed API
+bootstrap under the outer watchdog. Timer turns are charged across individual
+ticks so stepping cannot bypass the drain ceiling.
+
+Linux Rust 1.88 offline locked script suite and all-target all-feature Clippy
+passed. Signed arm64 macOS 27.2.1 release repeated the denials and passed all
+18 cases. [J1](verification.md#m5-script-experiments) matched event, promise,
+timer and text order, then exact reference pixels. J2 dropped the old DOM
+with a timer pending and proved the next VM had no callback. This models
+replacement between turns, without native navigation or mid-callback UI
+cancellation. Next verify in-memory submissions and fixture fetch.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

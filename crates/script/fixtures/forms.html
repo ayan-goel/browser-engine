@@ -1,0 +1,27 @@
+<form id="search" action="./submit#here">
+  <input name="q" id="term" value="old">
+  <input name="tag" value="first">
+  <input name="tag" value="second">
+  <input name="skip" disabled value="no">
+  <input value="unnamed">
+</form>
+<form id="post" action="/submit" method="POST">
+  <input name="a b" type="text" id="edit">
+  <input name="empty">
+</form>
+<script>
+const byId = name => document.getElementById(name);
+const term = byId("term");
+term.value = "A +&/é";
+if (term.getAttribute("value") !== "old") throw Error();
+byId("search").requestSubmit();
+const form = byId("post");
+let cancel = true;
+form.addEventListener("submit", event => {
+    if (cancel) event.preventDefault();
+});
+form.requestSubmit();
+cancel = false;
+byId("edit").value = "☕\r\n=~*";
+form.requestSubmit();
+</script>

@@ -30,9 +30,6 @@ impl Vm {
         let runtime = Runtime::new().map_err(|_| Failure::Script)?;
         runtime.set_memory_limit(64 * 1024 * 1024);
         runtime.set_max_stack_size(512 * 1024);
-        let deadline = Rc::new(Cell::new(Instant::now() + Duration::from_millis(100)));
-        let clock = deadline.clone();
-        runtime.set_interrupt_handler(Some(Box::new(move || Instant::now() >= clock.get())));
         let context = Context::custom::<(
             intrinsic::Eval,
             intrinsic::MapSet,
@@ -56,6 +53,11 @@ impl Vm {
                 Ok(Persistent::save(&ctx, next))
             })
             .map_err(|_| Failure::Script)?;
+        // Bootstrap only the fixed host API under the process watchdog.
+        // Arm the per-task clock after setup so startup cannot consume it.
+        let deadline = Rc::new(Cell::new(Instant::now()));
+        let clock = deadline.clone();
+        runtime.set_interrupt_handler(Some(Box::new(move || Instant::now() >= clock.get())));
         Ok(Self {
             next,
             context,
@@ -70,21 +72,18 @@ impl Vm {
     }
 
     pub fn drain_timers(&self) -> Result<(), Failure> {
-        // Reject endlessly rescheduled timers even if each task is short.
-        for turn in 0..=JOBS {
-            if !self.task(|ctx| {
-                self.next
-                    .clone()
-                    .restore(&ctx)?
-                    .call::<_, bool>((turn == JOBS,))
-            })? {
-                return Ok(());
-            }
-        }
-        Err(Failure::Timers)
+        while self.tick()? {}
+        Ok(())
     }
 
-    fn task<T>(&self, action: impl FnOnce(Ctx<'_>) -> rquickjs::Result<T>) -> Result<T, Failure> {
+    pub fn tick(&self) -> Result<bool, Failure> {
+        self.task(|ctx| self.next.clone().restore(&ctx)?.call(()))
+    }
+
+    pub fn task<T>(
+        &self,
+        action: impl FnOnce(Ctx<'_>) -> rquickjs::Result<T>,
+    ) -> Result<T, Failure> {
         // INVARIANT: all promise reactions share the initiating task's deadline.
         // Check again on return because short jobs can miss the interrupt poll.
         self.deadline

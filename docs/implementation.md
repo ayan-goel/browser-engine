@@ -253,3 +253,15 @@ lays out with decoded images and returns a `RasterFrame` with `rgba` and
 `hits`. Call `hit_test(x, y)` for a pixel's untrusted local reference.
 The parent must check pending navigation identity, policy and user intent
 before acting. No resource discovery or live network path is provided.
+
+The [bindings](../crates/script/src/dom.rs) expose only document-local
+wrapper indices to the [element and event subset](../crates/script/src/dom.js).
+[Fixture pages](../crates/script/src/page.rs) execute a snapshot of inline
+sources and check text and pixels at explicit task boundaries. An uncaught
+script or render error terminates the case with a fixed failure status.
+
+[Offline bindings](../crates/script/src/offline.rs) store synthetic edits
+by node handle. Serialize named, enabled descendant text inputs in tree order
+with the [form encoder](../crates/script/src/offline/encode.rs). Only a
+non-cancelled submit event can record a form. Fetch reads one compiled
+string on a virtual timer and permits one response text consumption.

@@ -1,0 +1,48 @@
+<body style="margin:0"><main id="outer"><button id="go">Go</button><p id="out">idle</p></main>
+<script type="module">throw Error("module")</script>
+<script src="unused">throw Error("external")</script>
+<script>
+const outer = document.getElementById("outer");
+const button = document.getElementById("go");
+const out = document.getElementById("out");
+let trace = "";
+const record = letter => { trace += letter; out.textContent = trace; };
+outer.addEventListener("click", function (event) {
+    if (event.eventPhase !== 1 || this !== outer || event.target !== button) throw Error();
+    record("C");
+    button.remove();
+    if (document.getElementById("go") !== null) throw Error();
+}, true);
+button.addEventListener("click", event => {
+    if (event.eventPhase !== 2 || event.currentTarget !== button) throw Error();
+    record("T");
+    event.preventDefault();
+    Promise.resolve().then(() => record("P"));
+    setTimeout(() => record("L"), 20);
+    clearTimeout(setTimeout(() => record("X"), 1));
+    setTimeout(() => {
+        record("A");
+        queueMicrotask(() => record("M"));
+    }, 5);
+    setTimeout(() => record("B"), 5);
+});
+outer.addEventListener("click", event => {
+    if (!event.defaultPrevented || event.eventPhase !== 3) throw Error();
+    record("U");
+    out.setAttribute("style", "color:red");
+    const node = document.createElement("span");
+    node.setAttribute("id", "extra");
+    node.textContent = "end";
+    outer.appendChild(node);
+    if (node !== document.getElementById("extra") || node.getAttribute("ID") !== "extra") throw Error();
+});
+Promise.resolve().then(() => { globalThis.initialized = true; });
+</script>
+<script>
+if (!initialized) throw Error();
+const fire = () => {
+    const click = new Event("click", {bubbles:true, cancelable:true});
+    if (button.dispatchEvent(click)) record("D");
+    if (click.eventPhase !== 0 || click.currentTarget !== null) throw Error();
+};
+</script>

@@ -3,6 +3,7 @@
     const timers = [];
     let pending = 0;
     let serial = 0;
+    let turns = 0;
     let now = 0;
 
     // Charge a reaction before registration, even on an unsettled promise.
@@ -55,9 +56,9 @@
         pending--;
     };
     // Virtual time advances only between tasks, independent of host load.
-    return exhausted => {
+    return () => {
         if (!timers.length) return false;
-        if (exhausted) {
+        if (++turns > limit) {
             reject(true);
             throw new RangeError("timer turns");
         }
