@@ -26,8 +26,11 @@ validity and shorthand references. For explicit resolved pixel references,
 compare all sides using normal flow with the pinned containing width and
 font size. For [line height](../decisions/108-line-height.md), check declaration
 acceptance and resolved pixels separately. Report the computed keyword
-as skipped while only pixels are observable. Count every selected vector
-once, including known gaps. Unexpected results in either direction fail
-the run. This measures fixture styles and normal-flow geometry only.
+as skipped while only pixels are observable. For [display](../decisions/116-display-vectors.md),
+check declaration counts and computed keywords against two prior values.
+Count each scripted position or float group as one skip.
+Count every selected vector once, including known gaps. Unexpected
+results in either direction fail the run.
+This measures fixture styles and normal-flow geometry only.
 No script execution,
 CSSOM serialization, public access or M6 qualification.

@@ -7,6 +7,8 @@ mod box_cases;
 mod boxes;
 #[path = "wpt/corpus.rs"]
 mod corpus;
+#[path = "wpt/display.rs"]
+mod display;
 #[path = "wpt/line_cases.rs"]
 mod line_cases;
 #[path = "wpt/line_height.rs"]

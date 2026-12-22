@@ -1,0 +1,152 @@
+const VALID: &str = "display-valid.html";
+const COMPUTED: &str = "display-computed.html";
+const INVALID: &str = "display-invalid.html";
+
+#[derive(Debug)]
+pub(super) struct Case {
+    pub file: &'static str,
+    pub line: usize,
+    pub input: &'static str,
+    pub reference: Reference,
+}
+
+#[derive(Debug, PartialEq)]
+pub(super) enum Reference {
+    Keyword(&'static str),
+    Invalid,
+    AffectedBy(&'static str),
+}
+
+pub(super) fn cases() -> Vec<Case> {
+    let mut valid = calls(
+        VALID,
+        include_str!("../../../../tests/wpt/display-valid.html"),
+        "test_valid_value",
+    );
+    let computed = calls(
+        COMPUTED,
+        include_str!("../../../../tests/wpt/display-computed.html"),
+        "test_computed_value",
+    );
+    let invalid = calls(
+        INVALID,
+        include_str!("../../../../tests/wpt/display-invalid.html"),
+        "test_invalid_value",
+    );
+
+    // Both positive files contain the same inputs and canonical references.
+    // Require each pair at its reviewed lines before counting it twice.
+    assert_eq!(valid.len(), 108);
+    assert_eq!(computed.len(), 112);
+    for (a, b) in valid.iter().zip(&computed) {
+        assert_eq!(a.known_gap(), b.known_gap());
+        assert_eq!((a.input, &a.reference), (b.input, &b.reference));
+    }
+    assert_eq!(invalid.len(), 55);
+    for (case, line) in invalid.iter().zip(17..=71) {
+        assert_eq!(case.line, line);
+    }
+
+    // Pin each scripted group so no ordinary literal can become a skip.
+    for (case, (line, property, value)) in computed[108..].iter().zip([
+        (187, "position", "absolute"),
+        (188, "position", "fixed"),
+        (189, "float", "left"),
+        (190, "float", "right"),
+    ]) {
+        assert_eq!((case.line, case.input), (line, value));
+        assert_eq!(case.reference, Reference::AffectedBy(property));
+    }
+    valid.extend(computed);
+    valid.extend(invalid);
+    valid
+}
+
+fn calls(file: &'static str, source: &'static str, function: &str) -> Vec<Case> {
+    let mut cases = Vec::new();
+    for (index, row) in source.lines().enumerate() {
+        let line = index + 1;
+        if !row.trim_start().starts_with("test_") {
+            continue;
+        }
+        let (name, fields) = row.strip_suffix(");").unwrap().split_once('(').unwrap();
+        let mut fields = fields.split(", ").map(literal);
+        let property = fields.next().unwrap();
+        let input = fields.next().unwrap();
+        let reference = if name == "test_display_affected" {
+            assert_eq!(file, COMPUTED);
+            Reference::AffectedBy(property)
+        } else {
+            assert_eq!(name, function, "{file}:{line}");
+            assert_eq!(property, "display");
+            if file == INVALID {
+                Reference::Invalid
+            } else {
+                Reference::Keyword(fields.next().unwrap_or(input))
+            }
+        };
+        assert_eq!(fields.next(), None, "{file}:{line}");
+        cases.push(Case {
+            file,
+            line,
+            input,
+            reference,
+        });
+    }
+    cases
+}
+
+fn literal(field: &str) -> &str {
+    // Only the reviewed keyword alphabet may enter a synthetic style.
+    // Refuse expressions, escapes, markup and declaration separators.
+    let value = field.strip_prefix('"').unwrap().strip_suffix('"').unwrap();
+    assert!(
+        !value.is_empty()
+            && value
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || matches!(b, b' ' | b'-'))
+    );
+    value
+}
+
+impl Case {
+    pub fn known_gap(&self) -> bool {
+        let Reference::Keyword(expected) = self.reference else {
+            return false;
+        };
+        // Only these six calls succeeded at the pin. Aliases such as
+        // "flow" still fail even when their reference is "block".
+        let supported = match (self.file, self.line) {
+            (VALID, 23) | (COMPUTED, 26) => "inline",
+            (VALID, 24) | (COMPUTED, 27) => "block",
+            (VALID, 37) | (COMPUTED, 40) => "none",
+            (
+                VALID,
+                19..=20
+                | 25..=36
+                | 40..=41
+                | 43
+                | 46..=51
+                | 53..=56
+                | 58..=83
+                | 85..=110
+                | 112..=137,
+            )
+            | (
+                COMPUTED,
+                22..=23
+                | 28..=39
+                | 43..=44
+                | 46
+                | 48..=53
+                | 55..=58
+                | 60..=85
+                | 87..=112
+                | 114..=139,
+            ) => return true,
+            _ => panic!("unreviewed display call {self:?}"),
+        };
+        assert_eq!((self.input, expected), (supported, supported));
+        false
+    }
+}

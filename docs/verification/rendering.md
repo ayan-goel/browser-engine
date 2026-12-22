@@ -174,6 +174,17 @@ In the [resize test](../../crates/engine/src/styled/tests/calculations.rs),
 check link bounds and line advance at 320 and 1024 px. Restyling the same
 document must change the advance from 24 to 14 px.
 
+## Offline display vectors
+
+For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
+in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
+for 275 calls, 61 matches, 210 known failures, four skips and zero
+unexpected results. Require exactly six parsed positive declarations,
+210 rejected positives and 55 invalid rejections in the CSS unit test.
+Review the prior display values and following width for every literal
+as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
+color reporting rules for crashes and timeouts.
+
 ## Reader acceptance replay
 
 Use `cargo test --locked -p browser acceptance` to check navigation counters,
