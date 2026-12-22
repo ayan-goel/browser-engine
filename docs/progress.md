@@ -7,6 +7,16 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reader quick start
+
+**2026-12-22 · Revision 0.48 · M2 · B01–B10, P04**
+
+The [quick start](../README.md) now groups keyboard commands and explains
+which records an individual deletion affects. The Library and test guides
+retain the full keyboard workflow. On the merged reader and concurrent
+study tree `b43df68`, 489 Linux Rust tests and five coordinator cases
+passed. The combined Mac suite remains a separate check.
+
 ## Concurrent signed pages
 
 **2026-12-22 · Revision 0.45-load-pressure.1 · M4 · A03, S03, V03 · Partial S3**

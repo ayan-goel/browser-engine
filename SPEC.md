@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.47 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.48 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -350,6 +350,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.48 | 2026-12-22 | [Reader quick start](docs/progress.md#reader-quick-start) with history controls and build requirements. |
 | 0.47 | 2026-12-22 | [Trusted retry controls](docs/progress.md#trusted-retry-controls) show the failed fixture separately. |
 | 0.46 | 2026-12-22 | [Failed reads](docs/progress.md#failed-reads) preserve the eligible history movement for a manual retry. |
 | 0.45-load-pressure.1 | 2026-12-22 | M4, A03, S03, V03 [Concurrent signed pages](docs/progress.md#concurrent-signed-pages) with fixed offline workers. |
