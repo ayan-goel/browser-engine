@@ -11,6 +11,7 @@ evolved and what has been demonstrated.
 | What happened, and what remains? | [Progress log](progress.md) |
 | What blocks public loading at `f7572a4`? | [M4 network readiness review](network-readiness.md) |
 | Can the pinned roots support a first public read? | [Broker trust and dependency review](decisions/054-broker-trust.md) |
+| Which roots does the offline broker exclude? | [Reviewed Mozilla subset](decisions/056-trust-filter.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
 | Why was this design chosen? | [Decision index](decisions/README.md) |

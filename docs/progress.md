@@ -46,6 +46,43 @@ The final run left no test markers and returned the color frame in
 optimized strict Clippy with the probe feature passed. Native external
 access on this route and public readiness are separate checks.
 
+## Offline trust filter
+
+**2026-12-22 · Revision 0.20-trust-filter.1 · M4, F03, S04 · Offline only**
+
+[ADR 056](decisions/056-trust-filter.md) narrows ordinary broker trust
+from 112 to 109 anchors. Exclude all three dated keys even for old chains
+to avoid adding a certificate parser. Pin the complete input separately
+so an equal-size substitution cannot silently change trust. Reuse the
+immutable result across flights at the cost of retaining one filtered
+list per process. Explicit fixture trust and webpki checks are unchanged.
+
+The [membership regression](../crates/tls/src/certificate/roots/tests.rs)
+first failed on the original unfiltered set. All five trust tests then
+passed, including key renaming, reordering, drift and exact preservation
+of the one `.tr` constraint. Offline, the cached roots archive matched
+the lock and the license matched the bundled copy. Python hashlib and
+OpenSSL checked all 112 PEM fingerprints and exported key contents
+against the cached source. The independently computed snapshot digest
+and all three certificate and key pins matched ADR 056.
+
+On x86_64 Linux with Rust 1.88.0, `cargo test --locked --offline -p tls -p transport -p broker`
+passed 79/79 in debug and 79/79 with `--release`, none ignored, plus
+the controlled example in both builds. The ordinary driver rejected the
+private chain after one ClientHello with no GET or retry. In a disposable
+copy, flipping the first byte of the snapshot pin from `0xbf` to `0xbe` produced
+two certificate failures after synthetic DNS, both with retired tickets,
+zero TCP opens and zero writes. Both interleaved private fixture loads
+succeeded. No test override in the product.
+
+All ten optimized binaries passed under `strace -f -qq -e trace=%network`
+with zero network calls. Scoped formatting and strict all-target Clippy,
+normal broker dependency inspection, the release library input check,
+six RSA checksums, source guard, documentation and staged diff checks
+passed. No Mac, full workspace, live or public-chain check. Current
+policy, alternate paths, constrained-name behavior, dependency review
+and the [remaining gates](gates.md#before-adding-network-privilege) stay open.
+
 ## Native delivery and relaunch
 
 **2026-12-22 · Revision 0.20 · M2 · B2, B5, P01–P04, N01–N02**

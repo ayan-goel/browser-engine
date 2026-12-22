@@ -9,6 +9,8 @@ prefer excluding those anchors entirely pending verified cutoff support.
 This can reject older valid chains but avoids adding a certificate parser.
 A version bump alone cannot enforce the dates. Keep system trust excluded.
 This assessment changes no anchors or permissions.
+[ADR 056](056-trust-filter.md) implements the conservative exclusion for
+offline tests. The maintenance requirements below still apply.
 
 ## Source comparison
 

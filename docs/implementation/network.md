@@ -85,8 +85,11 @@ and [component checks](../verification/network.md#offline-tls).
 
 [Handshake](../../crates/tls/src/handshake.rs) takes an independent DNS name
 and one DER root via `Handshake::start(name, root_der)`. The standalone
-`Handshake::start_with_mozilla_roots(name)` selects [bundled anchors](../decisions/040-tls-interop.md)
-instead. Send the returned ClientHello and feed one complete record per
+`Handshake::start_with_mozilla_roots(name)` uses the [filtered Mozilla set](../../crates/tls/src/certificate/roots.rs).
+On first use, check all 112 compiled anchors and exclude the three
+[dated keys](../decisions/056-trust-filter.md). A changed snapshot returns
+`Error::Certificate` before ClientHello. Both constructors share webpki
+verification. Send the returned ClientHello and feed one complete record per
 call. [Hello negotiation](../../crates/tls/src/hello.rs) precedes the
 [ring key schedule](../../crates/tls/src/keys.rs) and [record protection](../../crates/tls/src/record.rs).
 [Server authentication](../../crates/tls/src/certificate.rs) checks the path,
@@ -114,7 +117,7 @@ the same peer. The driver advances broker time before each delivery. A clean
 ## Controlled connector
 
 Use [broker::drive](../../crates/broker/src/lib.rs) after dispatch of one
-controlled named ticket. It uses only the pinned Mozilla roots. Pass
+controlled named ticket. It uses only the 109 retained Mozilla anchors. Pass
 the trusted resolver, query IDs, elapsed clock and cancellation flag in
 `Controls`. For the synthetic peer use `broker::drive_fixture` with its
 separate final argument, the trusted test certificate in DER. Implement

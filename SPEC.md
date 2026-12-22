@@ -186,7 +186,10 @@ before public loading. This approval does not open the gate.
 - **F03** Implement the scheduler, HTTP framing, decompression and TLS 1.3 handshake
   and records here. Use audited libraries for **all cryptographic primitives and
   certificate validation**. Verify chain, hostname, time and protocol state.
-  Fail closed. Prioritize documents, critical CSS then visible images. Bound
+  Fail closed. For ordinary offline broker tests, use only the
+  [reviewed Mozilla subset](docs/decisions/056-trust-filter.md)
+  and reject a changed trust set before ClientHello.
+  Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
 - **F04** No persistent HTTP cache initially. Enforce applicable Fetch, CSP and
   mixed-content restrictions before loads. Block unsupported required policies.
@@ -275,6 +278,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.22 | 2026-12-22 | [Launcher access checks](docs/progress.md#launcher-access-checks) in the service and disposable tools. |
 | 0.21 | 2026-12-22 | [Launcher storage controls](docs/progress.md#launcher-storage-controls) across signed child processes. |
+| 0.20-trust-filter.1 | 2026-12-22 | M4, F03, S04 [offline trust filter](docs/progress.md#offline-trust-filter) excludes the three dated root keys. Public loading stays blocked. |
 | 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
 | 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](docs/progress.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |
 | 0.19-fixture-actions.1 | 2026-12-22 | M2, B11–B12, D01, S01 [offscreen action workflows](docs/progress.md#offscreen-action-workflows) use the offline Rust model in a separate Mac test executable. No change to product authority. |

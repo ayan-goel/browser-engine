@@ -156,6 +156,17 @@ HTTP semantics nor live networking, isolation, elapsed time or peak memory.
 
 ## Trust maintenance
 
+Run `cargo test --locked --offline -p tls --lib certificate::roots` in
+debug and release. The [tests](../../crates/tls/src/certificate/roots/tests.rs)
+use webpki to derive the three excluded anchors from the [public fixture](../../crates/tls/tests/dated-roots.pem).
+Require exact equality to the other 109 anchors, including the sole
+`.tr` constraint. Reverse the list and repeat. A renamed key must still
+match the exclusion, and any change of subject, key, membership or
+constraint must fail the snapshot check. Compare the DER fingerprints,
+key digests and snapshot digest to [ADR 056](../decisions/056-trust-filter.md)
+from the locked source before changing any pins. These tests check trust
+inputs only. Path and constrained-name behavior need separate evidence.
+
 Repeat [ADR 054](../decisions/054-broker-trust.md) outside the product.
 Record the date, source revisions and SHA-256 of the CCADB CSV. Recompute
 each certificate's fingerprint from DER. Compare Websites rows with NSS

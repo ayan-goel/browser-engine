@@ -55,7 +55,7 @@ impl Handshake {
         Self::begin(name, Trust::Explicit(root_der))
     }
 
-    /// Select only the pinned Mozilla TLS roots for the caller's intended name.
+    /// Use the reviewed Mozilla subset, excluding roots with issuance cutoffs.
     /// No operating system trust store or private fallback is consulted.
     pub fn start_with_mozilla_roots(name: &str) -> Result<(Self, Vec<u8>)> {
         Self::begin(name, Trust::Mozilla)
