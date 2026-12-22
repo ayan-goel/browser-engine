@@ -365,7 +365,9 @@ out of the timing CSV. The windows stay unordered. No profile is opened.
 1. Navigate index → color → guide → Back in the offscreen reader. Bind an
    explicit Reload to operation 34. Hold the checked pixels and prepared
    scene, Stop, then deliver 35. Reject the stopped success without changing
-   the new image or generation. After focus and scroll, capture a 1,024 × 400
+   the new image or generation. Lay out the loading line before delivering
+   35. Before both baselines, require the original viewport height after
+   layout. After focus and scroll, capture a 1,024 × 400
    point region in memory and check which image the view actually drew.
 2. During the next reload commit guide in a sibling tab. Require a confirmed
    exit 73 on operation 36 with no output. Check the sibling selection,

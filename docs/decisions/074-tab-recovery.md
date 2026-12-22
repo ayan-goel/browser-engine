@@ -27,6 +27,15 @@ API. A fixed raster cannot demonstrate dynamic viewport reflow, live
 navigation or interactive remote content. [Native queue](051-native-navigation.md)
 and unclean-exit checks remain separate.
 
+## Stable comparison viewport
+
+The loading line temporarily shortens the page. Focusing the last link
+can reach that shorter viewport's scroll limit. Once the line disappears,
+the reader clamps the offset to the new bottom. Exercise layout while
+loading, then lay out again and require the original content height before
+taking each baseline. This preserves exact comparisons without a timing
+delay or scroll tolerance. See the [observed transition](../progress.md#signed-scene-stability).
+
 ## Exit and interruption
 
 Use only scalar operation numbers on the signed connection. Derive each

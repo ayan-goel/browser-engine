@@ -6,11 +6,11 @@ enum TabRecovery {
     private static let guide = "fixture://reader/guide.html"
 
     static func run(_ primary: TabLauncher, seen: inout Set<Int32>) throws {
-        let (host, page, reload) = DispatchQueue.main.sync {
+        let (host, page, reload, fullHeight) = DispatchQueue.main.sync {
             let host = ReaderWindow()
             host.window.setContentSize(NSSize(width: 1024, height: 640))
             host.window.contentView?.layoutSubtreeIfNeeded()
-            return (host, host.page, TabReload())
+            return (host, host.page, TabReload(), host.page.bounds.height)
         }
         defer { DispatchQueue.main.sync { host.window.close() } }
         // Back and Forward must both survive. Traverse the actual stacks
@@ -29,7 +29,7 @@ enum TabRecovery {
             require(try !page.finishReload(late.job, pixels: late.pixels), "stopped success won")
             let current = try page.snapshot()
             require(current.generation == generation && reload.image === image, "stale frame published")
-            return try RetainedScene(page, reload)
+            return try RetainedScene(page, reload, fullHeight: fullHeight)
         }
         let failed = try replace(.loadingExit, primary, host, page, seen: &seen)
         primary.expectRefusal(.loadingExit)
@@ -41,7 +41,7 @@ enum TabRecovery {
         primary.expectRefusal(.replacement)
         let second = try DispatchQueue.main.sync {
             try first.verify(host, page, reload, error: nil)
-            let before = try RetainedScene(page, reload)
+            let before = try RetainedScene(page, reload, fullHeight: fullHeight)
             host.newTab()
             return before
         }
@@ -124,6 +124,9 @@ enum TabRecovery {
         if pixels != nil { reader_prepare(job.pointer) }
         try DispatchQueue.main.sync {
             require(try page.snapshot().pending == TabReload.color, "premature commit")
+            // Force the smaller loading viewport before delivery so the
+            // recovery check cannot accidentally rely on AppKit coalescing it.
+            if row == .initial { host.window.contentView?.layoutSubtreeIfNeeded() }
             require(try page.finishReload(job, pixels: pixels), "reload refused")
             if let sibling { try checkSibling(host, sibling) }
         }

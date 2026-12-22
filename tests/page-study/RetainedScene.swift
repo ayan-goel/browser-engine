@@ -7,7 +7,11 @@ struct RetainedScene {
     private let visible: Data
     private let delivery: DispatchGroup?
 
-    init(_ page: ReaderPage, _ reload: TabReload) throws {
+    init(_ page: ReaderPage, _ reload: TabReload, fullHeight: CGFloat) throws {
+        // Hiding the loading line expands the viewport. Focus can scroll to
+        // the bottom, so establish the final scroll limit before acting.
+        page.window?.contentView?.layoutSubtreeIfNeeded()
+        require(fullHeight > 0 && page.bounds.height == fullHeight, "unsettled tab viewport")
         page.send("next")
         page.send("scroll", 30)
         before = try page.snapshot()
@@ -26,10 +30,15 @@ struct RetainedScene {
         require(host.page === page && host.visibleIssue == error && host.location.stringValue == frame.url &&
                 host.back.isEnabled && host.forward.isEnabled && !host.window.isVisible, "wrong reader state")
         require(frame.url == TabReload.color && frame.title == before.title && frame.pending == nil &&
-                frame.error == error && frame.canBack && frame.canForward && frame.scroll == before.scroll &&
-                frame.scene.links == before.scene.links && frame.scene.height == before.scene.height &&
-                frame.scene.runs.map(\.text) == before.scene.runs.map(\.text) &&
-                frame.scene.runs.map(\.bounds) == before.scene.runs.map(\.bounds), "scene changed")
+                frame.error == error, "document identity changed")
+        require(frame.canBack && frame.canForward, "history changed")
+        require(frame.scroll == before.scroll, "scroll changed")
+        require(frame.scene.links == before.scene.links && frame.scene.height == before.scene.height,
+                "document extent or links changed")
+        require(frame.scene.runs.map(\.text) == before.scene.runs.map(\.text),
+                "retained text changed")
+        require(frame.scene.runs.map(\.bounds) == before.scene.runs.map(\.bounds),
+                "retained geometry changed")
         require(page.lastDelivery === delivery && reload.pending == nil, "unexpected retry")
         if error != nil {
             require(reload.image === image && frame.focus == before.focus, "lost image or focus")

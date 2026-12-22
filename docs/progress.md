@@ -7,6 +7,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed scene stability
+
+**2026-12-22 · Revision 0.49 · M2 · B5, B13, A03**
+
+The signed page test on `e5bfcc4` failed after operation 36. Forcing layout
+during loading reproduced the race. Removing the loading line expanded
+the viewport from 529 to 555 points. The bottom scroll limit moved from
+664.7012 to 638.7012 points after the test had recorded its baseline.
+
+The [recovery check](verification/shell.md#signed-tab-recovery) now lays out
+the loading state and requires the original viewport height before focusing
+and scrolling. A fixed delay would still depend on AppKit scheduling.
+Separate diagnostics keep exact scroll, frame, geometry and history checks.
+The focused signed Mac run passed all five operations, including explicit
+recovery. Linux `make check` passed 489 Rust tests and five coordinator
+cases. This changes the test only. Full Mac verification remains separate.
+
 ## Reader quick start
 
 **2026-12-22 · Revision 0.48 · M2 · B01–B10, P04**
