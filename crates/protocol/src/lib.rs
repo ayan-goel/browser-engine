@@ -6,6 +6,7 @@ mod exchange;
 mod frame;
 mod harness;
 mod raster;
+pub mod render;
 mod supervisor;
 mod wire;
 

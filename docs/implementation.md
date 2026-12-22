@@ -244,7 +244,7 @@ The [v2 codec](../crates/protocol/src/raster.rs) checks a
 [opaque pixels and hit regions](../crates/protocol/src/raster/frame.rs)
 to the driver’s requested dimensions. See [ADR 025](decisions/025-raster-ipc.md).
 
-For the [raster child](../crates/protocol/src/bin/fixture-worker/raster.rs)
+For the [raster child](../crates/protocol/src/render/raster.rs)
 use `protocol::RasterTab::new(tab_id, absolute_worker_path)`. Pass a fresh
 `Operation::new(tab_id, document_id, request_id)` to `start(id, request)`
 and then `finish(id)` or `cancel(id)`. Use one persistent tab per synthetic
@@ -295,7 +295,7 @@ HTTP EOF remains `HttpError::Truncated`. See [ADR 028](decisions/028-content-cod
 ## Isolated discovery
 
 [Version 3](../crates/protocol/src/discovery.rs) validates sheet and image
-requests separately. The [child](../crates/protocol/src/bin/fixture-worker/discover.rs)
+requests separately. The [child](../crates/protocol/src/render/discover.rs)
 uses the stylesheet lookup to collect active sheets and the computed map to
 suppress hidden images. See [ADR 032](decisions/032-discovery.md).
 

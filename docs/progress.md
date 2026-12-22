@@ -45,6 +45,22 @@ Reviewed the scope against F02 and the shared-container failure. No executable
 change, privileged entitlement or live request in this revision. Only a
 separate broker is eligible for future activation after verification.
 
+## Stream-only renderer
+
+**2026-12-21 · Revision 0.12b · A03, S02**
+
+The [render entry](../crates/protocol/src/render.rs) accepts supplied streams
+with one mode and operation. It no longer opens stdin and stdout itself.
+Keeping transport ownership in the launcher permits both process and
+memory-only tests without a second implementation. This does not remove
+a native process's filesystem authority.
+
+The initial in-memory test found no renderer entry point. Linux Rust 1.88
+then passed all 33 protocol cases with all features enabled, including
+cross-mode rejection, child supervision, discovery and exact raster parity.
+Strict all-feature protocol Clippy passed. Apple Silicon verification follows
+in the integrated suite.
+
 ## Signed host checks
 
 The combined Rust 1.88 suite passed 358 tests on Linux and 361 on macOS

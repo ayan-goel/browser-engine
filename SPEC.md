@@ -128,6 +128,12 @@ Trusted bundled fixtures may run in process. Public documents require a fresh
 sandboxed renderer per document and broker-only networking. Validate version,
 sender, authority, IDs, sizes, offsets and variants before allocation or mutation.
 
+**Renderer boundary.** Keep launch arguments, inherited pipe handles and
+OS controls outside the renderer. The renderer receives one trusted mode,
+one independently supplied operation, a reader and a writer. Process only
+the corresponding wire version. This separation alone grants no additional
+permission and does not isolate native code from storage.
+
 ## Rendering
 
 - **R01–R03** Decode UTF-8 incrementally with BOM, replacement and newline
@@ -597,6 +603,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.3 | 2026-12-21 | [Controlled HTTP content coding](docs/progress.md#controlled-http-coding) for F01–F04 and S03. |
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
+| 0.12b | 2026-12-21 | [Stream-only renderer](docs/progress.md#stream-only-renderer) for A03 and S02. |
 | 0.12a | 2026-12-21 | [Signed host checks](docs/progress.md#signed-host-checks) for S1 host and P1–P2. |
 | 0.12-network | 2026-12-21 | [Owner authorization](docs/progress.md#broker-authorization) limited to the isolated broker. |
 | 0.12 | 2026-12-21 | [M3 acceptance](docs/progress.md#styled-document-acceptance) and [storage limitation](docs/progress.md#worker-storage-probe). |

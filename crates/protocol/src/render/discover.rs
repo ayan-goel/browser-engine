@@ -1,12 +1,20 @@
+use crate::{Discovery, Error, Operation, Phase, References, Resource};
 use engine::{
     css::{self, Display},
     html::{self, NodeKind},
 };
-use protocol::{Discovery, Error, Operation, Phase, References, Resource};
-use std::{cell::RefCell, io};
+use std::{
+    cell::RefCell,
+    io::{Read, Write},
+};
 
-pub(super) fn serve(id: Operation, phase: Phase) -> Result<(), Error> {
-    let packet = Discovery::read(io::stdin().lock(), id, phase)?.request;
+pub(super) fn serve(
+    id: Operation,
+    phase: Phase,
+    input: impl Read,
+    output: impl Write,
+) -> Result<(), Error> {
+    let packet = Discovery::read(input, id, phase)?.request;
     let doc = html::parse([packet.html.as_slice()], None).map_err(|_| Error::Malformed)?;
     let names = RefCell::new(References::default());
     let record = |name: &str| -> Result<(), Error> {
@@ -51,5 +59,5 @@ pub(super) fn serve(id: Operation, phase: Phase) -> Result<(), Error> {
         }
         stack.extend(node.children.iter().rev().map(|child| (*child, visible)));
     }
-    names.into_inner().write(io::stdout().lock(), id, phase)
+    names.into_inner().write(output, id, phase)
 }

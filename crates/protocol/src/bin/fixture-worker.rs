@@ -1,14 +1,11 @@
 #![deny(unsafe_code)]
 
-use engine::{css, html, styled};
-use protocol::{Error, Failure, Frame, Operation, Reply, Request, TextRun};
-use std::io::{self, Write};
+use protocol::{
+    Error, Operation,
+    render::{self, Mode},
+};
+use std::io;
 use std::process::ExitCode;
-
-#[path = "fixture-worker/discover.rs"]
-mod discover;
-#[path = "fixture-worker/raster.rs"]
-mod raster;
 
 #[cfg(target_os = "macos")]
 #[path = "fixture-worker/limits.rs"]
@@ -22,33 +19,6 @@ mod probe;
 #[path = "fixture-worker/storage.rs"]
 mod storage;
 
-fn layout(request: Request) -> Reply {
-    let Ok(document) = html::parse([request.html.as_slice()], None) else {
-        return Reply::Failed(Failure::Document);
-    };
-    // Never resolve linked resources. Fixed advances isolate wrapping from
-    // platform font access and keep geometry reproducible across test hosts.
-    let styles = css::compute(&document, &|_| None);
-    let scene = styled::layout(&document, &styles, request.width.into(), &|text, _| {
-        text.chars().count() as f64 * 10.
-    });
-    let runs = scene
-        .runs
-        .into_iter()
-        .map(|run| TextRun {
-            x: run.x,
-            y: run.y,
-            width: run.width,
-            height: run.height,
-            text: run.text,
-        })
-        .collect();
-    Reply::Frame(Frame {
-        height: scene.height,
-        runs,
-    })
-}
-
 fn serve() -> Result<(), Error> {
     let mut args = std::env::args().skip(1);
     let mut next = || {
@@ -58,23 +28,14 @@ fn serve() -> Result<(), Error> {
     };
     let expected = Operation::new(next()?, next()?, next()?)?;
     // The trusted launcher selects a single decoder before any bytes arrive.
-    match (args.next().as_deref(), args.next()) {
-        (None, None) => {}
-        (Some("--sheets"), None) => return discover::serve(expected, protocol::Phase::Sheets),
-        (Some("--images"), None) => return discover::serve(expected, protocol::Phase::Images),
-        (Some("--raster"), None) => return raster::serve(expected),
+    let mode = match (args.next().as_deref(), args.next()) {
+        (None, None) => Mode::Layout,
+        (Some("--sheets"), None) => Mode::Sheets,
+        (Some("--images"), None) => Mode::Images,
+        (Some("--raster"), None) => Mode::Raster,
         _ => return Err(Error::Unauthorized),
-    }
-    let request = Request::read(io::stdin().lock(), expected)?;
-    let mut output = io::stdout().lock();
-    match layout(request).write(&mut output, expected) {
-        // Only preflight failure leaves the pipe untouched. Never append a
-        // fallback response after an I/O failure or incomplete write.
-        Err(Error::Limit) => Reply::Failed(Failure::Layout).write(&mut output, expected)?,
-        result => result?,
-    }
-    output.flush()?;
-    Ok(())
+    };
+    render::serve(mode, expected, io::stdin().lock(), io::stdout().lock())
 }
 
 fn main() -> ExitCode {

@@ -1,22 +1,21 @@
+use crate::{
+    Error, Failure, HitRegion, Operation, RasterFrame, RasterRequest, Resource, local_target,
+};
 use engine::css;
 use engine::html::{self, NodeKind};
 use engine::image::Images;
 use engine::layout::Scene;
 use engine::paint::{Painter, View};
 use engine::styled::{self, Picture};
-use protocol::{
-    Error, Failure, HitRegion, Operation, RasterFrame, RasterRequest, Resource, local_target,
-};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::io::{self, Write};
+use std::io::{Read, Write};
 
-pub(super) fn serve(id: Operation) -> Result<(), Error> {
-    let request = RasterRequest::read(io::stdin().lock(), id)?;
-    let mut output = io::stdout().lock();
+pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> Result<(), Error> {
+    let request = RasterRequest::read(input, id)?;
     let failure = match render(request) {
         Ok(frame) => match frame.write(&mut output, id) {
-            // Only a preflight limit leaves stdout untouched. Never append
+            // Only a preflight limit leaves output untouched. Never append
             // another response if the underlying pipe failed mid-frame.
             Err(Error::Limit) => Failure::Layout,
             result => {
