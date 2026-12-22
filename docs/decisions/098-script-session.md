@@ -32,3 +32,18 @@ integration and grants no scripting to the reader.
 Returning frame hashes would hide the late frame that the test must refuse.
 Connecting the worker to ReaderPage would put a script route in the app
 before public scripting is approved.
+
+## Heap measurement scope
+
+Revision 0.69 keeps the measured list rooted at all times. Its nodes
+point only to earlier nodes. An automatic cycle scan cannot reclaim any
+of them. In these two compiled allocation probes only, set the
+[cycle collection threshold](https://docs.rs/rquickjs/0.14.0/rquickjs/struct.Runtime.html#method.set_gc_threshold)
+to the maximum and let VM disposal reclaim the graph. Read final heap
+usage after the first allocation failure instead of walking the growing
+graph between batches. Require a live total in the last MiB of the real
+64 MiB allowance. Do not report an early refusal as a successful test.
+
+This isolates allocator exhaustion. It does not measure automatic cycle
+collection latency. The ordinary VM, other cases and all page sessions
+keep their original collection policy, admission and execution limits.

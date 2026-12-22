@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Isolated heap measurements
+
+**2026-12-22 · Revision 0.69 · M5 · J02, S03**
+
+Both normal and serial Linux checks of `0583628` stopped at the
+`heap-objects` deadline before the expected heap refusal. Shortening
+batches alone still allowed full cycle scans within a task. The
+[fixed measurement](decisions/098-script-session.md#heap-measurement-scope)
+keeps the same list and two-million-object upper bound. Use 1,000 tasks
+of 2,000 objects, defer cycle collection on these rooted lists and check
+live bytes at refusal in both probes. No change to the ordinary VM,
+the 100 ms deadline, the heap limit or the process watchdog.
+
+The Linux debug worker suite passed. The first optimized run passed both
+heap checks but timed out on the independent `async-below` case. The
+next optimized run passed with one build job. Both successful runs measured
+67,108,384 live bytes at refusal, 480 below the ceiling, and passed the
+bare-null and infinite-loop controls. Strict Clippy and formatting passed.
+Shared CPU delays can still interrupt any task. Full and signed checks
+remain separate.
+
 ## Signed page composition
 
 **2026-12-22 · Revision 0.68 · M4 · A03, N01–N05, S01–S03**

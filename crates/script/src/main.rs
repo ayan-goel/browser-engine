@@ -91,12 +91,7 @@ fn script(case: &str) -> Result<(), Failure> {
         "heap-minus-one" => "new ArrayBuffer(64 * 1024 * 1024 - 1);",
         "heap" => "new ArrayBuffer(64 * 1024 * 1024);",
         "heap-over" => "new ArrayBuffer(64 * 1024 * 1024 + 1);",
-        // Fill in several tasks so the clock cannot stop this case first.
-        "heap-objects" => {
-            r#"var list = null;
-            const fill = () => { for (let i = 0; i < 20000; i++) list = { list }; };
-            for (let i = 0; i < 100; i++) setTimeout(fill);"#
-        }
+        "heap-objects" => return runtime::measure::heap_objects(),
         "throw-null" => "throw null;",
         "jobs" => "for (let i=0; i<1001; ++i) Promise.resolve().then(() => {});",
         "chained" => "function again(){ Promise.resolve().then(again); } again();",

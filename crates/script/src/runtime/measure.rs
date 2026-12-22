@@ -90,6 +90,40 @@ fn stack() -> Result<[u64; 2], Failure> {
     Ok([used as u64, step as u64])
 }
 
+// Every object is rooted and points only to its predecessor. Cycle
+// collection cannot free this list. Defer those full scans to teardown
+// only for the two fixed heap probes, keeping the real allocator limit.
+fn object_probe() -> Result<Vm, Failure> {
+    let vm = Vm::new()?;
+    vm.runtime.set_gc_threshold(usize::MAX);
+    vm.eval(
+        "var list = null; function fill() { for (let i = 0; i < 2000; i++) list = { list }; }",
+    )?;
+    Ok(vm)
+}
+
+pub fn heap_objects() -> Result<(), Failure> {
+    let vm = object_probe()?;
+    // Keep the original two million attempted objects. Smaller callbacks
+    // give the task deadline room to act independently of heap pressure.
+    vm.eval("for (let i = 0; i < 1000; i++) setTimeout(fill);")?;
+    match vm.drain_timers() {
+        Err(Failure::Heap) => {
+            verify_full(&vm)?;
+            Err(Failure::Heap)
+        }
+        outcome => outcome,
+    }
+}
+
+fn verify_full(vm: &Vm) -> Result<u64, Failure> {
+    let used = vm.runtime.memory_usage().malloc_size as usize;
+    if used > super::HEAP || super::HEAP - used >= 1 << 20 {
+        return Err(Failure::Mismatch);
+    }
+    Ok(used as u64)
+}
+
 /// Live bytes before the probe, the largest accepted single buffer, then
 /// live bytes when small rooted objects first exhaust the heap.
 fn heap() -> Result<[u64; 3], Failure> {
@@ -116,19 +150,13 @@ fn heap() -> Result<[u64; 3], Failure> {
     if !fits(pass)? || fits(fail)? {
         return Err(Failure::Script);
     }
-    // Split the fill over tasks so the clock cannot stand in for the heap.
-    let vm = Vm::new()?;
-    vm.eval(
-        "var list = null; function fill() { for (let i = 0; i < 20000; i++) list = { list }; }",
-    )?;
-    let mut held = 0;
-    for _ in 0..100 {
+    let vm = object_probe()?;
+    for _ in 0..1000 {
+        // Walking the growing graph after every batch made the measurement
+        // quadratic. The list remains rooted even after allocation fails.
         match vm.eval("fill()") {
-            Ok(()) => held = vm.runtime.memory_usage().malloc_size as u64,
-            Err(Failure::Heap) => {
-                let end = vm.runtime.memory_usage().malloc_size as u64;
-                return Ok([live, u64::from(pass), held.max(end)]);
-            }
+            Ok(()) => (),
+            Err(Failure::Heap) => return Ok([live, u64::from(pass), verify_full(&vm)?]),
             Err(error) => return Err(error),
         }
     }

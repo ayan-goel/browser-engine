@@ -182,7 +182,12 @@ on every run. Stack bytes run from VM creation to the deepest native
 callback. Set the VM limit to 496 KiB. The next recursion step must
 cross that threshold, and the last accepted callback must stay at or
 below the full 512 KiB ceiling. The largest buffer plus live bytes must come within
-4 KiB of 64 MiB, and small objects within 1 MiB.
+4 KiB of 64 MiB, and small objects within 1 MiB without exceeding it.
+The small-object probes retain one acyclic list in batches of 2,000.
+Only these two synthetic runs defer automatic cycle scans until teardown.
+Require heap status 12 from `heap-objects`, script status 3 from
+`throw-null`, and deadline status 10 from both infinite loops. A deadline
+is a failure in the heap case. Keep the two-second process watchdog.
 
 Queue counts remove entries one at a time when a task ends, before any
 checkpoint. Expect 1,000 for exposed registration at and above the limit.
