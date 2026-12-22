@@ -45,6 +45,22 @@ Manually test ⌘+/−/0 and moving the window between displays.
 
 ## Signed service composition
 
+Run `sh tests/single-engine.sh` from the root with Python 3 and the locked
+Cargo dependencies cached. The [role check](../tests/isolation_roles.py)
+runs in the source guard without artifact arguments. To repeat just that
+check, run `python3 -B tests/isolation_roles.py`. It resolves offline Cargo
+trees for the arm64 Mac reader, composition host, broker library, broker
+with example dependencies and native interpreter, plus the wasm32 guest.
+Require exact workspace crate and feature sets, Wasmi only in the interpreter,
+the reference TLS peer only in the example graph and no QuickJS. Require
+Boolean App Sandbox alone in the host and service input and only inheritance
+added in the tool input. Drift must fail before crediting a build.
+
+These are selected dependency graphs and plist inputs. Cargo does not inspect
+Swift or C linkage, compiler cfg flags, final signatures or sandbox behavior.
+Compare the actual recipes, signed contents, role-specific denials and limit
+results against the [five-role matrix](decisions/109-isolation-matrix.md).
+
 On an Apple Silicon Mac with the Wasm target, run `make composition-test`
 separately or as part of `make verify`.
 With separate local signing approval, also run `make signed-composition-test`.
