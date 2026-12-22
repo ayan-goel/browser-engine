@@ -428,3 +428,14 @@ Run `cargo test --offline --locked -p protocol --test raster_process` for
 exact resource names and roles, inert unsafe targets, image fallback, repeated
 CSS at 65,535 through 65,537 bytes, replacement, cancellation, stale IDs,
 maximum viewport and preservation after HTML and frame metadata failures.
+
+## Offline CSS color vectors
+
+For R05, V02 and X1, follow the [corpus instructions](../tests/wpt/README.md).
+Check the hashes first and repeat the Cargo command with `--release` before
+`--test`. Check the vector summary separately from Cargo's test count. Run
+`cargo test --offline --locked -p engine --lib css::` for earlier regressions.
+
+Report all selected rows, mismatches, unexpected passes and skips. Record any
+crash or external timeout as an incomplete run. There is no per-row watchdog.
+See [ADR 027](decisions/027-offline-wpt.md) for the limits of this evidence.

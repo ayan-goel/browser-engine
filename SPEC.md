@@ -403,6 +403,12 @@ warm-up policy, medians, dispersion and process peak memory. This single-build
 [baseline](benchmarks/README.md) is partial M6 evidence. Paired target builds
 and end-to-end latency remain required.
 
+**Offline CSS color evidence (V02, X1).** Compare the [pinned WPT subset](tests/wpt/README.md)
+against computed RGBA8 and invalid declaration fallback in Rust. Count every
+selected vector once, including known gaps. Unexpected results in either
+direction fail the run. This measures fixture styles only. No script execution,
+CSSOM serialization, public access or M6 qualification.
+
 ## Development
 
 Follow [AGENTS.md](AGENTS.md), [verification](docs/verification.md) and
@@ -413,6 +419,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-wpt.1 | 2026-12-21 | [Offline CSS color vectors](docs/progress.md#offline-css-color-vectors) for R05, V02 and X1. |
 | 0.6-worker.2 | 2026-12-21 | A03, N01–N02, R05–R09, S01–S03 [raster child](docs/progress.md#raster-child). |
 | 0.6-worker.1 | 2026-12-21 | A03, R08–R09, S01–S03 [raster IPC v2](docs/progress.md#raster-ipc-v2). |
 | 0.6-profile.2 | 2026-12-21 | [Fixture transactions](docs/progress.md#fixture-transactions) for P01–P04 and S03. |

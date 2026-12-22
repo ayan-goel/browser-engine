@@ -1,0 +1,5 @@
+5fac07febb0e2a97fb0d7b0def149ec08b642e1ba4b9c345283ab1cbd2af6570  tests/wpt/LICENSE.md
+8d880c27a0991834e082277244259db9154fcc45969274149a12ab639cfc97cc  tests/wpt/color-computed-hex-color.html
+cc7324d457c0f264c067edbc764e934cc614c7f28c6460220a1a7e56ff30ea6e  tests/wpt/color-computed-rgb.html
+21530ccc6e4348e028eb2c5109be33f1b1d86ac4a8281723bad0fb65773f3816  tests/wpt/color-invalid-hex-color.html
+1552dc83ca7868ca92ce852d48202b77e407d17981a6f41032db42e3c640dc74  tests/wpt/color-invalid-rgb.html

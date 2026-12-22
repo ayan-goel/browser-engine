@@ -210,6 +210,33 @@ and all 16 previous cases. Strict all-target all-feature protocol Clippy,
 protocol formatting and the single-engine guard passed. No child rendering,
 Mac or workspace-wide verification in this slice. Next, bind v2 to the worker.
 
+## Offline CSS color vectors
+
+**2026-12-21 · Revision 0.6-wpt.1 · R05, V02, X1 · Partial M6 evidence**
+
+The [manifest](../tests/wpt/README.md) pins four WPT sources and the license at
+`b8217f317aaa5186cfff734334c4620f574481ce`. The Rust runner uses the original
+rows as data to avoid transcription drift and script execution. Exact RGBA8
+comparison fits the engine API but loses sub-byte precision. For invalid
+colors, preserving a previous declaration distinguishes rejection from a
+reset or inheritance. See [ADR 027](decisions/027-offline-wpt.md).
+
+The initial comparison found two failures. Computed RGB lines 49 and 50
+both inherited red instead of producing `#003366ff`. The tokenizer rejects
+escapes in the function name. The runner retains both as failures and
+rejects a changed result, including an unexpected pass.
+
+On Linux x86_64 with Rust 1.88, all five hashes matched. The [offline checks](verification.md#offline-css-color-vectors)
+in debug and release each completed 90 selected vectors with 88 matches,
+2 expected failures, 0 unexpected failures, 0 unexpected passes, 0 skips,
+0 crashes and 0 timeouts. All three Rust tests passed in each build.
+The 25 existing CSS tests, engine formatting, targeted Clippy, single-engine
+guard and documentation checks for 27 documents passed.
+
+No engine changes, macOS run, JS harness, CSSOM or live tests. Escaped
+function names remain unsupported. Recheck both cases when tokenizer work
+is in scope. M6 still requires M4, M5 and the remaining compatibility checks.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**
