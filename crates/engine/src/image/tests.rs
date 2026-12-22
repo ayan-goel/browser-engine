@@ -180,3 +180,29 @@ fn mixed_frames_reach_the_real_store_limit_one_pixel_at_a_time() {
     assert_eq!(&images.get(0).unwrap().rgba[..4], &[255, 0, 0, 255]);
     assert_eq!(&images.get(4).unwrap().rgba[..4], &[239, 106, 68, 255]);
 }
+
+#[test]
+fn only_validated_dimensions_reach_preflight_and_refusal_precedes_expansion() {
+    use super::Expansion;
+    let mut images = Images::default();
+    let over = red_corner(1206, 13267);
+    assert_eq!(
+        images.decode_if(&over, |_, _| panic!("invalid dimensions")),
+        Err(DecodeError::Limit("pixels"))
+    );
+
+    // IHDR alone is valid for an estimate, but no image data follows.
+    // A refusal must happen before the decoder looks for the next chunk.
+    let header = &PNG[..33];
+    assert_eq!(
+        images.decode_if(header, |pixels, work| {
+            assert_eq!(pixels, 120 * 60);
+            assert_eq!(work, Expansion::PngFilteredBytes((120 * 3 + 1) * 60));
+            false
+        }),
+        Err(DecodeError::Limit("decode work"))
+    );
+    assert_eq!(images.decode(header), Err(DecodeError::Malformed));
+    assert_eq!(images.live_bytes, 0);
+    assert_eq!(images.decode(PNG), Ok(0));
+}

@@ -60,6 +60,9 @@ They confer no navigation authority. Reject malformed, stale or trailing data.
 Use the engine cascade, styled flow, document image store and CPU painter.
 Charge each matched linked sheet on every occurrence. Exceeding 64 KiB of
 linked CSS stops the render. Missing or malformed images retain alt text.
+For the wasm32 raster use [ADR 068](../decisions/068-image-admission.md)
+to admit expansion once per reached image name. Count attempted output
+pixels even on late failure. Refusal behaves like a missing image.
 Apply the v1 generation checks, clean exit requirement, cancellation and
 failure preservation to raster replacements. Retain v1 unchanged.
 Neither version accepts public documents or grants access.

@@ -1,3 +1,6 @@
+#[cfg(any(target_arch = "wasm32", test))]
+mod admission;
+
 use crate::{
     Error, Failure, HitRegion, Operation, RasterFrame, RasterRequest, Resource, local_target,
 };
@@ -46,6 +49,10 @@ fn render(request: RasterRequest) -> Result<RasterFrame, Failure> {
     let mut painter = Painter::new().map_err(|_| Failure::Layout)?;
     let mut images = Images::default();
     let mut decoded = HashMap::new();
+    // Only the import-free guest runs under Wasmi's fuel ceiling. The
+    // native fixture worker still exercises the full image store.
+    #[cfg(target_arch = "wasm32")]
+    let mut admission = admission::Admission::default();
     // Layout asks synchronously for visible images only. Cache failures
     // as well as successes, so each name costs at most one decode.
     let lookup = RefCell::new(|src: &str| {
@@ -53,6 +60,9 @@ fn render(request: RasterRequest) -> Result<RasterFrame, Failure> {
             return None;
         };
         *decoded.entry(src.to_owned()).or_insert_with(|| {
+            #[cfg(target_arch = "wasm32")]
+            let index = admission.decode(&mut images, bytes)?;
+            #[cfg(not(target_arch = "wasm32"))]
             let index = images.decode(bytes).ok()?;
             let image = images.get(index)?;
             Some(Picture {

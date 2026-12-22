@@ -49,6 +49,7 @@
 | [064 · Native navigation proof](064-navigation-proof.md) | Test only | Fixed replies and reader counters through native fixture jobs |
 | [065 · Image decoder costs](065-image-costs.md) | Assessment only | M4, R07, A03, S03, live RGBA accounting, scratch and whole-raster fuel exhaustion |
 | [067 · Bounded renderer pipes](067-bounded-pipes.md) | Test only | Independent length and pipe checks before copying |
+| [068 · Interpreted image admission](068-image-admission.md) | Controlled M4 | A03, R07, S03, local fallback before expensive expansion |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

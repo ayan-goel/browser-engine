@@ -146,7 +146,9 @@ no late publication and visible recovery without retry.
 [Image tests](../crates/engine/src/image/tests.rs) use seeded counters for
 the 128 MiB live store at this snapshot. The [later mixed-format review](decisions/065-image-costs.md)
 filled the actual store and found that a single full-size solid image
-can exhaust raster fuel. A 1 MiB broker body allowance omits the names and
+could exhaust raster fuel. [Interpreted admission](decisions/068-image-admission.md)
+now handles the three controlled solids locally. Other workloads may
+still trap. A 1 MiB broker body allowance omits the names and
 framing charged to the [raster packet](../crates/protocol/src/raster/request.rs).
 Check the 64 attempts across both discovery replies, which can each name
 64 resources. Budget the whole packet and charge repeated CSS per use.

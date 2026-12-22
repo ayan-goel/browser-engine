@@ -40,7 +40,10 @@ The [asset table](../../crates/browser/src/reader/resources.rs) retains images
 across reflow and binds them to the owning document. See
 [ADR 010](../decisions/010-image-decoding.md) for ownership and
 [ADR 065](../decisions/065-image-costs.md) for overlapping buffers and
-the independent interpreter limits.
+the independent interpreter limits. The [wasm32 raster](../../crates/protocol/src/render/raster.rs)
+uses `Images::decode_if` to apply [ADR 068](../decisions/068-image-admission.md)
+to validated dimensions and expansion counts. The reader and native worker
+continue to use `Images::decode`.
 
 The M3 [GIF decoder](../../crates/engine/src/image/gif.rs) parses the screen,
 extensions and first image. Its [LZW reader](../../crates/engine/src/image/gif/lzw.rs)

@@ -76,8 +76,10 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
   across every applicable [ceiling](../SPEC.md#security) below, at and above.
   Extend [worker samples](verification/renderer.md#signed-worker-resource-samples)
   to shell and broker CPU, IPC, allocations and peak memory including host copies.
-  [Mixed images](verification/image-costs.md) filled the 128 MiB store, but
-  each dense 16-million-pixel control exhausted the fixed guest fuel.
+  [Mixed images](verification/image-costs.md) filled the 128 MiB store.
+  With [worker admission](decisions/068-image-admission.md) the three dense
+  controls that exhausted fuel now match missing-image frames on Linux. Check
+  other content and the remaining fuel for painting on target hardware.
   Exercise cancellation, visible failure and recovery under concurrent load.
   Record dependency review, OS, signing and outstanding release checks.
 
