@@ -95,3 +95,27 @@ fn empty_link_does_not_create_a_dead_keyboard_target() {
     assert_eq!(scene.links, ["visible"]);
     assert_eq!(scene.link_bounds(0), Some(scene.runs[0].bounds()));
 }
+
+#[test]
+fn image_arrival_reflows_alt_text_and_preserves_link_geometry() {
+    let doc=parse([b"<body style='margin:0'><a href='next'><img src='x' alt='none' width='90' style='width:50%'></a><img src='x' height='20'><img src='x'>".as_slice()],None).unwrap();
+    let styles = crate::css::compute(&doc, &|_| None);
+    let measure = |text: &str, _: Font| text.len() as f64 * 10.;
+    let missing = layout(&doc, &styles, 320., &measure);
+    assert_eq!(missing.runs[0].text, "none");
+    let image = Picture {
+        index: 0,
+        width: 120,
+        height: 60,
+    };
+    for width in [320., 1024.] {
+        let scene = with_images(&doc, &styles, width, &measure, &|_| Some(image));
+        assert!(scene.runs.is_empty());
+        let rect = scene.link_bounds(0).unwrap();
+        assert_eq!((rect.width, rect.height), (width / 2., width / 4.));
+        assert_eq!(scene.hit_test(1., 1.), Some(0));
+        assert_eq!(scene.hit_test(rect.width, 1.), None);
+        assert_eq!(scene.items[1].bounds.width, 40.);
+        assert_eq!(scene.items[2].bounds.width, 120.);
+    }
+}

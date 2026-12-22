@@ -3,6 +3,7 @@ use boxes::fill;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct Inline {
+    image: Option<usize>,
     pub font: Font,
     pub line_height: f64,
     pub color: u32,
@@ -14,6 +15,7 @@ pub(super) struct Inline {
 impl Inline {
     pub fn new(style: &Computed, link: Option<usize>) -> Self {
         Self {
+            image: None,
             font: style.font,
             line_height: style.line_height,
             color: style.color,
@@ -64,6 +66,27 @@ impl Lines {
         }
     }
 
+    pub fn image(
+        &mut self,
+        index: usize,
+        (width, height): (f64, f64),
+        mut style: Inline,
+        flow: &mut Flow<'_>,
+    ) {
+        self.commit_word(flow);
+        if width <= 0. || height <= 0. {
+            return;
+        }
+        style.image = Some(index);
+        style.line_height = height;
+        self.word.push(Span {
+            text: String::new(),
+            style,
+            width,
+        });
+        self.commit_word(flow);
+    }
+
     fn append(&mut self, text: &str, style: Inline, measure: Measure<'_>) {
         if text.is_empty() {
             return;
@@ -88,6 +111,9 @@ impl Lines {
         // Measure across the space before deciding, as kerning and rounding
         // can make the joined advance differ from the sum of its parts.
         let space = self.space.take().filter(|_| !self.line.is_empty());
+        let breakable = space.is_some()
+            || self.word[0].style.image.is_some()
+            || self.line.last().is_some_and(|s| s.style.image.is_some());
         let mut candidate = self.width;
         let original = self.line.pop();
         let mut tail = original.clone();
@@ -98,7 +124,10 @@ impl Lines {
         });
         let mut merged = Vec::new();
         for span in added.iter().chain(&self.word) {
-            if let Some(last) = tail.as_mut().filter(|s| s.style == span.style) {
+            if let Some(last) = tail
+                .as_mut()
+                .filter(|s| s.style.image.is_none() && s.style == span.style)
+            {
                 candidate -= last.width;
                 last.text.push_str(&span.text);
                 last.width = (flow.measure)(&last.text, span.style.font);
@@ -111,7 +140,7 @@ impl Lines {
             }
         }
         merged.extend(tail);
-        if space.is_some() && candidate > flow.block.width {
+        if breakable && original.is_some() && candidate > flow.block.width {
             if let Some(last) = original {
                 self.line.push(last);
             }
@@ -146,6 +175,22 @@ impl Lines {
         for span in self.line.drain(..) {
             let style = span.style;
             let width = span.width;
+            if let Some(index) = style.image {
+                let bounds = Rect {
+                    x,
+                    y: block.y + height - style.line_height,
+                    width,
+                    height: style.line_height,
+                };
+                flow.scene.items.push(Item {
+                    bounds,
+                    clip: None,
+                    link: style.link,
+                    paint: Paint::Image { index },
+                });
+                x += width;
+                continue;
+            }
             let run = Run {
                 text: span.text,
                 x,

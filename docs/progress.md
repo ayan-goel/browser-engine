@@ -5,6 +5,19 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Image placement
+
+**2026-12-21 · Revision 0.6d · R07–R08 · Partial R4**
+
+Resolve each image from its document handle. Keeping just an index in the
+scene avoids copying pixel buffers on reflow but requires the presenter to
+hold the matching store. Images break between neighboring fragments and
+share reverse hit tests with text. The first geometry test had no image
+binding. After wiring, `make check` passed 108 Rust tests on Linux 1.88,
+including reflow from alternate text to percentage, height-only and intrinsic
+sizes at both reference widths. Browser resource lookup and native drawing
+are the next integration step.
+
 ## Styled flow
 
 **2026-12-21 · Revision 0.6c · R06–R09 · Partial R4**

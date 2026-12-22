@@ -40,6 +40,9 @@ impl Run {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Paint {
+    Image {
+        index: usize,
+    },
     Fill {
         color: u32,
     },

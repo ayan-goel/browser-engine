@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 mod boxes;
 mod lines;
+mod picture;
+pub use picture::Picture;
 #[cfg(test)]
 mod tests;
 
@@ -30,6 +32,16 @@ pub fn layout(
     styles: &HashMap<NodeId, Computed>,
     width: f64,
     measure: Measure<'_>,
+) -> Scene {
+    with_images(doc, styles, width, measure, &|_| None)
+}
+
+pub fn with_images(
+    doc: &Document,
+    styles: &HashMap<NodeId, Computed>,
+    width: f64,
+    measure: Measure<'_>,
+    picture: &dyn Fn(NodeId) -> Option<Picture>,
 ) -> Scene {
     let mut flow = Flow {
         block: Block::viewport(width),
@@ -70,6 +82,22 @@ pub fn layout(
                 {
                     link = Some(flow.scene.links.len());
                     flow.scene.links.push(target.clone());
+                }
+                if name == "img" {
+                    let inline = Inline::new(style, link);
+                    if style.display == Display::Block {
+                        lines.finish(&mut flow, None);
+                    }
+                    if let Some(image) = picture(id).filter(|p| p.width > 0 && p.height > 0) {
+                        let size = image.size(style, attributes, &flow.block);
+                        lines.image(image.index, size, inline, &mut flow);
+                    } else if let Some(alt) = attributes.get("alt") {
+                        lines.text(alt, inline, style.pre, &mut flow);
+                    }
+                    if style.display == Display::Block {
+                        lines.finish(&mut flow, None);
+                    }
+                    continue;
                 }
                 if style.display == Display::Block {
                     lines.finish(&mut flow, None);

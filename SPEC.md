@@ -143,6 +143,12 @@ adjacent vertical block margins. Inline content creates anonymous lines with
 soft breaks at ASCII whitespace. Preformatted lines preserve explicit newlines.
 No clipping at a fixed-height block unless a separate clip applies.
 
+**R07 placement.** Keep images document-local. Resolve a declared size from
+CSS before HTML attributes, compute the missing side from intrinsic ratio
+and keep both intrinsic dimensions when neither side is supplied. Reflow
+from the same DOM when an image becomes available. Missing images expose
+alt text. Paint inline images as indivisible fragments with their own hit bounds.
+
 **JPEG subset.** Decode one 8-bit baseline Huffman scan in grayscale or
 YCbCr (4:4:4, 4:2:2 or 4:2:0). Check restart markers and require a complete
 scan and end marker. See [ADR 015](docs/decisions/015-baseline-jpeg.md).
@@ -233,6 +239,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6d | 2026-12-21 | [Image placement](docs/progress.md#image-placement) for R07–R08. |
 | 0.6c | 2026-12-21 | [Styled flow](docs/progress.md#styled-flow) for R06–R09. |
 | 0.5-images.1 | 2026-12-21 | M3 R07 and S03 [fixture decoding](docs/progress.md#image-decoding) with document-local budgets. |
 | 0.5-css.3 | 2026-12-21 | R05–R06 [box and color values](docs/progress.md#box-and-color-values) for layout. |
