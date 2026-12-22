@@ -1,25 +1,86 @@
 import AppKit
 
-// A small independent v2 wire client for a trusted, fixed fixture. Nothing
-// from a document can select the helper, operation, viewport or launch flags.
+// Each case waits for the previous process to exit. A new request sent
+// earlier could reach a retiring service, which refuses it by design.
 enum ChildChecks {
     typealias Failure = ReaderChecks.Failure
 
-    private enum Action { case retireIdle, interruptBeforeDelivery, reload }
-
     static func run() throws {
+        try FixtureFrame.checkRejections()
         let host = DispatchQueue.main.sync { ReaderWindow() }
         defer { DispatchQueue.main.sync { host.window.close() } }
-        let initial = try render(id: 1, action: .retireIdle)
+        var painted = [try single(1)]
         try checkSibling(host)
-        let lost = try render(id: 2, action: .interruptBeforeDelivery)
-        guard lost == nil else { throw Failure("Child frame check failed (late frame)") }
+        try lossBeforeDelivery(2)
         try checkSibling(host)
-        let recovered = try render(id: 3, action: .reload)
-        guard let initial, let recovered, initial.0 == recovered.0, initial.1 != recovered.1 else {
-            throw Failure("Child frame check failed (manual recovery)")
+        painted.append(try repeatedCall(3))
+        painted.append(try competingConnection(4))
+        try stopWhilePainting(6)
+        try checkSibling(host)
+        painted.append(try single(7))
+        guard Set(painted.map(\.instance)).count == painted.count,
+              Set(painted.map(\.pid)).count == painted.count,
+              painted.first?.frame.dropFirst(32) == painted.last?.frame.dropFirst(32) else {
+            throw Failure("Child frame check failed (freshness)")
         }
+        // The unsandboxed driver confirms independently that these are gone.
+        print("Renderer processes:", painted.map { String($0.pid) }.joined(separator: " "))
         print("Signed child checks passed")
+    }
+
+    // No stop request here. The service must retire on its own.
+    private static func single(_ id: UInt64) throws -> RenderClient.Reply {
+        let client = RenderClient()
+        let reply = try RenderClient.validate(client.reply(to: client.send(id)), for: id)
+        try client.awaitExit()
+        return reply
+    }
+
+    private static func lossBeforeDelivery(_ id: UInt64) throws {
+        let client = RenderClient()
+        guard try client.reply(to: client.send(id, interrupt: true)) == nil else {
+            throw Failure("Child frame check failed (late frame)")
+        }
+        try client.awaitExit()
+    }
+
+    private static func repeatedCall(_ id: UInt64) throws -> RenderClient.Reply {
+        let client = RenderClient()
+        let first = try client.send(id)
+        let second = try client.send(id)
+        let refusal = try client.reply(to: second)
+        let reply = try RenderClient.validate(client.reply(to: first), for: id)
+        // Require an explicit refusal by the same process. A lost reply
+        // would not show that the second request went unpainted.
+        guard let refusal, refusal.frame.isEmpty, refusal.attempts.isEmpty,
+              refusal.instance == reply.instance else {
+            throw Failure("Child frame check failed (repeated call)")
+        }
+        try client.awaitExit()
+        return reply
+    }
+
+    // Either connection may arrive first, but only one can own the process.
+    private static func competingConnection(_ id: UInt64) throws -> RenderClient.Reply {
+        let clients = [RenderClient(), RenderClient()]
+        let calls = [try clients[0].send(id), try clients[1].send(id + 1)]
+        let replies = [try clients[0].reply(to: calls[0]), try clients[1].reply(to: calls[1])]
+        guard let owner = replies.firstIndex(where: { $0 != nil }), replies[1 - owner] == nil else {
+            throw Failure("Child frame check failed (competing connection)")
+        }
+        let reply = try RenderClient.validate(replies[owner], for: id + UInt64(owner))
+        try clients[owner].awaitExit()
+        return reply
+    }
+
+    private static func stopWhilePainting(_ id: UInt64) throws {
+        let client = RenderClient()
+        let call = try client.send(id)
+        try client.stop()
+        guard try client.reply(to: call) == nil else {
+            throw Failure("Child frame check failed (stopped frame)")
+        }
+        try client.awaitExit()
     }
 
     private static func checkSibling(_ host: ReaderWindow) throws {
@@ -35,67 +96,5 @@ enum ChildChecks {
                 throw Failure("Child frame check failed (sibling navigation)")
             }
         }
-    }
-
-    private static func render(id: UInt64, action: Action) throws -> (Data, Int32)? {
-        let request = packet(id)
-        let connection = NSXPCConnection(serviceName: "local.browser-engine.hostchecks.renderer")
-        connection.remoteObjectInterface = NSXPCInterface(with: RenderService.self)
-        let interrupted = DispatchSemaphore(value: 0)
-        connection.interruptionHandler = { interrupted.signal() }
-        connection.resume()
-        defer { connection.invalidate() }
-        let done = DispatchSemaphore(value: 0)
-        var result: (Data, Int32)?
-        let proxy = connection.remoteObjectProxyWithErrorHandler { _ in done.signal() }
-        guard let service = proxy as? RenderService else { throw Failure("Missing child interface") }
-        service.render(request, operation: id, interrupt: action == .interruptBeforeDelivery) { bytes, pid in
-            result = (bytes, pid)
-            done.signal()
-        }
-        // Launch services can throttle consecutive exits. A timeout must fail
-        // even in the interrupted case because silence cannot prove retirement.
-        guard done.wait(timeout: .now() + 15) == .success else {
-            throw Failure("Child frame check failed (no XPC reply)")
-        }
-        if action == .interruptBeforeDelivery {
-            guard result == nil, interrupted.wait(timeout: .now() + 3) == .success else {
-                throw Failure("Child frame check failed (missing interruption)")
-            }
-            return nil
-        }
-        guard let (bytes, pid) = result, pid > 0, pid != getpid(),
-              bytes.count >= 36 + 320 * 240 * 4, bytes.count <= 36 + 320 * 240 * 4 + 65536,
-              bytes.prefix(4) == Data([66, 69, 2, 2]),
-              bytes[4..<28] == request[4..<28],
-              bytes[32..<36] == request[32..<36],
-              bytes[36..<40] == Data([23, 78, 86, 255]) else {
-            throw Failure("Child frame check failed (header or placement)")
-        }
-        if action == .retireIdle {
-            service.retire()
-            guard interrupted.wait(timeout: .now() + 3) == .success else {
-                throw Failure("Child frame check failed (idle interruption)")
-            }
-        }
-        return (bytes.dropFirst(32), pid)
-    }
-
-    private static func packet(_ id: UInt64) -> Data {
-        let html = Data("<body style='margin:0;background:#174e56;height:240px'>".utf8)
-        var data = Data([66, 69, 2, 1])
-        func append<T: FixedWidthInteger>(_ raw: T) {
-            var value = raw.littleEndian
-            withUnsafeBytes(of: &value) { data.append(contentsOf: $0) }
-        }
-        append(UInt64(1))
-        append(id)
-        append(id)
-        append(UInt32(html.count + 6))
-        append(UInt16(320))
-        append(UInt16(240))
-        append(UInt16(html.count))
-        data.append(html)
-        return data
     }
 }

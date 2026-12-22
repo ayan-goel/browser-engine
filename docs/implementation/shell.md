@@ -60,6 +60,9 @@ keeps automatic persistence disabled.
 
 The Wasmi [host probe](../../crates/isolator/src/host_probe.rs) is a feature-gated,
 bounded v2 entry point for the signed test XPC service. It accepts one fixed
-viewport and a caller-provided output buffer. Service interruptions report
-failure and the [client](../../tests/macos/ChildChecks.swift) chooses recovery.
+viewport and a caller-provided output buffer. The service exits after one
+request. [RenderClient](../../tests/macos/RenderClient.swift) owns the connection,
+validates the entire frame, process identity and access results, and waits
+for exit. The [cases](../../tests/macos/ChildChecks.swift) choose recovery.
+The test host, service and control share one [probe](../../tests/macos/AccessChecks.swift).
 The browser target embeds neither the test client nor the service.

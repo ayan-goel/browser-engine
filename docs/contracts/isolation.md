@@ -83,6 +83,21 @@ Wasmi store with only the locally built renderer. Exclude the native document
 engine from the XPC executable. Use an independently signed XPC service bundled
 only in the signed test host. Run it without user data or network privileges.
 A partial reply or a terminated renderer must never count as a committed
-frame. Check native responsiveness and recovery independently of the
-standalone supervisor. Record actual inheritance restrictions before using
-this launch path for untrusted documents.
+frame. For this fixed 320 × 240 fixture require exact parent agreement on
+the complete v2 header, operation, shape, every opaque pixel, hit edges,
+blockers and link bytes. Reject any surplus or missing data. Check native
+responsiveness and recovery independently of the standalone supervisor.
+Record actual inheritance restrictions before using this launch path for
+untrusted documents.
+
+Give each service process one connection and one request. Refuse a repeated
+call or a second connection without painting. Exit after the reply is sent,
+on loss of the caller or on an explicit stop. The caller must observe that
+exit before it starts another request, and never retries automatically.
+Every returned frame must carry a new process identity and the results of
+four external file opens, one connection and one bind attempted by the same
+process after painting. The caller requires a permission error for all six.
+An unsandboxed control must succeed at the same six operations first.
+This path stays test-only. macOS delays relaunch of an exited service by
+about 10 s, which the 5 s worker deadline cannot absorb. A production launch
+path needs a different design without giving up single use.

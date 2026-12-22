@@ -134,7 +134,26 @@ and runs a [bounded client](../../tests/macos/ChildChecks.swift). Check that the
 host and helper have distinct bundle identifiers and each has App Sandbox
 only. Require two real connection interruptions, no reply during the second,
 working sibling navigation and a fresh matching frame after explicit recovery.
+Check all 307,200 RGBA bytes, the full-page blocker and the top-left
+64 × 32 link to `guide.html` against the [fixed drawing](../../tests/macos/FixtureFrame.swift).
+Mutate header fields, dimensions, noninitial pixels, opacity, hit metadata,
+target and complete length. Reject zero and stale identities. After
+`sh tests/build-renderer.sh`, run
+`BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm" cargo test --offline --locked -p isolator --release --features host-probe --lib`.
+An over-depth guest failure must leave the entire output buffer untouched.
 The test-only XPC client is separate from the production application.
+
+Require the unsandboxed control to succeed at all six file and socket
+operations before either signed launch. Expect four frames from four
+different processes, each with six permission errors recorded after
+painting. Within one process a repeated call must be refused explicitly and
+a competing connection must fail. A stop must return no frame. Every
+returned process must exit unprompted and be gone when the driver checks.
+No connection may reach the listener and neither external file may change.
+
+Allow about a minute. macOS waits about 10 s before relaunching an exited
+service, so the six launches dominate the run. Do not shorten the client's
+15 s wait or treat a timeout as a refusal.
 
 ## Interpreted worker
 

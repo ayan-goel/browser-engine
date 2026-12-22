@@ -37,6 +37,11 @@ pub unsafe extern "C" fn render_fixture(
     let Ok(reply) = crate::serve(2, [1, id, id], input) else {
         return 0;
     };
+    // A typed failure is a complete v2 message too. Only a frame may
+    // arm the simulated loss after paint or touch the caller's buffer.
+    if !reply.starts_with(b"BE\x02\x02") || reply.len() < 36 + 320 * 240 * 4 {
+        return 0;
+    }
     let Some(target) = dest.get_mut(..reply.len()) else {
         return 0;
     };
@@ -48,6 +53,26 @@ pub unsafe extern "C" fn render_fixture(
 mod tests {
     use super::*;
     use protocol::{Operation, RasterFrame, RasterRequest};
+
+    #[test]
+    fn guest_failure_never_writes_a_frame() {
+        let id = Operation::new(1, 3, 3).unwrap();
+        let req = RasterRequest {
+            width: 320,
+            height: 240,
+            // Exceed the parser depth budget without exceeding the XPC cap.
+            html: b"<div>".repeat(300),
+            resources: Default::default(),
+        };
+        let mut bytes = vec![];
+        req.write(&mut bytes, id).unwrap();
+        let mut out = vec![0xaa; 36 + 320 * 240 * 4 + 65536];
+        // SAFETY: Both vectors are distinct and remain live throughout the borrow.
+        let count =
+            unsafe { render_fixture(3, bytes.as_ptr(), bytes.len(), out.as_mut_ptr(), out.len()) };
+        assert_eq!(count, 0);
+        assert!(out.iter().all(|&byte| byte == 0xaa));
+    }
 
     #[test]
     fn mismatched_or_truncated_requests_cannot_return_a_frame() {

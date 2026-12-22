@@ -1,5 +1,4 @@
 import AppKit
-import Darwin
 
 // Only compiled in the dedicated host test bundle, with no new entitlements.
 enum HostChecks {
@@ -47,35 +46,15 @@ enum HostChecks {
         return (directory, preparing)
     }
 
-    // Positive controls in the parent exclude missing files and closed ports.
-    // These checks request no file contents, truncate nothing and send no payload.
+    // Setup validates both values before any check can use them.
+    static var canary: (root: String, port: UInt16) {
+        (CommandLine.arguments[4], UInt16(CommandLine.arguments[5]) ?? 0)
+    }
+
+    // Positive controls in the driver exclude missing files and closed ports.
     private static func denials(_ root: String, port: UInt16) throws {
-        for path in [root + "/document", root + "/profile/history"] {
-            for access in [O_RDONLY, O_WRONLY] {
-                let fd = open(path, access | O_NOFOLLOW | O_NONBLOCK)
-                if fd >= 0 { close(fd); throw Failure("Unexpected outside access") }
-                guard errno == EPERM || errno == EACCES else { throw Failure("Inconclusive file check") }
-            }
-        }
-        for outbound in [true, false] {
-            let sock = socket(AF_INET, SOCK_STREAM, 0)
-            if sock < 0 && (errno == EPERM || errno == EACCES) { continue }
-            guard sock >= 0 else { throw Failure("No test socket") }
-            defer { close(sock) }
-            var addr = sockaddr_in()
-            addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-            addr.sin_family = sa_family_t(AF_INET)
-            addr.sin_port = outbound ? port.bigEndian : 0
-            addr.sin_addr.s_addr = INADDR_LOOPBACK.bigEndian
-            let result = withUnsafePointer(to: &addr) { ptr in
-                ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { address in
-                    let size = socklen_t(MemoryLayout<sockaddr_in>.size)
-                    return outbound ? connect(sock, address, size) : bind(sock, address, size)
-                }
-            }
-            guard result < 0, errno == EPERM || errno == EACCES else {
-                throw Failure("Inconclusive socket denial")
-            }
+        guard let results = AccessChecks.attempts(root, port: port), AccessChecks.denied(results) else {
+            throw Failure("Host access check failed")
         }
         print("Host denials passed")
     }

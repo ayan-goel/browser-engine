@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.14 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.15 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -257,6 +257,9 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.15 | 2026-12-21 | [One-shot verification](docs/progress.md#one-shot-signed-renderer). XPC relaunch exceeds the production deadline. |
+| 0.6-signed-xpc.2 | 2026-12-21 | B5, A03, S01–S03 [one-shot signed renderer](docs/progress.md#one-shot-signed-renderer) with access denials in each painting process. |
+| 0.6-signed-xpc.1 | 2026-12-21 | A03, R08–R09, S02–S03 [signed frame comparison](docs/progress.md#signed-frame-comparison). |
 | 0.14 | 2026-12-21 | [Current state and acceptance evidence](docs/progress.md#integrated-checkpoint). Reorganized the component contracts without changing the release gates. |
 | 0.13f and earlier | 2026-12-21 | [Revision history](docs/contracts/revisions.md) |
 
