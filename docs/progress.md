@@ -8,6 +8,17 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Retained viewport costs
+
+**2026-12-22 · Revision 0.71-viewport.1 · M6 · V03–V04**
+
+The [viewport driver](../benchmarks/README.md#retained-viewport) uses
+the six existing offline fixtures. [ADR 117](decisions/117-viewport-cost.md)
+defines the operations, comparisons and sampling limits. All three driver
+tests passed in debug and release on Linux. Strict example Clippy, formatting
+and two Python replay tests passed. Full captures require a clean revision.
+No change to the engine, permissions or acceptance criteria.
+
 ## Combined offline checks
 
 **2026-12-22 · Revision 0.70 · M4 and M6 · F03, S01–S04, V03, X1**

@@ -106,6 +106,26 @@ Darwin time reports bytes for the whole process. Each case uses its own
 process as on Linux. Compare neither clock times nor RSS across the two
 platforms. See [ADR 106](../docs/decisions/106-native.md).
 
+## Retained viewport
+
+On Linux with the dependencies above, use a clean checkout and run
+
+```sh
+mkdir -p target
+python3 -B benchmarks/test_viewport.py
+cargo test --release --locked --offline -p engine --example viewport
+python3 -B benchmarks/viewport.py --capture >target/view-a.txt
+python3 -B benchmarks/viewport.py --capture >target/view-b.txt
+python3 -B benchmarks/viewport.py target/view-a.txt
+python3 -B benchmarks/viewport.py target/view-b.txt
+```
+
+[ADR 117](../docs/decisions/117-viewport-cost.md) defines the retained
+state, warm-up policy, checks and exclusions. The [runner](viewport.py)
+validates all 618 cycles, including order, fixture work counts and the
+resize partition. The last column repeats the same process peak for
+each stage. Never add those values together.
+
 ## Recorded observations
 
 See [calculated style memory](style-memory.md) for a separate paired
