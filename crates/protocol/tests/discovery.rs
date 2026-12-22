@@ -107,3 +107,19 @@ fn encoded_discovery_validates_the_role_before_emitting_any_bytes() {
     assert_eq!(packet.write(&mut bytes, id), Err(Error::Unauthorized));
     assert!(bytes.is_empty());
 }
+
+#[test]
+fn a_sheet_requiring_integrity_is_neither_requested_nor_applied() {
+    let html = "<link rel=StyleSheet href=site.css INTEGRITY='sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='>
+                <link rel=stylesheet href=unavailable.css integrity=unknown>
+                <link rel=stylesheet href=ordinary.css integrity='  '>
+                <img class=gone src=kept.png>";
+    assert_eq!(scan(html, Phase::Sheets).unwrap(), ["ordinary.css"]);
+    // Even a caller supplying site.css cannot use its display:none rule.
+    assert_eq!(scan(html, Phase::Images).unwrap(), ["kept.png"]);
+    let shared = "<link rel=stylesheet href=site.css integrity=required>
+                  <link rel=stylesheet href=site.css>
+                  <img class=gone src=hidden.png>";
+    assert_eq!(scan(shared, Phase::Sheets).unwrap(), ["site.css"]);
+    assert!(scan(shared, Phase::Images).unwrap().is_empty());
+}

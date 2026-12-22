@@ -61,6 +61,14 @@ pub(super) fn stylesheets<'a>(
                 }
             }
         } else if name == "link" && !attributes.contains_key("disabled") {
+            // Discovery and paint share this check. The name-only loader
+            // cannot verify integrity metadata, even for a cached sheet.
+            if attributes
+                .get("integrity")
+                .is_some_and(|value| !value.trim_ascii().is_empty())
+            {
+                continue;
+            }
             let Some(rel) = attributes.get("rel") else {
                 continue;
             };

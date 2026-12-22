@@ -144,6 +144,7 @@ fn nested_at_rule_does_not_consume_following_declarations() {
 fn unsupported_sheets_cannot_request_a_resource() {
     let page = "<link rel='alternate stylesheet' href=unused>
         <link rel=stylesheet href=unused disabled>
+        <link rel=stylesheet href=unused integrity=sha384-invalid>
         <link rel=stylesheet href=unused media=print>
         <style type=text/plain>p{display:none}</style><p id=x>";
     let doc = parse([page.as_bytes()], None).unwrap();

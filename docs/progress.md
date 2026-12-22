@@ -7,6 +7,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Integrity metadata
+
+**2026-12-22 · Revision 0.34 · M4 · F04, R05, S02**
+
+The name-only stylesheet loader has no way to verify
+[Subresource Integrity](https://www.w3.org/TR/SRI/). Skip a link with
+nonempty metadata before calling the shared resource lookup. A check
+limited to discovery would still apply supplied CSS during the image
+scan or final paint. This conservative rule can omit valid sheets.
+A separate unprotected link remains eligible for its own lookup.
+
+The initial scan returned both protected and ordinary names. The corrected
+Linux worker returned only the ordinary name. A supplied protected sheet
+could no longer hide an image. All 26 CSS and five discovery tests passed
+with strict Clippy. No digest verification or public traffic.
+
 ## Blocked ports
 
 **2026-12-22 · Revision 0.33 · M4 · F01–F04, N02**

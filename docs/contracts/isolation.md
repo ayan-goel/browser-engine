@@ -69,7 +69,8 @@ Neither version accepts public documents or grants access.
 
 **Offline discovery v3.** First request linked CSS through the stylesheet
 pass. Then use the supplied sheets to find visible image references.
-Accept at most 64 distinct local names of up to 256 bytes per reply. Reject
+Omit links with nonempty integrity metadata from lookup and application
+until the loader can verify the exact bytes. Accept at most 64 distinct local names of up to 256 bytes per reply. Reject
 base changes, unsupported document policy directives, version mismatches
 and cross-role replies. Use the v2 request budget and expansion checks.
 The broker alone authorizes a subsequent request.

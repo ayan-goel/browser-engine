@@ -114,6 +114,8 @@ and browser separately to ensure the peer and signing probes remain test-only.
 ## Isolated discovery
 
 Run `cargo test --locked -p protocol --test discovery --test color -- --nocapture`.
+Verify that a linked sheet with integrity metadata cannot trigger a
+fetch or affect image visibility, even if the test supplies its bytes.
 The worker must reject base or policy changes, unsafe or duplicate reply names,
 stale operations and more than 64 distinct names. A hidden image must produce
 no candidate. Compare the received document and assets with the local table
