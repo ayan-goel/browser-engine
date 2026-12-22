@@ -94,6 +94,31 @@ The [ordinary worker](../../crates/isolator/src/main.rs) shares its
 [live resident checks](../../crates/isolator/src/resident.rs) with the
 study wrapper. See [ADR 083](../decisions/083-packaged-renderer.md).
 
+## Offline page launcher
+
+Run `sh crates/platform-macos/Renderer/build-pages.sh "$service"` with the
+new Launcher.xpc path and an existing parent. The [build](../../crates/platform-macos/Renderer/build-pages.sh)
+stages the service and ordinary interpreter. The enclosing build supplies
+the matching UUID, signs inside out and seals the child and service pins.
+The [fixture driver](../../tests/launch-pages/run.sh) shows the exact app
+source list and native Rust archive. Keep these sources out of the sealed
+package and the default app.
+
+Give each renderer connection one [PageClient](../../crates/platform-macos/Renderer/PageClient.swift).
+Issue calls serially off-main, in the order chosen by the session.
+Construct `PageCall(id:mode:window:)` using the pending operation and
+window. Use a fresh [PageLease](../../crates/platform-macos/Renderer/PageLease.swift)
+and call `client.render(call, packet: bytes, lease: lease, until: deadline)`.
+Retire the session operation before calling `lease.stop()` on another thread.
+
+Only accepted packets and typed document or layout failures carry
+`result.bytes`. Deliver those complete packets to the session's Rust
+reader. Report timeout, service loss or renderer failure without bytes.
+A cancellation racing a clean exit discards bytes and keeps the actual
+receipt. Only `.stopped` attests to a confirmed kill. The connection
+cannot recover from a missing receipt or a failed pin.
+See [ADR 099](../decisions/099-page-launcher.md).
+
 ## Dedicated launcher
 
 The [signed study](../../tests/launch-study/run.sh) starts a separate

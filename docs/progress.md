@@ -332,6 +332,44 @@ tests, the controlled example, the page bridge tests and the portable
 page check passed. The paired pressure run was not repeated. Its client
 only passed type checking, before the review edits.
 
+## Offline page launcher
+
+**2026-12-22 · Revision 0.62-launch-pages.1 · M4 · A03, B13, N01–N02, S01–S03 · Verified offline**
+
+[ADR 099](decisions/099-page-launcher.md) separates general calls from
+sealed packet replay. Sharing descriptor setup and terminal waits avoids
+two versions of the child limits, at the cost of checking both old build
+variants after extraction.
+
+**Child boundary.** On arm64 macOS 27.2.1 with deployment target 14,
+the [C control](../tests/launch-pages/Child.c) checked a scan, caller
+EOF after input, wrong role, oversize, wrong identity, trailing bytes,
+a nonzero exit and a held reply past a 250 ms deadline. Each returned
+PID yielded ECHILD on a second wait. A new regression exited 2 when
+the second lease check forgot a forbidden byte. Latching the invalid
+state through reap fixed it.
+Both old C variants compiled with warnings fatal. The existing owner,
+transfer and paint progress controls passed. The rebuilt sealed
+`--verify-renderer` diagnostic matched 45, 83 and 7,373,277 bytes.
+
+**Signed fixture run.** With Rust 1.88.0 and Swift 6.4.2 in Swift 5 mode,
+[the v4 check](verification/renderer.md#offline-page-launcher) passed on
+that Mac. Rejected calls returned no child or bytes. Both discovery roles,
+the policy byte, title, offset, 2,048 × 2,048 frame, packet boundaries,
+typed failures and counter exhaustion passed. Two active stops returned
+confirmed kills and the earlier document then rendered on the same
+launcher. A wrong window released no bytes. The three changed builds
+gave 4097, 4102 and Untrusted respectively. Foundation could not encode
+its null handle singleton, so the descriptor control opens /dev/null.
+The initial wrong-service case got 4099 when progress could arrive first.
+Making a refusal the first response exposed the required signing error.
+
+**Scope.** Linux formatting, strict protocol Clippy with page-abi and all
+targets, source guard, documentation and diff checks passed. No workspace,
+desktop, full signed study, unconfirmed-wait fault injection, development
+identity, broker composition or public run. Integrate the session and
+signed services separately. All activation gates remain closed.
+
 ## App reply validation
 
 **2026-12-22 · Revision 0.58-packets.3 · M4 · A03, N01–N02, S02–S03 · Verified on Linux**

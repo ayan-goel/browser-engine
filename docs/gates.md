@@ -120,7 +120,9 @@ The [packaged build](verification/renderer.md#packaged-renderer) uses a
 probe-free interpreter and checks three exact replies from fresh processes.
 [Packaged tab delivery](progress.md#signed-renderer-tab-delivery) binds a
 verified image to a current job across Stop and retained close.
-Its ad hoc client build check cannot authenticate a publisher. Keep actual
+The separate [v4 build](progress.md#offline-page-launcher) checks general
+packet admission, typed failures and repeated active stops with compiled
+inputs. Neither ad hoc client build check authenticates a publisher. Keep actual
 host denials and production launch verification open.
 
 ## M4 · Static browsing

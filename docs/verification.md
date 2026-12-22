@@ -35,6 +35,8 @@ Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.
 
 The [packaged renderer check](verification/renderer.md#packaged-renderer)
 verifies a second offline build without the launcher study's tool probes.
+Run the [v4 launcher](verification/renderer.md#offline-page-launcher)
+separately for general packets from the compiled fixture client.
 
 The original Field Notes fixtures are project-authored. The native test writes
 `target/reader.png`, doubles zoom, activates a scrolled link and checks reset,

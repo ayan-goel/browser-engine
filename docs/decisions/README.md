@@ -76,6 +76,7 @@
 | [095 · Page session](095-page-session.md) | Offline | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03, load order, retirement, bands and typed failures |
 | [097 · Broker service](097-broker-service.md) | Offline development | M4, A03, F01–F04, N01–N05, S01–S03, public pipe contract, page budgets, response headers and the packaged service |
 | [098 · Script session](098-script-session.md) | Test only | M5, J01–J03, S02–S03, fixed inputs, frames per task and document replacement |
+| [099 · Page launcher](099-page-launcher.md) | Controlled M4 | A03, B13, N01–N02, S01–S03, bounded v4 calls, child receipts and recovery |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

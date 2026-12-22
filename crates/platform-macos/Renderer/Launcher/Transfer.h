@@ -12,12 +12,13 @@ typedef struct {
     uint64_t deadline;
     int caller;
     bool stopped;
+    bool invalid;
 } Transfer;
 
 // The application owns the only writer. A hangup retires work even
 // while XPC invalidation is queued behind a synchronous render call.
 static bool active(Transfer *transfer) {
-    if (transfer->stopped || now() >= transfer->deadline) return false;
+    if (transfer->stopped || transfer->invalid || now() >= transfer->deadline) return false;
     if (transfer->caller < 0) return true;
     struct pollfd item = {.fd = transfer->caller, .events = POLLIN};
     int result;
@@ -29,7 +30,8 @@ static bool active(Transfer *transfer) {
         uint8_t byte;
         transfer->stopped = read(transfer->caller, &byte, 1) == 0;
     }
-    // Data, an invalid descriptor or an I/O error invalidates the
-    // operation without being mistaken for a confirmed cancellation.
+    // Latch forbidden data and I/O errors. The read above may consume
+    // the only evidence of a violation before the final check at reap.
+    if (result != 0 && !transfer->stopped) transfer->invalid = true;
     return result == 0 && now() < transfer->deadline;
 }

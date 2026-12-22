@@ -163,6 +163,13 @@ that stop. Only an explicit new read after confirmed raster cancellation
 can start the second generation on the same service. Keep standard
 reader navigation unchanged.
 
+For the separate [v4 launcher](docs/decisions/099-page-launcher.md),
+only the paired local fixture build may send page packets. Require a rising
+operation per connection, a matching header, bounded pipes through EOF
+and one deadline through Rust reply validation. Confirm child disposition
+before reuse. A stop or late result never publishes a frame. Keep this
+route separate from both sealed studies and the ordinary app.
+
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
 before processing messages. Verify the nested raster executable against
@@ -383,7 +390,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Page IPC v4 | 32-byte header, 1 MiB request payload including 16 KiB HTML and the v2 resource records, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
-| macOS fixture worker (v1–v3) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
+| macOS fixture worker (v1–v4) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
 | Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 16 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
@@ -451,6 +458,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.60 | 2026-12-22 | Integrate the unshipped [network child](docs/decisions/093-live-broker.md) with caller-bound broker delivery (F01–F04, N01–N05, S01–S04). No gate change. |
 | 0.59 | 2026-12-22 | Integrate [signed broker Stop](docs/decisions/090-broker-lease.md) with the page path contracts (A03, F03, N01–N02, S02–S03). |
 | 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |
+| 0.62-launch-pages.1 | 2026-12-22 | [Offline page launcher](docs/progress.md#offline-page-launcher) for M4, A03, B13, N01–N02 and S01–S03. No gate change. |
 | 0.58-packets.3 | 2026-12-22 | M4, A03, N01–N02, S02–S03 [App reply validation](docs/progress.md#app-reply-validation) through Pages.h. |
 | 0.58-packets.2 | 2026-12-22 | M4, F04, A03, R05, S02–S03 [Inline style restrictions](docs/progress.md#inline-style-restrictions) in v4 only. |
 | 0.58-packets.1 | 2026-12-22 | M4, A03, R08–R09, N01–N02, S01–S03 [General page packets](docs/progress.md#general-page-packets) replace byte comparison in the packaged renderer. No gate change. |

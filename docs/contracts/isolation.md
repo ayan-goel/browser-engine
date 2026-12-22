@@ -175,8 +175,9 @@ production adoption or substitution for the one-shot denial checks.
 
 ## Page packets v4
 
-[ADR 094](../decisions/094-page-packets.md) defines the only packets that the
-packaged launcher accepts. All integers are little-endian. The 32-byte header
+[ADR 094](../decisions/094-page-packets.md) defines the packets for the separate
+[page launcher](../decisions/099-page-launcher.md). The sealed package keeps
+its existing v2 and v3 exchanges. All integers are little-endian. The 32-byte header
 is `BE`, version 4, a tag, tab, document and operation as u64, then the
 payload length as u32. Exactly one message travels on each pipe.
 
@@ -282,7 +283,21 @@ PID or zero, and a pipe with its byte count for a completed child only.
 | 5 Untrusted | The raster tool failed its identity check | Never |
 | 6 Unconfirmed | No reap was confirmed | Never |
 
-A refused or failed operation number is spent. Nothing retries by itself.
+The first operation must be positive. Each later number must be greater,
+including after refusal or failure. Gaps are legal. A call consumes its
+number before admission. A previous document can return under a fresh
+operation. Nothing retries by itself.
+
+Accept 45 through 1,048,608 request bytes. Verify the exact header before
+allocating the remainder. Confirm EOF before verifying and launching the
+tool. After sending the entire request and EOF, the service reports
+`inputSent(operation)` to the same caller. This permits a precise Stop
+after input, without indicating which guest step is running. A pre-spawn
+stop is a refusal. Only a confirmed kill and reap yields Stopped.
+Require a positive PID for a spawned child and zero otherwise. Only
+Complete may carry bytes, including the two typed v4 failure packets.
+Use the [client](../implementation/renderer.md#offline-page-launcher)
+off-main and check current session ownership again before delivery.
 
 ### App validation
 

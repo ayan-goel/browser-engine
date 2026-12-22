@@ -277,6 +277,32 @@ outside XPC. No test may activate a window, load the Library or use a user
 destination.
 See [ADR 083](../decisions/083-packaged-renderer.md) for the scope.
 
+## Offline page launcher
+
+On a logged-in arm64 Mac with the same prerequisites as the packaged
+renderer, run `sh tests/launch-pages/run.sh` from the repository root.
+The [standalone run](../../tests/launch-pages/run.sh) uses offline Cargo,
+ad hoc signatures, no windows and no profile. It removes temporary
+bundles, leaving build caches under target. macOS can retain test containers.
+
+Require the [C control](../../tests/launch-pages/Child.c) to confirm
+terminal waits for valid and malformed replies, Stop, expiry and nonzero
+exit. A forbidden caller byte must remain invalid after it has been read.
+The [signed receiver](../../tests/launch-pages/Admission.swift) must
+return Refused, zero PID and no body for malformed or repeated calls.
+The [client](../../tests/launch-pages/main.swift) checks both scans,
+title and offset, a mismatched window, policy refusal, both typed errors,
+two confirmed active stops, recovery on the same launcher, payloads
+one byte below and at 1 MiB, local rejection above it and no counter
+wrap. Require the 2,048 × 2,048 frame to pass the Rust reader.
+Each spawn in that run must use a different PID.
+
+Check the [three changed signatures](../../tests/launch-pages/verify.py)
+on separate copies. Require 4097 for a changed caller UUID with the
+original service hash and 4102 for a wrong service pin. Send a malformed
+request so the first incoming message would be a refusal without progress.
+A wrong tool pin must terminate admission with Untrusted and no spawn.
+
 ## Interpreted worker
 
 Run the [native Wasmi checks](image-costs.md#native-wasmi-host) separately
