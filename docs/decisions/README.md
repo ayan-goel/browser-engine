@@ -19,6 +19,7 @@
 | [027 · Offline WPT color observations](027-offline-wpt.md) | Adopted for X1 component checks | Source pin, computed style observations and failure review |
 | [028 · Controlled content coding](028-content-coding.md) | Accepted for M4 component tests | Shared DEFLATE, HTTP decoding and cumulative budgets |
 | [032 · Resource discovery](032-discovery.md) | Offline | Two isolated passes before rasterization |
+| [036 · Broker authority](036-broker-authority.md) | Owner approved, inactive | Separate restricted network broker |
 | [030 · Paired offline DNS messages](030-offline-dns.md) | Adopted for M4 component tests | Complete A and AAAA replies, alias agreement and endpoint pinning |
 | [033 · Offline actions](033-offline-actions.md) | Adopted for M2 fixtures | Foreground identity, revocation and synthetic transfers |
 | [035 · Renderer limits](035-worker-limits.md) | Adopted for macOS fixtures | Process restrictions and shared storage |

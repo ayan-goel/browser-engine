@@ -36,6 +36,15 @@ Mixed-size inline text uses centered line boxes, with no shared typographic
 baseline. Pending and unavailable images share the fallback path. Broader
 compatibility, production isolation and live browsing remain separate.
 
+## Broker authorization
+
+**2026-12-21 · 20:50 ET · F01–F04, S01–S04 · Approved scope, inactive**
+
+[ADR 036](decisions/036-broker-authority.md) records the owner's decision.
+Reviewed the scope against F02 and the shared-container failure. No executable
+change, privileged entitlement or live request in this revision. Only a
+separate broker is eligible for future activation after verification.
+
 ## Styled fixture geometry
 
 ### Pending inline images

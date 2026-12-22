@@ -244,6 +244,14 @@ pixels and stored images to 100,000 per document in addition to S03.
 
 ## Networking
 
+**Owner authorization · 2026-12-21, 20:50 ET.** Only a separately
+sandboxed broker may receive outbound access. Limit use to DNS and deliberate
+user-initiated public HTTPS GET documents with same-origin CSS and images.
+Keep the shell, renderer and script worker offline. Exclude logins, form
+submissions, public scripts and downloads. [ADR 036](docs/decisions/036-broker-authority.md)
+requires verified isolation, including removal of cross-document storage,
+before public loading. This approval does not open the gate.
+
 - **F01** Implement URL parsing, canonical origins, reference resolution, request
   identity, policy and cancellation here. Strip fragments on the wire.
 - **F02** Initially admit only deliberate public HTTPS GET documents and same-origin
@@ -581,6 +589,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.3 | 2026-12-21 | [Controlled HTTP content coding](docs/progress.md#controlled-http-coding) for F01–F04 and S03. |
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
+| 0.12-network | 2026-12-21 | [Owner authorization](docs/progress.md#broker-authorization) limited to the isolated broker. |
 | 0.12 | 2026-12-21 | [M3 acceptance](docs/progress.md#styled-document-acceptance) and [storage limitation](docs/progress.md#worker-storage-probe). |
 | 0.11b | 2026-12-21 | [Broker DNS lifecycle](docs/progress.md#broker-dns-lifecycle) for F01–F03 and N02. |
 | 0.11a | 2026-12-21 | [Reader acceptance replay](docs/progress.md#reader-acceptance-replay) at pinned widths for R4–R6 and N1. |

@@ -82,7 +82,8 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
 
 ### Before adding network privilege
 
-1. Obtain **Ayan's direction before adding any privileged capability** under
+1. [Ayan approved broker-only outbound access](decisions/036-broker-authority.md).
+   Obtain direction before adding any further privileged capability under
    [the contributor rules](../AGENTS.md#verification-and-scope). The roadmap
    and test probes grant none. Update [SPEC first](../SPEC.md#development).
    Keep the offline app and renderers free of network entitlements. Only an
