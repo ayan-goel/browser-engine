@@ -5,6 +5,19 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Display list
+
+**2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**
+
+Rust emits ordered text and fill items. Each carries document bounds, an
+optional effective clip and a link identity. Storing bounds twice adds snapshot
+bytes but keeps cursor, focus and reverse hit tests independent of text layout.
+A regression covers clipping at the exact edge of a foreground non-link that
+covers a link. The old run-only scene lacked this representation.
+`make check` passed 36 tests on Linux Rust 1.88. The Mac debug native suite
+passed after switching presentation to the list. Styled boxes, images and the
+in-repository glyph rasterizer remain to be connected.
+
 ## Local address submission
 
 **2026-12-21 · Revision 0.6a · B06–B09, N03–N05 · Partial B2**

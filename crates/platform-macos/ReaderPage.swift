@@ -45,17 +45,7 @@ final class ReaderPage: NSView {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.fill()
         guard let current else { return }
-        // Work in document coordinates. AppKit already handles the backing
-        // scale, so the transform must contain only reader zoom and scroll.
-        NSGraphicsContext.saveGraphicsState()
-        let transform = NSAffineTransform()
-        transform.scale(by: current.zoom)
-        transform.translateX(by: 0, yBy: -current.scroll)
-        transform.concat()
-        for run in current.scene.runs where current.viewRect(run.bounds).intersects(dirtyRect) {
-            draw(run, in: run.bounds, focus: current.focus)
-        }
-        NSGraphicsContext.restoreGraphicsState()
+        current.paint(dirtyRect)
 
         let height = current.scene.height * current.zoom
         if height > bounds.height {
@@ -67,27 +57,10 @@ final class ReaderPage: NSView {
         }
     }
 
-    private func draw(_ run: ReaderSnapshot.Run, in box: NSRect, focus: Int?) {
-        let text = run.text as NSString
-        var attributes: [NSAttributedString.Key: Any] = [
-            .font: run.font.font, .foregroundColor: NSColor.labelColor,
-        ]
-        if let link = run.link {
-            attributes[.foregroundColor] = NSColor.linkColor
-            attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
-            if link == focus {
-                NSColor.keyboardFocusIndicatorColor.withAlphaComponent(0.25).setFill()
-                box.fill()
-            }
-        }
-        let y = box.midY - text.size(withAttributes: attributes).height / 2
-        text.draw(at: NSPoint(x: box.minX, y: y), withAttributes: attributes)
-    }
-
     override func resetCursorRects() {
         guard let current else { return }
-        for run in current.scene.runs where run.link != nil {
-            let box = current.viewRect(run.bounds).intersection(visibleRect)
+        for item in current.scene.items where item.link != nil && !item.visible.isEmpty {
+            let box = current.viewRect(item.visible).intersection(visibleRect)
             if !box.isEmpty { addCursorRect(box, cursor: .pointingHand) }
         }
     }

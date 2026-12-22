@@ -1,0 +1,104 @@
+use super::{Run, Scene};
+use serde::Serialize;
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Serialize)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Rect {
+    pub fn intersect(self, other: Self) -> Self {
+        let x = self.x.max(other.x);
+        let y = self.y.max(other.y);
+        Self {
+            x,
+            y,
+            width: ((self.x + self.width).min(other.x + other.width) - x).max(0.),
+            height: ((self.y + self.height).min(other.y + other.height) - y).max(0.),
+        }
+    }
+
+    fn contains(self, x: f64, y: f64) -> bool {
+        x >= self.x && x < self.x + self.width && y >= self.y && y < self.y + self.height
+    }
+}
+
+impl Run {
+    pub fn bounds(&self) -> Rect {
+        Rect {
+            x: self.x,
+            y: self.y,
+            width: self.width,
+            height: self.height,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Paint {
+    Fill {
+        color: u32,
+    },
+    Text {
+        run: usize,
+        color: Option<u32>,
+        underline: bool,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Item {
+    pub bounds: Rect,
+    // Flatten the clip stack at emission so reverse hit testing never has to
+    // reconstruct nesting or infer what the presenter actually clipped.
+    pub clip: Option<Rect>,
+    pub link: Option<usize>,
+    pub paint: Paint,
+}
+
+impl Item {
+    pub fn visible(&self) -> Rect {
+        self.clip
+            .map_or(self.bounds, |clip| self.bounds.intersect(clip))
+    }
+}
+
+impl Scene {
+    /// The caller has clipped and transformed the pointer into CSS pixels.
+    pub fn hit_test(&self, x: f64, y: f64) -> Option<usize> {
+        // Stop at the first visible hit, even if a non-link covers a link.
+        self.items
+            .iter()
+            .rev()
+            .find(|item| item.visible().contains(x, y))
+            .and_then(|item| item.link)
+    }
+
+    pub fn link_bounds(&self, link: usize) -> Option<Rect> {
+        self.items
+            .iter()
+            .filter(|item| item.link == Some(link))
+            .map(Item::visible)
+            .find(|rect| rect.width > 0. && rect.height > 0.)
+    }
+
+    pub(super) fn emit_reader_text(&mut self) {
+        // The line breaker can split or move a run until it closes the line.
+        // Only publish indices after all positions are final.
+        self.items
+            .extend(self.runs.iter().enumerate().map(|(run, text)| Item {
+                bounds: text.bounds(),
+                clip: None,
+                link: text.link,
+                paint: Paint::Text {
+                    run,
+                    color: None,
+                    underline: text.link.is_some(),
+                },
+            }));
+    }
+}

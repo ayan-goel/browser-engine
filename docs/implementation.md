@@ -10,7 +10,8 @@ It has no network or user-selected file entitlement.
 2. [HTML](../crates/engine/src/html) decodes UTF-8, builds tokens and constructs
    a bounded arena. A document generation prevents stale handle reuse.
 3. [Layout](../crates/engine/src/layout) measures runs, wraps at soft breaks and
-   retains painted link fragments and anchors for input.
+   retains link fragments and anchors. The [display list](../crates/engine/src/layout/display.rs)
+   drives both [paint](../crates/platform-macos/ReaderDisplay.swift) and reverse hit tests.
 4. [Reader](../crates/browser/src/reader.rs) prepares a replacement before
    [history](../crates/browser/src/history.rs) commits. Fragment moves keep
    the document. The [viewport](../crates/browser/src/reader/viewport.rs)

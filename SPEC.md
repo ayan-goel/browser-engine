@@ -121,7 +121,9 @@ sender, authority, IDs, sizes, offsets and variants before allocation or mutatio
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
 - **R08–R09** Generate ordered rectangles, borders, images, glyphs and clips.
-  Use a CPU painting path with reverse hit testing and consistent clipping.
+  Use a CPU painting path. Store the effective intersection of ancestor clips
+  per display item. Hit test that same list in reverse, respecting both the
+  viewport and the item clip.
   Reader zoom is 50–300% in 10 point steps. Store scroll in CSS pixels, reflow
   at logical width divided by zoom and transform pointer input once. macOS owns
   backing scale. Scroll without parsing. Compare recolor, text edit, resize and
@@ -204,6 +206,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
 | 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |
 | 0.5a | 2026-12-21 | [Reader zoom](docs/progress.md#reader-zoom) and viewport input. |

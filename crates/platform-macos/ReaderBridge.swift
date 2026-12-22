@@ -4,6 +4,7 @@ struct ReaderSnapshot: Decodable {
     struct Scene: Decodable {
         let height: Double
         let links: [String]
+        let items: [Item]
         let runs: [Run]
     }
 

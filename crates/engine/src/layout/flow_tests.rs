@@ -78,3 +78,43 @@ fn advances_and_wraps_use_the_same_string_as_native_drawing() {
     let run = &scene.runs[0];
     assert_eq!(run.width, measure(&run.text, run.font));
 }
+
+#[test]
+fn paint_order_and_clipping_decide_which_link_is_visible() {
+    let mut flow = Flow::new(320., &measure);
+    flow.text(
+        "a link",
+        Style {
+            link: Some(0),
+            ..Style::default()
+        },
+    );
+    let mut scene = flow.finish();
+    let bounds = scene.runs[0].bounds();
+    let clip = Rect {
+        width: 15.,
+        ..bounds
+    };
+    scene.items.push(Item {
+        bounds,
+        clip: Some(clip),
+        link: None,
+        paint: Paint::Fill { color: 0x112233ff },
+    });
+    let (x, y) = (bounds.x, bounds.y);
+    assert_eq!(scene.hit_test(x, y), None);
+    assert_eq!(scene.hit_test(x + 15., y), Some(0));
+    scene.items[0].clip = Some(Rect {
+        width: 20.,
+        ..bounds
+    });
+    assert_eq!(scene.hit_test(x + 20., y), None);
+    assert_eq!(
+        clip.intersect(Rect {
+            x: x + 15.,
+            ..bounds
+        })
+        .width,
+        0.
+    );
+}

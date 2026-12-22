@@ -1,6 +1,8 @@
 use serde::Serialize;
 use std::collections::BTreeMap;
 
+mod display;
+pub use display::{Item, Paint, Rect};
 mod flow;
 use flow::Flow;
 
@@ -30,7 +32,7 @@ struct Style {
     pre: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, PartialEq, Serialize)]
 pub struct Run {
     pub text: String,
     pub x: f64,
@@ -41,24 +43,13 @@ pub struct Run {
     pub link: Option<usize>,
 }
 
-#[derive(Default, Debug, Serialize)]
+#[derive(Default, Debug, PartialEq, Serialize)]
 pub struct Scene {
+    pub items: Vec<Item>,
     pub runs: Vec<Run>,
     pub height: f64,
     pub anchors: BTreeMap<String, f64>,
     pub links: Vec<String>,
-}
-
-impl Scene {
-    /// Coordinates are in document points after the host's viewport clip.
-    pub fn hit_test(&self, x: f64, y: f64) -> Option<usize> {
-        // Inspect the topmost painted fragment, including non-links that obscure a link.
-        self.runs
-            .iter()
-            .rev()
-            .find(|r| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
-            .and_then(|r| r.link)
-    }
 }
 
 #[cfg(test)]

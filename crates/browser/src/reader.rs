@@ -137,7 +137,7 @@ impl Reader {
             (false, Some(i)) => i - 1,
         };
         self.focus = Some(index);
-        if let Some(run) = self.scene.runs.iter().find(|r| r.link == self.focus) {
+        if let Some(run) = self.scene.link_bounds(index) {
             let top = self.history.current.scroll;
             if run.y < top || run.y + run.height > top + self.viewport.height() {
                 self.scroll_to(run.y - self.viewport.height() * 0.25);

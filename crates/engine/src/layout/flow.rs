@@ -165,6 +165,7 @@ impl<'a> Flow<'a> {
 
     pub fn finish(mut self) -> Scene {
         self.block(0.);
+        self.scene.emit_reader_text();
         self.scene.height = self.y + 48.;
         self.scene
     }
