@@ -8,6 +8,16 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Resolver roadmap
+
+**2026-12-22 · Revision 0.66 · M4 and M6 · F02, X2**
+
+[Owner direction](decisions/093-live-broker.md#resolver-roadmap) keeps
+macOS resolution on the M4 path. Plan an optional in-house resolver
+after live browsing, preserving system DNS for split VPN and encrypted
+configurations. No resolver, setting, entitlement or gate changed.
+Checked document links, the source guard and whitespace.
+
 ## Page limit alignment
 
 **2026-12-22 · Revision 0.65 · M4 · F03–F04, S03**

@@ -127,3 +127,16 @@ built artifact that contains the child. The app and study builds run it.
 9. **Accepted gaps, or fixes.** No system proxy or iCloud Private Relay, so a
    site sees the Mac's address and proxy-only networks fail. No second
    address if the first is unreachable. TLS offers P-256 and one cipher only.
+
+## Resolver roadmap
+
+On December 22 at 15:33 ET, Ayan chose macOS resolution for the first
+live reads. Leave it as the default. After M4, add a choice of resolver
+under M6. A person relying on split DNS or encrypted DNS must be able to
+keep the system path. Do not silently switch resolvers on failure.
+
+The in-house option can reuse the [DNS wire parser](030-offline-dns.md).
+Before enabling it, review endpoint selection, transport privacy and
+cancellation. Test VPN and encrypted DNS behavior and reapply all address
+exclusions and numeric peer checks. Keep network authority inside the
+broker. This roadmap adds no capabilities to M4.

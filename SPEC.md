@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.65 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.66 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -32,7 +32,7 @@ recorded [acceptance evidence](docs/verification.md) and its prerequisites.
 | M3 Styled documents | M1 | CSS, boxes, inline flow, original image and font decoders, glyph rasterization, paint and hit testing | R3–R6, N1 |
 | M4 Static browsing | M2, M3 | Isolated renderer and broker, reviewed HTTPS GET path and static browsing workflow | N2–N3, S1–S3, B6 static |
 | M5 Interactive fixtures | M3 | Isolated offline JS, events, DOM updates, forms and in-memory fetch | J1–J3, S1–S3 |
-| M6 Compatibility | M4, M5 | Standards corpus, performance baseline, reviewed feature increments and everyday workflow | X1–X2, B6, regressions |
+| M6 Compatibility | M4, M5 | Standards corpus, performance baseline, optional in-house DNS, reviewed feature increments and everyday workflow | X1–X2, B6, regressions |
 | M7 Browser design | M6 | Distinctive, polished chrome verified against reviewed mockups | D1, B1–B6 |
 
 **Order of work.** Preserve the reader while completing the remaining shell checks.
@@ -286,7 +286,10 @@ before public loading. This approval does not open the gate.
   Check all answers and pin the connection to a checked address.
   Recheck every redirect and reject origin changes.
   In the [unshipped network child](docs/decisions/093-live-broker.md), resolve
-  names only through the macOS system service. Refuse numeric hosts. Admit
+  names through the macOS system service for M4. After live static
+  browsing works, add an [optional in-house resolver](docs/decisions/093-live-broker.md#resolver-roadmap)
+  under M6. Keep system DNS available for VPN and encrypted DNS users.
+  Refuse numeric hosts. Admit
   queries on documents and same-origin resources, and keep them out of
   history, logs and errors. Only that child may contain socket code. The app,
   study and test builds must fail if they link it.
@@ -435,6 +438,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.66 | 2026-12-22 | [Resolver roadmap](docs/progress.md#resolver-roadmap) keeps system DNS for M4 and adds an optional in-house resolver to M6 (F02, X2). |
 | 0.65 | 2026-12-22 | [Page limit alignment](docs/progress.md#page-limit-alignment) between the broker and renderer (F03–F04, S03). |
 | 0.63-sidecar.1 | 2026-12-22 | [Attended desktop checks](docs/progress.md#attended-desktop-checks) separate a real screen move from a change of scale (B01–B05, B10–B12). |
 | 0.63 | 2026-12-22 | [Guard the desktop clipboard](docs/progress.md#guard-the-desktop-clipboard) before access and preserve intervening changes (B04–B05, P01). |
