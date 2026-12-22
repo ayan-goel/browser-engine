@@ -17,10 +17,22 @@ final class ReaderPage: NSView {
     required init?(coder: NSCoder) { nil }
 
     #if PAGE_STUDY
+    var studyReload: TabReload?
     private var checked: StudyFrame?
+
+    func finishReload(_ job: ReaderJobHandle, pixels: Data?) throws -> Bool {
+        guard acceptsStudyFrame, let studyReload,
+              let frame = try studyReload.finish(job, pixels: pixels, bridge: bridge) else { return false }
+        present(frame)
+        return true
+    }
+
     private var acceptsStudyFrame = true
 
-    func retireStudyDelivery() { acceptsStudyFrame = false }
+    func retireStudyDelivery() {
+        acceptsStudyFrame = false
+        studyReload = nil
+    }
 
     func admit(_ frame: StudyFrame, generation: UInt64) -> Bool {
         guard acceptsStudyFrame, let current, checked == nil, current.pending == nil,
@@ -65,9 +77,20 @@ final class ReaderPage: NSView {
         #endif
         do {
             let frame = try bridge.send(action, a, b)
-            if frame.pending == nil { navigation.removeWaiting(for: self) }
+            if frame.pending == nil {
+                navigation.removeWaiting(for: self)
+                #if PAGE_STUDY
+                studyReload?.retirePending()
+                #endif
+            }
             present(frame)
             if let job = bridge.dispatch() {
+                #if PAGE_STUDY
+                if action == "reload", let studyReload {
+                    studyReload.begin(job)
+                    return
+                }
+                #endif
                 #if NAVIGATION_PROBE
                 job.reply = nextReply
                 nextReply = nil
@@ -102,7 +125,12 @@ final class ReaderPage: NSView {
             }
             #endif
             // A retired result cannot even invalidate the displayed bitmap.
-            if let frame = try bridge.deliver(job) { present(frame) }
+            if let frame = try bridge.deliver(job) {
+                #if PAGE_STUDY
+                if frame.replacedDocument { studyReload = nil }
+                #endif
+                present(frame)
+            }
         } catch {
             onFailure?(error)
         }
@@ -127,8 +155,9 @@ final class ReaderPage: NSView {
         dirtyRect.fill()
         guard let current else { return }
         #if PAGE_STUDY
-        if let checked {
-            checked.draw(current, in: bounds)
+        if let image = studyReload?.image ?? checked?.image {
+            StudyFrame.draw(image, current, in: bounds)
+            studyReload?.drawn = image
             return
         }
         #endif

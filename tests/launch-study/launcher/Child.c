@@ -77,7 +77,7 @@ static bool finish(pid_t pid, uint64_t deadline, bool complete, StopPoint stop,
     pid_t result;
     bool signalled = false;
     for (;;) {
-        if (!complete || stop != RunNormally || now() >= deadline) {
+        if (!complete || stop == StopBeforeInput || stop == StopDuringPaint || now() >= deadline) {
             signalled = kill(pid, SIGKILL) == 0;
             if (!signalled && errno != ESRCH) return false;
             do {
@@ -99,7 +99,10 @@ static bool finish(pid_t pid, uint64_t deadline, bool complete, StopPoint stop,
     if (stop != StopBeforeInput && (sample->peak_bytes <= 0 || sample->peak_bytes > (256L << 20)))
         return false;
     if (stop == RunNormally) return WIFEXITED(status) && WEXITSTATUS(status) == 0;
-    if (stop == StopDuringPaint && (sample->cpu_us <= 0 || sample->cpu_us > 3000000L)) return false;
+    if (stop != StopBeforeInput && (sample->cpu_us <= 0 || sample->cpu_us > 3000000L)) return false;
+    // Only a voluntary exit after the fixed raster and access checks proves
+    // loss before delivery. Neither timeout cleanup nor a crash qualifies.
+    if (stop == ExpectEarlyExit) return WIFEXITED(status) && WEXITSTATUS(status) == 73;
     return signalled && WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL;
 }
 
@@ -143,6 +146,8 @@ Measurement run_child(const char *path, RenderJob job, StopPoint stop,
         close(input[1]);
         if (stop == StopDuringPaint)
             complete = complete && checkpoint(progress[0], deadline);
+        else if (stop == ExpectEarlyExit)
+            complete = complete && collect(output_pipe[0], NULL, 0, deadline, true);
         else
             complete = complete && collect(output_pipe[0], output, expected, deadline, true);
     }

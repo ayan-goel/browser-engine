@@ -25,7 +25,8 @@ to fail before launch. Require separate pre-input and partial paint stops
 with explicit recovery.
 The suite also runs the [signed broker study](verification/network.md#signed-offline-broker)
 for synthetic v2 delivery and file and loopback denials in the service.
-The [combined client](verification/network.md#combined-page) must also pass.
+The [combined client](verification/network.md#combined-page) must also pass,
+including [signed tab recovery](verification/shell.md#signed-tab-recovery).
 Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.app`.
 
 The original Field Notes fixtures are project-authored. The native test writes

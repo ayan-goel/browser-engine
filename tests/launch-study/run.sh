@@ -66,7 +66,7 @@ if test "$mode_arg" = --page; then
     swiftc -swift-version 5 -warnings-as-errors -O tests/page-study/PageBudget.swift \
         tests/page-study/resource-check/main.swift -o "$work/resource-check"
     "$work/resource-check" >&2
-    set -- -D PAGE_STUDY tests/page-study/PageMeter.swift
+    set -- -D PAGE_STUDY tests/page-study/PageMeter.swift tests/page-study/TabRaster.swift
 fi
 compile_study "$@" -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
@@ -132,6 +132,15 @@ for mode in normal client launcher raster; do
     expected=$raster_hash
     if test "$mode" = raster; then expected=$wrong; fi
     plutil -replace NestedCDHash -string "$expected" "$service/Contents/Info.plist"
+    if test "$mode_arg" = --page && test "$mode" = normal; then
+        # Recovery must fit the cold deadline even when launchd throttles the
+        # interrupted identity. Seal a separate one-operation service up front.
+        spare="$app/Contents/XPCServices/Replacement.xpc"
+        cp -R "$service" "$spare"
+        plutil -replace CFBundleIdentifier -string "$identifier.launcher.replacement" "$spare/Contents/Info.plist"
+        sign_study "$spare" "$identifier.launcher.replacement" "$sandbox"
+        plutil -replace ReplacementCDHash -string "$(code_hash "$spare")" "$app/Contents/Info.plist"
+    fi
     sign_study "$service" "$identifier.launcher" "$sandbox"
     expected=$(code_hash "$service")
     # An interruption is ambiguous. Require the client mismatch to face

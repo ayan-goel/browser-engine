@@ -50,6 +50,47 @@ input, desktop focus or VoiceOver. One window per mode and one fixture
 origin only. No live transfer, OS quarantine, external launch, personal
 data, full workspace or signed host run. B3, B4 and M2 remain open.
 
+## Signed tab recovery
+
+**2026-12-22 · Revision 0.42-tab-recovery.1 · M2 · B5, B13, A01–A03, N01–N02**
+
+On top of `5260986`, the [combined test](verification/shell.md#signed-tab-recovery)
+now requires an offscreen ReaderWindow to consume the isolated color raster
+for its own reload. The earlier client passed its controls but failed the
+new completion check. The first build flagged main-actor access to a
+constant fixture address. Only the immutable string moved outside actor
+isolation. [ADR 074](decisions/074-tab-recovery.md) keeps trusted
+scene preparation and history in the reader. Reusing the fixed render
+request costs a second layout but avoids an alternate history model or
+any public input. Successful renderers already exit, so the interruption
+targets their idle launcher. A separately pinned spare avoids waiting
+for same-identity relaunch. No production UI, entitlements or gates changed.
+
+In a private temporary checkout on arm64 macOS 27.2.1 (26B131), Rust 1.88.0
+and Swift 6.4.2, `make page-test launcher-test` passed after checking 73
+source hashes. Each CSV had 32 distinct children. Both runs passed the five
+isolator tests, bounded pipe, progress, access, paint stop and recovery
+checks and all three signing refusals. The combined run passed four adapter
+tests, page resource boundaries and six broker deliveries with three renderer
+replies. Counted bulk and host bytes were 14,772,066 and 29,537,668.
+The existing captures showed the color heading and full return link.
+
+Five additional children ran outside those totals. Operation 34's stopped
+success could not replace 35. At 36 the launcher reaped exit 73 with empty
+output. Explicit Reload delivered 37. XPC reported that frame owner's
+interruption. Only another Reload started the new launcher and child 38.
+Each operation fit five seconds. Both losses preserved the exact drawn
+image, a 1,024 × 400 point capture, scroll, focus, links, text, bounds
+and both history directions. Sibling navigation and input succeeded.
+Both replacements drew fresh images. Late results and an old interruption
+were silent. Forward and Back traversed guide, color and index exactly.
+
+Linux checks covered the single-engine guard, 16 fixture hashes, Rust format
+for the worker, shell syntax, documentation links and staged whitespace.
+No full workspace run or repeat of [unclean relaunch](verification/shell.md#signed-fixture-loss-and-recovery).
+Production recovery, same-identity restart, actual app isolation and the
+other [M2 checks](gates.md#m2--shell-and-privacy) remain open.
+
 ## Reopen shortcuts after clear
 
 **2026-12-22 · Revision 0.42 · M2 · B03, P01–P04**

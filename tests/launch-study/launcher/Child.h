@@ -21,7 +21,8 @@ typedef struct {
 typedef enum {
     RunNormally,
     StopBeforeInput,
-    StopDuringPaint
+    StopDuringPaint,
+    ExpectEarlyExit
 } StopPoint;
 
 Measurement run_child(const char *path, RenderJob job, StopPoint stop,

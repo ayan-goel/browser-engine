@@ -35,7 +35,7 @@ struct StudyFrame {
             scene: .init(height: height, links: [], items: [], runs: []))
     }
 
-    func draw(_ frame: ReaderSnapshot, in bounds: NSRect) {
+    static func draw(_ image: CGImage, _ frame: ReaderSnapshot, in bounds: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         // Map the top of the checked frame into a flipped AppKit viewport.
         // Never stretch the page to the viewport height or draw over chrome.

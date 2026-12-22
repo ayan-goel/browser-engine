@@ -15,6 +15,8 @@ typealias WireReply = (FileHandle?, Int, Int32, UInt64, UInt64) -> Void
 @objc protocol Study {
     #if PAGE_STUDY
     func pageUsage(reply: @escaping PageUsageReply)
+    func reloadTab(_ id: UInt64, reply: @escaping WireReply)
+    func retireIdleLauncher()
     #endif
     func start(reply: @escaping (Int32) -> Void)
     func measure(_ id: UInt64, reply: @escaping WireReply)

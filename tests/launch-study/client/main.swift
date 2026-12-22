@@ -174,6 +174,9 @@ func run() throws {
     try runRow(Series.paintRecovery)
     checkRefusedRow(proxy, Series.paintRecovery)
     fputs("Stopped partial paint with no frame and verified explicit recovery\n", stderr)
+    #if PAGE_STUDY
+    try TabRecovery.run(TabLauncher(connection: connection, remote: remote, pid: launcher), seen: &seen)
+    #endif
 }
 
 func exercise() {

@@ -151,6 +151,15 @@ before stopping the disposable child. Require a confirmed reap under the
 same limits, no frame bytes and exact recovery only on an explicit new
 request to the same launcher. Keep these controls outside page accounting.
 
+In the signed page study only, bind [fixture reloads](docs/decisions/074-tab-recovery.md)
+to the real reader's pending ticket and fresh isolated color rasters.
+Require a confirmed premature child exit and an idle interruption of
+the launcher that supplied the displayed frame. Preserve pixels, scene
+and history, reject a stopped success after a newer reload and keep
+sibling input responsive.
+Recover only on explicit Reload with a new child. Use a separately pinned
+test launcher after interruption. No additional grants or live loading.
+
 For the [offline broker study](docs/decisions/058-broker-service.md), bind
 both XPC peers and check the nested controlled broker before each launch.
 Keep the host and service under distinct App Sandbox identities without
@@ -334,6 +343,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.44 | 2026-12-22 | [Directory lock lifetime](docs/progress.md#directory-lock-lifetime) during concurrent launches. |
 | 0.43 | 2026-12-22 | [Recovery layout boundary](docs/progress.md#recovery-layout-boundary) before releasing stale callbacks. |
 | 0.42-actions-shell.1 | 2026-12-22 | M2, B3–B4, D01, S01 [Reader action controls](docs/progress.md#reader-action-controls) in unordered test windows. |
+| 0.42-tab-recovery.1 | 2026-12-22 | M2, B5, B13, A01–A03, N01–N02 [signed tab recovery](docs/progress.md#signed-tab-recovery) on fixed isolated rasters. |
 | 0.42 | 2026-12-22 | [Reopen shortcuts after clear](docs/progress.md#reopen-shortcuts-after-clear) in two ordinary windows. |
 | 0.41 | 2026-12-22 | [Provisional addresses](docs/progress.md#provisional-addresses) shown separately from the committed page and draft. |
 | 0.40 | 2026-12-22 | [Clear recently closed tabs](docs/progress.md#clear-recently-closed-tabs) with the owning Library history. |
