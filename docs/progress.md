@@ -7,6 +7,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Bounded renderer pipes
+
+**2026-12-22 · Revision 0.29 · A03, S01–S03 · Controlled Mac build**
+
+The [renderer channel](decisions/067-bounded-pipes.md) carries a length
+and read handle. The receiver can check both before allocating the packet.
+The previous Data argument arrived through Foundation decoding first.
+One active write and one queued successor bound the sender.
+
+On arm64 macOS 27.2.1 `make page-test` passed the pipe unit checks and
+all 25 signed packet refusals, including missing, short and surplus
+streams. The complete page matched six broker deliveries and three
+renderer replies in 383.365 ms. All three launcher identity controls
+and external denials passed. The broker still uses a separate data
+channel. No production identity or public loading claim.
+
+The preceding `fb96163` passed 451 Linux and 459 Mac Rust tests, including
+the Mac-only adapter checks. The full signed page matched in 369.042 ms.
+
 ## Combined Swift build
 
 **2026-12-22 · Revision 0.28 · M4 · A03, F02, N01–N02, S01–S03**

@@ -37,37 +37,39 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
         reply(getpid())
     }
 
-    func measure(_ id: UInt64, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void) {
+    func measure(_ id: UInt64, reply: @escaping WireReply) {
         guard id > 0, id == next, id <= Series.overLimit, Series.page(id) == nil else {
-            reply(Data(), 0, 0, 0)
+            reply(nil, 0, 0, 0, 0)
             return
         }
         let job = RenderJob(tab: 1, document: id, request: id, mode: 2)
         launch(id, job: job, request: Series.request(id), expected: 36 + 320 * 240 * 4 + 30, reply: reply)
     }
 
-    func render(_ id: UInt64, packet: Data, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void) {
+    func render(_ id: UInt64, source: FileHandle?, count: Int, reply: @escaping WireReply) {
         guard id == next, let step = Series.page(id) else {
-            reply(Data(), Series.packetRefusal, UInt64(EINVAL), 0)
+            reply(nil, 0, Series.packetRefusal, UInt64(EINVAL), 0)
             return
         }
-        // NSXPCConnection has already decoded Data. This check bounds
-        // subsequent work only, so the signed local client must be trusted.
-        guard (32...Series.maxRequest).contains(packet.count) else {
-            reply(Data(), Series.packetRefusal, UInt64(EMSGSIZE), 0)
+        // Reject even a missing pipe on the size path before attempting
+        // to read it. Only a signed reference determines the allocation.
+        guard (32...Series.maxRequest).contains(count) else {
+            reply(nil, 0, Series.packetRefusal, UInt64(EMSGSIZE), 0)
             return
         }
         // INVARIANT: Only the exact signed bytes for this row may reach
         // the tool. The packet cannot select its role, IDs or reply size.
         guard let reference = Series.resource(step.sequence, "request", Series.maxRequest),
+              count == reference.count,
+              let packet = MessagePipe.read(source, count: count, limit: reference.count),
               packet == reference else {
-            reply(Data(), Series.packetRefusal, UInt64(EBADMSG), 0)
+            reply(nil, 0, Series.packetRefusal, UInt64(EBADMSG), 0)
             return
         }
         guard let size = Series.resource(step.sequence, "size", 8),
               let length = Int(String(decoding: size, as: UTF8.self)),
               (32...Series.maxReply).contains(length) else {
-            reply(Data(), 0, 0, 0)
+            reply(nil, 0, 0, 0, 0)
             return
         }
         let job = RenderJob(tab: 2, document: 1, request: step.sequence, mode: step.mode)
@@ -75,7 +77,7 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     }
 
     private func launch(_ id: UInt64, job: RenderJob, request: Data, expected: Int,
-                        reply: (Data, Int32, UInt64, UInt64) -> Void) {
+                        reply: WireReply) {
         // The sole connection dispatches these methods serially. Refusals
         // leave the row pending, but an admitted launch consumes it on failure.
         next += 1
@@ -85,12 +87,12 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
         // The private test bundle must remain unchanged through execution.
         let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/Raster")
         guard let requirement = Identity.nestedRequirement(Identity.raster) else {
-            reply(Data(), 0, 0, 0)
+            reply(nil, 0, 0, 0, 0)
             return
         }
         let status = Identity.verify(tool, against: requirement)
         guard status == errSecSuccess else {
-            reply(Data(), status == errSecCSReqFailed ? Series.identityRefusal : 0, 0, 0)
+            reply(nil, 0, status == errSecCSReqFailed ? Series.identityRefusal : 0, 0, 0)
             return
         }
         let sample = request.withUnsafeBytes { input in
@@ -100,15 +102,16 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
             }
         }
         guard sample.pid > 0 else {
-            reply(Data(), 0, UInt64(sample.spawn_error), 0)
+            reply(nil, 0, 0, UInt64(sample.spawn_error), 0)
             return
         }
         if (id == Series.atLimit && !marker.create()) ||
             (id == Series.lastPage && !marker.remove()) {
-            reply(Data(), 0, 0, 0)
+            reply(nil, 0, 0, 0, 0)
             return
         }
-        reply(cancel ? Data() : frame, sample.pid, sample.spawn_ns, sample.child_ns)
+        let data = cancel ? Data() : frame
+        reply(MessagePipe.send(data), data.count, sample.pid, sample.spawn_ns, sample.child_ns)
     }
 }
 

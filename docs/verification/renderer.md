@@ -194,8 +194,11 @@ ceiling. On each styled row change the role, tab, document, request and
 last body byte individually. Require an empty reply and no child. Packet
 refusals return PID −2, zero child time and `EINVAL` for row errors,
 `EMSGSIZE` for size errors or `EBADMSG` for byte differences. The correct
-row must still succeed. [These checks](../decisions/062-renderer-requests.md)
-run after Foundation decodes the packet.
+row must still succeed. On the first scan, also supply the correct count
+with a missing pipe, short stream and one extra byte. Require `EBADMSG`
+for each, bringing the total to 25 refusals. Run the [pipe checks](../../tests/launch-study/pipe-check/main.swift)
+as part of either launcher target. Exercise invalid counts and descriptor
+types, expired reads, truncation, surplus and a complete 1 MiB transfer.
 
 Require three separate signed controls on stderr before accepting the CSV.
 Each changes one identity expectation in the same local build. All retain

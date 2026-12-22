@@ -125,8 +125,10 @@ only on rows 28–30. Bind them to tab 2, document 1 and requests 1–3 for
 stylesheet discovery, image discovery and raster respectively. Refuse a
 number alone, an unexpected row or any difference from the launcher's
 signed request without consuming the row or launching a child. Use only
-the launcher's signed reply length. The Swift bounds apply after XPC
-decoding and require trusted fixture peers.
+the launcher's signed reply length. [Bounded pipes](../decisions/067-bounded-pipes.md)
+carry both renderer directions. Require a read-only pipe and a checked
+count before receiving bulk data. Reject missing, short or surplus replies.
+Keep signed fixture peers and the existing operation deadline.
 
 For this test only, sample the child's own RSS high-water mark every 5 ms
 and independently require its kernel-reported peak at reap within 256 MiB.

@@ -92,7 +92,8 @@ and peak memory before returning a result. The client validates exact
 bytes, IDs and elapsed time. The styled page adds two v3 discovery
 requests and one v2 raster under a second tab identity. The signed
 [client](../../tests/launch-study/client/main.swift) sends these packets
-via `Study.render`. The [launcher](../../tests/launch-study/launcher/main.swift)
+via `Study.render`. The [channel](../../tests/launch-study/MessagePipe.swift)
+sends only a read end and size through XPC for each bulk transfer. The [launcher](../../tests/launch-study/launcher/main.swift)
 compares them against its own signed `.request` files and pipes the received
 bytes to the tool. Its `.size` files bound reply allocation. The remaining
 rows use `Study.measure` with just an operation number. `Discovery::write`

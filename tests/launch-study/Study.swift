@@ -10,10 +10,12 @@ enum ReaderChecks {
 
 // Only the three signed page fixtures may cross as packets. The launcher
 // always selects the executable, mode and operation independently.
+typealias WireReply = (FileHandle?, Int, Int32, UInt64, UInt64) -> Void
+
 @objc protocol Study {
     func start(reply: @escaping (Int32) -> Void)
-    func measure(_ id: UInt64, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void)
-    func render(_ id: UInt64, packet: Data, reply: @escaping (Data, Int32, UInt64, UInt64) -> Void)
+    func measure(_ id: UInt64, reply: @escaping WireReply)
+    func render(_ id: UInt64, source: FileHandle?, count: Int, reply: @escaping WireReply)
 }
 
 enum Series {

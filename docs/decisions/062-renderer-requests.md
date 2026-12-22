@@ -24,3 +24,5 @@ allocates and decodes XPC data before either Swift endpoint can enforce
 lengths. The study assumes trusted, unchanged local builds. It cannot
 establish safe pre-allocation bounds for arbitrary senders. Keep public
 loading disabled and verify any future transport separately.
+
+[ADR 067](067-bounded-pipes.md) replaces the archived Data arguments with bounded read-only pipes.

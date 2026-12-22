@@ -52,18 +52,21 @@ rustc --edition 2024 -O -D warnings "$study/worker.rs" -L dependency=target/rele
 clang -O2 -Wall -Wextra -Werror -c "$study/launcher/Child.c" -o "$work/Child.o"
 compile_study() {
     swiftc -swift-version 5 -warnings-as-errors -O "$study/Study.swift" "$study/Identity.swift" \
-        tests/macos/FixtureFrame.swift "$@"
+        "$study/MessagePipe.swift" tests/macos/FixtureFrame.swift "$@"
 }
+swiftc -swift-version 5 -warnings-as-errors -O "$study/MessagePipe.swift" \
+    "$study/pipe-check/main.swift" -o "$work/pipe-check"
+"$work/pipe-check" >&2
 compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
 if test "${1:-}" = --page; then
     sh tests/page-study/build.sh
     compile_study -D PAGE_STUDY -import-objc-header tests/page-study/Page.h \
-        "$study/client/main.swift" "$study/client/RequestChecks.swift" \
+        "$study/client/"*.swift \
         tests/broker-study/BrokerStudy.swift tests/page-study/Driver.swift \
         target/page-study/libpage.a -o "$app/Contents/MacOS/Study"
 else
-    compile_study "$study/client/main.swift" "$study/client/RequestChecks.swift" -o "$app/Contents/MacOS/Study"
+    compile_study "$study/client/"*.swift -o "$app/Contents/MacOS/Study"
 fi
 
 # The independent services have no grants. Only a nested tool may

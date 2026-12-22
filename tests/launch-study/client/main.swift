@@ -51,7 +51,7 @@ func run() throws {
     defer { connection.invalidate() }
     let ready = DispatchSemaphore(value: 0)
     var rejection: Int?
-    let proxy = connection.remoteObjectProxyWithErrorHandler { error in
+    let remote = connection.remoteObjectProxyWithErrorHandler { error in
         let failure = error as NSError
         guard let control, failure.domain == NSCocoaErrorDomain,
               (control == "client" && failure.code == NSXPCConnectionInterrupted) ||
@@ -63,6 +63,7 @@ func run() throws {
         rejection = failure.code
         ready.signal()
     } as! Study
+    let proxy = StudyClient(remote: remote)
     var launcher: Int32 = 0
     proxy.start { pid in
         launcher = pid
