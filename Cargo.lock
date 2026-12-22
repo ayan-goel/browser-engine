@@ -136,6 +136,7 @@ name = "isolator"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "protocol",
  "wasmi",
 ]
 

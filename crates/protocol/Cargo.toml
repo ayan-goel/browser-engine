@@ -9,7 +9,6 @@ publish.workspace = true
 engine = { path = "../engine" }
 
 [features]
-host-probe = []
 sandbox-test = []
 
 [[example]]
@@ -25,6 +24,3 @@ rustls = { version = "0.23.49", default-features = false, features = ["ring", "s
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2.192"
-
-[lib]
-crate-type = ["rlib", "staticlib"]

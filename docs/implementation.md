@@ -378,7 +378,7 @@ The private [socket adapter](../crates/broker/src/sockets.rs) type-checks
 only in unit tests. Its open methods require an uninhabited receiver.
 No constructor, executable or feature enables OS access.
 
-The [host probe](../crates/protocol/src/host_probe.rs) is a feature-gated,
+The Wasmi [host probe](../crates/isolator/src/host_probe.rs) is a feature-gated,
 bounded v2 entry point for the signed test XPC service. It accepts one fixed
 viewport and a caller-provided output buffer. Service interruptions report
 failure and the [client](../tests/macos/ChildChecks.swift) chooses recovery.

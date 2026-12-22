@@ -1,9 +1,5 @@
 //! Signed development harness only. Never accept a pointer through IPC.
 #![allow(unsafe_code)]
-use crate::{
-    Operation,
-    render::{self, Mode},
-};
 use std::slice;
 
 /// # Safety
@@ -24,12 +20,10 @@ pub unsafe extern "C" fn render_fixture(
     {
         return 0;
     }
-    let Ok(expected) = Operation::new(1, id, id) else {
-        return 0;
-    };
+
     // SAFETY: The slices are bounded above. The Swift caller controls both
     // allocations. The document contributes only the input byte values.
-    let (input, mut dest) = unsafe {
+    let (input, dest) = unsafe {
         (
             slice::from_raw_parts(data, count),
             slice::from_raw_parts_mut(out, capacity),
@@ -38,16 +32,22 @@ pub unsafe extern "C" fn render_fixture(
     if input[32..36] != [64, 1, 240, 0] {
         return 0;
     }
-    match render::serve(Mode::Raster, expected, input, &mut dest) {
-        Ok(()) => capacity - dest.len(),
-        Err(_) => 0,
-    }
+    // Accept no native fallback. The linear-memory reply is copied only
+    // after checking both the guest bounds and the caller's smaller cap.
+    let Ok(reply) = crate::serve(2, [1, id, id], input) else {
+        return 0;
+    };
+    let Some(target) = dest.get_mut(..reply.len()) else {
+        return 0;
+    };
+    target.copy_from_slice(&reply);
+    reply.len()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{RasterFrame, RasterRequest};
+    use protocol::{Operation, RasterFrame, RasterRequest};
 
     #[test]
     fn mismatched_or_truncated_requests_cannot_return_a_frame() {

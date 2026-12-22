@@ -578,7 +578,9 @@ outbound connections and listening. Run a second process to verify normal
 records and private exclusion after an unclean test exit. Only the harness
 may supply synthetic probe paths. Never include probe code in the app.
 
-**Host lifecycle experiment.** Use an independently signed XPC service bundled
+**Host lifecycle experiment.** Execute the image request inside a new
+Wasmi store with only the locally built renderer. Exclude the native document
+engine from the XPC executable. Use an independently signed XPC service bundled
 only in the signed test host. Run it without user data or network privileges.
 A partial reply or a terminated renderer must never count as a committed
 frame. Check native responsiveness and recovery independently of the
@@ -654,6 +656,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
 | 0.12b | 2026-12-21 | [Stream-only renderer](docs/progress.md#stream-only-renderer) for A03 and S02. |
+| 0.13c | 2026-12-21 | [Signed host isolation](docs/progress.md#signed-host-isolation) with Wasmi for B5 and S1. |
 | 0.13b | 2026-12-21 | [Guest storage denial](docs/progress.md#guest-storage-denial) with positive native control. |
 | 0.13a | 2026-12-21 | [Interpreted worker](docs/progress.md#interpreted-worker) for A03 and S01–S04. |
 | 0.13 | 2026-12-21 | [Isolation runtime approval](docs/progress.md#isolation-runtime-approval) for S01–S04. |

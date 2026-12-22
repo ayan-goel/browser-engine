@@ -9,10 +9,11 @@ signed-host-test: browser
 	cp $(BUNDLE)/Info.plist $(HOST_CHECKS)/Contents/Info.plist
 	plutil -replace CFBundleIdentifier -string local.browser-engine.hostchecks $(HOST_CHECKS)/Contents/Info.plist
 	cp tests/macos/xpc/Info.plist $(SERVICE)/Contents/Info.plist
-	cargo build --release --locked -p protocol --features host-probe --lib
+	sh tests/build-renderer.sh
+	BROWSER_RENDER_MODULE="$(CURDIR)/target/renderer.wasm" cargo build --release --offline --locked -p isolator --features host-probe --lib
 	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
 		-import-objc-header tests/macos/xpc/Service.h tests/macos/RenderService.swift \
-		tests/macos/xpc/main.swift target/release/libprotocol.a -o $(SERVICE_BINARY)
+		tests/macos/xpc/main.swift target/release/libisolator.a -o $(SERVICE_BINARY)
 	codesign --force --sign - --entitlements crates/protocol/macos/Worker.entitlements $(SERVICE)
 	codesign --verify --strict $(SERVICE)
 	swiftc $(SWIFT_FLAGS) -D HOST_PROBE -O $(HOST)/*.swift tests/macos/*.swift target/release/libbrowser.a -o $(HOST_BINARY)

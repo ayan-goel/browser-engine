@@ -1,6 +1,6 @@
 //! Trusted interpreter host for a fixed Rust document module. No page-supplied
 //! module bytes, external imports, native rendering or second attempt.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 #![cfg(any(test, feature = "embedded"))]
 
 use std::ops::Range;
@@ -141,3 +141,6 @@ pub fn serve(mode: u32, ids: [u64; 3], bytes: &[u8]) -> Result<Vec<u8>, Reject> 
 mod probe;
 #[cfg(feature = "denial-probe")]
 pub use probe::verify;
+
+#[cfg(feature = "host-probe")]
+mod host_probe;

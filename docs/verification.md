@@ -667,7 +667,7 @@ native queue length.
 
 ## Signed native host
 
-Run `make signed-host-test` on the development Mac or include it with
+Install the [module target](#interpreted-worker) first. Run `make signed-host-test` on the development Mac or include it with
 `make verify`. The [test build](../tests/macos/host.mk) compiles
 [probes](../tests/macos/HostChecks.swift) under a separate app identifier.
 Expect positive controls, six explicit denials and a verified restart.

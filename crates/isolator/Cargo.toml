@@ -7,6 +7,7 @@ publish.workspace = true
 
 [features]
 embedded = []
+host-probe = ["embedded"]
 denial-probe = ["embedded"]
 
 [dependencies]
@@ -21,3 +22,9 @@ libc = "0.2.192"
 name = "isolated-renderer"
 path = "src/main.rs"
 required-features = ["embedded"]
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[dev-dependencies]
+protocol = { path = "../protocol" }

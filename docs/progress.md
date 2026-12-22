@@ -87,6 +87,22 @@ the test-only ABI rejected stale IDs and truncated input. Mac menu recovery,
 freshness under normal launch, allocation before XPC decoding and the
 shared storage boundary remain open. This is no public loader.
 
+## Signed host isolation
+
+**2026-12-21 · Revision 0.13c · B5 and S1 · Controlled XPC path**
+
+The test app's [XPC entry](../crates/isolator/src/host_probe.rs) now invokes
+the same Wasmi worker as the pipe test. Only the interpreter and the module
+are linked into the service. Previously Rust rendered directly in the
+service. The ABI now rejects failed guest replies without retry and checks
+the copied length before writing to the native destination.
+
+Four optimized Linux unit tests passed with the host feature and local
+module. The signed test app passed both interruption cases and independent
+recovery on arm64 macOS 27.2.1, Rust 1.88. This tests lifecycle, not public
+content. The OS process and interpreter remain trusted. Public mode still
+requires the separate broker and a reviewed application launch path.
+
 ## Guest storage denial
 
 **2026-12-21 · Revision 0.13b · S01–S03 · Interpreted path only**

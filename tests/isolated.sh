@@ -3,12 +3,10 @@ set -eu
 # Only a locked local build can become the module. No path from the app,
 # a document or the network is passed to the interpreter.
 export CARGO_TARGET_DIR="$PWD/target"
-cargo rustc --offline --locked -p render-module --release --target wasm32-unknown-unknown -- \
-    -C link-arg=--max-memory=201326592
+sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/renderer.wasm"
 export BROWSER_PROBE_MODULE="$CARGO_TARGET_DIR/probe.wasm"
 guest="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/render_module.wasm"
-cp "$guest" "$BROWSER_RENDER_MODULE"
 cargo rustc --offline --locked -p render-module --release --target wasm32-unknown-unknown \
     --features denial-probe -- -C link-arg=--max-memory=201326592
 cp "$guest" "$BROWSER_PROBE_MODULE"
