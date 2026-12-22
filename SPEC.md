@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.16 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.16-address-review.1 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -166,8 +166,10 @@ before public loading. This approval does not open the gate.
 - **F02** Initially admit only deliberate public HTTPS GET documents and same-origin
   styles and images after M4 review. No credentials, cookies, client certificates,
   frames, scripts, uploads or downloads. Reject local, private, link-local and
-  loopback addresses. Check all answers and pin the connection to a checked
-  address. Recheck every redirect and reject origin changes.
+  loopback addresses. Deny every [reviewed IANA special-purpose prefix](docs/decisions/052-special-addresses.md)
+  for both URL literals and DNS answers, including globally reachable entries.
+  Check all answers and pin the connection to a checked address.
+  Recheck every redirect and reject origin changes.
 - **F03** Implement the scheduler, HTTP framing, decompression and TLS 1.3 handshake
   and records here. Use audited libraries for **all cryptographic primitives and
   certificate validation**. Verify chain, hostname, time and protocol state.
@@ -258,6 +260,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.16-address-review.1 | 2026-12-21 | M4, F01–F02, N2 [special-purpose address review](docs/progress.md#special-purpose-address-review) for literals and supplied DNS answers. |
 | 0.16 | 2026-12-21 | [Launcher integration](docs/progress.md#launcher-integration) in the complete Mac verification suite. |
 | 0.6-launch-study.1 | 2026-12-21 | M4, A03, R08–R09, S02–S03, V03 [offline launch study](docs/progress.md#offline-launch-study). Measure only a dedicated sandboxed launcher and fresh signed children. Existing gates and one-shot checks stand. |
 | 0.15a | 2026-12-21 | [Resident memory review](docs/progress.md#resident-memory-review) for S03–S04. |

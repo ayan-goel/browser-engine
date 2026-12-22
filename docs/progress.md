@@ -7,6 +7,34 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Special-purpose address review
+
+**2026-12-21 ET · Revision 0.16-address-review.1 · M4 · F01–F02, N2 · Offline**
+
+[ADR 052](decisions/052-special-addresses.md) compares both IANA registries
+with `15c3b9e`. The shared filter now denies three IPv4 /24s and one IPv6
+/48 for AS112 and AMT. IANA marks these services globally reachable.
+Excluding them keeps protocol services out of the candidate set at the
+cost of blocking any legitimate HTTPS sites on those addresses.
+Keep static rules and repeat the comparison before public use.
+
+All three [regression tests](../crates/resources/src/dns/tests/special.rs)
+failed before the fix. The first unexpected literal and DNS pin were
+`192.31.196.0`. A late denied answer also left a usable peer. A separate
+XML comparison matched all 51 prefix rows in the tests and their neighbor
+expectations. Probing first, middle and last addresses once per distinct
+position within each prefix yielded 12 of 127 samples admitted before the
+fix and zero after, for both literals and mixed supplied answers.
+
+On x86_64 Linux with Rust 1.88.0, `cargo test --locked --offline -p resources`
+passed 83/83 in debug and 83/83 with `--release`, none ignored. Resource
+formatting, strict all-target Clippy, the single-engine guard, documentation
+validation (77 documents) and the staged diff check passed. The
+[offline cases](verification/network.md#special-purpose-addresses) use
+synthetic A and AAAA messages. No product lookup, socket, Mac or full
+workspace run. The real resolver, pinned peer and original TLS identity
+still need joint verification. Public loading remains disabled.
+
 ## Launcher integration
 
 **2026-12-21 · Revision 0.16 · A03, R08–R09, S02–S03, V03**

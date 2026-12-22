@@ -12,6 +12,25 @@ Check truncated and malformed input, cancellation, status preservation, extra
 bytes and below/at/above the payload, framing and field count ceilings.
 These tests have no resolver, socket or browser privileges.
 
+## Special-purpose addresses
+
+Run `cargo test --locked --offline -p resources --lib dns::tests::special`
+in debug and release modes. The [cases](../../crates/resources/src/dns/tests/special.rs)
+cover the first, middle and last addresses of each reviewed prefix and
+each representable neighbor. Compare exact literal and synthetic A/AAAA
+results, including the numeric pin for eligible neighbors. Append each
+denied address after a valid answer with both families present and require
+the whole pair to fail with `ForbiddenAddress`. Also check multicast and
+the edges of the outer IPv6 range.
+
+To renew [ADR 052](../decisions/052-special-addresses.md), compare each
+IANA XML `record/address` against the prefix table. Split comma-separated
+entries and trim whitespace. Include nested and terminated assignments.
+Record the retrieval date, XML update dates, hashes and differences.
+Check each neighbor against all overlapping ranges and the outer policy.
+Review reachability flags and footnotes separately before updating the
+offline cases. Never fetch registry data from a test or the browser engine.
+
 ## Offline DNS messages
 
 Run `cargo test --locked --offline -p resources --lib --test requests`

@@ -124,7 +124,8 @@ result proves containment of the signed application or its broker.
   for a denied second family and zero writes on peer mismatch. A
   [changed redirect answer](../crates/broker/tests/driver/lifecycle.rs)
   cannot reuse the old pin. The named driver refuses literals before DNS.
-  Compare exclusions against dated IANA registries and test range edges.
+  [ADR 052](decisions/052-special-addresses.md) subsequently compared both
+  IANA registries and added four exclusions and range-edge tests.
   Verify resolver selection, query freshness, source, numeric peer and
   original TLS name together on the target. Synthetic IDs and supplied
   replies provide no resolver authentication.
