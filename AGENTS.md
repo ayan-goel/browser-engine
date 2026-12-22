@@ -11,6 +11,16 @@ at a time. Record the actual results before advancing. Preserve the public
 network, scripting, privacy and distribution gates in SPEC.md. A roadmap
 item alone never authorizes weakening a gate or publishing a release.
 
+## Design
+
+Make the window, tabs, address bar, menus, settings, new-tab page and error
+pages distinctive, beautiful and polished. Avoid generic AI-default UI.
+Before any UI work, read and apply `frontend-ui-engineering`. Study real
+reference browsers and design systems. Read and apply `blob:designs` to mock
+multiple options before building. Review screenshots of the implemented states
+against the chosen mockups and fix discrepancies. Record the references,
+choice and evidence under [D01](SPEC.md#design). The full redesign belongs to M7.
+
 ## Keep the specification and documentation current
 
 1. Identify the requested outcome, the affected requirement IDs and the current

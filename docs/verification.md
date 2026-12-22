@@ -23,6 +23,14 @@ Check local paths, anchors, tables, case IDs, decision index and status claims.
 Inspect `git diff --cached --stat` and `git diff --cached --check`. Verify the
 remote commit after pushing.
 
+## D1 · Browser design
+
+For D01, record the browser and design-system references, the mock alternatives,
+and why the selected direction fits the product. Compare screenshots to the
+mockups at narrow and wide sizes in light and dark appearance. Check private
+windows, crowded tabs, focus, long addresses, keyboard operation, errors and
+empty states. Verify that the address and security indicators remain legible.
+
 ## Test environment
 
 Use a temporary profile, synthetic content, deterministic clock, pinned fonts,

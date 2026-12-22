@@ -1,8 +1,8 @@
 # Browser Engine specification
 
-**Revision 0.6 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.8 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
 
-[Milestones](#milestones) · [Rendering](#rendering) · [Networking](#networking) ·
+[Milestones](#milestones) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
 
 ## Goals
@@ -32,6 +32,7 @@ recorded [acceptance evidence](docs/verification.md) and its prerequisites.
 | M4 Static browsing | M2, M3 | Isolated renderer and broker, reviewed HTTPS GET path and static browsing workflow | N2–N3, S1–S3, B6 static |
 | M5 Interactive fixtures | M3 | Isolated offline JS, events, DOM updates, forms and in-memory fetch | J1–J3, S1–S3 |
 | M6 Compatibility | M4, M5 | Standards corpus, performance baseline, reviewed feature increments and everyday workflow | X1–X2, B6, regressions |
+| M7 Browser design | M6 | Distinctive, polished chrome verified against reviewed mockups | D1, B1–B6 |
 
 **Order of work.** Preserve the M1 reader while building vertical M2/M3 slices.
 Verify CSS values before flow, decoded pixels before image placement and glyph
@@ -39,6 +40,15 @@ bounds before rasterization. Exercise URL, HTTP and TLS against controlled
 transports before connecting the broker. Verify sandbox restrictions before
 enabling remote content or isolated script execution. Public scripting requires
 separate approval. Distribution requires S04 and owner approval.
+
+## Design
+
+**D01.** The window, tabs, address bar, menus, settings, new-tab page and error
+pages must look distinctive, beautiful and polished as one browser. Avoid generic
+AI-default styling. Before UI work, read and apply `frontend-ui-engineering` and
+use `blob:designs` for mockups. Study real browsers and design systems, mock
+multiple options before building and compare the result with screenshots.
+Schedule the full visual redesign for M7. Keep current work focused on the engine.
 
 ## Browser behavior
 
@@ -153,6 +163,7 @@ face for prefix widths, wrapping and glyph masks. Refuse paint and measurement
 requests for stale generations. This in-process ABI is limited to fixtures,
 never public renderer IPC.
 
+| 0.8 | 2026-12-21 | [Design workflow](docs/progress.md#design-workflow) and M7 acceptance. |
 | 0.7a | 2026-12-21 | [Rust frame presentation](docs/progress.md#rust-frame-presentation) for A02, R07–R09. |
 **Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
 TrueType fixture. Support Unicode cmap 4/12, horizontal metrics, legacy kerning,

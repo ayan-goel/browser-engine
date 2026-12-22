@@ -5,6 +5,19 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Design workflow
+
+**2026-12-21 · Revision 0.8 · D01, D1 · Planned**
+
+The owner requested a distinctive browser design with deliberate reference
+study, multiple mockups and screenshot review. Added the process to the
+[contributor rules](../AGENTS.md#design) and the [specification](../SPEC.md#design).
+M7 follows engine work so that the final chrome can reflect working workflows.
+Checked links, roadmap order and D1 coverage. The combined Mac suite passed
+175 Rust tests and both debug and optimized reader, shell, text and keyboard
+checks on arm64 macOS 27.2.1. No redesign or visual approval
+is claimed.
+
 ## Rust frame presentation
 
 **2026-12-21 · Revision 0.7a · A02, R05–R09, N1 · Native integration**
