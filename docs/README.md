@@ -9,6 +9,7 @@ evolved and what has been demonstrated.
 | What is the current contract? | [Specification](../SPEC.md) |
 | Where is each feature implemented? | [Implementation map](implementation.md) |
 | What happened, and what remains? | [Progress log](progress.md) |
+| Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
 | Why was this design chosen? | [Decision index](decisions/README.md) |
 | How do we reproduce a result? | [Verification guide](verification.md) |
 | What must a contributor do? | [Agent and contributor rules](../AGENTS.md) |

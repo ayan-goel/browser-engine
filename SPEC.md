@@ -473,6 +473,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-audit.1 | 2026-12-21 | G1–G4, V01–V04 [M2–M5 evidence review](docs/progress.md#single-engine-gate-review) and [open checks](docs/gates.md). No contract change. |
 | 0.6-profile.4 | 2026-12-21 | [Interrupted profile save](docs/progress.md#interrupted-profile-save) for P01–P04 and V01. |
 | 0.6-profile.3 | 2026-12-21 | [Profile bridge](docs/progress.md#profile-bridge) for A01–A03, B10 and P01–P04. |
 | 0.6-script.4 | 2026-12-21 | [Offline forms and fetch](docs/progress.md#offline-forms-and-fetch) for J03 and N04. |

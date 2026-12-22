@@ -480,6 +480,30 @@ Verified search, edits, opt-in tabs, stale writes and reload with a new
 client. This does not exercise a second process, OS logs or signed-container
 access. Visible confirmation, controls and lazy tab activation await UI work.
 
+## Single-engine gate review
+
+**2026-12-21 · Revision 0.6-audit.1 · D0, G1–G4, M2–M5, V01–V04 · Open gates**
+
+Reviewed `b50d887` against [ADR 013](decisions/013-one-engine.md) and the
+acceptance cases. The [checklist](gates.md) pairs existing assertions with
+the next checks. Keeping a dated snapshot avoids a second specification
+but requires rechecking the cited paths after integration. No behavior,
+entitlement, privacy default or acceptance criterion changed.
+
+Prioritize independent R4/N1 geometry and pixel expectations alongside
+B2/B5 shell cancellation and recovery. The signed worker probes leave
+real launch, broker isolation and aggregate cost open. J2 replacement
+occurs between timer turns. Keep network privilege subject to
+[owner direction and review](gates.md#before-adding-network-privilege).
+
+Linux x86_64, Rust 1.88. Inspected normal dependencies with
+`cargo tree --offline --locked -e normal -p browser -p protocol -p script -p transport`.
+Neither browser nor protocol pulls in the script VM or transport.
+A local comparison against the verification tables found all 21 distinct
+case IDs, with S1 split into host and shared checks. The documentation
+check validated 33 documents and the single-engine guard passed.
+No runtime suites, Mac, network or personal data used in this review.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

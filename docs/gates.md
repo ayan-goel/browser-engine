@@ -1,0 +1,118 @@
+# Single-engine gate checklist
+
+At `b50d887`, M1 has [Mac evidence](progress/2026-12-21-baseline.md#offline-reader).
+M2 and M3 can advance independently. M4 needs both. M5 needs M3.
+M2–M5 remain open. Use [the spec](../SPEC.md#milestones) for requirements
+and the [verification guide](verification.md#recording-results) to record each
+result on the revision tested. **Mac** means a logged-in Apple Silicon target.
+Use synthetic inputs and temporary profiles throughout. Ayan must approve
+any change to privacy defaults or addition of privileges. Keep the current
+[design process](../SPEC.md#design) for UI work.
+
+[ADR 013](decisions/013-one-engine.md) governs every page. The [app](../Makefile)
+links the Rust reader. Its Cargo dependency tree includes only engine, resources
+and shared inflate in normal builds. The two
+[layout paths](../crates/browser/src/reader/resources.rs)
+use the same Rust engine and CPU painter. QuickJS belongs to the separate script
+worker. TLS uses ring and webpki. The reference server is test-only.
+Keep the [source guard](../tests/single-engine.sh) and inspect signed binaries.
+A source scan cannot establish runtime isolation. Retired host results do not count.
+
+## M2 · Shell and privacy
+
+| Case | Evidence in tree | Next check |
+| --- | --- | --- |
+| B1 | [Shell](../crates/platform-macos/ShellChecks.swift), [shortcut](../crates/platform-macos/ShortcutChecks.swift) and [text](../crates/platform-macos/TextChecks.swift) checks use offscreen windows. | **Mac** Exercise two visible windows by keyboard, including focus after background changes, private reopen refusal, find, clipboard, wrapped links with VoiceOver and zoom across displays. |
+| B2 | [Reader](../crates/browser/src/reader/tests.rs) navigation is synchronous. [Address parsing](../crates/resources/tests/urls.rs) and [stale broker events](../crates/resources/tests/broker.rs) run separately. | With a synthetic shell loader, delay A, commit B and verify late A changes nothing. Count requests and commits. Check bare hosts, opt-in search on Enter only, denied input, drafts across redirects, provisional versus committed origin, stop, certificate errors and history branching. |
+| B3 | [Profile tests](verification.md#m2-fixture-records) cover bookmark edits and search. Only self-tests call the native client. No transfer workflow. | On **Mac** verify visible confirmation, rename, lookup and removal. Model chooser scope, safe names, quarantine, progress, cancellation cleanup and duplicate refusal with synthetic files. No auto-open. Real file authority requires owner direction and isolation. |
+| B4 | [Fixture allowlisting](../crates/browser/src/site.rs) denies foreign destinations. No grant lifecycle test. | Simulate origin and capability prompts. Deny background, unsupported and unsolicited requests. Check one use, navigation and close revocation, pop-up blocking and handoff confirmation without external action. |
+| B5 | [Child failures](../crates/protocol/tests/process.rs) preserve a harness frame. The [view](../crates/platform-macos/ReaderPage.swift) calls Rust synchronously, including fixture preparation. | **Mac** Terminate a shell-owned fixture renderer during load and idle. Verify other tabs respond, old work retires, recovery needs user action and an unclean relaunch offers review without looping. |
+| P1 | Shell checks release a private tab. [Native checks](../crates/platform-macos/ProfileChecks.swift) reject private edits. Normal launch stays memory-only. | **Mac** Use one fixture origin in both modes. Close the final private window, reopen and restart. Check empty private history and absence of synthetic private markers in records, logs and restore data. |
+| P2 | [Storage tests](../crates/browser/src/profile/storage_tests.rs) and [child exit](../crates/browser/src/profile/storage/restart.rs) cover stale revisions, newer files and interruption before rename. | **Mac** Clear during a queued save and relaunch after interruption around replacement and sync. Verify lazy restore, cleared records stay absent and damaged or newer files remain unchanged. Migration interruption remains untested. [No migration exists](decisions/024-offline-profile.md#atomic-local-storage). Never import old data silently. |
+| S1 host | [Build checks](../Makefile) inspect signature and direct frameworks. Native self-tests run the standalone reader. | **Mac** Inspect signed app entitlements and dependencies, then verify unauthorized file, profile and network denial with positive controls through the actual host. Pair with B5. |
+
+## M3 · Styled documents
+
+| Case | Evidence in tree | Next check |
+| --- | --- | --- |
+| R3 | [Cascade cases](verification.md#m3-style-reproduction) cover precedence, inheritance and recovery. [90 color vectors](progress.md#escaped-color-functions) cover a narrow subset. | Retain these regressions. Check the pinned page's computed values before attributing a wrap or pixel change to layout. |
+| R4 | [Boxes and image reflow](../crates/engine/src/styled/tests.rs) use fixed advances. [Inline runs](../crates/engine/src/styled/lines.rs) omit inline padding and borders. [Image sizing](../crates/engine/src/styled.rs) runs only after a picture arrives. | At 320 and 1024 CSS px pin line breaks, mixed-size baselines, wrapped link edges and hits with real fixture fonts. Check declared space before decode, intrinsic ratios after arrival, alt text, combining marks and missing glyphs. |
+| R5 | [Replay](../crates/engine/src/paint/replay_tests.rs) reuses masks but rebuilds edited scenes. [Bridge tests](../crates/browser/src/bridge/tests.rs) reject stale pixels. | Compare retained-document edits, recolor, resize, zoom, scroll and scale changes against fresh geometry and exact pixels. Count parses on scroll and check unchanged geometry on recolor. Repeat display changes on **Mac**. |
+| R6 | [HTML cases](../crates/engine/src/html/tests.rs) exercise malformed input, duplicate attributes and four parser ceilings. [Handles](../crates/engine/src/html/dom.rs) reject replacement documents. | Retain the boundary tests. Replay malformed and duplicate-attribute cases at different chunk splits, comparing recovery and typed failures. |
+| N1 | [Color page](../crates/browser/src/reader/color_tests.rs) checks dimensions, reflow and local denial. The bridge samples a header pixel. [Worker parity](../crates/protocol/tests/support/color.rs) shares the painter. | Pin independently derived box, link and pixel expectations for the styled fixture at both widths. Instrument the reader boundary for zero requests on denial and one commit per permitted read. |
+
+## M4 and M5 · Shared isolation
+
+[Recorded Mac probes](progress.md#raster-parity) used a distinct ad hoc signed
+[test bundle](../tests/protocol-sandbox.sh) with only App Sandbox and only
+libSystem linked directly. The [driver](../crates/protocol/examples/sandbox-check.rs)
+could open both synthetic files read/write and reach its loopback listener.
+The worker received six explicit permission denials for document and profile
+read and write opens, loopback connect and bind. The same binary returned
+layout, cancelled work, preserved a frame on failure and recovered manually.
+[Two raster comparisons](progress.md#https-to-pixels) matched 7,372,800 RGBA
+bytes each and link hits at 1024 × 1800. The original driver supplied the resource list. [Version 3](progress.md#isolated-discovery) now scans in a separate child.
+
+- [ ] **S1 · Mac** Repeat denials through the real launch path for each applicable
+  worker. Check broker authority separately. Review inherited descriptors,
+  descendants, services and cross-document storage in the worker's own
+  container. A fresh process with a fixed identity can still share storage.
+- [ ] **S2** Extend [v1](verification.md#offline-fixture-ipc) and
+  [v2](verification.md#offline-raster-worker) receiver tests to the integrated
+  endpoints. Bind sender and authority independently of numeric IDs. Reject
+  malformed, oversized, foreign or obsolete messages before allocation or
+  mutation. Verify zero grants, history writes and frame changes on rejection.
+- [ ] **S3 · Mac** Extend [boundary tests](verification.md#decoded-body-budgets)
+  across every applicable [ceiling](../SPEC.md#security) below, at and above.
+  Measure aggregate CPU, IPC, allocations and peak memory including host copies.
+  Exercise cancellation, visible failure and recovery under concurrent load.
+  Record dependency review, OS, signing and outstanding release checks.
+
+## M4 · Static browsing
+
+| Case | Evidence in tree | Next check |
+| --- | --- | --- |
+| N2 | [Broker tests](verification.md#controlled-broker) reject live intent, callbacks, submissions and bad peers. [HTTPS](verification.md#controlled-https) uses supplied answers and trust. | Repeat changed-answer and redirect cases across shell and broker. Count zero connections on rejection and verify no fallback. Actual resolver, pinned connection and TLS identity together require the privilege review below. |
+| N3 | [Scheduling and coding](../crates/resources/tests/broker.rs) cover deadlines, accounting and slot reuse. [Policy](../crates/resources/tests/static_policy.rs) rejects unsupported fields. | Drive stalls, cancellation during decoding, excess output, wrong media and unsupported policy through integrated loading. Check underlying work stops, slots return, missing images stay local and no persistent HTTP cache appears. |
+| B6 static | [In-memory delivery](../crates/protocol/tests/support/pipeline.rs) supplies HTML, CSS, three images and a localized 404. Worker discovery now runs in the test harness. No public shell browsing. | **Mac** Use a fresh synthetic profile and approved isolated transport. Read static documentation, verify discovered resources against policy and check visible origin, navigation and failures. Keep the M6 workflow separate. |
+
+### Before adding network privilege
+
+1. Obtain **Ayan's direction before adding any privileged capability** under
+   [the contributor rules](../AGENTS.md#verification-and-scope). The roadmap
+   and test probes grant none. Update [SPEC first](../SPEC.md#development).
+   Keep the offline app and renderers free of network entitlements. Only an
+   isolated broker may open network connections. Never relax production
+   policy for a test.
+2. Verify URL, HTTP and TLS on controlled transports before connecting the
+   broker. Before public use, require M2 and M3 acceptance, verified target
+   isolation and independent M4 reviews of
+   [address exclusions and peer binding](decisions/016-resource-boundary.md#review),
+   [TLS, trust and dependencies](decisions/020-tls.md), decoder costs and
+   [response policy](decisions/022-offline-broker.md). Record N2–N3, S1–S3
+   and B6 static before claiming M4. Missing evidence keeps the gate closed.
+3. Enforce [F01–F04](../SPEC.md#networking) and [A03](../SPEC.md#architecture).
+   Only deliberate public HTTPS GET documents and same-origin styles and
+   images. Use a fresh sandboxed renderer per document. Strip fragments,
+   reject local, private, link-local and loopback destinations, check every
+   answer, pin the checked numeric peer and repeat on every same-origin
+   redirect. Reject origin changes. Verify chain, name, time and protocol
+   state with audited primitives and certificate validation. Fail closed.
+4. Apply Fetch, CSP and mixed-content restrictions before loading. Block
+   unsupported required policies. Keep [S03 limits](../SPEC.md#security),
+   cancellation and per-hop checks.
+   No credentials, cookies, client certificates, frames, scripts, uploads,
+   downloads, persistent HTTP cache, automatic retries or fallback. Public
+   scripting needs separate approval. Distribution needs S04 and owner approval.
+
+## M5 · Offline interaction
+
+[Signed script checks](verification.md#m5-script-experiments) use a separate
+test worker with compiled cases and fixed exit statuses. Keep the reader
+disconnected from scripts. Verify isolation before executing fixture scripts.
+
+| Case | Evidence in tree | Next check |
+| --- | --- | --- |
+| J1 | [Event fixture](../crates/script/src/page.rs) checks dispatch, prevention, promise and timer order, text and pixels at selected checkpoints. | Retain those assertions through isolated fixture input and task-boundary rendering. Verify dirty work reaches only the current document. |
+| J2 | [Supervisor](../crates/script/tests/supervisor/mod.rs) kills a stall and exercises exhaustion. Navigation occurs between timer turns. [Internal job admission](decisions/023-script.md) remains open. | Check heap, stack and task time boundaries and VM-level pending-job limits. **Mac** Navigate during a timer and verify shell responsiveness and rejection of late callbacks and frames. |
+| J3 | [Worker assertions](../crates/script/src/requests.rs) compare GET and POST bytes, local denials, replacement and deferred fetch. | **Mac** Observe the actual fixture run for zero socket opens, body writes or IPC transfers. Verify reload, history and recovery never replay a submission. Keep observations free of body data. |

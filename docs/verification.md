@@ -2,7 +2,8 @@
 
 Record actual results in [progress](progress.md). An executable suite proves
 only the assertions it runs. [Milestones](../SPEC.md#milestones) also require
-the remaining manual, safety and compatibility evidence.
+the remaining manual, safety and compatibility evidence. Use the
+[M2–M5 checklist](gates.md) to find the next check for each case.
 
 ## Reproduction
 
