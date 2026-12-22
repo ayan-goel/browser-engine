@@ -17,7 +17,8 @@ excludes live scripts, login, submissions and downloads.
 [reader action controls](progress.md#reader-action-controls) now have
 offscreen native evidence. [Signed tab recovery](progress.md#signed-tab-recovery)
 connects premature exit and idle launcher interruption to the reader that
-displays the checked fixture pixels. The original findings below describe `0f30be3`.
+displays the checked fixture pixels. The [desktop evidence](progress.md#desktop-shell-evidence) closes S1 host
+and most of B1. The original findings below describe `0f30be3`.
 Use the [gate checklist](gates.md) for current remaining checks.
 
 ## Acceptance and integration

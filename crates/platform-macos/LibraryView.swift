@@ -38,7 +38,7 @@ final class LibraryView: NSView {
         sections.segmentDistribution = .fillEqually
         sections.target = sheet
         sections.action = #selector(sheet.switchSection)
-        sections.setAccessibilityLabel("Library sections")
+        sections.describe("Library sections")
         search.maximumRecents = 0
         search.recentsAutosaveName = nil
         search.delegate = sheet
@@ -47,7 +47,7 @@ final class LibraryView: NSView {
         name.delegate = sheet
         name.usesSingleLineMode = true
         name.placeholderString = "Bookmark name"
-        name.setAccessibilityLabel("Bookmark name")
+        name.describe("Bookmark name")
         for field in [search as NSTextField, name] {
             field.setContentHuggingPriority(.defaultLow, for: .horizontal)
             field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

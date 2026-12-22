@@ -20,7 +20,7 @@ final class ReaderNotice: NSView {
         address.alignment = .left
         address.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         address.textColor = .secondaryLabelColor
-        address.setAccessibilityLabel("Failed destination")
+        address.describe("Failed destination")
         labels.orientation = .vertical
         labels.alignment = .leading
         labels.spacing = 2
@@ -74,7 +74,7 @@ final class ReaderNotice: NSView {
         reason.stringValue = text ?? ""
         reason.textColor = loading ? .secondaryLabelColor : .systemRed
         reason.alignment = key == nil ? .center : .left
-        reason.setAccessibilityLabel(loading ? "Pending destination" : "Page error")
+        reason.describe(loading ? "Pending destination" : "Page error")
         address.stringValue = key ?? ""
         address.isHidden = key == nil
         isHidden = text == nil

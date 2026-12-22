@@ -179,8 +179,9 @@ through [fixed messages](../decisions/098-script-session.md). Require
 
 The same suites print [measured limits](../../crates/script/src/runtime/measure.rs)
 on every run. Stack bytes run from VM creation to the deepest native
-callback, so they exceed 512 KiB by the frames below the VM's own check.
-Allow 16 KiB for those. The largest buffer plus live bytes must come within
+callback. Set the VM limit to 496 KiB. The next recursion step must
+cross that threshold, and the last accepted callback must stay at or
+below the full 512 KiB ceiling. The largest buffer plus live bytes must come within
 4 KiB of 64 MiB, and small objects within 1 MiB.
 
 Queue counts remove entries one at a time when a task ends, before any

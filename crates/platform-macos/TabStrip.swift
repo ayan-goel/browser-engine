@@ -41,7 +41,7 @@ final class ReaderTab {
     private func updateTitle(_ title: String) {
         let name = title.isEmpty ? "Offline Reader" : title
         if button.title != name { button.title = name }
-        button.setAccessibilityLabel("Tab, " + name)
+        button.describe("Tab, " + name)
     }
 }
 
@@ -87,7 +87,7 @@ extension ReaderWindow {
         }
         // Keep extra width in the address field on large windows.
         button.widthAnchor.constraint(equalToConstant: 36).isActive = true
-        button.setAccessibilityLabel(title)
+        button.describe(title)
         button.bezelStyle = .accessoryBarAction
         button.toolTip = title
         return button

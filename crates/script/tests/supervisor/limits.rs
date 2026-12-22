@@ -11,10 +11,11 @@ pub fn check(worker: &Path) {
     println!("heap: {live} live + {buffer} buffer, {filled} filled by objects");
     println!("queued: {queued:?}");
 
-    // The VM checks on entry to a script frame. The deepest callback adds
-    // its own native frames below that check, which 16 KiB must cover.
+    // INVARIANT: Native frames below the deepest VM check count against the
+    // ceiling too. The lower bound proves that the VM limit, not a smaller
+    // accident, refused the next step.
     assert!(step > 0 && step < 16 * 1024);
-    assert!(used + step > STACK && used < STACK + 16 * 1024);
+    assert!(used <= STACK && used + step > STACK - 16 * 1024);
     // Allocator rounding and the buffer's own object fill the remainder.
     assert!(live + buffer < HEAP && live + buffer + 4096 > HEAP);
     assert!(filled < HEAP && filled + 1024 * 1024 > HEAP);

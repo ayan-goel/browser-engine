@@ -97,11 +97,11 @@ final class LibrarySheet: NSObject, NSSearchFieldDelegate {
         switch section {
         case .bookmarks:
             content.search.placeholderString = "Search bookmarks"
-            content.search.setAccessibilityLabel("Search bookmarks")
+            content.search.describe("Search bookmarks")
             content.action("Bookmark This Page…") { [weak self] in self?.requestBookmark() }
         case .history:
             content.search.placeholderString = "Search history"
-            content.search.setAccessibilityLabel("Search history")
+            content.search.describe("Search history")
             content.action("Clear History…") { [weak self] in self?.prompt(.clear) }
             content.option("Record history", state.recording) { [weak self] on in
                 self?.apply(.history(on))

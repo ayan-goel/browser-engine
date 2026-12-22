@@ -3,7 +3,11 @@ import AppKit
 extension Workflow {
     func expect(_ title: String, _ choices: [String]) {
         view.layoutSubtreeIfNeeded()
+        #if ACTION_SHELL
+        precondition(window.isVisible == ReaderApp.visible && !view.isHidden)
+        #else
         precondition(!window.isVisible && !view.isHidden)
+        #endif
         precondition(view.origin.stringValue == "fixture://reader")
         precondition(view.mode.stringValue == (privateWindow ? "Private window" : "Normal window"))
         precondition(view.heading.stringValue == title)

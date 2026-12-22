@@ -8,7 +8,10 @@ pub mod boundaries;
 pub mod measure;
 
 const HEAP: usize = 64 * 1024 * 1024;
-const STACK: usize = 512 * 1024;
+// The VM checks its stack on entry to a script frame. A native callback below
+// that check is not counted, so hold back 16 KiB to keep the whole task within
+// the 512 KiB ceiling of S03.
+const STACK: usize = (512 - 16) * 1024;
 
 #[derive(Clone, Copy)]
 struct TaskDeadline(Instant);

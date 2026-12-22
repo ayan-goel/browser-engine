@@ -28,6 +28,16 @@ private final class ReaderLink: ReaderElement {
     }
 }
 
+extension NSControl {
+    func describe(_ label: String) {
+        // AppKit exposes the cell, not this view, as the control's element.
+        // A label on the view alone leaves a text field unnamed and lets a
+        // button such as Remove be read without the address it removes.
+        setAccessibilityLabel(label)
+        cell?.setAccessibilityLabel(label)
+    }
+}
+
 extension ReaderPage {
     func expose(_ map: TextMap) {
         setAccessibilityElement(true)

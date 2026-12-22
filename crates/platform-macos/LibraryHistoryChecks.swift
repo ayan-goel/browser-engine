@@ -63,7 +63,7 @@ extension LibraryControlChecks {
             await withCheckedContinuation { continuation in
                 store.search("") { _ in continuation.resume() }
             }
-            guard buttons(sheet.content, "Remove…").first?.accessibilityLabel()?.contains(guide) == true else {
+            guard buttons(sheet.content, "Remove…").first?.cell?.accessibilityLabel()?.contains(guide) == true else {
                 throw Failure("Missing exact key on history action")
             }
             try key(sheet, "R", 15, [.command, .shift])

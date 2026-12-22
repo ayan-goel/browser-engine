@@ -377,6 +377,10 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
+Reserve 16 KiB of the script stack ceiling for native callbacks below
+QuickJS's entry check. Require the measured callback depth to fit within
+512 KiB. See the [stack check](docs/verification/script.md#script-limits-in-bytes-and-time).
+
 Apply Darwin CPU limits before handling input. The driver rejects a worker
 on a resident sample above the ceiling or a task query failure. If Darwin
 reports the task gone, still require clean exit within the deadline.
@@ -423,7 +427,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
-| 0.62 | 2026-12-22 | Integrate [script task frames](docs/decisions/README.md) and shipped app denial checks (M2, M5, J01–J03, B01–B05, S01–S03). M2 and M5 stay open. |
+| 0.62 | 2026-12-22 | Enforce the [whole script stack ceiling](docs/progress.md#script-stack-ceiling) and integrate [app access checks](docs/progress.md#desktop-shell-evidence) (M2, M5, J01–J03, B01–B05, S01–S03). |
+| 0.58-desktop.1 | 2026-12-22 | M2, A02, B01–B05, B10–B12, S01–S02 [Desktop shell evidence](docs/progress.md#desktop-shell-evidence) closes S1 host and names controls for assistive clients. Visible checks remain open. |
 | 0.58-script-evidence.1 | 2026-12-22 | M5, J01–J03, S02–S03 [Script session evidence](docs/progress.md#script-session-evidence) closes J1–J3 on the signed worker. S1–S3 keep M5 open. |
 | 0.61 | 2026-12-22 | Integrate the portable [page session](docs/decisions/095-page-session.md) (M4, A01–A03, B06–B09, N01–N05). The reader does not link it. |
 | 0.58-session.1 | 2026-12-22 | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03 [Page session](docs/progress.md#page-session) orders one tab's work over controlled services. No reader or gate change. |

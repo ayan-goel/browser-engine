@@ -28,8 +28,8 @@ extension LibrarySheet {
             for (key, label) in state.bookmarks {
                 let rename = content.button("Rename") { [weak self] in self?.prompt(.rename(key, label)) }
                 let remove = content.button("Remove") { [weak self] in self?.prompt(.remove(key)) }
-                rename.setAccessibilityLabel("Rename " + key)
-                remove.setAccessibilityLabel("Remove " + key)
+                rename.describe("Rename " + key)
+                remove.describe("Remove " + key)
                 content.row([content.address(key, label: label), openButton(key), rename, remove])
             }
         case .history:
@@ -39,7 +39,7 @@ extension LibrarySheet {
                     guard let self, owner?.library === store, searchID == rows else { return }
                     prompt(.removeVisit(key))
                 }
-                remove.setAccessibilityLabel("Remove " + key + " from history")
+                remove.describe("Remove " + key + " from history")
                 // A shortcut must never guess between multiple results.
                 if state.history.count == 1 {
                     remove.keyEquivalent = "R"
@@ -78,7 +78,7 @@ extension LibrarySheet {
             owner.newTab()
             owner.page.open(key)
         }
-        open.setAccessibilityLabel("Open \(key) in a new tab")
+        open.describe("Open \(key) in a new tab")
         return open
     }
 
