@@ -25,6 +25,12 @@ offset before rounding was the simpler choice but can move an edge by one
 row between frames. v1–v3 keep their bytes and limits. Record coding moved
 into shared modules, and one manifest now serves the fixture and page formats.
 
+**Titles.** Each v4 frame carries the page title as at most 512 bytes of plain
+text, so the shell never parses HTML for a tab label. The guest collapses
+whitespace and drops control and bidirectional formatting characters. The
+reader refuses a frame whose title contains any. A page without a title sends
+an empty field and the shell chooses its own fallback.
+
 ## Page path contracts
 
 **2026-12-22 · Revision 0.58 · M4 · A01–A03, B06–B09, N01–N05, S01–S03 · Plan**

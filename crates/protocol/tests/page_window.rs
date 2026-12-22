@@ -99,6 +99,7 @@ fn the_first_frame_matches_v2_pixels_and_links() {
     let old = RasterFrame::read(&output[..], id(), 700, 1800).unwrap();
     let new = page(COLOR, 1800, 0);
     assert!(old.rgba == new.rgba);
+    assert_eq!(new.title, "The color of a pixel");
     // Fewer inert records must not change the answer at any pixel.
     assert!(new.hits.len() < old.hits.len());
     for y in 0..1800 {

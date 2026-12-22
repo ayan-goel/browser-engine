@@ -6,7 +6,7 @@ use crate::{
     Error, Failure, Operation, PageFrame, PageRequest, RasterFrame, RasterRequest, Resource, Window,
 };
 use engine::css;
-use engine::html::NodeKind;
+use engine::html::{Document, NodeKind};
 use engine::image::Images;
 use engine::layout::Scene;
 use engine::paint::{Painter, View};
@@ -57,6 +57,7 @@ pub(super) fn page(id: Operation, input: impl Read, mut output: impl Write) -> R
             window,
             content_height: drawn.scene.height.ceil() as u32,
             hits: regions::blocking(&drawn.scene, window)?,
+            title: drawn.title,
             rgba: drawn.rgba,
         })
     });
@@ -75,6 +76,7 @@ pub(super) fn page(id: Operation, input: impl Read, mut output: impl Write) -> R
 }
 
 struct Drawn {
+    title: String,
     scene: Scene,
     rgba: Vec<u8>,
 }
@@ -145,5 +147,28 @@ fn render(
     let rgba = painter
         .render_window(&scene, &images, view, window.offset as usize)
         .map_err(|_| Failure::Layout)?;
-    Ok(Drawn { scene, rgba })
+    Ok(Drawn {
+        title: title(&doc),
+        scene,
+        rgba,
+    })
+}
+
+/// The first title element in tree order, as the bundled reader chooses.
+fn title(doc: &Document) -> String {
+    let mut stack = vec![doc.root()];
+    while let Some(node) = stack.pop().and_then(|id| doc.get(id)) {
+        if matches!(&node.kind, NodeKind::Element { name, .. } if name == "title") {
+            let text = node
+                .children
+                .iter()
+                .filter_map(|id| match &doc.get(*id)?.kind {
+                    NodeKind::Text(text) => Some(text.as_str()),
+                    _ => None,
+                });
+            return crate::page::title::clean(text.flat_map(str::chars));
+        }
+        stack.extend(node.children.iter().rev());
+    }
+    String::new()
 }

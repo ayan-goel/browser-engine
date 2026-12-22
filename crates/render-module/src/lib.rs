@@ -7,7 +7,7 @@ use std::cell::RefCell;
 
 const MAX_PACKET: usize = 32 + (1 << 20);
 // The v4 frame prefix is the largest. Older readers keep their own ceilings.
-const MAX_REPLY: usize = 32 + 12 + (16 << 20) + (64 << 10);
+const MAX_REPLY: usize = 32 + 14 + 512 + (16 << 20) + (64 << 10);
 
 enum Slot {
     Empty,

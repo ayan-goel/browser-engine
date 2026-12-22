@@ -1,4 +1,4 @@
-use super::{MAX_EXTENT, Tag, VERSION, Window};
+use super::{MAX_EXTENT, Tag, VERSION, Window, title};
 use crate::raster::{
     hits::{self, HitRegion, MAX_HIT_BYTES},
     opaque,
@@ -7,13 +7,15 @@ use crate::wire::read_exact_message;
 use crate::{Error, Failure, Operation};
 use std::io::{Read, Write};
 
-const FIXED: usize = Window::BYTES + 4;
+const FIXED: usize = Window::BYTES + 4 + 2;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct PageFrame {
     pub window: Window,
     /// Whole rows of the document, independent of this window.
     pub content_height: u32,
+    /// Plain text for a tab label. Empty when the page has no title.
+    pub title: String,
     pub rgba: Vec<u8>,
     /// Frame coordinates. The offset is already subtracted.
     pub hits: Vec<HitRegion>,
@@ -41,7 +43,7 @@ impl PageFrame {
 
     /// The largest reply for a window, including its header.
     pub fn max_reply(window: Window) -> Result<usize, Error> {
-        Ok(32 + FIXED + window.pixel_bytes()? + MAX_HIT_BYTES)
+        Ok(32 + FIXED + title::MAX_BYTES + window.pixel_bytes()? + MAX_HIT_BYTES)
     }
 
     pub fn write(&self, mut output: impl Write, id: Operation) -> Result<(), Error> {
@@ -49,11 +51,14 @@ impl PageFrame {
             return Err(Error::Limit);
         }
         opaque(&self.rgba)?;
+        title::check(&self.title)?;
         let hits = hits::encode(&self.hits, self.window.width, self.window.height)?;
-        let size = FIXED + self.rgba.len() + hits.len();
+        let size = FIXED + self.title.len() + self.rgba.len() + hits.len();
         output.write_all(&id.header(VERSION, Tag::Frame as u8, size))?;
         output.write_all(&self.window.encode())?;
         output.write_all(&self.content_height.to_le_bytes())?;
+        output.write_all(&(self.title.len() as u16).to_le_bytes())?;
+        output.write_all(self.title.as_bytes())?;
         output.write_all(&self.rgba)?;
         output.write_all(&hits)?;
         Ok(())
@@ -82,7 +87,7 @@ impl PageFrame {
         // Bound the remaining metadata before reading any of the body.
         let count = window.pixel_bytes()?;
         let extra = size.checked_sub(FIXED + count).ok_or(Error::Malformed)?;
-        if extra > MAX_HIT_BYTES {
+        if extra > title::MAX_BYTES + MAX_HIT_BYTES {
             return Err(Error::Limit);
         }
         let mut shape = [0; Window::BYTES];
@@ -98,14 +103,27 @@ impl PageFrame {
         if content_height > MAX_EXTENT {
             return Err(Error::Limit);
         }
+        let mut word = [0; 2];
+        input.read_exact(&mut word)?;
+        let length = usize::from(u16::from_le_bytes(word));
+        // Split the declared remainder between both fields before allocating.
+        let regions = extra.checked_sub(length).ok_or(Error::Malformed)?;
+        if length > title::MAX_BYTES || regions > MAX_HIT_BYTES {
+            return Err(Error::Limit);
+        }
+        let mut label = vec![0; length];
+        input.read_exact(&mut label)?;
+        let title = String::from_utf8(label).map_err(|_| Error::Malformed)?;
+        title::check(&title)?;
         let mut rgba = vec![0; count];
         input.read_exact(&mut rgba)?;
-        let mut metadata = vec![0; extra];
+        let mut metadata = vec![0; regions];
         read_exact_message(input, &mut metadata)?;
         opaque(&rgba)?;
         Ok(Self {
             window,
             content_height,
+            title,
             rgba,
             hits: hits::decode(&metadata, window.width, window.height)?,
         })

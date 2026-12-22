@@ -5,6 +5,7 @@ use crate::raster::pixel_bytes;
 mod frame;
 mod request;
 mod scan;
+pub(crate) mod title;
 pub use frame::PageFrame;
 pub use request::PageRequest;
 pub use scan::PageScan;

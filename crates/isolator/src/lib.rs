@@ -12,7 +12,7 @@ use wasmi::{
 mod tests;
 
 pub const MAX_REQUEST: usize = (1 << 20) + 32;
-const MAX_REPLY: usize = (16 << 20) + (64 << 10) + 44;
+const MAX_REPLY: usize = (16 << 20) + (64 << 10) + 558;
 const MEMORY: usize = 192 << 20;
 #[cfg(feature = "embedded")]
 const MODULE: &[u8] = include_bytes!(env!("BROWSER_RENDER_MODULE"));

@@ -345,7 +345,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
 | Fixture IPC v1 | 32-byte header, 16 KiB HTML plus 1–4,096 CSS px width, 64 KiB reply payload, absolute geometry up to 1,048,576 CSS px, 5 s worker runtime |
 | Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
-| Page IPC v4 | 32-byte header, 1 MiB request payload including 16 KiB HTML and the v2 resource records, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
+| Page IPC v4 | 32-byte header, 1 MiB request payload including 16 KiB HTML and the v2 resource records, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | macOS fixture worker (v1–v3) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |

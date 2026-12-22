@@ -5,6 +5,9 @@ use protocol::{
 };
 use resources::MediaType;
 
+// Header, window, height, title length and a six-byte title.
+const PIXELS: usize = 32 + 8 + 4 + 2 + 6;
+
 const WINDOW: Window = Window {
     width: 2,
     height: 3,
@@ -31,6 +34,7 @@ fn frame() -> PageFrame {
     PageFrame {
         window: WINDOW,
         content_height: 70_000,
+        title: "Tab é".into(),
         rgba: vec![255; 24],
         hits: vec![HitRegion {
             left: 0,
@@ -84,7 +88,7 @@ fn both_directions_require_exact_identity_role_length_and_eof() {
 fn a_reply_must_match_the_requested_window_and_stay_opaque() {
     // Width, height and offset sit at 32, 34 and 36. The last pixel byte
     // before the hit record is an alpha channel.
-    for at in [32, 34, 36, 39, 44 + 23] {
+    for at in [32, 34, 36, 39, PIXELS + 23] {
         let mut bytes = encoded();
         bytes[at] ^= 1;
         assert_eq!(read(&bytes), Err(Error::Malformed), "{at}");
@@ -96,7 +100,7 @@ fn a_reply_must_match_the_requested_window_and_stay_opaque() {
 
 #[test]
 fn regions_cannot_leave_the_frame_or_name_a_remote_target() {
-    let start = 44 + 24;
+    let start = PIXELS + 24;
     // Move each edge past the frame, invert a rectangle, then corrupt text.
     for (at, value) in [(start + 4, 3), (start + 6, 4), (start, 2), (start + 2, 3)] {
         let mut bytes = encoded();
@@ -202,4 +206,19 @@ fn one_manifest_admits_only_its_own_operations_and_names() {
     let mut packet = page.finish().unwrap();
     packet.window.offset = 2048;
     packet.write(Vec::new(), op(91)).unwrap();
+}
+
+#[test]
+fn a_title_cannot_hide_controls_or_borrow_other_fields() {
+    // Set the length, then damage the text and its encoding in place.
+    for (at, value) in [(44, 7), (44, 0), (45, 255), (46, b'\n'), (51, b'x')] {
+        let mut bytes = encoded();
+        bytes[at] = value;
+        assert!(read(&bytes).is_err(), "{at}");
+    }
+    let mut page = frame();
+    page.title = "x".repeat(513);
+    assert_eq!(page.write(Vec::new(), id()), Err(Error::Limit));
+    page.title = "\u{202e}gpj".into();
+    assert_eq!(page.write(Vec::new(), id()), Err(Error::Malformed));
 }
