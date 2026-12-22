@@ -65,6 +65,19 @@ demonstrate live resource selection or an independent rendering oracle.
 The separate [comparison](../../crates/protocol/tests/support/color.rs)
 uses the engine directly to verify the native reference pixels and link.
 
+## Cross-tab storage control
+
+Revision 0.21 tests [ADR 039](039-wasmi.md) under inherited App Sandbox.
+Create one empty marker in the launcher's own test container after the
+first tab finishes. Require its exact name and native readability in each
+of the second tab's workers before and after every probe. The build
+provides the fixed local container and UUID. No page or client selects
+a path. The signed test tool contains a second module with the dedicated
+denial export. The normal rendering module still has no such export.
+This increases the test executable size and timed work. Remove only a
+marker the launcher created exclusively, including on client invalidation.
+Do not infer native container isolation from guest refusal.
+
 ## What remains open
 
 A launcher and its children share sandbox authority and may share container

@@ -38,6 +38,11 @@ fn paint() -> Option<()> {
         .read_to_end(&mut request)
         .ok()?;
     let frame = isolator::serve(mode, ids, &request).ok()?;
+    // Only this build knows the launcher marker. A missing native positive
+    // control or any unexpected guest result invalidates the entire reply.
+    if ids[0] == 2 {
+        isolator::verify_launcher(env!("BROWSER_LAUNCH_BUILD")).ok()?;
+    }
     check_peak();
     io::stdout().lock().write_all(&frame).ok()
 }

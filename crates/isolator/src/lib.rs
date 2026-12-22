@@ -141,6 +141,8 @@ pub fn serve(mode: u32, ids: [u64; 3], bytes: &[u8]) -> Result<Vec<u8>, Reject> 
 mod probe;
 #[cfg(feature = "denial-probe")]
 pub use probe::verify;
+#[cfg(all(feature = "denial-probe", target_os = "macos"))]
+pub use probe::verify_launcher;
 
 #[cfg(feature = "host-probe")]
 mod host_probe;

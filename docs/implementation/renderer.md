@@ -91,5 +91,7 @@ The launcher verifies the tool before every spawn and checks the child exit
 and peak memory before returning a result. The client validates exact
 bytes, IDs and elapsed time. The styled page adds two v3 discovery
 requests and one v2 raster under a second tab identity. `Discovery::write`
-checks role constraints even for a serialized request. See [ADR 049](../decisions/049-launch-study.md)
+checks role constraints even for a serialized request. A separate
+[probe build](../../tests/build-probe.sh) checks guest storage denial
+inside the three signed workers. See [ADR 049](../decisions/049-launch-study.md)
 for the differences from the one-shot service and the remaining limits.

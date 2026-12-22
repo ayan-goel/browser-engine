@@ -7,6 +7,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Launcher storage controls
+
+**2026-12-22 · Revision 0.21 · M4 · A03, S01–S03 · Test only**
+
+The [launcher](decisions/049-launch-study.md#cross-tab-storage-control) leaves
+a unique empty marker after the first tab. All three native wrappers for
+the second tab must see it. A separate probe module must fail all seven
+guest operations in each of three instances before a reply can leave the
+process. This checks denial despite a shared name. It also shows exactly
+why the native host remains trusted.
+
+The initial run stopped on the first scan. The inherited sandbox with an
+empty environment did not resolve the marker using the child's home lookup.
+Using the build machine's fixed study container and a per-build UUID
+restored the native positive control. Two runs on arm64 macOS 27.2.1
+passed 30 children, exact replies, guest denials and three signing controls.
+The final run left no test markers and returned the color frame in
+218.288 ms including probe work. On Linux, `sh tests/isolated.sh` and
+optimized strict Clippy with the probe feature passed. Native external
+access on this route and public readiness are separate checks.
+
 ## Native delivery and relaunch
 
 **2026-12-22 · Revision 0.20 · M2 · B2, B5, P01–P04, N01–N02**

@@ -82,8 +82,10 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
 The [launcher study](progress.md#offline-launch-study) demonstrates a way
 to meet the 5 s deadline for a fixed raster. [Signing controls](progress.md#launcher-identities)
 exercise both XPC peers and the nested executable in a trusted test build.
-Production identity, binding verification to execution, launch-path denials,
-concurrency, mid-paint cancellation and private storage isolation remain open.
+The [marker control](progress.md#launcher-storage-controls) verifies guest
+denial of native storage shared across tabs. Production identity, atomic
+launch verification, external denials on this route, concurrency and
+mid-paint cancellation remain open.
 
 ## M4 · Static browsing
 

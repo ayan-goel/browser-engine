@@ -3,6 +3,7 @@ import Security
 
 final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     private var owner: NSXPCConnection?
+    private let marker = Marker()
     private var next: UInt64 = 0
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
@@ -15,7 +16,10 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
         connection.exportedObject = self
         // An invalidated connection has no further deliveries. End the
         // test-only launcher after its serial work has returned.
-        connection.invalidationHandler = { _exit(0) }
+        connection.invalidationHandler = { [marker] in
+            _ = marker.remove()
+            _exit(0)
+        }
         connection.resume()
         return true
     }
@@ -75,6 +79,11 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
         }
         guard sample.pid > 0 else {
             reply(Data(), 0, UInt64(sample.spawn_error), 0)
+            return
+        }
+        if (id == Series.atLimit && !marker.create()) ||
+            (id == Series.lastPage && !marker.remove()) {
+            reply(Data(), 0, 0, 0)
             return
         }
         reply(cancel ? Data() : frame, sample.pid, sample.spawn_ns, sample.child_ns)

@@ -86,7 +86,7 @@ impl Drop for Marker {
 }
 
 fn check_storage() -> Result<(), Reject> {
-    use std::fs::{self, File};
+    use std::fs::File;
     use std::os::unix::fs::OpenOptionsExt;
     #[cfg(target_os = "macos")]
     let dir = {
@@ -111,11 +111,33 @@ fn check_storage() -> Result<(), Reject> {
         .open(&path)
         .map_err(|_| Reject::Output)?;
     let marker = Marker(path);
-    let sibling = marker.0.with_extension("second");
-    let name = marker.0.to_str().ok_or(Reject::Output)?.as_bytes();
+    check_guest(&marker.0)
+}
+
+#[cfg(target_os = "macos")]
+pub fn verify_launcher(build: &str) -> Result<(), Reject> {
+    // The child has no environment. Sandbox inheritance does not set HOME
+    // to the launcher's container. Use only the local build's fixed path.
+    let root = std::path::Path::new(concat!(
+        env!("HOME"),
+        "/Library/Containers/local.browser-engine.launch-study.launcher/Data"
+    ));
+    if !root.is_absolute()
+        || build.len() != 36
+        || !build.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+    {
+        return Err(Reject::Output);
+    }
+    check_guest(&root.join(format!("be-marker-{build}")))
+}
+
+fn check_guest(marker: &std::path::Path) -> Result<(), Reject> {
+    use std::fs::{self, File};
+    let sibling = marker.with_extension("second");
+    let name = marker.to_str().ok_or(Reject::Output)?.as_bytes();
     let control = || -> Result<(), Reject> {
-        if !fs::metadata(&marker.0).is_ok_and(|m| m.is_file() && m.len() == 0)
-            || File::open(&marker.0).is_err()
+        if !fs::symlink_metadata(marker).is_ok_and(|m| m.is_file() && m.len() == 0)
+            || File::open(marker).is_err()
             || !matches!(sibling.try_exists(), Ok(false))
         {
             return Err(Reject::Output);

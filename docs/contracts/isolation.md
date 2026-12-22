@@ -110,8 +110,10 @@ at its fixed path before each spawn. A mismatched peer must fail the
 handshake. A mismatched tool must return no frame or child PID.
 [ADR 050](../decisions/050-launch-identity.md) limits this evidence to
 a trusted temporary build. Only the launcher may spawn a signed tool
-inheriting its sandbox. Run the unmodified embedded Wasmi library once per
-fixed synthetic scan or raster, close the pipes and require clean exit, a fresh PID
+inheriting its sandbox. Run the ordinary module once per fixed scan or
+raster. In a test build verify a shared launcher filename is visible to
+the native wrapper and inaccessible to the separate import-free probes
+in every second-tab child. Close the pipes and require clean exit, a fresh PID
 and exact parent agreement. Require the complete v2 payload budget to
 fit within the same deadline, including backpressure. Reject a surplus
 byte before launch. Keep the same worker budgets.

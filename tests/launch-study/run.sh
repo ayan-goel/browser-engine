@@ -3,9 +3,13 @@ set -eu
 test "$(uname -s -m)" = "Darwin arm64"
 export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$PWD/target"
 study=tests/launch-study
+build=$(uuidgen)
+export BROWSER_LAUNCH_BUILD="$build"
 sh tests/build-renderer.sh
+sh tests/build-probe.sh
+export BROWSER_PROBE_MODULE="$PWD/target/probe.wasm"
 export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
-cargo build --offline --locked --release -p isolator --features embedded \
+cargo build --offline --locked --release -p isolator --features denial-probe \
     --message-format=json > target/launch-build.json
 # Resolve the exact libc artifact from this build even with a populated cache.
 libc=$(python3 - <<'PY'
@@ -46,7 +50,7 @@ compile_study() {
         tests/macos/FixtureFrame.swift "$@"
 }
 compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
-    "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
+    "$study/launcher/Marker.swift" "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
 compile_study "$study/client/main.swift" -o "$app/Contents/MacOS/Study"
 
 # The two independent sandboxes have no grants. Only their innermost
@@ -77,7 +81,6 @@ code_hash() {
 template=$app
 raster_hash=$(code_hash "$tool")
 wrong=0000000000000000000000000000000000000000
-build=$(uuidgen)
 for mode in normal client launcher raster; do
     app="$work/$mode/Study.app"
     service="$app/Contents/XPCServices/Launcher.xpc"
