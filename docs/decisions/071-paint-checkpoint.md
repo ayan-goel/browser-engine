@@ -1,0 +1,50 @@
+# 071 · Stop a disposable worker during fixture paint
+
+**Test only · 2026-12-22 · M4 · A03, B13, R08–R09, S03**
+
+Extend [ADR 049](049-launch-study.md) after both the
+[page readings](069-page-resources.md) and the oversize refusal. Keep
+the earlier pre-input stop. Sending a packet or delaying a signal cannot
+distinguish startup from painting or a completed reply. A guest callback
+would break the [zero-import boundary](039-wasmi.md).
+
+## Observe the ordinary renderer
+
+Only the study wrapper enables the [paint checkpoint](../../crates/isolator/src/checkpoint.rs).
+For operation 32 on tab 1 it checks the fixed dimensions and markup and
+uses the ordinary import-free module with independent v2 IDs. Wasmi pauses
+the same invocation twice on fuel exhaustion. Allot 3.7 million units
+including setup, then at most 600,000 more. Both stops fall inside the
+body fill on the pinned build. Together they use less than the ordinary
+500 million ceiling. A trap, early finish or changed paint phase fails.
+
+The [painter](../../crates/engine/src/paint/frame.rs) fills the 320 × 240
+white surface in row order with opaque #112233 before drawing the link.
+Look for 16 consecutive body pixels, count the full painted prefix and
+check every remaining byte for white. Require strict growth at the same
+offset with at least one pixel left. This adds two memory inspections and
+depends on the fixture, interpreter costs and paint order. Recheck those
+assumptions if the guest changes. The observation is meaningful only for
+this trusted local build. It confers no authority on guest data.
+
+## Stop and replace
+
+Only this child has a private pipe in place of discarded stderr. The
+wrapper sends two little-endian pixel counts and holds the unfinished
+invocation until killed or its own deadline expires. No guest imports,
+client-supplied descriptors, target PIDs or new XPC methods. Keep the
+[peer checks](050-launch-identity.md), [signed page requests](062-renderer-requests.md)
+and [bounded transfers](067-bounded-pipes.md).
+
+The launcher checks the counts before signalling only its own unreaped
+child. Require SIGKILL at wait4, positive CPU and peak RSS within limits,
+EOF with no surplus on the progress pipe and zero stdout bytes. Preserve
+the five-second operation deadline. Cleanup after a failed proof or
+timeout cannot count as cancellation. Require a separate numbered
+request to the same launcher for a fresh child and exact frame.
+
+This proves termination with a paint suspended between two portions
+of the fill. It does not measure signal latency during uninterrupted
+execution, exercise an image decoder, simulate caller loss or test a
+user pressing Stop. See the [verification steps](../verification/renderer.md#disposable-renderer-launcher)
+and [recorded run](../progress.md#disposable-paint-cancellation).

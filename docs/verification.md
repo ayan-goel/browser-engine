@@ -20,7 +20,8 @@ use a separate executable with synthetic input.
 The [launcher check](verification/renderer.md#disposable-renderer-launcher)
 measures first-frame latency and fresh child lifetimes separately. It
 requires invalid styled packets and three controlled signing mismatches
-to fail before launch.
+to fail before launch. Require separate pre-input and partial paint stops
+with explicit recovery.
 The suite also runs the [signed broker study](verification/network.md#signed-offline-broker)
 for synthetic v2 delivery and file and loopback denials in the service.
 The [combined client](verification/network.md#combined-page) must also pass.

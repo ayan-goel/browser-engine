@@ -82,6 +82,53 @@ No workspace, Mac, DNS, TLS or live provider checks.
 Repeat native denials on the Mac and keep [B2](gates.md#m2--shell-and-privacy)
 open for visible indicators and separate integration review.
 
+## Disposable paint cancellation
+
+**2026-12-22 · Revision 0.35-cancel-frame.1 · M4 · A03, B13, R08–R09, S03 · Partial S3**
+
+The [signed study](verification/renderer.md#disposable-renderer-launcher)
+retains the pre-input stop and now cancels a second child after two
+observations of an unfinished background fill. [ADR 071](decisions/071-paint-checkpoint.md)
+uses Wasmi fuel pauses to avoid timing guesses or guest imports. This
+couples the test to the pinned build. One million units stopped too early.
+With 3.7 million then up to 600,000 more, the isolator test on Linux
+and macOS observed 16,593 then 62,339 of 76,800 pixels at one offset.
+The signed child independently reports increasing partial counts only
+to its launcher. Its two values stay off XPC and out of the CSV.
+
+The unextended launcher failed the new client at row 32. On base
+`f20c1fd` with these changes, arm64 macOS 27.2.1 (26B131), Rust 1.88.0
+and Swift 6.4.2, both optimized ad hoc signed runs passed in a private
+temporary checkout. All 461 transferred code, fixture and build files
+in the verification manifest matched. Times below span request through
+client validation in one run each. They include setup and progress checks.
+
+| Command | Distinct workers | Row 32 stop | Row 33 explicit replacement |
+| --- | --- | --- | --- |
+| `make launcher-test` | 32 | 26.769 ms | 21.591 ms |
+| `make page-test` | 32 | 27.615 ms | 21.829 ms |
+
+Both runs verified SIGKILL, CPU and peak RSS within bounds on row 32,
+no frame bytes, exact new pixels and hit regions, early and duplicate
+refusals, rows 24–25, the input limit, all 25 packet refusals, bounded
+pipes, malformed progress, access controls and three signing mismatches.
+The combined run passed four adapter tests, six deliveries, three renderer
+replies and page accounting before the new controls. It reported 437,171
+CPU µs, 331,612,160 peak RSS bytes summed per ADR 069, 85,730,608 sampled
+heap bytes, 14,772,066 bulk bytes and 29,537,668 buffer bytes. The two
+1880 × 1460 captures showed the offline page at the top and the return
+link after scrolling.
+Removed the Mac test checkout.
+
+On Linux, the optimized guest build, five release isolator library tests
+with `paint-checkpoint`, strict release Clippy for that library and tests,
+Rust formatting, shell syntax, single-engine guard, documentation and
+staged whitespace checks passed. No full workspace run here. The guest
+was suspended inside paint at termination. No image decoder was active.
+Manual recovery here means an explicit test-client call. Caller-driven
+stop, concurrency, pressure and visible shell recovery remain open.
+No changes to production UI, entitlements or public gates.
+
 ## Static document admission
 
 **2026-12-22 · Revision 0.35 · M4 · R01, F02–F04, N2–N3, S02**

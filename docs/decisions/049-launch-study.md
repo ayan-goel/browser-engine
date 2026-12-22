@@ -99,8 +99,9 @@ metadata. A native compromise can still threaten that state. Do not infer
 [storage denial](038-renderer-storage.md) from distinct PIDs or matching
 frames. The initial study trusted its temporary build and launcher.
 [ADR 050](050-launch-identity.md) adds runtime signing checks within
-that assumption. The study exercises
-one cancellation before input, without testing caller loss during painting,
-overlapping tabs or launch after launcher failure. The existing one-shot
+that assumption. The original study exercises one cancellation before
+input. [ADR 071](071-paint-checkpoint.md) adds a separate stop during
+a suspended fill. Caller loss during painting, overlapping tabs and
+launch after launcher failure remain open. The existing one-shot
 test and [public gates](../gates.md) remain required. See the
 [measurements](../progress/2026-12-21-launcher.md#offline-launch-study).

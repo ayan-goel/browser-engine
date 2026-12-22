@@ -1,0 +1,114 @@
+//! Only the signed launch study pauses its fixed first-tab paint.
+use super::{MODULE, Machine, Reject};
+use wasmi::{TypedResumableCall, TypedResumableCallOutOfFuel};
+
+const HTML: &[u8] = b"<body style='margin:0;background:#112233;height:240px'>\
+                   <a href='guide.html' style='display:block;background:#174e56;width:64px;height:32px'></a>";
+const PIXELS: usize = 320 * 240;
+const FILL: [u8; 4] = [17, 34, 51, 255];
+
+/// Keep the suspended invocation and its memory alive until the launcher stops us.
+pub struct PausedPaint {
+    _machine: Machine,
+    _call: TypedResumableCallOutOfFuel<u64>,
+    pub counts: [u32; 2],
+}
+
+// The ordinary guest composites the solid body in row order over white.
+// Demand the entire untouched suffix too. A completed frame or a few
+// incidental color bytes cannot witness a paint in progress.
+fn partial(memory: &[u8]) -> Result<(usize, u32), Reject> {
+    let prefix = FILL.repeat(16);
+    let start = memory
+        .windows(prefix.len())
+        .position(|bytes| bytes == prefix)
+        .ok_or(Reject::Output)?;
+    let pixels = memory
+        .get(start..start + PIXELS * 4)
+        .ok_or(Reject::Output)?;
+    let count = pixels
+        .chunks_exact(4)
+        .take_while(|pixel| *pixel == FILL)
+        .count();
+    if count == PIXELS || !pixels[count * 4..].iter().all(|byte| *byte == 255) {
+        return Err(Reject::Output);
+    }
+    Ok((start, count as u32))
+}
+
+pub fn pause_paint(bytes: &[u8]) -> Result<PausedPaint, Reject> {
+    // Only this study's 320 × 240 job has a known in-progress pixel pattern.
+    // The guest still checks the v2 header against independent operation IDs.
+    if bytes.len() != 38 + HTML.len()
+        || bytes[32..36] != [64, 1, 240, 0]
+        || bytes[36..38] != (HTML.len() as u16).to_le_bytes()
+        || &bytes[38..] != HTML
+    {
+        return Err(Reject::Request);
+    }
+    // These two fuel slices stay far below the ordinary invocation limit.
+    // A changed guest that finishes or pauses outside the fill fails the study.
+    let mut machine = Machine::new(MODULE, 3_700_000)?;
+    machine.supply(bytes)?;
+    let Ok(TypedResumableCall::OutOfFuel(call)) = machine
+        .run
+        .call_resumable(&mut machine.store, (2, 1, 32, 32))
+    else {
+        return Err(Reject::Trap);
+    };
+    let (start, before) = partial(machine.memory.data(&machine.store))?;
+    machine.store.set_fuel(600_000).map_err(|_| Reject::Trap)?;
+    let Ok(TypedResumableCall::OutOfFuel(call)) = call.resume(&mut machine.store) else {
+        return Err(Reject::Trap);
+    };
+    let (end, after) = partial(machine.memory.data(&machine.store))?;
+    if start != end || before >= after {
+        return Err(Reject::Output);
+    }
+    Ok(PausedPaint {
+        _machine: machine,
+        _call: call,
+        counts: [before, after],
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use protocol::{Operation, RasterRequest};
+
+    #[test]
+    fn blank_finished_short_and_corrupt_surfaces_do_not_prove_progress() {
+        let mut pixels = vec![255; PIXELS * 4];
+        assert!(partial(&pixels).is_err());
+        pixels[..64].copy_from_slice(&FILL.repeat(16));
+        assert_eq!(partial(&pixels), Ok((0, 16)));
+        assert!(partial(&pixels[..pixels.len() - 1]).is_err());
+        pixels[128] = 1;
+        assert!(partial(&pixels).is_err());
+        assert!(partial(&FILL.repeat(PIXELS)).is_err());
+    }
+
+    #[test]
+    fn only_the_pending_fixture_reaches_the_paint_checkpoint() {
+        let id = Operation::new(1, 32, 32).unwrap();
+        let request = RasterRequest {
+            width: 320,
+            height: 240,
+            html: HTML.to_vec(),
+            resources: Default::default(),
+        };
+        let mut bytes = Vec::new();
+        request.write(&mut bytes, id).unwrap();
+        let paused = pause_paint(&bytes).unwrap();
+        let [before, after] = paused.counts;
+        assert!(before > 0 && before < after && after < PIXELS as u32);
+        eprintln!("Painted pixels {:?}", paused.counts);
+        assert!(pause_paint(&bytes[..bytes.len() - 1]).is_err());
+        bytes[38] ^= 1;
+        assert!(matches!(pause_paint(&bytes), Err(Reject::Request)));
+        bytes[38] ^= 1;
+        bytes[20] ^= 1;
+        assert!(pause_paint(&bytes).is_err());
+    }
+}

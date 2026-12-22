@@ -140,6 +140,13 @@ carry both renderer directions. Require a read-only pipe and a checked
 count before receiving bulk data. Reject missing, short or surplus replies.
 Keep signed fixture peers and the existing operation deadline.
 
+Keep the pre-input stop and exact replacement. After the page and
+oversize controls, require [two observations](../decisions/071-paint-checkpoint.md)
+of the same unfinished first-tab fill. Only its native wrapper may
+send these counts over a private progress pipe. Stop and reap the
+owned child with empty frame output. Require a distinct explicit request
+and a new worker for the exact replacement. Neither stop may auto-retry.
+
 For this test only, sample the child's own RSS high-water mark every 5 ms
 and independently require its kernel-reported peak at reap within 256 MiB.
 A failed measurement invalidates the result. Distinguish

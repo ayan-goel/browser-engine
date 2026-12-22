@@ -18,5 +18,11 @@ typedef struct {
     uint32_t mode;
 } RenderJob;
 
-Measurement run_child(const char *path, RenderJob job, bool cancel,
+typedef enum {
+    RunNormally,
+    StopBeforeInput,
+    StopDuringPaint
+} StopPoint;
+
+Measurement run_child(const char *path, RenderJob job, StopPoint stop,
                       const void *request, size_t length, void *output, size_t expected);

@@ -10,7 +10,8 @@ sh tests/build-renderer.sh
 sh tests/build-probe.sh
 export BROWSER_PROBE_MODULE="$PWD/target/probe.wasm"
 export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
-cargo build --offline --locked --release -p isolator --features denial-probe \
+cargo test --offline --locked --release -p isolator --lib --features paint-checkpoint -- --nocapture >&2
+cargo build --offline --locked --release -p isolator --features denial-probe,paint-checkpoint \
     --message-format=json > target/launch-build.json
 # Resolve the exact libc artifact from this build even with a populated cache.
 libc=$(python3 - <<'PY'
@@ -51,6 +52,8 @@ cp "$sandbox" "$work/tool.plist"
 rustc --edition 2024 -O -D warnings "$study/worker.rs" -L dependency=target/release/deps \
     --extern libc="$libc" --extern isolator=target/release/libisolator.rlib -o "$tool"
 clang -O2 -Wall -Wextra -Werror -c "$study/launcher/Child.c" -o "$work/Child.o"
+clang -O2 -Wall -Wextra -Werror "$study/pipe-check/Progress.c" -o "$work/progress-check"
+"$work/progress-check" >&2
 compile_study() {
     swiftc -swift-version 5 -warnings-as-errors -O "$study/Study.swift" "$study/Identity.swift" \
         "$study/MessagePipe.swift" tests/macos/FixtureFrame.swift "$@"

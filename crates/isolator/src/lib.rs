@@ -98,12 +98,7 @@ impl Machine {
         })
     }
 
-    fn process(
-        mut self,
-        mode: u32,
-        [tab, document, request]: [u64; 3],
-        bytes: &[u8],
-    ) -> Result<Vec<u8>, Reject> {
+    fn supply(&mut self, bytes: &[u8]) -> Result<(), Reject> {
         if !(32..=MAX_REQUEST).contains(&bytes.len()) {
             return Err(Reject::Request);
         }
@@ -117,6 +112,16 @@ impl Machine {
         self.memory
             .write(&mut self.store, ptr as usize, bytes)
             .map_err(|_| Reject::Memory)?;
+        Ok(())
+    }
+
+    fn process(
+        mut self,
+        mode: u32,
+        [tab, document, request]: [u64; 3],
+        bytes: &[u8],
+    ) -> Result<Vec<u8>, Reject> {
+        self.supply(bytes)?;
         let reply = self
             .run
             .call(&mut self.store, (mode, tab, document, request))
@@ -146,3 +151,8 @@ pub use probe::verify_launcher;
 
 #[cfg(feature = "host-probe")]
 mod host_probe;
+
+#[cfg(feature = "paint-checkpoint")]
+mod checkpoint;
+#[cfg(feature = "paint-checkpoint")]
+pub use checkpoint::{PausedPaint, pause_paint};
