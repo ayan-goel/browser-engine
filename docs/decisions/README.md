@@ -43,6 +43,7 @@
 | [057 · Signed host recovery](057-host-recovery.md) | Test only | M2, B5, independent helper exit, native queue delivery and manual recovery |
 | [058 · Signed offline broker](058-broker-service.md) | Test only | Mutual XPC signing checks and controlled v2 delivery in a separate sandbox |
 | [060 · Document receipts](060-document-receipts.md) | Offline | Redirect address, delivery sequence and checked raster commitment |
+| [061 · Broker image receipts](061-broker-pictures.md) | Test only | Fixed image actions, caller and tab selection, service access checks |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

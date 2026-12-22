@@ -2,6 +2,11 @@ import Foundation
 import Security
 
 final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
+    #if PAGE_STUDY
+    private let ownerTab: UInt64 = 2
+    #else
+    private let ownerTab: UInt64 = 7
+    #endif
     private let lock = NSLock()
     private var owner: NSXPCConnection?
     private var tab: OpaquePointer?
@@ -29,10 +34,17 @@ final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
     func start(reply: @escaping (Int32) -> Void) {
         lock.lock()
         defer { lock.unlock() }
-        guard tab == nil else { reply(0); return }
+        // Only signed build metadata can name the synthetic controls.
+        // Refuse the session unless all six operations fail for lack of permission.
+        guard tab == nil,
+              let root = Bundle.main.object(forInfoDictionaryKey: "AccessRoot") as? String,
+              let raw = Bundle.main.object(forInfoDictionaryKey: "AccessPort") as? String,
+              let port = UInt16(raw),
+              let attempts = AccessChecks.attempts(root, port: port),
+              AccessChecks.denied(attempts) else { reply(0); return }
         tab = tool.withUnsafeFileSystemRepresentation { path in
             guard let path else { return nil }
-            return study_open(path)
+            return study_open(path, ownerTab)
         }
         reply(tab == nil ? 0 : getpid())
     }
@@ -46,7 +58,7 @@ final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
         }
         // The study admits one tab and at most 32 calls. Sequence numbers
         // include local failures and are independent of the private pipe.
-        guard let tab, ownerID == 7, document > 0, serial == next, serial <= 32,
+        guard let tab, ownerID == ownerTab, document > 0, serial == next, serial <= 32,
               Action(rawValue: operation) != nil else { refuse(.refused); return }
         next += 1
         // INVARIANT: Check every admitted operation so dispatch changes

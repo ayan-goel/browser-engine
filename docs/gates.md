@@ -91,8 +91,10 @@ synthetic files, profile records and IPv4 loopback on this route.
 ## M4 · Static browsing
 
 The [signed offline broker](verification/network.md#signed-offline-broker)
-checks a separate sandboxed service, identity mismatches and fixed synthetic
-receipts. OS denial checks for this route and integrated shell delivery remain open.
+checks a separate sandboxed service, identity mismatches and fixed HTML,
+CSS and image receipts. [Service access checks](progress.md#signed-image-receipts-and-access-checks)
+cover external file and IPv4 loopback denials. Direct child probes and
+integrated shell delivery remain open.
 
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |

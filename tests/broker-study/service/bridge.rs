@@ -6,6 +6,10 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
+// Match the fixed owner accepted by the signed Swift service. The page
+// study carries the launcher's tab through the private broker pipes too.
+const TAB: u64 = if cfg!(page_study) { 2 } else { 7 };
+
 #[repr(C)]
 struct StudyReply {
     status: i32,
@@ -30,10 +34,12 @@ impl StudyReply {
         let status = match delivery.media {
             MediaType::Html => 1,
             MediaType::Css => 2,
-            _ => return Err(Error::Malformed),
+            MediaType::Png => 8,
+            MediaType::Jpeg => 9,
+            MediaType::Gif => 10,
         };
         // Keep the XPC copy smaller than the general v2 pipe budget.
-        // Both fixed fixtures fit. Never truncate a larger delivery.
+        // All five fixtures fit. Never truncate a larger delivery.
         let url = delivery.final_url.as_str().as_bytes();
         let mut reply = Self::empty(status);
         if url.len() > reply.url.len() || delivery.body.len() > reply.body.len() {
@@ -59,6 +65,9 @@ fn request(tab: &mut Tab, document: u64, action: i32) -> Result<Delivery, Error>
         5 => tab.fetch(document, Subresource::Image, "cancel.png", &stop),
         7 => tab.navigate(document, "https://fixture.test/wrong-cert", &stop),
         8 => tab.fetch(document, Subresource::Style, &"a".repeat(257), &stop),
+        9 => tab.fetch(document, Subresource::Image, "pattern.png", &stop),
+        10 => tab.fetch(document, Subresource::Image, "pattern.jpg", &stop),
+        11 => tab.fetch(document, Subresource::Image, "pattern.gif", &stop),
         _ => Err(Error::Malformed),
     }
 }
@@ -66,10 +75,14 @@ fn request(tab: &mut Tab, document: u64, action: i32) -> Result<Delivery, Error>
 // SAFETY: Study.h declares these unique exports only in the service. Its
 // caller supplies a live NUL-terminated path until Tab copies it.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn study_open(executable: *const c_char) -> *mut Tab {
+unsafe extern "C" fn study_open(executable: *const c_char, owner: u64) -> *mut Tab {
+    // A mixed build could otherwise label tab 2 deliveries as tab 7 in XPC.
+    if owner != TAB {
+        return std::ptr::null_mut();
+    }
     // SAFETY: Swift holds the borrowed file system representation for this call.
     let bytes = unsafe { CStr::from_ptr(executable) }.to_bytes();
-    Tab::new(7, Path::new(OsStr::from_bytes(bytes)))
+    Tab::new(TAB, Path::new(OsStr::from_bytes(bytes)))
         .map(|tab| Box::into_raw(Box::new(tab)))
         .unwrap_or(std::ptr::null_mut())
 }
@@ -117,7 +130,7 @@ mod tests {
         let origin = "https://fixture.test/";
         let url = format!("{origin}{}", "x".repeat(url_size - origin.len()));
         StudyReply::receipt(Delivery {
-            tab: 7,
+            tab: TAB,
             document: 1,
             sequence: 1,
             role: None,
@@ -125,6 +138,14 @@ mod tests {
             media: MediaType::Html,
             body: vec![42; body_size],
         })
+    }
+
+    #[test]
+    fn mixed_study_builds_cannot_open_a_tab() {
+        let other = if cfg!(page_study) { 7 } else { 2 };
+        // SAFETY: The static NUL-terminated path is live for the entire call.
+        let tab = unsafe { study_open(c"/Controlled".as_ptr(), other) };
+        assert!(tab.is_null());
     }
 
     #[test]
