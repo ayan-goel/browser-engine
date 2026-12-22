@@ -8,6 +8,9 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = host.menu()
         if CommandLine.arguments.contains("--self-test") {
             do {
+                #if HOST_PROBE
+                let (root, preparing) = try HostChecks.setup()
+                #endif
                 try ReaderChecks.run(host)
                 try ShellChecks.run()
                 try TextChecks.run()
@@ -15,7 +18,14 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                 // Finish storage checks off the UI thread without ordering a window.
                 DispatchQueue.global(qos: .utility).async {
                     do {
+                        #if HOST_PROBE
+                        try HostChecks.restart(root, preparing: preparing)
+                        #endif
                         try ProfileChecks.run()
+                        #if HOST_PROBE
+                        _ = FileManager.default.changeCurrentDirectoryPath("/")
+                        try FileManager.default.removeItem(at: root)
+                        #endif
                         exit(EXIT_SUCCESS)
                     } catch {
                         // Only test-authored messages are safe to print. Foundation

@@ -45,6 +45,26 @@ Reviewed the scope against F02 and the shared-container failure. No executable
 change, privileged entitlement or live request in this revision. Only a
 separate broker is eligible for future activation after verification.
 
+## Signed host checks
+
+**2026-12-21 · Revision 0.12a · S1 host and P1–P2 · Partial M2**
+
+The [Mac harness](../tests/macos/verify-host.py) builds a separate signed
+test identity from the same host and entitlements. Its test-only code stays
+out of the development browser. The fixture driver can open both external
+files for reading and writing and connect to its listener. The signed host
+must get explicit denials for all six operations. This avoids crediting
+missing files or closed ports as sandbox enforcement.
+
+On arm64 macOS 27.2.1 with Swift 6.4.2 and Rust 1.88, `make signed-host-test`
+verified both signatures, matching App Sandbox-only entitlements, private
+window disposal, no private marker in captured output or profile, cleared
+history and stale saves across status-77 exit and fresh launch, plus an
+independent surviving bookmark. The second process removed its unique
+fixture directory. No desktop window, personal profile or real site was
+used. This covers test storage only, not OS-wide logs, user-facing restore
+review or production profile UI. Renderer storage remains a separate blocker.
+
 ## Styled fixture geometry
 
 ### Pending inline images

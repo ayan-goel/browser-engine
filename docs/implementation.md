@@ -346,3 +346,10 @@ No reader or native entry point calls this model.
 The [admission guard](../crates/script/src/admission.rs) counts timers
 and outstanding promise creations separately from exposed JS reservations.
 See [ADR 034](decisions/034-job-admission.md) for the limits of this estimate.
+
+## Signed host boundary
+
+`make verify` builds the [test host](../tests/macos/host.mk) separately with
+`HOST_PROBE` and a private test identity. Only this variant exercises the
+external sentinels, loopback denials and controlled restart. Normal launch
+keeps automatic persistence disabled.

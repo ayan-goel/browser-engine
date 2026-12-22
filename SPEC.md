@@ -524,6 +524,13 @@ only, try a one-byte extension and check visibility of the empty marker
 across two launches. Clean up only that synthetic marker. Shared metadata
 or storage remains a blocker for public documents.
 
+**Signed host checks.** Build a test-only host with the production sandbox
+entitlements, identical reader and a distinct profile identity. Require a
+successful in-container write and explicit denials of external reads, writes,
+outbound connections and listening. Run a second process to verify normal
+records and private exclusion after an unclean test exit. Only the harness
+may supply synthetic probe paths. Never include probe code in the app.
+
 ## Verification
 
 **V01–V04.** Compare tokens, tree, computed style, geometry, display lists, pixels
@@ -589,6 +596,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.3 | 2026-12-21 | [Controlled HTTP content coding](docs/progress.md#controlled-http-coding) for F01–F04 and S03. |
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
+| 0.12a | 2026-12-21 | [Signed host checks](docs/progress.md#signed-host-checks) for S1 host and P1–P2. |
 | 0.12-network | 2026-12-21 | [Owner authorization](docs/progress.md#broker-authorization) limited to the isolated broker. |
 | 0.12 | 2026-12-21 | [M3 acceptance](docs/progress.md#styled-document-acceptance) and [storage limitation](docs/progress.md#worker-storage-probe). |
 | 0.11b | 2026-12-21 | [Broker DNS lifecycle](docs/progress.md#broker-dns-lifecycle) for F01–F03 and N02. |

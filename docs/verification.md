@@ -664,3 +664,12 @@ Expect 1,999 completions across two tasks after a cancellation. Check
 first-failure retention, conservative rejection accounting and queue
 operations after built-in methods change. These checks do not measure
 native queue length.
+
+## Signed native host
+
+Run `make signed-host-test` on the development Mac or include it with
+`make verify`. The [test build](../tests/macos/host.mk) compiles
+[probes](../tests/macos/HostChecks.swift) under a separate app identifier.
+Expect positive controls, six explicit denials and a verified restart.
+The test uses an exclusive random folder in its own container. An interrupted
+run can leave that test folder. Do not substitute a personal application path.

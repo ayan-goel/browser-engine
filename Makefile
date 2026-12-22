@@ -43,9 +43,11 @@ browser: release
 	codesign --verify --strict $(APP)
 	plutil -lint $(APP)/Contents/Info.plist
 
-verify: check native-test browser
+verify: check native-test signed-host-test
 	$(MAKE) -f tests/protocol.mk sandbox-test
 	sh crates/script/macos/check.sh
 	./target/release/Reader --self-test
 	@otool -L $(BINARY) > target/frameworks.txt
 	@! grep -Eq '/(Web[K]it|WebCore|JavaScriptCore)\.framework/' target/frameworks.txt
+
+include tests/macos/host.mk
