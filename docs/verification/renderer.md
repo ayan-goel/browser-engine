@@ -163,7 +163,7 @@ checkout run `make launcher-test` or `make verify`. The launcher target
 writes `target/launcher.csv` on success. The
 [script](../../tests/launch-study/run.sh) builds offline, verifies local
 signatures and runs the background client directly. It removes its temporary
-bundle. Build products remain under `target` and macOS can retain test
+bundles. Build products remain under `target` and macOS can retain test
 containers. No browser window or profile is needed.
 
 Require a zero exit and 25 distinct children under one launcher. Keep rows
@@ -171,13 +171,28 @@ Require a zero exit and 25 distinct children under one launcher. Keep rows
 must be killed before receiving input and row 25 must recover. A repeated
 operation must get an explicit refusal. All 24 frames must match the
 [existing oracle](../../tests/macos/FixtureFrame.swift) exactly. A missing
-reply, late result or signature failure fails the run.
+reply, late result or signature failure fails the positive run.
+
+Require three separate signed controls on stderr before accepting the CSV.
+Each changes one identity expectation in the same local build. All retain
+the exact entitlement checks. Require no result row from any control.
+
+| Mismatch | Required observation within 5 s including startup |
+| --- | --- |
+| Client signed build UUID | Same launcher CDHash as the successful run. The signed app must fail its client requirement with `errSecCSReqFailed` and the handshake must end in XPC interruption (4097). Interruption alone is ambiguous. |
+| Expected launcher CDHash | XPC code signing requirement failure (4102) instead of a handshake reply. |
+| Expected Raster CDHash | Successful handshake, then `errSecCSReqFailed` mapped to PID −1, no frame and zero spawn and child timings before any launch. |
+
+No timeout or ordinary spawn error counts as a mismatch. The
+[signing checks](../decisions/050-launch-identity.md) assume a trusted,
+unchanged build. See the [recorded run](../../tests/launch-study/identity.csv).
 
 All columns ending in `_ns` use the monotonic clock. The first row separates
 connection creation through handshake from time to the first validated
 frame including that handshake. Each request spans the call through client
-validation. Child time spans pipe setup through reap and includes spawn
-setup through return from `posix_spawn`. These times nest. Do not sum them.
+validation, including the per-request signature check. Child time spans
+pipe setup through reap and includes spawn setup through return from
+`posix_spawn`. These times nest. Do not sum them.
 See [ADR 049](../decisions/049-launch-study.md) for the test boundary and
 [raw results](../../tests/launch-study/measured.csv) for the reference run.
 Keep `make signed-host-test` separate.

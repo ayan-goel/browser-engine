@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.16 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.16-launch-identity.1 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -112,6 +112,13 @@ The [renderer contract](docs/contracts/isolation.md) requires fresh Wasmi
 instances with zero imports for isolated rendering. Ayan approved Wasmi
 only for that boundary. Native document processing stays restricted to
 trusted bundled fixtures.
+
+For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
+require both XPC directions to enforce the local build's signing identities
+before processing messages. Verify the nested raster executable against
+its signed parent’s pin before every spawn. Reject mismatches without a
+frame. Ad hoc checks assume a trusted, unchanged test bundle and confer
+no distribution or public loading authority.
 
 ## Rendering
 
@@ -258,6 +265,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.16-launch-identity.1 | 2026-12-21 | M4, A03, S01–S03, V03 [launcher identities](docs/progress.md#launcher-identities) for the offline test only. |
 | 0.16 | 2026-12-21 | [Launcher integration](docs/progress.md#launcher-integration) in the complete Mac verification suite. |
 | 0.6-launch-study.1 | 2026-12-21 | M4, A03, R08–R09, S02–S03, V03 [offline launch study](docs/progress.md#offline-launch-study). Measure only a dedicated sandboxed launcher and fresh signed children. Existing gates and one-shot checks stand. |
 | 0.15a | 2026-12-21 | [Resident memory review](docs/progress.md#resident-memory-review) for S03–S04. |

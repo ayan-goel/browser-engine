@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 func require(_ condition: Bool, _ reason: String) {
     guard condition else {
@@ -7,27 +8,80 @@ func require(_ condition: Bool, _ reason: String) {
     }
 }
 
+// The first operation and each identity control share the cold budget.
+// Never start a second five-second wait after the handshake.
+func waitForReply(_ signal: DispatchSemaphore, until deadline: UInt64, _ reason: String) {
+    let now = Series.now
+    require(now < deadline, reason)
+    let remaining = DispatchTimeInterval.nanoseconds(Int(deadline - now))
+    require(signal.wait(timeout: .now() + remaining) == .success && Series.now < deadline, reason)
+}
+
 func run() throws {
+    let control = CommandLine.arguments.dropFirst().first
     try FixtureFrame.checkRejections()
     let cold = Series.now
-    let connection = NSXPCConnection(serviceName: "local.browser-engine.launch-study.launcher")
+    let firstDeadline = cold + 5_000_000_000
+    guard let requirement = Identity.nestedRequirement(Identity.launcher) else {
+        throw ReaderChecks.Failure("Missing launcher pin")
+    }
+    let connection = NSXPCConnection(serviceName: Identity.launcher)
+    connection.setCodeSigningRequirement(requirement)
     connection.remoteObjectInterface = NSXPCInterface(with: Study.self)
-    connection.interruptionHandler = { require(false, "launcher interrupted") }
+    if control == "client" {
+        // A service rejecting a caller can surface only as interruption.
+        // First demand a specific signing failure for the same requirement
+        // on our own valid bundle. A transport error alone proves nothing.
+        let url = Bundle.main.bundleURL.appendingPathComponent("Contents/XPCServices/Launcher.xpc")
+        guard let service = Bundle(url: url),
+              let expected = Identity.clientRequirement(from: service),
+              Identity.verify(Bundle.main.bundleURL, against: expected) == errSecCSReqFailed else {
+            throw ReaderChecks.Failure("Expected client signature mismatch")
+        }
+    } else {
+        connection.interruptionHandler = { require(false, "launcher interrupted") }
+    }
     connection.resume()
     defer { connection.invalidate() }
-    let proxy = connection.remoteObjectProxyWithErrorHandler { error in
-        require(false, "XPC error \(error)")
-    } as! Study
     let ready = DispatchSemaphore(value: 0)
+    var rejection: Int?
+    let proxy = connection.remoteObjectProxyWithErrorHandler { error in
+        let failure = error as NSError
+        guard let control, failure.domain == NSCocoaErrorDomain,
+              (control == "client" && failure.code == NSXPCConnectionInterrupted) ||
+              (control == "launcher" && failure.code == NSXPCConnectionCodeSigningRequirementFailure)
+        else {
+            require(false, "XPC error \(error)")
+            return
+        }
+        rejection = failure.code
+        ready.signal()
+    } as! Study
     var launcher: Int32 = 0
     proxy.start { pid in
         launcher = pid
         ready.signal()
     }
-    require(ready.wait(timeout: .now() + 5) == .success, "cold timeout")
+    waitForReply(ready, until: firstDeadline, "cold timeout")
+    if let control, let rejection {
+        fputs("Rejected \(control) identity (\(rejection))\n", stderr)
+        return
+    }
+    require(control == nil || control == "raster", "unexpected handshake")
     let connected = Series.now
     require(launcher > 0 && launcher != getpid() && launcher == connection.processIdentifier,
             "wrong launcher")
+    if control == "raster" {
+        let rejected = DispatchSemaphore(value: 0)
+        proxy.measure(1) { frame, pid, spawn, child in
+            require(frame.isEmpty && pid == Series.identityRefusal && spawn == 0 && child == 0,
+                    "expected raster requirement failure before spawn")
+            rejected.signal()
+        }
+        waitForReply(rejected, until: firstDeadline, "missing raster refusal")
+        fputs("Rejected raster identity\n", stderr)
+        return
+    }
     print("operation,child_pid,spawn_ns,child_ns,request_ns,cold_ns,first_total_ns")
     var seen: Set<Int32> = [launcher, getpid()]
     // Time through validation. The first render must also fit after paying
@@ -36,15 +90,12 @@ func run() throws {
         let done = DispatchSemaphore(value: 0)
         var result: (Data, Int32, UInt64, UInt64)?
         let start = Series.now
-        let deadline = (id == 1 ? cold : start) + 5_000_000_000
+        let deadline = id == 1 ? firstDeadline : start + 5_000_000_000
         proxy.measure(id) { frame, pid, spawn, child in
             result = (frame, pid, spawn, child)
             done.signal()
         }
-        let now = Series.now
-        require(now < deadline, "expired before wait at \(id)")
-        let remaining = DispatchTimeInterval.nanoseconds(Int(deadline - now))
-        require(done.wait(timeout: .now() + remaining) == .success, "timeout at \(id)")
+        waitForReply(done, until: deadline, "timeout at \(id)")
         guard let (frame, pid, spawn, child) = result else { throw ReaderChecks.Failure("No reply") }
         require(pid > 0, "child failed at \(id), spawn error \(spawn)")
         require(connection.processIdentifier == launcher && seen.insert(pid).inserted,

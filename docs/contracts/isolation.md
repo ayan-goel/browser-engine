@@ -103,7 +103,13 @@ about 10 s, which the 5 s worker deadline cannot absorb. A production launch
 path needs a different design without giving up single use.
 
 **Separate offline launch study.** Measure a persistent, sandbox-only XPC
-launcher with one test client. Only the launcher may spawn a signed tool
+launcher with one test client. Before dispatch, enforce the client's
+signing identifier and signed build UUID at the launcher and the launcher's
+identifier and CDHash at the client. Check the raster identifier and CDHash
+at its fixed path before each spawn. A mismatched peer must fail the
+handshake. A mismatched tool must return no frame or child PID.
+[ADR 050](../decisions/050-launch-identity.md) limits this evidence to
+a trusted temporary build. Only the launcher may spawn a signed tool
 inheriting its sandbox. Run the unmodified embedded Wasmi library once per
 fixed synthetic raster, close the pipes and require clean exit, a fresh PID
 and exact parent agreement. Keep the same worker budgets.

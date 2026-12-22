@@ -16,6 +16,9 @@ enum ReaderChecks {
 }
 
 enum Series {
+    // Reserve a distinct non-PID so a generic spawn failure cannot satisfy
+    // the controlled raster signing mismatch.
+    static let identityRefusal: Int32 = -1
     static let warmups: UInt64 = 3
     static let cancel = warmups + 21
     static let recovery = cancel + 1
