@@ -276,6 +276,13 @@ This test watchdog samples at nominal 5 ms intervals and can miss brief
 overshoots. Its private Darwin query is unsuitable for production. Require
 a supported mechanism with equivalent limits before public activation. Keep public input disabled. See [ADR 035](docs/decisions/035-worker-limits.md).
 
+For the [signed color-page study](docs/decisions/069-page-resources.md)
+only, reject missing readings or a run above 3 aggregate CPU seconds,
+512 MiB combined RSS high-water marks, 256 MiB sampled parent heap,
+16 MiB accepted bulk traffic or 32 MiB counted host buffers. Keep the
+existing process, message and deadline limits. These study checks do
+not establish live limits or concurrent coverage.
+
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
 public use. **S04.** Track dependency provenance, licenses, updates and OS support.
 Require signing, notarization, rollback and security reporting before distribution.
@@ -308,6 +315,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.34 | 2026-12-22 | [Integrity metadata](docs/progress.md#integrity-metadata) on linked sheets blocks unverified use. |
 | 0.33 | 2026-12-22 | [Blocked ports](docs/progress.md#blocked-ports) before broker admission. |
 | 0.32-response-review.1 | 2026-12-22 | M4, F02–F04, R01 [static response review](docs/progress.md#static-response-review) covers redirect metadata, text encoding and remaining policy gaps. |
+| 0.32-resource-envelope.1 | 2026-12-22 | M4, A03, S03, V03 [signed page resources](docs/progress.md#signed-page-resources) for the controlled two-service path. |
 | 0.32 | 2026-12-22 | [Signed reader presentation](docs/progress.md#signed-reader-presentation) displays checked pixels in a native tab. |
 | 0.31 | 2026-12-22 | [Checked frame ownership](docs/progress.md#checked-frame-ownership) at the host presentation boundary. |
 | 0.30-image-admission.1 | 2026-12-22 | M4, R07, A03, S03 [interpreted image admission](docs/progress.md#interpreted-image-admission) for local fallback under the existing fuel ceiling. |

@@ -83,6 +83,53 @@ audit in the isolated review. The integrated branch now also covers
 [blocked ports](#blocked-ports) and [integrity metadata](#integrity-metadata).
 Keep public loading disabled pending the [remaining checks](gates.md#m4--static-browsing).
 
+## Signed page resources
+
+**2026-12-22 · Revision 0.32-resource-envelope.1 · M4 · A03, S03, V03 · Partial S3**
+
+The [combined study](verification/network.md#signed-page-resources) checks
+aggregate costs of the signed color page on tab 2. Reusing the driver
+keeps host copies and presentation in scope. The host cannot reap XPC
+services. [ADR 069](decisions/069-page-resources.md) adds one test-only
+report per connection, uses public Darwin readings and checks fixed byte
+counts. Reports add work to rows 28 and 30. The allocator peak field read
+zero on this Mac, so the heap figures are maxima of live samples.
+
+On base `777a895` with this revision in a temporary checkout, arm64
+macOS 27.2.1 (26B131), Rust 1.88.0 and Swift 6.4.2, the optimized ad hoc
+signed offline `make page-test` passed. The final run matched six broker
+deliveries including a local 404 and three renderer replies in 389.406 ms
+before presentation. Rows 28–30 took 133.842, 27.405 and 226.390 ms.
+The host CPU reading includes the subsequent offscreen tab checks and
+both captures. These are diagnostic samples from one build.
+
+| Scope | CPU µs | RSS high-water bytes | Sampled heap bytes |
+| --- | ---: | ---: | ---: |
+| Host | 169,255 | 235,372,544 | 75,969,024 |
+| Broker service | 20,903 | 10,895,360 | 275,552 |
+| Controlled child | 5,883 | 4,128,768 | Unmeasured |
+| Launcher | 20,274 | 20,086,784 | 9,470,752 |
+| Three serial renderers, CPU sum and largest RSS | 232,786 | 60,293,120 | Unmeasured |
+| Combined | 449,101 | 330,776,576 | 85,715,328 |
+
+Both signed page runs counted 14,772,066 accepted bulk bytes and
+29,537,668 logical host buffer bytes. The first instrumented run preceded
+exact-count and report refusal assertions. The final run passed those
+assertions, below/at/above counter checks, four adapter tests, bounded
+pipes, all 25 packet refusals, 30 distinct renderer children, pre-input
+stop and recovery, signing mismatches and external access checks.
+Standalone `make launcher-test` also passed 30 children and all controls.
+`sh tests/broker-study/run.sh` passed both bridge tests and signed service
+controls. Fixture checksums and the three study source trees matched
+across machines. Validation passed for 97 documents, the single-engine
+guard, shell syntax and staged whitespace. Existing budgets, entitlements
+and application behavior are unchanged.
+
+No full workspace or release verification. The RSS sum includes earlier
+process peaks. Simultaneous pressure, live enforcement, child heap peaks,
+all IPC overhead, mid-work cancellation, visible recovery under load and
+production identity remain open. Public access stays disabled.
+
 ## Signed reader presentation
 
 **2026-12-22 · Revision 0.32 · M2/M4 · A03, B2, B5, D01, N01–N02, R08–R09**

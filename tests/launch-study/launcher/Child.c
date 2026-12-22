@@ -82,7 +82,8 @@ static bool collect(int fd, uint8_t *output, size_t expected, uint64_t deadline)
     return false;
 }
 
-static bool finish(pid_t pid, uint64_t deadline, bool complete, bool cancel) {
+static bool finish(pid_t pid, uint64_t deadline, bool complete, bool cancel,
+                   Measurement *sample) {
     int status;
     // Only this thread may reap the child. Never signal a PID after
     // reaping it or losing ownership.
@@ -92,6 +93,9 @@ static bool finish(pid_t pid, uint64_t deadline, bool complete, bool cancel) {
         if (result == pid) {
             // Darwin reports peak RSS in bytes. Check it independently of
             // live sampling in the child before accepting any output.
+            sample->peak_bytes = usage.ru_maxrss;
+            sample->cpu_us = (usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000000L +
+                             usage.ru_utime.tv_usec + usage.ru_stime.tv_usec;
             return WIFEXITED(status) && WEXITSTATUS(status) == 0 &&
                    usage.ru_maxrss > 0 && usage.ru_maxrss <= (256L << 20);
         }
@@ -137,7 +141,7 @@ Measurement run_child(const char *path, RenderJob job, bool cancel,
     close(output_pipe[0]);
     // In the cancellation control hold stdin open until SIGKILL so an
     // ordinary EOF failure cannot be mistaken for successful cancellation.
-    bool valid = !error && finish(sample.pid, deadline, complete, cancel);
+    bool valid = !error && finish(sample.pid, deadline, complete, cancel, &sample);
     if (cancel) close(input[1]);
     sample.child_ns = now() - begin;
     return valid && sample.child_ns < 5000000000ULL ? sample : failure;

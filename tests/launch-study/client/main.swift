@@ -139,7 +139,8 @@ func run() throws {
         #if PAGE_STUDY
         if let step = Series.page(id) {
             guard let page else { throw ReaderChecks.Failure("Lost page owner") }
-            page.accept(step.sequence, frame)
+            page.accept(step.sequence, frame, launcher: remote, until: deadline)
+            require(connection.processIdentifier == launcher, "launcher changed during measurement")
         }
         #endif
         let finish = Series.now
@@ -151,7 +152,9 @@ func run() throws {
     #if PAGE_STUDY
     guard let page else { throw ReaderChecks.Failure("No completed page") }
     let display = try page.presentation()
+    page.report.host.sampleHeap()
     try DispatchQueue.main.sync { try presentation.finish(display) }
+    page.report.finish()
     #endif
     let excess = DispatchSemaphore(value: 0)
     proxy.measure(Series.overLimit) { frame, pid, error, child in

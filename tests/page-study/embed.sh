@@ -15,7 +15,7 @@ embed_broker() (
         -o "$work/libservice.a"
     swiftc -swift-version 5 -warnings-as-errors -O -D PAGE_STUDY \
         -import-objc-header "$source_dir/service/Study.h" "$source_dir/BrokerStudy.swift" \
-        tests/launch-study/Identity.swift tests/launch-study/MessagePipe.swift \
+        tests/page-study/PageMeter.swift tests/launch-study/Identity.swift tests/launch-study/MessagePipe.swift \
         tests/macos/AccessChecks.swift "$source_dir/service/main.swift" \
         "$work/libservice.a" -o "$broker/Contents/MacOS/Broker"
     info="$broker/Contents/Info.plist"

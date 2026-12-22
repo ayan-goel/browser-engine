@@ -6,6 +6,22 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
     private let marker = Marker()
     private var next: UInt64 = 0
 
+    #if PAGE_STUDY
+    private var meter: PageMeter?
+    private var childCPU = 0
+    private var childRSS = 0
+    private var measured = 0
+
+    func pageUsage(reply: @escaping PageUsageReply) {
+        guard let meter, next == Series.overLimit, measured == 3 else {
+            reply(0, 0, 0, 0, 0)
+            return
+        }
+        self.meter = nil
+        meter.send(ProcessUsage(cpu: childCPU, rss: childRSS), reply: reply)
+    }
+    #endif
+
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         guard owner == nil, let requirement = Identity.clientRequirement(from: .main) else { return false }
         // Service listeners cannot enforce a listener-wide requirement.
@@ -110,6 +126,21 @@ final class Launcher: NSObject, NSXPCListenerDelegate, Study {
             reply(nil, 0, 0, 0, 0)
             return
         }
+        #if PAGE_STUDY
+        if id == Series.atLimit { meter = PageMeter() }
+        if Series.page(id) != nil {
+            // Only these three serial children belong to the page. Sum
+            // their CPU but keep the largest peak since each is reaped first.
+            guard (1...3_000_000).contains(sample.cpu_us), let meter else {
+                reply(nil, 0, 0, 0, 0)
+                return
+            }
+            childCPU += sample.cpu_us
+            childRSS = max(childRSS, sample.peak_bytes)
+            measured += 1
+            meter.sampleHeap()
+        }
+        #endif
         let data = cancel ? Data() : frame
         reply(MessagePipe.send(data), data.count, sample.pid, sample.spawn_ns, sample.child_ns)
     }

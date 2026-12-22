@@ -3,6 +3,9 @@ import Foundation
 typealias BrokerReply = (UInt64, UInt64, UInt64, Int32, Int, Int, FileHandle?) -> Void
 
 @objc protocol BrokerStudy {
+    #if PAGE_STUDY
+    func pageUsage(reply: @escaping PageUsageReply)
+    #endif
     func start(reply: @escaping (Int32) -> Void)
     func exchange(_ tab: UInt64, _ document: UInt64, _ serial: UInt64, _ operation: Int32,
                   reply: @escaping BrokerReply)

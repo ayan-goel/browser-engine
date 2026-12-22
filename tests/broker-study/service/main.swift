@@ -4,6 +4,21 @@ import Security
 final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
     #if PAGE_STUDY
     private let ownerTab: UInt64 = 2
+    private let meter = PageMeter(fromLaunch: true)
+
+    func pageUsage(reply: @escaping PageUsageReply) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let tab, next == 7 else {
+            reply(0, 0, 0, 0, 0)
+            return
+        }
+        // Only this tab spawned a child. Retire it once under the same
+        // lock as invalidation before reading the kernel's reaped totals.
+        self.tab = nil
+        study_close(tab)
+        meter.send(ProcessUsage.read(RUSAGE_CHILDREN), reply: reply)
+    }
     #else
     private let ownerTab: UInt64 = 7
     #endif
@@ -36,7 +51,7 @@ final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
         defer { lock.unlock() }
         // Only signed build metadata can name the synthetic controls.
         // Refuse the session unless all six operations fail for lack of permission.
-        guard tab == nil,
+        guard tab == nil, next == 1,
               let root = Bundle.main.object(forInfoDictionaryKey: "AccessRoot") as? String,
               let raw = Bundle.main.object(forInfoDictionaryKey: "AccessPort") as? String,
               let port = UInt16(raw),
@@ -76,6 +91,9 @@ final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
         }
         let url = withUnsafeBytes(of: &receipt.url) { Data($0.prefix(receipt.url_size)) }
         let body = withUnsafeBytes(of: &receipt.body) { Data($0.prefix(receipt.body_size)) }
+        #if PAGE_STUDY
+        meter.sampleHeap()
+        #endif
         reply(ownerID, document, serial, receipt.status, url.count, body.count, MessagePipe.send(url + body))
     }
 }
