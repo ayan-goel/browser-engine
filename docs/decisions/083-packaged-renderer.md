@@ -46,3 +46,21 @@ and do not demonstrate independent discovery on new input, user-driven
 cancellation or ordinary tab delivery. Keep external denials in the
 separate study. Do not infer production denials from matching grants.
 No public activation, signing account use or release authority.
+
+## Delivering the raster to its tab
+
+Revision 0.54 adds a separate [offscreen check](../../crates/platform-macos/Renderer/PackagedTab.swift)
+in the packaged app. Attach the isolated result to the existing Rust
+fixture job. Hold the job off-main through the XPC exchange, compare the
+full raster and copy the checked child pixels. Only then prepare the
+trusted fixture's ordinary metadata. This duplicates local work for the
+bundled page but preserves the real navigation and history checks. It
+does not authorize native handling of untrusted document bytes.
+
+Keep the image private to that job until Rust accepts delivery. A failed
+render leaves the job unprepared and preserves the prior page. A stopped
+or closed job cannot change even a reopened tab. Once admitted, only
+that image may draw the isolated article. The fixed 1,024 point viewport
+and unit zoom match the sealed operation. The ordinary app has no such
+route. These checks hold a completed delivery. They do not demonstrate
+cancellation or reaping during a running job.

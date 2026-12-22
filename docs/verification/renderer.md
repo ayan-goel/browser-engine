@@ -243,7 +243,7 @@ Keep `make signed-host-test` separate.
 
 On arm64 macOS run `make packaged-test` after installing the Wasm target.
 It is also part of `make verify`. The [driver](../../tests/packaged/verify.py)
-runs only the fixed `--verify-renderer` diagnostic in the opt-in
+starts with the fixed `--verify-renderer` diagnostic in the opt-in
 `target/isolated/Browser.app`. Require the sandbox-only grants for the
 app and XPC service and inheritance only on Raster. Require the ordinary
 launch interface, public usage APIs and no private sampler. Compare all
@@ -255,7 +255,15 @@ an incorrect service pin, an incorrect raster pin or one changed raster
 reference pixel. Require the expected refusal at the right step. Only
 the last case may match the first two replies. The interrupted client
 case also requires a changed build attribute and unchanged service hash.
-No test may activate a window, load the Library or use a user destination.
+The same driver runs `--verify-renderer-tab`, `--verify-renderer-stop`
+and `--verify-renderer-close`. Require three exact matches in each
+unchanged build and a sibling read before first delivery. Compare
+`target/isolated/packaged-top.png` and `target/isolated/packaged-end.png`.
+Require distinct captures, a visible return link and successful Back.
+A stopped or retained and reopened tab must reject the verified image.
+The changed-pixel copy must match only the two scans, reject the raster
+and retain the original address and history. No test may activate a
+window, load the Library or use a user destination.
 See [ADR 083](../decisions/083-packaged-renderer.md) for the scope.
 
 ## Interpreted worker

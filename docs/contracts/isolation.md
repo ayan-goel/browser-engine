@@ -116,7 +116,9 @@ path needs a different design without giving up single use.
 the client sends only the next operation number. Require exact agreement
 with the signed reference for both discovery phases and the final raster.
 No untrusted request path, access probes, profile initialization or public
-transport. The ordinary tool and study wrapper share CPU, file-growth and
+transport. For tab delivery require the current Rust job before installing
+the verified child image. Discard late results on Stop or retained close.
+The ordinary tool and study wrapper share CPU, file-growth and
 live resident limits. The launcher verifies CPU and peak RSS again at reap.
 
 **Separate offline launch study.** Measure a persistent, sandbox-only XPC

@@ -1,4 +1,7 @@
 import Foundation
+#if PACKAGED_RENDERER
+import CoreGraphics
+#endif
 
 // INVARIANT: Only the queue transfers this single-owner handle. Preparation
 // finishes before main-actor delivery and the worker never receives a session.
@@ -7,6 +10,12 @@ final class ReaderJobHandle: @unchecked Sendable {
     // Bind the response before handoff so a delayed job cannot consume a
     // later request's control. The worker never reads this field.
     @MainActor var reply: FixtureReply?
+    #endif
+    #if PACKAGED_RENDERER
+    // Written only before handoff and by the preparing task. Reading
+    // the result requires joining that task before main-actor delivery.
+    var isolatedColor = false
+    var verifiedImage: CGImage?
     #endif
     let pointer: OpaquePointer
     init(_ pointer: OpaquePointer) { self.pointer = pointer }
@@ -76,6 +85,16 @@ final class ReaderQueue {
                 precondition(!Thread.isMainThread)
                 #if HOST_PROBE
                 if let fixture, await !fixture.admit() { return }
+                #endif
+                #if PACKAGED_RENDERER
+                if job.isolatedColor {
+                    // Deliver an unprepared job on failure. Rust retains
+                    // the old page without a local fallback for this read.
+                    guard let pixels = RendererCheck.read(),
+                          let image = ReaderBridge.image(bytes: pixels, width: 1024, height: 1800)
+                    else { return }
+                    job.verifiedImage = image
+                }
                 #endif
                 reader_prepare(job.pointer)
             }.value

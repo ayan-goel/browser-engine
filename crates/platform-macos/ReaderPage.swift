@@ -43,6 +43,9 @@ final class ReaderPage: NSView {
     }
     #endif
 
+    #if PACKAGED_RENDERER
+    var packaged: PackagedTab?
+    #endif
     private var bitmap: CGImage?
     private var current: ReaderSnapshot?
     var onPresent: ((ReaderSnapshot) -> Void)?
@@ -95,6 +98,9 @@ final class ReaderPage: NSView {
                 job.reply = nextReply
                 nextReply = nil
                 #endif
+                #if PACKAGED_RENDERER
+                job.isolatedColor = packaged != nil && frame.pending == PackagedTab.color
+                #endif
                 lastDelivery = navigation.submit(job, for: self)
             }
         } catch {
@@ -130,6 +136,8 @@ final class ReaderPage: NSView {
             if let frame = try bridge.deliver(job) {
                 #if PAGE_STUDY
                 if frame.replacedDocument { studyReload = nil }
+                #elseif PACKAGED_RENDERER
+                if frame.replacedDocument { packaged?.commit(job, frame) }
                 #endif
                 present(frame)
             }
@@ -162,6 +170,8 @@ final class ReaderPage: NSView {
             studyReload?.drawn = image
             return
         }
+        #elseif PACKAGED_RENDERER
+        if packaged?.draw(current, in: bounds) == true { return }
         #endif
         if bitmap == nil {
             bitmap = bridge.bitmap(for: current, size: bounds.size,

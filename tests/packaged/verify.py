@@ -1,5 +1,6 @@
 """Verify the offline package and test isolated copies with one changed pin or receipt."""
 from pathlib import Path
+import base64
 import plistlib
 import re
 import shutil
@@ -64,6 +65,34 @@ def execute(app, count, status, reason=None):
         print(line.decode())
 
 
+def tab(app, mode, expected):
+    run = subprocess.run([app / BROWSER, mode], cwd="/", env={},
+                         stdin=subprocess.DEVNULL, capture_output=True, timeout=22)
+    lines = run.stdout.splitlines()
+    refused = expected == b"Packaged tab retained its original document"
+    if refused:
+        check(b"Renderer reply rejected" in run.stderr.splitlines(), "Missing tab rejection")
+    if expected == b"Packaged tab committed and drew the isolated page":
+        check(len(lines) == 6, "Missing packaged captures")
+        captures = []
+        for label, line in zip(("top", "end"), lines[3:5]):
+            name, encoded = line.split(b" ", 1)
+            data = base64.b64decode(encoded, validate=True)
+            check(name == f"packaged-{label}".encode() and len(data) <= 8 << 20 and
+                  data.startswith(b"\x89PNG\r\n\x1a\n"), "Wrong capture")
+            captures.append(data)
+            (APP.parent / f"packaged-{label}.png").write_bytes(data)
+        check(captures[0] != captures[1], "Scrolling left the same frame")
+        del lines[3:5]
+    check(run.returncode == 0 and len(lines) == (3 if refused else 4) and lines[-1] == expected,
+          f"Packaged tab failed for {mode}")
+    # Stop must discard a fully verified result. A missing operation cannot
+    # count as a successful cancellation.
+    for seq, line in enumerate(lines[:-1], 1):
+        check(line.startswith(f"Renderer operation {seq} matched ".encode()), "Missing tab reply")
+    print(expected.decode())
+
+
 def verify():
     service = APP / SERVICE
     tool = service / RASTER
@@ -86,6 +115,9 @@ def verify():
     check((APP / "Contents/Resources/OFL.txt").read_bytes() ==
           Path("crates/engine/src/font/fixture/OFL.txt").read_bytes(), "Missing font license")
     execute(APP, 3, 0)
+    tab(APP, "--verify-renderer-tab", b"Packaged tab committed and drew the isolated page")
+    tab(APP, "--verify-renderer-stop", b"Packaged tab discarded late pixels")
+    tab(APP, "--verify-renderer-close", b"Reopened tab discarded late pixels")
     for mode, reason in [
         ("client", b"Renderer connection interrupted"),
         ("launcher", b"Renderer service identity rejected"),
@@ -120,6 +152,8 @@ def verify():
             sign(clone, IDENTIFIER)
             execute(clone, 2 if mode == "reply" else 0, 1, reason)
             print(f"Packaged renderer rejected {mode} mismatch")
+            if mode == "reply":
+                tab(clone, "--verify-renderer-tab", b"Packaged tab retained its original document")
 
 
 if __name__ == "__main__":

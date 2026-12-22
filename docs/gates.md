@@ -113,6 +113,8 @@ need review for real deployments.
 
 The [packaged build](verification/renderer.md#packaged-renderer) uses a
 probe-free interpreter and checks three exact replies from fresh processes.
+[Packaged tab delivery](progress.md#signed-renderer-tab-delivery) binds a
+verified image to a current job across Stop and retained close.
 Its ad hoc client build check cannot authenticate a publisher. Keep actual
 host denials and production launch verification open.
 

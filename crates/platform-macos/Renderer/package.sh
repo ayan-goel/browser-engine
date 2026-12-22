@@ -35,7 +35,7 @@ compile() {
 clang -DPACKAGED_RENDERER -O2 -Wall -Wextra -Werror -c "$src/Launcher/Child.c" -o "$work/Child.o"
 compile -Xcc -DPACKAGED_RENDERER -import-objc-header "$src/Launcher/Child.h" \
     "$src/Launcher/main.swift" "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
-compile -import-objc-header "$host/Reader.h" "$host/"*.swift "$src/Client.swift" \
+compile -import-objc-header "$host/Reader.h" "$host/"*.swift "$src/Client.swift" "$src/PackagedTab.swift" \
     target/release/libbrowser.a -o "$app/Contents/MacOS/Browser"
 
 # App Sandbox denies the launcher access to the enclosing executable.

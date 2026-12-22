@@ -7,6 +7,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed renderer tab delivery
+
+**2026-12-22 · Revision 0.54 · M4 · B5, N01–N02, S02**
+
+The optional [packaged reader](decisions/083-packaged-renderer.md#delivering-the-raster-to-its-tab)
+now exercises an offscreen tab through the ordinary queue. The previous
+signed diagnostic ended after comparing replies. Reusing the queue puts
+the actual Rust ticket check between the isolated image and the displayed
+scene. The original app route and chrome are unchanged.
+
+On arm64 macOS 27.2.1 `make packaged-test` passed. The positive run
+matched the two scans and the complete raster, committed in the background,
+drew the checked image twice and released it on Back. The guide loaded in
+a sibling. Stop and retained close each rejected all late pixels after
+three verified replies. Altering one expected pixel kept the old document
+with a loading error. The four original signing and reply controls passed.
+Reviewed top and bottom captures against the [earlier width-fit choice](progress/2026-12-22-presentation.md#signed-reader-presentation).
+The title, swatches, fallback text and full return link were visible.
+The result is limited to the fixed page. Active cancellation, production
+identity, real navigation and the full suite remain separate.
+
+At `e610ba1`, Linux passed 494 Rust tests and Mac passed 533. The signed
+MDN case, descriptor controls and packaged renderer all passed. No live
+traffic, new entitlements or distribution.
+
 ## Packaged renderer
 
 **2026-12-22 · Revision 0.53 · M4 · A03, S01–S03**

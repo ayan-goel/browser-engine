@@ -12,7 +12,7 @@ extension ReaderBridge {
         return Self.image(bytes: bytes, width: width, height: height)
     }
 
-    static func image(bytes: Data, width: Int, height: Int) -> CGImage? {
+    nonisolated static func image(bytes: Data, width: Int, height: Int) -> CGImage? {
         // A provider can outlive the delivery. Only an exact, bounded RGBA
         // buffer may be retained by Core Graphics.
         guard width > 0, height > 0, width <= 33_554_432 / height,

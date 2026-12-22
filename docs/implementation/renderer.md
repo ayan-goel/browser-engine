@@ -81,7 +81,10 @@ packet, copies the reply and exits. No native rendering fallback.
 ## Packaged interpreter
 
 The [client](../../crates/platform-macos/Renderer/Client.swift) starts
-before AppKit only for the explicit diagnostic. The [service](../../crates/platform-macos/Renderer/Launcher/main.swift)
+before AppKit for the plain diagnostic. The [packaged tab](../../crates/platform-macos/Renderer/PackagedTab.swift)
+also runs it on the [reader queue](../../crates/platform-macos/ReaderQueue.swift)
+without ordering a window. Only the job holding the verified image can
+present it after the Rust ticket check. The [service](../../crates/platform-macos/Renderer/Launcher/main.swift)
 owns one connection and consumes three sealed operations in order.
 The [ordinary worker](../../crates/isolator/src/main.rs) shares its
 [live resident checks](../../crates/isolator/src/resident.rs) with the
