@@ -7,6 +7,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## External raster receipts
+
+**2026-12-22 · Revision 0.25 · A03, R08–R09, N01–N02, S02**
+
+[PendingFrame](decisions/060-document-receipts.md#external-launcher)
+holds an expected address, operation and viewport while a controlled
+launcher carries the bytes. It consumes one response. The pipe driver
+retains its existing supervision and uses the same final commit check.
+All six document tests and strict protocol Clippy passed on Linux. The
+new case rejected ten changed header, shape and opacity fields, a short
+reply and a surplus byte. No new authority or native activation.
+
 ## Document receipts
 
 **2026-12-22 · Revision 0.24 · A03, B06–B09, F02, N01–N02, S02**

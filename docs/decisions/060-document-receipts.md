@@ -29,3 +29,12 @@ delivery. Consume address and frame together or discard both. This costs
 a retained frame until delivery and does not preempt a running raster.
 The driver still uses trusted paths and synthetic processes. No network
 authority, general XPC transport, history mutation or shell input follows.
+
+## External launcher
+
+Revision 0.25 separates the pending operation from the supervised pipe
+transport so the same receiver can validate a signed launcher reply.
+Avoid re-encoding a frame on the native pipe path where the supervisor
+has already validated it. This requires both callers to supply independent
+evidence of sender identity and exit. Neither a byte slice nor a successful
+decode proves those properties.

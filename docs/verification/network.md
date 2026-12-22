@@ -229,7 +229,8 @@ On Linux, run each broker test binary directly under
 Run `cargo test --locked --offline -p protocol --test document` with the
 native fixture worker. Require rejection for swapped identity, wrong
 origin, role or sequence, foreign matching targets, incomplete scans,
-retired operations and child failure. A resource redirect must leave the
+retired operations and child failure. Check external raster replies for
+truncation, trailing bytes, altered identity, shape and opacity. A resource redirect must leave the
 document base intact. Run `sh tests/isolated.sh` for the
 [separate broker driver](../../crates/protocol/examples/isolated-check/delivery.rs)
 with the actual interpreted renderer. Require four attached resources,

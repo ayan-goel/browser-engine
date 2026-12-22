@@ -185,7 +185,10 @@ owner's tab and generation to `start`. Ask for `expected` before each
 sequential fetch. Only a matching 404 may call `missing`. Drop the pending
 load on cancellation or terminal failure. Call `paint` off-main. Pass the
 owner's current operation to `PreparedPage::commit` to obtain the final
-address and corresponding pixels in one step.
+address and corresponding pixels in one step. For a separate signed
+launcher, call `raster` instead of `paint`. Keep the pending receipt in
+the owner, write the packet with its operation and pass the complete
+checked reply to `PendingFrame::read` before that same commit.
 
 ## Signed offline broker
 

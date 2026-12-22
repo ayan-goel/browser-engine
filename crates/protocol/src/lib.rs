@@ -52,4 +52,4 @@ pub use assembly::Assembly;
 #[cfg(not(target_family = "wasm"))]
 mod document;
 #[cfg(not(target_family = "wasm"))]
-pub use document::{DocumentLoad, PreparedPage};
+pub use document::{DocumentLoad, PendingFrame, PreparedPage};

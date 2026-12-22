@@ -1,6 +1,8 @@
 //! Offline host-side handoff between broker receipts and the single-use
 //! fixture workers. No content parsing or network capability lives here.
-use crate::{Assembly, Discovery, Error, Operation, Phase, RasterFrame, RasterTab, References};
+use crate::{
+    Assembly, Discovery, Error, Operation, Phase, RasterFrame, RasterRequest, RasterTab, References,
+};
 use resources::{Delivery, MediaType, Subresource, Url};
 use std::path::Path;
 
@@ -11,6 +13,13 @@ pub struct DocumentLoad {
     base: Url,
     sequence: u64,
     role: Option<Subresource>,
+}
+
+pub struct PendingFrame {
+    address: Url,
+    operation: Operation,
+    width: u16,
+    height: u16,
 }
 
 pub struct PreparedPage {
@@ -109,19 +118,49 @@ impl DocumentLoad {
         Ok(())
     }
 
+    /// Capture the expected reply before handing the packet to a transport.
+    /// Neither the renderer nor its wire header supplies the committed URL.
+    pub fn raster(self) -> Result<(PendingFrame, RasterRequest), Error> {
+        let request = self.assembly.finish()?;
+        let pending = PendingFrame {
+            address: self.base,
+            operation: Operation::new(self.tab, self.document, 3)?,
+            width: request.width,
+            height: request.height,
+        };
+        Ok((pending, request))
+    }
+
     /// Run off-main with the trusted fixture executable. A fresh child and
     /// validated frame are required before the address can be published.
     pub fn paint(self, worker: &Path) -> Result<PreparedPage, Error> {
-        let request = self.assembly.finish()?;
-        let operation = Operation::new(self.tab, self.document, 3)?;
-        let mut tab = RasterTab::new(self.tab, worker)?;
+        let (pending, request) = self.raster()?;
+        let operation = pending.operation();
+        let mut tab = RasterTab::new(operation.ids()[0], worker)?;
         tab.start(operation, request)?;
         tab.finish(operation)?;
-        Ok(PreparedPage {
-            address: self.base,
-            operation,
-            frame: tab.into_frame()?,
-        })
+        Ok(pending.ready(tab.into_frame()?))
+    }
+}
+
+impl PendingFrame {
+    pub fn operation(&self) -> Operation {
+        self.operation
+    }
+
+    /// The signed launcher must authenticate the sender and check clean
+    /// exit separately. A malformed or missing reply consumes this attempt.
+    pub fn read(self, bytes: &[u8]) -> Result<PreparedPage, Error> {
+        let frame = RasterFrame::read(bytes, self.operation, self.width, self.height)?;
+        Ok(self.ready(frame))
+    }
+
+    fn ready(self, frame: RasterFrame) -> PreparedPage {
+        PreparedPage {
+            address: self.address,
+            operation: self.operation,
+            frame,
+        }
     }
 }
 

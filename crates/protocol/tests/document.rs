@@ -154,3 +154,41 @@ fn child_rejection_cannot_publish_a_redirect() {
         Err(Error::Rejected(protocol::Failure::Document))
     ));
 }
+
+fn packet() -> (protocol::PendingFrame, Vec<u8>) {
+    let mut page = load(receipt(1)).unwrap();
+    for phase in [Phase::Sheets, Phase::Images] {
+        let (op, _) = page.begin(phase).unwrap();
+        page.accept(op, References::default()).unwrap();
+    }
+    let (pending, request) = page.raster().unwrap();
+    let mut bytes = vec![];
+    request.write(&mut bytes, pending.operation()).unwrap();
+    (pending, bytes)
+}
+
+#[test]
+fn only_a_complete_bound_raster_can_release_the_final_url() {
+    let (pending, bytes) = packet();
+    let id = Operation::new(5, 10, 3).unwrap();
+    let mut output = Vec::new();
+    protocol::render::serve(
+        protocol::render::Mode::Raster,
+        id,
+        bytes.as_slice(),
+        &mut output,
+    )
+    .unwrap();
+    let ready = pending.read(&output).unwrap();
+    let (url, frame) = ready.commit(id).unwrap();
+    assert_eq!(url.as_str(), "https://fixture.test/page");
+    assert_eq!(frame.rgba.len(), 320 * 240 * 4);
+    for offset in [0, 2, 3, 4, 12, 20, 28, 32, 34, 39] {
+        let mut changed = output.clone();
+        changed[offset] ^= 1;
+        assert!(packet().0.read(&changed).is_err());
+    }
+    assert!(packet().0.read(&output[..output.len() - 1]).is_err());
+    output.push(0);
+    assert!(packet().0.read(&output).is_err());
+}
