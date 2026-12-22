@@ -107,6 +107,10 @@ use only generated inputs and compile only into TLS unit tests.
 [ADR 112](../decisions/112-issuer-status.md) explains which freshness
 information the generator must supply.
 
+The [CT model](../../crates/tls/tests/transparency/model.rs) compiles
+only in the [offline test](../verification/network.md#embedded-ct-counts).
+It has no entry point in the TLS library. The handshake has no CT verifier.
+
 Send client Finished before using the returned [session](../../crates/tls/src/session.rs).
 Each send protects one fragment, each receive takes one complete record.
 `Some(bytes)` is application output. Empty output covers empty data and

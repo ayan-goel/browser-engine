@@ -165,6 +165,10 @@ rechecked IANA, Mozilla trust and dependency records at `0583628`.
 and signed integration remain open. Repeat on the trial date. The clock did not move.
 [Synthetic issuer status](decisions/112-issuer-status.md) covers one
 fixture path only. No real CRLs or durable rollback protection.
+
+[Embedded CT counts](verification/network.md#embedded-ct-counts) exercise
+policy arithmetic only. [Authenticated evidence](decisions/113-ct-model.md#authenticated-integration)
+is still required on every hop.
 The [audit comparison](decisions/105-audit-scope.md) found no report
 covering the exact candidate build. Recheck webpki support before February 24,
 2027 even inside the root window. The [offline inventory](verification/network.md#audit-coverage)

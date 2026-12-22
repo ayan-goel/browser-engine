@@ -35,6 +35,31 @@ Before a trial, require authenticated issuer data, durable rollback
 protection and per-hop enforcement. CT remains a separate requirement.
 Public loading stays blocked.
 
+## Embedded CT policy model
+
+**2026-12-22 · Revision 0.71-ct.1 · M4 · F03, S04 · Public use blocked**
+
+[ADR 113](decisions/113-ct-model.md) keeps Apple's embedded SCT
+counting rules in a [test binary](verification/network.md#embedded-ct-counts).
+Count distinct eligible logs and operators together. A greedy cap can
+discard the only current log if a retired log from the same operator
+appears first. Fixed list slots avoid conflicting attribution but cannot
+model changes of operator. The separate 70-day cutoff refuses stale
+inputs without changing the root window.
+
+Six of eight tests failed against a stub that always reported too few
+logs. On x86_64 Linux with Rust 1.88.0, locked offline debug and
+optimized runs each passed 8/8 with none ignored. The optimized binary
+repeated 8/8 under `strace -f -qq -e trace=%network` with zero network
+calls. All four chain fixture hashes matched. The three Amazon
+observations and the empty TÜBİTAK set contributed no evidence.
+TLS formatting, strict all-target Clippy, the single-engine source guard,
+146 documents and staged whitespace checks passed.
+
+Keep the trial blocked pending [authenticated verification](decisions/113-ct-model.md#authenticated-integration)
+and independent status and integration checks. No Mac, signed build,
+workspace suite, product traffic, trust change or privilege change.
+
 ## Combined offline checks
 
 **2026-12-22 · Revision 0.70 · M4 and M6 · F03, S01–S04, V03, X1**

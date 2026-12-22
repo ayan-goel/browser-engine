@@ -91,6 +91,7 @@
 | [110 · Calculated line height](110-line-calc.md) | Offline fixtures | M6, X1, V01–V02, R05–R06, bounded sums resolved before inheritance |
 | [111 · Broker receipt freshness](111-broker-freshness.md) | Offline | M4, A03, N01–N02, S02–S03, Rust session admission before URL and body copies |
 | [112 · Synthetic issuer status](112-issuer-status.md) | Test only | M4, F03, S03–S04, complete CRLs, freshness and rollback on one generated path |
+| [113 · Embedded CT counts](113-ct-model.md) | Test only | M4, F03, S04, log states, operator diversity, lifetime tiers and list age without authenticated CT |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

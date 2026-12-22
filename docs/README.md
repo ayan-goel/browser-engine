@@ -15,6 +15,7 @@ evolved and what has been demonstrated.
 | What did the independent public-record check establish? | [Pre-trial review and remaining blockers](decisions/102-trial-review.md) |
 | Which library versions and signed builds do the audits cover? | [Candidate scope and gaps](decisions/105-audit-scope.md) |
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md) and [synthetic issuer status](decisions/112-issuer-status.md) |
+| What do the offline CT tests establish? | [Embedded counts and verification limits](decisions/113-ct-model.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
 | Which isolation checks ran on the two-service build? | [Five-role evidence matrix](decisions/109-isolation-matrix.md) |

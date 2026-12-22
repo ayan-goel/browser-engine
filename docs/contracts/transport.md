@@ -118,6 +118,10 @@ observed Unix seconds within the review. Each list must already have
 been issued, be less than 24 hours old and precede its signed expiry.
 Keep the handshake unchanged.
 
+Keep the [embedded CT model](../decisions/113-ct-model.md) confined to
+integration tests. No model output, SCT identifier or timestamp may
+stand in for authenticated evidence on a server path.
+
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from
 transport metadata. Check ticket freshness before each incoming record.

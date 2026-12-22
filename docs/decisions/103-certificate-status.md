@@ -121,6 +121,9 @@ help without changing [ADR 020](020-tls.md).
   compliance. The historical paths expose zero and three IDs respectively.
   Keep this observation test-only. No custom signature or certificate code.
 
+[ADR 113](113-ct-model.md) exercises these counts on synthetic inputs.
+The verifier and owner decision below remain open.
+
 ### Proposed owner decision
 
 Authorize a separate **offline evaluation** of macOS Security.framework

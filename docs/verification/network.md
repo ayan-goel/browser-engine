@@ -361,8 +361,9 @@ neither the handshake clock nor proof of key possession.
 ### Certificate exclusions
 
 From the repository root, run [ADR 103](../decisions/103-certificate-status.md)
-on the locked offline build. The four test binaries require no network.
-Repeat the [strace check](#independent-pre-trial-checks) on all four.
+on the locked offline build. The TLS test binaries require no network.
+Repeat the [strace check](#independent-pre-trial-checks) on each, including
+the [CT model](#embedded-ct-counts).
 
 ```sh
 sha256sum -c crates/tls/tests/status/SHA256SUMS
@@ -437,6 +438,29 @@ At and below the byte limit the padding must still fail exact matching.
 Recheck a replacement intermediate under the same root. Only its own
 reviewed list can complete the new path. This trace covers the test
 executable only. No broker, platform service or live TLS runs here.
+
+### Embedded CT counts
+
+Run the [test-only model](../../crates/tls/tests/transparency/main.rs)
+with the [retained root paths](#retained-root-paths) already in the tree.
+
+```sh
+sha256sum -c crates/tls/tests/chains/SHA256SUMS
+cargo test --locked --offline -p tls --test transparency
+cargo test --locked --offline -p tls --test transparency --release
+cargo fmt -p tls -- --check
+cargo clippy --locked --offline -p tls --all-targets -- -D warnings
+```
+
+On Linux repeat the optimized test executable under
+`strace -f -qq -e trace=%network` and require zero network calls.
+Check [ADR 113](../decisions/113-ct-model.md) at both lifetime thresholds,
+one millisecond around retirement and just inside and outside the local
+70-day list cutoff. Require duplicate and unknown logs, unsupported
+delivery and invalid or absent evidence to supply no extra credit. Check
+both input orders when a current log shares an operator with retired logs.
+Expect three webpki observations for Amazon and zero for TÜBİTAK.
+Neither count proves CT. The signature cases use labels only.
 
 ## Controlled HTTPS
 
