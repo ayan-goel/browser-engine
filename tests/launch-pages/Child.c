@@ -1,0 +1,81 @@
+// Exercise malformed replies with a private child, outside the signed service.
+#include "../../crates/platform-macos/Renderer/Launcher/PageChild.h"
+#include "../../crates/platform-macos/Renderer/Launcher/Transfer.h"
+#include <assert.h>
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+
+static const uint8_t packet[45] = {'B', 'E', 4, 1, 1, [12] = 2, [20] = 3, [28] = 13};
+
+static int tool(const char *mode) {
+    assert(!strcmp(mode, "--page-sheets"));
+    uint8_t header[45];
+    assert(read(0, header, sizeof header) == sizeof header);
+    uint8_t code = header[44];
+    if (code == 1 || code == 7) {
+        // Holding stdout open makes receipt of EOF on the independent
+        // caller pipe the only way to acknowledge a successful stop.
+        // Case 7 leaves the caller alive to force deadline cleanup.
+        alarm(5);
+        pause();
+        return 1;
+    }
+    header[3] = code == 2 ? 5 : 4;
+    header[28] = 0;
+    if (code == 3) header[30] = 1;
+    if (code == 4) header[20] = 4;
+    assert(write(1, header, code == 5 ? 33 : 32) > 0);
+    return code == 6 ? 1 : 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc == 5) return tool(argv[4]);
+    char path[PATH_MAX];
+    assert(argc == 1 && realpath(argv[0], path));
+    RenderJob job = {.tab = 1, .document = 2, .request = 3, .mode = 1};
+    int signal_pipe[2];
+    assert(pipe(signal_pipe) == 0);
+    Transfer bad = {.deadline = now() + 5000000000ULL, .caller = signal_pipe[0]};
+    assert(write(signal_pipe[1], "x", 1) == 1);
+    // Once consumed, an invalid signal must stay invalid during reap.
+    if (active(&bad) || active(&bad) || bad.stopped) return 2;
+    close(signal_pipe[0]);
+    close(signal_pipe[1]);
+
+    for (int code = 0; code <= 7; code++) {
+        int life[2], input[2];
+        assert(pipe(life) == 0 && pipe(input) == 0);
+        uint8_t wire[sizeof packet];
+        memcpy(wire, packet, sizeof packet);
+        wire[44] = code;
+        assert(write(input[1], wire, sizeof wire) == sizeof wire);
+        close(input[1]);
+        uint64_t deadline = now() + (code == 7 ? 250000000ULL : 5000000000ULL);
+        uint8_t *request = page_receive(job, input[0], sizeof wire, deadline, life[0]);
+        assert(request && !memcmp(wire, request, sizeof wire));
+        close(input[0]);
+        int writer = life[1];
+        PageRun result = page_launch(path, job, request, sizeof wire, deadline, life[0], ^{
+            if (code == 1) close(writer);
+        });
+        free(request);
+        assert(result.pid > 0 && waitpid(result.pid, NULL, WNOHANG) == -1 && errno == ECHILD);
+        if (code == 0) {
+            assert(result.receipt == 1 && result.count == 32 && result.bytes[3] == 4);
+            free(result.bytes);
+        } else {
+            assert(result.receipt == (code == 1 ? 2 : 3) && !result.bytes && !result.count);
+        }
+        if (code == 7) assert(now() >= deadline);
+        if (code != 1) close(writer);
+        close(life[0]);
+    }
+    puts("Verified typed rejection, cancellation and terminal child status");
+}

@@ -32,6 +32,9 @@ otherwise spend the 1,024 regions on text that cannot be clicked.
 
 ## Launcher admission
 
+[ADR 099](099-page-launcher.md) implements this in a separate offline build.
+The [sealed package](083-packaged-renderer.md) remains a regression control.
+
 The call carries tab, document, operation, mode, request length, a request
 pipe, one absolute deadline and the caller pipe. The launcher reads at most
 the declared length, requires EOF and compares magic, version, role, all
