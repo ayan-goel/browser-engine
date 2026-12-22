@@ -88,4 +88,6 @@ isolated-browser:
 	sh crates/platform-macos/Renderer/package.sh
 
 packaged-test: isolated-browser
+	clang -O2 -Wall -Wextra -Werror tests/packaged/Transfer.c -o target/isolated/lifetime-check
+	target/isolated/lifetime-check
 	python3 -B tests/packaged/verify.py

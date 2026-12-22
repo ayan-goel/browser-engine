@@ -11,11 +11,10 @@ enum MessagePipe {
     // reader was dropped before the sender observed closure.
     private static let slots = DispatchSemaphore(value: 2)
 
-    static func send(_ bytes: Data) -> FileHandle? {
-        guard !bytes.isEmpty, slots.wait(timeout: .now()) == .success else { return nil }
+    static func send(_ bytes: Data, deadline: UInt64 = now + 5_000_000_000) -> FileHandle? {
+        guard now < deadline, !bytes.isEmpty, slots.wait(timeout: .now()) == .success else { return nil }
         let pipe = Pipe()
         let output = pipe.fileHandleForWriting
-        let deadline = now + 5_000_000_000
         // A synchronous write could deadlock before XPC transmits the read
         // end. On failure the receiver must see a short packet or no EOF.
         writer.async {
@@ -66,6 +65,11 @@ enum MessagePipe {
             return false
         }
         return complete ? data : nil
+    }
+
+    static func acceptsCaller(_ file: FileHandle) -> Bool {
+        let fd = file.fileDescriptor
+        return fd >= 3 && configure(fd, O_RDONLY)
     }
 
     private static func configure(_ fd: Int32, _ direction: Int32) -> Bool {

@@ -99,7 +99,7 @@ final class ReaderPage: NSView {
                 nextReply = nil
                 #endif
                 #if PACKAGED_RENDERER
-                job.isolatedColor = packaged != nil && frame.pending == PackagedTab.color
+                if frame.pending == PackagedTab.color { job.lease = packaged?.lease }
                 #endif
                 lastDelivery = navigation.submit(job, for: self)
             }
@@ -112,6 +112,9 @@ final class ReaderPage: NSView {
         // A retained tab must not reopen with the failed destination of
         // an earlier read, even when that error never offered a retry.
         if current?.pending != nil || current?.failedAddress != nil { send("stop") }
+        #if PACKAGED_RENDERER
+        packaged?.lease.stop()
+        #endif
     }
 
     private func present(_ frame: ReaderSnapshot) {
@@ -177,28 +180,7 @@ final class ReaderPage: NSView {
             bitmap = bridge.bitmap(for: current, size: bounds.size,
                                    scale: window?.backingScaleFactor ?? 1)
         }
-        guard let bitmap, let context = NSGraphicsContext.current?.cgContext else {
-            let message = "Unable to draw this page. Try a smaller window or reset zoom."
-            (message as NSString).draw(at: NSPoint(x: 12, y: 12), withAttributes: [.foregroundColor: NSColor.labelColor])
-            return
-        }
-        // The engine emits top-down pixels. Undo only the view orientation.
-        // Zoom, backing scale and scroll are already in the bitmap.
-        context.saveGState()
-        context.translateBy(x: 0, y: bounds.height)
-        context.scaleBy(x: 1, y: -1)
-        context.interpolationQuality = .none
-        context.draw(bitmap, in: bounds)
-        context.restoreGState()
-
-        let height = current.scene.height * current.zoom
-        if height > bounds.height {
-            let thumb = max(25, bounds.height * bounds.height / height)
-            let top = (bounds.height - thumb) * current.scroll * current.zoom / (height - bounds.height)
-            let rect = NSRect(x: bounds.maxX - 8, y: top, width: 5, height: thumb)
-            NSColor.tertiaryLabelColor.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: 2.5, yRadius: 2.5).fill()
-        }
+        current.draw(bitmap, in: bounds)
     }
 
     override func resetCursorRects() {
@@ -237,12 +219,5 @@ final class ReaderPage: NSView {
         case 119: send("scroll", (current?.scene.height ?? 0) * (current?.zoom ?? 1))
         default: super.keyDown(with: event)
         }
-    }
-}
-
-extension ReaderSnapshot {
-    func viewRect(_ rect: NSRect) -> NSRect {
-        NSRect(x: rect.minX * zoom, y: (rect.minY - scroll) * zoom,
-               width: rect.width * zoom, height: rect.height * zoom)
     }
 }

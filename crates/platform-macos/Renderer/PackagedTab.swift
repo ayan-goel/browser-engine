@@ -5,11 +5,13 @@ import AppKit
 @MainActor
 final class PackagedTab {
     static let color = "fixture://reader/color.html"
+    let lease: RenderLease
+    init(_ lease: RenderLease) { self.lease = lease }
     private var image: CGImage?
     private weak var drawn: CGImage?
 
     func commit(_ job: ReaderJobHandle, _ frame: ReaderSnapshot) {
-        image = job.isolatedColor && frame.url == Self.color ? job.verifiedImage : nil
+        image = job.lease === lease && frame.url == Self.color ? job.verifiedImage : nil
         drawn = nil
     }
 
@@ -30,6 +32,7 @@ final class PackagedTab {
 
     enum Mode: String {
         case open = "--verify-renderer-tab"
+        case active = "--verify-renderer-active"
         case stop = "--verify-renderer-stop"
         case close = "--verify-renderer-close"
     }
@@ -42,7 +45,11 @@ final class PackagedTab {
         host.window.contentView?.layoutSubtreeIfNeeded()
         host.newTab()
         let page = host.page
-        let owner = PackagedTab()
+        let owner = PackagedTab(RenderLease { [weak page] in
+            // The launcher has already closed the request pipe. Stop on
+            // the reader actor while it is waiting for the raster reply.
+            if mode == .active { page?.stopLoading() }
+        })
         page.packaged = owner
         let before = try page.snapshot()
         let gate = DeliveryGate()
@@ -63,6 +70,8 @@ final class PackagedTab {
               host.library == nil, !host.window.isVisible else { throw ReaderBridge.Failure.unavailable }
         switch mode {
         case .open: break
+        case .active:
+            guard owner.lease.wasReaped else { throw ReaderBridge.Failure.unavailable }
         case .stop: page.stopLoading()
         case .close:
             // A retained page outlives a close. Reopen the same object
@@ -94,6 +103,7 @@ final class PackagedTab {
             }
             switch mode {
             case .open: print("Packaged tab retained its original document")
+            case .active: print("Active renderer stopped and reaped")
             case .stop: print("Packaged tab discarded late pixels")
             case .close: print("Reopened tab discarded late pixels")
             }

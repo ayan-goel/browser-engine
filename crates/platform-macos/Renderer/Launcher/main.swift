@@ -11,6 +11,7 @@ final class Launcher: NSObject, NSXPCListenerDelegate, BundledRenderer {
         owner = connection
         connection.exportedInterface = NSXPCInterface(with: BundledRenderer.self)
         connection.exportedObject = self
+        connection.remoteObjectInterface = NSXPCInterface(with: RendererProgress.self)
         // The sole connection dispatches serially. Invalidation is the
         // last callback and no document state survives a replacement.
         connection.invalidationHandler = { _exit(0) }
@@ -18,8 +19,12 @@ final class Launcher: NSObject, NSXPCListenerDelegate, BundledRenderer {
         return true
     }
 
-    func render(_ sequence: UInt64, reply: @escaping (FileHandle?, Int, Int32) -> Void) {
-        guard next == sequence, (1...3).contains(sequence) else {
+    func render(_ sequence: UInt64, until deadline: UInt64, caller: FileHandle,
+                reply: @escaping (FileHandle?, Int, Int32) -> Void) {
+        let now = MessagePipe.now
+        guard next == sequence, (1...3).contains(sequence), now < deadline,
+              deadline - now <= 5_000_000_000, MessagePipe.acceptsCaller(caller),
+              let owner else {
             reply(nil, 0, 0)
             return
         }
@@ -44,12 +49,20 @@ final class Launcher: NSObject, NSXPCListenerDelegate, BundledRenderer {
         let mode: UInt32 = sequence == 1 ? 3 : sequence == 2 ? 4 : 2
         let job = RenderJob(tab: 2, document: 1, request: sequence, mode: mode)
         var data = Data(count: expected)
+        let progress = owner.remoteObjectProxyWithErrorHandler { _ in } as! RendererProgress
+        defer { withExtendedLifetime(caller) {} }
         let sample = request.withUnsafeBytes { input in
             data.withUnsafeMutableBytes { output in
-                render_once(tool.path, job, input.baseAddress, input.count, output.baseAddress, expected)
+                render_once(tool.path, job, deadline, caller.fileDescriptor, { progress.rasterSent() },
+                            input.baseAddress, input.count, output.baseAddress, expected)
             }
         }
-        guard sample.pid > 0, let pipe = MessagePipe.send(data) else {
+        guard MessagePipe.now < deadline else { reply(nil, 0, 0); return }
+        if sample.cancelled {
+            reply(nil, 0, -2)
+            return
+        }
+        guard sample.pid > 0, let pipe = MessagePipe.send(data, deadline: deadline) else {
             reply(nil, 0, 0)
             return
         }

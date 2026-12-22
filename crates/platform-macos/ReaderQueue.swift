@@ -14,7 +14,7 @@ final class ReaderJobHandle: @unchecked Sendable {
     #if PACKAGED_RENDERER
     // Written only before handoff and by the preparing task. Reading
     // the result requires joining that task before main-actor delivery.
-    var isolatedColor = false
+    var lease: RenderLease?
     var verifiedImage: CGImage?
     #endif
     let pointer: OpaquePointer
@@ -87,10 +87,10 @@ final class ReaderQueue {
                 if let fixture, await !fixture.admit() { return }
                 #endif
                 #if PACKAGED_RENDERER
-                if job.isolatedColor {
+                if let lease = job.lease {
                     // Deliver an unprepared job on failure. Rust retains
                     // the old page without a local fallback for this read.
-                    guard let pixels = RendererCheck.read(),
+                    guard let pixels = RendererCheck.read(lease),
                           let image = ReaderBridge.image(bytes: pixels, width: 1024, height: 1800)
                     else { return }
                     job.verifiedImage = image

@@ -86,6 +86,10 @@ also runs it on the [reader queue](../../crates/platform-macos/ReaderQueue.swift
 without ordering a window. Only the job holding the verified image can
 present it after the Rust ticket check. The [service](../../crates/platform-macos/Renderer/Launcher/main.swift)
 owns one connection and consumes three sealed operations in order.
+The [job lifetime](../../crates/platform-macos/Renderer/Lease.swift) sends
+a read end at each step. The launcher signals the client once the raster
+input is closed. Only the launcher can [acknowledge a stop](../decisions/088-active-stop.md)
+after reaping the child. Reuse the same deadline through final delivery.
 The [ordinary worker](../../crates/isolator/src/main.rs) shares its
 [live resident checks](../../crates/isolator/src/resident.rs) with the
 study wrapper. See [ADR 083](../decisions/083-packaged-renderer.md).

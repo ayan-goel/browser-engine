@@ -32,10 +32,10 @@ compile() {
         -D PACKAGED_RENDERER -module-cache-path "$(pwd -P)/target/isolated/swift-cache" \
         "$src/Channel.swift" "$src/Identity.swift" "$src/MessagePipe.swift" "$@"
 }
-clang -DPACKAGED_RENDERER -O2 -Wall -Wextra -Werror -c "$src/Launcher/Child.c" -o "$work/Child.o"
+clang -fblocks -DPACKAGED_RENDERER -O2 -Wall -Wextra -Werror -c "$src/Launcher/Child.c" -o "$work/Child.o"
 compile -Xcc -DPACKAGED_RENDERER -import-objc-header "$src/Launcher/Child.h" \
     "$src/Launcher/main.swift" "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
-compile -import-objc-header "$host/Reader.h" "$host/"*.swift "$src/Client.swift" "$src/PackagedTab.swift" \
+compile -import-objc-header "$host/Reader.h" "$host/"*.swift "$src/Client.swift" "$src/Lease.swift" "$src/PackagedTab.swift" \
     target/release/libbrowser.a -o "$app/Contents/MacOS/Browser"
 
 # App Sandbox denies the launcher access to the enclosing executable.

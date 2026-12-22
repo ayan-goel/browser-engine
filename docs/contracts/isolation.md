@@ -118,6 +118,9 @@ with the signed reference for both discovery phases and the final raster.
 No untrusted request path, access probes, profile initialization or public
 transport. For tab delivery require the current Rust job before installing
 the verified child image. Discard late results on Stop or retained close.
+For [active Stop](../decisions/088-active-stop.md), pass the absolute
+deadline and a read-only cancellation pipe. Require the current launcher
+to confirm signal termination and reap without returning any frame.
 The ordinary tool and study wrapper share CPU, file-growth and
 live resident limits. The launcher verifies CPU and peak RSS again at reap.
 

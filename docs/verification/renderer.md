@@ -262,8 +262,12 @@ unchanged build and a sibling read before first delivery. Compare
 Require distinct captures, a visible return link and successful Back.
 A stopped or retained and reopened tab must reject the verified image.
 The changed-pixel copy must match only the two scans, reject the raster
-and retain the original address and history. No test may activate a
-window, load the Library or use a user destination.
+and retain the original address and history. The active case `--verify-renderer-active` must match only the two
+scans, stop the raster after request delivery and confirm reap without
+receiving frame bytes. A held completed result is insufficient here.
+Check the [pipe controls](../../tests/packaged/Transfer.c) for an open
+writer, expired deadline, forbidden data, EOF and invalid descriptor.
+No test may activate a window, load the Library or use a user destination.
 See [ADR 083](../decisions/083-packaged-renderer.md) for the scope.
 
 ## Interpreted worker

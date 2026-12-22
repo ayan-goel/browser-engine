@@ -6,12 +6,12 @@
 #include <time.h>
 #include <unistd.h>
 
-static uint64_t now(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC); }
+#include "Transfer.h"
 
-static bool collect(int fd, uint8_t *output, size_t expected, uint64_t deadline, bool require_eof) {
+static bool collect_active(int fd, uint8_t *output, size_t expected, Transfer *transfer, bool require_eof) {
     size_t used = 0;
     struct pollfd reader = {.fd = fd, .events = POLLIN};
-    while (now() < deadline) {
+    while (active(transfer)) {
         // Only the progress writer stays open until cancellation. Verify
         // its EOF separately after reap, without accepting any trailing byte.
         if (!require_eof && used == expected) return true;
@@ -26,6 +26,11 @@ static bool collect(int fd, uint8_t *output, size_t expected, uint64_t deadline,
         used += (size_t)count;
     }
     return false;
+}
+
+static bool collect(int fd, uint8_t *output, size_t expected, uint64_t deadline, bool require_eof) {
+    Transfer transfer = {.deadline = deadline, .caller = -1};
+    return collect_active(fd, output, expected, &transfer, require_eof);
 }
 
 static bool checkpoint(int fd, uint64_t deadline) {

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.54 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.55 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -145,7 +145,10 @@ peer and tool identities, exact replies and both live and final resource
 checks. Exercise the same service off-main through a profile-free packaged
 reader queue. Commit the trusted fixture metadata and verified pixels only
 on the current ticket. Stop, closure or a refused frame may never install
-the replacement. Keep standard reader navigation unchanged.
+the replacement. Share each absolute monotonic deadline with the signed
+launcher. On active Stop, retire the job before signalling the child owner.
+Require confirmed termination and reap with no frame before acknowledging
+that stop. Keep standard reader navigation unchanged.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -376,6 +379,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.55 | 2026-12-22 | [Active packaged stop](docs/progress.md#active-packaged-stop) under one client deadline (A03, B13, S02–S03). |
 | 0.54 | 2026-12-22 | [Signed renderer tab delivery](docs/progress.md#signed-renderer-tab-delivery) covers committed, stopped and refused packaged reads (B5, N01–N02, S02). |
 | 0.53-launch-review.1 | 2026-12-22 | M4, A03, S01–S04 [Signed launch review](docs/progress.md#signed-launch-review) of caller identity, child execution and cancellation. No gate change. |
 | 0.53 | 2026-12-22 | [Packaged renderer](docs/progress.md#packaged-renderer) checks a signed offline build with the ordinary interpreter (A03, S01–S03). |

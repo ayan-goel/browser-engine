@@ -102,8 +102,10 @@ exercise both XPC peers and the nested executable in a trusted test build.
 The [marker control](progress/2026-12-22-isolation.md#launcher-storage-controls) verifies guest
 denial of native storage shared across tabs. The [paint stop](progress.md#disposable-paint-cancellation)
 covers a suspended partial fill and an explicit fresh replacement.
-Production identity, atomic launch verification, concurrency, mid-decode
-stop and caller-driven interruption of a running paint remain open.
+[Active packaged Stop](progress.md#active-packaged-stop) confirms child
+termination after raster request delivery. Production identity, atomic
+launch verification, concurrency, caller exit and interruption at an
+identified decode or paint step remain open.
 [Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
 [Signed client packets](progress/2026-12-22-services.md#signed-renderer-requests) test exact

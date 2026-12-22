@@ -70,6 +70,7 @@ def tab(app, mode, expected):
                          stdin=subprocess.DEVNULL, capture_output=True, timeout=22)
     lines = run.stdout.splitlines()
     refused = expected == b"Packaged tab retained its original document"
+    stopped = mode == "--verify-renderer-active"
     if refused:
         check(b"Renderer reply rejected" in run.stderr.splitlines(), "Missing tab rejection")
     if expected == b"Packaged tab committed and drew the isolated page":
@@ -84,9 +85,9 @@ def tab(app, mode, expected):
             (APP.parent / f"packaged-{label}.png").write_bytes(data)
         check(captures[0] != captures[1], "Scrolling left the same frame")
         del lines[3:5]
-    check(run.returncode == 0 and len(lines) == (3 if refused else 4) and lines[-1] == expected,
+    check(run.returncode == 0 and len(lines) == (3 if refused or stopped else 4) and lines[-1] == expected,
           f"Packaged tab failed for {mode}")
-    # Stop must discard a fully verified result. A missing operation cannot
+    # A stop after delivery must discard a fully verified result. A missing operation cannot
     # count as a successful cancellation.
     for seq, line in enumerate(lines[:-1], 1):
         check(line.startswith(f"Renderer operation {seq} matched ".encode()), "Missing tab reply")
@@ -117,6 +118,7 @@ def verify():
     execute(APP, 3, 0)
     tab(APP, "--verify-renderer-tab", b"Packaged tab committed and drew the isolated page")
     tab(APP, "--verify-renderer-stop", b"Packaged tab discarded late pixels")
+    tab(APP, "--verify-renderer-active", b"Active renderer stopped and reaped")
     tab(APP, "--verify-renderer-close", b"Reopened tab discarded late pixels")
     for mode, reason in [
         ("client", b"Renderer connection interrupted"),

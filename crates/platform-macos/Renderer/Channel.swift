@@ -2,8 +2,13 @@ import Foundation
 
 // Only the signed build supplies request bytes. An operation number
 // cannot select a path, a program, a reply size or arbitrary content.
+@objc protocol RendererProgress {
+    func rasterSent()
+}
+
 @objc protocol BundledRenderer {
-    func render(_ sequence: UInt64, reply: @escaping (FileHandle?, Int, Int32) -> Void)
+    func render(_ sequence: UInt64, until deadline: UInt64, caller: FileHandle,
+                reply: @escaping (FileHandle?, Int, Int32) -> Void)
 }
 
 enum BundledPage {

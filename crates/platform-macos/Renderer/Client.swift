@@ -3,14 +3,16 @@ import Foundation
 // A bounded, profile-free diagnostic for the packaged application.
 // All expected replies come from the signed application, never the service.
 enum RendererCheck {
-    static func read() -> Data? {
+    static func read(_ lease: RenderLease = RenderLease()) -> Data? {
         let cold = MessagePipe.now
         guard let requirement = Identity.nestedRequirement(Identity.launcher) else { return nil }
         let connection = NSXPCConnection(serviceName: Identity.launcher)
         connection.setCodeSigningRequirement(requirement)
         connection.remoteObjectInterface = NSXPCInterface(with: BundledRenderer.self)
+        connection.exportedInterface = NSXPCInterface(with: RendererProgress.self)
+        connection.exportedObject = lease
         connection.resume()
-        defer { connection.invalidate() }
+        defer { lease.stop(); connection.invalidate() }
 
         var children = Set<Int32>()
         var launcher: Int32?
@@ -36,8 +38,13 @@ enum RendererCheck {
                 }
                 ready.signal()
             } as! BundledRenderer
-            remote.render(row) { source, count, pid in
+            guard !lease.wasStopped else { return nil }
+            remote.render(row, until: deadline, caller: lease.reader) { source, count, pid in
                 defer { ready.signal() }
+                if pid == -2, source == nil, count == 0, row == 3, MessagePipe.now < deadline {
+                    child = pid
+                    return
+                }
                 guard pid > 0 else {
                     fputs(pid == -1 ? "Raster identity rejected\n" : "Renderer launch failed\n", stderr)
                     return
@@ -64,8 +71,13 @@ enum RendererCheck {
                   ready.wait(timeout: .now() + .nanoseconds(Int(deadline - now))) == .success,
                   MessagePipe.now < deadline, let child else { return nil }
             let peer = connection.processIdentifier
-            guard peer > 0, peer != getpid(), peer != child, child != getpid(),
-                  launcher == nil || peer == launcher, children.insert(child).inserted else { return nil }
+            guard peer > 0, peer != getpid(), launcher == nil || peer == launcher else { return nil }
+            if child == -2 {
+                lease.confirm()
+                return nil
+            }
+            guard !lease.wasStopped, peer != child, child != getpid(),
+                  children.insert(child).inserted else { return nil }
             launcher = peer
             let elapsed = MessagePipe.now - start
             guard elapsed < 5_000_000_000 else { return nil }

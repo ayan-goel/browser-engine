@@ -7,6 +7,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Active packaged stop
+
+**2026-12-22 · Revision 0.55 · M4 · A03, B13, S02–S03**
+
+[ADR 088](decisions/088-active-stop.md) adds a private cancellation pipe
+and one deadline per exchange. The existing cancellation checks hold
+completed replies. The new case requests Stop between sending the last
+request and receiving any frame. It requires an explicit termination
+receipt from the child owner. No change to entitlements or public gates.
+
+On arm64 macOS 27.2.1 `make packaged-test` passed, including the new
+lifetime and deadline controls, all four original mismatches and all tab
+cases. Five further independent active stops each matched two scans,
+retired the job and confirmed termination without delivering a raster.
+Swift type checking, shell syntax, whitespace and 116 documentation checks
+passed. The notice identifies sent input only. It cannot identify the
+guest's execution stage. Abrupt caller exit and shared service recovery
+remain separate checks.
+
+The previous tree `dc63148` passed 494 Linux and 533 Mac Rust tests with
+full signed verification. The new active case awaits the integrated run.
+
 ## Signed renderer tab delivery
 
 **2026-12-22 · Revision 0.54 · M4 · B5, N01–N02, S02**
