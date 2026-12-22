@@ -7,6 +7,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed launch review
+
+**2026-12-22 · Revision 0.53-launch-review.1 · M4 · A03, S01–S04 · Blocked**
+
+[ADR 086](decisions/086-production-launch.md) traces the packaged renderer
+and controlled broker at `e610ba1`. A signer requirement can break the
+app and service hash cycle at the cost of trusting that signer across
+builds. The current UUID pairs builds only. Path-based launch integrity
+and cancellation during an active exchange remain unproved. Next, test
+caller loss and confirmed child cleanup offline under one deadline.
+
+Static review only. All 11 cited Apple pages returned HTTP 200 and were
+reviewed for the relevant APIs and signing guidance. On Linux,
+`python3 tests/documentation.py` validated 115 documents. Staged whitespace
+checks passed. No builds, Mac runs, signing, permission changes, public
+requests by the browser or gate changes.
+
 ## Packaged renderer
 
 **2026-12-22 · Revision 0.53 · M4 · A03, S01–S03**

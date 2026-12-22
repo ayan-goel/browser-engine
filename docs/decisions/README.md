@@ -62,6 +62,7 @@
 | [080 · One compiled MDN page](080-offline-page.md) | Test only | M5, J01–J02, R03, S04, unchanged teaching example and local event dispatch |
 | [082 · Controlled broker descriptors](082-broker-stdio.md) | Offline | M4, A03, S01–S03, child stdio, descriptor exclusion and exclusive reaping |
 | [083 · Packaged renderer](083-packaged-renderer.md) | Offline development | M4, A03, S01–S03, sealed scans and raster with a probe-free tool |
+| [086 · Signed launch review](086-production-launch.md) | Assessment only | M4, A03, S01–S04, caller identity, launch integrity and child retirement |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
