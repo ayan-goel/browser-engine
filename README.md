@@ -24,7 +24,7 @@ then ⌘C to copy. Find with ⌘F and move between matches with ⌘G or ⇧⌘G.
 Public browsing and scripts are disabled.
 
 Run `make check` for portable tests or `make verify` on a logged-in Mac for
-the full suite. The app is locally signed for development.
+the full suite, including the [sandbox test](docs/verification.md#signed-fixture-worker). The app is locally signed for development.
 
 [Roadmap](SPEC.md#milestones) · [Build policy](docs/decisions/013-one-engine.md) ·
 [Progress](docs/progress.md) · [Contributing](AGENTS.md)

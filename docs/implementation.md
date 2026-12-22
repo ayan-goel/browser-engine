@@ -112,3 +112,25 @@ opaque top-down RGBA8, four bytes per pixel with no row padding.
 The [cache](../crates/engine/src/paint/masks.rs) retains uncolored coverage
 and original text. Keep the painter document-local. See
 [ADR 021](decisions/021-cpu-paint.md) for cancellation, limits and licensing.
+
+## Offline process experiment
+
+The [v1 codec](../crates/protocol/src/wire.rs) checks each message against
+an independently supplied operation. The [frame validator](../crates/protocol/src/frame.rs)
+checks inline lengths and finite text geometry before creating runs. See
+[ADR 019](decisions/019-fixture-ipc.md). This experiment is separate from the reader.
+
+The [fixture harness](../crates/protocol/src/harness.rs) retires the previous
+worker before accepting a replacement. A [supervisor](../crates/protocol/src/supervisor.rs)
+owns the direct child through exit or termination while a separate thread
+exchanges one request and reply. The [worker](../crates/protocol/src/bin/fixture-worker.rs)
+uses the engine and fixed text metrics. A caller must provide fresh IDs,
+a trusted executable path and synthetic data from outside the UI thread.
+
+On macOS the [sandbox target](../tests/protocol.mk) builds a temporary
+[background app](../crates/protocol/macos/Info.plist) with its own
+[entitlements](../crates/protocol/macos/Worker.entitlements). The
+[test harness](../crates/protocol/examples/sandbox-check.rs) supplies
+temporary controls to a [test-only probe](../crates/protocol/src/bin/fixture-worker/probe.rs)
+and exercises layout through the same signed binary. The default worker
+has no probe mode.

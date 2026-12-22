@@ -9,6 +9,7 @@
 | [016 · Offline resource boundary](016-resource-boundary.md) | Accepted | URL subset, origin identity and offline resource policy |
 | [014 · Pinned font and run positions](014-fonts.md) | Accepted | R07, S03–S04 offline font path |
 | [021 · CPU frame replay](021-cpu-paint.md) | Adopted for M3 fixtures | Physical pixels, mask lifetime and sibling faces |
+| [019 · Single-use fixture pipes](019-fixture-ipc.md) | Adopted for offline M4 | Versioned layout requests and text geometry |
 | [013 · One browser engine](013-one-engine.md) | Accepted | Owner-approved build policy and migration |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

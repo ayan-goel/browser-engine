@@ -40,6 +40,7 @@ browser: release
 	plutil -lint $(APP)/Contents/Info.plist
 
 verify: check native-test browser
+	$(MAKE) -f tests/protocol.mk sandbox-test
 	./target/release/Reader --self-test
 	@otool -L $(BINARY) > target/frameworks.txt
 	@! grep -Eq '/(Web[K]it|WebCore|JavaScriptCore)\.framework/' target/frameworks.txt

@@ -250,3 +250,44 @@ offscreen key window for native menu dispatch. [Text checks](../crates/platform-
 exercise find, link drag versus click, a separate test pasteboard, accessibility
 labels and stale action rejection. Verify VoiceOver reading order, wrapped link
 activation and normal copy and paste with synthetic text on the desktop.
+
+## Offline fixture IPC
+
+For S2 and the transport portion of S3, run
+`cargo test --offline --locked -p protocol --test wire`. The [synthetic vectors](../crates/protocol/tests/wire.rs)
+pin v1 framing, unexpected directions and IDs, every truncated prefix,
+trailing messages, invalid UTF-8, numeric limits and lengths. Check both
+accepted maxima and rejection before any partial write. This does not verify
+OS isolation or authorize untrusted documents.
+
+Run `cargo test --locked --offline -p protocol` for the codec, [worker and tab scenarios](../crates/protocol/tests/process.rs)
+and [supervisor cases](../crates/protocol/src/supervisor/tests.rs). Expect two
+24 px lines at 60 px and one at 320 px. Try stale stop and finish, an old
+response on a current pipe, truncated or duplicate input, a nonzero exit
+after a complete frame and a child that holds stdout open. A shortened test
+deadline exercises termination while fixed instants check the real threshold.
+Verify manual recovery after HTML nesting and output limits. Portable Cargo
+workers are ordinary development executables. Use synthetic inputs only.
+
+### Signed fixture worker
+
+On a logged-in Apple Silicon Mac with the locked Cargo dependencies cached,
+run `make -f tests/protocol.mk sandbox-test`. The [standalone script](../tests/protocol-sandbox.sh)
+builds the release test variant offline. It signs a temporary background
+app, verifies its identifier and strict signature, checks the signed dictionary
+contains only App Sandbox and prints linked libraries. Inspect those libraries
+and confirm the three positive controls, six permission denials, two laid-out
+lines, cancellation, failed replacement and manual recovery.
+
+The harness creates an empty document and a synthetic profile history file
+in a fresh private directory under `/private/tmp`. It opens both read/write
+and tests a numeric loopback listener on an ephemeral port. The signed
+worker must receive permission errors opening each file for reading and
+writing, connecting to that listener and creating its own loopback listener.
+Missing files, connection refusals, failures to launch or missing reports fail
+the check. Temporary files and the signed bundle are removed on exit.
+Cargo build products remain under `target/protocol-test`. macOS may retain a
+development sandbox container. No real browser profile is involved.
+
+This exercises an ad hoc signed test bundle launched by the standalone
+harness. Repeat S1–S3 through the actual shell and broker before M4.

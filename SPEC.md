@@ -163,6 +163,9 @@ face for prefix widths, wrapping and glyph masks. Refuse paint and measurement
 requests for stale generations. This in-process ABI is limited to fixtures,
 never public renderer IPC.
 
+| 0.6-protocol.3 | 2026-12-21 | M4 A03, S01–S03 [fixture sandbox](docs/progress.md#fixture-sandbox). |
+| 0.6-protocol.2 | 2026-12-21 | M4 A03, N01–N02, S01–S03 [fixture worker](docs/progress.md#fixture-worker). |
+| 0.6-protocol.1 | 2026-12-21 | M4 A03, S01–S03 [fixture IPC v1](docs/progress.md#fixture-ipc-v1). |
 | 0.8 | 2026-12-21 | [Design workflow](docs/progress.md#design-workflow) and M7 acceptance. |
 | 0.7a | 2026-12-21 | [Rust frame presentation](docs/progress.md#rust-frame-presentation) for A02, R07–R09. |
 **Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
@@ -227,6 +230,23 @@ with a definite length, chunked or bodyless framing. Cap status, headers and
 chunk syntax at 64 KiB combined and 100 header fields. Reject conflicting
 framing, nonempty trailers, truncation and surplus bytes. No socket authority.
 
+**Offline IPC v1.** [ADR 019](docs/decisions/019-fixture-ipc.md) scopes the
+M4 process experiment to synthetic fixtures. Bind each pipe pair to one
+shell-issued tab, document and request. Accept exactly one layout request and
+one text geometry frame or typed failure, with no privileged variants. Reject
+unexpected direction, version, identity, truncation and extra bytes. Never
+publish partial output. This path confers no public content authority.
+The fixture harness keeps one pending worker per tab, requires increasing
+document and request IDs, and installs output only after clean exit. Stop,
+replacement, timeout and closure retire that worker without retry. Preserve
+the prior frame on failure.
+
+Test the offline fixture worker under a distinct macOS App Sandbox identity
+with no extra entitlements. Only the opt-in test build may probe synthetic
+sentinels and a harness-owned loopback listener outside the IPC interface.
+Require explicit permission denial after positive controls. This evidence
+alone cannot qualify a public renderer or a broker.
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -267,6 +287,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Outlines | 12 glyph levels, 16,384 glyph visits and 262,144 points per run |
 | Fixture paint | 33,554,432 pixels per frame, 512 cached runs and 16 MiB of text and coverage per painter |
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
+| Fixture IPC v1 | 32-byte header, 16 KiB HTML plus 1–4,096 CSS px width, 64 KiB reply payload, absolute geometry up to 1,048,576 CSS px, 5 s worker runtime |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before

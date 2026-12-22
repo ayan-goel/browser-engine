@@ -15,5 +15,12 @@ name = "engine"
 version = "0.1.0"
 
 [[package]]
+name = "protocol"
+version = "0.1.0"
+dependencies = [
+ "engine",
+]
+
+[[package]]
 name = "resources"
 version = "0.1.0"
