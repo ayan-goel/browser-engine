@@ -7,6 +7,15 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## General page packets
+
+**2026-12-22 · Revision 0.58-packets.1 · M4 · A03, R08–R09, N01–N02, S01–S03 · In progress**
+
+[ADR 094](decisions/094-page-packets.md) and the
+[v4 contract](contracts/isolation.md#page-packets-v4) fix the wire format, the
+launcher call and the Rust and C signatures before the code, so the coordinator
+can build against them. Nothing below is implemented by this first entry.
+
 ## Page path contracts
 
 **2026-12-22 · Revision 0.58 · M4 · A01–A03, B06–B09, N01–N05, S01–S03 · Plan**

@@ -172,3 +172,137 @@ A failed measurement invalidates the result. Distinguish
 cold connection cost from request latency and include both for the first
 deadline. No renderer reuse, arbitrary content, browser or broker inheritance,
 production adoption or substitution for the one-shot denial checks.
+
+## Page packets v4
+
+[ADR 094](../decisions/094-page-packets.md) defines the only packets that the
+packaged launcher accepts. All integers are little-endian. The 32-byte header
+is `BE`, version 4, a tag, tab, document and operation as u64, then the
+payload length as u32. Exactly one message travels on each pipe.
+
+| Tag | Message | Payload |
+| --- | --- | --- |
+| 1 | Scan sheets | Window, HTML length u32, HTML |
+| 2 | Scan images | Window, HTML length u32, HTML, sheet records |
+| 3 | Raster | Window, HTML length u32, HTML, sheet and image records |
+| 4 | Sheet names | Up to 64 records of length u16 and name |
+| 5 | Image names | The same records as tag 4 |
+| 6 | Frame | Window, content height u32, title length u16, title, RGBA, hit records |
+| 7 | Document failure | Empty |
+| 8 | Layout failure | Empty |
+
+A window is width u16, height u16 and offset u32. Axes are 1–2,048 px and the
+offset and content height are at most 1,048,576 px. Resource and hit records
+keep their [v2 form](../decisions/025-raster-ipc.md). Hit coordinates are
+relative to the frame. The whole request payload stays within 1 MiB.
+A title is plain text of at most 512 bytes with no control or bidirectional
+formatting characters. It is a label and grants nothing. An empty title means
+the page supplied none.
+
+### Rust interface
+
+`crates/protocol` exports these for the coordinator. Every reader checks the
+version, tag, identifiers, length and trailing bytes before returning.
+
+```rust
+pub struct Window { pub width: u16, pub height: u16, pub offset: u32 }
+pub struct PageRequest {
+    pub window: Window,
+    pub html: Vec<u8>,
+    pub resources: BTreeMap<String, Resource>,
+}
+impl PageRequest {
+    pub const MAX_HTML: usize;
+    pub fn write(&self, output: impl Write, id: Operation) -> Result<(), Error>;
+    pub fn read(input: impl Read, id: Operation) -> Result<Self, Error>;
+}
+pub struct PageScan { pub phase: Phase, pub request: PageRequest }
+impl PageScan {
+    pub fn write(&self, output: impl Write, id: Operation) -> Result<(), Error>;
+    pub fn read(input: impl Read, id: Operation, phase: Phase) -> Result<Self, Error>;
+    pub fn read_names(input: impl Read, id: Operation, phase: Phase) -> Result<References, Error>;
+}
+pub struct PageFrame {
+    pub window: Window,
+    pub content_height: u32,
+    pub title: String,
+    pub rgba: Vec<u8>,
+    pub hits: Vec<HitRegion>,
+}
+impl PageFrame {
+    pub fn read(input: impl Read, id: Operation, window: Window) -> Result<Self, Error>;
+    pub fn hit_test(&self, x: u16, y: u16) -> Option<&str>;
+}
+/// Same manifest rules as `Assembly`. The caller supplies each operation.
+impl PageAssembly {
+    pub fn new(tab: u64, document: u64, window: Window, html: Vec<u8>) -> Result<Self, Error>;
+    pub fn begin(&mut self, phase: Phase, id: Operation) -> Result<PageScan, Error>;
+    pub fn accept(&mut self, id: Operation, names: References) -> Result<(), Error>;
+    pub fn next_name(&self) -> Option<&str>;
+    pub fn omit(&mut self, name: &str) -> Result<(), Error>;
+    pub fn attach(&mut self, name: &str, media: MediaType, bytes: Vec<u8>) -> Result<(), Error>;
+    pub fn finish(self) -> Result<PageRequest, Error>;
+}
+```
+
+`Error::Rejected` carries a typed document or layout failure. Any other error
+means the reply is invalid. After `finish`, change only `window` to request
+another frame of the same document, each time with a new operation.
+
+### Launcher call
+
+```swift
+func render(tab: UInt64, document: UInt64, operation: UInt64, mode: UInt32,
+            request: FileHandle, count: Int, until deadline: UInt64, caller: FileHandle,
+            reply: @escaping (Int32, Int32, FileHandle?, Int) -> Void)
+```
+
+The mode equals the request tag. The count includes the header. The deadline
+is an absolute `CLOCK_MONOTONIC` time at most 5 s ahead. Take operations from
+one counter per launcher connection and issue one call at a time. Closing the
+caller pipe's only writer stops the call. The reply is a receipt, the child
+PID or zero, and a pipe with its byte count for a completed child only.
+
+| Receipt | Meaning | Next call |
+| --- | --- | --- |
+| 1 Complete | The child exited cleanly within its budgets | Allowed |
+| 2 Stopped | The caller stopped it and the child was killed and reaped | Allowed |
+| 3 Failed | The child was reaped without a usable reply | Allowed |
+| 4 Refused | The call or packet was invalid and nothing was spawned | Allowed |
+| 5 Untrusted | The raster tool failed its identity check | Never |
+| 6 Unconfirmed | No reap was confirmed | Never |
+
+A refused or failed operation number is spent. Nothing retries by itself.
+
+### App validation
+
+[Pages.h](../../crates/platform-macos/Renderer/Pages.h) exposes the same Rust
+readers to Swift. The app never builds an image from unchecked bytes.
+
+```c
+typedef struct { uint64_t tab, document, operation; } PageOperation;
+typedef struct { uint16_t width, height; uint32_t offset; } PageWindow;
+typedef struct { uint16_t left, top, right, bottom; const char *target; } PageHit;
+typedef struct {
+    PageWindow window;
+    uint32_t content_height;
+    const char *title;
+    const uint8_t *rgba;
+    size_t rgba_count;
+    const PageHit *hits;
+    size_t hit_count;
+} PageFrame;
+typedef struct { const char *const *names; size_t count; } PageNames;
+enum { PageAccepted, PageInvalid, PageDocumentFailed, PageLayoutFailed };
+
+size_t page_reply_limit(uint32_t mode, PageWindow window);
+int32_t page_frame_read(PageOperation id, PageWindow window, const uint8_t *bytes,
+                        size_t count, const PageFrame **frame);
+int32_t page_names_read(PageOperation id, uint32_t mode, const uint8_t *bytes,
+                        size_t count, const PageNames **names);
+void page_frame_free(const PageFrame *frame);
+void page_names_free(const PageNames *names);
+```
+
+Strings are UTF-8 and end with NUL. A null hit target is an inert blocker.
+Results own copies and outlive the input. Free each accepted result once.
