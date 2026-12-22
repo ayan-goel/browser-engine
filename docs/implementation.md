@@ -134,7 +134,10 @@ On macOS the [sandbox target](../tests/protocol.mk) builds a temporary
 temporary controls to a [test-only probe](../crates/protocol/src/bin/fixture-worker/probe.rs)
 and checks layout and [raster parity](../crates/protocol/tests/support/color.rs) through the same signed binary. The default worker
 has no probe mode. Before dispatch, macOS workers apply
-[process limits](decisions/035-worker-limits.md). The signed check also
+[process limits](decisions/035-worker-limits.md). The driver samples
+[resident memory](../crates/protocol/src/supervisor/resident.rs) before
+each exit check. Over-budget work follows the same termination and
+reaping path as cancellation. The signed check also
 demonstrates that the container shares empty filenames between launches.
 
 The [static response policy](../crates/resources/src/policy.rs) consumes

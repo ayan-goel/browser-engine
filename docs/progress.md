@@ -804,6 +804,31 @@ Direct links were libSystem and libiconv. Strict all-feature protocol Clippy
 passed on Mac and Linux. Linux passed six process tests. No shell, broker
 isolation or distribution check. Require a separate storage boundary.
 
+### Renderer process controls
+
+**2026-12-21 · Revision 0.6-limits.3 · S03, A03 · Partial M4**
+
+[ADR 035](decisions/035-worker-limits.md#cpu-and-resident-memory) adds
+verified CPU and file limits before dispatch and a parent-side RSS check
+during supervision. The signed CPU test first reached its failure cutoff
+without a signal. With the limit installed it received SIGXCPU. The first
+RSS check rejected a successful raster launch during teardown. A diagnostic
+run reproduced ESRCH before waitable exit. Now only that error permits
+waiting for the required exit status under the existing deadline.
+
+On macOS 27.2.1 arm64, Rust 1.88, 35 debug and release protocol tests passed,
+including the lowered RSS threshold, adjacent byte values and task errors.
+The signed harness passed the [probes and workloads](verification.md#signed-fixture-worker).
+[Final samples](../benchmarks/results/mac-limits-3.csv) on the same M3 Pro
+gave median aggregate CPU of 5,568 µs for layout and 309,381 µs for raster
+(excluding warm-ups). Raster child and driver peaks reached 156,450,816
+and 38,387,712 bytes respectively. No paired comparison. Linux passed
+32 debug protocol tests. Strict all-feature Clippy passed on both hosts.
+
+The RSS check can miss transient spikes. No exact CPU signal timing,
+per-allocation accounting, descendant limits, concurrent load, hostile
+signal handling or integrated shell verification. S1 storage remains open.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

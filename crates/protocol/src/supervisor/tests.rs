@@ -77,3 +77,15 @@ fn valid_frame_needs_matching_ids_and_clean_exit() {
         Err(Error::WorkerExit)
     );
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn low_resident_limit_terminates_a_live_child() {
+    let mut child = Command::new("/bin/sleep").arg("30").spawn().unwrap();
+    let (_sender, stop) = mpsc::channel();
+    // Lower the threshold for this check instead of inducing memory pressure.
+    let result = monitor(&mut child, stop, Instant::now() + TIMEOUT, 1);
+    terminate(&mut child).unwrap();
+    assert_eq!(result, Err(Error::Limit));
+    assert!(!child.wait().unwrap().success());
+}

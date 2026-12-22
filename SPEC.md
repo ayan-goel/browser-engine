@@ -491,7 +491,14 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Fixture IPC v1 | 32-byte header, 16 KiB HTML plus 1–4,096 CSS px width, 64 KiB reply payload, absolute geometry up to 1,048,576 CSS px, 5 s worker runtime |
 | Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
+| macOS fixture worker (v1–v3) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
+
+Apply Darwin CPU limits before handling input. The driver rejects a worker
+on a resident sample above the ceiling or a task query failure. If Darwin
+reports the task gone, still require clean exit within the deadline.
+This watchdog samples at nominal 5 ms intervals and cannot prevent brief
+overshoots. Keep public input disabled. See [ADR 035](docs/decisions/035-worker-limits.md).
 
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
 public use. **S04.** Track dependency provenance, licenses, updates and OS support.
@@ -535,6 +542,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-limits.3 | 2026-12-21 | S03, A03 [renderer process controls](docs/progress.md#renderer-process-controls). |
 | 0.6-limits.2 | 2026-12-21 | S03, V03 [signed worker resource samples](docs/progress.md#signed-worker-resource-samples) at fixture maxima. |
 | 0.6-limits.1 | 2026-12-21 | S01–S03 [worker storage probe](docs/progress.md#worker-storage-probe) and file growth restriction. |
 | 0.6-authority.2 | 2026-12-21 | B11–B12, P01–P04, S01–S03 [synthetic transfers](docs/progress.md#synthetic-transfers). |

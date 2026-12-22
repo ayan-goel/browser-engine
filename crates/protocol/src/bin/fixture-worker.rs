@@ -85,6 +85,14 @@ fn main() -> ExitCode {
     #[cfg(all(target_os = "macos", feature = "sandbox-test"))]
     match std::env::args().nth(1).as_deref() {
         Some("--sandbox-probe") => return probe::check(),
+        Some("--cpu-probe") => {
+            // Stop the synthetic loop even if CPU signal delivery regresses.
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while std::time::Instant::now() < end {
+                std::hint::spin_loop();
+            }
+            return ExitCode::FAILURE;
+        }
         Some("--create-marker") => {
             storage::create();
             return ExitCode::SUCCESS;

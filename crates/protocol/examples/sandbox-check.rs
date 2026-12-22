@@ -86,6 +86,8 @@ fn main() {
     print!("{expected}");
     #[cfg(target_os = "macos")]
     check_storage(worker, root);
+    #[cfg(target_os = "macos")]
+    check_cpu(worker);
     exercise_layout(worker);
     color::check(worker);
 }
@@ -165,4 +167,21 @@ fn check_storage(worker: &Path, root: &Path) {
     );
     assert!(reader.success(), "marker check {reader:?}");
     println!("File growth stopped, empty marker shared across launches and removed");
+}
+
+#[cfg(target_os = "macos")]
+fn check_cpu(worker: &Path) {
+    use std::os::unix::process::ExitStatusExt;
+
+    let status = Command::new(worker)
+        .arg("--cpu-probe")
+        .env_clear()
+        .current_dir("/")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert_eq!(status.signal(), Some(libc::SIGXCPU), "CPU probe {status:?}");
+    println!("Signed fixture CPU probe stopped by SIGXCPU");
 }

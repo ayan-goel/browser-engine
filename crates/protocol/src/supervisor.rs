@@ -6,6 +6,9 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
+mod resident;
+
 const TIMEOUT: Duration = Duration::from_secs(5);
 
 pub(super) struct Worker<F> {
@@ -74,7 +77,13 @@ fn supervise<F: Send + 'static>(
             return Err(error.into());
         }
     };
-    let result = monitor(&mut child, stop, deadline);
+    let result = monitor(
+        &mut child,
+        stop,
+        deadline,
+        #[cfg(target_os = "macos")]
+        resident::MAX_BYTES,
+    );
     if result.is_err() {
         terminate(&mut child)?;
     }
@@ -90,9 +99,18 @@ fn remaining(deadline: Instant, now: Instant) -> Result<Duration, Error> {
         .ok_or(Error::Timeout)
 }
 
-fn monitor(child: &mut Child, stop: Receiver<()>, deadline: Instant) -> Result<(), Error> {
+fn monitor(
+    child: &mut Child,
+    stop: Receiver<()>,
+    deadline: Instant,
+    #[cfg(target_os = "macos")] resident_limit: u64,
+) -> Result<(), Error> {
     loop {
         let left = remaining(deadline, Instant::now())?;
+        // Sample before reaping. Preserve an over-limit result even if the
+        // child exits successfully between the measurement and the exit check.
+        #[cfg(target_os = "macos")]
+        resident::check(child, resident_limit)?;
         if let Some(status) = child.try_wait()? {
             return if status.success() {
                 Ok(())

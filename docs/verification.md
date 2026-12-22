@@ -605,6 +605,13 @@ entries. Check independent clears and private teardown with two private tabs
 and one ordinary tab. No host filesystem, network or viewer is involved.
 Keep actual OS quarantine, restart and native integration checks separate.
 
+The signed CPU probe must terminate with SIGXCPU. Its independent
+five-second loop cutoff fails the test if the signal never arrives.
+On macOS run `cargo test --offline --locked -p protocol --lib` for the
+[RSS boundary](../crates/protocol/src/supervisor/resident.rs), task
+retirement versus permission denial and the one-byte threshold with
+a live child. This avoids creating real system memory pressure.
+
 The [storage probe](../crates/protocol/src/bin/fixture-worker/storage.rs)
 requires the expected sandbox home. The first launch exclusively creates
 an empty marker named with the temporary directory suffix. Require its
@@ -617,7 +624,7 @@ between launches could leave an empty synthetic marker.
 ### Signed worker resource samples
 
 The same sandbox command requires Python 3 for [synthetic grayscale PNGs](../tests/protocol-images.py).
-Keep the eight comma-separated rows in the order of the [recorded samples](../benchmarks/results/mac-limits-2.csv).
+Keep the eight comma-separated rows in the order of the [recorded samples](../benchmarks/results/mac-limits-3.csv).
 The [driver](../crates/protocol/examples/sandbox-check/usage.rs) checks the results
 before reporting any sample. Each case runs once to warm OS caches and
 three times for observations, with a fresh driver every time.

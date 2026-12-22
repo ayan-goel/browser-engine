@@ -1,5 +1,5 @@
 //! One request and one unprivileged response per private fixture pipe pair.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 mod discovery;
 mod exchange;

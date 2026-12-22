@@ -19,3 +19,26 @@ A size limit still permits empty files, metadata changes and other forms of
 persistent state. The [two-launch probe](../verification.md#signed-fixture-worker)
 demonstrates this limitation. It must remain outside document IPC.
 Require independent storage isolation before admitting public documents.
+
+## CPU and resident memory
+
+[Maximum fixture observations](../progress.md#signed-worker-resource-samples)
+put the largest worker near 149 MiB RSS and aggregate CPU below a third
+of a second on one Mac. Choose 256 MiB to leave room for the painter,
+fonts and allocator variation above the 128 MiB decoded store. Allow three
+CPU seconds for slower builds and hosts within the existing five-second
+wall deadline. These are provisional per-process settings for offline tests.
+
+Lower both soft and hard Darwin CPU limits in the renderer, preserving
+stricter inherited limits. Require readback for CPU and file limits.
+SIGXCPU terminated the test loop with default signal handling. A hostile
+process might handle signals. Keep the independent driver deadline.
+
+Darwin aliases RLIMIT_RSS to RLIMIT_AS. Do not rely on an address space
+setting as a hard resident bound. Sample PROC_PIDTASKINFO in the existing
+cancellation loop while the driver still owns the unreaped child. Reject
+any observed excess, even if the child finishes before termination.
+ESRCH can precede waitable exit. Keep waiting for status under the same
+deadline in that case only. Sampling adds system calls and may miss peaks
+between checks. Compression, descendants and concurrent tabs require
+separate assessment. No new entitlement or task port is required.
