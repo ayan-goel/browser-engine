@@ -86,8 +86,9 @@ means the clock is wrong or the roots are stale, and both stop the load.
 Ninety days is a local choice that forces a review each quarter. Move the
 date only with a new root comparison. The user sees a certificate failure.
 
-A clock wrong by less than the window is not detected. There is no revocation
-or certificate transparency check.
+A clock wrong by less than the window is not detected. The later
+[offline exclusions](103-certificate-status.md) establish neither current
+revocation status nor certificate transparency.
 
 ## Keeping it out of builds
 

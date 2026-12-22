@@ -95,7 +95,11 @@ verification. Send the returned ClientHello and feed one complete record per
 call. [Hello negotiation](../../crates/tls/src/hello.rs) precedes the
 [ring key schedule](../../crates/tls/src/keys.rs) and [record protection](../../crates/tls/src/record.rs).
 [Server authentication](../../crates/tls/src/certificate.rs) checks the path,
-name and transcript signature before Finished. Drop to cancel. An incomplete
+name and transcript signature before Finished. Every identity also requires
+the [compiled exclusions](../../crates/tls/src/certificate/status.rs).
+The webpki callback sees only verified candidates. It can refuse a path
+but cannot add trust. [Status checks](../verification/network.md#certificate-exclusions)
+cover the limits of this snapshot. Drop to cancel. An incomplete
 handshake at EOF is failure. Success yields the protected client Finished.
 
 Send client Finished before using the returned [session](../../crates/tls/src/session.rs).

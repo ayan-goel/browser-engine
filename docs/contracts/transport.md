@@ -104,7 +104,11 @@ IPC and per-hop controls cannot change the source. Never combine trust
 sources, consult system trust or fall back.
 
 [ADR 102](../decisions/102-trial-review.md) checks the same retained
-membership on the dormant public path. It leaves the clock and gates intact.
+membership on the dormant public path. For all trust sources, require the
+[ADR 103](../decisions/103-certificate-status.md) certificate snapshot
+before ClientHello. Veto any verified path with a listed leaf or intermediate
+by exact DER or full SPKI fingerprint. Preserve anchor selection, every
+webpki check and the clock. No issuer, revocation or CT network requests.
 
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from

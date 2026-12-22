@@ -45,7 +45,8 @@ repeating the sort and allocation. Cache failure too. A mismatch returns
 a certificate error before ClientHello. Changing the compiled data needs
 a new [review and build](../verification/network.md#trust-maintenance).
 
-This selects anchors only. A cross-signed intermediate might still chain to
+This selects anchors only. [ADR 103](103-certificate-status.md) subsequently
+added key exclusions on verified paths. A cross-signed intermediate might still chain to
 another retained anchor. Review alternate paths, positive and constrained
 chains, clock, revocation, CT, protocol and dependencies under
 [ADR 054](054-broker-trust.md#maintenance-and-scope). The [public gate](../gates.md#before-adding-network-privilege)
