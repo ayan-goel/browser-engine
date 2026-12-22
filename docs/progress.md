@@ -5,6 +5,35 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## M6 offline performance evidence
+
+### Offline benchmark
+
+**2026-12-21 · 0.6-safety.1 · G4, V03 · Partial M6**
+
+Added a [release example and Linux runner](../benchmarks/README.md) without
+changing engine behavior or dependencies. One process per case isolates
+peak RSS while serial iterations warm the process. A process per sample
+would lose that steady state. Retaining a reference frame costs 1,966,080
+bytes but permits exact comparisons without timing the comparison. Fresh
+document caches keep paint results independent of prior documents. Reusing
+the DOM for narrow layout isolates resize work. Derive expected layout visits
+from hidden subtrees to keep instrumentation out of the engine. This cannot
+detect repeated visits. The flat generated trees keep depth and glyph variety
+constant at the cost of workload diversity.
+
+Linux x86_64, Rust 1.88.0. Tests first failed on the missing example API.
+All six [example tests](verification.md#offline-rendering-baseline) passed
+in debug and release, including exactly 100,000 nodes, refusal of one more
+and detection of one changed channel. The release smoke run with zero warm-ups
+and one sample completed all six cases. The largest input was 600,039 bytes
+and emitted 99,994 items. Zero samples failed without a completion marker.
+Engine formatting, strict locked offline all-target Clippy, shell syntax,
+the single-engine guard and all 16 fixture hashes passed.
+
+Next, collect a clean release baseline. No paired builds, target hardware,
+native workflow, workspace-wide checks or M6 acceptance in this slice.
+
 ## M4 offline process boundary
 
 The integrated `make verify` target now requires the signed worker checks.

@@ -191,3 +191,10 @@ Each send protects one fragment, each receive takes one complete record.
 authenticated peer closure. Call `close` once for outbound closure and consume
 the session with `eof` on stream end. Discard the session on transport failure.
 No parser or request scheduling is implicit in this API.
+
+## Offline measurement
+
+The opt-in [example](../crates/engine/examples/offline/pipeline.rs) calls
+the public engine APIs directly with compiled and generated inputs.
+[Collection](../benchmarks/README.md) runs separately from the browser,
+so timing, memory reporting and correctness checks add no app code.

@@ -119,6 +119,17 @@ transports when those gates open. Record unsupported capabilities individually.
    output on a pinned software renderer. Document any platform tolerance with a
    repeatable reason. Review differences before updating a reference image.
 
+### Offline rendering baseline
+
+For partial G4 and V03 evidence, run the [Linux baseline](../benchmarks/README.md)
+on a clean checkout. Run `cargo test --offline --locked -p engine --example offline -- --test-threads=1`
+and repeat with `--release` before `--example`. Verify generated node counts,
+the over-limit refusal, real frame and resize checks, corrupted reference
+rejection, bounded controls and statistics. Use `sh benchmarks/run.sh` to
+collect six sequential cases. Verify each process peak, the raw stage sums,
+sample counts and summaries. Preserve the complete report. This does not
+exercise the paired target builds above.
+
 ## Recording results
 
 Record date, revision, case IDs, command or manual steps, environment, fixture
