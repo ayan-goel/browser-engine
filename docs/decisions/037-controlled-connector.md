@@ -32,3 +32,13 @@ protocol call or recall bytes already written. A trusted adapter must
 honor the supplied timeout. The driver rejects late success independently.
 Return other expired requests to the caller so a busy hop cannot hide
 a sibling's failure. Validate the ticket before advancing shared time.
+
+## Inactive socket boundary
+
+The [adapter](../../crates/broker/src/sockets.rs) uses standard Rust sockets
+for the Apple Silicon target. Keep it private to unit-test compilation and
+require an empty enum as the receiver for each open. A Cargo feature would
+risk activation through feature unification. An uninhabited receiver costs
+a future source change and prevents construction even in safe test code.
+The only unit case computes numeric local addresses. Never call a socket
+operation. Compilation does not verify Darwin timeout behavior or isolation.

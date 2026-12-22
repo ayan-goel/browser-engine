@@ -425,6 +425,11 @@ wait to one second, without retry or fallback. Discard partial work on
 any failure. Return redirects to the scheduler for a fresh hop. No network
 permissions, live loader, ambient trust or change to [ADR 036](docs/decisions/036-broker-authority.md).
 
+**Socket boundary (F02–F03, S01–S03).** Type-check a private standard
+library adapter only in broker unit-test builds. It must have no constructible
+authority, runtime switch or executable. Never invoke it in controlled tests.
+Use synthetic channels for all runtime evidence.
+
 ## Scripting
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
@@ -587,6 +592,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-connector.2 | 2026-12-21 | F02–F03, S01–S03 [inactive socket adapter](docs/progress.md#inactive-socket-adapter). |
 | 0.6-connector.1 | 2026-12-21 | F01–F04, N02, S01–S03 [controlled broker I/O](docs/progress.md#controlled-broker-io). |
 | 0.6-containment.1 | 2026-12-21 | A03, S01–S04 [renderer storage assessment](docs/progress.md#renderer-storage-assessment). S1 remains blocked. |
 | 0.6-interaction.4 | 2026-12-21 | J01–J02, S03 [time, heap and stack probes](docs/progress.md#script-budget-boundaries). No limit change. |

@@ -83,3 +83,6 @@ pub fn drive(
         other_timeouts: hop.other_timeouts,
     }
 }
+
+#[cfg(test)]
+mod sockets;

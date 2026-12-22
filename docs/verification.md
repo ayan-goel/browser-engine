@@ -694,3 +694,11 @@ sibling expiry and inclusive operation, header and total deadlines.
 Check `cargo tree --locked --offline -p broker -e normal` excludes rustls
 and rcgen as direct or transitive server dependencies. No OS sockets,
 actual resolver verification or target isolation evidence in these tests.
+
+Verify duplicate IDs and numeric hosts issue no queries, a stalled TCP
+read retires its channel and the IPv4 and IPv6 local address calculation
+selects port zero. Never run the socket methods. Build with
+`cargo build --locked --offline --release -p broker` and confirm
+`target/release/libbroker.d` excludes `crates/broker/src/sockets.rs`.
+On Linux, run each broker test binary directly under
+`strace -f -qq -e trace=%network` and expect zero network calls.

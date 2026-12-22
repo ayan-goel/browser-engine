@@ -996,6 +996,26 @@ inspection, documentation and single-engine checks passed. No browser
 linkage, live operation, Mac checks or workspace suite. Next type-check
 the socket boundary separately while keeping activation closed.
 
+### Inactive socket adapter
+
+**2026-12-21 · Revision 0.6-connector.2 · F02–F03, S01–S03 · Partial N2–N3**
+
+Type-check numeric connected UDP and timeout-bound TCP under
+[ADR 037](decisions/037-controlled-connector.md#inactive-socket-boundary).
+Use standard Rust sockets with no new dependency or permission. An empty
+receiver type prevents opening sockets even if the unit build is selected.
+The address test performs only a family and port calculation. No live mode.
+
+On Linux x86_64 with Rust 1.88 the first build lacked the adapter and
+TCP stall fixture. Locked offline debug and release each passed one unit
+and 17 integration cases, including zero I/O on duplicate IDs or literal
+hosts and no retry on a TCP stall. All four [test binary traces](verification.md#controlled-connector)
+recorded zero network calls. The release dependency file omitted the
+socket module. Package formatting, strict all-target Clippy, documentation
+and single-engine checks passed. No whole-workspace, target Mac, runtime
+socket or sandbox testing. Target verification and the
+[activation prerequisites](gates.md#before-adding-network-privilege) remain open.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

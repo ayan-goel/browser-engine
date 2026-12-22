@@ -145,3 +145,51 @@ fn static_policy_remains_mandatory_after_tls_closure() {
     assert!(run.io.closed);
     run.assert_retired();
 }
+
+#[test]
+fn stalled_tcp_read_fails_once_and_releases_the_stream() {
+    let mut run = Run::new();
+    run.io.fault = Fault::StallTcp;
+    assert_eq!(
+        run.drive().result.unwrap_err(),
+        Error::Io(ErrorKind::TimedOut)
+    );
+    assert_eq!(run.io.connections.len(), 1);
+    assert!(run.io.stream_dropped);
+    assert!(run.io.request.is_empty());
+    run.assert_retired();
+}
+
+#[test]
+fn refused_plans_do_no_io() {
+    for (ids, address, expected) in [
+        (
+            [1, 1],
+            "https://fixture.test/",
+            resources::dns::Error::DuplicateId,
+        ),
+        (
+            [1, 2],
+            "https://93.184.216.34/",
+            resources::dns::Error::Literal,
+        ),
+    ] {
+        let mut run = Run::new();
+        run.ids = ids;
+        run.broker
+            .navigate(
+                Some(run.ticket.request().document()),
+                resources::broker::Intent::Controlled,
+                resources::Url::parse(address).unwrap(),
+            )
+            .unwrap();
+        run.ticket = run.broker.dispatch().unwrap().ticket;
+        assert_eq!(
+            run.drive().result.unwrap_err(),
+            Error::Broker(BrokerError::Dns(expected))
+        );
+        assert_eq!(run.io.resolver_calls, 0);
+        assert!(run.io.connections.is_empty());
+        run.assert_retired();
+    }
+}

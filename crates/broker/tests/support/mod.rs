@@ -34,6 +34,7 @@ pub enum Fault {
     NoProgress,
     Truncate,
     Stall,
+    StallTcp,
 }
 
 #[derive(Default)]

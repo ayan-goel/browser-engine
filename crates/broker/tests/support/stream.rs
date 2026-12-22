@@ -71,6 +71,9 @@ impl Channel for Stream<'_> {
 
     fn receive(&mut self, bytes: &mut [u8], wait: Duration) -> io::Result<(usize, SocketAddr)> {
         assert_eq!(wait, Duration::from_secs(1));
+        if self.memory.fault == Fault::StallTcp {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
         if self.pending.is_empty() {
             self.pending
                 .extend(self.peer.outgoing().into_iter().flatten());

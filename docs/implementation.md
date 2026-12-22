@@ -373,3 +373,7 @@ UDP and TCP channels. Consume both `Outcome.result` and `other_timeouts`.
 A redirect needs a new dispatch and controls. The
 [example harness](../crates/broker/tests/support/mod.rs) uses the TLS
 test peer. No application linkage or live mode. See [ADR 037](decisions/037-controlled-connector.md).
+
+The private [socket adapter](../crates/broker/src/sockets.rs) type-checks
+only in unit tests. Its open methods require an uninhabited receiver.
+No constructor, executable or feature enables OS access.
