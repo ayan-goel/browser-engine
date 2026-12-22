@@ -63,6 +63,7 @@ enum LibraryChecks {
         await waitForWrites(library)
         guard library.state?.history == [color] else { throw Failure("Replayed a stale visit") }
         print("Library storage checks passed.")
+        try await checkRecovery(in: parent)
         try await LibraryControlChecks.run(root)
     }
 }

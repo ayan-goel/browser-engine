@@ -9,6 +9,7 @@ final class LibraryStore: NSObject {
 
     private let worker = DispatchQueue(label: "local.browser-engine.library", qos: .userInitiated)
     private let directory: () throws -> URL
+    private let uncertainSyncAt: UInt64?
     private(set) var state: State?
     private(set) var failure: Failure?
     private(set) var busy = false
@@ -16,8 +17,9 @@ final class LibraryStore: NSObject {
     private var clearing = false
     private var idle: [() -> Void] = []
 
-    init(directory: @escaping () throws -> URL) {
+    init(uncertainSyncAt revision: UInt64? = nil, directory: @escaping () throws -> URL) {
         self.directory = directory
+        uncertainSyncAt = selfTest ? revision : nil
         super.init()
         reload()
     }
@@ -96,9 +98,13 @@ final class LibraryStore: NSObject {
     private func start(_ edit: Edit?) {
         busy = true
         let revision = state?.revision
-        run({ client in
-            if let edit, let revision { return try client.edit(edit, at: revision) }
-            return try client.read()
+        run({ [uncertainSyncAt] client in
+            guard let edit, let revision else { return try client.read() }
+            let committed = try client.edit(edit, at: revision)
+            // Only a self-test can withhold one successful edit acknowledgment.
+            // The real rename and sync completed. Preserve every actual error.
+            if revision == uncertainSyncAt { throw Failure.durabilityUnknown }
+            return committed
         }) { [self] result in
             switch result {
             case .success(let snapshot):
