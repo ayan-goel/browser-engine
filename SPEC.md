@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.69-launch-binding.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.70-reply-owner.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -492,6 +492,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.70-reply-owner.1 | 2026-12-22 | M4, A03, S02–S03 [Broker reply ownership](docs/progress.md#broker-reply-ownership) checks active receipt ownership before accepting a reply pipe. |
 | 0.69-launch-binding.1 | 2026-12-22 | [Launch binding check](docs/progress.md#launch-binding-check) for synthetic helpers (M4, A03, S01–S04). No gate change. |
 | 0.69-audit-scope.1 | 2026-12-22 | [Audit coverage](docs/progress.md#audit-coverage) of the M4 candidate libraries and signed fixture build (A03, F03, S04). Public use remains blocked. |
 | 0.69-cert-status.1 | 2026-12-22 | [Offline certificate exclusions](docs/progress.md#offline-certificate-exclusions) for verified paths and CT policy review (M4, F03, S04). No clock or gate change. |

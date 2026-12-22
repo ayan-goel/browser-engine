@@ -129,6 +129,16 @@ deadline and cannot extend response acceptance. Expiry suppresses a reply
 even if buffered. An idle document still needs explicit release. The
 caller should release after the last fetch so committed tabs need no slot.
 
+The [five-role review](109-isolation-matrix.md) found that checking only
+the final callback allowed an already retired call to read a full reply.
+Each [call](../../crates/platform-macos/Broker/Receipt.swift) now admits one
+reader while still pending. The serial owner retires it before removing
+it. The reader checks liveness before pipe configuration, allocation,
+each read and constructing a receipt. This adds short lock operations
+but keeps pipe waits off the owner queue. A Stop can race an already
+admitted nonblocking read. Retain the separate final object identity
+check and deadline before publishing anything.
+
 On caller loss, close all remaining owners on their queues. The service
 records cleanup failure separately and refuses replacements on a failed
 close. An OS failure can still prevent reap under [ADR 087](087-broker-stop.md).

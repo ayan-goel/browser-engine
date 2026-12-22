@@ -39,6 +39,9 @@ final class BrokerClient: @unchecked Sendable {
 
     private func finish(_ call: BrokerCall, _ receipt: BrokerReceipt) {
         guard calls[call.document] === call else { return }
+        // Stop, expiry, invalidation and success share this retirement
+        // point. Never hold a call lock while waiting for a pipe or XPC.
+        call.retire()
         calls[call.document] = nil
         try? call.signal.fileHandleForWriting.close()
         let accepted = BrokerPipe.now < call.deadline ? receipt : .failure(call.document, call.operation, 9)
@@ -65,7 +68,8 @@ final class BrokerClient: @unchecked Sendable {
                 t, d, op, status, http, media, mask, url, body, pipe in
                 // Never let a slow reply pipe block Stop or another tab.
                 DispatchQueue.global(qos: .userInitiated).async {
-                    let result = call.receive(t, d, op, status, http, media, mask, url, body, pipe)
+                    guard let result = call.receive(t, d, op, status, http, media, mask, url, body, pipe)
+                    else { return }
                     self.queue.async { self.finish(call, result) }
                 }
             }

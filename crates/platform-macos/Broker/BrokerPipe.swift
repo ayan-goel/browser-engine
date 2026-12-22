@@ -38,13 +38,14 @@ enum BrokerPipe {
 
     static func read(_ source: FileHandle?, count: Int, limit: Int,
                      deadline: UInt64, live: () -> Bool = { true }) -> Data? {
+        guard live() else { return nil }
         guard count > 0 else { return count == 0 && source == nil ? Data() : nil }
         // INVARIANT: Only the receiver sets the ceiling. Require a read-only
         // pipe before allocating or touching bytes supplied by another process.
         guard count <= limit, now < deadline, let source else { return nil }
         let fd = source.fileDescriptor
         defer { withExtendedLifetime(source) {} }
-        guard fd >= 3, configure(fd, O_RDONLY) else { return nil }
+        guard fd >= 3, configure(fd, O_RDONLY), live() else { return nil }
         var data = Data(count: count)
         let complete = data.withUnsafeMutableBytes { raw -> Bool in
             guard let start = raw.baseAddress else { return false }
@@ -82,7 +83,9 @@ enum BrokerPipe {
         var item = pollfd(fd: fd, events: Int16(event | POLLHUP), revents: 0)
         while now < deadline && live() {
             let n = poll(&item, 1, 5)
-            if n > 0 { return now < deadline }
+            // Stop can arrive while poll sleeps. Recheck before touching
+            // any bytes that became readable during that interval.
+            if n > 0 { return now < deadline && live() }
             if n < 0 && errno != EINTR { return false }
         }
         return false

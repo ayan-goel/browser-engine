@@ -736,7 +736,11 @@ read after close. Wire 2 must still reject unsupported fields. See
 On arm64 macOS 14 or later with offline dependencies, run
 `sh tests/packaged-broker/run.sh`. It builds an ad hoc signed command-line
 host inside a temporary app bundle. No window or live load. Check the
-ordinary packaged service first, then a separate instrumented build with
+[ordinary client controls](../../tests/packaged-broker/Ownership.swift)
+first. Retired, duplicate, foreign and inactive reads must leave both
+bytes and blocking flags intact. A fresh owner with the same numbers
+must read the exact bytes. Check the ordinary packaged service and a
+separate instrumented build with
 the same client and bridge. Require exact fixture bytes, local omissions,
 a concurrent peer during a partial read, early and active Stop, expiry,
 CSP, DNS and same-service recovery. Check caller, service and child pin

@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Broker reply ownership
+
+**2026-12-22 · Revision 0.70-reply-owner.1 · M4 · A03, S02–S03**
+
+The [Swift caller](decisions/097-broker-service.md) checks ownership
+before taking a reply and on each bounded pipe wait. The prior final
+callback check alone could discard up to a full packet after copying
+it. Keep it as the last barrier when Stop races a read. The separate
+[controls](verification/network.md#packaged-broker) inspect unread bytes
+and descriptor flags. No new authority, grant, timeout or protocol field.
+
+Linux source and documentation guards passed. The Mac was offline.
+Swift compilation, descriptor controls, Stop and recovery in the signed
+service still require a target run. This does not prove descriptor
+provenance, preempt an in-flight system call or resolve the launch gap.
+
 ## Launch binding check
 
 **2026-12-22 · Revision 0.69-launch-binding.1 · M4 · A03, S01–S04 · Mac run pending**

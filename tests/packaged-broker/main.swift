@@ -77,6 +77,7 @@ func held(_ doc: UInt64, nanos: UInt64 = 7_000_000_000) -> ResultBox {
 #endif
 
 func run() {
+    if mode == "normal" { checkReplyOwnership() }
     require(!BrokerLimits.validReply(role: 0, status: 0, http: 0, media: 1,
                                      blocks: 4, url: 1, body: 0), "unknown CSP bits")
     for length in [65535, 65536, 65537] {
