@@ -1,7 +1,6 @@
 use super::{Run, Scene};
-use serde::Serialize;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Rect {
     pub x: f64,
     pub y: f64,
@@ -37,8 +36,7 @@ impl Run {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Paint {
     Image {
         index: usize,
@@ -53,7 +51,7 @@ pub enum Paint {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Item {
     pub bounds: Rect,
     // Flatten the clip stack at emission so reverse hit testing never has to

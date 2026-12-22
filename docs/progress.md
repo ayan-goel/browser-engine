@@ -5,6 +5,34 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Rust frame presentation
+
+**2026-12-21 · Revision 0.7a · A02, R05–R09, N1 · Native integration**
+
+The three bundled pages now use the Rust font and CPU paint pipeline.
+The linked color study exercises cascading styles, images and alternative
+text. The original pages keep their built-in typography. The bridge replaced
+JSON and the platform font callback with versioned C metadata and separately
+borrowed RGBA pixels. This removes serialization dependencies and duplicate
+text layout. It requires matching C layouts and a copy of each new bitmap
+before returning control to AppKit. Mask caches retire with a document.
+Generation checks reject stale measurement and paint requests.
+
+The first native color check reported the wrong RGB despite a visually
+correct frame. The bitmap was Display P3 while `colorAt` returned generic
+calibrated components. Cropping the tagged bitmap and converting through
+Core Graphics verified the CSS header within two levels per sRGB channel.
+The independent Rust check requires exact bytes. Reviewed both the original
+reader and color captures at 2× scale. The signed bundle contained the exact
+OFL notice and only App Sandbox.
+
+Linux `make check` and arm64 macOS 27.2.1 `make verify` passed with Rust 1.88,
+Swift 6.4.2, all 175 Rust tests, debug and optimized shell and reader tests,
+plist lint, signature validation and direct framework checks. Checks include
+pixel replay at 1× after 2×, viewport ownership after reader destruction,
+zoom and selected-tab state. Physical display switching, broader font scripts,
+interactive VoiceOver, public pages and distribution remain unverified.
+
 ## Styled fixture
 
 **2026-12-21 · Revision 0.7 · R05–R09, N1 · Portable integration**

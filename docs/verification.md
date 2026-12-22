@@ -196,7 +196,8 @@ These tests have no resolver, socket or browser privileges.
 The project-authored `color.html` and `color.css` use the three calibration
 images above. Their checksums are in the same fixture manifest. Run
 `cargo test --locked -p browser color_page` for the reference-width replay.
-Expect 120×60 PNG, 90×60 JPEG, 64×48 enlarged GIF, a visible alternative
+The Mac checks write `target/color.png` and verify a flat interior pixel in
+the header after converting the display profile to sRGB. Expect 120×60 PNG, 90×60 JPEG, 64×48 enlarged GIF, a visible alternative
 and no metadata or hidden marker. Never resolve the sheet as a document.
 
 ## TrueType fonts

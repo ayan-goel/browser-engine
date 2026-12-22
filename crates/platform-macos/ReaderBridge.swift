@@ -1,22 +1,34 @@
 import AppKit
 
-struct ReaderSnapshot: Decodable {
-    struct Scene: Decodable {
+struct ReaderSnapshot {
+    struct Scene {
         let height: Double
         let links: [String]
         let items: [Item]
         let runs: [Run]
     }
 
-    struct Run: Decodable {
+    struct Run {
         let text: String
-        let x, y, width, height: Double
-        let font: Typeface
+        let bounds: NSRect
         let link: Int?
+        let measure: (Int) -> CGFloat
+        var x: Double { bounds.minX }
+        var y: Double { bounds.minY }
+        var width: Double { bounds.width }
+        var height: Double { bounds.height }
 
-        var bounds: NSRect { NSRect(x: x, y: y, width: width, height: height) }
+        func width(ofPrefix utf16Count: Int) -> CGFloat { measure(max(0, utf16Count)) }
     }
 
+    struct Item {
+        struct Paint { let run: Int? }
+        let visible: NSRect
+        let link: Int?
+        let paint: Paint
+    }
+
+    let generation: UInt64
     let url, title: String
     let canBack, canForward: Bool
     let scroll, zoom: Double
@@ -25,27 +37,8 @@ struct ReaderSnapshot: Decodable {
     let scene: Scene
 }
 
-struct Typeface: Decodable {
-    let size: Double
-    let bold, italic, mono: Bool
-
-    // Measurement and paint must resolve the same face or fractional advances
-    // will drift from the click targets calculated by Rust.
-    var font: NSFont {
-        let family = mono ? "Menlo" : "Georgia"
-        let style = (bold ? "Bold" : "") + (italic ? "Italic" : "")
-        let name = style.isEmpty ? family : "\(family)-\(style)"
-        return NSFont(name: name, size: size)
-            ?? NSFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
-    }
-}
-
-private func measure(
-    _ text: UnsafePointer<CChar>?, _ size: Double, _ bold: Bool, _ italic: Bool, _ mono: Bool
-) -> Double {
-    guard let text else { return 0 }
-    let font = Typeface(size: size, bold: bold, italic: italic, mono: mono).font
-    return (String(cString: text) as NSString).size(withAttributes: [.font: font]).width
+private extension ReaderBounds {
+    var rect: NSRect { NSRect(x: x, y: y, width: width, height: height) }
 }
 
 @MainActor
@@ -55,20 +48,44 @@ final class ReaderBridge {
         var errorDescription: String? { "The offline reader could not produce a frame." }
     }
 
-    private let handle = reader_new()
+    let handle = reader_new()
 
     deinit {
         if let handle { reader_free(handle) }
     }
 
     func send(_ action: String, _ a: Double, _ b: Double) throws -> ReaderSnapshot {
-        guard let handle, let pointer = reader_event(handle, action, a, b, measure) else {
+        guard let handle, let pointer = reader_event(handle, action, a, b) else {
             throw Failure.unavailable
         }
-        // INVARIANT: Rust owns the allocation, including when decoding fails.
-        // Copy the bytes before leaving this synchronous call.
+        // INVARIANT: Every pointer in the snapshot belongs to this allocation.
+        // Copy text and geometry before releasing it, including on error.
         defer { reader_release(pointer) }
-        let bytes = Data(bytes: pointer, count: strlen(pointer))
-        return try JSONDecoder().decode(ReaderSnapshot.self, from: bytes)
+        let frame = pointer.pointee
+        guard frame.version == 1 else { throw Failure.unavailable }
+        let generation = frame.generation
+        func index(_ value: Int) -> Int? { value == 0 ? nil : value - 1 }
+        let runs = (0..<frame.run_count).map { i in
+            let row = frame.rows[i]
+            return ReaderSnapshot.Run(
+                text: String(cString: row.text), bounds: row.bounds.rect, link: index(row.link)
+            ) { [weak self] units in
+                guard let handle = self?.handle else { return 0 }
+                return reader_prefix(handle, generation, i, units)
+            }
+        }
+        let items = (0..<frame.item_count).map { i in
+            let item = frame.items[i]
+            return ReaderSnapshot.Item(visible: item.visible.rect, link: index(item.link),
+                                       paint: .init(run: index(item.run)))
+        }
+        let links = (0..<frame.link_count).map { String(cString: frame.links[$0]!) }
+        return ReaderSnapshot(
+            generation: generation, url: String(cString: frame.url), title: String(cString: frame.title),
+            canBack: frame.can_back, canForward: frame.can_forward,
+            scroll: frame.scroll, zoom: frame.zoom, focus: index(frame.focus),
+            error: frame.error.map { String(cString: $0) },
+            scene: .init(height: frame.height, links: links, items: items, runs: runs)
+        )
     }
 }

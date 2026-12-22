@@ -1,8 +1,8 @@
 # Browser Engine
 
-A browser built from scratch in Rust for Apple Silicon Macs. The current
-offline build reads two bundled pages. Follow a link, resize the window, zoom
-and go back to see the document reflow and your scroll position return.
+A browser for Apple Silicon Macs. Rust parses HTML and CSS, lays out text,
+decodes PNG, JPEG and GIF images, and rasterizes TrueType glyphs into a
+CPU framebuffer. The offline build includes three pages.
 
 Use macOS 14 or later, Apple Command Line Tools and Rust 1.88 or newer.
 
@@ -15,8 +15,8 @@ Use ⌘N or ⇧⌘N for a normal or private window. Open and close tabs with ⌘
 and ⌘W, switch with ⇧⌘[ / ⇧⌘] and reopen the last eligible tab with ⇧⌘T
 in the same normal window. Closing the last tab closes its window.
 
-Press ⌘L, enter `fixture://reader/guide.html` and press Return. Esc discards
-a draft. Leaving the field shows the current address until ⌘L resumes editing.
+Press ⌘L, type `color.html` and press Return to compare three image formats.
+Esc discards a draft. Leaving the field shows the committed address.
 
 Tab focuses a link and Return opens it. Use ⌘[ and ⌘] for history, ⌘R to
 reload and ⌘+, ⌘− or ⌘0 for zoom. Public browsing and scripts are disabled.

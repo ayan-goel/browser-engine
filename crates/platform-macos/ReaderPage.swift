@@ -2,6 +2,7 @@ import AppKit
 
 final class ReaderPage: NSView {
     private let bridge = ReaderBridge()
+    private var bitmap: CGImage?
     private var current: ReaderSnapshot?
     var onPresent: ((ReaderSnapshot) -> Void)?
     var onFailure: ((Error) -> Void)?
@@ -24,6 +25,7 @@ final class ReaderPage: NSView {
     func send(_ action: String, _ a: Double = 0, _ b: Double = 0) {
         do {
             let frame = try bridge.send(action, a, b)
+            bitmap = nil
             current = frame
             onPresent?(frame)
             needsDisplay = true
@@ -41,11 +43,33 @@ final class ReaderPage: NSView {
         }
     }
 
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        bitmap = nil
+        needsDisplay = true
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.fill()
         guard let current else { return }
-        current.paint(dirtyRect)
+        if bitmap == nil {
+            bitmap = bridge.bitmap(for: current, size: bounds.size,
+                                   scale: window?.backingScaleFactor ?? 1)
+        }
+        guard let bitmap, let context = NSGraphicsContext.current?.cgContext else {
+            let message = "Unable to draw this page. Try a smaller window or reset zoom."
+            (message as NSString).draw(at: NSPoint(x: 12, y: 12), withAttributes: [.foregroundColor: NSColor.labelColor])
+            return
+        }
+        // The engine emits top-down pixels. Undo only the view orientation.
+        // Zoom, backing scale and scroll are already in the bitmap.
+        context.saveGState()
+        context.translateBy(x: 0, y: bounds.height)
+        context.scaleBy(x: 1, y: -1)
+        context.interpolationQuality = .none
+        context.draw(bitmap, in: bounds)
+        context.restoreGState()
 
         let height = current.scene.height * current.zoom
         if height > bounds.height {

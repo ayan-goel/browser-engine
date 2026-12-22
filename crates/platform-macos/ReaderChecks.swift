@@ -119,7 +119,44 @@ enum ReaderChecks {
         guard home.error == nil, home.url == start.url else {
             throw Failure("Typed local reference failed")
         }
+        window.setContentSize(NSSize(width: 820, height: 810))
+        root.layoutSubtreeIfNeeded()
+        page.open("color.html")
+        guard try page.snapshot().title == "The color of a pixel" else {
+            throw Failure("The styled document did not commit")
+        }
+        try checkColor(page)
+        page.send("back")
         print("Reader checks passed. Captured target/reader.png")
+    }
+
+    private static func checkColor(_ page: ReaderPage) throws {
+        guard let image = page.bitmapImageRepForCachingDisplay(in: page.bounds) else {
+            throw Failure("Missing styled viewport")
+        }
+        page.cacheDisplay(in: page.bounds, to: image)
+        let scale = CGFloat(image.pixelsWide) / page.bounds.width
+        // colorAt can return generic calibrated RGB even for a Display P3
+        // bitmap. Convert the tagged pixel through Core Graphics before
+        // allowing two levels of round-trip quantization per channel.
+        let sample = CGRect(x: floor(80 * scale), y: floor(40 * scale), width: 1, height: 1)
+        guard let pixel = image.cgImage?.cropping(to: sample),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+                                      bytesPerRow: 4, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let rgba = context.data?.assumingMemoryBound(to: UInt8.self) else {
+            throw Failure("Could not transform the sampled color")
+        }
+        context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        guard abs(Int(rgba[0]) - 23) <= 2, abs(Int(rgba[1]) - 78) <= 2,
+              abs(Int(rgba[2]) - 86) <= 2, rgba[3] == 255 else {
+            throw Failure("CSS header mismatch: \(rgba[0]), \(rgba[1]), \(rgba[2])")
+        }
+        guard let png = image.representation(using: .png, properties: [:]) else {
+            throw Failure("Unable to encode styled viewport")
+        }
+        try png.write(to: URL(fileURLWithPath: "target/color.png"), options: .atomic)
     }
 
     private static func key(

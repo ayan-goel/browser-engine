@@ -11,17 +11,16 @@ It has no network or user-selected file entitlement.
    a bounded arena. A document generation prevents stale handle reuse.
 3. [Layout](../crates/engine/src/layout) measures runs, wraps at soft breaks and
    retains link fragments and anchors. The [display list](../crates/engine/src/layout/display.rs)
-   drives both [paint](../crates/platform-macos/ReaderDisplay.swift) and reverse hit tests.
+   drives both [paint](../crates/engine/src/paint.rs) and reverse hit tests.
 4. [Reader](../crates/browser/src/reader.rs) prepares a replacement before
    [history](../crates/browser/src/history.rs) commits. Fragment moves keep
    the document. The [viewport](../crates/browser/src/reader/viewport.rs)
    maps clicks into CSS pixels once and clamps scrolling after reflow.
-5. The [bridge](../crates/browser/src/bridge.rs) owns the UTF-8 JSON snapshot
-   until [Swift](../crates/platform-macos/ReaderBridge.swift) copies and releases
-   it. The [view](../crates/platform-macos/ReaderPage.swift) clips content and
-   applies the inverse viewport transform. The baseline uses Georgia and Menlo
-   with system fallback pending the [font migration](decisions/013-one-engine.md).
-
+5. The [bridge](../crates/browser/src/bridge.rs) owns C-compatible text and
+   geometry until [Swift](../crates/platform-macos/ReaderBridge.swift) copies
+   and releases it. The [view](../crates/platform-macos/ReaderPage.swift)
+   presents Rust pixels and invalidates the backing image on scale changes.
+   Stale generation numbers cannot address newer frames.
 6. The [shell](../crates/platform-macos/ReaderWindow.swift) owns independent
    [tabs](../crates/platform-macos/TabStrip.swift) and attaches the selected
    reader to a clipped viewport. [Menus](../crates/platform-macos/ReaderMenu.swift)
@@ -37,7 +36,8 @@ for remaining work.
 stores complete frames. [PNG](../crates/engine/src/image/png.rs) validates
 the container and dimensions. [DEFLATE](../crates/engine/src/image/png/inflate.rs)
 streams into [row reconstruction](../crates/engine/src/image/png/rows.rs).
-This path runs independently of the host and layout. See
+The [asset table](../crates/browser/src/reader/resources.rs) retains images
+across reflow and binds them to the owning document. See
 [ADR 010](decisions/010-image-decoding.md) for the ownership and memory costs.
 
 ## M3 fixture styles

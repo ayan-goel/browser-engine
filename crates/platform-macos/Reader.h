@@ -1,14 +1,43 @@
 #pragma once
 #include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
 
-typedef double (*ReaderMeasure)(const char *text, double size, bool bold, bool italic, bool mono);
+typedef struct { double x, y, width, height; } ReaderBounds;
+typedef struct {
+    const char *text;
+    ReaderBounds bounds;
+    size_t link;
+} ReaderRow;
+typedef struct {
+    ReaderBounds visible;
+    size_t run, link;
+} ReaderFragment;
 
-// Each view owns one handle. Use synchronously on the main thread and never
-// reenter a handle from its measurement callback.
+// All optional indices in a snapshot are one-based. Zero denotes absence.
+// Arrays and UTF-8 strings remain valid until reader_release, independent of the view.
+typedef struct {
+    uint32_t version;
+    uint64_t generation;
+    const char *url, *title, *error;
+    double scroll, zoom, height;
+    size_t focus;
+    const char *const *links;
+    size_t link_count;
+    const ReaderRow *rows;
+    size_t run_count;
+    const ReaderFragment *items;
+    size_t item_count;
+    bool can_back, can_forward;
+} ReaderHeader;
+
+// A view owns one opaque handle. Call exclusively on the main thread.
 void *reader_new(void);
 void reader_free(void *reader);
+const ReaderHeader *reader_event(void *reader, const char *action, double a, double b);
+void reader_release(const ReaderHeader *frame);
+double reader_prefix(const void *reader, uint64_t generation, size_t run, size_t units);
 
-// Borrowed strings are valid only during the call. Release each non-null
-// snapshot through Rust so the allocating runtime also owns deallocation.
-char *reader_event(void *reader, const char *action, double a, double b, ReaderMeasure measure);
-void reader_release(char *snapshot);
+// Borrow width * height * 4 bytes only until the next event, render or free.
+// A stale generation, unsupported viewport or rendering error returns NULL.
+const uint8_t *reader_pixels(void *reader, uint64_t generation, size_t width, size_t height, double scale);

@@ -24,7 +24,8 @@ interruptibility, maintenance or target builds fail verification.
 
 At adoption the reader used platform glyph measurement and drawing, a URL
 dependency and JSON snapshot serialization. The [resource crate](016-resource-boundary.md) replaced the URL library.
-No external library may become a substitute HTML, CSS, layout or paint engine.
+The [compositor](021-cpu-paint.md) and [frame contract](../../SPEC.md#rendering)
+replace native page text rendering and JSON snapshots. No external library may become a substitute HTML, CSS, layout or paint engine.
 The [previous decision index](https://github.com/ayan-goel/browser-engine/blob/ff739d5/docs/decisions/README.md)
 preserves the original rationale. This decision supersedes the dual-host,
 external decoder and platform font choices in 001–005 and 007–008.

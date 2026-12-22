@@ -7,23 +7,20 @@ use crate::history::{History, Navigation};
 use crate::site::Page;
 use engine::html::{self, Document};
 use engine::layout::{Font, Scene, layout};
-use serde::Serialize;
 use viewport::Viewport;
 
 type Measure<'a> = &'a dyn Fn(&str, Font) -> f64;
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct Snapshot<'a> {
-    url: &'a str,
-    title: &'a str,
-    scroll: f64,
-    zoom: f64,
-    focus: Option<usize>,
-    can_back: bool,
-    can_forward: bool,
-    scene: &'a Scene,
-    error: Option<&'a str>,
+    pub(crate) url: &'a str,
+    pub(crate) title: &'a str,
+    pub(crate) scroll: f64,
+    pub(crate) zoom: f64,
+    pub(crate) focus: Option<usize>,
+    pub(crate) can_back: bool,
+    pub(crate) can_forward: bool,
+    pub(crate) scene: &'a Scene,
+    pub(crate) error: Option<&'a str>,
 }
 
 pub struct Reader {
@@ -51,6 +48,14 @@ impl Reader {
             focus: None,
             error: None,
         })
+    }
+
+    pub fn document(&self) -> engine::html::NodeId {
+        self.doc.root()
+    }
+
+    pub fn images(&self) -> &engine::image::Images {
+        &self.assets.images
     }
 
     pub fn snapshot(&self) -> Snapshot<'_> {

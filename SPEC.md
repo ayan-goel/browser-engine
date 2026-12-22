@@ -146,6 +146,14 @@ in each line. Replay items against their own document images, clipping at pixel
 centers. Composite onto white. Return opaque top-down RGBA8. The painter's
 text mask cache expires with the document.
 
+**Frame transfer.** The offline bridge copies a versioned, owned metadata
+snapshot and presents an opaque RGBA viewport produced in Rust. The native
+view supplies physical dimensions and backing scale. Use the same bundled
+face for prefix widths, wrapping and glyph masks. Refuse paint and measurement
+requests for stale generations. This in-process ABI is limited to fixtures,
+never public renderer IPC.
+
+| 0.7a | 2026-12-21 | [Rust frame presentation](docs/progress.md#rust-frame-presentation) for A02, R07–R09. |
 **Font subset.** [ADR 014](docs/decisions/014-fonts.md) defines the pinned
 TrueType fixture. Support Unicode cmap 4/12, horizontal metrics, legacy kerning,
 simple and compound outlines, Latin clusters, approximate combining marks
@@ -272,6 +280,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+mod tests;
 | 0.7 | 2026-12-21 | [Styled fixture](docs/progress.md#styled-fixture) for R05–R09 and N1. |
 | 0.6d | 2026-12-21 | [Image placement](docs/progress.md#image-placement) for R07–R08. |
 | 0.6c | 2026-12-21 | [Styled flow](docs/progress.md#styled-flow) for R06–R09. |

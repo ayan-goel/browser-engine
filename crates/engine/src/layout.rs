@@ -1,4 +1,3 @@
-use serde::Serialize;
 use std::collections::BTreeMap;
 
 mod display;
@@ -6,7 +5,7 @@ pub use display::{Item, Paint, Rect};
 mod flow;
 use flow::Flow;
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Font {
     pub size: f64,
     pub bold: bool,
@@ -32,7 +31,7 @@ struct Style {
     pre: bool,
 }
 
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, PartialEq)]
 pub struct Run {
     pub text: String,
     pub x: f64,
@@ -43,7 +42,7 @@ pub struct Run {
     pub link: Option<usize>,
 }
 
-#[derive(Default, Debug, PartialEq, Serialize)]
+#[derive(Default, Debug, PartialEq)]
 pub struct Scene {
     pub items: Vec<Item>,
     pub runs: Vec<Run>,

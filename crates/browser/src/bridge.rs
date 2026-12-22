@@ -1,93 +1,147 @@
+mod metadata;
+#[cfg(test)]
+mod tests;
+
 use crate::reader::Reader;
-use std::ffi::{CStr, CString, c_char};
+use engine::paint::{Painter, View};
+use metadata::{Header, Metadata};
+use std::ffi::{CStr, c_char};
 use std::ptr;
 
-type Measure = extern "C" fn(*const c_char, f64, bool, bool, bool) -> f64;
+pub struct Session {
+    reader: Reader,
+    painter: Painter,
+    generation: u64,
+    pixels: Vec<u8>,
+}
 
-// SAFETY: Reader.h reserves these four C symbols for this static library.
-// Handles stay opaque so Swift cannot depend on the Rust struct layout.
+// SAFETY: Reader.h reserves these symbols. Only opaque handles and explicitly
+// laid out metadata cross the synchronous, main-thread fixture boundary.
 #[unsafe(no_mangle)]
-pub extern "C" fn reader_new() -> *mut Reader {
-    Reader::new().map_or(ptr::null_mut(), |reader| Box::into_raw(Box::new(reader)))
+pub extern "C" fn reader_new() -> *mut Session {
+    let (Ok(reader), Ok(painter)) = (Reader::new(), Painter::new()) else {
+        return ptr::null_mut();
+    };
+    Box::into_raw(Box::new(Session {
+        reader,
+        painter,
+        generation: 0,
+        pixels: Vec::new(),
+    }))
 }
 
 /// # Safety
 /// The handle must be null or a live reader_new result with no calls in flight.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn reader_free(reader: *mut Reader) {
+pub unsafe extern "C" fn reader_free(reader: *mut Session) {
     if !reader.is_null() {
-        // SAFETY: The host transfers its only ownership back at view teardown.
+        // SAFETY: The view gives back its sole ownership at teardown.
         drop(unsafe { Box::from_raw(reader) });
     }
 }
 
 /// # Safety
-/// Only return unchanged reader_event allocations once. Null is a no-op.
+/// Return each reader_event allocation once, after copying all borrowed data.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn reader_release(snapshot: *mut c_char) {
-    if !snapshot.is_null() {
-        // SAFETY: The caller has finished copying this Rust-owned C string.
-        drop(unsafe { CString::from_raw(snapshot) });
+pub unsafe extern "C" fn reader_release(header: *const Header) {
+    if !header.is_null() {
+        // SAFETY: The repr(C) header is the first field of the original Box.
+        drop(unsafe { Box::from_raw(header.cast_mut().cast::<Metadata>()) });
     }
 }
 
 /// # Safety
-/// The handle is uniquely borrowed for this call. Action must be a valid C
-/// string or null. The callback cannot retain text or reenter this reader.
+/// Borrow a live session exclusively. Action must be null or a valid C string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn reader_event(
-    reader: *mut Reader,
+    session: *mut Session,
     action: *const c_char,
     a: f64,
     b: f64,
-    measure: Option<Measure>,
-) -> *mut c_char {
-    // SAFETY: The main-thread owner serializes events and retains the view.
-    let (Some(reader), Some(measure)) = (unsafe { reader.as_mut() }, measure) else {
+) -> *mut Header {
+    // SAFETY: AppKit serializes events and cannot reenter through measurement.
+    let Some(s) = (unsafe { session.as_mut() }) else {
         return ptr::null_mut();
     };
     if action.is_null() {
         return ptr::null_mut();
     }
-    // SAFETY: Swift supplies a temporary null-terminated action during dispatch.
+    // SAFETY: The caller retains the temporary string through this dispatch.
     let Ok(name) = unsafe { CStr::from_ptr(action) }.to_str() else {
         return ptr::null_mut();
     };
-    reader.event(name, a, b, &|text, font| {
-        let Ok(text) = CString::new(text) else {
-            return 0.;
+    let Some(next) = s.generation.checked_add(1) else {
+        return ptr::null_mut();
+    };
+    let old = s.reader.document();
+    s.reader
+        .event(name, a, b, &|text, font| s.painter.measure(text, font));
+    s.generation = next;
+    s.pixels = Vec::new();
+    if old != s.reader.document() {
+        // Mask keys include text. Never retain a prior document's cache.
+        let Ok(painter) = Painter::new() else {
+            return ptr::null_mut();
         };
-        measure(text.as_ptr(), font.size, font.bold, font.italic, font.mono)
-    });
-    serde_json::to_vec(&reader.snapshot())
-        .ok()
-        .and_then(|bytes| CString::new(bytes).ok())
-        .map_or(ptr::null_mut(), CString::into_raw)
+        s.painter = painter;
+    }
+    Metadata::allocate(s.reader.snapshot(), next).unwrap_or(ptr::null_mut())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    extern "C" fn measure(_: *const c_char, _: f64, _: bool, _: bool, _: bool) -> f64 {
-        42.
-    }
-
-    #[test]
-    fn snapshot_is_owned_and_null_inputs_do_not_dispatch() {
-        let reader = reader_new();
-        assert!(!reader.is_null());
-        // SAFETY: This test owns the handle exclusively and releases each allocation once.
-        unsafe {
-            assert!(reader_event(reader, ptr::null(), 0., 0., Some(measure)).is_null());
-            let frame = reader_event(reader, c"resize".as_ptr(), 640., 400., Some(measure));
-            assert!(!frame.is_null());
-            reader_free(reader);
-            let json: serde_json::Value =
-                serde_json::from_slice(CStr::from_ptr(frame).to_bytes()).unwrap();
-            assert_eq!(json["canBack"], false);
-            assert!(!json["scene"]["runs"].as_array().unwrap().is_empty());
-            reader_release(frame);
+/// # Safety
+/// The session is live and not being mutated. Prefix length uses UTF-16 units.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn reader_prefix(
+    session: *const Session,
+    generation: u64,
+    index: usize,
+    units: usize,
+) -> f64 {
+    // SAFETY: The selected view owns the session for this entire call.
+    let Some(s) = (unsafe { session.as_ref() }).filter(|s| s.generation == generation) else {
+        return 0.;
+    };
+    let Some(run) = s.reader.snapshot().scene.runs.get(index) else {
+        return 0.;
+    };
+    let mut end = 0;
+    let mut count = 0;
+    for c in run.text.chars() {
+        count += c.len_utf16();
+        if count > units {
+            break;
         }
+        end += c.len_utf8();
     }
+    s.painter.measure(&run.text[..end], run.font)
+}
+
+/// # Safety
+/// Borrow the live session exclusively. Copy the returned width × height × 4
+/// bytes before another render, event or free. Null means no frame is valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn reader_pixels(
+    session: *mut Session,
+    generation: u64,
+    width: usize,
+    height: usize,
+    backing: f64,
+) -> *const u8 {
+    // SAFETY: The caller owns a live session and no previous pixel borrow.
+    let Some(s) = (unsafe { session.as_mut() }).filter(|s| s.generation == generation) else {
+        return ptr::null();
+    };
+    let frame = s.reader.snapshot();
+    let view = View {
+        width,
+        height,
+        scale: backing * frame.zoom,
+        scroll: frame.scroll,
+        focus: frame.focus,
+    };
+    let Ok(pixels) = s.painter.render(frame.scene, s.reader.images(), view) else {
+        return ptr::null();
+    };
+    s.pixels = pixels;
+    s.pixels.as_ptr()
 }
