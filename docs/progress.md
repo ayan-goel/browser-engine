@@ -1,11 +1,40 @@
 # Project progress
 
-**Current stage** · M1 passed on the development Mac. M2 and M3 are in progress.
+**Current stage** · M1 and M3 passed for the controlled fixtures. M2 remains open.
 M4 components run on controlled input. Public access, scripts and distribution
 remain disabled in the app.
 
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
+
+## Styled document acceptance
+
+**2026-12-21 · Revision 0.12 · M3 verified for the declared fixture subset**
+
+The combined Linux x86_64 `make check` and Apple Silicon macOS 27.2.1
+`make verify` runs passed 358 tests with Rust 1.88 and Swift 6.4.2. The
+signed fixture worker matched all 7,372,800 RGBA bytes and return-link
+geometry on both the direct and in-memory HTTPS paths. Native debug and
+optimized reader, shell, text, shortcut and profile checks passed. The
+[case index](gates.md#m3--styled-documents) links the following results.
+
+- **R3** Cascade, malformed declarations, inheritance and all 90 pinned
+  CSS color values matched. No full CSS conformance claim.
+- **R4** The pinned page matched authored positions, line breaks and image
+  sizes at 320 and 1024 CSS px. Pending image space, fallback text,
+  combining marks and missing glyph cases passed. Inline edges wrap.
+- **R5** Scroll kept parse counts fixed. Replay and retained DOM edits
+  matched full geometry and pixel recomputation. Recolor preserved geometry.
+  Zoom and 1×/2× frame changes passed on the Mac. No physical monitor move.
+- **R6** Malformed splits, stale handles and HTML ceiling checks passed.
+- **N1** Denied destinations never reached a document parse or commit.
+  The reader has no network path. One approved read committed once.
+  Independent header colors and link edges matched at both widths.
+
+This gate covers the documented Latin, image and normal-flow subsets.
+Mixed-size inline text uses centered line boxes, with no shared typographic
+baseline. Pending and unavailable images share the fallback path. Broader
+compatibility, production isolation and live browsing remain separate.
 
 ## Styled fixture geometry
 
@@ -727,6 +756,53 @@ handoff per confirmation, stale replies, revocation and the 16-document
 limit. Strict browser Clippy, formatting, documentation and single-engine
 checks passed. No Mac or UI tests. Next, exercise chooser and download
 decisions with synthetic bytes. B4 still needs native evidence.
+
+## Fixture worker limits
+
+### Signed worker resource samples
+
+**2026-12-21 · Revision 0.6-limits.2 · S03, V03 · Partial M4**
+
+[Signed measurements](verification.md#signed-worker-resource-samples) on an
+18 GiB M3 Pro, macOS 27.2.1 arm64, Rust 1.88 release, App Sandbox only.
+The [raw data](../benchmarks/results/mac-limits-2.csv) includes the first run
+for each workload. Fresh processes avoid cross-case peak contamination at
+the cost of counting startup. Excluding warm-ups, median total CPU was
+5,452 µs for layout and 292,483 µs for raster (ranges 5,430–5,476 and
+290,871–304,730). Raster transferred 34,718,028 bytes. Maximum observed
+RSS was 156,401,664 bytes for a child and 38,404,096 for the driver.
+No machine isolation or power control. These samples size candidate limits
+and cannot establish an upper bound or a performance change.
+
+The signed harness and strict release protocol Clippy passed. All samples
+verified. Process controls, concurrent loads, allocator instrumentation,
+shell and broker costs remain open.
+
+### Worker storage probe
+
+The combined Mac suite reproduced the shared empty name after preventing
+file growth. A separate development experiment adding a deny-by-default
+launcher policy to an ad hoc signed test worker failed before layout,
+including a retry with dynamic loader support. No launcher policy entered
+the app. A successful isolation test requires both denied side effects and
+a working renderer. Public inputs remain blocked.
+
+**2026-12-21 · Revision 0.6-limits.1 · S01–S04, A03 · S1 blocked**
+
+The signed Mac worker created a one-byte file in its own App Sandbox home.
+A second process reopened it and observed length one, failing the new
+test. The temporary directory did not have a verifiable container suffix,
+so the probe checks the sandbox home and uses an exclusive random name.
+[ADR 035](decisions/035-worker-limits.md) restricts growth instead of relying
+on cleanup. With the restriction, Darwin delivered SIGXFSZ and the second
+process still opened and removed the empty file. Metadata remains shared.
+
+On arm64 macOS 27.2.1 with Rust 1.88, [sandbox-test](verification.md#signed-fixture-worker)
+passed the strict signature, sole App Sandbox entitlement, controls, six
+denials, marker, layout, cancellation, recovery and both pixel comparisons.
+Direct links were libSystem and libiconv. Strict all-feature protocol Clippy
+passed on Mac and Linux. Linux passed six process tests. No shell, broker
+isolation or distribution check. Require a separate storage boundary.
 
 ## Evidence index
 

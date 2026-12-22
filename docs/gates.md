@@ -2,7 +2,7 @@
 
 At `b50d887`, M1 has [Mac evidence](progress/2026-12-21-baseline.md#offline-reader).
 M2 and M3 can advance independently. M4 needs both. M5 needs M3.
-M2–M5 remain open. Use [the spec](../SPEC.md#milestones) for requirements
+M3 subsequently passed the controlled checks. M2, M4 and M5 remain open. Use [the spec](../SPEC.md#milestones) for requirements
 and the [verification guide](verification.md#recording-results) to record each
 result on the revision tested. **Mac** means a logged-in Apple Silicon target.
 Use synthetic inputs and temporary profiles throughout. Ayan must approve
@@ -33,13 +33,15 @@ A source scan cannot establish runtime isolation. Retired host results do not co
 
 ## M3 · Styled documents
 
-| Case | Evidence in tree | Next check |
-| --- | --- | --- |
-| R3 | [Cascade cases](verification.md#m3-style-reproduction) cover precedence, inheritance and recovery. [90 color vectors](progress.md#escaped-color-functions) cover a narrow subset. | Retain these regressions. Check the pinned page's computed values before attributing a wrap or pixel change to layout. |
-| R4 | [Boxes and image reflow](../crates/engine/src/styled/tests.rs) use fixed advances. [Inline runs](../crates/engine/src/styled/lines.rs) omit inline padding and borders. [Image sizing](../crates/engine/src/styled.rs) runs only after a picture arrives. | At 320 and 1024 CSS px pin line breaks, mixed-size baselines, wrapped link edges and hits with real fixture fonts. Check declared space before decode, intrinsic ratios after arrival, alt text, combining marks and missing glyphs. |
-| R5 | [Replay](../crates/engine/src/paint/replay_tests.rs) reuses masks but rebuilds edited scenes. [Bridge tests](../crates/browser/src/bridge/tests.rs) reject stale pixels. | Compare retained-document edits, recolor, resize, zoom, scroll and scale changes against fresh geometry and exact pixels. Count parses on scroll and check unchanged geometry on recolor. Repeat display changes on **Mac**. |
-| R6 | [HTML cases](../crates/engine/src/html/tests.rs) exercise malformed input, duplicate attributes and four parser ceilings. [Handles](../crates/engine/src/html/dom.rs) reject replacement documents. | Retain the boundary tests. Replay malformed and duplicate-attribute cases at different chunk splits, comparing recovery and typed failures. |
-| N1 | [Color page](../crates/browser/src/reader/color_tests.rs) checks dimensions, reflow and local denial. The bridge samples a header pixel. [Worker parity](../crates/protocol/tests/support/color.rs) shares the painter. | Pin independently derived box, link and pixel expectations for the styled fixture at both widths. Instrument the reader boundary for zero requests on denial and one commit per permitted read. |
+[Verified subset](progress.md#styled-document-acceptance) on Linux and the development Mac.
+
+| Case | Evidence |
+| --- | --- |
+| R3 | [Cascade](verification.md#m3-style-reproduction) and [90 color tests](progress.md#escaped-color-functions) |
+| R4 | [Pinned widths](../crates/browser/src/reader/acceptance.rs), [inline edges](../crates/engine/src/styled/tests/fragments.rs), [pending images](../crates/engine/src/styled/tests/pending.rs) and [font metrics](verification.md#truetype-fonts) |
+| R5 | [Retained DOM edits](progress.md#reader-acceptance-replay), [viewport replay](../crates/engine/src/paint/replay_tests.rs) and [generation rejection](../crates/browser/src/bridge/tests.rs) |
+| R6 | [Split recovery](../crates/engine/src/html/fixtures.rs), [limits](../crates/engine/src/html/tests.rs) and [document handles](../crates/engine/src/html/dom.rs) |
+| N1 | [Authored geometry, colors and navigation counts](../crates/browser/src/reader/acceptance.rs) and [isolated parity](../crates/protocol/tests/support/color.rs) |
 
 ## M4 and M5 · Shared isolation
 
@@ -56,7 +58,8 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
 - [ ] **S1 · Mac** Repeat denials through the real launch path for each applicable
   worker. Check broker authority separately. Review inherited descriptors,
   descendants, services and cross-document storage in the worker's own
-  container. A fresh process with a fixed identity can still share storage.
+  container. The [signed test](progress.md#worker-storage-probe) confirmed
+  shared empty filenames even with file growth blocked.
 - [ ] **S2** Extend [v1](verification.md#offline-fixture-ipc) and
   [v2](verification.md#offline-raster-worker) receiver tests to the integrated
   endpoints. Bind sender and authority independently of numeric IDs. Reject
@@ -64,7 +67,8 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
   mutation. Verify zero grants, history writes and frame changes on rejection.
 - [ ] **S3 · Mac** Extend [boundary tests](verification.md#decoded-body-budgets)
   across every applicable [ceiling](../SPEC.md#security) below, at and above.
-  Measure aggregate CPU, IPC, allocations and peak memory including host copies.
+  Extend [worker samples](verification.md#signed-worker-resource-samples)
+  to shell and broker CPU, IPC, allocations and peak memory including host copies.
   Exercise cancellation, visible failure and recovery under concurrent load.
   Record dependency review, OS, signing and outstanding release checks.
 

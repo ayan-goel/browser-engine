@@ -19,7 +19,8 @@ of scope. [ADR 013](docs/decisions/013-one-engine.md) records the ownership boun
 
 ## Milestones
 
-M1 passed on the original development Mac. M2 and M3 are independent after M1.
+M1 and the [M3 controlled subset](docs/progress.md#styled-document-acceptance)
+passed on the development Mac. M2 remains open. M2 and M3 are independent after M1.
 Later components may be tested offline in isolation. A gate passes only with
 recorded [acceptance evidence](docs/verification.md) and its prerequisites.
 
@@ -496,6 +497,12 @@ Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
 public use. **S04.** Track dependency provenance, licenses, updates and OS support.
 Require signing, notarization, rollback and security reporting before distribution.
 
+On macOS, require a zero hard file growth limit in the fixture worker
+before any request or probe. Fail closed on setup error. In the test build
+only, try a one-byte extension and check visibility of the empty marker
+across two launches. Clean up only that synthetic marker. Shared metadata
+or storage remains a blocker for public documents.
+
 ## Verification
 
 **V01–V04.** Compare tokens, tree, computed style, geometry, display lists, pixels
@@ -528,6 +535,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-limits.2 | 2026-12-21 | S03, V03 [signed worker resource samples](docs/progress.md#signed-worker-resource-samples) at fixture maxima. |
+| 0.6-limits.1 | 2026-12-21 | S01–S03 [worker storage probe](docs/progress.md#worker-storage-probe) and file growth restriction. |
 | 0.6-authority.2 | 2026-12-21 | B11–B12, P01–P04, S01–S03 [synthetic transfers](docs/progress.md#synthetic-transfers). |
 | 0.6-authority.1 | 2026-12-21 | B12, N01–N02, S01–S03 [offline decisions](docs/progress.md#foreground-decisions). |
 | 0.6-interaction.2 | 2026-12-21 | J03, N04, P01–P04 [silent request comparisons and fixture reopens](docs/progress.md#silent-request-comparisons). |
@@ -556,6 +565,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.6-coding.3 | 2026-12-21 | [Controlled HTTP content coding](docs/progress.md#controlled-http-coding) for F01–F04 and S03. |
 | 0.6-coding.2 | 2026-12-21 | [Gzip wrapper](docs/progress.md#gzip-wrapper) for F03, R07 and S03. |
 | 0.6-coding.1 | 2026-12-21 | [Shared streaming zlib decoder](docs/progress.md#shared-zlib) for R07, F03 and S03. |
+| 0.12 | 2026-12-21 | [M3 acceptance](docs/progress.md#styled-document-acceptance) and [storage limitation](docs/progress.md#worker-storage-probe). |
 | 0.11b | 2026-12-21 | [Broker DNS lifecycle](docs/progress.md#broker-dns-lifecycle) for F01–F03 and N02. |
 | 0.11a | 2026-12-21 | [Reader acceptance replay](docs/progress.md#reader-acceptance-replay) at pinned widths for R4–R6 and N1. |
 | 0.11 | 2026-12-21 | [Isolated discovery](docs/progress.md#isolated-discovery) for N03 and F01–F04. |

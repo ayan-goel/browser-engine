@@ -37,3 +37,11 @@ if grep -Eq '/(Web[K]it|WebCore|JavaScriptCore)\.framework/' "$bundle/frameworks
     exit 1
 fi
 "$CARGO_TARGET_DIR/release/examples/sandbox-check" "$worker" "$root"
+
+# A fresh driver per sample keeps earlier children and RSS peaks out of rusage.
+python3 tests/protocol-images.py "$root"
+for case in layout raster; do
+    for run in warmup 1 2 3; do
+        "$CARGO_TARGET_DIR/release/examples/sandbox-check" "$worker" "$root" "$case" "$run"
+    done
+done

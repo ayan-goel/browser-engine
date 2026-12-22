@@ -1,5 +1,5 @@
 //! Development-only positive controls and verification of the signed test worker.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 use protocol::{Error, Failure, FixtureTab, Operation, Request};
 use std::fs;
@@ -12,8 +12,21 @@ use std::time::Duration;
 #[path = "../tests/support/color.rs"]
 mod color;
 
+#[cfg(target_os = "macos")]
+#[path = "sandbox-check/usage.rs"]
+mod usage;
+
 fn main() {
     let args: Vec<_> = std::env::args_os().collect();
+    #[cfg(target_os = "macos")]
+    if args.len() == 5 {
+        return usage::sample(
+            Path::new(&args[1]),
+            Path::new(&args[2]),
+            args[3].to_str().unwrap(),
+            args[4].to_str().unwrap(),
+        );
+    }
     assert_eq!(args.len(), 3);
     let worker = Path::new(&args[1]);
     let root = Path::new(&args[2]);
@@ -71,6 +84,8 @@ fn main() {
     assert!(status.success(), "probe exit {status:?}");
     assert_eq!(report, expected.as_bytes());
     print!("{expected}");
+    #[cfg(target_os = "macos")]
+    check_storage(worker, root);
     exercise_layout(worker);
     color::check(worker);
 }
@@ -115,4 +130,39 @@ fn exercise_layout(worker: &Path) {
     tab.finish(recovered).unwrap();
     assert_eq!(tab.frame().unwrap().runs[0].text, "recovered");
     println!("Signed cancellation, failure preservation and manual recovery passed");
+}
+
+#[cfg(target_os = "macos")]
+fn check_storage(worker: &Path, root: &Path) {
+    use std::os::unix::process::ExitStatusExt;
+
+    let nonce = root.extension().unwrap();
+    let launch = |mode: &str| {
+        Command::new(worker)
+            .arg(mode)
+            .arg(nonce)
+            .env_clear()
+            .current_dir("/")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap()
+    };
+    let mut child = launch("--create-marker");
+    // Never remove an existing marker if exclusive creation failed.
+    let mut ack = [0; 8];
+    let received = child.stdout.take().unwrap().read_exact(&mut ack);
+    let writer = child.wait().unwrap();
+    received.unwrap();
+    assert_eq!(&ack, b"created\n");
+    // A second process checks and removes the marker even on unexpected success.
+    let reader = launch("--inspect-marker").wait().unwrap();
+    assert_eq!(
+        writer.signal(),
+        Some(libc::SIGXFSZ),
+        "growth test {writer:?}"
+    );
+    assert!(reader.success(), "marker check {reader:?}");
+    println!("File growth stopped, empty marker shared across launches and removed");
 }

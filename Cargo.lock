@@ -127,6 +127,7 @@ name = "protocol"
 version = "0.1.0"
 dependencies = [
  "engine",
+ "libc",
  "rcgen",
  "resources",
  "rustls",

@@ -1,4 +1,4 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 use engine::{css, html, styled};
 use protocol::{Error, Failure, Frame, Operation, Reply, Request, TextRun};
@@ -10,9 +10,17 @@ mod discover;
 #[path = "fixture-worker/raster.rs"]
 mod raster;
 
+#[cfg(target_os = "macos")]
+#[path = "fixture-worker/limits.rs"]
+mod limits;
+
 #[cfg(all(target_os = "macos", feature = "sandbox-test"))]
 #[path = "fixture-worker/probe.rs"]
 mod probe;
+
+#[cfg(all(target_os = "macos", feature = "sandbox-test"))]
+#[path = "fixture-worker/storage.rs"]
+mod storage;
 
 fn layout(request: Request) -> Reply {
     let Ok(document) = html::parse([request.html.as_slice()], None) else {
@@ -70,9 +78,22 @@ fn serve() -> Result<(), Error> {
 }
 
 fn main() -> ExitCode {
+    #[cfg(target_os = "macos")]
+    if !limits::install() {
+        return ExitCode::FAILURE;
+    }
     #[cfg(all(target_os = "macos", feature = "sandbox-test"))]
-    if std::env::args().nth(1).as_deref() == Some("--sandbox-probe") {
-        return probe::check();
+    match std::env::args().nth(1).as_deref() {
+        Some("--sandbox-probe") => return probe::check(),
+        Some("--create-marker") => {
+            storage::create();
+            return ExitCode::SUCCESS;
+        }
+        Some("--inspect-marker") => {
+            storage::inspect();
+            return ExitCode::SUCCESS;
+        }
+        _ => {}
     }
     if serve().is_ok() {
         ExitCode::SUCCESS

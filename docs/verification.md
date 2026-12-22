@@ -604,3 +604,36 @@ the retry intact. Reject duplicates including case variants. Exercise
 entries. Check independent clears and private teardown with two private tabs
 and one ordinary tab. No host filesystem, network or viewer is involved.
 Keep actual OS quarantine, restart and native integration checks separate.
+
+The [storage probe](../crates/protocol/src/bin/fixture-worker/storage.rs)
+requires the expected sandbox home. The first launch exclusively creates
+an empty marker named with the temporary directory suffix. Require its
+creation acknowledgement and SIGXFSZ on the one-byte write. A second
+launch must open the marker, unlink it and verify zero bytes. A missing
+marker or unexpected denial warrants review. This reproduces a **failed
+isolation requirement** even when the test passes. A forced interruption
+between launches could leave an empty synthetic marker.
+
+### Signed worker resource samples
+
+The same sandbox command requires Python 3 for [synthetic grayscale PNGs](../tests/protocol-images.py).
+Keep the eight comma-separated rows in the order of the [recorded samples](../benchmarks/results/mac-limits-2.csv).
+The [driver](../crates/protocol/examples/sandbox-check/usage.rs) checks the results
+before reporting any sample. Each case runs once to warm OS caches and
+three times for observations, with a fresh driver every time.
+
+- Layout fills 16 KiB of input at width 4,096 and checks 8,192 words.
+- Raster uses four sequential workers for sheet and image discovery, a
+  white 2,048 × 2,048 viewport and its replacement. Check both reference
+  lists, the old frame, three new image interiors and a white control.
+  Supply 64 KiB linked CSS and three images totaling 128 MiB decoded.
+  Pad the replacement to 64 resources and a 1 MiB payload.
+
+IPC bytes count both directions from encoded request sizes and validated
+reply lengths including headers. Darwin `getrusage` covers driver setup,
+test serialization, requests and checks, plus all waited child CPU
+(user and system microseconds). Report driver and largest child peak RSS
+separately in bytes. Peaks can occur at different times and include shared
+mappings. Exclude the generator, signing and other harness cases. This
+does not measure allocation count, simultaneous RSS, or the native shell.
+Use this for resource sizing only, never as a paired performance claim.
