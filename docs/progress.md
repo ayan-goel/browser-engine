@@ -7,6 +7,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline style restrictions
+
+**2026-12-22 · Revision 0.58-packets.2 · M4 · F04, A03, R05, S02–S03 · Verified offline**
+
+[ADR 094](decisions/094-page-packets.md#inline-restrictions) binds the policy
+byte to both discovery passes and each independent raster. Reject unknown
+bits before parsing. Skip blocked declarations in the engine so the app
+never rewrites HTML. The linked sheet stays subject to separate approval.
+The unshipped v4 request layout changes at byte 40. Replies and v1–v3
+keep their formats. HTML remains limited to 16 KiB.
+
+[Linux release checks](verification/renderer.md#page-restrictions) with
+Rust 1.88.0 passed 14 protocol cases, 33 CSS cases and the real Wasmi
+guest test for all four masks. The first pixel control sampled an empty
+body with no height. Giving the linked sheet a fixed height made its
+background observable. Strict all-target engine, protocol and embedded
+isolator Clippy, formatting, source and documentation checks passed.
+No broker, signed Mac, live or workspace run. The next step is to carry
+the trusted receipt through the coordinator. No activation change.
+
 ## General page packets
 
 **2026-12-22 · Revision 0.58-packets.1 · M4 · A03, R08–R09, N01–N02, S01–S03 · In progress**

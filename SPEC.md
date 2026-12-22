@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.58 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.58-packets.2 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -285,6 +285,9 @@ before public loading. This approval does not open the gate.
   mixed-content restrictions before loads. Reject Fetch bad ports before DNS.
   Block unsupported required policies. Omit linked sheets whose integrity
   metadata cannot be verified.
+  Carry the trusted inline style restrictions in every v4 scan and raster
+  request. Reject unknown bits and continue to reject meta http-equiv. Keep
+  blocked style elements and attributes out of the cascade independently.
   In [controlled responses](docs/contracts/transport.md), validate any redirect
   media declaration before the next hop. Reject HTML and CSS with a UTF-16
   byte order mark before releasing text to the UTF-8-only path.
@@ -397,6 +400,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.58-packets.2 | 2026-12-22 | M4, F04, A03, R05, S02–S03 [Inline style restrictions](docs/progress.md#inline-style-restrictions) in v4 only. |
 | 0.58-packets.1 | 2026-12-22 | M4, A03, R08–R09, N01–N02, S01–S03 [General page packets](docs/progress.md#general-page-packets) replace byte comparison in the packaged renderer. No gate change. |
 | 0.58 | 2026-12-22 | [Page path contracts](docs/progress.md#page-path-contracts) join both services to a tab (M4, A03, B06–B09, S01–S03). No gate change. |
 | 0.56-compact-edges.1 | 2026-12-22 | M6, R05–R06, V01–V03, S03 [Compact computed edges](docs/progress.md#compact-computed-edges) compare owned style storage on synthetic pages. No CSS or gate change. |

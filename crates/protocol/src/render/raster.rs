@@ -22,7 +22,13 @@ pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> 
         height: request.height,
         offset: 0,
     };
-    let reply = render(&request.html, &request.resources, window).and_then(|drawn| {
+    let reply = render(
+        &request.html,
+        &request.resources,
+        window,
+        Default::default(),
+    )
+    .and_then(|drawn| {
         Ok(RasterFrame {
             width: request.width,
             height: request.height,
@@ -47,12 +53,15 @@ pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> 
 }
 
 pub(super) fn page(id: Operation, input: impl Read, mut output: impl Write) -> Result<(), Error> {
-    let PageRequest {
+    let packet = PageRequest::read(input, id)?;
+    let window = packet.window;
+    let reply = render(
+        &packet.html,
+        &packet.resources,
         window,
-        html,
-        resources,
-    } = PageRequest::read(input, id)?;
-    let reply = render(&html, &resources, window).and_then(|drawn| {
+        packet.inline_policy(),
+    )
+    .and_then(|drawn| {
         Ok(PageFrame {
             window,
             content_height: drawn.scene.height.ceil() as u32,
@@ -85,18 +94,23 @@ fn render(
     html: &[u8],
     resources: &BTreeMap<String, Resource>,
     window: Window,
+    policy: css::InlinePolicy,
 ) -> Result<Drawn, Failure> {
     let doc = super::static_document(html)?;
     // Repeated references can expand a small packet into many copies of
     // parsed rules. Stop supplying bytes on overflow and discard the cascade.
     let remaining = Cell::new(Some(64 * 1024_usize));
-    let styles = css::compute(&doc, &|name| {
-        let Resource::Sheet(css) = resources.get(name)? else {
-            return None;
-        };
-        remaining.set(remaining.get()?.checked_sub(css.len()));
-        remaining.get().map(|_| css.as_str())
-    });
+    let styles = css::compute_with_policy(
+        &doc,
+        &|name| {
+            let Resource::Sheet(css) = resources.get(name)? else {
+                return None;
+            };
+            remaining.set(remaining.get()?.checked_sub(css.len()));
+            remaining.get().map(|_| css.as_str())
+        },
+        policy,
+    );
     remaining.get().ok_or(Failure::Layout)?;
 
     let mut painter = Painter::new().map_err(|_| Failure::Layout)?;

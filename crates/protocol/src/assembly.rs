@@ -84,9 +84,21 @@ pub struct PageAssembly {
 
 impl PageAssembly {
     pub fn new(tab: u64, document: u64, window: Window, html: Vec<u8>) -> Result<Self, Error> {
+        Self::with_style_blocks(tab, document, window, html, 0)
+    }
+
+    /// Capture broker policy once so scans and later windows agree.
+    pub fn with_style_blocks(
+        tab: u64,
+        document: u64,
+        window: Window,
+        html: Vec<u8>,
+        style_blocks: u8,
+    ) -> Result<Self, Error> {
         let manifest = Manifest::new(tab, document)?;
         let packet = PageRequest {
             window,
+            style_blocks,
             html,
             resources: Default::default(),
         };

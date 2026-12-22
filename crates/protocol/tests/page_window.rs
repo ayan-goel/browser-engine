@@ -39,6 +39,7 @@ fn page(html: &[u8], height: u16, offset: u32) -> PageFrame {
         offset,
     };
     let request = PageRequest {
+        style_blocks: 0,
         window,
         html: html.to_vec(),
         resources: resources(),

@@ -21,6 +21,7 @@ fn id() -> Operation {
 fn request() -> PageRequest {
     PageRequest {
         window: WINDOW,
+        style_blocks: 0,
         html: b"<p>x".to_vec(),
         resources: [
             ("a".into(), Resource::Sheet("p{}".into())),
@@ -142,7 +143,7 @@ fn declared_sizes_are_refused_before_their_bodies_are_read() {
     let mut bytes = Vec::new();
     page.write(&mut bytes, id()).unwrap();
     assert_eq!(PageRequest::read(&bytes[..], id()), Ok(page));
-    bytes[40..44].copy_from_slice(&(PageRequest::MAX_HTML as u32 + 1).to_le_bytes());
+    bytes[41..45].copy_from_slice(&(PageRequest::MAX_HTML as u32 + 1).to_le_bytes());
     assert_eq!(PageRequest::read(&bytes[..], id()), Err(Error::Limit));
 }
 

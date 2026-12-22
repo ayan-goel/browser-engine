@@ -13,7 +13,7 @@ and signatures. No socket, entitlement or public route is added.
 
 Keep v1–v3 and their 16 KiB documents unchanged. The studies still use them.
 Version 4 carries both scans and the raster for one document. It differs in
-three ways. The HTML length is 32 bits wide with its own ceiling. The raster
+its window, length and policy fields. The HTML length is 32 bits wide with its own ceiling. The raster
 names a vertical offset. The reply reports the whole content height.
 
 A tall page is a series of frames. Each frame is the same document-space
@@ -47,3 +47,15 @@ rejected because the launcher would need to remember each open document.
 A receipt states what happened to the child. Any receipt that confirms the
 reap leaves the service ready for the next explicit call, however many
 stops or failures came before. An unconfirmed child ends the service.
+
+## Inline restrictions
+
+Each v4 request carries a mandatory two-bit mask in a byte supplied by
+the trusted caller. Apply it when collecting embedded sheets and when
+selecting style attributes, before parsing either. Keeping the DOM intact
+preserves hidden nodes, selector matches and link order. Stripping text in
+the app would require parsing untrusted markup there. Interpret the bits
+on every pass because a direct raster has no evidence of a prior scan.
+This costs one byte per request. There is no optional suffix or fallback
+to an older v4 layout. Upgrade both peers together. Refuse meta http-equiv
+even when both bits are set. Linked resources still need broker approval.

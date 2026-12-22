@@ -182,9 +182,9 @@ payload length as u32. Exactly one message travels on each pipe.
 
 | Tag | Message | Payload |
 | --- | --- | --- |
-| 1 | Scan sheets | Window, HTML length u32, HTML |
-| 2 | Scan images | Window, HTML length u32, HTML, sheet records |
-| 3 | Raster | Window, HTML length u32, HTML, sheet and image records |
+| 1 | Scan sheets | Window, style_blocks u8, HTML length u32, HTML |
+| 2 | Scan images | Window, style_blocks u8, HTML length u32, HTML, sheet records |
+| 3 | Raster | Window, style_blocks u8, HTML length u32, HTML, sheet and image records |
 | 4 | Sheet names | Up to 64 records of length u16 and name |
 | 5 | Image names | The same records as tag 4 |
 | 6 | Frame | Window, content height u32, title length u16, title, RGBA, hit records |
@@ -195,6 +195,12 @@ A window is width u16, height u16 and offset u32. Axes are 1–2,048 px and the
 offset and content height are at most 1,048,576 px. Resource and hit records
 keep their [v2 form](../decisions/025-raster-ipc.md). Hit coordinates are
 relative to the frame. The whole request payload stays within 1 MiB.
+HTML remains capped at 16 KiB. Each request requires the response policy
+byte at offset 40. Zero permits inline CSS. Bit 0 blocks style elements
+and bit 1 blocks style attributes. Reject other bits. The little-endian
+HTML byte length starts at 41, followed by HTML at 45. Keep the same policy
+through both scans and every window. Reject meta http-equiv independently.
+
 A title is plain text of at most 512 bytes with no control or bidirectional
 formatting characters. It is a label and grants nothing. An empty title means
 the page supplied none.
@@ -208,6 +214,7 @@ version, tag, identifiers, length and trailing bytes before returning.
 pub struct Window { pub width: u16, pub height: u16, pub offset: u32 }
 pub struct PageRequest {
     pub window: Window,
+    pub style_blocks: u8,
     pub html: Vec<u8>,
     pub resources: BTreeMap<String, Resource>,
 }
@@ -236,6 +243,8 @@ impl PageFrame {
 /// Same manifest rules as `Assembly`. The caller supplies each operation.
 impl PageAssembly {
     pub fn new(tab: u64, document: u64, window: Window, html: Vec<u8>) -> Result<Self, Error>;
+    pub fn with_style_blocks(tab: u64, document: u64, window: Window, html: Vec<u8>,
+                             style_blocks: u8) -> Result<Self, Error>;
     pub fn begin(&mut self, phase: Phase, id: Operation) -> Result<PageScan, Error>;
     pub fn accept(&mut self, id: Operation, names: References) -> Result<(), Error>;
     pub fn next_name(&self) -> Option<&str>;
@@ -246,7 +255,8 @@ impl PageAssembly {
 ```
 
 `Error::Rejected` carries a typed document or layout failure. Any other error
-means the reply is invalid. After `finish`, change only `window` to request
+means the reply is invalid. Use `with_style_blocks` for a broker receipt. Reserve `new`
+for unrestricted fixtures. After `finish`, change only `window` to request
 another frame of the same document, each time with a new operation.
 
 ### Launcher call

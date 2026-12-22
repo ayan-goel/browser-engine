@@ -18,7 +18,7 @@ pub(super) fn serve(
     output: impl Write,
 ) -> Result<(), Error> {
     let packet = Discovery::read(input, id, phase)?.request;
-    references(&packet.html, &packet.resources, phase)?.write(output, id, phase)
+    references(&packet.html, &packet.resources, phase, Default::default())?.write(output, id, phase)
 }
 
 pub(super) fn page(
@@ -28,7 +28,12 @@ pub(super) fn page(
     output: impl Write,
 ) -> Result<(), Error> {
     let packet = PageScan::read(input, id, phase)?.request;
-    match references(&packet.html, &packet.resources, phase) {
+    match references(
+        &packet.html,
+        &packet.resources,
+        phase,
+        packet.inline_policy(),
+    ) {
         Ok(names) => PageScan::write_names(&names, output, id, phase),
         // Unlike v3, name the reason. The coordinator can then show a page
         // that cannot be read differently from a renderer that crashed.
@@ -41,6 +46,7 @@ fn references(
     html: &[u8],
     resources: &BTreeMap<String, Resource>,
     phase: Phase,
+    policy: css::InlinePolicy,
 ) -> Result<References, Error> {
     let doc = super::static_document(html).map_err(Error::Rejected)?;
     let names = RefCell::new(References::default());
@@ -52,19 +58,23 @@ fn references(
         Ok(())
     };
     let remaining = std::cell::Cell::new(Some(64 * 1024usize));
-    let styles = css::compute(&doc, &|name| {
-        if phase == Phase::Sheets {
-            if record(name).is_err() {
-                remaining.set(None);
+    let styles = css::compute_with_policy(
+        &doc,
+        &|name| {
+            if phase == Phase::Sheets {
+                if record(name).is_err() {
+                    remaining.set(None);
+                }
+                return None;
             }
-            return None;
-        }
-        let Resource::Sheet(css) = resources.get(name)? else {
-            return None;
-        };
-        remaining.set(remaining.get()?.checked_sub(css.len()));
-        remaining.get().map(|_| css.as_str())
-    });
+            let Resource::Sheet(css) = resources.get(name)? else {
+                return None;
+            };
+            remaining.set(remaining.get()?.checked_sub(css.len()));
+            remaining.get().map(|_| css.as_str())
+        },
+        policy,
+    );
     remaining.get().ok_or(Error::Limit)?;
     let mut stack = vec![(doc.root(), true)];
     while let Some((id, parent_visible)) = stack.pop() {
