@@ -39,6 +39,8 @@ revocation policy, CT, update cadence and emergency removal process. For
 updates compare upstream changes, review additions and removals, advance
 the exact version and checksum, check the license and rerun offline cases.
 This snapshot alone does not implement a browser root program.
+[ADR 054](054-broker-trust.md) records the source comparison, three missing
+issuance cutoffs and the remaining work before a first static read.
 
 ## Certificate signatures
 

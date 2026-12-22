@@ -24,6 +24,36 @@ separate one-shot renderer replies, 30 launcher children and all three
 identity controls. Native launch and storage evidence remains limited to
 synthetic profiles and offscreen windows. M2 remains incomplete and public access stays disabled.
 
+## Broker trust review
+
+**2026-12-22 · Revision 0.19-broker-review.1 · M4, F03, S04 · Public use blocked**
+
+[ADR 054](decisions/054-broker-trust.md) compares `1e4ce8d` with Mozilla
+policy 3.1, CCADB, Firefox source and the upstream generator. All 112
+compiled anchors matched the Websites entries, including the one applied
+name constraint. Three lack NSS issuance cutoffs. Prefer excluding them
+for a future trial even at the cost of older valid paths. No trust,
+dependency, permission or gate change.
+
+On x86_64 Linux with Rust 1.88.0 the [target trees](verification/network.md#trust-maintenance)
+had 20 distinct registry packages including build dependencies. All archive
+checksums matched the lock and index. The roots license matched byte for
+byte. All eight font and six RSA fixture checksums passed. The comparison
+used Python 3.12.3 and cryptography 41.0.7 on public certificate data.
+
+`cargo test --locked --offline -p tls -p transport -p broker` passed
+75/75 in debug and 75/75 with `--release`, none ignored. The controlled
+example passed in both builds. Default trust rejected the private chain with
+no GET or retry. Replaying all ten optimized binaries under
+`strace -f -qq -e trace=%network` showed zero network calls. The release
+broker library input list excluded the socket adapter. The source guard,
+documentation validation (79 files) and staged diff check passed.
+
+Next, verify distrust and positive path cases offline and complete the
+[remaining reviews](decisions/054-broker-trust.md#maintenance-and-scope).
+No public-chain acceptance, live product traffic, advisory or audit
+assessment, Mac build, full workspace suite or distribution check.
+
 ## Signed styled page replay
 
 **2026-12-21 · Revision 0.19 · A03, R07–R09, S02–S03 · Offline**

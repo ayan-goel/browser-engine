@@ -154,6 +154,30 @@ failure on interleaved application data or closure during a partial ticket.
 Repeat the package command with `--release`. These checks cover neither
 HTTP semantics nor live networking, isolation, elapsed time or peak memory.
 
+## Trust maintenance
+
+Repeat [ADR 054](../decisions/054-broker-trust.md) outside the product.
+Record the date, source revisions and SHA-256 of the CCADB CSV. Recompute
+each certificate's fingerprint from DER. Compare Websites rows with NSS
+server-auth delegators, distrust timestamps and the pinned generator's
+filter. Match full fingerprints to the crate's PEM comments, then compare
+the actual subject, public key and constraints in each generated anchor.
+Review every difference even when the count stays fixed. Check the bundled
+license against the archive. Never visit the report's test sites.
+
+```sh
+cargo tree --locked --offline --target aarch64-apple-darwin -p browser -p broker -e normal,build --format '{p} {l}'
+cargo tree --locked --offline --target aarch64-apple-darwin -p isolator --features embedded -e normal,build --format '{p} {l}'
+cargo tree --locked --offline --target wasm32-unknown-unknown -p render-module -e normal,build --format '{p} {l}'
+```
+
+Separate build dependencies with `-e normal`. For each registry package
+compare the cached archive SHA-256, lock checksum and index record. Check
+yanks, newer stable versions, parent constraints and license changes.
+On a reviewed update, change the pin and lock together, explain the new
+membership in the trust test and repeat the offline TLS, transport and
+broker suites in debug and release. Record any missing policy cases.
+
 ## Controlled HTTPS
 
 Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)

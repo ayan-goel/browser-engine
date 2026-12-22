@@ -272,6 +272,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
+| 0.19-broker-review.1 | 2026-12-22 | M4, F03, S04 [trust and dependency review](docs/progress.md#broker-trust-review). Three compiled roots have dated distrust rules absent from the anchor data. Public use remains blocked. |
 | 0.19 | 2026-12-21 | [Signed styled page replay](docs/progress.md#signed-styled-page-replay) through discovery and raster children. |
 | 0.18 | 2026-12-21 | [Full-size launch requests](docs/progress.md#full-size-launch-requests) under the existing v2 and worker limits. |
 | 0.17 | 2026-12-21 | [Broker trust selection](docs/progress.md#broker-trust-selection) through the controlled DNS and TLS path. |

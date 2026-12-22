@@ -113,7 +113,7 @@ redirect checks at the reviewed revision.
    broker. Before public use, require M2 and M3 acceptance, verified target
    isolation and independent M4 reviews of
    [address exclusions and peer binding](decisions/016-resource-boundary.md#review),
-   [TLS, trust and dependencies](decisions/020-tls.md), decoder costs and
+   [TLS](decisions/020-tls.md), [trust and dependencies](decisions/054-broker-trust.md), decoder costs and
    [response policy](decisions/022-offline-broker.md) including the
    [metadata assumptions](decisions/041-inert-metadata.md#threat-review). Record N2–N3, S1–S3
    and B6 static before claiming M4. Missing evidence keeps the gate closed.
