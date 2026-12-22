@@ -29,3 +29,23 @@ fn inline_edges_affect_wrapping_and_clickable_padding() {
     let narrow = render(source, 30.);
     assert_eq!((narrow.runs[1].x, narrow.runs[1].y), (3., 20.));
 }
+
+#[test]
+fn calculated_line_height_uses_font_size_across_resize_and_restyle() {
+    let source = "<link rel=stylesheet href=theme><body style='margin:0'>
+        <div style='line-height:calc(125% - 1px)'><a href=x>one two</a></div>";
+    let doc = parse([source.as_bytes()], None).unwrap();
+    for (sheet, height) in [("div{font-size:20px}", 24.), ("div{font-size:12px}", 14.)] {
+        let styles = crate::css::compute(&doc, &|_| Some(sheet));
+        // Fixed advances wrap only at the narrower width, independent of font size.
+        for (width, lines) in [(320., 2.), (1024., 1.)] {
+            let scene = layout(&doc, &styles, width, &|text, _| text.len() as f64 * 50.);
+            let last = scene.runs.last().unwrap();
+            assert_eq!(last.height, height);
+            assert_eq!(last.y, (lines - 1.) * height);
+            assert_eq!(scene.height, lines * height);
+            assert_eq!(scene.hit_test(last.x, last.y + height - 1.), Some(0));
+            assert_eq!(scene.hit_test(last.x, last.y + height), None);
+        }
+    }
+}

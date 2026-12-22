@@ -73,6 +73,38 @@ fn overflowing_relative_sizes_remain_finite() {
     assert!(x.font.size.is_finite() && x.line_height.is_finite());
 }
 
+#[test]
+fn calculated_line_height_freezes_the_winning_font_sizes_before_inheritance() {
+    let page = "<html id=root style='line-height:calc(1rem + 25%);font-size:20px'>
+        <style>div {line-height:CALC(-1em + 2ex + 1REM + 50% - -2px)!important}</style>
+        <div id=x style='line-height:3;font-size:12px'>
+        <span id=y style='font-size:30px'><b id=z style='line-height:inherit;font-size:10px'></b>
+        <i id=a style='line-height:initial'></i></span></div>";
+    assert_eq!(style(page, "root").line_height, 25.);
+    for id in ["x", "y", "z"] {
+        assert_eq!(style(page, id).line_height, 28., "{id}");
+    }
+    assert_eq!(style(page, "a").line_height, 36.);
+}
+
+#[test]
+fn calculated_line_height_clamps_after_adding_signed_percentages() {
+    for (args, expected) in [
+        ("-10px + 125%", 15.),
+        ("-50% + 16px", 6.),
+        ("5px - 100%", 0.),
+        ("-1em", 0.),
+        ("1em", 20.),
+        ("0.5%", 0.1),
+        ("1e308em + 1e308rem + 1e308%", f64::MAX),
+        ("-1e308em - 1e308rem - 1e308%", 0.),
+    ] {
+        let page =
+            format!("<div id=x style='font-size:20px;line-height:17px;line-height:calc({args})'>");
+        assert_eq!(style(&page, "x").line_height, expected, "{args}");
+    }
+}
+
 #[path = "../../tests/wpt/line_cases.rs"]
 mod line_cases;
 
@@ -95,5 +127,5 @@ fn pinned_line_height_declarations_before_cascade() {
         );
         accepted += count;
     }
-    assert_eq!(accepted, 16);
+    assert_eq!(accepted, 20);
 }

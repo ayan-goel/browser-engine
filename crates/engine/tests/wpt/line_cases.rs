@@ -16,20 +16,22 @@ impl Case {
     pub fn known_gap(&self) -> bool {
         // A gap belongs to one reviewed input and reference. A different
         // calculation at the same line must not inherit the exception.
-        let (input, px) = match (self.file, self.line) {
+        let (input, px, gap) = match (self.file, self.line) {
             ("line-height-computed.html", 34) | ("line-height-valid.html", 22) => {
-                ("calc(200% + 10px)", 90.)
+                ("calc(200% + 10px)", 90., false)
             }
-            ("line-height-computed.html", 36) => ("calc(10px - 0.5em)", 0.),
-            ("line-height-computed.html", 37) => ("calc(10px + 0.5em)", 30.),
-            ("line-height-computed.html", 39) => ("calc(10 + (sign(2cqw - 10px) * 5))", 200.),
-            ("line-height-computed.html", 40) => ("calc(10% + (sign(2cqw - 10px) * 5%))", 2.),
-            ("line-height-computed.html", 41) => ("calc(10px + (sign(2cqw - 10px) * 5px))", 5.),
+            ("line-height-computed.html", 36) => ("calc(10px - 0.5em)", 0., false),
+            ("line-height-computed.html", 37) => ("calc(10px + 0.5em)", 30., false),
+            ("line-height-computed.html", 39) => ("calc(10 + (sign(2cqw - 10px) * 5))", 200., true),
+            ("line-height-computed.html", 40) => ("calc(10% + (sign(2cqw - 10px) * 5%))", 2., true),
+            ("line-height-computed.html", 41) => {
+                ("calc(10px + (sign(2cqw - 10px) * 5px))", 5., true)
+            }
             _ => return false,
         };
         assert_eq!(self.input, input);
         assert_eq!(self.reference, Reference::Pixels(px));
-        true
+        gap
     }
 }
 

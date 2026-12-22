@@ -36,7 +36,7 @@ fn mixed_edges_retain_their_range_and_resolved_font_terms_through_the_cascade() 
 }
 
 #[test]
-fn calc_is_scoped_to_edges_and_rejects_incomplete_or_unsupported_sums() {
+fn calc_rejects_incomplete_sums_and_unsupported_properties() {
     for value in [
         "",
         "1px +",
@@ -61,15 +61,21 @@ fn calc_is_scoped_to_edges_and_rejects_incomplete_or_unsupported_sums() {
         "1e308em + 1e308em",
         "1px; color:red",
     ] {
-        let css = format!("margin:1px calc({value}) 3px!important");
-        assert!(declarations(&css).is_empty(), "{css}");
+        for css in [
+            format!("margin:1px calc({value}) 3px!important"),
+            format!("line-height:calc({value})!important"),
+        ] {
+            assert!(declarations(&css).is_empty(), "{css}");
+        }
     }
     for css in [
         "width:calc(1px)",
         "height:calc(1px)",
         "border:calc(1px) solid",
         "font-size:calc(1em)",
-        "line-height:calc(1em)",
+        "line-height:calc(1em) 2px",
+        "line-height:calc(1em",
+        "line-height:1ex",
         "margin:1ex",
         "padding:calc(1px) -1px",
         "margin-left:calc(1px) 0",
@@ -91,7 +97,7 @@ fn calc_is_scoped_to_edges_and_rejects_incomplete_or_unsupported_sums() {
 }
 
 #[test]
-fn over_budget_sums_leave_the_prior_edge_and_following_declaration_intact() {
+fn over_budget_sums_preserve_prior_values_and_following_declarations() {
     for count in [31, 32, 33] {
         let args = vec!["1px"; count].join(" + ");
         check_limit(&args, if count <= 32 { count as f64 } else { 7. });
@@ -103,9 +109,13 @@ fn over_budget_sums_leave_the_prior_edge_and_following_declaration_intact() {
 }
 
 fn check_limit(args: &str, expected: f64) {
-    let page = format!("<div id=x style='margin:7px;margin:calc({args});padding:5px'>");
+    let page = format!(
+        "<div id=x style='margin:7px;margin:calc({args});
+         line-height:7px;line-height:calc({args});padding:5px'>"
+    );
     let x = style(&page, "x");
     assert_eq!(x.margin(), Edges::all(Px(expected)));
+    assert_eq!(x.line_height, expected);
     assert_eq!(x.padding(), Edges::all(Px(5.)));
 }
 

@@ -283,10 +283,13 @@ session. Never load the socket child or grant network access in this build.
 - **R06** Normal block, inline, hidden and anonymous line boxes. Content width,
   auto sizing, explicit height, margins, borders, padding, background, color,
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
-  rem and percentage widths. For margin and padding only, support
+  rem and percentage widths. For margin, padding and line height, support
   [bounded additive calculations](docs/contracts/rendering.md#calculated-edges).
   Expose dimensions and edges as owned lengths through computed style accessors.
-  Resolve font units during style computation and percentage terms against
+  Resolve [calculated line height](docs/decisions/110-line-calc.md) with the
+  element’s computed font size as the percentage basis. Clamp the sum to
+  zero before inheriting pixels. For edges, resolve font units during
+  style computation and percentage terms against
   the containing width on each layout. Clamp calculated padding to zero
   only after resolving the sum. Collapse ordinary sibling margins. Verify empty
   blocks, overflow, long words and fragmented inlines. Defer floats, tables,
@@ -503,6 +506,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.70-native.1 | 2026-12-22 | M6, V03 [Native baseline replay](docs/progress.md#native-baseline-replay) records six offline workloads and independently checks their timing summaries. |
 | 0.70-composed-pins.1 | 2026-12-22 | M4, A03, S01–S03 [Composed caller checks](docs/progress.md#composed-caller-checks) isolate signer refusal at each service with the other path intact. |
 | 0.70-isolation-matrix.1 | 2026-12-22 | [Five-role isolation review](docs/progress.md#five-role-isolation-review) separates signed composition evidence from reader and probe results and checks offline build boundaries (M4, A03, F02, S01–S03). No gate change. |
+| 0.70-line-calc.1 | 2026-12-22 | [Calculated line height](docs/progress.md#calculated-line-height) adds bounded length and percentage sums to fixture styles (M6, X1, V01–V02, R05–R06). |
 | 0.70-wpt-fonts.1 | 2026-12-22 | [Offline line height vectors](docs/progress.md#offline-line-height-vectors) track declaration acceptance and pixel results across the pinned WPT files (M6, X1, V01–V02, R05–R06). No engine or gate change. |
 | 0.69 | 2026-12-22 | [Isolated heap measurements](docs/progress.md#isolated-heap-measurements) separate the allocator limit from full cycle scans in the fixed probes (J02, S03). |
 | 0.68-trial-review.1 | 2026-12-22 | [Independent pre-trial review](docs/progress.md#independent-pre-trial-review) of address exclusions, trust and candidate dependencies (M4, F02–F03, S04). No clock, policy or gate change. |

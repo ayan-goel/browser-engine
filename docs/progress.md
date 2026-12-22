@@ -196,6 +196,48 @@ render-module with protocol/page-abi. Shell syntax, 137 documents and
 staged whitespace passed. No Mac run, full workspace suite,
 public request or distribution check.
 
+## Calculated line height
+
+**2026-12-22 · Revision 0.70-line-calc.1 · M6 · X1, V01–V02, R05–R06 · Partial**
+
+At `288232d` the offline debug comparison reproduced 23 of 31 matches.
+Five focused checks failed before implementation, including the missing
+declaration at computed line 34. [ADR 110](decisions/110-line-calc.md)
+reuses bounded edge sums. Resolving the percentage with the final font
+size keeps inherited pixels independent of width and child font changes.
+Deferring to box layout would use a different basis. Saturating conversions
+preserve finite values but can lose precision at extreme magnitudes.
+
+On x86-64 Linux, Rust 1.88.0, the [focused checks](verification/rendering.md#offline-line-height-vectors)
+passed in debug and release with one job. Each ran 61 CSS and styled
+tests, five WPT tests and six offline example tests. Coverage includes
+invalid and excessive sums, both parser limits, signed terms, inheritance,
+link bounds on resize and a change in line advance from 24 to 14 px
+after restyling. The parser accepted 20 declarations and rejected eight
+invalid inputs and three unsupported calculations.
+
+The [same 31 calls](../tests/wpt/README.md#line-height-selection) now give
+27 matches. Computed lines 34, 36 and 37 match 90, 0 and 30 px, and valid
+line 22 matches the local 90 px control. Three known failures involving
+`sign()` and container units retain 17 px. The computed `normal` keyword
+remains skipped. Colors matched 90/90 and boxes 72/72. No unexpected
+results, crashes or timeouts. M6 remains open.
+
+The release Wasm build and import-free smoke test passed under
+`sh tests/module.sh`. A separate Node 24.22.1 check compared full v2
+raster replies for a two-line link at 320 × 240. With a 20 px parent
+and 12 px child, calculated heights matched 50, 15 and 0 px literals.
+A unitless addend, coefficient overflow and 2,000 nested groups each
+kept 17 px. Every reply differed from a 27 px control.
+
+All six cases completed in `sh benchmarks/run.sh 0 1` on the modified
+tree for correctness only. Strict all-target engine Clippy, formatting,
+the source guard, all five fixture manifests, documentation and staged
+whitespace checks passed. No Mac, full workspace, live loading, browser
+harness or release qualification. No changes to dependencies, gates or
+budgets. Further compatibility work needs separate review of container
+units, math functions and computed keywords.
+
 ## Offline line height vectors
 
 **2026-12-22 · Revision 0.70-wpt-fonts.1 · M6 · X1, V01–V02, R05–R06 · Partial**
