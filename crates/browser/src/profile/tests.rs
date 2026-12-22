@@ -39,6 +39,7 @@ fn reject_private_commands_and_unsafe_keys_without_partial_capture() {
         Restore(false),
         ClearPreferences,
         Remove(HOME),
+        RemoveVisit(HOME),
         Rename(HOME, "Title"),
     ] {
         assert_eq!(
@@ -59,6 +60,7 @@ fn reject_private_commands_and_unsafe_keys_without_partial_capture() {
     ] {
         for command in [
             Visit(target),
+            RemoveVisit(target),
             ConfirmBookmark(target),
             SaveTabs(&[HOME, target]),
         ] {

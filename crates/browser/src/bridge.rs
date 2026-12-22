@@ -82,6 +82,10 @@ pub unsafe extern "C" fn reader_event(
 }
 
 impl Session {
+    pub(crate) fn can_keep_closed(&self, generation: u64, key: &str) -> bool {
+        self.generation == generation && !self.reader.history_contains(key)
+    }
+
     fn publish(&mut self, next: u64) -> *mut Header {
         self.generation = next;
         self.pixels = Vec::new();

@@ -88,6 +88,10 @@ impl Reader {
         (self.requests, self.commits)
     }
 
+    pub(crate) fn history_contains(&self, key: &str) -> bool {
+        self.history.contains(key)
+    }
+
     pub fn document(&self) -> NodeId {
         self.doc.root()
     }

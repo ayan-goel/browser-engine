@@ -42,6 +42,7 @@ pub enum Change<'a> {
     Remove(&'a str),
     Restore(bool),
     SaveTabs(&'a [&'a str]),
+    RemoveVisit(&'a str),
     ClearHistory,
     ClearPreferences,
 }
@@ -174,6 +175,16 @@ impl Snapshot {
                     .iter()
                     .map(|key| fixture(key))
                     .collect::<Result<_, _>>()?;
+            }
+            RemoveVisit(url) => {
+                let key = fixture(url)?;
+                if !self.history.contains(&key) {
+                    return Err(Error::Missing);
+                }
+                // The visit and every saved copy share one commit point.
+                // Preserve order and multiplicity for all other tabs.
+                self.history.retain(|&prior| prior != key);
+                self.tabs.retain(|&tab| tab != key);
             }
             ClearHistory => {
                 self.history.clear();

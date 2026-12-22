@@ -26,10 +26,16 @@ Public browsing and scripts are disabled.
 
 In a normal window, press ⇧⌘L for Library or ⌘D to review the exact page
 before bookmarking. Search bookmarks by address or name. Under History,
-turn on Record history for future page changes. Under Saved Tabs, enable
-saving, then choose Save This Window and review the list. Select Open to
-restore one page in a new tab. Both settings start off. Clear History also
-removes saved and recently closed tabs across windows. Private windows have no Library access.
+turn on Record history for future page changes. Choose Remove… beside a
+visit to review the full address. Confirming also removes matching saved
+tabs and recently closed tabs that contain that page. Open tabs and
+bookmarks stay intact. From Library, press ⌘2, narrow the search to one
+visit and press ⇧⌘R to review. Esc cancels and ⌘Return confirms.
+
+Under Saved Tabs, enable saving, then choose Save This Window and review
+the list. Select Open to restore one page in a new tab. Both settings
+start off. Clear History also removes saved and recently closed tabs
+across windows. Private windows have no Library access.
 
 Run `make check` for portable tests. For the [full suite](docs/verification.md)
 on a logged-in Mac, add the Rust target with `rustup target add wasm32-unknown-unknown`

@@ -83,6 +83,15 @@ final class LibraryView: NSView {
         ])
     }
 
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if !sections.isHidden, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+           event.charactersIgnoringModifiers == "2" {
+            sections.selectedSegment = LibrarySheet.Section.history.rawValue
+            return sections.sendAction(sections.action, to: sections.target)
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     func reset(prompt: String? = nil) {
         clearRows()
         header.stringValue = prompt ?? "Library"
@@ -106,6 +115,10 @@ final class LibraryView: NSView {
     func note(_ message: String) {
         status.stringValue = message
         status.isHidden = message.isEmpty
+    }
+
+    func disableConfirmation() {
+        (footer.arrangedSubviews.last as? NSButton)?.isEnabled = false
     }
 
     func confirmation(_ button: NSButton) {
@@ -151,7 +164,7 @@ final class LibraryView: NSView {
                 button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
             }
             // Keep the full key readable alongside the controls at 440 pt.
-            if bounds.width < 500 && views.count > 2 {
+            if bounds.width < 500 && views.count > 3 {
                 line.orientation = .vertical
                 line.alignment = .leading
             }

@@ -2,6 +2,7 @@ import AppKit
 
 enum LibraryPrompt {
     case bookmark(String), rename(String, String), remove(String)
+    case removeVisit(String)
     case clear, reset, disable, save([String])
 
     var title: String {
@@ -9,6 +10,7 @@ enum LibraryPrompt {
         case .bookmark: return "Save Bookmark"
         case .rename: return "Rename Bookmark"
         case .remove: return "Remove Bookmark"
+        case .removeVisit: return "Remove from History"
         case .clear: return "Clear History"
         case .reset: return "Reset Preferences"
         case .disable: return "Stop Saving Tabs"
@@ -32,7 +34,19 @@ extension LibrarySheet {
             }
         case .history:
             message = state.recording ? "No visits yet." : "Turn on Record history to keep future visits."
-            for key in state.history { content.row([content.address(key), openButton(key)]) }
+            for key in state.history {
+                let remove = content.button("Remove…") { [weak self, rows = searchID] in
+                    guard let self, owner?.library === store, searchID == rows else { return }
+                    prompt(.removeVisit(key))
+                }
+                remove.setAccessibilityLabel("Remove " + key + " from history")
+                // A shortcut must never guess between multiple results.
+                if state.history.count == 1 {
+                    remove.keyEquivalent = "R"
+                    remove.keyEquivalentModifierMask = [.command, .shift]
+                }
+                content.row([content.address(key), openButton(key), remove])
+            }
         case .tabs:
             message = state.restoring ? "Choose Save This Window to keep up to 16 tabs."
                 : "Allow saving tabs to keep a window for later review."
@@ -44,6 +58,8 @@ extension LibrarySheet {
             : section == .history ? state.history.isEmpty : state.tabs.isEmpty
         if empty {
             content.note(content.search.stringValue.isEmpty ? message : "No matches.")
+        } else if section == .history && state.history.count == 1 {
+            content.note("Press ⇧⌘R to review this visit for removal.")
         } else {
             content.note("Open a page in a new tab.")
         }
@@ -100,6 +116,9 @@ extension LibrarySheet {
             content.row([content.address(key)])
             content.row([content.name])
             content.note("Use letters, numbers, spaces, hyphens or apostrophes. Limit 64 UTF-8 bytes.")
+        case .removeVisit(let key):
+            content.row([content.address(key)])
+            content.note("Also remove matching saved tabs and recently closed tabs that include this page. Keep open tabs and bookmarks.")
         case .clear:
             content.note("Remove visits, saved tabs and recently closed tabs from all windows. Keep bookmarks and preferences.")
         case .reset:
@@ -112,11 +131,21 @@ extension LibrarySheet {
                 content.row([content.address(key, label: "Tab \(i + 1)")])
             }
         }
-        let confirm = content.button(intent.title) { [weak self] in self?.confirm() }
+        // A detached button must not approve a later prompt, even when
+        // both prompts reviewed the same profile revision.
+        let confirm = content.button(intent.title) { [weak self, review = searchID] in
+            guard let self, searchID == review else { return }
+            self.confirm()
+        }
         content.confirmation(confirm)
-        // These confirmations have no rows. Keep the effect of the action
-        // next to its controls even at the narrowest supported width.
+        // Fit the reviewed address and consequences above the action.
+        // Plain Return in search must never authorize a deletion.
         switch intent {
+        case .removeVisit:
+            confirm.hasDestructiveAction = true
+            confirm.keyEquivalent = "\r"
+            confirm.keyEquivalentModifierMask = .command
+            panel.setContentSize(NSSize(width: content.bounds.width, height: 196))
         case .clear, .reset, .disable:
             panel.setContentSize(NSSize(width: content.bounds.width, height: 152))
         default: break
@@ -146,6 +175,9 @@ extension LibrarySheet {
             }
             apply(.rename(key, name))
         case .remove(let key): apply(.remove(key))
+        case .removeVisit(let key):
+            guard owner?.library === store else { return }
+            apply(.removeVisit(key))
         case .clear: apply(.clearHistory)
         case .reset: apply(.clearPreferences)
         case .disable: apply(.restore(false))

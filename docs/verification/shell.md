@@ -74,6 +74,10 @@ Run `cargo test --locked --offline -p browser profile::` for the isolated
 [policy tests](../../crates/browser/src/profile/tests.rs). Check default-off
 capture, exact keys, private rejection, local search, rename and removal,
 history and preference clearing, stale tickets and ordered lazy candidates.
+Add `cargo test --locked --offline -p browser --lib -- profile:: history:: bridge::`
+for the [retained stack](../../crates/browser/src/history.rs) and generation
+checks. Removing one visit must preserve unrelated duplicate tabs in order,
+reject a missing visit even when saved and invalidate the old save ticket.
 The same filter runs [storage cases](../../crates/browser/src/profile/storage_tests.rs)
 in fresh temporary directories. Check busy and unsafe paths, truncated and
 complete staging files, byte preservation on version or damage errors, stale
@@ -328,6 +332,17 @@ use unordered windows, a simulated key window and sheet content without
 presenting a sheet. Inspect `target/library-*.png` for full keys, visible
 actions, readable validation and empty states at 440 and 520 points.
 Check the ordered duplicate keys and single-tab selection after reopening.
+
+Require `Selective history removal passed.` and `History controls passed.`
+in the same run. The [window cases](../../crates/platform-macos/LibraryRemovalChecks.swift)
+check a shared Library, a different profile, a discarded branch, a competing
+writer and uncertain sync. The [control cases](../../crates/platform-macos/LibraryHistoryChecks.swift)
+use ⇧⌘L, ⌘2, a single search hit, ⇧⌘R, Esc and ⌘Return. Inspect
+`target/library-remove-*.png` at 440 and 520 points in both appearances.
+Check the complete address, separate Clear History action, removal scope,
+stale refusal and empty result. On a disposable desktop repeat with Tab
+and Space under Keyboard Navigation, then physical shortcuts. Plain Return
+must never commit a removal.
 
 For a separate visible check, use a clean disposable Mac account. Confirm
 that ⇧⌘L and ⌘D follow the active ordinary window, Esc cancels and ⌘L

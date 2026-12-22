@@ -36,6 +36,7 @@ struct ReaderSnapshot {
     let focus: Int?
     let error, pending: String?
     let scene: Scene
+    var canKeepClosed: @MainActor (String) -> Bool = { _ in false }
 }
 
 private extension ReaderBounds {
@@ -115,7 +116,15 @@ final class ReaderBridge {
             scroll: frame.scroll, zoom: frame.zoom, focus: index(frame.focus),
             error: frame.error.map { String(cString: $0) },
             pending: frame.pending.map { String(cString: $0) },
-            scene: .init(height: frame.height, links: links, items: items, runs: runs)
+            scene: .init(height: frame.height, links: links, items: items, runs: runs),
+            canKeepClosed: { [weak self] key in
+                guard let handle = self?.handle else { return false }
+                var text = key
+                return text.withUTF8 { bytes in
+                    profile_can_keep_closed(handle, generation,
+                        ProfileBytes(data: bytes.baseAddress, length: bytes.count))
+                }
+            }
         )
     }
 }

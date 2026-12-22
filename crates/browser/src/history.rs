@@ -50,6 +50,15 @@ impl History {
         }
     }
 
+    pub fn contains(&self, key: &str) -> bool {
+        // Scan only for explicit deletion. A set of all prior commits
+        // would also match a forward branch discarded by a newer visit.
+        std::iter::once(&self.current)
+            .chain(&self.past)
+            .chain(&self.future)
+            .any(|entry| entry.page.url.document_key() == key)
+    }
+
     pub fn back(&self) -> Option<Navigation> {
         Some(Navigation {
             entry: self.past.last()?.clone(),
@@ -126,6 +135,22 @@ mod tests {
         assert!(history.forward().is_none());
         assert_eq!(history.current.page.url.fragment(), Some("navigation"));
         assert_eq!(history.back().unwrap().entry.scroll, 47.);
+    }
+
+    #[test]
+    fn retained_entries_exclude_discarded_branches() {
+        use crate::site::{COLOR, GUIDE, HOME};
+        let mut history = History::new(Page::home());
+        history.commit(history.plan(GUIDE).unwrap(), 0.);
+        history.commit(history.plan(COLOR).unwrap(), 0.);
+        assert!(history.contains(GUIDE));
+        for _ in 0..2 {
+            history.commit(history.back().unwrap(), 0.);
+        }
+        assert!(history.contains(HOME));
+        assert!(history.contains(COLOR));
+        history.commit(history.plan(GUIDE).unwrap(), 0.);
+        assert!(!history.contains(COLOR));
     }
 
     #[test]

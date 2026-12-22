@@ -12,7 +12,8 @@ remain outside the demonstrated subset. [ADR 036](decisions/036-broker-authority
 excludes live scripts, login, submissions and downloads.
 
 **After this snapshot.** The [pending address line](progress.md#provisional-addresses),
-[cross-window clear](progress.md#clear-recently-closed-tabs) and
+[cross-window clear](progress.md#clear-recently-closed-tabs),
+[individual history removal](progress.md#remove-one-history-entry) and
 [reader action controls](progress.md#reader-action-controls) now have
 offscreen native evidence. [Signed tab recovery](progress.md#signed-tab-recovery)
 connects premature exit and idle launcher interruption to the reader that

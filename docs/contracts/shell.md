@@ -68,10 +68,17 @@ Record eligible address changes after successful navigation when enabled.
 Never use a draft, failed navigation, tab switch or reflow as a visit.
 Opting into Saved Tabs allows an explicit save of the current window.
 Review the ordered list in Library and open one selected address in a new tab.
-Never replace the saved list on launch or exit. Clearing history removes
-visits, saved tabs and all recently closed tabs for that Library without
-changing bookmarks or preferences. Revoke the last closed tab immediately
-on acceptance, even for a queued clear. Ignore closes until it finishes.
+Never replace the saved list on launch or exit. For [individual removal](../decisions/076-history-removal.md)
+confirm one full visit key at its observed revision while idle. Remove it
+and every matching saved tab atomically. While the edit is pending, ignore
+matching visits and keep matching tabs out of Reopen even on a new close.
+On success or uncertain sync, retire matching closed readers across this
+Library. Check current, Back and Forward entries. Leave open readers alone.
+
+Clearing history removes visits, saved tabs and all recently closed tabs
+for that Library without changing bookmarks or preferences. Revoke the
+last closed tab immediately on acceptance, even for a queued clear.
+Ignore closes until it finishes.
 
 **Fixture transactions.** In an existing private app directory use a dedicated
 owner-only subdirectory and one versioned file of at most 256 bytes. Serialize

@@ -65,6 +65,7 @@ final class LibrarySheet: NSObject, NSSearchFieldDelegate {
         if pending != nil, store.failure == nil {
             // An open confirmation belongs to the snapshot the user saw.
             // Keep typed names, but require a new review after another edit.
+            if case .removeVisit = pending { content.disableConfirmation() }
             content.note("Library changed. Cancel and review the current list.")
             return
         }

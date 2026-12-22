@@ -22,7 +22,7 @@ struct ProfileClient {
 
     enum Edit {
         case history(Bool), visit(String), confirm(String), rename(String, String), remove(String)
-        case restore(Bool), tabs([String]), clearHistory, clearPreferences
+        case restore(Bool), tabs([String]), removeVisit(String), clearHistory, clearPreferences
     }
 
     func read(search: String? = nil) throws -> State {
@@ -43,6 +43,7 @@ struct ProfileClient {
         case .restore(let enabled):
             return try perform(enabled ? PROFILE_RESTORE_ON : PROFILE_RESTORE_OFF, [], revision)
         case .tabs(let keys): return try perform(PROFILE_TABS, keys, revision)
+        case .removeVisit(let key): return try perform(PROFILE_REMOVE_VISIT, [key], revision)
         case .clearHistory: return try perform(PROFILE_CLEAR_HISTORY, [], revision)
         case .clearPreferences: return try perform(PROFILE_CLEAR_PREFERENCES, [], revision)
         }

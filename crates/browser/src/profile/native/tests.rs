@@ -103,3 +103,52 @@ fn replies_survive_replacement_and_own_their_label_bytes() {
     req.expected = 3;
     assert_eq!(status(&req), 5);
 }
+
+#[test]
+fn removing_one_visit_rejects_wrong_arity_private_and_stale_requests() {
+    let root = Temporary::new();
+    let mut req = request(&root);
+    let fields = [Bytes::from(GUIDE), Bytes::from(HOME)];
+    req.action = 13;
+    req.fields = fields.as_ptr();
+    assert_eq!(status(&req), 2);
+    req.count = 2;
+    assert_eq!(status(&req), 2);
+    req.count = 1;
+    req.mode = 2;
+    assert_eq!(status(&req), 1);
+    assert_eq!(std::fs::read_dir(&root.0).unwrap().count(), 0);
+    req.mode = 1;
+    assert_eq!(status(&req), 5);
+    req.expected = 1;
+    assert_eq!(status(&req), 6);
+}
+
+#[test]
+fn reopen_query_requires_a_live_current_frame_and_a_fixture_key() {
+    use crate::bridge::{reader_event, reader_free, reader_new, reader_release};
+
+    let reader = reader_new();
+    // SAFETY: Test strings are static. The main-thread owner retains both
+    // allocations through all borrows and releases each exactly once.
+    unsafe {
+        let frame = reader_event(reader, c"resize".as_ptr(), 320., 400.);
+        assert!(!frame.is_null());
+        let generation = (*frame).generation;
+        assert!(profile_can_keep_closed(reader, generation, GUIDE.into()));
+        assert!(!profile_can_keep_closed(reader, generation, HOME.into()));
+        assert!(!profile_can_keep_closed(reader, generation, "bad".into()));
+        assert!(!profile_can_keep_closed(
+            reader,
+            generation - 1,
+            GUIDE.into()
+        ));
+        assert!(!profile_can_keep_closed(
+            ptr::null(),
+            generation,
+            GUIDE.into()
+        ));
+        reader_release(frame);
+        reader_free(reader);
+    }
+}
