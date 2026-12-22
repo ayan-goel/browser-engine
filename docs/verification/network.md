@@ -313,6 +313,56 @@ on the otherwise valid Amazon path. This isolates the constraint without
 an out-of-subtree certificate issued under TÜBİTAK. The tests exercise
 neither the handshake clock nor proof of key possession.
 
+### Certificate exclusions
+
+From the repository root, run [ADR 103](../decisions/103-certificate-status.md)
+on the locked offline build. The four test binaries require no network.
+Repeat the [strace check](#independent-pre-trial-checks) on all four.
+
+```sh
+sha256sum -c crates/tls/tests/status/SHA256SUMS
+sha256sum -c crates/tls/tests/chains/SHA256SUMS
+sha256sum -c crates/tls/tests/rsa/SHA256SUMS
+cargo test --locked --offline -p tls
+cargo test --locked --offline -p tls --release
+cargo clippy --locked --offline -p tls --all-targets -- -D warnings
+cargo fmt -p tls -- --check
+```
+
+The [policy tests](../../crates/tls/src/certificate/status/tests.rs)
+require refusal of changed data, the 15 missing fingerprints, both Bayerische
+siblings and all five keys. Check that the RSA fixture passes first,
+then fails when a private test identity denies that leaf.
+The [alternate paths](../../crates/tls/src/certificate/status/alternate.rs)
+use one key under two serials. A DER denial rejects the first path only.
+A key denial rejects both. The [CRL probe](../../crates/tls/src/certificate/status/crls.rs)
+requires a valid matching list one second before nextUpdate, refusal
+at and after expiry, and separate failures for wrong signer, unrelated
+issuer and revoked serial. No CRL is supplied to the real handshake.
+The historical vectors exercise the new callback and report SCT metadata
+only. They do not establish current status or log signatures.
+
+For a source review use separate local files from the
+[CCADB comparison](#independent-pre-trial-checks). Run
+`python3 crates/tls/tests/status/compare.py "$v5_csv"` on the reviewed
+V5 response. This read-only check compares all sorted binary pins.
+A changed source hash requires a fresh review. Compare status transitions
+and duplicate rows before updating anything. Never infer reinstatement
+from a missing row. Repeat the four decade joins, compare the sorted
+lowercase V5-only fingerprints to [missing.sha256](../../crates/tls/tests/status/missing.sha256)
+and match the DER files to the exports by [hash](../../crates/tls/tests/status/SHA256SUMS).
+For each Bayerische sibling, check the disclosed CA path and complete
+SPKI with the named parent and root PEMs from ADR 103, offline.
+
+```sh
+openssl x509 -inform DER -in "$sibling_der" -out "$sibling_pem"
+openssl verify -attime 1798000000 -trusted "$root_pem" -untrusted "$parent_pem" "$sibling_pem"
+openssl x509 -in "$sibling_pem" -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum
+```
+
+These are CA certificates. Verify the path without treating a CA as
+a server leaf. No revocation status follows from this OpenSSL check.
+
 ## Controlled HTTPS
 
 Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)

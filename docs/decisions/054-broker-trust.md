@@ -44,8 +44,9 @@ the report gives dates only. Fingerprint prefixes below are for display.
 | emSign Root CA - G1 | `40F6AF0346A99AA1` | 2026-11-16 23:59:59 | Yes |
 
 [Server authentication](../../crates/tls/src/certificate.rs) uses webpki for
-server usage, path, system time and DNS name. It supplies neither revocation
-options nor a path callback. The verifier checks [eight fixed distrusted keys](https://github.com/rustls/webpki/blob/7d4f8d83cc13d3f4169ef774aebb6319a376e000/src/verify_cert.rs#L930-L939).
+server usage, path, system time and DNS name. At this revision it supplied neither
+revocation options nor a path callback. [ADR 103](103-certificate-status.md)
+adds the latter. The verifier checks [eight fixed distrusted keys](https://github.com/rustls/webpki/blob/7d4f8d83cc13d3f4169ef774aebb6319a376e000/src/verify_cert.rs#L930-L939).
 That list cannot enforce issuance dates, provide fresh revocation status or
 establish certificate transparency (CT). This comparison tested data only.
 

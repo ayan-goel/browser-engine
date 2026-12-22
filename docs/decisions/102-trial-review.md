@@ -159,7 +159,9 @@ cover 0.31 and 0.36–0.38. They do not establish coverage of 2.0.6.
   scope excludes other feeds, dev tools, toolchain and OS advisories.
 - Review TLS state, key lifecycle and the compatibility limits in
   [ADR 040](040-tls-interop.md). The [verifier](../../crates/tls/src/certificate.rs)
-  supplies no revocation options or path callback and checks no CT proofs.
+  at this revision supplied no revocation options or path callback and
+  checked no CT proofs. [ADR 103](103-certificate-status.md) adds a
+  path callback and revisits the missing certificates.
   Resolve revocation, CT, alternate paths, emergency updates and in-window
   clock error. The two retained historical paths cover neither a current
   handshake nor public proof of possession.

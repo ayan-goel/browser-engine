@@ -7,6 +7,7 @@ use webpki::{EndEntityCert, KeyUsage, ring as algorithms};
 
 mod clock;
 mod roots;
+mod status;
 
 pub use clock::Moment;
 
@@ -38,6 +39,7 @@ pub struct Identity {
     host: ServerName<'static>,
     roots: Cow<'static, [TrustAnchor<'static>]>,
     at: Option<Moment>,
+    status: status::Policy<'static>,
 }
 
 impl Identity {
@@ -65,6 +67,7 @@ impl Identity {
             host: ServerName::DnsName(dns.to_owned()),
             roots,
             at,
+            status: status::reviewed()?,
         })
     }
 
@@ -113,7 +116,7 @@ impl Identity {
             now,
             KeyUsage::server_auth(),
             None,
-            None,
+            Some(&|path| self.status.check(path)),
         )
         .map_err(|_| Error::Certificate)?;
         cert.verify_is_valid_for_subject_name(&self.host)

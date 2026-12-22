@@ -57,7 +57,7 @@ impl Chain {
             time(at),
             KeyUsage::server_auth(),
             None,
-            None,
+            Some(&|path| identity.status.check(path)),
         )?;
         cert.verify_is_valid_for_subject_name(&identity.host)?;
         Ok(path.anchor().to_owned())
@@ -156,5 +156,22 @@ fn leaf_validity_includes_both_endpoints_and_no_adjacent_second() {
                 not_after: time(chain.not_after),
             })
         );
+    }
+}
+
+#[test]
+fn retained_paths_do_not_establish_certificate_transparency() {
+    // Both paths verify at their historical instants. The SCT accessor
+    // reports unauthenticated metadata even when the certificate is valid.
+    for (chain, expected_logs) in [(TUBITAK, 0), (AMAZON, 3)] {
+        chain.verify(&chain.identity(), chain.at).unwrap();
+        let leaf = CertificateDer::from(chain.leaf);
+        let cert = EndEntityCert::try_from(&leaf).unwrap();
+        let logs: std::collections::BTreeSet<_> = cert
+            .sct_log_timestamps()
+            .unwrap()
+            .map(|entry| entry.unwrap().log_id)
+            .collect();
+        assert_eq!(logs.len(), expected_logs);
     }
 }

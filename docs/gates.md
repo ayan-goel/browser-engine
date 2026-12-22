@@ -149,8 +149,9 @@ broker, descriptor provenance, inheritance and service lifetime before public us
 
 The [independent pre-trial review](decisions/102-trial-review.md)
 rechecked IANA, Mozilla trust and dependency records at `0583628`.
-Missing certificate data, revocation, CT, audit coverage and signed
-integration remain open. Repeat on the trial date. The clock did not move.
+[Path exclusions](decisions/103-certificate-status.md) now cover all
+15 missing fingerprints. Their DER, fresh status, CT, audit coverage
+and signed integration remain open. Repeat on the trial date. The clock did not move.
 
 The [offline review of `f7572a4`](network-readiness.md) prioritizes the
 remaining checks. It grants no authority and closes no acceptance case.

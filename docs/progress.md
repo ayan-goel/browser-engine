@@ -8,6 +8,40 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline certificate exclusions
+
+**2026-12-22 · Revision 0.69-cert-status.1 · M4 · F03, S04 · Public use blocked**
+
+[ADR 103](decisions/103-certificate-status.md) adds 3,138 exact certificate
+denials and five public key denials to webpki's verified paths. Checking
+candidates lets an independent valid path survive an unrelated entry.
+The snapshot can reject a listed certificate without its missing DER.
+It cannot establish current status. No trust window, dependency or gate change.
+
+On x86_64 Linux with Rust 1.88.0 the new valid-leaf denial failed before
+the callback was connected. All five initial status tests passed after it
+was wired in. The independent V5 comparison and three fixture hashes matched.
+The [15 missing certificates](decisions/103-certificate-status.md#bayerische-ssl-ca-2017-01)
+remain unavailable. OpenSSL 3.0.13 verified both disclosed Bayerische CA
+paths under a retained root. The initial server-leaf purpose check refused
+the issuing CA, as expected for a CA. Checked CA purpose and verified the
+paths separately. No conclusion about the missing certificate's signature.
+
+[Focused TLS checks](verification/network.md#certificate-exclusions) passed
+51/51 in debug and 51/51 optimized, none ignored. The four optimized test
+binaries repeated 51/51 with zero network calls under strace. All 13 DER,
+signature and chain fixture hashes matched. Normal dependencies exclude
+rustls and rcgen. Scoped formatting, strict Clippy, the single-engine
+guard, 137 documents and staged whitespace checks passed.
+Synthetic signed CRLs demonstrated
+refusal of revoked, wrong-signer, unknown and expired status. Webpki returned
+three SCT log IDs on the Amazon vector and none on TÜBİTAK. It cannot
+authenticate them through this API. No production CRL source or CT verifier.
+
+Before a trial, decide whether to authorize the [offline platform study](decisions/103-certificate-status.md#proposed-owner-decision).
+Require fresh status, CT and the rest of the trial-date review. No Mac,
+workspace suite, browser traffic, entitlement change or live trial.
+
 ## Isolated heap measurements
 
 **2026-12-22 · Revision 0.69 · M5 · J02, S03**

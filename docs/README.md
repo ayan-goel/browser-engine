@@ -13,6 +13,7 @@ evolved and what has been demonstrated.
 | Can the pinned roots support a first public read? | [Broker trust and dependency review](decisions/054-broker-trust.md) |
 | Which roots does the offline broker exclude? | [Reviewed Mozilla subset](decisions/056-trust-filter.md) |
 | What did the independent public-record check establish? | [Pre-trial review and remaining blockers](decisions/102-trial-review.md) |
+| Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
 | Which M2 shell and profile results apply to the app? | [Shell evidence and storage audit](m2-readiness.md) |
