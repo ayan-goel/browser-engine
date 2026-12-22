@@ -2,59 +2,57 @@ import AppKit
 
 final class ReaderApp: NSObject, NSApplicationDelegate {
     private var library: LibraryStore?
+    @MainActor private lazy var navigation = ReaderQueue()
     private var readers: [ReaderWindow] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !selfTest { library = LibraryStore(directory: LibraryStore.applicationDirectory) }
-        let host = ReaderWindow(library: library)
+        let host = ReaderWindow(library: library, navigation: navigation)
         NSApp.mainMenu = host.menu()
         if selfTest {
-            do {
-                #if HOST_PROBE
-                let (root, preparing) = try HostChecks.setup()
-                #endif
-                try ReaderChecks.run(host)
-                try ShellChecks.run()
-                try TextChecks.run()
-                try ShortcutChecks.run()
-                Task { @MainActor in
-                    do {
-                        try await LibraryChecks.run()
-                        finishChecks()
-                    } catch {
-                        let detail = (error as? ReaderChecks.Failure)?.description ?? "Storage error"
-                        FileHandle.standardError.write(Data("Library checks failed: \(detail)\n".utf8))
-                        exit(EXIT_FAILURE)
-                    }
-                }
-                func finishChecks() {
-                    // Finish storage checks off the UI thread without ordering a window.
-                    DispatchQueue.global(qos: .utility).async {
-                        do {
-                            #if HOST_PROBE
-                            try HostChecks.restart(root, preparing: preparing)
-                            try ChildChecks.run()
-                            #endif
-                            try ProfileChecks.run()
-                            #if HOST_PROBE
-                            _ = FileManager.default.changeCurrentDirectoryPath("/")
-                            try FileManager.default.removeItem(at: root)
-                            #endif
-                            exit(EXIT_SUCCESS)
-                        } catch {
-                            // Only test-authored messages are safe to print. Foundation
-                            // errors can include paths into the temporary directory.
-                            let detail = (error as? ReaderChecks.Failure)?.description ?? "Storage error"
-                            FileHandle.standardError.write(Data("Profile checks failed: \(detail)\n".utf8))
-                            exit(EXIT_FAILURE)
+            Task { @MainActor in
+                do {
+                    #if HOST_PROBE
+                    let (root, preparing) = try HostChecks.setup()
+                    #endif
+                    try await ReaderChecks.run(host)
+                    try await ShellChecks.run()
+                    try await TextChecks.run()
+                    try ShortcutChecks.run()
+                    try await NavigationChecks.run()
+                    try await LibraryChecks.run()
+                    finishChecks()
+
+                    func finishChecks() {
+                        // Finish storage checks off the UI thread without ordering a window.
+                        DispatchQueue.global(qos: .utility).async {
+                            do {
+                                #if HOST_PROBE
+                                try HostChecks.restart(root, preparing: preparing)
+                                try ChildChecks.run()
+                                #endif
+                                try ProfileChecks.run()
+                                #if HOST_PROBE
+                                _ = FileManager.default.changeCurrentDirectoryPath("/")
+                                try FileManager.default.removeItem(at: root)
+                                #endif
+                                exit(EXIT_SUCCESS)
+                            } catch {
+                                // Only test-authored messages are safe to print. Foundation
+                                // errors can include paths into the temporary directory.
+                                let detail = (error as? ReaderChecks.Failure)?.description ?? "Storage error"
+                                FileHandle.standardError.write(Data("Profile checks failed: \(detail)\n".utf8))
+                                exit(EXIT_FAILURE)
+                            }
                         }
                     }
+                } catch {
+                    let detail = (error as? ReaderChecks.Failure)?.description ?? "Storage error"
+                    FileHandle.standardError.write(Data("Reader checks failed: \(detail)\n".utf8))
+                    exit(EXIT_FAILURE)
                 }
-                return
-            } catch {
-                FileHandle.standardError.write(Data("Reader checks failed: \(error)\n".utf8))
-                exit(EXIT_FAILURE)
             }
+            return
         }
 
         library?.whenIdle { [self] in
@@ -63,8 +61,8 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
         }
     }
 
-    @MainActor @objc func newWindow() { show(ReaderWindow(library: library)) }
-    @MainActor @objc func newPrivateWindow() { show(ReaderWindow(privateMode: true)) }
+    @MainActor @objc func newWindow() { show(ReaderWindow(library: library, navigation: navigation)) }
+    @MainActor @objc func newPrivateWindow() { show(ReaderWindow(privateMode: true, navigation: navigation)) }
 
     @MainActor
     private func show(_ host: ReaderWindow) {

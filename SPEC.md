@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.19 · 2026-12-21 · One Rust engine on Apple Silicon macOS**
+**Revision 0.20 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -88,7 +88,11 @@ Chrome's local managers and AppKit controls with two fixture mockups.
 Provisional loads retain the old commit. New generations retire pending work.
 Check identity before accepting redirects, responses, titles, writes or frames.
 Commit only a prepared replacement. Preserve the prior page on precommit failure.
-Invalidate work on close. Treat an HTTP error separately from transport failure.
+Invalidate work on close, including a tab retained for reopening. Treat an
+HTTP error separately from transport failure. Prepare native fixture replacements
+off the main thread. Esc with page focus stops a pending replacement. Keep
+same-document moves local and publish only a current result on the main thread.
+See the [shell contract](docs/contracts/shell.md) for queue limits.
 
 **N03–N05.** Only exact bundled destinations resolve before M4. Address
 submission accepts a relative or absolute fixture reference up to 4,096 UTF-8
@@ -267,12 +271,14 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.20 | 2026-12-22 | [Native delivery and relaunch](docs/progress.md#native-delivery-and-relaunch) in the signed profile harness. |
 | 0.19 | 2026-12-21 | [Signed styled page replay](docs/progress.md#signed-styled-page-replay) through discovery and raster children. |
 | 0.18 | 2026-12-21 | [Full-size launch requests](docs/progress.md#full-size-launch-requests) under the existing v2 and worker limits. |
 | 0.17 | 2026-12-21 | [Broker trust selection](docs/progress.md#broker-trust-selection) through the controlled DNS and TLS path. |
 | 0.16-address-review.1 | 2026-12-21 | M4, F01–F02, N2 [special-purpose address review](docs/progress.md#special-purpose-address-review) for literals and supplied DNS answers. |
 | 0.16-launch-identity.1 | 2026-12-21 | M4, A03, S01–S03, V03 [launcher identities](docs/progress.md#launcher-identities) for the offline test only. |
 | 0.16-relaunch.1 | 2026-12-21 | M2, P01–P04 [signed profile relaunch](docs/progress.md#signed-profile-relaunch) checks for same-origin privacy, opt-in tabs, clear, interrupted replacement, uncertain directory sync and invalid records. No change to capture defaults or gates. |
+| 0.16-async-shell.1 | 2026-12-21 | M2, B2, B5, A01–A02, N01–N02 [native fixture replacement](docs/progress.md#native-fixture-replacement) and cancellation. |
 | 0.16 | 2026-12-21 | [Launcher integration](docs/progress.md#launcher-integration) in the complete Mac verification suite. |
 | 0.6-launch-study.1 | 2026-12-21 | M4, A03, R08–R09, S02–S03, V03 [offline launch study](docs/progress.md#offline-launch-study). Measure only a dedicated sandboxed launcher and fresh signed children. Existing gates and one-shot checks stand. |
 | 0.15a | 2026-12-21 | [Resident memory review](docs/progress.md#resident-memory-review) for S03–S04. |

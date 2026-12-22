@@ -84,11 +84,19 @@ enum ChildChecks {
     }
 
     private static func checkSibling(_ host: ReaderWindow) throws {
-        try DispatchQueue.main.sync {
+        let (original, before, delivery) = try DispatchQueue.main.sync {
             let original = host.page
             let before = try original.snapshot()
             host.newTab()
             host.page.open("guide.html")
+            return (original, before, host.page.lastDelivery)
+        }
+        // This harness runs off-main. Let AppKit deliver the real replacement
+        // before checking its title and restoring the original tab.
+        guard delivery?.wait(timeout: .now() + 5) == .success else {
+            throw Failure("Child frame check failed (sibling timeout)")
+        }
+        try DispatchQueue.main.sync {
             let guide = try host.page.snapshot()
             host.closeTab()
             guard guide.title == "Where the line breaks", host.page === original,

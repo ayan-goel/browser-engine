@@ -22,6 +22,7 @@ pub struct Header {
     item_count: usize,
     pub can_back: bool,
     can_forward: bool,
+    pub pending: *const c_char,
 }
 
 #[repr(C)]
@@ -69,7 +70,11 @@ pub(super) struct Metadata {
 }
 
 impl Metadata {
-    pub fn allocate(frame: Snapshot<'_>, generation: u64) -> Option<*mut Header> {
+    pub fn allocate(
+        frame: Snapshot<'_>,
+        generation: u64,
+        pending: Option<&str>,
+    ) -> Option<*mut Header> {
         let mut strings = Vec::new();
         let mut string = |s: &str| {
             let c = CString::new(s).ok()?;
@@ -109,7 +114,7 @@ impl Metadata {
             .map(|link| string(link))
             .collect::<Option<Vec<_>>>()?;
         let header = Header {
-            version: 1,
+            version: 2,
             generation,
             url: string(frame.url)?,
             title: string(frame.title)?,
@@ -129,6 +134,10 @@ impl Metadata {
             item_count: items.len(),
             can_back: frame.can_back,
             can_forward: frame.can_forward,
+            pending: match pending {
+                Some(label) => string(label)?,
+                None => ptr::null(),
+            },
         };
         Some(
             Box::into_raw(Box::new(Self {

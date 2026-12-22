@@ -7,6 +7,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Native delivery and relaunch
+
+**2026-12-22 · Revision 0.20 · M2 · B2, B5, P01–P04, N01–N02**
+
+The signed profile driver now waits off-main for the specific delivery
+created by each ordinary and private visit and by explicit saved-tab
+selection. Checking immediately would see the previous address. A stale
+delivery group cannot satisfy the wait. Same-document fragment checks
+remain synchronous. Signed host sources passed Swift type checking.
+
+Linux `make check` passed 441 Rust tests. On arm64 macOS 27.2.1
+`make verify` passed 444 Rust tests plus native checks, including both
+builds of the navigation suite, three signed profile launches, four
+separate one-shot renderer replies, 30 launcher children and all three
+identity controls. Native launch and storage evidence remains limited to
+synthetic profiles and offscreen windows. M2 remains incomplete and public access stays disabled.
+
 ## Signed styled page replay
 
 **2026-12-21 · Revision 0.19 · A03, R07–R09, S02–S03 · Offline**
@@ -167,6 +184,45 @@ documentation checker validated 76 files.
 output only. No personal profiles, system log inspection, migration,
 power-loss simulation or native sync failure. Full workspace verification
 remains separate. No production or gate change. See [remaining cases](gates.md#m2--shell-and-privacy).
+
+## Native fixture replacement
+
+**2026-12-21 · Revision 0.16-async-shell.1 · M2 · B2, B5, B01–B09, B13, A01–A02, N01–N02**
+
+The app now dispatches trusted fixture replacements from the real reader.
+[ADR 051](decisions/051-native-navigation.md) keeps the session on the main
+actor and bounds work across windows. A detached job prepares with its own
+painter. Waiting for it on the input stack would block stop and replacement.
+Esc, denial and closure retire work, including a reader kept for reopen.
+The [header](../crates/platform-macos/Reader.h) carries a separate pending
+label. Chrome and Library still use the committed URL. Existing tests and
+signed-host callers wait for the requested delivery before inspecting state.
+
+The initial C regression exposed an immediate history commit. A Mac check
+then caught stale actions during same-address reload. Retire link actions
+and pointer presses at commit because input can arrive after reload starts.
+Early checks of late results also caught a legitimate resize from showing
+the error banner. Finish layout before comparing frame generations so the
+check still rejects any extra publication. The app creates its shared queue
+on the main actor as required by Swift isolation.
+
+On `15c3b9e` plus this change, with the same compiled fixtures and Rust 1.88,
+[focused checks](verification/shell.md#m2-provisional-navigation) passed on
+x86_64 Linux (31 reader and bridge tests). On arm64 macOS 27.2.1, Swift
+6.4.2, `make native-test` and the optimized reader self-test passed all eight
+groups in unordered windows. Guide returned after color without changing the
+frame or adding history. Stop, denial, retained close, background completion,
+queue replacement and refusal, preserved scene and both stacks, simulated
+idle loss and explicit recovery passed. The optimized build used only
+`cargo build --release --locked --offline -p browser` and the Makefile's
+Swift flags with `-O`. The signed host sources passed Swift type checking
+with `HOST_PROBE`. Browser formatting, strict all-target Clippy, the single-engine
+guard, documentation validation (77 documents) and the staged diff check passed.
+
+This covers the delayed fixture path only. No visual changes, new external
+input or gate changes. Native redirects, visible provisional indicators,
+actual process termination and unclean relaunch review remain open.
+The full workspace, signed launches and manual checks were outside this run.
 
 ## Launcher integration
 

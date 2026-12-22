@@ -35,6 +35,7 @@
 | [047 · Controlled broker receipts](047-broker-receipts.md) | Offline | Final URL, role and failure checks on private v2 pipes |
 | [049 · Dedicated launch study](049-launch-study.md) | Assessment only | Offline XPC timing with fresh sandbox-inheriting children |
 | [050 · Launcher identities](050-launch-identity.md) | Test only | Two XPC signing requirements and per-spawn raster verification |
+| [051 · Native fixture replacement](051-native-navigation.md) | Adopted for M2 | Bounded preparation, delivery, cancellation and retained tabs |
 | [052 · Special-purpose address exclusions](052-special-addresses.md) | Offline | F01–F02, dated IANA comparison for literals and DNS answers |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

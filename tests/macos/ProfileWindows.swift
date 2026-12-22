@@ -13,20 +13,16 @@ enum ProfileWindows {
         try records.optIn()
         let store = DispatchQueue.main.sync { LibraryStore { records.root } }
         try drain(store)
-        let ordinary = try DispatchQueue.main.sync {
-            let window = ReaderWindow(library: store)
-            window.newTab()
-            window.page.open(guide)
-            guard try window.page.snapshot().url == guide else { throw Failure("Ordinary visit failed") }
-            return window
-        }
+        let ordinary = DispatchQueue.main.sync { ReaderWindow(library: store) }
         defer { DispatchQueue.main.sync { ordinary.window.close() } }
+        try navigate(ordinary, to: guide) {
+            ordinary.newTab()
+            ordinary.page.open(guide)
+        }
         try drain(store)
         let before = try records.contents()
-        try DispatchQueue.main.sync {
-            try exercisePrivateWindow(store, marker: records.marker)
-            try checkFreshPrivateWindow()
-        }
+        try exercisePrivateWindow(store, marker: records.marker)
+        try DispatchQueue.main.sync { try checkFreshPrivateWindow() }
         try drain(store)
         try records.checkPrivateDenial(before)
         try DispatchQueue.main.sync {
@@ -39,30 +35,56 @@ enum ProfileWindows {
         try records.checkSaved()
     }
 
-    @MainActor
+    private static func navigate(
+        _ window: ReaderWindow, to url: String, action: @MainActor () throws -> Void
+    ) throws {
+        let delivery = try DispatchQueue.main.sync {
+            let prior = window.page.lastDelivery
+            try action()
+            guard let group = window.page.lastDelivery, group !== prior else {
+                throw Failure("Missing replacement")
+            }
+            return group
+        }
+        // The storage worker waits for this exact delivery before inspecting
+        // records. Waiting on the main actor would block the commit itself.
+        guard delivery.wait(timeout: .now() + 5) == .success else {
+            throw Failure("Replacement timed out")
+        }
+        try DispatchQueue.main.sync {
+            let frame = try window.page.snapshot()
+            guard frame.url == url, frame.pending == nil, frame.error == nil else {
+                throw Failure("Replacement failed")
+            }
+        }
+    }
+
     private static func exercisePrivateWindow(_ store: LibraryStore, marker: String) throws {
-        let window = ReaderWindow(privateMode: true, library: store)
-        window.page.open(guide)
-        let frame = try window.page.snapshot()
-        window.page.open(guide + "#" + marker)
-        window.bookmarkPage()
-        guard frame.url == guide, frame.error == nil, frame.canBack,
-              try window.page.snapshot().url == guide + "#" + marker,
-              window.library == nil, window.librarySheet == nil else {
-            throw Failure("Private activity reached Library or failed to commit")
+        let window = DispatchQueue.main.sync { ReaderWindow(privateMode: true, library: store) }
+        try navigate(window, to: guide) { window.page.open(guide) }
+        try DispatchQueue.main.sync {
+            let frame = try window.page.snapshot()
+            window.page.open(guide + "#" + marker)
+            window.bookmarkPage()
+            guard frame.canBack, try window.page.snapshot().url == guide + "#" + marker,
+                  window.library == nil, window.librarySheet == nil else {
+                throw Failure("Private activity reached Library or failed to commit")
+            }
         }
         // An undecorated tab is eligible for ordinary reopen. A fragment
         // alone would mask a missing private-mode check on that path.
-        window.newTab()
-        window.page.open("color.html")
-        guard try window.page.snapshot().url == LibraryChecks.color else {
-            throw Failure("Private control visit failed")
+        let color = DispatchQueue.main.sync { LibraryChecks.color }
+        try navigate(window, to: color) {
+            window.newTab()
+            window.page.open("color.html")
         }
-        window.closeTab()
-        window.reopenTab()
-        guard window.tabCount == 1, !window.canReopen else { throw Failure("Reopened private tab") }
-        window.window.close()
-        guard window.tabCount == 0, !window.canReopen else { throw Failure("Private close kept tabs") }
+        try DispatchQueue.main.sync {
+            window.closeTab()
+            window.reopenTab()
+            guard window.tabCount == 1, !window.canReopen else { throw Failure("Reopened private tab") }
+            window.window.close()
+            guard window.tabCount == 0, !window.canReopen else { throw Failure("Private close kept tabs") }
+        }
     }
 
     @MainActor
@@ -81,20 +103,21 @@ enum ProfileWindows {
         try records.checkSaved()
         let store = DispatchQueue.main.sync { LibraryStore { records.root } }
         try drain(store)
-        let ordinary = try DispatchQueue.main.sync {
+        let ordinary = DispatchQueue.main.sync { ReaderWindow(library: store) }
+        defer { DispatchQueue.main.sync { ordinary.window.close() } }
+        try navigate(ordinary, to: guide) {
             try checkFreshPrivateWindow()
-            let window = ReaderWindow(library: store)
-            let sheet = try savedTabs(window)
-            guard store.state?.tabs == saved, window.savedAddresses == [home] else {
+            let sheet = try savedTabs(ordinary)
+            guard store.state?.tabs == saved, ordinary.savedAddresses == [home] else {
                 throw Failure("Relaunch changed saved order or opened tabs automatically")
             }
             try Controls.click(sheet, "Open", index: 1)
-            guard window.savedAddresses == [home, guide], window.librarySheet == nil else {
+        }
+        try DispatchQueue.main.sync {
+            guard ordinary.savedAddresses == [home, guide], ordinary.librarySheet == nil else {
                 throw Failure("Saved selection did not open just the chosen page")
             }
-            return window
         }
-        defer { DispatchQueue.main.sync { ordinary.window.close() } }
         try drain(store)
         let ticket = try DispatchQueue.main.sync {
             // A single main-actor turn keeps completion of the replacement

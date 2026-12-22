@@ -2,6 +2,7 @@ use super::{Measure, NodeId, Page, Reader, navigation::Ticket};
 use crate::history::Navigation;
 
 impl Reader {
+    #[cfg(test)]
     pub fn event(&mut self, action: &str, a: f64, b: f64, measure: Measure<'_>) {
         if let Some(id) = self.begin(self.document(), action, a, b, measure)
             && let Some(job) = self.dispatch(id, None)

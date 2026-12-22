@@ -30,6 +30,7 @@ typedef struct {
     const ReaderFragment *items;
     size_t item_count;
     bool can_back, can_forward;
+    const char *pending;
 } ReaderHeader;
 
 // A view owns one opaque handle. Call exclusively on the main thread.
@@ -39,6 +40,17 @@ const ReaderHeader *reader_event(void *reader, const char *action, double a, dou
 void reader_release(const ReaderHeader *frame);
 double reader_prefix(const void *reader, uint64_t generation, size_t run, size_t units);
 
-// Borrow width * height * 4 bytes only until the next event, render or free.
+// Dispatch returns a job once per replacement. The worker exclusively owns
+// it during preparation and never touches the session. On the main thread,
+// deliver once after preparation or deliver unstarted to report refusal.
+// False means obsolete. Release each non-null frame and free every job,
+// including discarded results, after the last call using it.
+typedef struct ReaderJob ReaderJob;
+ReaderJob *reader_dispatch(void *reader);
+void reader_prepare(ReaderJob *job);
+bool reader_deliver(void *reader, ReaderJob *job, const ReaderHeader **frame);
+void reader_job_free(ReaderJob *job);
+
+// Borrow width * height * 4 bytes only until the next event, delivery, render or free.
 // A stale generation, unsupported viewport or rendering error returns NULL.
 const uint8_t *reader_pixels(void *reader, uint64_t generation, size_t width, size_t height, double scale);

@@ -32,8 +32,13 @@ document, scene and history together at the current viewport. Preserve
 document identity on fragment moves and replace it on reload. Ignore input
 from a retired document. A redirected traversal consumes its target once
 without adding a copy of the current address. An idle renderer failure
-requires manual recovery. The native entry point remains synchronous.
-[ADR 046](../decisions/046-reader-navigation.md) covers this in-process boundary.
+requires manual recovery. [ADR 046](../decisions/046-reader-navigation.md)
+defines the reader's in-process boundary. The native shell shares two active
+preparation slots and up to 16 waiting jobs across windows, with only the
+latest queued job per tab. Fail excess work visibly without replacing the
+commit. Keep active jobs independent of the session lifetime. Stop, denial,
+replacement and close revoke delivery without blocking input. No automatic
+retry or new source of document bytes.
 
 **M2 offline profile.** The isolated [profile policy](../decisions/024-offline-profile.md)
 admits only committed, exact index, guide and color document keys from the

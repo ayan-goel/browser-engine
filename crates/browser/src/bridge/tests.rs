@@ -1,3 +1,4 @@
+use super::navigation::*;
 use super::*;
 
 #[test]
@@ -27,7 +28,13 @@ fn only_current_generation_can_draw_or_measure() {
     unsafe {
         let home = reader_event(reader, c"resize".as_ptr(), 320., 400.);
         let old = (*home).generation;
-        let page = reader_event(reader, c"open:color.html".as_ptr(), 0., 0.);
+        let pending = reader_event(reader, c"open:color.html".as_ptr(), 0., 0.);
+        let job = reader_dispatch(reader);
+        reader_prepare(job);
+        let mut page = ptr::null_mut();
+        assert!(reader_deliver(reader, job, &mut page));
+        reader_job_free(job);
+        reader_release(pending);
         let now = (*page).generation;
         assert!(now > old);
         assert!(reader_pixels(reader, old, 320, 400, 1.).is_null());
@@ -49,6 +56,96 @@ fn only_current_generation_can_draw_or_measure() {
         assert_eq!(baseline, std::slice::from_raw_parts(replay, baseline.len()));
         reader_release(home);
         reader_release(page);
+        reader_free(reader);
+    }
+}
+
+#[test]
+fn opening_a_document_does_not_commit_on_the_input_stack() {
+    let reader = reader_new();
+    // SAFETY: The input frame and reader each have one owner for this call.
+    unsafe {
+        let frame = reader_event(reader, c"open:guide.html".as_ptr(), 0., 0.);
+        let committed = (*frame).can_back;
+        reader_release(frame);
+        reader_free(reader);
+        assert!(!committed, "input returned a committed replacement");
+    }
+}
+
+#[test]
+fn stale_and_foreign_delivery_preserve_frame_and_pending_identity() {
+    let first = reader_new();
+    let second = reader_new();
+    // SAFETY: Each job is uniquely borrowed for preparation and delivery.
+    // The readable strings live until release of the corresponding frame.
+    unsafe {
+        reader_release(reader_event(first, c"resize".as_ptr(), 320., 240.));
+        let a = reader_event(first, c"open:guide.html".as_ptr(), 0., 0.);
+        let late = reader_dispatch(first);
+        assert!(!late.is_null() && reader_dispatch(first).is_null());
+        reader_prepare(late);
+        let b = reader_event(first, c"open:color.html".as_ptr(), 0., 0.);
+        let current = reader_dispatch(first);
+        reader_prepare(current);
+        let sibling = reader_event(second, c"open:color.html".as_ptr(), 0., 0.);
+        let mut output = ptr::null_mut();
+        assert!(!reader_deliver(second, current, &mut output));
+        assert!(output.is_null());
+        assert!(reader_deliver(first, current, &mut output));
+        let committed = output;
+        assert!((*committed).pending.is_null() && (*committed).can_back);
+        let generation = (*committed).generation;
+        let pixels = reader_pixels(first, generation, 320, 240, 1.);
+        assert!(!pixels.is_null());
+
+        for old in [late, current] {
+            assert!(!reader_deliver(first, old, &mut output));
+            assert!(output.is_null());
+            assert!(reader_prefix(first, generation, 0, 2) > 0.);
+            assert_eq!((*first).pixels.as_ptr(), pixels);
+            reader_job_free(old);
+        }
+        assert_eq!(
+            CStr::from_ptr((*a).pending).to_bytes(),
+            crate::site::GUIDE.as_bytes()
+        );
+        let queued = reader_dispatch(second);
+        assert!(!queued.is_null());
+        reader_free(second);
+        reader_prepare(queued);
+        assert!(!reader_deliver(first, queued, &mut output));
+        reader_job_free(queued);
+        reader_free(first);
+        for frame in [a, b, sibling, committed] {
+            reader_release(frame);
+        }
+    }
+}
+
+#[test]
+fn a_missing_result_only_fails_its_own_navigation() {
+    fn transferable<T: Send>() {}
+    transferable::<Job>();
+    let reader = reader_new();
+    // SAFETY: Unstarted jobs stay exclusively on the owner thread.
+    unsafe {
+        let mut frame = ptr::null_mut();
+        reader_release(reader_event(reader, c"open:guide.html".as_ptr(), 0., 0.));
+        let stopped = reader_dispatch(reader);
+        reader_release(reader_event(reader, c"stop".as_ptr(), 0., 0.));
+        reader_release(reader_event(reader, c"open:guide.html".as_ptr(), 0., 0.));
+        let retry = reader_dispatch(reader);
+        assert!(!reader_deliver(reader, stopped, &mut frame));
+        assert!(reader_deliver(reader, retry, &mut frame));
+        assert!(!(*frame).can_back && (*frame).pending.is_null());
+        assert!((*reader).reader.snapshot().error.is_some());
+        reader_release(frame);
+        reader_job_free(stopped);
+        reader_job_free(retry);
+        reader_release(reader_event(reader, c"open:#navigation".as_ptr(), 0., 0.));
+        assert!(reader_dispatch(reader).is_null());
+        assert!((*reader).reader.snapshot().url.ends_with("#navigation"));
         reader_free(reader);
     }
 }

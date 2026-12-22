@@ -1,0 +1,67 @@
+import Foundation
+
+// INVARIANT: Only the queue transfers this single-owner handle. Preparation
+// finishes before main-actor delivery and the worker never receives a session.
+final class ReaderJobHandle: @unchecked Sendable {
+    let pointer: OpaquePointer
+    init(_ pointer: OpaquePointer) { self.pointer = pointer }
+    deinit { reader_job_free(pointer) }
+}
+
+@MainActor
+final class ReaderQueue {
+    private struct Request {
+        weak var page: ReaderPage?
+        let job: ReaderJobHandle
+        let finished = DispatchGroup()
+    }
+
+    private var waiting: [Request] = []
+    private var running = 0
+    // Self-tests suspend delivery after real preparation without sleeping
+    // or blocking the main thread. A suspended job still occupies its slot.
+    var beforeDelivery: (() async -> Void)?
+
+    func removeWaiting(for page: ReaderPage) {
+        waiting.removeAll { request in
+            guard request.page == nil || request.page === page else { return false }
+            request.finished.leave()
+            return true
+        }
+    }
+
+    func submit(_ job: ReaderJobHandle, for page: ReaderPage) -> DispatchGroup {
+        removeWaiting(for: page)
+        let request = Request(page: page, job: job)
+        request.finished.enter()
+        // Keep one queued intent per tab. At capacity fail this ticket now,
+        // without evicting another tab's work or accumulating dispatch blocks.
+        if waiting.count == 16 {
+            page.deliver(job)
+            request.finished.leave()
+        } else {
+            waiting.append(request)
+            startNext()
+        }
+        return request.finished
+    }
+
+    private func startNext() {
+        // A second slot permits replacement while obsolete work finishes.
+        // Count prepared results awaiting delivery against the same bound.
+        guard running < 2, !waiting.isEmpty else { return }
+        let request = waiting.removeFirst()
+        running += 1
+        Task { [beforeDelivery] in
+            await Task.detached(priority: .userInitiated) { [job = request.job] in
+                precondition(!Thread.isMainThread)
+                reader_prepare(job.pointer)
+            }.value
+            await beforeDelivery?()
+            request.page?.deliver(request.job)
+            request.finished.leave()
+            running -= 1
+            startNext()
+        }
+    }
+}
