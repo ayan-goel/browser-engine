@@ -319,6 +319,26 @@ Run `cargo test --locked -p broker --lib pool` and check that 32 concurrent
 contenders cannot exceed one origin's eight slots. The separate-process
 harness tests actual control children, denial, cancellation and reuse.
 
+### Redirect peer checks
+
+Run `cargo test --locked --offline -p broker --example controlled-broker`
+and repeat with `--release`. The [host](../../crates/broker/examples/controlled/checks.rs)
+uses tab 9 and four generations. The [child](../../crates/broker/examples/controlled/recheck.rs)
+checks channel traffic before returning a v2 receipt.
+
+- Each initial GET reaches `93.184.216.34:443` and redirects to `/color.html`.
+  Require the same request, a new ticket, one resolver call per hop and
+  A then AAAA with IDs 1–2 then 3–4. No third dispatch or extra connection.
+- For `/recheck/mixed`, combine a changed public A with loopback AAAA.
+  Require `ForbiddenAddress` and no second stream. For `/recheck/mismatch`,
+  request `93.184.216.35:443` but report the old peer. Require `PeerMismatch`
+  and a dropped stream. Both must show zero second-hop writes, SNI or GET.
+- After each `Policy` failure, require `Stale` for a fetch and for navigation
+  with the spent generation. Only an explicit new generation loads
+  `/recheck/valid#local`. With two eligible answers, require exactly
+  `93.184.216.35:443` on hop two, `fixture.test` SNI and Host on both GETs,
+  and exact HTML at `https://fixture.test/color.html` with sequence one.
+
 ## Signed offline broker
 
 On a logged-in arm64 Mac with Rust 1.88.0, cached dependencies, Python 3

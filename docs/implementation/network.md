@@ -156,6 +156,10 @@ includes `tab`, `document`, wire `sequence`, `role` (None for HTML), a
 when installing a frame. Commit the document's final URL with the prepared
 page. Keep any local fragment separate. Queries are denied. For a redirect
 use `https://fixture.test/old/start`, which lands on `/color.html`.
+The [redirect checks](../verification/network.md#redirect-peer-checks) use
+three fixed initial paths to change the second in-memory DNS pair and
+simulate a mismatched peer. The child checks channel activity locally.
+Both refused routes return only `Policy` to the host.
 The [failure mapping](../../crates/broker/src/ipc/failure.rs) separates
 `Certificate`, `HttpStatus(code)`, `Missing` (404), `Transport`, `Policy`,
 `Timeout` and `Protocol`. A malformed control frame reports `Malformed`.

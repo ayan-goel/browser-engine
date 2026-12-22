@@ -88,6 +88,7 @@ pub fn run() {
     tab.close().unwrap();
     cancellation(&mut tab);
     failures(&mut tab);
+    redirect_peers();
 }
 
 fn cancellation(tab: &mut Tab) {
@@ -161,4 +162,39 @@ fn failures(tab: &mut Tab) {
             .err(),
         Some(Error::Stale)
     );
+}
+
+fn redirect_peers() {
+    let mut tab = Tab::new(9, &std::env::current_exe().unwrap()).unwrap();
+    let stop = AtomicBool::new(false);
+    let valid = "https://fixture.test/recheck/valid#local";
+    for (document, path) in [(1, "mixed"), (3, "mismatch")] {
+        let target = format!("https://fixture.test/recheck/{path}");
+        assert_eq!(
+            tab.navigate(document, &target, &stop).err(),
+            Some(Error::Policy),
+            "{path}"
+        );
+        assert_eq!(
+            tab.fetch(document, Subresource::Style, "color.css", &stop)
+                .err(),
+            Some(Error::Stale)
+        );
+        // A different, valid URL cannot revive a failed generation.
+        assert_eq!(
+            tab.navigate(document, valid, &stop).err(),
+            Some(Error::Stale)
+        );
+
+        let page = tab.navigate(document + 1, valid, &stop).unwrap();
+        assert_eq!(
+            (page.tab, page.document, page.sequence),
+            (9, document + 1, 1)
+        );
+        assert_eq!(page.role, None);
+        assert_eq!(page.media, MediaType::Html);
+        assert_eq!(page.final_url.as_str(), "https://fixture.test/color.html");
+        assert!(page.body == include_bytes!("../../../../tests/fixtures/color.html"));
+    }
+    tab.close().unwrap();
 }

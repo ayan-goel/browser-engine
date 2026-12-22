@@ -45,6 +45,8 @@ pub struct Memory {
     pub peer: Option<Peer>,
     pub resolver_calls: usize,
     pub questions: Vec<u16>,
+    pub query_ids: Vec<u16>,
+    pub v4: Option<[u8; 4]>,
     pub v6: Vec<u8>,
     pub connections: Vec<SocketAddr>,
     pub stride: usize,

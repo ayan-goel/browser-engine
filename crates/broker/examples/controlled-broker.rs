@@ -3,6 +3,8 @@
 
 #[path = "controlled/checks.rs"]
 mod checks;
+#[path = "controlled/recheck.rs"]
+mod recheck;
 #[path = "../tests/support/mod.rs"]
 #[expect(
     dead_code,
@@ -11,6 +13,7 @@ mod checks;
 mod support;
 
 use broker::{Controls, Outcome, ipc};
+use recheck::Recheck;
 use resources::broker::{Broker, Dispatch};
 use std::io;
 use std::process::ExitCode;
@@ -30,14 +33,19 @@ pub(crate) fn main() -> ExitCode {
             // Each hop gets a separate pair on an exclusive memory channel.
             // At most 65 requests with six hops each fit well within u16.
             let mut next = 0u16;
+            let mut recheck = None;
             let result = ipc::serve(
                 tab.parse().unwrap_or(0),
                 document.parse().unwrap_or(0),
                 io::stdin().lock(),
                 io::stdout().lock(),
                 |broker, work, start| {
+                    if next == 0 {
+                        recheck = Recheck::start(&work);
+                    }
+                    let probe = recheck.as_ref().filter(|_| work.kind.is_none());
                     next += 2;
-                    deliver(broker, work, start, [next - 1, next])
+                    deliver(broker, work, start, [next - 1, next], probe)
                 },
             );
             if result.is_ok() {
@@ -48,9 +56,19 @@ pub(crate) fn main() -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn deliver(broker: &mut Broker, work: Dispatch, start: &Instant, ids: [u16; 2]) -> Outcome {
+fn deliver(
+    broker: &mut Broker,
+    work: Dispatch,
+    start: &Instant,
+    ids: [u16; 2],
+    probe: Option<&Recheck>,
+) -> Outcome {
     let path = work.url.request_target();
-    let Some(response) = fixture(path) else {
+    let response = if let Some(probe) = probe {
+        probe.response(&work, ids)
+    } else if let Some(response) = fixture(path) {
+        response
+    } else {
         // Unknown paths have no test peer. Consume the ticket without DNS.
         broker.transport_failed(work.ticket).unwrap();
         return Outcome {
@@ -82,6 +100,9 @@ fn deliver(broker: &mut Broker, work: Dispatch, start: &Instant, ids: [u16; 2]) 
         "/transport" => Fault::NoProgress,
         _ => Fault::None,
     };
+    if let Some(probe) = probe {
+        probe.configure(work.ticket, &mut memory);
+    }
     let stop = memory.stop.clone();
     let controls = Controls {
         resolver: "192.0.2.1:53".parse().unwrap(),
@@ -90,7 +111,13 @@ fn deliver(broker: &mut Broker, work: Dispatch, start: &Instant, ids: [u16; 2]) 
         cancelled: &stop,
     };
     let outcome = broker::drive_fixture(broker, work.ticket, controls, &mut memory, &root);
+    assert_eq!(memory.resolver_calls, 1);
     assert_eq!(memory.questions, [1, 28]);
+    assert_eq!(memory.query_ids, ids);
+    if let Some(probe) = probe {
+        probe.verify(&work, &memory, &outcome);
+        return outcome;
+    }
     assert_eq!(memory.connections, ["93.184.216.34:443".parse().unwrap()]);
     assert!(memory.stream_dropped);
     if path == "/cancel.png" {
@@ -102,16 +129,21 @@ fn deliver(broker: &mut Broker, work: Dispatch, start: &Instant, ids: [u16; 2]) 
     ) {
         assert!(outcome.result.is_err() && memory.request.is_empty());
     } else {
-        let expected = format!(
-            "GET {path} HTTP/1.1\r\nHost: fixture.test\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
-        );
-        assert!(memory.request == expected.as_bytes());
-        // Invalid framing can retire the exchange before the TLS close.
-        if path != "/protocol" {
-            assert!(memory.closed);
-        }
+        verify_get(&memory, path);
     }
     outcome
+}
+
+fn verify_get(memory: &Memory, path: &str) {
+    assert_eq!(memory.server_name.as_deref(), Some("fixture.test"));
+    let expected = format!(
+        "GET {path} HTTP/1.1\r\nHost: fixture.test\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
+    );
+    assert!(memory.request == expected.as_bytes());
+    // Invalid framing can retire the exchange before the TLS close.
+    if path != "/protocol" {
+        assert!(memory.closed);
+    }
 }
 
 fn fixture(path: &str) -> Option<Vec<u8>> {

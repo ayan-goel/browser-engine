@@ -25,7 +25,45 @@ In the first workspace run, the unrelated QuickJS `timers-below` case
 hit the 100 ms wall deadline. The focused script suite passed immediately
 afterward with unchanged limits. The cause of the deadline miss is unknown.
 With two Cargo build jobs, `make check` passed 491 Linux Rust tests and
-five coordinator cases. Mac verification remains separate.
+five coordinator cases. The combined tree with the [redirect checks](#redirect-peer-checks)
+passed the same Linux suite, 37 optimized broker tests and the controlled
+example. Mac verification of the combined tree remains separate.
+
+## Redirect peer checks
+
+**2026-12-22 · Revision 0.49-recheck-hops.1 · M4 · F01–F03, N03–N05 · Partial N2**
+
+The [controlled example](verification/network.md#redirect-peer-checks)
+now drives three redirect scenarios through `Tab::navigate`. Each second
+hop used a fresh ticket and DNS pair. A valid pair changed the sole pin
+from `93.184.216.34:443` to `93.184.216.35:443`. Both TLS peers received
+`fixture.test` SNI and the exact GET with that Host. Adding loopback AAAA
+prevented a second connection. Reporting the old peer on the new stream
+caused zero writes and immediate stream disposal. Neither refusal retried.
+Both returned `Policy`, rejected a fetch and a replacement using the spent
+generation, then delivered the exact color page and canonical final URL
+on explicit fresh navigation.
+
+Keep the distinct DNS and peer errors and traffic assertions inside the
+child. Adding diagnostic fields would change the [v2 protocol](decisions/047-broker-receipts.md).
+A failed assertion breaks the pipe, so the host can detect failure but
+cannot diagnose the specific child assertion. Before adding the fixtures,
+the first mixed case failed as expected with `Denied` for an unknown path.
+
+On `f164a6f` with this revision, x86_64 Linux and Rust 1.88.0,
+`cargo test --locked --offline -p broker` passed 17 library tests, 18
+driver tests and the harness-free example in both debug and release.
+None ignored or filtered. Strict all-target broker Clippy passed in both
+profiles. Package formatting, the source guard, 16 fixture checksums,
+validation of 111 documents and staged whitespace review passed.
+Normal dependencies exclude the reference server. The release library
+excludes the socket adapter. Linux `strace` saw zero network calls in the debug test binaries
+and release example, no fixture or profile opens in the example and
+exactly one child for each of tab 9's four generations.
+
+No production changes, new authority or gate changes. No workspace,
+Mac, signed shell, actual DNS or socket tests. Repeat on the isolated
+target path under the [remaining M4 checks](gates.md#m4--static-browsing).
 
 ## Signed scene stability
 
@@ -42,7 +80,9 @@ and scrolling. A fixed delay would still depend on AppKit scheduling.
 Separate diagnostics keep exact scroll, frame, geometry and history checks.
 The focused signed Mac run passed all five operations, including explicit
 recovery. Linux `make check` passed 489 Rust tests and five coordinator
-cases. This changes the test only. Full Mac verification remains separate.
+cases. This changes the test only. Full `make verify` on the development
+Mac passed at `f164a6f` with 528 Rust tests, native history controls,
+all five signed tab operations and both pressure scenarios.
 
 ## Reader quick start
 
