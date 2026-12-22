@@ -673,3 +673,11 @@ Run `make signed-host-test` on the development Mac or include it with
 Expect positive controls, six explicit denials and a verified restart.
 The test uses an exclusive random folder in its own container. An interrupted
 run can leave that test folder. Do not substitute a personal application path.
+
+## Import-free build experiment
+
+On a development machine with Rust 1.88's `wasm32-unknown-unknown` standard
+library and Node 24 with the Wasm interpreter, run `sh tests/module.sh`.
+The [smoke test](../tests/module.mjs) checks imports, lifetime, growth and
+separate memory, layout, image and sheet discovery, a solid pixel and a
+link reply. It takes no remote input. The test tool is never packaged.

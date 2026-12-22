@@ -353,3 +353,12 @@ See [ADR 034](decisions/034-job-admission.md) for the limits of this estimate.
 `HOST_PROBE` and a private test identity. Only this variant exercises the
 external sentinels, loopback denials and controlled restart. Normal launch
 keeps automatic persistence disabled.
+
+## Import-free module experiment
+
+[The module](../crates/render-module/src/lib.rs) reserves input memory once.
+The trusted caller copies one bounded packet, chooses the mode and supplies
+all three identities independently. A successful result encodes the output
+offset in the upper 32 bits and length below. Validate both before copying,
+then validate the reply through the existing protocol. Zero or a trap is
+terminal. The standalone interpreter smoke check grants no app capability.

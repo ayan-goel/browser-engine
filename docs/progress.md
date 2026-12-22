@@ -45,6 +45,26 @@ Reviewed the scope against F02 and the shared-container failure. No executable
 change, privileged entitlement or live request in this revision. Only a
 separate broker is eligible for future activation after verification.
 
+## Import-free module
+
+**2026-12-21 · Revision 0.12c · A03, S01–S03 · Build experiment only**
+
+The [new target](../crates/render-module/src/lib.rs) puts the existing
+renderer behind a single-use memory buffer. No second parser, host callbacks,
+WASI imports or new Rust dependencies. One guest instance handles exactly
+one request. This costs a copy in each direction and does not limit native
+host authority or establish a production sandbox.
+
+The initial harness had no compiled module. On Linux Rust 1.88, targeting
+`wasm32-unknown-unknown`, `sh tests/module.sh` built the release module and
+ran Node 24.22.1's existing interpreter as a test tool with Wasm JIT disabled.
+No imports were present. All four processing modes passed, including wrong
+identity and role refusal, repeated call rejection, separate memory between
+two instances and a failed memory growth past 192 MiB. Strict target Clippy
+passed. This is not a product runtime. Native containment, Mac lifetime,
+budget and full parity tests remain open. The shared filename still blocks
+public content.
+
 ## Stream-only renderer
 
 **2026-12-21 · Revision 0.12b · A03, S02**

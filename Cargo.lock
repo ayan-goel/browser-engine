@@ -166,6 +166,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "render-module"
+version = "0.1.0"
+dependencies = [
+ "protocol",
+]
+
+[[package]]
 name = "resources"
 version = "0.1.0"
 dependencies = [
