@@ -289,7 +289,9 @@ connection. Derive the peer and name from the pinned request, never from
 transport metadata. Check ticket freshness before each incoming record.
 Send one GET only after TLS authentication. Require authenticated closure,
 clean EOF and HTTP policy acceptance before releasing bytes. No socket or
-public load is enabled by this component.
+public load is enabled by this component. Accept arbitrary byte splits and
+coalesced records with at most one partial TLS record buffered. A truncated
+record at EOF retires the exchange even after otherwise complete HTTP data.
 
 ## Scripting
 
@@ -356,6 +358,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.9b | 2026-12-21 | [Stream assembly](docs/progress.md#stream-assembly) for F03 and S03. |
 | 0.9a | 2026-12-21 | [Evidence index and structural checks](docs/progress.md#evidence-index). |
 | 0.9 | 2026-12-21 | [Controlled HTTPS](docs/progress.md#controlled-https) across F01–F04. |
 | 0.8 | 2026-12-21 | [Design workflow](docs/progress/2026-12-21-shell.md#design-workflow) and M7 acceptance. |

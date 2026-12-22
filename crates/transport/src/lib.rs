@@ -1,5 +1,5 @@
 //! One controlled HTTPS hop. A driver owns the clock, synthetic peer and
-//! record boundaries. This crate neither resolves hosts nor opens sockets.
+//! delivery schedule. This crate neither resolves hosts nor opens sockets.
 #![forbid(unsafe_code)]
 
 use resources::PinnedGet;
@@ -38,6 +38,7 @@ pub struct Exchange {
     ticket: Ticket,
     pinned: PinnedGet,
     state: State,
+    partial: Vec<u8>,
 }
 
 impl Exchange {
@@ -58,6 +59,7 @@ impl Exchange {
             Self {
                 ticket,
                 pinned,
+                partial: Vec::new(),
                 state: State::Handshake(Box::new(handshake)),
             },
             hello,
@@ -68,21 +70,54 @@ impl Exchange {
         self.pinned.peer()
     }
 
-    /// Feed a complete TLS record. Deliver any outbound records synchronously
-    /// before advancing the driver. Any error permanently ends this hop.
-    pub fn receive(&mut self, broker: &mut Broker, record: &[u8]) -> Result<Vec<u8>, Error> {
-        let state = std::mem::replace(&mut self.state, State::Retired);
-        if matches!(state, State::Retired) {
+    /// Deliver returned bytes to the peer before feeding another read.
+    /// A partial record cannot trigger authentication or body processing.
+    pub fn feed(&mut self, broker: &mut Broker, mut input: &[u8]) -> Result<Vec<u8>, Error> {
+        let result = self.consume(broker, &mut input);
+        if result.is_err() {
+            self.state = State::Retired;
+            self.partial.clear();
+            // HTTP errors may already have retired the ticket. Its exact hop
+            // identity prevents this cleanup from touching a replacement.
+            let _ = broker.transport_failed(self.ticket);
+        }
+        result
+    }
+
+    fn consume(&mut self, broker: &mut Broker, input: &mut &[u8]) -> Result<Vec<u8>, Error> {
+        if matches!(self.state, State::Retired) {
             return Err(Error::Closed);
         }
         broker.check_pinned(self.ticket)?;
-        let (next, bytes) = self.step(state, broker, record).inspect_err(|_| {
-            // HTTP framing errors already retire the flight. A second
-            // retirement is stale and cannot affect a replacement.
-            let _ = broker.transport_failed(self.ticket);
-        })?;
-        self.state = next;
-        Ok(bytes)
+        while !input.is_empty() {
+            if matches!(self.state, State::AwaitEof) {
+                return Err(Error::Closed);
+            }
+            // The fixed header must pass the record ceiling before any
+            // declared payload can influence the size of this buffer.
+            take_until(&mut self.partial, input, 5);
+            if self.partial.len() < 5 {
+                break;
+            }
+            let size = tls::record_len(&self.partial)?;
+            take_until(&mut self.partial, input, size);
+            if self.partial.len() < size {
+                break;
+            }
+            let state = std::mem::replace(&mut self.state, State::Retired);
+            let (next, bytes) = self.step(state, broker, &self.partial)?;
+            self.state = next;
+            self.partial.clear();
+            if !bytes.is_empty() {
+                // No early data or unsolicited traffic. A response cannot
+                // precede the GET, and no bytes may follow peer shutdown.
+                if !input.is_empty() {
+                    return Err(Error::Tls(tls::Error::Unexpected));
+                }
+                return Ok(bytes);
+            }
+        }
+        Ok(Vec::new())
     }
 
     fn step(
@@ -132,4 +167,11 @@ impl Exchange {
         broker.cancel(self.ticket.request())?;
         Ok(())
     }
+}
+
+fn take_until(buffer: &mut Vec<u8>, input: &mut &[u8], limit: usize) {
+    let n = limit.saturating_sub(buffer.len()).min(input.len());
+    let (chunk, rest) = input.split_at(n);
+    buffer.extend_from_slice(chunk);
+    *input = rest;
 }

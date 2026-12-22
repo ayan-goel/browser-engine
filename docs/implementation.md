@@ -196,6 +196,6 @@ No parser or request scheduling is implicit in this API.
 
 [Exchange](../crates/transport/src/lib.rs) starts from a broker dispatch ticket
 and a complete supplied address set. Its caller supplies the trusted anchor.
-Feed each complete TLS record to `receive` and return any outbound records to
+Pass arbitrary reads to `feed` and deliver any outbound records immediately to
 the same peer. The driver advances broker time before each delivery. A clean
 `eof` produces a broker completion. Cancellation or failure retires the hop.

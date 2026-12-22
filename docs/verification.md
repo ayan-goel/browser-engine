@@ -366,3 +366,7 @@ Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../cra
 for exact request bytes, authenticated closure, an expired ticket before GET,
 wrong trust, early EOF and an extra record after closure. The peer lives in
 memory. No HTTP message in the test requires a live host or system trust root.
+
+[Stream tests](../crates/transport/tests/stream.rs) use six transport read
+strides, chunked HTTP and a complete Guide fixture. Include premature EOF,
+extra data before client Finished and excessive record headers.

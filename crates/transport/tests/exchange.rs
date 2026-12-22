@@ -27,7 +27,7 @@ fn start(path: &str, peer: &mut Peer) -> (Broker, Exchange) {
 
 fn request(broker: &mut Broker, channel: &mut Exchange, peer: &mut Peer) -> String {
     for record in peer.outgoing() {
-        let send = channel.receive(broker, &record).unwrap();
+        let send = channel.feed(broker, &record).unwrap();
         peer.deliver(&send);
     }
     assert!(!peer.server.is_handshaking());
@@ -56,7 +56,7 @@ fn authenticated_response_is_released_once_after_close() {
     let records = peer.outgoing();
     assert!(records.len() > 2);
     for part in records {
-        let response = channel.receive(&mut broker, &part).unwrap();
+        let response = channel.feed(&mut broker, &part).unwrap();
         peer.deliver(&response);
     }
     let Completion::Loaded(resource) = channel.eof(&mut broker).unwrap() else {
@@ -73,7 +73,7 @@ fn a_timed_out_handshake_cannot_send_a_get() {
     assert_eq!(broker.advance(Duration::from_secs(11)).unwrap().len(), 1);
     let server = peer.outgoing();
     assert_eq!(
-        channel.receive(&mut broker, &server[0]),
+        channel.feed(&mut broker, &server[0]),
         Err(Error::Broker(BrokerError::Stale))
     );
 }
@@ -90,7 +90,7 @@ fn wrong_identity_and_incomplete_tls_never_release_a_document() {
         .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 1\r\n\r\na")
         .unwrap();
     for part in peer.outgoing() {
-        channel.receive(&mut broker, &part).unwrap();
+        channel.feed(&mut broker, &part).unwrap();
     }
     assert!(matches!(
         channel.eof(&mut broker),
@@ -120,13 +120,13 @@ fn untrusted_peer_never_receives_an_application_request() {
     .unwrap();
     server.deliver(&hello);
     let result = server.outgoing().into_iter().try_for_each(|r| {
-        let output = channel.receive(&mut broker, &r)?;
+        let output = channel.feed(&mut broker, &r)?;
         assert!(output.is_empty());
         Ok(())
     });
     assert_eq!(result, Err(Error::Tls(tls::Error::Certificate)));
     assert_eq!(broker.decoded_bytes(id.document()), Err(BrokerError::Stale));
-    assert_eq!(channel.receive(&mut broker, &[]), Err(Error::Closed));
+    assert_eq!(channel.feed(&mut broker, &[]), Err(Error::Closed));
 }
 
 #[test]
@@ -144,9 +144,9 @@ fn cancellation_ends_the_hop_before_delivery() {
         .unwrap();
     peer.server.send_close_notify();
     for part in peer.outgoing() {
-        channel.receive(&mut broker, &part).unwrap();
+        channel.feed(&mut broker, &part).unwrap();
     }
-    assert_eq!(channel.receive(&mut broker, &[1]), Err(Error::Closed));
+    assert_eq!(channel.feed(&mut broker, &[1]), Err(Error::Closed));
     assert!(matches!(
         channel.eof(&mut broker),
         Err(Error::Broker(BrokerError::Stale))

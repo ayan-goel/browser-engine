@@ -7,6 +7,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Stream assembly
+
+**2026-12-21 · Revision 0.9b · F03, S03 · Controlled transport**
+
+TLS previously required each caller to supply exact records. One incremental
+buffer now accepts fragmented or coalesced bytes after checking the fixed
+header. A malformed length, timeout, incomplete EOF, early response or data
+after shutdown retires the hop. This keeps record state with the authenticated
+session and costs one bounded copy. The first tests found no byte stream API.
+
+Rust 1.88 on Linux, locked transport tests and strict Clippy passed. The
+synthetic guide body matched at six read strides including one byte and
+coalesced records. No live network or privileged access. Next, verify the
+controlled response through document isolation.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**
