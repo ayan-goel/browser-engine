@@ -19,21 +19,25 @@ enum NavigationChecks {
         let late = page.lastDelivery
         await gate.ready()
         queue.beforeDelivery = nil
+        host.window.contentView?.layoutSubtreeIfNeeded()
         let pending = try page.snapshot()
-        guard pending.pending == guide, pending.url == home, !pending.canBack,
+        guard host.visibleLoading == "Loading " + guide, host.visibleIssue == nil,
+              pending.pending == guide, pending.url == home, !pending.canBack,
               host.location.stringValue == home, host.window.title == start.title else {
             throw Failure("Input exposed a provisional page as committed")
         }
+        try capturePending(host)
         page.open(color)
         host.larger()
         await page.settle()
+        host.window.contentView?.layoutSubtreeIfNeeded()
         let winner = try page.snapshot()
         gate.release()
         await waitForDelivery(late)
         #if NAVIGATION_PROBE
         try page.expectCounts(2, 1)
         #endif
-        guard winner.url == color, winner.pending == nil, winner.zoom == 1.1,
+        guard host.visibleLoading == nil, winner.url == color, winner.pending == nil, winner.zoom == 1.1,
               try page.snapshot().generation == winner.generation, host.location.stringValue == color,
               host.window.title == winner.title, host.back.isEnabled else {
             throw Failure("Late A replaced B or republished a stale frame")
@@ -50,6 +54,18 @@ enum NavigationChecks {
         try await checkFixtureReplies()
         #endif
         print("Native navigation checks passed.")
+    }
+
+    private static func capturePending(_ host: ReaderWindow) throws {
+        guard let view = host.window.contentView,
+              let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+            throw Failure("Cannot inspect provisional state")
+        }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else {
+            throw Failure("Cannot encode provisional state")
+        }
+        try png.write(to: URL(fileURLWithPath: "target/loading.png"), options: .atomic)
     }
 
     private static func checkBackground(_ host: ReaderWindow, _ queue: ReaderQueue) async throws {
@@ -115,7 +131,7 @@ enum NavigationChecks {
             let retired = try page.snapshot()
             gate.release()
             await waitForDelivery(late)
-            guard retired.url == home, retired.pending == nil,
+            guard host.visibleLoading == nil, retired.url == home, retired.pending == nil,
                   (retired.error != nil) == (action == "deny"), retired.canForward,
                   try page.snapshot().generation == retired.generation else {
                 throw Failure("Late result survived \(action)")

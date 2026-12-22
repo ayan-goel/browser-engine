@@ -32,7 +32,9 @@ entries per mode, clear transfers independently and discard private entries
 on final private close. No host paths, OS quarantine claims or real transfers.
 
 **M2 provisional reader (B2, B5, N01–N02).** Keep at most one pending
-fixture destination per tab, separate from the committed snapshot. Admit a
+fixture destination per tab, separate from the committed snapshot.
+Display its path and origin beneath the address field without exposing
+a query or fragment. Keep drafts and committed titles unchanged. Admit a
 single preparation per hop and up to five fixture redirects. Check the tab,
 generation and hop before dispatch, redirect, failure, cancellation and
 commit. Replacement, denied address entry, stop and tab teardown retire

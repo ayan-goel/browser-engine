@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.40 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.41 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -324,6 +324,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.41 | 2026-12-22 | [Provisional addresses](docs/progress.md#provisional-addresses) shown separately from the committed page and draft. |
 | 0.40 | 2026-12-22 | [Clear recently closed tabs](docs/progress.md#clear-recently-closed-tabs) with the owning Library history. |
 | 0.39 | 2026-12-22 | [QuickJS timing](docs/progress.md#quickjs-timing) in development and test builds. |
 | 0.38 | 2026-12-22 | [Native address boundaries](docs/progress.md#native-address-boundaries) for typed hosts and fixture paths. |

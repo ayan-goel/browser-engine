@@ -15,6 +15,11 @@ exercise find, link drag versus click, a separate test pasteboard, accessibility
 labels and stale action rejection. Verify VoiceOver reading order, wrapped link
 activation and normal copy and paste with synthetic text on the desktop.
 
+Inspect `target/loading.png` during the native run. The existing address
+must remain in the field with the pending destination on its own line.
+Check the pending label after a redirect while preserving the active draft
+and after stop, denial and replacement.
+
 ## Offline address classification
 
 Run the focused B2 checks with the bundled pages and synthetic addresses.

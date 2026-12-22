@@ -145,7 +145,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         if location.currentEditor() == nil { location.stringValue = snapshot.url }
         back.isEnabled = snapshot.canBack
         forward.isEnabled = snapshot.canForward
-        showIssue(snapshot.error)
+        showIssue(snapshot.error, pending: snapshot.pending)
     }
 
     @objc func closeTab() {
@@ -199,18 +199,30 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         onClose?()
     }
 
-    var visibleIssue: String? {
+    private var loading = false
+    var visibleLoading: String? { loading ? visibleStatus : nil }
+    var visibleIssue: String? { loading ? nil : visibleStatus }
+
+    private var visibleStatus: String? {
         guard issue.superview != nil, !issue.isHiddenOrHasHiddenAncestor, !issue.bounds.isEmpty else {
             return nil
         }
         return issue.stringValue
     }
 
-    func showIssue(_ message: String?) {
-        guard issue.stringValue != message ?? "" else { return }
-        issue.stringValue = message ?? ""
-        // Reserve space outside page coordinates so error UI never obscures a link.
-        issue.isHidden = message == nil
-        issueHeight.constant = message == nil ? 0 : 26
+    func showIssue(_ message: String?, pending: String? = nil) {
+        // Keep provisional destinations out of the address field and tab
+        // title. A fragment or query can carry user input, even in fixtures.
+        let destination = pending.map { $0.prefix { $0 != "#" && $0 != "?" } }
+        let text = message ?? destination.map { "Loading " + $0 }
+        let provisional = message == nil && destination != nil
+        guard issue.stringValue != text ?? "" || provisional != loading else { return }
+        loading = provisional
+        issue.stringValue = text ?? ""
+        issue.textColor = provisional ? .secondaryLabelColor : .systemRed
+        issue.setAccessibilityLabel(provisional ? "Pending destination" : "Page error")
+        // Keep both states outside page coordinates so neither hides a link.
+        issue.isHidden = text == nil
+        issueHeight.constant = text == nil ? 0 : 26
     }
 }

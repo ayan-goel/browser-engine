@@ -31,6 +31,28 @@ and 26 timeouts on the old binary and zero on the new one. The normal
 worker suite and all 482 Linux checks passed. Host suspension can still
 exhaust a deadline. No script permissions changed.
 
+## Provisional addresses
+
+**2026-12-22 · Revision 0.41 · M2 · B2, B06–B09, D01, N01–N02**
+
+The native label below the address field now shows the pending fixture
+destination on a neutral background. Only the committed address or the
+active draft belongs in the field. Drop query and fragment text before
+displaying a destination. Errors and pending states have separate labels
+and colors in the same reserved space.
+
+Applied the frontend and Blob designs guidance with the Safari and Apple
+[toolbar references](progress/2026-12-22-presentation.md#signed-reader-presentation) to two local
+HTML mockups. Replacing the tab title obscured the current page. Keeping
+a separate line made both addresses readable, at the cost of temporary
+viewport space. Reviewed the 940 pt native capture. The committed home
+address, pending guide, title and first heading were all visible.
+
+On arm64 macOS 27.2.1 the new check failed before the indicator existed.
+Debug self-tests and `make navigation-test` then passed, including pending
+guide and color after redirect, unchanged draft and committed address,
+retirement on Esc and no stale label after commit. No live requests.
+
 ## Clear recently closed tabs
 
 **2026-12-22 · Revision 0.40 · M2 · B03, B10, P04, D01**

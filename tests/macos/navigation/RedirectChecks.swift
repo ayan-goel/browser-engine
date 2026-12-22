@@ -95,8 +95,9 @@ extension NavigationChecks {
         first.release()
         await waitForDelivery(original)
         try page.expectCounts(2, 0)
+        host.window.contentView?.layoutSubtreeIfNeeded()
         let pending = try page.snapshot()
-        guard pending.url == home, pending.pending == color, pending.title == initial.title,
+        guard host.visibleLoading == "Loading " + color, pending.url == home, pending.pending == color, pending.title == initial.title,
               !pending.canBack, !pending.canForward, !pending.replacedDocument,
               pending.scene.runs.map(\.text) == initial.scene.runs.map(\.text),
               host.window.title == initial.title, host.window.firstResponder === draft,
@@ -116,7 +117,7 @@ extension NavigationChecks {
         await page.settle()
         try page.expectCounts(2, 1)
         let committed = try page.snapshot()
-        guard committed.url == color, committed.pending == nil, committed.error == nil,
+        guard host.visibleLoading == nil, committed.url == color, committed.pending == nil, committed.error == nil,
               committed.title == "The color of a pixel", host.window.title == committed.title,
               committed.canBack, !committed.canForward, host.window.firstResponder === resumed,
               resumed.string == "unsubmitted", host.currentTab.draft == resumed.string else {
