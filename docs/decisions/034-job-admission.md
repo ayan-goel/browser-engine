@@ -37,6 +37,12 @@ both counters. The common nondecreasing case appends directly. Ordered
 insertion and explicit cancellation can still move a suffix. This keeps
 the stable order without a separate heap or cancellation index.
 
+**Measured.** The [limit check](../verification/script.md#script-limits-in-bytes-and-time)
+counts the entries in the VM queue when a task ends. Exposed registration
+stops at 1,000. An internal burst reached 2,497 and a native `map` over
+thenables reached 3,327 before the next poll. The worker then stopped
+without running any of them. QuickJS polls every 10,000 calls or loop turns.
+
 **Open gate.** Creation is neither an enqueue event nor a veto. A running
 task may enqueue work before the next check. Internal jobs need not create
 a promise. A universal pre-enqueue bound requires a separately reviewed VM

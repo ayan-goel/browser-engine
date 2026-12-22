@@ -13,6 +13,12 @@ output and retires a [running timer](../../crates/script/src/navigation.rs)
 before starting its replacement. See [ADR 023](../decisions/023-script.md) and the
 [signed check](../verification/script.md#m5-script-experiments). No browser call path exists.
 
+[Sessions](../../crates/script/src/session.rs) keep one compiled document
+alive for [fixed messages](../../crates/script/src/wire.rs) and paint after
+each task. The [host slot](../../crates/script/tests/host/slot.rs) and
+[process owner](../../crates/script/tests/host/peer.rs) are test code shared
+with the [Mac stage](../../tests/macos/script/ScriptStage.swift). See [ADR 098](../decisions/098-script-session.md).
+
 [Document edits](../../crates/engine/src/html/dom/mutation.rs) preflight the
 existing arena and invalidate computed state via `Document::take_dirty`.
 Only ASCII element and attribute names starting with a letter and continuing

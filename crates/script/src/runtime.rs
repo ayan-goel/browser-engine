@@ -5,6 +5,10 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 pub mod boundaries;
+pub mod measure;
+
+const HEAP: usize = 64 * 1024 * 1024;
+const STACK: usize = 512 * 1024;
 
 #[derive(Clone, Copy)]
 struct TaskDeadline(Instant);
@@ -43,8 +47,8 @@ pub struct Vm {
 impl Vm {
     pub fn new() -> Result<Self, Failure> {
         let runtime = Runtime::new().map_err(|_| Failure::Script)?;
-        runtime.set_memory_limit(64 * 1024 * 1024);
-        runtime.set_max_stack_size(512 * 1024);
+        runtime.set_memory_limit(HEAP);
+        runtime.set_max_stack_size(STACK);
         let context = Context::custom::<(
             intrinsic::Eval,
             intrinsic::MapSet,
@@ -100,12 +104,14 @@ impl Vm {
             action(ctx.clone()).map_err(|_| {
                 let error = ctx.catch();
                 match error.as_exception().and_then(|e| e.message()).as_deref() {
-                    Some("Maximum call stack size exceeded") => Failure::Stack,
-                    Some("out of memory") => Failure::Heap,
-                    _ => Failure::Script,
+                    Some("Maximum call stack size exceeded") => Some(Failure::Stack),
+                    Some("out of memory") => Some(Failure::Heap),
+                    Some(_) => Some(Failure::Script),
+                    None => None,
                 }
             })
         });
+        let result = result.map_err(|reason| reason.unwrap_or_else(|| self.unnamed()));
         self.check()?;
         let value = result?;
         for _ in 0..JOBS {
@@ -119,6 +125,18 @@ impl Vm {
             return Err(Failure::Jobs);
         }
         Ok(value)
+    }
+
+    fn unnamed(&self) -> Failure {
+        // Small objects can fill the heap so completely that the VM cannot
+        // allocate the text of its own error. Only a nearly full heap may
+        // explain a missing message. A script can also throw a bare null.
+        let usage = self.runtime.memory_usage();
+        if usage.malloc_limit - usage.malloc_size < 1024 * 1024 {
+            Failure::Heap
+        } else {
+            Failure::Script
+        }
     }
 
     fn check(&self) -> Result<(), Failure> {

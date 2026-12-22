@@ -42,6 +42,22 @@ impl Worker {
         }
     }
 
+    /// Read one exact record of integers from a case that exits normally.
+    pub(super) fn numbers<const N: usize>(mut self) -> [u64; N] {
+        // Each record fits the pipe, so waiting before reading cannot block
+        // the worker. Any extra byte fails the ordinary silence check.
+        let mut bytes = vec![0; N * 8];
+        let mut stdout = self.child.stdout.take().unwrap();
+        while self.child.try_wait().unwrap().is_none() {
+            assert!(Instant::now() < self.deadline, "measurement timed out");
+            thread::sleep(Duration::from_millis(5));
+        }
+        stdout.read_exact(&mut bytes).unwrap();
+        self.child.stdout = Some(stdout);
+        assert_eq!(self.wait(), Outcome::Code(0));
+        std::array::from_fn(|i| u64::from_le_bytes(bytes[i * 8..][..8].try_into().unwrap()))
+    }
+
     pub(super) fn navigate(mut self) {
         // The callback signals after queuing stale work. Waiting on the pipe
         // directly would bypass the watchdog if the worker never reached it.

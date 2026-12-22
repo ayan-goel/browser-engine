@@ -1,11 +1,62 @@
 # Project progress
 
 **Current stage** · M1 and M3 passed for the controlled fixtures. M2 remains open.
+J1–J3 passed on the isolated worker. M5 still needs S1–S3.
 M4 components run on controlled input. Public access, scripts and distribution
 remain disabled in the app.
 
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
+
+## Script session evidence
+
+**2026-12-22 · Revision 0.58-script-evidence.1 · M5 · J01–J03, S02–S03 · J1–J3 verified**
+
+A [fixed session](decisions/098-script-session.md) now drives the script
+worker with compiled inputs and returns one frame per task. The host shows
+it only for the current document and operation. J1–J3 are closed. M5 stays
+open for S1–S3, and no script route exists in Browser.app.
+
+**J1.** Each of five event frames matched an independent static document in
+all 128,000 bytes. A complete late frame from the same fixture with the same
+operation number was refused because its document had been replaced.
+
+**J2.** On macOS 27.2.1 the last accepted recursion used 527,040 bytes with
+1,008 per step against 524,288. The excess is the native callback below the
+VM's check. The heap held 101,384 live bytes plus a 67,007,159-byte buffer
+and refused one byte more. Small objects filled 67,108,488 of 67,108,864.
+Medians from deadline to return were 8, 10 and 52 µs and the maximum was
+84 µs over 33 samples. The [queue counts](decisions/034-job-admission.md)
+show that internal bursts can pass 1,000 entries before the VM stops. None ran.
+
+**Two findings.** A heap filled by small objects had no room for its own
+error text and exited as a script error (3). It now exits as heap (12), and
+a bare `throw null` still exits 3. One native string search never polls the
+interrupt. Only the two-second process deadline ends it, so that watchdog
+must stay independent of the VM.
+
+**Native navigation.** Beside a real unordered `ReaderWindow`, the longest
+main queue gap was 22.6 ms idle and 25.0 ms while a worker was stalled for
+its whole life. The limit is 100 ms. Native commits replaced a stalled and
+a looping callback in 1–40 ms, each worker ended by our signal. Late
+callbacks and frames changed nothing. Reload, Back, Forward and recovery
+began with zero submissions. Thirteen consecutive runs passed. The first
+measurement failed at 257 ms with the same 245 ms gap when idle. The cause
+was the unoptimized painter, so the target now builds the reader as shipped.
+One early run sent input before a reopened page was ready. The test now waits.
+
+**J3.** An [observer](../crates/script/macos/observe.c) loaded into the signed,
+sandboxed worker counted zero sockets, sends, Mach messages, files opened
+for writing, shared mappings, children or disk writes in eleven cases and
+two sessions. The kernel's message total was 2 in every run, both from the
+observer. Each counter moved in a separate control. None of 126 imports
+opens a network or service connection. No sudo was used.
+
+**Checks.** The signed worker suite and denials, observer and native test
+passed on the Mac with Rust 1.88.0. The portable suite, format and Clippy
+passed on Linux. The observer cannot name a raw system call, but kernel
+totals include them. The native test uses unordered windows, so it does
+not cover visible focus. No workspace run.
 
 ## Page session
 

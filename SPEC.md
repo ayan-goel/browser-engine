@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.61 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.62 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -330,6 +330,9 @@ fixture document queries, first and last element child lookup and a single
 inline RGB background color. Check submit cancellation, delegated clicks,
 propagation stops independent of default prevention, text and exact pixels,
 including replacement with a fresh copy. Accept no runtime page input.
+A [test session](docs/decisions/098-script-session.md) sends one compiled input
+or one timer turn and paints after each task. Only the current document and
+operation may publish a frame.
 
 ## Data
 
@@ -420,6 +423,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.62 | 2026-12-22 | Integrate [script task frames](docs/decisions/README.md) and shipped app denial checks (M2, M5, J01–J03, B01–B05, S01–S03). M2 and M5 stay open. |
+| 0.58-script-evidence.1 | 2026-12-22 | M5, J01–J03, S02–S03 [Script session evidence](docs/progress.md#script-session-evidence) closes J1–J3 on the signed worker. S1–S3 keep M5 open. |
 | 0.61 | 2026-12-22 | Integrate the portable [page session](docs/decisions/095-page-session.md) (M4, A01–A03, B06–B09, N01–N05). The reader does not link it. |
 | 0.58-session.1 | 2026-12-22 | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03 [Page session](docs/progress.md#page-session) orders one tab's work over controlled services. No reader or gate change. |
 | 0.60 | 2026-12-22 | Integrate the unshipped [network child](docs/decisions/093-live-broker.md) with caller-bound broker delivery (F01–F04, N01–N05, S01–S04). No gate change. |

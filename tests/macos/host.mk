@@ -72,3 +72,22 @@ actions-shell-test:
 		$(ACTION_VIEWS) $(ACTIONS)/DecisionView.swift $(ACTIONS)/Workflow.swift $(ACTIONS)/Assertions.swift \
 		$(ACTIONS)/shell/*.swift $(ACTION_SHELL)/libfixture.a -o $(ACTION_SHELL)/checks
 	$(ACTION_SHELL)/checks
+
+# Drive a signed script worker beside the native reader. Optimize both, since
+# delays in an unoptimized painter say nothing about the shipped shell. Neither the bridge
+# nor the worker is linked into or bundled with Browser.app.
+SCRIPT_SHELL := target/script-shell
+.PHONY: script-shell-test
+verify: script-shell-test
+script-shell-test:
+	rm -rf $(SCRIPT_SHELL)/ScriptWorker.app
+	mkdir -p $(SCRIPT_SHELL)
+	cargo build --offline --locked --release -p script --bin script-worker --target-dir target/script-test
+	sh crates/script/macos/bundle.sh target/script-test/release/script-worker $(SCRIPT_SHELL)/ScriptWorker.app
+	cargo build --offline --locked --release -p browser
+	rustc --edition=2024 -O -D warnings --crate-type=staticlib --extern browser=target/release/libbrowser.rlib \
+		-L dependency=target/release/deps tests/macos/script/bridge.rs -o $(SCRIPT_SHELL)/libscript.a
+	swiftc -O -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 \
+		-module-cache-path "$(CURDIR)/$(SCRIPT_SHELL)/swift-cache" -import-objc-header tests/macos/script/Script.h \
+		$(ACTION_VIEWS) tests/macos/script/*.swift $(SCRIPT_SHELL)/libscript.a -o $(SCRIPT_SHELL)/checks
+	$(SCRIPT_SHELL)/checks "$(CURDIR)/$(SCRIPT_SHELL)/ScriptWorker.app/Contents/MacOS/script-worker"

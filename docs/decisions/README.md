@@ -73,6 +73,7 @@
 | [090 · Signed broker Stop](090-broker-lease.md) | Controlled M4 | A03, F03, N01–N02, S02–S03, shared XPC deadline, checked cleanup and same-service recovery |
 | [093 · Network child](093-live-broker.md) | Not activated | M4, F01–F04, N01–N05, S01–S04, sockets, system resolver, public intent, clock window and build guard |
 | [095 · Page session](095-page-session.md) | Offline | M4, A01–A03, B06–B09, F02–F03, N01–N05, S01–S03, load order, retirement, bands and typed failures |
+| [098 · Script session](098-script-session.md) | Test only | M5, J01–J03, S02–S03, fixed inputs, frames per task and document replacement |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
