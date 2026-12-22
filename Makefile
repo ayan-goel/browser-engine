@@ -45,6 +45,7 @@ browser: release
 	codesign --force --sign - --entitlements $(BUNDLE)/Browser.entitlements $(APP)
 	codesign --verify --strict $(APP)
 	plutil -lint $(APP)/Contents/Info.plist
+	sh tests/network-child.sh $(APP) target/release/libbrowser.a
 
 verify: check native-test signed-host-test
 	$(MAKE) -f tests/protocol.mk sandbox-test
@@ -82,6 +83,7 @@ pressure-test:
 	python3 tests/launch-study/check.py --pressure
 
 include tests/macos/host.mk
+include tests/network-child.mk
 
 .PHONY: isolated-browser packaged-test
 isolated-browser:

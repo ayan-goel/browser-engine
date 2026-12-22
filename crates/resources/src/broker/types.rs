@@ -4,6 +4,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::{MediaType, RequestError, StaticError, Subresource, Url};
 
 /// Only the trusted offline driver can label synthetic input as controlled.
+/// Live means one navigation the user asked for in trusted chrome. A page,
+/// a timer and a form can never produce it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Intent {
     Controlled,

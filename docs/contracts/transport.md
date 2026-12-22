@@ -138,10 +138,22 @@ wait to one second, without retry or fallback. Discard partial work on
 any failure. Return redirects to the scheduler for a fresh hop. No network
 permissions, live loader, ambient trust or change to [ADR 036](../decisions/036-broker-authority.md).
 
-**Socket boundary (F02–F03, S01–S03).** Type-check a private standard
-library adapter only in broker unit-test builds. It must have no constructible
-authority, runtime switch or executable. Never invoke it in controlled tests.
-Use synthetic channels for all runtime evidence.
+**Socket boundary (F02–F03, S01–S03).** Compile the TCP adapter only in
+broker unit tests and under `--cfg network_child`. Require one owned authority
+value per process. In unit tests that value reaches loopback only. In
+production it refuses every address the shared policy refuses. Poll in slices
+of at most 50 ms so a stop closes the socket promptly. No UDP, retry or
+second address. See [ADR 093](../decisions/093-live-broker.md).
+
+**Network child, not activated (A03, F01–F04, N01–N05, S01–S04).** Speak
+broker IPC v2 with a scheduler that admits Live intent only. Look names up
+through the macOS system service for each hop and refuse the set if any
+answer is denied or withdrawn. Wait no longer than the hop's remaining
+header or total time. Admit queries and refuse fragments and numeric hosts.
+Check the wall clock against the 90-day trust window before each lookup and
+judge certificates at that reading. Treat a closed request pipe as a stop.
+Use the reviewed Mozilla roots with no test or fallback anchor. No ordinary
+build may contain this child. The controlled path above is unchanged.
 
 **Controlled broker IPC v2 (A03, B06–B09, F01–F04, N01–N02, S01–S03).** Bind a
 private pipe pair to a trusted test executable, tab and document at launch.

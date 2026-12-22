@@ -1,12 +1,13 @@
 use std::net::{IpAddr, SocketAddr};
 
-use crate::{Url, UrlError, address::check_public};
+use crate::{Url, UrlError, address::check_public, dns::is_literal};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RequestError {
     Url(UrlError),
     NotHttps,
     BlockedPort,
+    LiteralHost,
     OriginChange,
     RedirectLimit,
     NoAddresses,
@@ -53,6 +54,16 @@ impl Get {
             subresource: None,
             redirects: 0,
         })
+    }
+
+    /// Public loads need a DNS name. The TLS profile authenticates names
+    /// only, so refuse a numeric host before any lookup or connection.
+    pub(crate) fn public_document(url: Url) -> Result<Self, RequestError> {
+        let get = Self::document(url)?;
+        if is_literal(get.url.origin().host()) {
+            return Err(RequestError::LiteralHost);
+        }
+        Ok(get)
     }
 
     pub fn url(&self) -> &Url {

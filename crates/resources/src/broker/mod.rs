@@ -22,6 +22,16 @@ pub struct Broker {
     pending: Vec<Fetch>,
     active: Vec<Flight>,
     now: Duration,
+    mode: Mode,
+}
+
+// Fix the admitted intent for the scheduler's lifetime. A process built for
+// synthetic peers can never be asked for a public load, or the reverse.
+#[derive(Default)]
+enum Mode {
+    #[default]
+    Controlled,
+    Public,
 }
 
 #[derive(Default)]
@@ -53,6 +63,15 @@ impl Fetch {
 }
 
 impl Broker {
+    /// Schedule only deliberate public documents and their same-origin
+    /// sheets and images. This selects policy and grants no I/O.
+    pub fn public() -> Self {
+        Self {
+            mode: Mode::Public,
+            ..Self::default()
+        }
+    }
+
     /// Supply the old generation to retire all of its work on acceptance.
     /// The shell owns any previously committed page and its history.
     pub fn navigate(
@@ -61,10 +80,12 @@ impl Broker {
         intent: Intent,
         url: Url,
     ) -> Result<RequestId, BrokerError> {
-        if intent != Intent::Controlled {
-            return Err(BrokerError::Denied);
-        }
-        let get = Get::document(url).map_err(BrokerError::Request)?;
+        let plan = match (&self.mode, intent) {
+            (Mode::Controlled, Intent::Controlled) => Get::document(url),
+            (Mode::Public, Intent::Live) => Get::public_document(url),
+            _ => return Err(BrokerError::Denied),
+        };
+        let get = plan.map_err(BrokerError::Request)?;
         if let Some(old) = previous {
             self.document(old)?;
         } else if self.documents.len() == MAX_DOCUMENTS {

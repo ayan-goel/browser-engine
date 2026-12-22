@@ -48,8 +48,19 @@ impl Exchange {
         answers: &[IpAddr],
         root: &[u8],
     ) -> Result<(Self, Vec<u8>), Error> {
+        Self::from_answers(broker, ticket, answers, Trust::Explicit(root))
+    }
+
+    /// Accept the complete set from a system resolver. The broker applies
+    /// the same address policy as it does to paired DNS messages.
+    pub fn from_answers(
+        broker: &mut Broker,
+        ticket: Ticket,
+        answers: &[IpAddr],
+        trust: Trust<'_>,
+    ) -> Result<(Self, Vec<u8>), Error> {
         let pinned = broker.pin(ticket, answers)?;
-        Self::from_pin(broker, ticket, pinned, Trust::Explicit(root))
+        Self::from_pin(broker, ticket, pinned, trust)
     }
 
     pub fn from_dns(

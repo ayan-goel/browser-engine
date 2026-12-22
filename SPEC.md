@@ -268,12 +268,19 @@ before public loading. This approval does not open the gate.
   for both URL literals and DNS answers, including globally reachable entries.
   Check all answers and pin the connection to a checked address.
   Recheck every redirect and reject origin changes.
+  In the [unshipped network child](docs/decisions/093-live-broker.md), resolve
+  names only through the macOS system service. Refuse numeric hosts. Admit
+  queries on documents and same-origin resources, and keep them out of
+  history, logs and errors. Only that child may contain socket code. The app,
+  study and test builds must fail if they link it.
 - **F03** Implement the scheduler, HTTP framing, decompression and TLS 1.3 handshake
   and records here. Use audited libraries for **all cryptographic primitives and
   certificate validation**. Verify chain, hostname, time and protocol state.
   Fail closed. For ordinary offline broker tests, use only the
   [reviewed Mozilla subset](docs/decisions/056-trust-filter.md)
   and reject a changed trust set before ClientHello.
+  For a public load, require a wall clock within 90 days after the recorded
+  root review. Refuse before any lookup outside that window.
   Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
   In controlled broker IPC, distinguish an exhausted HTTP budget from
@@ -397,6 +404,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.58 | 2026-12-22 | [Page path contracts](docs/progress.md#page-path-contracts) join both services to a tab (M4, A03, B06–B09, S01–S03). No gate change. |
+| 0.58-live-broker.1 | 2026-12-22 | M4, F01–F04, N01–N05, S01–S04 [Network child](docs/progress.md#network-child) with sockets, system lookup, public intent and a clock window. Not activated and no gate change. |
 | 0.56-compact-edges.1 | 2026-12-22 | M6, R05–R06, V01–V03, S03 [Compact computed edges](docs/progress.md#compact-computed-edges) compare owned style storage on synthetic pages. No CSS or gate change. |
 | 0.57 | 2026-12-22 | [Packaged recovery](docs/progress.md#packaged-recovery) after active stop on the same service (A03, B13, N01–N02). |
 | 0.56 | 2026-12-22 | [Interrupted launcher pipes](docs/progress.md#interrupted-launcher-pipes) exercise caller loss during reads and writes (A03, B13, S02–S03). |

@@ -76,7 +76,7 @@ impl Queries {
     }
 }
 
-fn is_literal(host: &str) -> bool {
+pub(crate) fn is_literal(host: &str) -> bool {
     host.starts_with('[') || host.parse::<Ipv4Addr>().is_ok()
 }
 

@@ -4,6 +4,7 @@ test "$(uname -s -m)" = "Darwin arm64"
 export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$PWD/target"
 study=tests/broker-study
 cargo build --release --locked --offline -p broker -p resources --lib
+sh tests/network-child.sh target/release/libbroker.rlib
 grep -E 'tests/fixtures/(color|pattern)\.' tests/fixtures/SHA256SUMS | shasum -a 256 -c -
 work=$(mktemp -d "$PWD/target/broker-study.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT

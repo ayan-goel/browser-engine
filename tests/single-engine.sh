@@ -11,3 +11,4 @@ if grep -Eq 'security\.(network|files)\.' crates/platform-macos/Bundle/Browser.e
     echo 'The offline app must have no file chooser or network entitlements.' >&2
     exit 1
 fi
+sh tests/network-child.sh

@@ -1,81 +1,135 @@
-use crate::{Channel, ControlledIo};
-use std::io::{self, Read, Write};
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream, UdpSocket};
+//! The outbound TCP adapter. It has no UDP path, so a raw DNS packet cannot
+//! leave this process beside the system resolver.
+use crate::Channel;
+use std::io::{self, ErrorKind, Read, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-// INVARIANT: No variant means safe code cannot acquire socket authority,
-// even in a test build. ADR 036 requires a separate isolation review.
-enum Sockets {}
+#[allow(unsafe_code)]
+mod connect;
+#[allow(unsafe_code)]
+pub(crate) mod poll;
+#[cfg(test)]
+mod tests;
 
-impl Sockets {
-    fn local_address(resolver: SocketAddr) -> SocketAddr {
-        match resolver {
-            SocketAddr::V4(_) => SocketAddr::from((Ipv4Addr::UNSPECIFIED, 0)),
-            SocketAddr::V6(_) => SocketAddr::from((Ipv6Addr::UNSPECIFIED, 0)),
+use poll::Interest;
+
+/// Permission to open sockets, owned by one entry point and moved into one
+/// adapter. It cannot be cloned, defaulted or rebuilt from a message.
+pub(crate) struct Authority(Reach);
+
+#[derive(Clone, Copy)]
+enum Reach {
+    Public,
+    #[cfg(test)]
+    Loopback,
+}
+
+impl Authority {
+    /// The first caller in a process receives the authority. Later callers
+    /// get nothing, so no second path can start opening sockets.
+    pub fn claim() -> Option<Self> {
+        static CLAIMED: AtomicBool = AtomicBool::new(false);
+        (!CLAIMED.swap(true, Ordering::Relaxed)).then_some(Self(Reach::Public))
+    }
+
+    /// Unit tests reach their own listeners and nothing else. A mistake in
+    /// a test therefore fails locally instead of producing traffic.
+    #[cfg(test)]
+    pub fn loopback() -> Self {
+        Self(Reach::Loopback)
+    }
+
+    fn permits(&self, peer: SocketAddr) -> bool {
+        match self.0 {
+            // INVARIANT: Repeat the address policy beside the system call.
+            // A driver defect alone must not reach a private address.
+            Reach::Public => resources::permits_peer(peer.ip()),
+            #[cfg(test)]
+            Reach::Loopback => peer.ip().is_loopback(),
         }
     }
 }
 
-impl ControlledIo for Sockets {
-    fn udp(&mut self, resolver: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
-        // A connected socket limits incoming packets to this resolver.
-        // Keep the sender on each reply for the driver's independent check.
-        let socket = UdpSocket::bind(Self::local_address(resolver))?;
-        socket.set_write_timeout(Some(wait))?;
-        socket.set_read_timeout(Some(wait))?;
-        socket.connect(resolver)?;
-        Ok(socket)
+/// `stopped` is polled between bounded waits, so a stalled peer cannot delay
+/// a stop by more than one slice.
+pub(crate) struct Sockets<'a> {
+    authority: Authority,
+    stopped: &'a dyn Fn() -> bool,
+}
+
+impl<'a> Sockets<'a> {
+    pub fn new(authority: Authority, stopped: &'a dyn Fn() -> bool) -> Self {
+        Self { authority, stopped }
     }
 
-    fn tcp(&mut self, pinned: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
-        // Numeric addresses cannot trigger a second hostname lookup or
-        // cause a failed connection to fall back to another answer.
-        TcpStream::connect_timeout(&pinned, wait)
+    pub fn stopped(&self) -> &'a dyn Fn() -> bool {
+        self.stopped
+    }
+
+    /// One attempt at one numeric peer. No name, retry or second address.
+    pub fn connect(&mut self, peer: SocketAddr, wait: Duration) -> io::Result<Stream<'a>> {
+        if !self.authority.permits(peer) {
+            return Err(ErrorKind::PermissionDenied.into());
+        }
+        let socket = connect::start(peer)?;
+        // Dropping the socket on any early return abandons the handshake.
+        poll::wait(&socket, Interest::Write, wait, self.stopped)?;
+        if let Some(error) = socket.take_error()? {
+            return Err(error);
+        }
+        // Ask the kernel who answered. The driver compares it with the pin.
+        let peer = socket.peer_addr()?;
+        Ok(Stream {
+            socket,
+            peer,
+            stopped: self.stopped,
+        })
     }
 }
 
-impl Channel for UdpSocket {
-    fn peer_addr(&self) -> io::Result<SocketAddr> {
-        UdpSocket::peer_addr(self)
-    }
+pub(crate) struct Stream<'a> {
+    socket: TcpStream,
+    peer: SocketAddr,
+    stopped: &'a dyn Fn() -> bool,
+}
 
-    fn send(&mut self, bytes: &[u8], wait: Duration) -> io::Result<usize> {
-        self.set_write_timeout(Some(wait))?;
-        UdpSocket::send(self, bytes)
-    }
-
-    fn receive(&mut self, bytes: &mut [u8], wait: Duration) -> io::Result<(usize, SocketAddr)> {
-        self.set_read_timeout(Some(wait))?;
-        self.recv_from(bytes)
+impl Stream<'_> {
+    fn transfer(
+        &mut self,
+        interest: Interest,
+        wait: Duration,
+        mut attempt: impl FnMut(&mut TcpStream) -> io::Result<usize>,
+    ) -> io::Result<usize> {
+        let start = std::time::Instant::now();
+        loop {
+            match attempt(&mut self.socket) {
+                // Nothing moved, so waiting again repeats no transfer.
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) => {
+                    let left = wait.saturating_sub(start.elapsed());
+                    poll::wait(&self.socket, interest, left, self.stopped)?;
+                }
+                result => return result,
+            }
+        }
     }
 }
 
-impl Channel for TcpStream {
+impl Channel for Stream<'_> {
     fn peer_addr(&self) -> io::Result<SocketAddr> {
-        TcpStream::peer_addr(self)
+        Ok(self.peer)
     }
 
     fn send(&mut self, bytes: &[u8], wait: Duration) -> io::Result<usize> {
-        self.set_write_timeout(Some(wait))?;
         // A single write returns control for cancellation between fragments.
-        self.write(bytes)
+        self.transfer(Interest::Write, wait, |socket| socket.write(bytes))
     }
 
     fn receive(&mut self, bytes: &mut [u8], wait: Duration) -> io::Result<(usize, SocketAddr)> {
-        self.set_read_timeout(Some(wait))?;
-        Ok((self.read(bytes)?, self.peer_addr()?))
-    }
-}
-
-#[test]
-fn resolver_binding_uses_an_ephemeral_port_in_the_same_family() {
-    for (resolver, local) in [
-        ("192.0.2.1:53", "0.0.0.0:0"),
-        ("[2001:db8::1]:53", "[::]:0"),
-    ] {
-        assert_eq!(
-            Sockets::local_address(resolver.parse().unwrap()),
-            local.parse::<SocketAddr>().unwrap()
-        );
+        let n = self.transfer(Interest::Read, wait, |socket| socket.read(bytes))?;
+        // A TCP stream has one sender. The driver checked it before writing,
+        // and Darwin can no longer name it once the peer has closed.
+        Ok((n, self.peer))
     }
 }

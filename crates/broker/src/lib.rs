@@ -1,4 +1,5 @@
 //! Synchronous driver for a single controlled broker hop. No built-in network.
+//! Socket code exists only in unit tests and under `--cfg network_child`.
 #![deny(unsafe_code)]
 
 mod channel;
@@ -88,17 +89,23 @@ fn run(
     let mut hop = Hop {
         broker,
         ticket,
-        controls,
+        elapsed: controls.elapsed,
+        cancelled: controls.cancelled,
+        wait: |_, _| Ok(driver::WAIT),
         other_timeouts: Vec::new(),
     };
-    let result = hop.run(io, trust);
+    let result = hop.run(controls.resolver, controls.ids, io, trust);
+    settle(hop, result)
+}
+
+fn settle(hop: Hop<'_>, result: Result<Completion, Error>) -> Outcome {
     match result {
         // A duplicate driver never acquired the ticket. Leave its owner intact.
         Ok(_) | Err(Error::Broker(BrokerError::AlreadyPinned | BrokerError::Resolving)) => {}
         Err(_) => {
             // INVARIANT: Retire by exact hop. A timeout or protocol error can
             // already have retired it, and a replacement must remain untouched.
-            let _ = hop.broker.transport_failed(ticket);
+            let _ = hop.broker.transport_failed(hop.ticket);
         }
     }
     Outcome {
@@ -107,7 +114,11 @@ fn run(
     }
 }
 
-#[cfg(test)]
+// INVARIANT: A compiler flag, never a Cargo feature. Feature unification
+// could otherwise add sockets to a library the app or a study links.
+#[cfg(any(test, network_child))]
+pub mod live;
+#[cfg(any(test, network_child))]
 mod sockets;
 
 pub mod pool;

@@ -129,9 +129,21 @@ A redirect needs a new dispatch and controls. The
 [example harness](../../crates/broker/tests/support/mod.rs) uses the TLS
 test peer. No application linkage or live mode. See [ADR 037](../decisions/037-controlled-connector.md).
 
-The private [socket adapter](../../crates/broker/src/sockets.rs) type-checks
-only in unit tests. Its open methods require an uninhabited receiver.
-No constructor, executable or feature enables OS access.
+## Network child
+
+[live.rs](../../crates/broker/src/live.rs) holds the public driver and the
+`network-broker` entry. It is not activated. See [ADR 093](../decisions/093-live-broker.md).
+Start with `Broker::public()` and `Intent::Live`. For each dispatched hop the
+driver checks `tls::Moment`, takes the name from `unresolved_host`, looks it
+up, pins the complete set and connects through [Sockets](../../crates/broker/src/sockets.rs).
+`Broker::remaining` bounds every wait. The [lookup](../../crates/broker/src/live/lookup/service.rs)
+makes four system calls on macOS and returns `Unsupported` elsewhere.
+[Family](../../crates/broker/src/live/lookup/family.rs) turns callbacks into
+one answer set. The child reuses the [controlled loop](../../crates/broker/src/ipc/child.rs)
+with its own fixed `Rules`.
+
+`make network-child` compiles it to `target/network-child`. It signs, packages
+and runs nothing. Never copy that output into an app or study.
 
 ## Controlled broker process
 

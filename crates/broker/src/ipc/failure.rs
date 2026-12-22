@@ -49,7 +49,10 @@ impl From<Driver> for Error {
                 error.into()
             }
             Driver::Exchange(transport::Error::Tls(
-                tls::Error::Certificate | tls::Error::Name | tls::Error::Signature,
+                tls::Error::Certificate
+                | tls::Error::Clock
+                | tls::Error::Name
+                | tls::Error::Signature,
             )) => Self::Certificate,
             Driver::Exchange(transport::Error::Tls(tls::Error::Truncated)) => Self::Transport,
             Driver::Exchange(_) => Self::Protocol,

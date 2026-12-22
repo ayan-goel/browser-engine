@@ -12,6 +12,27 @@ Check truncated and malformed input, cancellation, status preservation, extra
 bytes and below/at/above the payload, framing and field count ceilings.
 These tests have no resolver, socket or browser privileges.
 
+## Network child
+
+Run `cargo test --locked --offline -p broker --lib -- sockets live`,
+`cargo test --locked --offline -p resources --test live` and
+`cargo test --locked --offline -p tls --lib certificate::clock`. The
+[adapter tests](../../crates/broker/src/sockets/tests.rs) open real sockets
+to this process's own loopback listeners. Check refusal, a full accept queue,
+a silent reader, a deaf writer, orderly EOF and stop latency. The production
+authority must refuse a live loopback listener, which must see no connection.
+The [driver tests](../../crates/broker/src/live/tests.rs) complete one GET
+over loopback with a private anchor, then require public trust to refuse that
+same peer. Check denied answers, a mismatched peer, the header deadline and a
+wrong clock. The [child tests](../../crates/broker/src/live/tests/child.rs)
+send frames over the pipe format. On macOS two more cases ask the real system
+service for records held on that machine, using its local-only scope.
+
+Run `make network-child`, then `sh tests/network-child.sh` with each built app
+or study artifact. The recipe requires the guard to recognize the real child.
+No test contacts a public address or resolver. A public lookup, a public
+certificate and the entitlement remain unverified.
+
 ## Special-purpose addresses
 
 Run `cargo test --locked --offline -p resources --lib dns::tests::special`

@@ -59,6 +59,7 @@ sign "$service" local.browser-engine.rust.launcher "$host/Bundle/Browser.entitle
 pin "$service" "$app"
 sign "$app" local.browser-engine.rust "$host/Bundle/Browser.entitlements"
 codesign --verify --deep --strict "$app"
+sh tests/network-child.sh "$app"
 if test -e "$out/Browser.app"; then
     mv "$out/Browser.app" "$work/previous.app"
 fi

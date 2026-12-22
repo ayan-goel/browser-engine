@@ -5,7 +5,10 @@ use std::borrow::Cow;
 use std::time::{SystemTime, UNIX_EPOCH};
 use webpki::{EndEntityCert, KeyUsage, ring as algorithms};
 
+mod clock;
 mod roots;
+
+pub use clock::Moment;
 
 const P256_SHA256: u16 = 0x0403;
 const P384_SHA384: u16 = 0x0503;
@@ -27,11 +30,14 @@ pub const SCHEMES: [u16; 6] = [
 pub enum Trust<'a> {
     Explicit(&'a [u8]),
     Mozilla,
+    /// The same reviewed roots, judged only at an already checked moment.
+    Public(Moment),
 }
 
 pub struct Identity {
     host: ServerName<'static>,
     roots: Cow<'static, [TrustAnchor<'static>]>,
+    at: Option<Moment>,
 }
 
 impl Identity {
@@ -42,6 +48,10 @@ impl Identity {
         }
         // INVARIANT: The caller selects one trust source. Peer certificates
         // can supply intermediates only, even when the selected path fails.
+        let at = match trust {
+            Trust::Public(moment) => Some(moment),
+            _ => None,
+        };
         let roots = match trust {
             Trust::Explicit(bytes) => {
                 let der = CertificateDer::from(bytes);
@@ -49,11 +59,12 @@ impl Identity {
                     webpki::anchor_from_trusted_cert(&der).map_err(|_| Error::Certificate)?;
                 Cow::Owned(vec![root.to_owned()])
             }
-            Trust::Mozilla => Cow::Borrowed(roots::mozilla()?),
+            Trust::Mozilla | Trust::Public(_) => Cow::Borrowed(roots::mozilla()?),
         };
         Ok(Self {
             host: ServerName::DnsName(dns.to_owned()),
             roots,
+            at,
         })
     }
 
@@ -78,9 +89,16 @@ impl Identity {
         }
         let (leaf, intermediates) = certs.split_first().ok_or(Error::Certificate)?;
         let cert = EndEntityCert::try_from(leaf).map_err(|_| Error::Certificate)?;
-        let elapsed = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_err(|_| Error::Certificate)?;
+        // INVARIANT: A public exchange judges validity at the instant that
+        // passed the clock policy. Reading again could accept a later step.
+        let now = match self.at {
+            Some(moment) => moment.unix(),
+            None => UnixTime::since_unix_epoch(
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_err(|_| Error::Certificate)?,
+            ),
+        };
         cert.verify_for_usage(
             &[
                 algorithms::ECDSA_P256_SHA256,
@@ -92,7 +110,7 @@ impl Identity {
             ],
             &self.roots,
             intermediates,
-            UnixTime::since_unix_epoch(elapsed),
+            now,
             KeyUsage::server_auth(),
             None,
             None,
