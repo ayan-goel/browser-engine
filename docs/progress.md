@@ -132,6 +132,43 @@ heap, stack and time boundaries, aggregate peak measurements, VM-internal
 enqueue enforcement, reader responsiveness and production IPC remain open.
 Next exercise document mutation under these controls.
 
+## M2 offline profile
+
+### Fixture transactions
+
+**2026-12-21 · Revision 0.6-profile.2 · P01–P04, S03 · Temporary directories**
+
+[ADR 024](decisions/024-offline-profile.md#atomic-local-storage) records the
+directory lock and synced replacement protocol. Compact numeric IDs avoid
+recording arbitrary addresses but require stable mapping across revisions.
+A 256-byte read limit covers the 243-byte maximum with bounded lookahead.
+Invalid data blocks edits. Interrupted writes never become restore sources.
+
+The [profile filter](verification.md#m2-fixture-records) passed all 11 tests
+on x86_64 Linux and arm64 macOS 27.2.1 with Rust 1.88. Both used only fresh
+synthetic directories. Linux browser rustfmt and strict all-target Clippy
+passed. Verified lock contention, privacy refusal before directory creation,
+schema and payload rejection, links, permissions, stale writes and clearing.
+Partial and complete pending files simulate interruption. No process kill,
+physical power loss, injected sync failure or migration exercised. A native
+caller and restart inspection are still open.
+
+### Offline record policy
+
+**2026-12-21 · Revision 0.6-profile.1 · B10, P01–P04 · Isolated policy**
+
+[ADR 024](decisions/024-offline-profile.md) limits the model to confirmed
+bookmarks, opt-in recency and ordered candidate keys. Rejecting decorated
+keys entirely loses fragment visits but rules out unintended restores.
+A copy per command simplifies rollback for these small lists. A single
+revision rejects even unrelated stale changes, so callers must refresh.
+
+On Linux x86_64 Rust 1.88, four targeted [tests](verification.md#m2-fixture-records)
+passed with locked offline Cargo, browser rustfmt and strict all-target Clippy.
+These cover private edits, invalid inputs, boundary sizes, search, updates,
+clearing and stale saves. Persistence and bridge checks follow separately.
+No visible UI or normal launch change.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

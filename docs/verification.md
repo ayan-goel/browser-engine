@@ -402,3 +402,16 @@ alone supplies no OS isolation evidence. See [limitations](decisions/023-script.
 For R03 and J02 run `cargo test --locked -p engine --lib html::`.
 Check [edits](../crates/engine/src/html/dom/edits.rs) for retained handles,
 reciprocal links, stale documents and atomic rejection at resource limits.
+
+### M2 fixture records
+
+Run `cargo test --locked --offline -p browser profile::` for the isolated
+[policy tests](../crates/browser/src/profile/tests.rs). Check default-off
+capture, exact keys, private rejection, local search, rename and removal,
+history and preference clearing, stale tickets and ordered lazy candidates.
+The same filter runs [storage cases](../crates/browser/src/profile/storage_tests.rs)
+in fresh temporary directories. Check busy and unsafe paths, truncated and
+complete staging files, byte preservation on version or damage errors, stale
+saves and reopen after clearing. The codec checks all truncations of a maximal
+record and malformed payloads with matching checksums. Keep the B3 UI and
+P1–P2 real restart, crash and privacy inspection cases separate.

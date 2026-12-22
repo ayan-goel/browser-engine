@@ -219,3 +219,13 @@ See [ADR 023](decisions/023-script.md) and the
 existing arena and invalidate computed state via `Document::take_dirty`.
 Only ASCII element and attribute names starting with a letter and continuing
 with letters, digits, hyphen, underscore or colon are accepted for edits.
+
+## M2 offline records
+
+The [profile](../crates/browser/src/profile.rs) derives a new normal snapshot
+from one [validated](../crates/browser/src/profile/input.rs) command and an
+expected revision. The fixture allowlist shares constants with the document
+resolver. [ADR 024](decisions/024-offline-profile.md) explains what the shell
+must supply. The [store](../crates/browser/src/profile/storage.rs) locks the
+private directory and validates the current [encoding](../crates/browser/src/profile/codec.rs)
+before each change. No release UI invokes this component.

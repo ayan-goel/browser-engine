@@ -14,6 +14,7 @@
 | [021 · CPU frame replay](021-cpu-paint.md) | Adopted for M3 fixtures | Physical pixels, mask lifetime and sibling faces |
 | [022 · Offline static resource broker](022-offline-broker.md) | Accepted | Controlled scheduling, deadlines and static response policy |
 | [023 · Compiled scripting experiments](023-script.md) | Adopted for M5 components | Worker isolation, QuickJS and queue budgets |
+| [024 · Offline profile](024-offline-profile.md) | Adopted for M2 fixtures | Normal records, user intent and stale writes |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -325,6 +325,25 @@ data, preferences and transfers independently, invalidate pending writes,
 discard private state on final close, recover transactions and never overwrite
 a damaged or newer profile. Do not migrate the retired host's data silently.
 
+**M2 offline profile.** The isolated [profile policy](docs/decisions/024-offline-profile.md)
+admits only committed, exact index, guide and color document keys from the
+ordinary shell. Reject private access and all decorated addresses. History
+recording and session saving start off independently. Keep one recent visit
+and one confirmed bookmark per key. Only a deliberate rename supplies a
+label (1–64 UTF-8 bytes of letters, numbers, spaces, hyphens or apostrophes).
+Search locally with at most 128 UTF-8 bytes. Save at most 16 ordered tab keys
+for lazy selection. Never open them automatically. Clearing history also
+removes restore candidates. Clearing preferences disables capture and drops
+the session. Reject stale writes even after a clear of empty history.
+The normal launch path remains memory-only until separate UI integration.
+
+**Fixture transactions.** In an existing private app directory use a dedicated
+owner-only subdirectory and one versioned file of at most 256 bytes. Serialize
+access. Read and validate the current revision before an edit. Sync the new
+file, rename on the same volume, then sync the directory. Discard interrupted
+staging data only after verifying the committed state. Report a failure to
+confirm durability separately. Never repair or replace an unsupported file.
+
 ## Security
 
 **S01–S02.** Treat bytes, titles, filenames, records and IPC as untrusted.
@@ -377,6 +396,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-profile.2 | 2026-12-21 | [Fixture transactions](docs/progress.md#fixture-transactions) for P01–P04 and S03. |
+| 0.6-profile.1 | 2026-12-21 | [Offline record policy](docs/progress.md#offline-record-policy) for B10 and P01–P04. |
 | 0.6-script.2 | 2026-12-21 | [Bounded DOM edits](docs/progress.md#bounded-dom-edits) for J02, R03 and S03. |
 | 0.6-script.1 | 2026-12-21 | [Script worker limits](docs/progress.md#script-worker-limits) for J01, S01–S04. |
 | 0.6-safety.2 | 2026-12-21 | M6 G4, V03 [two Linux baseline runs](docs/progress.md#linux-rendering-baseline) at one revision. |

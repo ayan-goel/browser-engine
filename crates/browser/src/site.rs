@@ -1,8 +1,8 @@
 use resources::Url;
 
-const HOME: &str = "fixture://reader/index.html";
-const COLOR: &str = "fixture://reader/color.html";
-const GUIDE: &str = "fixture://reader/guide.html";
+pub(crate) const HOME: &str = "fixture://reader/index.html";
+pub(crate) const COLOR: &str = "fixture://reader/color.html";
+pub(crate) const GUIDE: &str = "fixture://reader/guide.html";
 
 #[derive(Clone, Debug)]
 pub struct Page {
