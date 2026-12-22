@@ -102,6 +102,11 @@ but cannot add trust. [Status checks](../verification/network.md#certificate-exc
 cover the limits of this snapshot. Drop to cancel. An incomplete
 handshake at EOF is failure. Success yields the protected client Finished.
 
+The [issuer checks](../../crates/tls/src/certificate/status/crls/issuer.rs)
+use only generated inputs and compile only into TLS unit tests.
+[ADR 112](../decisions/112-issuer-status.md) explains which freshness
+information the generator must supply.
+
 Send client Finished before using the returned [session](../../crates/tls/src/session.rs).
 Each send protects one fragment, each receive takes one complete record.
 `Some(bytes)` is application output. Empty output covers empty data and

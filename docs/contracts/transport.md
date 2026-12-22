@@ -110,6 +110,14 @@ before ClientHello. Veto any verified path with a listed leaf or intermediate
 by exact DER or full SPKI fingerprint. Preserve anchor selection, every
 webpki check and the clock. No issuer, revocation or CT network requests.
 
+For the [test-only issuer check](../decisions/112-issuer-status.md),
+accept exactly two full lists of up to 4 KiB each. Match the generated
+review bytes in order. Require distinct issuers, no scoped lists and
+strict chain coverage at one checked second. Reject any decrease in
+observed Unix seconds within the review. Each list must already have
+been issued, be less than 24 hours old and precede its signed expiry.
+Keep the handshake unchanged.
+
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from
 transport metadata. Check ticket freshness before each incoming record.

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.70 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.71-issuer-status.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -359,6 +359,11 @@ before public loading. This approval does not open the gate.
   fingerprints and excluded public keys in the leaf or any intermediate.
   A match can only deny trust. A miss does not establish fresh revocation
   status or certificate transparency. Keep public loading blocked.
+  In the [synthetic issuer check](docs/decisions/112-issuer-status.md)
+  only, require one reviewed, signed full CRL for each of two distinct
+  issuers. Reject substitutions, clock rollback, unknown or revoked status
+  and any list outside its issue, age or expiry window. Keep these inputs
+  outside the handshake. No issuer or status requests.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
   Prioritize documents, critical CSS then visible images. Bound
@@ -504,6 +509,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.71-issuer-status.1 | 2026-12-22 | M4, F03, S03–S04 [Synthetic issuer status](docs/progress.md#synthetic-issuer-status) checks complete offline CRL coverage and freshness on one fixture path. No gate change. |
 | 0.70 | 2026-12-22 | M4 and M6 [Combined offline checks](docs/progress.md#combined-offline-checks) verify certificate fixtures, signer controls and measured stage summaries (F03, S01–S04, V03, X1). |
 | 0.70-query-history.1 | 2026-12-22 | M4, B06–B09, F02, P01 [Navigation without query replay](docs/progress.md#navigation-without-query-replay) keeps query-bearing addresses out of Back and Forward stacks. |
 | 0.70-reply-owner.1 | 2026-12-22 | M4, A03, S02–S03 [Broker reply ownership](docs/progress.md#broker-reply-ownership) checks active receipt ownership before accepting a reply pipe. |

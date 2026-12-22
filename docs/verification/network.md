@@ -408,6 +408,36 @@ openssl x509 -in "$sibling_pem" -pubkey -noout | openssl pkey -pubin -outform DE
 These are CA certificates. Verify the path without treating a CA as
 a server leaf. No revocation status follows from this OpenSSL check.
 
+### Synthetic issuer status
+
+Run the [ADR 112](../decisions/112-issuer-status.md) cases with the
+existing locked tools. Use the TLS unit executable printed by Cargo for
+the Linux trace. The test needs no network or time service.
+
+```sh
+cargo fmt -p tls -- --check
+cargo clippy --locked --offline -p tls --all-targets -- -D warnings
+cargo test --locked --offline -p tls --lib certificate::
+strace -f -qq -e trace=%network "$tls_unit" certificate::status::crls::
+```
+
+Require nine CRL tests and no network calls. Both non-anchor certificates
+in the [two-issuer fixture](../../crates/tls/src/certificate/status/crls/fixtures.rs)
+advertise a synthetic status URI. The raw controls must reproduce early
+acceptance and order dependence on the pinned library. Reassess these
+expectations on a version change.
+
+The [review tests](../../crates/tls/src/certificate/status/crls/issuer/tests.rs)
+require a complete valid pair, including the exact issue second.
+Reject each uncovered or revoked certificate, a same-name signer with
+a different key, a scoped list, an earlier signed substitute and clock
+regression after expiry. Check both sides of the 24-hour and signed
+expiry cutoffs. Test 0–3 records and 4,095–4,097 bytes in either slot.
+At and below the byte limit the padding must still fail exact matching.
+Recheck a replacement intermediate under the same root. Only its own
+reviewed list can complete the new path. This trace covers the test
+executable only. No broker, platform service or live TLS runs here.
+
 ## Controlled HTTPS
 
 Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)

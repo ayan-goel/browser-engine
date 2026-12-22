@@ -88,6 +88,8 @@ need authenticated offline issuer coverage for each non-anchor, bounded
 size, unambiguous scope, reviewed issue and expiry times, rollback protection,
 and refusal on any gap, including replacement chains on redirects.
 No approved OCSP verifier or stapling support here.
+[ADR 112](112-issuer-status.md) tests two generated lists with exact
+byte matching and a local clock history. Public status remains open.
 
 ## Certificate transparency
 

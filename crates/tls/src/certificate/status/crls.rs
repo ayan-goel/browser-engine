@@ -7,9 +7,21 @@ use rcgen::{
 use rustls_pki_types::UnixTime;
 use std::time::Duration;
 use webpki::{
-    BorrowedCertRevocationList, EndEntityCert, Error, ExpirationPolicy, KeyUsage,
-    RevocationCheckDepth, RevocationOptionsBuilder, UnknownStatusPolicy, ring,
+    BorrowedCertRevocationList, CertRevocationList, EndEntityCert, Error, ExpirationPolicy,
+    KeyUsage, RevocationCheckDepth, RevocationOptions, RevocationOptionsBuilder,
+    UnknownStatusPolicy, ring,
 };
+
+fn strict<'a>(lists: &'a [&'a CertRevocationList<'a>]) -> Result<RevocationOptions<'a>, Error> {
+    // Verification defaults to ignoring expiry. Never fall back to a
+    // certificate-only check when the caller supplied no status.
+    Ok(RevocationOptionsBuilder::new(lists)
+        .map_err(|_| Error::UnknownRevocationStatus)?
+        .with_depth(RevocationCheckDepth::Chain)
+        .with_status_policy(UnknownStatusPolicy::Deny)
+        .with_expiration_policy(ExpirationPolicy::Enforce)
+        .build())
+}
 
 #[test]
 fn strict_crls_require_coverage_authenticity_and_unexpired_status() {
@@ -51,19 +63,13 @@ fn strict_crls_require_coverage_authenticity_and_unexpired_status() {
     let verify = |der: &[u8], seconds| {
         let crl = BorrowedCertRevocationList::from_der(der).unwrap().into();
         let lists = [&crl];
-        let options = RevocationOptionsBuilder::new(&lists)
-            .unwrap()
-            .with_depth(RevocationCheckDepth::Chain)
-            .with_status_policy(UnknownStatusPolicy::Deny)
-            .with_expiration_policy(ExpirationPolicy::Enforce)
-            .build();
         cert.verify_for_usage(
             &[ring::ECDSA_P256_SHA256],
             std::slice::from_ref(&anchor),
             &[],
             UnixTime::since_unix_epoch(Duration::from_secs(seconds)),
             KeyUsage::server_auth(),
-            Some(options),
+            Some(strict(&lists)?),
             Some(&|path| super::reviewed().unwrap().check(path)),
         )
         .map(|_| ())
@@ -90,3 +96,6 @@ fn strict_crls_require_coverage_authenticity_and_unexpired_status() {
         Err(Error::InvalidCrlSignatureForPublicKey)
     );
 }
+
+mod fixtures;
+mod issuer;

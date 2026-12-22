@@ -8,6 +8,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Synthetic issuer status
+
+**2026-12-22 · Revision 0.71-issuer-status.1 · M4 · F03, S03–S04 · Test only**
+
+With strict webpki options alone, the first freshness test accepted a
+list one second before issue. Reversing two conflicting lists also
+changed success to revocation. [ADR 112](decisions/112-issuer-status.md)
+pins the generator's exact bytes and issue times for two full lists.
+A 24-hour cutoff can reject a still-valid list. That cost keeps stale
+evidence independent of signed expiry. Refuse duplicate issuers and
+remember failed clock readings to prevent revival after expiry.
+No custom parser, refresh, handshake change or new trust authority.
+
+[Focused checks](verification/network.md#synthetic-issuer-status) on
+x86_64 Linux, Rust 1.88.0, based on `36e6072`, passed 31/31 certificate
+tests in debug with eight unrelated cases filtered out. This includes
+a replacement intermediate with the same name and a different key.
+All nine CRL tests passed again under strace with zero network calls.
+TLS formatting, strict all-target TLS Clippy, three fixture hashes,
+source guard, documentation and staged whitespace checks passed.
+
+No release, workspace, Apple Silicon or live checks. The generator
+supplies issue times and a new review can reset rollback history.
+Before a trial, require authenticated issuer data, durable rollback
+protection and per-hop enforcement. CT remains a separate requirement.
+Public loading stays blocked.
+
 ## Combined offline checks
 
 **2026-12-22 · Revision 0.70 · M4 and M6 · F03, S01–S04, V03, X1**
