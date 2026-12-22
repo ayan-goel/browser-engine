@@ -160,9 +160,10 @@ broker, descriptor provenance, inheritance and service lifetime before public us
 
 The [independent pre-trial review](decisions/102-trial-review.md)
 rechecked IANA, Mozilla trust and dependency records at `0583628`.
-[Path exclusions](decisions/103-certificate-status.md) now cover all
-15 missing fingerprints. Their DER, fresh status, CT, audit coverage
-and signed integration remain open. Repeat on the trial date. The clock did not move.
+[Path exclusions](decisions/103-certificate-status.md) cover all 15
+fingerprints absent from the PEM exports. [Eight exact matches](decisions/126-issuer-review.md)
+leave seven DER gaps. Fresh status, CT, audit coverage and signed
+integration remain open. Repeat on the trial date. The clock did not move.
 [Synthetic issuer status](decisions/112-issuer-status.md) covers one
 fixture path only. No real CRLs or durable rollback protection.
 
