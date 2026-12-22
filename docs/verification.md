@@ -118,3 +118,29 @@ revision, expected and observed results, failures, skips and evidence location i
 [progress](progress.md). Use sanitized local artifacts. When a case fails, preserve
 a minimal reproducer and the last passing version if known. Mark a case verified
 only for the configuration actually exercised.
+
+## M3 image decoding
+
+Run `shasum -a 256 -c tests/fixtures/SHA256SUMS` and
+`cargo test --locked -p engine --lib image::` at the repository root.
+To verify the decoder in isolation without any Cargo dependencies, run
+
+```sh
+mkdir -p target
+(cd crates/engine/src && printf 'pub mod image;\n' | rustc --edition 2024 --test -O -o ../../../target/standalone-image-tests -)
+./target/standalone-image-tests
+```
+
+Both patterns are original project test data with no third-party content or
+separate license. Pillow 10.2.0 encoded the initial synthetic RGB matrices.
+The PNG is 120 × 60 with three solid 20-row bands, RGB (239,106,68),
+(249,200,78) and (30,118,138) from the top. Require exact opaque RGBA for
+every pixel. The 90 × 60 baseline JPEG reverses the order (quality 95,
+no chroma subsampling). This slice checks JPEG rejection pending its decoder.
+
+Exercise all five PNG filters, transparency, invalid chunks, checksums,
+truncation, bad codes and compressed output shorter or longer than declared.
+Check failure leaves the prior index valid and budgets unchanged. The
+document limit test seeds the byte counter close to the ceiling, so it
+establishes accounting only. R4 layout, painting, navigation cancellation
+and S3 peak memory require separate integration checks.

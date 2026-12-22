@@ -129,6 +129,11 @@ sender, authority, IDs, sizes, offsets and variants before allocation or mutatio
   backing scale. Scroll without parsing. Compare recolor, text edit, resize and
   scale changes with full recomputation. Reject obsolete frames.
 
+**PNG subset.** The [document store](docs/decisions/010-image-decoding.md)
+accepts noninterlaced 8-bit PNG with validated chunks, CRC, zlib and bounded
+DEFLATE. Publish straight RGBA8 only after all checks. Limit axes to 16,384
+pixels and stored images to 100,000 per document in addition to S03.
+
 ## Networking
 
 - **F01** Implement URL parsing, canonical origins, reference resolution, request
@@ -206,6 +211,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.5-images.1 | 2026-12-21 | M3 R07 and S03 [fixture decoding](docs/progress.md#image-decoding) with document-local budgets. |
 | 0.6b | 2026-12-21 | [Display list](docs/progress.md#display-list) for R08. |
 | 0.6a | 2026-12-21 | [Local address submission](docs/progress.md#local-address-submission) for B06–B09. |
 | 0.6 | 2026-12-21 | [Single engine and build policy](docs/progress.md#single-engine) replace the dual-engine plan. |

@@ -1,0 +1,97 @@
+//! Document-owned raster images for the bundled reader.
+#![forbid(unsafe_code)]
+
+mod png;
+#[cfg(test)]
+mod tests;
+
+const MAX_ENCODED: usize = 8 << 20;
+const MAX_LIVE: usize = 128 << 20;
+const MAX_PIXELS: usize = 16_000_000;
+const MAX_AXIS: u32 = 16_384;
+const MAX_IMAGES: usize = 100_000;
+
+pub struct Image {
+    pub width: u32,
+    pub height: u32,
+    /// Top-down, tightly packed RGBA8 with straight alpha.
+    pub rgba: Vec<u8>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum DecodeError {
+    Unsupported,
+    Malformed,
+    Limit(&'static str),
+}
+
+impl std::fmt::Display for DecodeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unsupported => f.write_str("Unsupported image format."),
+            Self::Malformed => f.write_str("Invalid image data."),
+            Self::Limit(resource) => write!(f, "Image resource limit exceeded ({resource})."),
+        }
+    }
+}
+
+impl std::error::Error for DecodeError {}
+
+/// Indices are valid only in the owning document. Drop the store on replacement.
+#[derive(Default)]
+pub struct Images {
+    entries: Vec<Image>,
+    live_bytes: usize,
+}
+
+impl Images {
+    pub fn decode(&mut self, bytes: &[u8]) -> Result<usize, DecodeError> {
+        // Bound input work before parsing. Tiny images also need a slot limit
+        // because their metadata can outweigh the pixels.
+        if bytes.len() > MAX_ENCODED {
+            return Err(DecodeError::Limit("encoded bytes"));
+        }
+        let index = self.entries.len();
+        if index >= MAX_IMAGES {
+            return Err(DecodeError::Limit("image count"));
+        }
+        let remaining = MAX_LIVE - self.live_bytes;
+        let image = if bytes.starts_with(png::SIGNATURE) {
+            png::decode(bytes, remaining)?
+        } else {
+            return Err(DecodeError::Unsupported);
+        };
+
+        // INVARIANT: Only completed frames consume a slot or document budget.
+        self.entries
+            .try_reserve(1)
+            .map_err(|_| DecodeError::Limit("allocation"))?;
+        self.live_bytes += image.rgba.len();
+        self.entries.push(image);
+        Ok(index)
+    }
+
+    pub fn get(&self, index: usize) -> Option<&Image> {
+        self.entries.get(index)
+    }
+}
+
+fn rgba_len(width: u32, height: u32, remaining_bytes: usize) -> Result<usize, DecodeError> {
+    if width == 0 || height == 0 {
+        return Err(DecodeError::Malformed);
+    }
+    // A long, thin frame could otherwise force a large scanline allocation
+    // while passing the pixel budget. These axis limits also bound arithmetic.
+    if width > MAX_AXIS || height > MAX_AXIS {
+        return Err(DecodeError::Limit("dimensions"));
+    }
+    let pixels = width as usize * height as usize;
+    if pixels > MAX_PIXELS {
+        return Err(DecodeError::Limit("pixels"));
+    }
+    let bytes = pixels * 4;
+    if bytes > remaining_bytes {
+        return Err(DecodeError::Limit("document bytes"));
+    }
+    Ok(bytes)
+}

@@ -24,3 +24,12 @@ It has no network or user-selected file entitlement.
 
 See [progress](progress.md) for demonstrated behavior and [the spec](../SPEC.md)
 for remaining work.
+
+## Fixture image decoding
+
+[Images](../crates/engine/src/image.rs) owns each document's pixel budget and
+stores complete frames. [PNG](../crates/engine/src/image/png.rs) validates
+the container and dimensions. [DEFLATE](../crates/engine/src/image/png/inflate.rs)
+streams into [row reconstruction](../crates/engine/src/image/png/rows.rs).
+This path runs independently of the host and layout. See
+[ADR 010](decisions/010-image-decoding.md) for the ownership and memory costs.

@@ -5,6 +5,42 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Image decoding
+
+**2026-12-21 · Revision 0.5-images.1 · M3 R07 and S03 · Decoder slice verified**
+
+Added the document-local image store, noninterlaced 8-bit PNG, zlib framing,
+DEFLATE, all five row filters and the two original calibration patterns.
+The first build tried png and zune-jpeg. The owner's decision to implement
+the decoder from scratch led to removing both before commit. The image module
+forbids unsafe Rust, uses only the standard library.
+Cargo manifests and lockfile are unchanged. [ADR 010](decisions/010-image-decoding.md)
+records the scope and review cost.
+
+The axis cap prevents very thin images from forcing large row buffers.
+Matching the node ceiling bounds per-image metadata for tiny frames. An
+append-only store avoids eviction and index reuse, at the cost of retaining
+each successful decode until document teardown. Reject unsupported inputs
+locally. Straight alpha preserves RGB values at zero opacity for exact tests.
+
+On Linux x86_64 with Rust 1.88.0, all 17 [image tests](verification.md#m3-image-decoding)
+passed in the locked engine crate and in an optimized standalone rustc build.
+All four fixture checksums passed. Engine rustfmt and strict all-target
+Clippy passed. Exact PNG pixels, corrupt streams, bounded expansion and
+failure recovery passed. Budget tests use arithmetic and seeded occupancy.
+
+A separate optimized rustc harness checked 80 synthetic images against
+their original RGBA samples. All matched. Python's zlib encoder produced
+two groups of ten compression levels per grayscale, grayscale-alpha, RGB
+and RGBA input, with a flush after row 20. Four 4096 × 2048 grayscale
+images filled a real 128 MiB store. A fifth 1 × 1 image returned the document
+limit error, and every earlier pixel remained opaque black. This checks
+retained pixels only. Peak process memory was not measured.
+
+JPEG decoding, layout, alternative text, compositing, cancellation across
+navigation and native Mac checks remain separate work. R4, S3 and M3 stay
+open. No network, script or distribution gate changed.
+
 ## Display list
 
 **2026-12-21 · Revision 0.6b · R08 · Partial R4–R5**
