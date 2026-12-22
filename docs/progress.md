@@ -7,6 +7,41 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Retained root paths
+
+**2026-12-22 · Revision 0.28-chain-evidence.1 · M4, F03, S04 · Offline only**
+
+Two [public test vectors](verification/network.md#retained-root-paths)
+verified against two of the 109 anchors retained by [ADR 056](decisions/056-trust-filter.md).
+Only the leaf and intermediate enter each test. Both leaves have expired,
+so the tests call webpki at fixed instants with the ordinary Mozilla
+identity and the two applicable ring algorithms. This avoids a clock
+override in the handshake. It covers certificate paths separately from
+TLS framing, server proof and the broker.
+
+The TÜBİTAK name passed under the retained `.tr` constraint. The Amazon
+path initially passed when the negative control lacked the constraint,
+failing the expected rejection. Copying that constraint to the Amazon
+anchor in a test-local list produced `NameConstraintViolation` with the
+same signed bytes and time. No key generation or changed trust in the app.
+
+On x86_64 Linux with Rust 1.88.0 at `fb96163` plus this change, the
+[focused commands](verification/network.md#retained-root-paths) passed
+four checksums and 5/5 tests in both debug and release, none ignored.
+The optimized cases passed again under `strace -f -qq -e trace=%network`
+with zero network calls. Both pairs and licenses matched upstream Git
+objects. The upstream root certificates matched the locked PEM comments.
+OpenSSL independently verified both names and server paths at the fixed
+times with only the corresponding root. TLS formatting, strict all-target
+Clippy, normal dependency inspection and the source guard passed. The
+release TLS library input list excluded the tests and vectors. Validation
+of 91 documents and staged whitespace checks passed.
+
+No Mac, full workspace, live traffic or public-chain handshake check.
+Current policy, alternate paths, clock, revocation, CT, signed broker
+integration and [other reviews](decisions/054-broker-trust.md#maintenance-and-scope)
+remain open. No permissions or gates changed.
+
 ## Combined Swift build
 
 **2026-12-22 · Revision 0.28 · M4 · A03, F02, N01–N02, S01–S03**

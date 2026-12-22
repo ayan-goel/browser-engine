@@ -1,0 +1,4 @@
+493e78eee8cca1f26e6494ed924985af3fa9e6110eaa61c3214e8d73b4047316  crates/tls/tests/chains/amazon/e2m03.cer
+78828b25c76d9f2e4aea9d42484702e4e3be97133d4d28493f493e68c9a195c5  crates/tls/tests/chains/amazon/valid.rootca3.demo.amazontrust.com.cer
+bf32da954571659aaf715c13ee703e3643dfcbaeee2d82110ca68eb57cb67ce0  crates/tls/tests/chains/tubitak/inter.der
+8f0d491077ddc360e7416620af2cf4a8a4010e5b6f5a6d0f557f4f2499a38029  crates/tls/tests/chains/tubitak/subj.der
