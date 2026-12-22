@@ -40,6 +40,33 @@ ports against the independently extracted table and check padded ports
 with names and both literal families. All 128 resource, broker and
 transport tests and strict Clippy passed on Linux. No public request.
 
+## Static response review
+
+**2026-12-22 · Revision 0.32-response-review.1 · M4 · F02–F04, R01 · Partial N2–N3**
+
+[ADR 070](decisions/070-static-response-review.md) compares the controlled
+path at `777a895` with Fetch, CSP and Mixed Content. Apply the existing
+media grammar to optional redirect declarations before requeuing. This
+excludes unsupported types even for discarded bodies, while keeping the
+original destination for the next hop. Reject decoded HTML and CSS with
+either UTF-16 mark before UTF-8 processing. No new parser or privileges.
+
+Three initial [broker tests](../crates/resources/tests/broker/response_policy.rs)
+failed. An empty Content-Type allowed a redirect, and UTF-16 HTML and a
+compressed UTF-16 sheet reached delivery. After the fix all six new tests
+passed, including all 394 terminal statuses, unsupported headers, HTTP
+refusal and local recovery with rejected bytes still charged.
+
+On x86_64 Linux with Rust 1.88.0, `cargo test --locked --offline -p resources`
+passed 89/89 in each of debug and release, none ignored or filtered.
+Package formatting, strict Clippy for the library and tests in both profiles,
+all 16 fixture checksums, the single-engine guard, documentation checks
+for 97 files and staged whitespace checks passed.
+No Mac, full workspace, live traffic, integrated discovery, TLS or persistence
+audit in the isolated review. The integrated branch now also covers
+[blocked ports](#blocked-ports) and [integrity metadata](#integrity-metadata).
+Keep public loading disabled pending the [remaining checks](gates.md#m4--static-browsing).
+
 ## Signed reader presentation
 
 **2026-12-22 · Revision 0.32 · M2/M4 · A03, B2, B5, D01, N01–N02, R08–R09**

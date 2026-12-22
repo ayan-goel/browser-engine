@@ -36,7 +36,9 @@ checked media declaration, a new unpinned GET plan or a typed failure.
 For 200 responses, the [metadata check](../../crates/resources/src/policy/metadata.rs)
 validates the [additional fields](../decisions/041-inert-metadata.md), including
 [calendar checks](../../crates/resources/src/policy/date.rs). No field values
-pass through to the content consumer.
+pass through to the content consumer. [Media checks](../decisions/070-static-response-review.md)
+validate optional redirect declarations and reject a UTF-16 mark on decoded
+HTML or CSS with `StaticError::MediaType`.
 
 The [HTTP budget](../../crates/resources/src/response/budget.rs) belongs to
 the document. Pass the same budget to `push_for_document` for every read,

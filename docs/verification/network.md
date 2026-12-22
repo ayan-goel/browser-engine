@@ -66,6 +66,13 @@ directives, unsupported policies, framing conflicts and redirect refusal.
 Check exact repeat GETs after cancellation in the
 [fake transport](../../crates/resources/tests/broker/static_page.rs). No
 referrer or validator may appear and cancelled bytes remain charged.
+The [broker policy cases](../../crates/resources/tests/broker/response_policy.rs)
+exercise all 394 terminal status codes, refusal of unsupported fields and
+HTTP targets, invalid redirect declarations and the original role after
+a redirect. Require no queued hop on rejection. Feed both UTF-16 marks
+bytewise on HTML. For a compressed sheet, verify the four rejected decoded
+bytes stay charged and the next UTF-8 sheet succeeds. See the
+[review limits](../decisions/070-static-response-review.md#remaining-blockers).
 Repeat the package tests in release mode as described below.
 
 ### Decoded body budgets
