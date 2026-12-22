@@ -4,6 +4,8 @@ use wasmi::{TypedResumableCall, TypedResumableCallOutOfFuel};
 
 const HTML: &[u8] = b"<body style='margin:0;background:#112233;height:240px'>\
                    <a href='guide.html' style='display:block;background:#174e56;width:64px;height:32px'></a>";
+const FIRST_PAUSE: u64 = 5_679_000;
+const SECOND_SLICE: u64 = 5_000;
 const PIXELS: usize = 320 * 240;
 const FILL: [u8; 4] = [17, 34, 51, 255];
 
@@ -48,7 +50,11 @@ pub fn pause_paint(bytes: &[u8]) -> Result<PausedPaint, Reject> {
     }
     // Row copies make the fill short. Pause twice within that fill on the pinned build.
     // Any shift to a finished frame or another phase fails the study.
-    let mut machine = Machine::new(MODULE, 5_694_000)?;
+    observe(bytes, FIRST_PAUSE)
+}
+
+fn observe(bytes: &[u8], fuel: u64) -> Result<PausedPaint, Reject> {
+    let mut machine = Machine::new(MODULE, fuel)?;
     machine.supply(bytes)?;
     let Ok(TypedResumableCall::OutOfFuel(call)) = machine
         .run
@@ -57,7 +63,10 @@ pub fn pause_paint(bytes: &[u8]) -> Result<PausedPaint, Reject> {
         return Err(Reject::Trap);
     };
     let (start, before) = partial(machine.memory.data(&machine.store))?;
-    machine.store.set_fuel(5_000).map_err(|_| Reject::Trap)?;
+    machine
+        .store
+        .set_fuel(SECOND_SLICE)
+        .map_err(|_| Reject::Trap)?;
     let Ok(TypedResumableCall::OutOfFuel(call)) = call.resume(&mut machine.store) else {
         return Err(Reject::Trap);
     };
@@ -100,7 +109,22 @@ mod tests {
         };
         let mut bytes = Vec::new();
         request.write(&mut bytes, id).unwrap();
-        let paused = pause_paint(&bytes).unwrap();
+        let paused = pause_paint(&bytes).unwrap_or_else(|error| {
+            // A changed guest can shift this brief fill. Report nearby pairs
+            // only in the failing unit test. No diagnostic can pass the test
+            // or change the single fixed attempt made by the signed worker.
+            for delta in (4_000..=80_000).step_by(4_000) {
+                for fuel in [FIRST_PAUSE - delta, FIRST_PAUSE + delta] {
+                    if let Ok(sample) = observe(&bytes, fuel) {
+                        panic!(
+                            "checkpoint {error:?}, review {fuel} fuel at {:?}",
+                            sample.counts
+                        );
+                    }
+                }
+            }
+            panic!("checkpoint {error:?}, no adjacent partial frames in range")
+        });
         let [before, after] = paused.counts;
         assert!(before > 0 && before < after && after < PIXELS as u32);
         eprintln!("Painted pixels {:?}", paused.counts);

@@ -193,7 +193,10 @@ report in the combined build, check [paint cancellation](../decisions/071-paint-
 in both targets. Require the five isolator checks and the [progress pipe checks](../../tests/launch-study/pipe-check/Progress.c).
 Reject missing, short, surplus, zero, unchanged, decreasing, completed or
 late progress and any frame byte after stop. The isolator test prints the
-two painted pixel counts. Operation 32 must accept two growing partial
+two painted pixel counts. A failed calibration can print a nearby pair
+for review. That pair cannot satisfy the test. Rebuild the final guest
+and verify the pinned observation on both hosts. The embedded suite also
+requires [modern RGB under all four policy masks](../../crates/isolator/tests/modern_rgb.rs). Operation 32 must accept two growing partial
 counts from its own worker, confirm SIGKILL and return no bytes. Require
 an early 33 and repeated 32 and 33 to fail without a spawn. Only an
 explicit in-order 33 may return the exact 320 × 240 frame, including

@@ -18,11 +18,19 @@ units including setup, then at most 600,000 more. The
 [page optimizations](094-page-packets.md#renderer-capacity) moved
 the first pause to 5,654,000 because face setup takes longer and opaque
 rows copy in one step. At `ae8c64b` that stopped before the first row.
-Use 5,694,000 then 5,000 for the updated renderer. Linux and Apple
-Silicon observed 15,680 then 48,320 pixels on the same unfinished surface.
-Calibrate offline on any change. Never retry or search for an acceptable
-state inside the worker. Both stops must fall inside the body fill. Together they use less than the ordinary
-500 million ceiling. A trap, early finish or changed paint phase fails.
+At `a3dbcb9`, 5,694,000 then 5,000 gave Linux and Apple Silicon
+15,680 then 48,320 pixels on the same unfinished surface. The next
+whitespace and color changes shifted that interval again. Use 5,679,000
+then 5,000 for this build. Both stops must fall inside the body fill.
+Together they use less than the ordinary 500 million ceiling. A trap,
+early finish or changed paint phase fails.
+
+Calibrate offline on any change. Only after a failed unit test, try
+up to 40 independent observations within 80,000 fuel of the expected
+point and report the first growing pair. The test still fails and a
+reviewer must verify the new point on both hosts. This trades extra
+time on a failure for an actionable diagnostic. The signed worker
+never runs this search and its single attempt remains mandatory.
 
 The [painter](../../crates/engine/src/paint/frame.rs) fills the 320 × 240
 white surface in row order with opaque #112233 before drawing the link.

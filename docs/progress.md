@@ -8,6 +8,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Combined guest controls
+
+**2026-12-22 · Revision 0.74 · M4, M6 · R05–R09, S02–S03, X1**
+
+The preceding `a3dbcb9` passed the full Mac suite with 720 Rust tests,
+including partial paint cancellation. The launch binding and signed
+composition targets independently passed both caller refusal controls
+and the signature termination check. A Linux scheduling delay affected
+different script tasks across several runs. No timing threshold changed.
+
+At `0ac80f4` the expanded RGB and whitespace grammar shifted the
+[partial fill](decisions/071-paint-checkpoint.md). The old pause failed
+on Linux. The new failure diagnostic reported 40,640 and 73,280 filled
+pixels at 5,682,000 fuel. Moving 3,000 earlier leaves more room for
+the second observation. All five focused Linux checks passed at
+5,679,000 then 5,000, with 21,120 and 53,760 pixels. Neither the guest
+nor the signed launcher selects its own pause point.
+
+Add the embedded four-mask check to the interpreted suite. The
+[combined expectation](../tests/wpt/README.md#combined-observations)
+now includes all 592 observations, with 312 matches, 275 known failures
+and five skips. Verify the combined guest and all active gates before
+merging. No change to privileges, live loading or distribution.
+
 ## Collapsed text without wrapping
 
 **2026-12-22 · Revision 0.74-nowrap.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V02**
