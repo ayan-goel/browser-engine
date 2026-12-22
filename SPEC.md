@@ -495,6 +495,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.69-launch-binding.1 | 2026-12-22 | [Launch binding check](docs/progress.md#launch-binding-check) for synthetic helpers (M4, A03, S01–S04). No gate change. |
 | 0.69-audit-scope.1 | 2026-12-22 | [Audit coverage](docs/progress.md#audit-coverage) of the M4 candidate libraries and signed fixture build (A03, F03, S04). Public use remains blocked. |
 | 0.69-cert-status.1 | 2026-12-22 | [Offline certificate exclusions](docs/progress.md#offline-certificate-exclusions) for verified paths and CT policy review (M4, F03, S04). No clock or gate change. |
+| 0.70-native.1 | 2026-12-22 | M6, V03 [Native baseline replay](docs/progress.md#native-baseline-replay) records six offline workloads and independently checks their timing summaries. |
 | 0.69 | 2026-12-22 | [Isolated heap measurements](docs/progress.md#isolated-heap-measurements) separate the allocator limit from full cycle scans in the fixed probes (J02, S03). |
 | 0.68-trial-review.1 | 2026-12-22 | [Independent pre-trial review](docs/progress.md#independent-pre-trial-review) of address exclusions, trust and candidate dependencies (M4, F02–F03, S04). No clock, policy or gate change. |
 | 0.68 | 2026-12-22 | [Signed page composition](docs/progress.md#signed-page-composition) runs one session through both controlled services (M4, A03, N01–N02, S02–S03). |

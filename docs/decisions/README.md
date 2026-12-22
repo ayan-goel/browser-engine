@@ -84,6 +84,7 @@
 | [103 · Offline certificate exclusions](103-certificate-status.md) | Public use blocked | M4, F03, S04, verified path denials, CRL limits and CT policy |
 | [104 · Bind a helper pin at launch](104-launch-binding.md) | Prototype only | M4, A03, S01–S04, parent-enforced launch requirements for synthetic arm64 helpers |
 | [105 · Audit coverage](105-audit-scope.md) | Assessment only | M4, A03, F03, S04, original reports, locked target inputs, support and signed build assumptions |
+| [106 · Native baseline replay](106-native.md) | Measurements | M6, V03, stage timings and shared-host noise |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
