@@ -50,3 +50,6 @@ another retained anchor. Review alternate paths, positive and constrained
 chains, clock, revocation, CT, protocol and dependencies under
 [ADR 054](054-broker-trust.md#maintenance-and-scope). The [public gate](../gates.md#before-adding-network-privilege)
 remains closed.
+
+[Offline path evidence](../progress.md#retained-root-paths) now covers
+two retained anchors, including the constrained one, at historical times.

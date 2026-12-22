@@ -164,8 +164,8 @@ Require exact equality to the other 109 anchors, including the sole
 match the exclusion, and any change of subject, key, membership or
 constraint must fail the snapshot check. Compare the DER fingerprints,
 key digests and snapshot digest to [ADR 056](../decisions/056-trust-filter.md)
-from the locked source before changing any pins. These tests check trust
-inputs only. Path and constrained-name behavior need separate evidence.
+from the locked source before changing any pins. Check the
+[retained root paths](#retained-root-paths) separately from membership.
 
 Repeat [ADR 054](../decisions/054-broker-trust.md) outside the product.
 Record the date, source revisions and SHA-256 of the CCADB CSV. Recompute
@@ -188,6 +188,35 @@ yanks, newer stable versions, parent constraints and license changes.
 On a reviewed update, change the pin and lock together, explain the new
 membership in the trust test and repeat the offline TLS, transport and
 broker suites in debug and release. Record any missing policy cases.
+
+### Retained root paths
+
+Run from the repository root with the locked crates cached. Compare the
+[four SHA-256 pins](../../crates/tls/tests/chains/SHA256SUMS) with the
+unmodified leaf and intermediate files in these upstream test directories.
+Keep the accompanying licenses with the data. No site lookup is needed.
+
+| Public vectors | DNS name and upstream Unix second | Retained issuer | License |
+| --- | --- | --- | --- |
+| [webpki-roots 1.0.12](https://github.com/rustls/webpki-roots/tree/b5d2438fce188490ae60193c187a3b0b02f61d54/webpki-roots/tests/data/tubitak) | `testssl.kamusm.gov.tr` at [1493668479](https://github.com/rustls/webpki-roots/blob/b5d2438fce188490ae60193c187a3b0b02f61d54/webpki-roots/tests/verify.rs#L164-L187) | TÜBİTAK Kamu SM SSL Kok Sertifikasi - Surum 1 | [CDLA-Permissive-2.0](../../crates/tls/CDLA-Permissive-2.0.txt) |
+| [rustls-webpki 0.103.17](https://github.com/rustls/webpki/tree/7d4f8d83cc13d3f4169ef774aebb6319a376e000/tests/amazon) | `valid.rootca3.demo.amazontrust.com` at [1740304936](https://github.com/rustls/webpki/blob/7d4f8d83cc13d3f4169ef774aebb6319a376e000/tests/amazon.rs#L226) | Amazon Root CA 3 | [ISC](../../crates/tls/tests/chains/amazon/LICENSE) |
+
+```sh
+shasum -a 256 -c crates/tls/tests/chains/SHA256SUMS
+cargo test --locked --offline -p tls --lib certificate::roots::paths
+cargo test --locked --offline -p tls --release --lib certificate::roots::paths
+```
+
+The [path tests](../../crates/tls/src/certificate/roots/paths.rs) use
+`Identity::new` with Mozilla trust and call webpki directly for server
+usage and DNS identity. Require both historical paths and both inclusive
+leaf validity endpoints to pass. Reject the adjacent seconds, a different
+name inside `.tr`, an intermediate as a leaf, a missing intermediate and
+removal of the selected anchor. Copy the verified TÜBİTAK constraint to
+the Amazon anchor in a private test copy. Require `NameConstraintViolation`
+on the otherwise valid Amazon path. This isolates the constraint without
+an out-of-subtree certificate issued under TÜBİTAK. The tests exercise
+neither the handshake clock nor proof of key possession.
 
 ## Controlled HTTPS
 

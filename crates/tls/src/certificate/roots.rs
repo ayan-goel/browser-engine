@@ -87,3 +87,6 @@ fn field(hash: &mut digest::Context, bytes: &[u8]) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod paths;

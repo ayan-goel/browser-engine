@@ -295,6 +295,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.30 | 2026-12-22 | [Broker reply pipes](docs/progress.md#broker-reply-pipes) validate both lengths before receiving bytes. |
 | 0.29 | 2026-12-22 | [Bounded renderer pipes](docs/progress.md#bounded-renderer-pipes) check sizes before copying bulk data. |
+| 0.28-chain-evidence.1 | 2026-12-22 | M4, F03, S04 [retained root paths](docs/progress.md#retained-root-paths) with historical server certificates and fixed times in offline tests only. |
 | 0.28 | 2026-12-22 | [Combined Swift build](docs/progress.md#combined-swift-build) separates the two service interfaces. |
 | 0.27 | 2026-12-22 | [Signed page client](docs/progress.md#signed-page-client) for the two offline services. |
 | 0.26 | 2026-12-22 | [Controlled page driver](docs/progress.md#controlled-page-driver) for a two-service fixture host. |
