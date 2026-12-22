@@ -22,6 +22,7 @@
 | [030 · Paired offline DNS messages](030-offline-dns.md) | Adopted for M4 component tests | Complete A and AAAA replies, alias agreement and endpoint pinning |
 | [033 · Offline actions](033-offline-actions.md) | Adopted for M2 fixtures | Foreground identity, revocation and synthetic transfers |
 | [035 · Renderer limits](035-worker-limits.md) | Adopted for macOS fixtures | Process restrictions and shared storage |
+| [034 · Secondary promise budget](034-job-admission.md) | Offline | J01–J02 and S03 fixture admission and VM limits |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

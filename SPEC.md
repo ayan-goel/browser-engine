@@ -434,6 +434,12 @@ inside the worker and discard all data on replacement. Even a mismatched
 request must fail silently with a fixed status. Reopening the form fixture
 requires a new explicit test action to submit.
 
+**Fixture job accounting.** Keep the combined timer and reaction admission
+check and per-checkpoint job limit. Also stop the fixture on more than 1,000
+timers plus observed unfulfilled promises, including async functions.
+Treat this as a conservative secondary limit. It cannot prevent every
+VM-internal enqueue. Arbitrary script inputs remain disabled.
+
 ## Data
 
 **P01–P04.** Separate normal local records from private in-memory state.
@@ -542,6 +548,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-interaction.4 | 2026-12-21 | J01–J02, S03 [time, heap and stack probes](docs/progress.md#script-budget-boundaries). No limit change. |
+| 0.6-interaction.3 | 2026-12-21 | J01–J02, S03 [fixture job accounting](docs/progress.md#fixture-job-accounting). |
 | 0.6-limits.3 | 2026-12-21 | S03, A03 [renderer process controls](docs/progress.md#renderer-process-controls). |
 | 0.6-limits.2 | 2026-12-21 | S03, V03 [signed worker resource samples](docs/progress.md#signed-worker-resource-samples) at fixture maxima. |
 | 0.6-limits.1 | 2026-12-21 | S01–S03 [worker storage probe](docs/progress.md#worker-storage-probe) and file growth restriction. |

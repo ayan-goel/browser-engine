@@ -829,6 +829,56 @@ The RSS check can miss transient spikes. No exact CPU signal timing,
 per-allocation accounting, descendant limits, concurrent load, hostile
 signal handling or integrated shell verification. S1 storage remains open.
 
+### Script budget boundaries
+
+**2026-12-21 · Revision 0.6-interaction.4 · J01–J02, S03 · Partial J2**
+
+Use the [same clock comparison](../crates/script/src/runtime.rs) for VM
+interrupts and task returns. Check supplied instants around 100 ms to avoid
+scheduler noise without giving scripts clock control. Bisect recursion
+depth per worker because native frames vary with the ABI and optimization.
+This costs extra calls and cannot establish the exact stack byte boundary.
+A rooted buffer keeps the heap positive control observable. The 64 MiB
+limit includes VM state, so even a payload one byte smaller must fail.
+
+The first task-time case returned unknown case. The locked offline Rust
+1.88 debug and release suites on Linux x86_64 and signed release on arm64
+macOS 27.2.1 passed all 42 invocations. Only the instant 1 ns before the
+deadline passed. The 63 MiB buffer fit and requests at 64 MiB and ±1 byte
+returned heap failure. Two adjacent successes and two stack errors matched
+the measured recursion edge. The Mac repeated strict signature validation,
+only App Sandbox, direct libSystem only and six denials. Linux strict
+all-target all-feature Clippy and eight count-only traces passed again.
+Both fixture hashes passed on each platform. No whole-browser run, exact
+allocator or stack byte measurement, native interrupt latency measurement
+or public scripting. Next follow the [open J2 and J3 checks](gates.md#m5--offline-interaction).
+
+### Fixture job accounting
+
+**2026-12-21 · Revision 0.6-interaction.3 · J01–J02, S03 · Partial J2**
+
+[ADR 034](decisions/034-job-admission.md) adds promise observation alongside
+registration checks. A checkpoint cap alone admitted 1,000 async calls
+plus a timer in either order. With 1,001 async calls or thenables the
+first job ran and hit the deadline. A caught job refusal followed by timer
+exhaustion returned the second failure. Replaced built-ins also interfered
+with dispatch. Bind queue operations before scripts, retain the first
+refusal and stop on observed overflow before draining the next job.
+The secondary budget can reject harmless promises and cannot veto every
+native enqueue. No VM patch or new dependency.
+
+Linux x86_64 debug and release and signed arm64 macOS 27.2.1 release on
+Rust 1.88 passed all 37 [worker invocations](verification.md#m5-script-experiments).
+At 999 and 1,000 all expected continuations ran. Both mixed orders failed
+at the excess registration. The two 1,001 cases now stop with job failure
+before their first stalled callback. Cancellation and dispatch released
+timer capacity. The signed run repeated navigation and silent form checks,
+strict verification, only App Sandbox, direct libSystem only and all six
+permission denials after positive controls. Both fixture hashes passed
+on Mac. Linux all-target all-feature strict Clippy passed. Native shell,
+target syscall observation and hard VM admission remain open. Next check
+task and allocation boundaries.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

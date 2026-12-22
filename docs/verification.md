@@ -644,3 +644,23 @@ separately in bytes. Peaks can occur at different times and include shared
 mappings. Exclude the generator, signing and other harness cases. This
 does not measure allocation count, simultaneous RSS, or the native shell.
 Use this for resource sizing only, never as a paired performance claim.
+
+The [boundary cases](../crates/script/src/runtime/boundaries.rs) check the
+100 ms deadline at offsets −1, 0 and +1 ns. Only the first may proceed.
+Keep the infinite task and microtask interruptions as independent checks.
+Require a rooted 63 MiB buffer in the reported 64 MiB VM heap. A single
+64 MiB request and both neighboring byte lengths must fail with heap
+status because VM state consumes part of the budget. For recursion require
+a successful 32 calls and stack failure at 8,192. Bisect that interval and
+replay two successes followed by two stack errors across the boundary.
+Neither recursion depth nor a buffer length measures total bytes consumed.
+
+The [async cases](../crates/script/src/budgets.rs) await one shared
+fulfilled promise. Require 999 and 1,000 continuations to finish. At
+1,001 async calls or thenables require job failure (13) before the first
+deliberately stalled job could time out (10). Mix 1,000 async continuations
+with one timer in either order and check which registration failed.
+Expect 1,999 completions across two tasks after a cancellation. Check
+first-failure retention, conservative rejection accounting and queue
+operations after built-in methods change. These checks do not measure
+native queue length.

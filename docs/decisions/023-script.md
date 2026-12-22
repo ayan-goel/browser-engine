@@ -26,7 +26,9 @@ An unsettled reaction occupies capacity until invoked. This conservative
 policy can reject a long sequence of otherwise cheap work. QuickJS does not
 expose native queue length. Wrapping the fixture API cannot establish a hard
 pre-enqueue bound on arbitrary internal jobs (such as async functions).
-Keep arbitrary inputs disabled pending VM-level admission and further review.
+[ADR 034](034-job-admission.md) adds a conservative observer alongside
+this check. Keep arbitrary inputs disabled pending VM-level admission
+and further review.
 
 A separate supervisor allows two seconds for process startup, native work
 and teardown combined, then kills and reaps the child. VM interruption alone

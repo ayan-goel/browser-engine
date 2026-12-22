@@ -1,6 +1,8 @@
 //! Development-only probes. No path accepts script source or document bytes.
 #![forbid(unsafe_code)]
 
+mod admission;
+mod budgets;
 mod dom;
 mod navigation;
 mod offline;
@@ -38,6 +40,9 @@ fn exercise(case: &str) -> Result<(), Failure> {
             std::thread::sleep(std::time::Duration::from_secs(10));
             Ok(())
         }
+        "task-time" => runtime::boundaries::task_time(),
+        "heap-below" => runtime::boundaries::heap_below(),
+        "stack-edges" => runtime::boundaries::stack_edges(),
         "interaction" => page::interaction(),
         "navigate" => page::navigate(),
         "timer-control" => navigation::timer(false),
@@ -58,7 +63,9 @@ fn script(case: &str) -> Result<(), Failure> {
         "loop" => "for (;;) {}",
         "microtask-loop" => "Promise.resolve().then(() => { for (;;) {} });",
         "stack" => "function recur() { return 1 + recur(); } recur();",
+        "heap-minus-one" => "new ArrayBuffer(64 * 1024 * 1024 - 1);",
         "heap" => "new ArrayBuffer(64 * 1024 * 1024);",
+        "heap-over" => "new ArrayBuffer(64 * 1024 * 1024 + 1);",
         "jobs" => "for (let i=0; i<1001; ++i) Promise.resolve().then(() => {});",
         "chained" => "function again(){ Promise.resolve().then(again); } again();",
         "timers" => "for (let i=0; i<1001; ++i) setTimeout(() => {}, 1);",
@@ -79,7 +86,7 @@ fn script(case: &str) -> Result<(), Failure> {
         "#
         }
         "recovered" => "globalThis.ready = false; setTimeout(() => { ready = true; }, 1);",
-        _ => return Err(Failure::Unknown),
+        _ => return budgets::check(case),
     };
     let vm = Vm::new()?;
     vm.eval(source)?;

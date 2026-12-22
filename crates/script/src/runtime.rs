@@ -1,9 +1,23 @@
+use crate::admission::{Admission, JOBS};
 use rquickjs::{Context, Ctx, Function, Persistent, Runtime, context::intrinsic};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-const JOBS: usize = 1000;
+pub mod boundaries;
+
+#[derive(Clone, Copy)]
+struct TaskDeadline(Instant);
+
+impl TaskDeadline {
+    fn new(start: Instant) -> Self {
+        Self(start + Duration::from_millis(100))
+    }
+
+    fn expired(self, now: Instant) -> bool {
+        now >= self.0
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub enum Failure {
@@ -22,8 +36,8 @@ pub struct Vm {
     next: Persistent<Function<'static>>,
     context: Context,
     runtime: Runtime,
-    deadline: Rc<Cell<Instant>>,
-    failure: Rc<Cell<Option<Failure>>>,
+    deadline: Rc<Cell<TaskDeadline>>,
+    admission: Rc<Admission>,
 }
 
 impl Vm {
@@ -38,33 +52,27 @@ impl Vm {
             intrinsic::Promise,
         )>(&runtime)
         .map_err(|_| Failure::Script)?;
-        let failure = Rc::new(Cell::new(None));
-        let rejected = failure.clone();
+        let admission = Rc::new(Admission::default());
+        admission.observe(&runtime);
         let next = context
-            .with(|ctx| -> rquickjs::Result<_> {
-                let stop = Function::new(ctx.clone(), move |timer: bool| {
-                    rejected.set(Some(if timer {
-                        Failure::Timers
-                    } else {
-                        Failure::Jobs
-                    }));
-                })?;
-                let setup: Function = ctx.eval(include_str!("tasks.js"))?;
-                let next: Function = setup.call((JOBS, stop))?;
-                Ok(Persistent::save(&ctx, next))
-            })
+            .with(|ctx| admission.install(ctx))
             .map_err(|_| Failure::Script)?;
         // Bootstrap only the fixed host API under the process watchdog.
         // Arm the per-task clock after setup so startup cannot consume it.
-        let deadline = Rc::new(Cell::new(Instant::now()));
+        let deadline = Rc::new(Cell::new(TaskDeadline(Instant::now())));
         let clock = deadline.clone();
-        runtime.set_interrupt_handler(Some(Box::new(move || Instant::now() >= clock.get())));
+        // The promise hook cannot veto an internal enqueue. Stop at the
+        // next interrupt poll or the task boundary, before draining more jobs.
+        let guard = admission.clone();
+        runtime.set_interrupt_handler(Some(Box::new(move || {
+            guard.failure().is_some() || clock.get().expired(Instant::now())
+        })));
         Ok(Self {
             next,
             context,
             runtime,
             deadline,
-            failure,
+            admission,
         })
     }
 
@@ -87,8 +95,7 @@ impl Vm {
     ) -> Result<T, Failure> {
         // INVARIANT: all promise reactions share the initiating task's deadline.
         // Check again on return because short jobs can miss the interrupt poll.
-        self.deadline
-            .set(Instant::now() + Duration::from_millis(100));
+        self.deadline.set(TaskDeadline::new(Instant::now()));
         let result = self.context.with(|ctx| {
             action(ctx.clone()).map_err(|_| {
                 let error = ctx.catch();
@@ -115,9 +122,9 @@ impl Vm {
     }
 
     fn check(&self) -> Result<(), Failure> {
-        if Instant::now() >= self.deadline.get() {
+        if self.deadline.get().expired(Instant::now()) {
             return Err(Failure::Deadline);
         }
-        self.failure.get().map_or(Ok(()), Err)
+        self.admission.failure().map_or(Ok(()), Err)
     }
 }

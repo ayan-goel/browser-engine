@@ -342,3 +342,7 @@ The [chooser](../crates/browser/src/actions/chooser.rs) returns one selected
 compiled sample. [Downloads](../crates/browser/src/actions/downloads.rs)
 move from a revocable stage into a mode-specific in-memory collection.
 No reader or native entry point calls this model.
+
+The [admission guard](../crates/script/src/admission.rs) counts timers
+and outstanding promise creations separately from exposed JS reservations.
+See [ADR 034](decisions/034-job-admission.md) for the limits of this estimate.
