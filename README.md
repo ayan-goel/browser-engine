@@ -35,7 +35,9 @@ Open tabs and bookmarks stay intact. Private windows have no Library.
 
 ## Verify
 
-Run `make check` for portable tests. On a logged-in Mac, install the
+Run `make check` for component tests. On Linux, the [broker process
+tests](docs/verification/network.md#controlled-broker-descriptors) require
+glibc 2.34 or later. On a logged-in Mac, install the
 Wasm target with `rustup target add wasm32-unknown-unknown`, then run
 `make verify` for the signed development checks.
 

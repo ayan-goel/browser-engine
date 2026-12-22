@@ -9,6 +9,8 @@ the remaining manual, safety and compatibility evidence. Use the
 
 Run `make check` for documentation (Python 3), the single-engine guard,
 fixture checksums, Rust formatting, Clippy and locked workspace tests.
+On Linux, [broker process tests](verification/network.md#controlled-broker-descriptors)
+require glibc 2.34 or later.
 For `make verify`, use a logged-in Apple Silicon Mac and the
 [additional Rust target](verification/renderer.md#interpreted-worker).
 This also runs debug and optimized native checks, independent signed host

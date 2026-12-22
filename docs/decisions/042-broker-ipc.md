@@ -2,6 +2,9 @@
 
 **Offline M4 component · 2026-12-21 · A03, F01–F04, N01–N02, S01–S03**
 
+[ADR 082](082-broker-stdio.md) extends the original launch rules with
+descriptor exclusion and a controlled inheritance check.
+
 ## Trust and lifetime
 
 Launch one [test example](../../crates/broker/examples/controlled-broker.rs)

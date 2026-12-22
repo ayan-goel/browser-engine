@@ -1,7 +1,7 @@
+use super::launch::Child;
 use super::wire::Id;
 use super::{Delivery, Error, Subresource};
 use resources::Origin;
-use std::process::Child;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
@@ -14,14 +14,6 @@ pub(super) struct Worker {
 }
 
 impl Worker {
-    pub fn terminate(&mut self) -> Result<(), Error> {
-        if self.child.try_wait()?.is_none() {
-            self.child.kill()?;
-            self.child.wait()?;
-        }
-        Ok(())
-    }
-
     pub fn exchange(
         &mut self,
         kind: Option<Subresource>,
@@ -34,15 +26,13 @@ impl Worker {
         }
         let id = self.id;
         let remaining = self.remaining;
-        let mut input = self.child.stdin.take().ok_or(Error::Malformed)?;
-        let mut output = self.child.stdout.take().ok_or(Error::Malformed)?;
         let deadline = Instant::now() + Duration::from_secs(5);
-        let result = thread::scope(|scope| {
+        thread::scope(|scope| {
             // Bound both writing and reading. The watchdog retains the child
             // handle so cancellation can unblock either pipe before joining.
             let (tx, rx) = mpsc::sync_channel(1);
-            let writer = &mut input;
-            let reader = &mut output;
+            let writer = &mut self.child.input;
+            let reader = &mut self.child.output;
             thread::Builder::new().spawn_scoped(scope, move || {
                 let reply = id
                     .write_request(writer, kind, target)
@@ -51,13 +41,10 @@ impl Worker {
             })?;
             let reply = receive(rx, deadline, stop);
             if matches!(reply, Err(Error::Timeout | Error::Cancelled)) {
-                self.terminate()?;
+                self.child.process.terminate()?;
             }
             reply
-        });
-        self.child.stdin = Some(input);
-        self.child.stdout = Some(output);
-        result
+        })
     }
 }
 

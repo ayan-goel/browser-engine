@@ -1,8 +1,11 @@
 //! Test executable only. Never package this reference server with the reader.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 #[path = "controlled/checks.rs"]
 mod checks;
+#[path = "controlled/marker.rs"]
+#[allow(unsafe_code)]
+mod marker;
 #[path = "controlled/recheck.rs"]
 mod recheck;
 #[path = "../tests/support/mod.rs"]
@@ -30,6 +33,8 @@ pub(crate) fn main() -> ExitCode {
     }
     if let [mode, tab, document] = args.as_slice() {
         if mode == "--child" {
+            #[cfg(test)]
+            marker::check_stdio();
             // Each hop gets a separate pair on an exclusive memory channel.
             // At most 65 requests with six hops each fit well within u16.
             let mut next = 0u16;

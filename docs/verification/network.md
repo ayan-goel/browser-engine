@@ -329,6 +329,24 @@ Run `cargo test --locked -p broker --lib pool` and check that 32 concurrent
 contenders cannot exceed one origin's eight slots. The separate-process
 harness tests actual control children, denial, cancellation and reuse.
 
+### Controlled broker descriptors
+
+Use the two broker test profiles above on Apple Silicon macOS or Linux
+with glibc 2.34+. The harness-free Cargo test child requires FIFO stdin
+and stdout, write-only stderr matching the null device, no environment
+entries and working directory `/`. A path containing NUL must fail before
+dispatch, spend the generation and leave no fetch authority.
+
+The [process harness](../../crates/broker/examples/controlled/marker.rs)
+and [standalone signed service](../../tests/broker-study/service/Marker.swift)
+each make a private pipe writer inheritable and verify its descriptor
+flags. Require one exact byte followed by a nonblocking would-block
+result while the writer is open. Launch with the writer still live.
+After the first HTML exchange, close the parent writer and require
+immediate EOF. Any other result fails the check. Require a subsequent
+successful stylesheet exchange in the same generation so premature exit
+cannot explain EOF. The marker has no child argument or wire field.
+
 ### Redirect peer checks
 
 Run `cargo test --locked --offline -p broker --example controlled-broker`
@@ -358,6 +376,10 @@ five fixture checksums, nine URL/body size combinations around 64 and
 2,048 bytes, strict nested signatures and exact entitlement dictionaries.
 In `make page-test`, check the maximum combined payload, overlong fields
 even within the total, missing and extra data and no handle on failure.
+
+The standalone service must also pass the [writer check](#controlled-broker-descriptors)
+on the first admitted launch. The combined page study uses the same
+launcher without the marker.
 
 The [client checks](../../tests/broker-study/client/Checks.swift) require
 a distinct stable service PID and exact final URLs, media and bytes for

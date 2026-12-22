@@ -84,7 +84,24 @@ final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
             refuse(status == errSecCSReqFailed ? .identity : .failed)
             return
         }
+        #if PAGE_STUDY
         var receipt = study_exchange(tab, document, operation)
+        #else
+        var receipt: StudyReply
+        if serial == 1 {
+            guard let checked = checkedLaunch({ study_exchange(tab, document, operation) }) else {
+                // The child may already have accepted the document. Retire
+                // the tab before returning an inconclusive marker result.
+                self.tab = nil
+                study_close(tab)
+                refuse(.failed)
+                return
+            }
+            receipt = checked
+        } else {
+            receipt = study_exchange(tab, document, operation)
+        }
+        #endif
         guard (0...64).contains(receipt.url_size), (0...2048).contains(receipt.body_size) else {
             refuse(.failed)
             return

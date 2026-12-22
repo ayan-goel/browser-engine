@@ -1,0 +1,137 @@
+//! The parent keeps two pipe ends and exclusive wait rights to one child.
+mod process;
+
+pub(super) use process::Process;
+
+use super::wire::Id;
+use std::ffi::CString;
+use std::io::{self, PipeReader, PipeWriter};
+use std::mem::MaybeUninit;
+use std::os::fd::AsRawFd;
+use std::path::Path;
+use std::ptr::null_mut;
+
+pub(super) struct Child {
+    pub input: PipeWriter,
+    pub output: PipeReader,
+    pub process: Process,
+}
+
+pub(super) fn spawn(executable: &Path, id: Id) -> io::Result<Child> {
+    let path = CString::new(executable.as_os_str().as_encoded_bytes())?;
+    let tab = CString::new(id.tab.to_string())?;
+    let document = CString::new(id.document.to_string())?;
+    let argv = [
+        path.as_ptr().cast_mut(),
+        c"--child".as_ptr().cast_mut(),
+        tab.as_ptr().cast_mut(),
+        document.as_ptr().cast_mut(),
+        null_mut(),
+    ];
+    let (reader, input) = io::pipe()?;
+    let (output, writer) = io::pipe()?;
+    // Refuse aliasing a standard stream if the parent started with a gap.
+    // Otherwise an early dup2 could overwrite the next action's source.
+    if reader.as_raw_fd() <= 2 || writer.as_raw_fd() <= 2 {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+
+    let mut attrs = MaybeUninit::zeroed();
+    let mut actions = MaybeUninit::zeroed();
+    let mut pid = 0;
+    // SAFETY: Guards own initialized objects in place through spawn. The
+    // terminated vectors and all borrowed C strings and pipe ends stay
+    // live for this synchronous call. POSIX does not modify argv or envp.
+    unsafe {
+        check(libc::posix_spawnattr_init(attrs.as_mut_ptr()))?;
+        let attrs = Attributes(attrs.assume_init_mut());
+        configure(attrs.0)?;
+        check(libc::posix_spawn_file_actions_init(actions.as_mut_ptr()))?;
+        let actions = Actions(actions.assume_init_mut());
+        check(libc::posix_spawn_file_actions_adddup2(
+            actions.0,
+            reader.as_raw_fd(),
+            0,
+        ))?;
+        check(libc::posix_spawn_file_actions_adddup2(
+            actions.0,
+            writer.as_raw_fd(),
+            1,
+        ))?;
+        check(libc::posix_spawn_file_actions_addopen(
+            actions.0,
+            2,
+            c"/dev/null".as_ptr(),
+            libc::O_WRONLY,
+            0,
+        ))?;
+        check(libc::posix_spawn_file_actions_addchdir_np(
+            actions.0,
+            c"/".as_ptr(),
+        ))?;
+        // INVARIANT: macOS closes all unlisted descriptors by default.
+        // The Linux fixture runner closes the range after mapping stdio.
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        check(libc::posix_spawn_file_actions_addclosefrom_np(actions.0, 3))?;
+        check(libc::posix_spawn(
+            &mut pid,
+            path.as_ptr(),
+            actions.0,
+            attrs.0,
+            argv.as_ptr(),
+            [null_mut()].as_ptr(),
+        ))?;
+    }
+    Ok(Child {
+        input,
+        output,
+        process: Process::new(pid),
+    })
+}
+
+fn configure(attrs: &mut libc::posix_spawnattr_t) -> io::Result<()> {
+    #[cfg(not(any(target_os = "macos", all(target_os = "linux", target_env = "gnu"))))]
+    return Err(io::ErrorKind::Unsupported.into());
+
+    let flags = libc::POSIX_SPAWN_SETSIGDEF;
+    #[cfg(target_os = "macos")]
+    let flags = flags | libc::POSIX_SPAWN_CLOEXEC_DEFAULT;
+    let mut signals = MaybeUninit::uninit();
+    // SAFETY: sigemptyset initializes this local set before use. Match
+    // Rust's SIGPIPE reset while preserving the inherited signal mask.
+    unsafe {
+        if libc::sigemptyset(signals.as_mut_ptr()) != 0
+            || libc::sigaddset(signals.as_mut_ptr(), libc::SIGPIPE) != 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        check(libc::posix_spawnattr_setsigdefault(attrs, signals.as_ptr()))?;
+        check(libc::posix_spawnattr_setflags(attrs, flags as _))
+    }
+}
+
+fn check(code: libc::c_int) -> io::Result<()> {
+    if code == 0 {
+        Ok(())
+    } else {
+        Err(io::Error::from_raw_os_error(code))
+    }
+}
+
+struct Attributes<'a>(&'a mut libc::posix_spawnattr_t);
+
+impl Drop for Attributes<'_> {
+    fn drop(&mut self) {
+        // SAFETY: Created only after successful init and destroyed once.
+        unsafe { libc::posix_spawnattr_destroy(self.0) };
+    }
+}
+
+struct Actions<'a>(&'a mut libc::posix_spawn_file_actions_t);
+
+impl Drop for Actions<'_> {
+    fn drop(&mut self) {
+        // SAFETY: Created only after successful init and destroyed once.
+        unsafe { libc::posix_spawn_file_actions_destroy(self.0) };
+    }
+}

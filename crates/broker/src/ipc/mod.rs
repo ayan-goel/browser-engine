@@ -7,6 +7,8 @@ mod child;
 mod control_tests;
 mod failure;
 mod host;
+#[allow(unsafe_code)]
+mod launch;
 mod reply;
 #[cfg(test)]
 mod tests;

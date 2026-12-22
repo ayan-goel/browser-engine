@@ -145,6 +145,8 @@ Use synthetic channels for all runtime evidence.
 
 **Controlled broker IPC v2 (A03, B06–B09, F01–F04, N01–N02, S01–S03).** Bind a
 private pipe pair to a trusted test executable, tab and document at launch.
+Apply the [descriptor rules](../decisions/082-broker-stdio.md) before the
+child receives any request.
 Admit one synthetic HTTPS document on fixture.test at port 443, then only
 same-origin sheets and images against its accepted final base. Use the
 [controlled connector](../decisions/037-controlled-connector.md) with

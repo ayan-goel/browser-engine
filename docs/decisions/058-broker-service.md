@@ -5,6 +5,9 @@
 [ADR 061](061-broker-pictures.md) extends this original build with images,
 a separate caller and tab configuration, and service access checks.
 
+[ADR 082](082-broker-stdio.md) extends the child launch and tests an
+inheritable writer in the standalone service.
+
 The [host](../../tests/broker-study/client/main.swift) and
 [service](../../tests/broker-study/service/main.swift) have distinct local
 identities and only App Sandbox. Apply [ADR 050](050-launch-identity.md)

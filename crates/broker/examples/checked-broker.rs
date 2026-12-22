@@ -1,6 +1,6 @@
 //! Test-only companion to the in-memory peer. This executable is built
 //! for one controlled Mac study and never embedded in the browser.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 #[path = "../../../tests/launch-study/access.rs"]
 mod access;
