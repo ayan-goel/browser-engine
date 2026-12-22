@@ -1,9 +1,11 @@
 import Foundation
 
+typealias BrokerReply = (UInt64, UInt64, UInt64, Int32, Int, Int, FileHandle?) -> Void
+
 @objc protocol BrokerStudy {
     func start(reply: @escaping (Int32) -> Void)
     func exchange(_ tab: UInt64, _ document: UInt64, _ serial: UInt64, _ operation: Int32,
-                  reply: @escaping (UInt64, UInt64, UInt64, Int32, Data, Data) -> Void)
+                  reply: @escaping BrokerReply)
 }
 
 enum Action: Int32 {
@@ -34,5 +36,24 @@ enum Pins {
               let build = UUID(uuidString: raw) else { return nil }
         return "identifier \"\(client)\" and info[StudyBuild] = \"\(build.uuidString)\""
         #endif
+    }
+}
+
+enum BrokerPayload {
+    static func read(_ code: Int32, _ url: Int, _ body: Int, _ source: FileHandle?,
+                     _ deadline: UInt64) -> (Data, Data)? {
+        guard let status = Status(rawValue: code) else { return nil }
+        switch status {
+        case .html, .css, .png, .jpeg, .gif:
+            // INVARIANT: Check each field before adding them. A smaller
+            // address cannot buy extra bytes for an oversized response.
+            guard (1...64).contains(url), (0...2048).contains(body),
+                  let bytes = MessagePipe.read(source, count: url + body, limit: 2112,
+                                               deadline: deadline) else { return nil }
+            return (bytes.prefix(url), Data(bytes.dropFirst(url)))
+        default:
+            guard url == 0, body == 0, source == nil else { return nil }
+            return (Data(), Data())
+        }
     }
 }

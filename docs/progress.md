@@ -7,6 +7,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Broker reply pipes
+
+**2026-12-22 · Revision 0.30 · A03, F02, S01–S03 · Test only**
+
+The [broker reply](decisions/067-bounded-pipes.md#broker-transfer) now
+travels over one pipe per success. The client checks URL and body lengths
+separately before receiving either. Errors permit no bytes or handle.
+
+On arm64 macOS 27.2.1 the standalone service passed its serial, size,
+identity, media and external denial cases. The combined client verified
+all six receipts and three renderer results in 386.319 ms. The Swift
+controls rejected inconsistent lengths, error attachments, truncated
+streams and extra bytes. This covers controlled peers only.
+
 ## Bounded renderer pipes
 
 **2026-12-22 · Revision 0.29 · A03, S01–S03 · Controlled Mac build**

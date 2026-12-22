@@ -60,9 +60,13 @@ final class PageDriver {
         require(serial <= 6 && action > 0, "unexpected broker operation")
         let done = DispatchSemaphore(value: 0)
         var result: (Int32, Data, Data)?
-        broker.exchange(2, 1, serial, action) { [serial] tab, document, id, status, url, body in
-            require(tab == 2 && document == 1 && id == serial, "stale broker reply")
-            require(url.count <= 64 && body.count <= 2048, "oversized broker reply")
+        broker.exchange(2, 1, serial, action) { [serial, connection, pid] tab, document, id, status, urlSize, bodySize, source in
+            require(connection.processIdentifier == pid && tab == 2 && document == 1 && id == serial,
+                    "stale broker reply")
+            guard let (url, body) = BrokerPayload.read(status, urlSize, bodySize, source, deadline) else {
+                require(false, "invalid broker reply stream")
+                return
+            }
             result = (status, url, body)
             done.signal()
         }

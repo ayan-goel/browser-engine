@@ -9,11 +9,14 @@ func checks(_ proxy: BrokerStudy, connection: NSXPCConnection, pid: Int32, cold:
         let deadline = start + 5_000_000_000
         let ready = DispatchSemaphore(value: 0)
         let expected = serial
-        proxy.exchange(tab, document, expected, action.rawValue) { owner, generation, number, status, url, body in
+        proxy.exchange(tab, document, expected, action.rawValue) { owner, generation, number, status, urlSize, bodySize, source in
             require(connection.processIdentifier == pid && owner == tab && generation == document &&
                     number == expected, "obsolete receipt")
             require(status == code.rawValue, "operation \(expected) returned \(status)")
-            require(url.count <= 64 && body.count <= 2048, "oversize reply")
+            guard let (url, body) = BrokerPayload.read(status, urlSize, bodySize, source, deadline) else {
+                require(false, "invalid broker reply stream")
+                return
+            }
             if let file {
                 // These signed fixture bytes are independent of the service's
                 // reply. No returned URL or name is ever opened on disk.

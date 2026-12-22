@@ -35,8 +35,9 @@ no data. Include cold setup and validation in the first five-second wait.
 Stop before a fetch and injected cancellation during a synthetic TLS read
 both retire the document. There is no concurrent XPC interrupt.
 
-Trust the unchanged temporary build and the signed service's outbound
-bounds. Foundation decodes Data before the client checks its length.
+Trust the unchanged temporary build. The original archived reply was
+decoded before length checks. [ADR 067](067-bounded-pipes.md#broker-transfer)
+replaces both Data arguments with a read end and two lengths.
 A build UUID can be copied, and static verification and spawn are separate.
 No production identity, launch atomicity, descriptor audit, native access
 denial, storage isolation, concurrent tabs or public traffic demonstrated.

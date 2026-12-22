@@ -197,8 +197,10 @@ interface. Call `start(reply:)` once and match the independent service PID.
 Then call `exchange(tab, document, serial, operation, reply:)` serially.
 Use the build's fixed tab, increasing nonzero generations for navigation and admitted
 serials 1–32 across generations. The reply is
-`(tab, document, serial, status, finalURLBytes, bodyBytes)`. Match all
-three IDs and the service PID before consuming anything. For success
+`(tab, document, serial, status, urlCount, bodyCount, source)`. Match all
+three IDs and the service PID before consuming anything. Accept at most
+64 URL bytes and 2,048 body bytes. Read URL then body from the same pipe,
+requiring EOF at the claimed boundary. For success
 require the expected media status, canonical URL and exact body.
 All other statuses require empty data.
 

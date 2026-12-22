@@ -192,3 +192,7 @@ Count omissions against the shared 64-attempt ceiling. Reject a conflicting
 role, wrong image signature, non-UTF-8 sheet or unrepresentable raster
 packet. Charge names and headers against the same 1 MiB limit as the body
 map. Do not let early or stale replies authorize a dependent load.
+
+**Signed broker reply.** Use [one bounded pipe](../decisions/067-bounded-pipes.md#broker-transfer)
+for each successful transfer between the signed test service and client.
+Retain the study's separate URL and body limits. An error carries no pipe.

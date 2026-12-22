@@ -23,3 +23,12 @@ cannot prove who created it. Authentication still depends on the signed
 build and [peer checks](050-launch-identity.md). XPC still processes
 control metadata. This choice establishes no general protection against
 compromised native peers and adds no production or network authority.
+
+## Broker transfer
+
+Revision 0.30 applies the same transfer to the broker reply. Require
+the serial, tab, document and sender to match before reading the pipe.
+Check the URL and body counts separately before adding them and reading
+the two fields from a single pipe. This keeps only one writer per
+exchange. Errors require zero lengths and no descriptor. The original
+broker child protocol and the no-network sandbox stay unchanged.

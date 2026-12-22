@@ -50,11 +50,11 @@ final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
     }
 
     func exchange(_ ownerID: UInt64, _ document: UInt64, _ serial: UInt64, _ operation: Int32,
-                  reply: @escaping (UInt64, UInt64, UInt64, Int32, Data, Data) -> Void) {
+                  reply: @escaping BrokerReply) {
         lock.lock()
         defer { lock.unlock() }
         func refuse(_ status: Status) {
-            reply(ownerID, document, serial, status.rawValue, Data(), Data())
+            reply(ownerID, document, serial, status.rawValue, 0, 0, nil)
         }
         // The study admits one tab and at most 32 calls. Sequence numbers
         // include local failures and are independent of the private pipe.
@@ -76,7 +76,7 @@ final class Service: NSObject, NSXPCListenerDelegate, BrokerStudy {
         }
         let url = withUnsafeBytes(of: &receipt.url) { Data($0.prefix(receipt.url_size)) }
         let body = withUnsafeBytes(of: &receipt.body) { Data($0.prefix(receipt.body_size)) }
-        reply(ownerID, document, serial, receipt.status, url, body)
+        reply(ownerID, document, serial, receipt.status, url.count, body.count, MessagePipe.send(url + body))
     }
 }
 

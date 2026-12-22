@@ -24,7 +24,7 @@ compile_bridge --test -o "$work/copies"
 compile_bridge --crate-type staticlib -o "$work/libstudy.a"
 compile_study() {
     swiftc -swift-version 5 -warnings-as-errors -O -module-cache-path "$work/cache" \
-        "$study/BrokerStudy.swift" tests/launch-study/Identity.swift "$@"
+        "$study/BrokerStudy.swift" tests/launch-study/Identity.swift tests/launch-study/MessagePipe.swift "$@"
 }
 compile_study "$study/client/"*.swift -o "$template/Contents/MacOS/Host"
 compile_study -import-objc-header "$study/service/Study.h" "$study/service/main.swift" \

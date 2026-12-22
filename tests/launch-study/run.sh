@@ -55,7 +55,7 @@ compile_study() {
         "$study/MessagePipe.swift" tests/macos/FixtureFrame.swift "$@"
 }
 swiftc -swift-version 5 -warnings-as-errors -O "$study/MessagePipe.swift" \
-    "$study/pipe-check/main.swift" -o "$work/pipe-check"
+    tests/broker-study/BrokerStudy.swift "$study/pipe-check/main.swift" -o "$work/pipe-check"
 "$work/pipe-check" >&2
 compile_study -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"

@@ -278,6 +278,8 @@ and the Swift toolchain, run `sh tests/broker-study/run.sh` at the root.
 This check also runs in `make verify` and builds the locked release example offline. Require
 five fixture checksums, nine URL/body size combinations around 64 and
 2,048 bytes, strict nested signatures and exact entitlement dictionaries.
+In `make page-test`, check the maximum combined payload, overlong fields
+even within the total, missing and extra data and no handle on failure.
 
 The [client checks](../../tests/broker-study/client/Checks.swift) require
 a distinct stable service PID and exact final URLs, media and bytes for
