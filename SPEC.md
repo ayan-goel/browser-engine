@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.71-issuer-status.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.71 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -286,6 +286,10 @@ session. Never load the socket child or grant network access in this build.
   importance, inline style, specificity, order, inheritance, initial values and
   relative units. Recover at declaration boundaries. Invalid selectors cannot
   broaden a match. Follow the [cascade](https://www.w3.org/TR/css-cascade-5/).
+  For [normal flow](docs/decisions/118-display-flow.md), compute `display:flow`
+  as `block`. Combine `flow` with either `block` or `inline` in either order
+  to select that existing display mode. Reject the whole declaration for
+  unsupported combinations.
 - **R06** Normal block, inline, hidden and anonymous line boxes. Content width,
   auto sizing, explicit height, margins, borders, padding, background, color,
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
@@ -518,10 +522,12 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.71 | 2026-12-22 | M6, R05–R06, V01–V04, X1 [Flow and container integration](docs/progress.md#flow-and-container-integration) checks how the computed display type affects the width used for line height. |
 | 0.71-issuer-status.1 | 2026-12-22 | M4, F03, S03–S04 [Synthetic issuer status](docs/progress.md#synthetic-issuer-status) checks complete offline CRL coverage and freshness on one fixture path. No gate change. |
 | 0.71-ct.1 | 2026-12-22 | [Embedded CT policy model](docs/progress.md#embedded-ct-policy-model) exercises synthetic counts and the limits of webpki metadata (M4, F03, S04). No trust or gate change. |
 | 0.71-viewport.2 | 2026-12-22 | [Linux viewport observations](docs/progress.md#linux-viewport-observations) retain both 100-sample runs on a shared host (M6, V03–V04). |
 | 0.71-viewport.1 | 2026-12-22 | [Retained viewport costs](docs/progress.md#retained-viewport-costs) measure scroll paint and width changes separately on offline fixtures (M6, V03–V04). |
+| 0.71-display-flow.1 | 2026-12-22 | [Normal flow display aliases](docs/progress.md#normal-flow-display-aliases) resolve five spellings to existing block and inline layout (M6, X1, V01–V02, R05–R06). |
 | 0.71-wpt-expand.1 | 2026-12-22 | [Offline display vectors](docs/progress.md#offline-display-vectors) track declaration acceptance, computed display and skipped position and float cases at the existing WPT pin (M6, X1, V01–V02, R05–R06). No runtime or gate change. |
 | 0.71-audit-evidence.1 | 2026-12-22 | M4, A03, F03, S04 [Unpacked dependency evidence](docs/progress.md#unpacked-dependency-evidence) compares registry sources with locked archives and distinguishes Linux compiler inputs from Apple target assumptions. No gate change. |
 | 0.71-line-sign.1 | 2026-12-22 | [Container units in line height](docs/progress.md#container-units-in-line-height) for offline M6, X1, V01–V02, R05–R06. |

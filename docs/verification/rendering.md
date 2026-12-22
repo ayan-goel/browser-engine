@@ -185,12 +185,20 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 61 matches, 210 known failures, four skips and zero
-unexpected results. Require exactly six parsed positive declarations,
-210 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 71 matches, 200 known failures, four skips and zero
+unexpected results. Require exactly 16 parsed positive declarations,
+200 rejected positives and 55 invalid rejections in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
+
+For [normal flow aliases](../decisions/118-display-flow.md), verify escapes,
+comment boundaries, invalid combinations, importance and hidden content
+with the CSS tests. Run `cargo test --offline --locked -p engine --lib styled::tests::display_flow`
+and repeat with `--release`. The [local link fixture](../../crates/engine/src/styled/tests/display_flow.rs)
+checks a 20 px inline box and 170 and 522 px block boxes at viewport widths
+of 320 and 1024 px. Check both sides of the hit boundary and a red padding
+pixel. Require equal scenes and byte-identical 1× frames for every alias.
 
 ## Reader acceptance replay
 

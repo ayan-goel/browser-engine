@@ -17,6 +17,7 @@ check:
 	python3 -B tests/page-study/pressure/test_pair.py
 	python3 -B tests/composition/test_pins.py
 	python3 -B benchmarks/test_native.py
+	python3 -B benchmarks/test_viewport.py
 	sh tests/single-engine.sh
 	shasum -a 256 -c tests/fixtures/SHA256SUMS
 	shasum -a 256 -c tests/wpt/SHA256SUMS
@@ -28,6 +29,7 @@ check:
 	cargo clippy --workspace --all-targets --locked -- -D warnings
 	cargo test --workspace --locked
 	cargo test --locked -p engine --example offline
+	cargo test --locked -p engine --example viewport
 
 native-test: build
 	./target/debug/Reader --self-test

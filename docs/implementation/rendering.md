@@ -15,6 +15,11 @@ them against the containing block. Border widths already account for suppressed 
 The fixture pass recognizes normal or pre whitespace, underline or none, and
 solid or absent borders. It omits per-side colors and font shorthand.
 
+The [declaration parser](../../crates/engine/src/css/declaration.rs)
+maps [flow aliases](../decisions/118-display-flow.md) directly to
+`Display::Block` or `Display::Inline`. The tokenizer retains escaped
+names separately so decoding a display keyword cannot extend selector matching.
+
 The [edge parser](../../crates/engine/src/css/calc.rs) collects flat sums.
 The [line parser](../../crates/engine/src/css/line_calc/parser.rs) checks
 types and precedence with bounded nesting. [Container state](../../crates/engine/src/css/container.rs)

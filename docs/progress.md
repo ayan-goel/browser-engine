@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Flow and container integration
+
+**2026-12-22 · Revision 0.71 · M6 · R05–R06, V01–V04, X1**
+
+A [combined case](../crates/engine/src/css/line_tests.rs) starts each
+container with the opposite display value. Three block aliases let the
+child use its ancestor's 100 px width and resolve to 5 px. Both inline
+aliases leave the prior 17 px height because the container has no
+supported independent width. This checks the interaction between
+[container calculations](decisions/115-line-sign.md) and [flow aliases](decisions/118-display-flow.md)
+without claiming viewport fallback.
+
+The debug regression and six Linux WPT tests passed. The
+[combined selection](../tests/wpt/README.md#combined-observations)
+matched 263 of 468 observations, with 200 known display failures, five
+skips and no unexpected results. The separate 193-observation sample
+retains 192 matches, no remaining failures and one keyword skip.
+The source suite now exercises viewport replay and the example tests
+without timing thresholds. Apple Silicon and full suite checks remain
+separate. No change to permissions or public loading.
+
 ## Synthetic issuer status
 
 **2026-12-22 · Revision 0.71-issuer-status.1 · M4 · F03, S03–S04 · Test only**
@@ -81,6 +102,49 @@ defines the operations, comparisons and sampling limits. All three driver
 tests passed in debug and release on Linux. Strict example Clippy, formatting
 and two Python replay tests passed. Full captures require a clean revision.
 No change to the engine, permissions or acceptance criteria.
+
+## Normal flow display aliases
+
+**2026-12-22 · Revision 0.71-display-flow.1 · M6 · X1, V01–V02, R05–R06**
+
+At `2fdf7cb` the [display selection](../tests/wpt/README.md#display-selection)
+reproduced 61 matches, 210 known failures and four skips. Requiring the
+five flow aliases in both positive files exposed exactly ten failures.
+Each retained both prior values. The parser rejected `flow` on valid line
+47 and the local link stayed hidden at 320 px. An early quoted-value test
+closed its HTML attribute too soon. Correcting the fixture restored the
+following width on the original parser.
+
+[ADR 118](decisions/118-display-flow.md) resolves complete identifier
+sequences to existing block or inline display before the cascade.
+Using tokens preserves escape and comment boundaries that splitting raw
+text would lose. Keeping a distinct escaped name token limits decoding
+to the supported keywords. No new layout mode or change to the
+[ADR 116](decisions/116-display-vectors.md) observation method.
+
+On x86-64 Linux with Rust 1.88.0 and one build job, all 66 CSS and
+styled unit tests and six WPT integration tests passed in debug and release.
+The parser accepted 16 positive calls and rejected all 55 invalid calls.
+Of 275 display calls, 71 matched, 200 remained known failures and four
+scripted groups were skipped. No unexpected results, crashes or timeouts.
+The [link fixture](verification/rendering.md#offline-display-vectors)
+matched the reference scenes and all RGBA bytes at 320 and 1024 px.
+
+The [Wasm smoke test](../tests/module.sh) passed under Node 24.22.1.
+An additional local v2 raster comparison used a padded link between
+two letters, initially hidden. Each alias and an escaped, comment-separated
+pair matched its canonical reply. `flow-root`, `flow flow` and
+`inline flow extra` retained the hidden result. The three control replies
+were distinct.
+
+Workspace formatting, strict all-target engine Clippy, the source guard,
+fixture and WPT checksums, documentation and staged whitespace checks
+passed. Verified the display guide's line ranges and 16 positive references
+against the pinned files. The other WPT selections kept their results.
+
+Keep other display modes unsupported pending separate layout work.
+No CSSOM, upstream script, workspace suite, Mac or public loading checks.
+No gate change.
 
 ## Offline display vectors
 

@@ -10,7 +10,9 @@ the remaining manual, safety and compatibility evidence. Use the
 Run `make check` for documentation (Python 3), the single-engine guard,
 fixture checksums including [certificate status](../crates/tls/tests/status/SHA256SUMS),
 the [signer metadata tests](../tests/composition/test_pins.py),
-[native report controls](../benchmarks/test_native.py), Rust formatting,
+[native report controls](../benchmarks/test_native.py),
+[viewport replay](../benchmarks/test_viewport.py) and its
+[example tests](../crates/engine/examples/viewport/tests.rs), Rust formatting,
 Clippy and locked workspace tests. These checks use no signing identity.
 On Linux, [broker process tests](verification/network.md#controlled-broker-descriptors)
 require glibc 2.34 or later.

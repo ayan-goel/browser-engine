@@ -127,3 +127,22 @@ fn a_unit_conversion_must_not_turn_exact_cancellation_into_a_sign() {
     assert_eq!(style(page, "x").line_height, 100.);
     assert_eq!(height("100px", "1 + sign(7cqw - 6.99999999999999px)"), 40.);
 }
+
+#[test]
+fn container_queries_use_the_winning_display_alias() {
+    for (prior, alias, expected) in [
+        ("inline", "flow", 5.),
+        ("inline", "flow block", 5.),
+        ("inline", "block flow", 5.),
+        ("block", "inline flow", 17.),
+        ("block", "flow inline", 17.),
+    ] {
+        // An inline has no independent content width. A rejected alias
+        // would keep the opposite prior mode and use the wrong basis.
+        let html = format!(
+            "<div style='display:{prior};display:{alias};container-type:inline-size;width:100px'>
+            <span id=x style='line-height:17px;line-height:calc(10px + sign(2cqw - 10px) * 5px)'></span></div>"
+        );
+        assert_eq!(style(&html, "x").line_height, expected, "{alias}");
+    }
+}

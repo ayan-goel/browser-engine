@@ -2,6 +2,7 @@ pub(super) mod escaped;
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub(super) enum Token<'a> {
     Name(&'a str),
+    EscapedName(&'a str),
     Hash(&'a str),
     Quoted(&'a str),
     Number(f64, &'a str),
@@ -187,9 +188,9 @@ pub(super) fn tokenize(mut s: &str) -> Vec<Token<'_>> {
                     _ => Invalid,
                 }
             } else if name.contains('\\') {
-                // Only function names support escapes. Never partially match
-                // an unsupported selector or property identifier.
-                Invalid
+                // Keep escapes opt-in. Selectors and property names must
+                // still reject the entire unsupported identifier.
+                EscapedName(name)
             } else {
                 Name(name)
             });
