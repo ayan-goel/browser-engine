@@ -8,6 +8,32 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Cross-platform controls
+
+**2026-12-22 · Revision 0.74.1 · M4, M6 · S03, V03–V04**
+
+At `a3dbcb9`, the standard Linux suite and controlled session replay
+passed with 674 Rust tests. All five additional embedded checkpoint
+tests passed. Earlier attempts missed 100 ms or exceeded the 10 ms
+median interrupt threshold on different cases. During separate heap
+probes the VM reported 71–86% CPU steal. An idle window before the
+worker did not guarantee an uninterrupted run. The final run used
+the ordinary test scheduler and both original deadlines. Keep those
+failures visible when interpreting shared-host results.
+
+The same revision passed 720 Rust tests and native checks on the M3 Pro
+with macOS 27.2.1. The launch substitution produced a matching code
+signature termination and no marker. Both positive controls succeeded.
+The separately signed client rejected the wrong certificate requirement
+at each service without a commit. Production process ownership and
+public trust checks remain open. No live load was made.
+
+The [recorded target comparison](../benchmarks/apple.md) and the
+[allocation controls](../benchmarks/test_viewport_alloc.py) now run in
+`make check`. They verify the recorded data without collecting fresh
+timings or requiring an Apple signing identity. They cannot certify the
+performance of a new build.
+
 ## Combined guest controls
 
 **2026-12-22 · Revision 0.74 · M4, M6 · R05–R09, S02–S03, X1**

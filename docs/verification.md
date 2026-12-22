@@ -11,7 +11,9 @@ Run `make check` for documentation (Python 3), the single-engine guard,
 fixture checksums including [certificate status](../crates/tls/tests/status/SHA256SUMS),
 the [signer metadata tests](../tests/composition/test_pins.py),
 [native report controls](../benchmarks/test_native.py),
-[viewport replay](../benchmarks/test_viewport.py) and its
+[viewport replay](../benchmarks/test_viewport.py),
+[allocation controls](../benchmarks/test_viewport_alloc.py),
+[recorded target comparisons](../benchmarks/test_apple.py) and the
 [example tests](../crates/engine/examples/viewport/tests.rs), Rust formatting,
 Clippy and locked workspace tests. These checks use no signing identity.
 On Linux, [broker process tests](verification/network.md#controlled-broker-descriptors)
