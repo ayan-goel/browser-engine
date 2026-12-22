@@ -249,6 +249,9 @@ omitting the timing and RSS steps. The [progress log](../docs/progress.md#block-
 also records the 480-row comparison. Captures were sequential. There
 is no timing comparison, live heap measurement or signed worker result.
 
+[Apple Silicon replay](apple.md) repeats the workloads and reports
+the target results independently of the Linux timing runs.
+
 ## Recorded observations
 
 See [calculated style memory](style-memory.md) for a separate paired

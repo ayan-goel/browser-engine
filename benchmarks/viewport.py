@@ -1,4 +1,4 @@
-"""Capture or replay the six Linux viewport workloads. Run from the checkout root."""
+"""Capture or replay the six native viewport workloads. Run from the checkout root."""
 from datetime import datetime, timezone
 from hashlib import sha256
 import os
@@ -24,7 +24,7 @@ def statistics(values):
     return center, spread, sorted(values)[94]
 
 
-def case_rows(lines, case):
+def case_rows(lines, case, unit="kib"):
     header = next(lines, "")
     size, assets, nodes, _, items, height, _, visits = WORK[case]
     offset = min(257, int(float(height)) - 480)
@@ -41,21 +41,25 @@ def case_rows(lines, case):
             require(min(values) > 0 and sum(values[1:3]) == values[3], "resize partition")
             if phase == "sample":
                 rows.append(values)
-    memory = re.fullmatch(rf"# case={case} peak_rss_kib=([1-9][0-9]*) user_s=\d+\.\d+ system_s=\d+\.\d+",
+    memory = re.fullmatch(rf"# case={case} peak_rss_{unit}=([1-9][0-9]*) user_s=\d+\.\d+ system_s=\d+\.\d+",
                           next(lines, ""))
     require(memory, "memory")
-    return [statistics(column) for column in zip(*rows)], int(memory[1])
+    # Darwin time reports bytes. Keep sub-KiB precision until formatting.
+    kib = int(memory[1]) / 1024 if unit == "bytes" else int(memory[1])
+    return [statistics(column) for column in zip(*rows)], kib
 
 
 def parse(report):
     lines = iter(report.splitlines())
     require(re.fullmatch(r"# revision=[a-f0-9]{40} tree=clean utc=\S+", next(lines, "")), "source")
-    require(next(lines, "").startswith("# Linux "), "host")
+    host = next(lines, "")
+    require(host.startswith(("# Linux ", "# Darwin arm64 ")), "host")
+    unit = "bytes" if host.startswith("# Darwin ") else "kib"
     require(" profile=release rustc 1.88.0 " in next(lines, ""), "compiler")
     require(next(lines, "") == "# manifest_sha256=" + sha256(MANIFEST.read_bytes()).hexdigest(), "manifest")
     require(next(lines, "").startswith("# start_load_1m="), "start")
     require(next(lines, "") == COLUMNS, "columns")
-    results = {case: case_rows(lines, case) for case in WORK}
+    results = {case: case_rows(lines, case, unit) for case in WORK}
     require(next(lines, "").startswith("# end_load_1m="), "end")
     require(list(lines) == ["# complete"], "completion")
     return results
