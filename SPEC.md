@@ -326,6 +326,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.41 | 2026-12-22 | [Provisional addresses](docs/progress.md#provisional-addresses) shown separately from the committed page and draft. |
 | 0.40 | 2026-12-22 | [Clear recently closed tabs](docs/progress.md#clear-recently-closed-tabs) with the owning Library history. |
+| 0.39-shell-gates.1 | 2026-12-22 | M2 [shell evidence review](docs/progress.md#shell-evidence-review) for B1–B5, P1–P2 and S1 host. No gate change. |
 | 0.39 | 2026-12-22 | [QuickJS timing](docs/progress.md#quickjs-timing) in development and test builds. |
 | 0.38 | 2026-12-22 | [Native address boundaries](docs/progress.md#native-address-boundaries) for typed hosts and fixture paths. |
 | 0.37 | 2026-12-22 | [Signed delivery checkpoint](docs/progress.md#signed-delivery-checkpoint) and linked component evidence. |
