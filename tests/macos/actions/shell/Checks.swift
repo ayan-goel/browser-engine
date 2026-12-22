@@ -57,8 +57,13 @@ extension ActionHost {
                 }
                 let data = bitmap.representation(using: .png, properties: [:])!
                 let style = mode == .aqua ? "light" : "dark"
-                let path = "target/actions-shell/\(name)-\(width)-\(style).png"
-                try! data.write(to: URL(fileURLWithPath: path), options: .atomic)
+                // Launch Services does not inherit the build directory.
+                // An attended test bundle lives beside its own capture folder.
+                let root = ReaderApp.visible && Bundle.main.bundleURL.pathExtension == "app"
+                    ? Bundle.main.bundleURL.deletingLastPathComponent()
+                    : URL(fileURLWithPath: "target", isDirectory: true)
+                let file = root.appendingPathComponent("actions-shell/\(name)-\(width)-\(style).png")
+                try! data.write(to: file, options: .atomic)
             }
         }
     }

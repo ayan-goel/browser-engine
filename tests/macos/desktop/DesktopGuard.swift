@@ -32,7 +32,7 @@ enum DesktopGuard {
         if !attended, idle < quiet {
             finish("Waiting: the Mac was used less than ten minutes ago. Nothing was shown.", 3)
         }
-        started = attended ? -1 : ProcessInfo.processInfo.systemUptime
+        started = ProcessInfo.processInfo.systemUptime
     }
 
     static func check() {

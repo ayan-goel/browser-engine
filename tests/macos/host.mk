@@ -128,3 +128,9 @@ desktop-test: desktop-build
 	$(MAKE) actions-desktop-test
 display-test: desktop-build
 	sh tests/macos/desktop/run.sh $(DESKTOP)/checks displays
+
+# Prebuild without activation. The operator starts each visible check
+# separately once the owner confirms the desktop is available.
+.PHONY: attended-build
+attended-build: desktop-build actions-shell-build
+	sh tests/macos/desktop/attended.sh build

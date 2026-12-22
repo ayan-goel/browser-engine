@@ -8,19 +8,23 @@ struct DesktopChecks {
 
     func run() async throws {
         switch mode {
-        case "--rehearse": try await everything()
-        case "--desktop":
-            DesktopGuard.begin(attended: false)
+        case "--rehearse":
+            try DisplayChecks.rehearse()
+            try await everything()
+        case "--desktop", "--attended":
+            DesktopGuard.begin(attended: mode == "--attended")
             let previous = NSWorkspace.shared.frontmostApplication
             defer { previous?.activate() }
             try await everything()
-        case "--displays":
+        case "--displays", "--move":
             DesktopGuard.begin(attended: true)
-            try await DisplayChecks(focus: Self.focus).run()
+            let previous = NSWorkspace.shared.frontmostApplication
+            defer { previous?.activate() }
+            try await DisplayChecks(focus: Self.focus).run(allowEqual: mode == "--move")
         case "--hold":
             DesktopGuard.begin(attended: true)
             try await hold()
-        default: throw Failure("Choose --rehearse, --desktop, --displays or --hold")
+        default: throw Failure("Unknown desktop check")
         }
     }
 
@@ -28,7 +32,7 @@ struct DesktopChecks {
         try await FocusChecks(focus: Self.focus).run()
         let library = try await openLibrary()
         try await presentLibrary(library)
-        if mode == "--desktop" {
+        if mode == "--desktop" || mode == "--attended" {
             try await copyAndPaste()
         } else {
             try Clipboard.rehearse()

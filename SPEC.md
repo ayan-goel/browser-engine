@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.63 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.63-sidecar.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -427,6 +427,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.63-sidecar.1 | 2026-12-22 | [Attended desktop checks](docs/progress.md#attended-desktop-checks) separate a real screen move from a change of scale (B01–B05, B10–B12). |
 | 0.63 | 2026-12-22 | [Guard the desktop clipboard](docs/progress.md#guard-the-desktop-clipboard) before access and preserve intervening changes (B04–B05, P01). |
 | 0.62 | 2026-12-22 | Enforce the [whole script stack ceiling](docs/progress.md#script-stack-ceiling) and integrate [app access checks](docs/progress.md#desktop-shell-evidence) (M2, M5, J01–J03, B01–B05, S01–S03). |
 | 0.58-desktop.1 | 2026-12-22 | M2, A02, B01–B05, B10–B12, S01–S02 [Desktop shell evidence](docs/progress.md#desktop-shell-evidence) closes S1 host and names controls for assistive clients. Visible checks remain open. |

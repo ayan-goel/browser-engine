@@ -100,6 +100,29 @@ window to the other display and back. Require both scale factors in the
 output, the same focused link, pixels equal to a page first painted on that
 display and Return opening the link on each.
 
+### Attended run with Sidecar
+
+Prebuild with `make attended-build`. With the owner's go-ahead and
+Sidecar extending the unlocked desktop, use the [attended runner](../../tests/macos/desktop/attended.sh).
+Launch Services gives the test windows key status even when the invoking
+terminal cannot. The visible runs use the existing temporary test profile.
+Start only while the desktop is reserved for the test. Stop if the person
+resumes input, the screen sleeps or the session locks.
+
+```sh
+sh tests/macos/desktop/attended.sh focus
+sh tests/macos/desktop/attended.sh actions
+sh tests/macos/desktop/attended.sh move
+```
+
+The focus case includes real copy and paste. A skipped clipboard check
+cannot pass the runner. Record both display identities as distinct using
+the screen numbers, then require the window center, key focus, zoom,
+scroll, address, fresh pixel comparison and Return on both. The move
+case prefers a different scale. Two equal scales give movement evidence
+only. Only `Backing-scale transition passed.` counts toward the final
+scale change. The strict `display-test` still refuses equal scales.
+
 ## Offline address classification
 
 Run the focused B2 checks with the bundled pages and synthetic addresses.

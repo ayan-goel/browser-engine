@@ -21,6 +21,10 @@ displays the checked fixture pixels. The [desktop evidence](progress.md#desktop-
 and most of B1. The original findings below describe `0f30be3`.
 Use the [gate checklist](gates.md) for current remaining checks.
 
+[The attended run](progress.md#attended-desktop-checks) subsequently
+verified visible B1, B3 and B4 workflows on the Mac. Both displays used
+the same scale, so the physical change of backing scale remains open.
+
 ## Acceptance and integration
 
 B1 lacks desktop evidence. B2 lacks the pending destination in chrome.
