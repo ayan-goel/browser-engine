@@ -14,11 +14,14 @@ Only the study wrapper enables the [paint checkpoint](../../crates/isolator/src/
 For operation 32 on tab 1 it checks the fixed dimensions and markup and
 uses the ordinary import-free module with independent v2 IDs. Wasmi pauses
 the same invocation twice on fuel exhaustion. The original calibration used 3.7 million
-units including setup, then at most 600,000 more. Since the
-[page optimizations](094-page-packets.md#renderer-capacity), allot
-5,654,000 then 5,000 because face setup takes longer and opaque rows
-copy in one step. Both stops fall inside the
-body fill on the pinned build. Together they use less than the ordinary
+units including setup, then at most 600,000 more. The
+[page optimizations](094-page-packets.md#renderer-capacity) moved
+the first pause to 5,654,000 because face setup takes longer and opaque
+rows copy in one step. At `ae8c64b` that stopped before the first row.
+Use 5,694,000 then 5,000 for the updated renderer. Linux and Apple
+Silicon observed 15,680 then 48,320 pixels on the same unfinished surface.
+Calibrate offline on any change. Never retry or search for an acceptable
+state inside the worker. Both stops must fall inside the body fill. Together they use less than the ordinary
 500 million ceiling. A trap, early finish or changed paint phase fails.
 
 The [painter](../../crates/engine/src/paint/frame.rs) fills the 320 × 240

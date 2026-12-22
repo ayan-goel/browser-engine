@@ -7,7 +7,7 @@ enum Failure: Error {
 
 let role = "local.browser-engine.launch-binding.helper"
 
-func observe(_ helper: BoundHelper, deadline: DispatchTime, expecting marker: String?) throws {
+func observe(_ helper: BoundHelper, tool: String, deadline: DispatchTime, expecting marker: String?) throws {
     let output = Pipe()
     let finished = DispatchSemaphore(value: 0)
     let child = Process()
@@ -35,9 +35,15 @@ func observe(_ helper: BoundHelper, deadline: DispatchTime, expecting marker: St
     }
     if launched {
         guard finished.wait(timeout: deadline) == .success else { throw Failure.deadline }
-        guard marker != nil else { throw Failure.unexpectedLaunch }
-        guard child.terminationReason == .exit, child.terminationStatus == 0 else {
-            throw Failure.status
+        if marker == nil {
+            guard child.terminationReason == .uncaughtSignal, child.terminationStatus == SIGKILL,
+                  SignatureExit.confirmed(tool, pid: child.processIdentifier, deadline: deadline)
+            else { throw Failure.unexpectedLaunch }
+            print("Signing termination confirmed for the replacement")
+        } else {
+            guard child.terminationReason == .exit, child.terminationStatus == 0 else {
+                throw Failure.status
+            }
         }
     }
 
@@ -58,7 +64,8 @@ func check() throws {
     let files = FileManager.default
     let scratch = URL(fileURLWithPath: files.currentDirectoryPath).appendingPathComponent(UUID().uuidString)
     try files.createDirectory(at: scratch, withIntermediateDirectories: false)
-    let tool = scratch.appendingPathComponent("Helper")
+    let name = "BECheck" + UUID().uuidString.prefix(8)
+    let tool = scratch.appendingPathComponent(name)
     let other = scratch.appendingPathComponent("Replacement")
     try files.copyItem(at: directory.appendingPathComponent("A"), to: tool)
     try files.copyItem(at: directory.appendingPathComponent("B"), to: other)
@@ -77,19 +84,19 @@ func check() throws {
 
     var deadline = DispatchTime.now() + .seconds(5)
     let first = try BoundHelper(tool, identifier: role, key: "PinA")
-    try observe(first, deadline: deadline, expecting: "A")
+    try observe(first, tool: name, deadline: deadline, expecting: "A")
     print("A passed")
 
     // Force the exact interval under review. Both names are private fixture copies.
     deadline = .now() + .seconds(5)
     let approved = try BoundHelper(tool, identifier: role, key: "PinA")
     guard rename(other.path, tool.path) == 0 else { throw Failure.setup }
-    try observe(approved, deadline: deadline, expecting: nil)
+    try observe(approved, tool: name, deadline: deadline, expecting: nil)
     print("B refused under A pin")
 
     deadline = .now() + .seconds(5)
     let second = try BoundHelper(tool, identifier: role, key: "PinB")
-    try observe(second, deadline: deadline, expecting: "B")
+    try observe(second, tool: name, deadline: deadline, expecting: "B")
     print("B passed")
 }
 

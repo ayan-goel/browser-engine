@@ -139,6 +139,30 @@ validation and staged diff checks passed. No workspace suite, Mac, signed
 app, live browsing, JS or CSSOM checks. A future expression review must
 keep the rejection controls until each expected result is observable.
 
+## Target verification controls
+
+**2026-12-22 · Revision 0.73 · M4 · A03, B13, S01–S03**
+
+On Apple Silicon macOS 27.2.1 at `ae8c64b`, the signed composition
+passed both full windows and independently refused the mismatched
+broker and launcher callers before commit. Two separate tests failed.
+
+- The [launch check](decisions/104-launch-binding.md#observed-launch-refusal-on-apple-silicon)
+  saw the child created, then terminated by macOS for an invalid signature.
+  With the matching system diagnostic required, the negative case
+  wrote no marker and both positive helpers returned the expected byte.
+  This is an offscreen prototype. Neither production child owner changed.
+- The [paint test](decisions/071-paint-checkpoint.md) failed on both
+  hosts at the original pause. A Linux sweep with the fixed input
+  observed 196 filled pixels at 5,690,000 fuel, 22,400 at 5,695,000 and
+  no valid partial surface at 5,705,000. The selected first pause and
+  unchanged increment gave exactly 15,680 then 48,320 pixels on both
+  hosts. All five focused isolator tests passed on both systems.
+  The ordinary fuel, time and memory ceilings stay unchanged.
+
+Full verification must still pass on the combined revision. No change
+to public loading, entitlements, desktop controls or distribution.
+
 ## White-space aliases
 
 **2026-12-22 · Revision 0.73-space-flow.1 · M6 · X1, R05–R06, V01–V02**

@@ -48,7 +48,7 @@ pub fn pause_paint(bytes: &[u8]) -> Result<PausedPaint, Reject> {
     }
     // Row copies make the fill short. Pause twice within that fill on the pinned build.
     // Any shift to a finished frame or another phase fails the study.
-    let mut machine = Machine::new(MODULE, 5_654_000)?;
+    let mut machine = Machine::new(MODULE, 5_694_000)?;
     machine.supply(bytes)?;
     let Ok(TypedResumableCall::OutOfFuel(call)) = machine
         .run
