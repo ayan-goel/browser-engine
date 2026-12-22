@@ -5,7 +5,7 @@ import Darwin
 // out of its archive and transfer a single read end with a scalar count.
 enum MessagePipe {
     static var now: UInt64 { clock_gettime_nsec_np(CLOCK_MONOTONIC) }
-    private static let writer = DispatchQueue(label: "local.browser-engine.study.writer")
+    private static let writer = DispatchQueue(label: "local.browser-engine.pipe.writer")
 
     // At most one active write and one queued successor if the previous
     // reader was dropped before the sender observed closure.

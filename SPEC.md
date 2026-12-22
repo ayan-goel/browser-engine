@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.52 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.53 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -136,6 +136,13 @@ The [renderer contract](docs/contracts/isolation.md) requires fresh Wasmi
 instances with zero imports for isolated rendering. Ayan approved Wasmi
 only for that boundary. Native document processing stays restricted to
 trusted bundled fixtures.
+
+In the opt-in [packaged renderer build](docs/decisions/083-packaged-renderer.md),
+run only the sealed styled document through a signed launcher and the ordinary
+interpreter binary. No test probe, network entitlement, external page input
+or personal profile belongs on this path. Require fresh children, verified
+peer and tool identities, exact replies and both live and final resource
+checks. Keep standard reader navigation unchanged.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -355,6 +362,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.53 | 2026-12-22 | [Packaged renderer](docs/progress.md#packaged-renderer) checks a signed offline build with the ordinary interpreter (A03, S01–S03). |
 | 0.52 | 2026-12-22 | [Script task costs](docs/progress.md#script-task-costs) for equal-deadline timers and form values under the existing J02–J03 limits. |
 | 0.51 | 2026-12-22 | [Partial resource delivery](docs/progress.md#partial-resource-delivery) after matched broker failures (N3, F03–F04, S02). |
 | 0.50 | 2026-12-22 | [Budget failures in broker replies](docs/progress.md#budget-failures-in-broker-replies) for N3, F03 and S03. |

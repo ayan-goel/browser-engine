@@ -54,6 +54,7 @@ verify: check native-test signed-host-test
 	sh tests/broker-study/run.sh
 	$(MAKE) page-test
 	$(MAKE) pressure-test
+	$(MAKE) packaged-test
 	./target/release/Reader --self-test
 	@nm -gjU target/actions-shell/checks > target/action-symbols.txt
 	@nm -gjU $(BINARY) > target/browser-symbols.txt
@@ -81,3 +82,10 @@ pressure-test:
 	python3 tests/launch-study/check.py --pressure
 
 include tests/macos/host.mk
+
+.PHONY: isolated-browser packaged-test
+isolated-browser:
+	sh crates/platform-macos/Renderer/package.sh
+
+packaged-test: isolated-browser
+	python3 -B tests/packaged/verify.py

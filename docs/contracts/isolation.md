@@ -112,6 +112,13 @@ This path stays test-only. macOS delays relaunch of an exited service by
 about 10 s, which the 5 s worker deadline cannot absorb. A production launch
 path needs a different design without giving up single use.
 
+**Packaged diagnostic.** In the [opt-in signed build](../decisions/083-packaged-renderer.md)
+the client sends only the next operation number. Require exact agreement
+with the signed reference for both discovery phases and the final raster.
+No untrusted request path, access probes, profile initialization or public
+transport. The ordinary tool and study wrapper share CPU, file-growth and
+live resident limits. The launcher verifies CPU and peak RSS again at reap.
+
 **Separate offline launch study.** Measure a persistent, sandbox-only XPC
 launcher with one test client. Before dispatch, enforce the client's
 signing identifier and signed build UUID at the launcher and the launcher's

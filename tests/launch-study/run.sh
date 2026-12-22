@@ -56,14 +56,14 @@ compile_worker() {
         --extern libc="$libc" --extern isolator=target/release/libisolator.rlib -o "$tool"
 }
 compile_worker
-clang -O2 -Wall -Wextra -Werror -c "$study/launcher/Child.c" -o "$work/Child.o"
+clang -O2 -Wall -Wextra -Werror -c "crates/platform-macos/Renderer/Launcher/Child.c" -o "$work/Child.o"
 clang -O2 -Wall -Wextra -Werror "$study/pipe-check/Progress.c" -o "$work/progress-check"
 "$work/progress-check" >&2
 compile_study() {
-    swiftc -swift-version 5 -warnings-as-errors -O "$study/Study.swift" "$study/Identity.swift" \
-        "$study/MessagePipe.swift" tests/macos/FixtureFrame.swift "$@"
+    swiftc -swift-version 5 -warnings-as-errors -O "$study/Study.swift" "crates/platform-macos/Renderer/Identity.swift" \
+        "crates/platform-macos/Renderer/MessagePipe.swift" tests/macos/FixtureFrame.swift "$@"
 }
-swiftc -swift-version 5 -warnings-as-errors -O "$study/MessagePipe.swift" \
+swiftc -swift-version 5 -warnings-as-errors -O "crates/platform-macos/Renderer/MessagePipe.swift" \
     tests/broker-study/BrokerStudy.swift "$study/pipe-check/main.swift" -o "$work/pipe-check"
 "$work/pipe-check" >&2
 set --
@@ -74,7 +74,7 @@ if "$page_build"; then
     set -- -D PAGE_STUDY tests/page-study/PageMeter.swift tests/page-study/TabRaster.swift
     if test "$mode_arg" = --pressure; then set -- "$@" -D PAGE_PRESSURE; fi
 fi
-compile_study "$@" -import-objc-header "$study/launcher/Child.h" "$study/launcher/main.swift" \
+compile_study "$@" -import-objc-header "crates/platform-macos/Renderer/Launcher/Child.h" "$study/launcher/main.swift" \
     "$study/launcher/Marker.swift" tests/macos/AccessChecks.swift "$work/Child.o" -o "$service/Contents/MacOS/Launcher"
 if "$page_build"; then
     sh tests/page-study/build.sh

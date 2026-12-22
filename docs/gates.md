@@ -110,6 +110,11 @@ fixture admission on the second tab. [Bounded renderer pipes](progress/2026-12-2
 avoid archived renderer bodies. Sender and descriptor provenance still
 need review for real deployments.
 
+The [packaged build](verification/renderer.md#packaged-renderer) uses a
+probe-free interpreter and checks three exact replies from fresh processes.
+Its ad hoc client build check cannot authenticate a publisher. Keep actual
+host denials and production launch verification open.
+
 ## M4 · Static browsing
 
 The [signed offline broker](verification/network.md#signed-offline-broker)

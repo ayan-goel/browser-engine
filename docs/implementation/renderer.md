@@ -78,11 +78,20 @@ release module at compile time. The [driver](../../crates/protocol/examples/isol
 supplies a trusted executable path. The child reads at most one bounded
 packet, copies the reply and exits. No native rendering fallback.
 
+## Packaged interpreter
+
+The [client](../../crates/platform-macos/Renderer/Client.swift) starts
+before AppKit only for the explicit diagnostic. The [service](../../crates/platform-macos/Renderer/Launcher/main.swift)
+owns one connection and consumes three sealed operations in order.
+The [ordinary worker](../../crates/isolator/src/main.rs) shares its
+[live resident checks](../../crates/isolator/src/resident.rs) with the
+study wrapper. See [ADR 083](../decisions/083-packaged-renderer.md).
+
 ## Dedicated launcher
 
 The [signed study](../../tests/launch-study/run.sh) starts a separate
 XPC launcher and an inherited, single-use tool for each fixed scan or
-raster request. [Signing requirements](../../tests/launch-study/Identity.swift)
+raster request. [Signing requirements](../../crates/platform-macos/Renderer/Identity.swift)
 bind both XPC directions before resume. The launcher writes up to 1 MiB
 plus the operation header through
 a nonblocking pipe, sharing one deadline with output and reap. The child
@@ -92,7 +101,7 @@ and peak memory before returning a result. The client validates exact
 bytes, IDs and elapsed time. The styled page adds two v3 discovery
 requests and one v2 raster under a second tab identity. The signed
 [client](../../tests/launch-study/client/main.swift) sends these packets
-via `Study.render`. The [channel](../../tests/launch-study/MessagePipe.swift)
+via `Study.render`. The [channel](../../crates/platform-macos/Renderer/MessagePipe.swift)
 sends only a read end and size through XPC for each bulk transfer. The [launcher](../../tests/launch-study/launcher/main.swift)
 compares them against its own signed `.request` files and pipes the received
 bytes to the tool. Its `.size` files bound reply allocation. Other CSV
@@ -105,7 +114,7 @@ for the differences from the one-shot service and the remaining limits.
 After page reporting, the [test wrapper](../../tests/launch-study/worker.rs)
 holds one Wasmi invocation at the [paint checkpoint](../../crates/isolator/src/checkpoint.rs).
 Only this child sends progress over a separate private pipe.
-The [launcher](../../tests/launch-study/launcher/Child.c) checks growth,
+The [launcher](../../crates/platform-macos/Renderer/Launcher/Child.c) checks growth,
 termination status, usage and both EOFs. The client requests the replacement
 separately and checks its complete frame through the original oracle.
 

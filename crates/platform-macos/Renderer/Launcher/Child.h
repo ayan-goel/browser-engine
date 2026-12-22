@@ -25,5 +25,10 @@ typedef enum {
     ExpectEarlyExit
 } StopPoint;
 
+#ifdef PACKAGED_RENDERER
+Measurement render_once(const char *path, RenderJob job,
+                        const void *request, size_t length, void *output, size_t expected);
+#else
 Measurement run_child(const char *path, RenderJob job, StopPoint stop,
                       const void *request, size_t length, void *output, size_t expected);
+#endif

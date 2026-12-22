@@ -231,7 +231,7 @@ The default client is `local.browser-engine.broker-study` on tab 7.
 For `local.browser-engine.launch-study` on tab 2, compile the Swift
 study with `-D PAGE_STUDY` and the bridge with `--cfg page_study`.
 Link [AccessChecks.swift](../../tests/macos/AccessChecks.swift) into
-the service and [Identity.swift](../../tests/launch-study/Identity.swift)
+the service and [Identity.swift](../../crates/platform-macos/Renderer/Identity.swift)
 into both peers. [ADR 061](../decisions/061-broker-pictures.md) requires
 the same denial checks in either build. A denied startup check returns PID zero.
 

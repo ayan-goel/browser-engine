@@ -7,6 +7,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Packaged renderer
+
+**2026-12-22 · Revision 0.53 · M4 · A03, S01–S03**
+
+The [packaged check](verification/renderer.md#packaged-renderer) runs the
+standard interpreter in the browser's optional signed build. The launcher
+shares spawn and receipt code with the earlier study. A dedicated Swift
+cache under the physical checkout path avoids aliasing through /tmp.
+The service could not inspect the outer executable. [ADR 083](decisions/083-packaged-renderer.md)
+retains the signed build attribute for offline use only.
+
+On arm64 macOS 27.2.1 and Rust 1.88, three distinct children matched
+45, 83 and 7,373,277 bytes in 121.727, 14.769 and 219.647 ms respectively,
+including startup on the first operation. These are single observations.
+The client, launcher, tool and altered interior pixel controls all failed
+as expected. The original launcher study also passed its access checks,
+interruption during paint and explicit recovery. Formatting, the source
+guard and shell syntax checks passed. The app still has no public input.
+Production identity, normal tab delivery and full integration remain open.
+
+The preceding integrated tree `cd0042e` passed 491 Linux and 530 Mac
+Rust tests. The signed worker passed the new form and timer cases. The
+isolated process driver passed all six omissions, three terminal failures
+and the exact recovery comparison on the Mac.
+
 ## Script task costs
 
 **2026-12-22 · Revision 0.52 · M5 · J02–J03, S03**

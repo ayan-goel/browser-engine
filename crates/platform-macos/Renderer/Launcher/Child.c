@@ -25,11 +25,11 @@ static int start(const char *path, RenderJob job, int input, int output, int pro
 
     // INVARIANT: No launcher descriptors, environment or XPC channel go to
     // the tool. Only the paint control gets a third private pipe on stderr.
-    char tab[21], document[21], request[21], mode[11];
+    char tab[21], document[21], request[21];
     snprintf(tab, sizeof tab, "%" PRIu64, job.tab);
     snprintf(document, sizeof document, "%" PRIu64, job.document);
     snprintf(request, sizeof request, "%" PRIu64, job.request);
-    snprintf(mode, sizeof mode, "%" PRIu32, job.mode);
+    char *mode = job.mode == 2 ? "--raster" : job.mode == 3 ? "--sheets" : "--images";
     char *args[] = {"Raster", tab, document, request, mode, NULL};
     char *environment[] = {NULL};
     error = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_CLOEXEC_DEFAULT);
@@ -40,6 +40,7 @@ static int start(const char *path, RenderJob job, int input, int output, int pro
             ? posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0)
             : posix_spawn_file_actions_adddup2(&actions, progress, STDERR_FILENO);
     }
+    if (!error) error = posix_spawn_file_actions_addchdir_np(&actions, "/");
     if (!error) error = posix_spawn(pid, path, &actions, &attributes, args, environment);
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
@@ -98,7 +99,9 @@ static bool finish(pid_t pid, uint64_t deadline, bool complete, StopPoint stop,
                      usage.ru_utime.tv_usec + usage.ru_stime.tv_usec;
     if (stop != StopBeforeInput && (sample->peak_bytes <= 0 || sample->peak_bytes > (256L << 20)))
         return false;
-    if (stop == RunNormally) return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    if (stop == RunNormally)
+        return WIFEXITED(status) && WEXITSTATUS(status) == 0 &&
+               sample->cpu_us > 0 && sample->cpu_us <= 3000000L;
     if (stop != StopBeforeInput && (sample->cpu_us <= 0 || sample->cpu_us > 3000000L)) return false;
     // Only a voluntary exit after the fixed raster and access checks proves
     // loss before delivery. Neither timeout cleanup nor a crash qualifies.
@@ -106,8 +109,19 @@ static bool finish(pid_t pid, uint64_t deadline, bool complete, StopPoint stop,
     return signalled && WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL;
 }
 
+#ifdef PACKAGED_RENDERER
+Measurement render_once(const char *path, RenderJob job,
+                        const void *request, size_t length, void *output, size_t expected) {
+    const StopPoint stop = RunNormally;
+    // The sealed package has no stop fixtures, progress pipe or early-exit
+    // controls. Only validated scan and raster jobs can reach its tool.
+    if (!job.tab || !job.document || !job.request || job.mode < 2 || job.mode > 4 ||
+        !request || !output || expected < 32 || expected > (16U << 20) + (64U << 10) + 36)
+        return (Measurement){0};
+#else
 Measurement run_child(const char *path, RenderJob job, StopPoint stop,
                       const void *request, size_t length, void *output, size_t expected) {
+#endif
     Measurement failure = {0}, sample = {0};
     int input[2], output_pipe[2], progress[2] = {-1, -1};
     uint64_t begin = now(), deadline = begin + 5000000000ULL;

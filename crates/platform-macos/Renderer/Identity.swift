@@ -2,7 +2,11 @@ import Foundation
 import Security
 
 enum Identity {
+    #if PACKAGED_RENDERER
+    static let client = "local.browser-engine.rust"
+    #else
     private static let client = "local.browser-engine.launch-study"
+    #endif
     static let launcher = client + ".launcher"
     static let raster = launcher + ".raster"
 

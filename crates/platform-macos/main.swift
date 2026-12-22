@@ -92,6 +92,14 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
     }
 }
 
+#if PACKAGED_RENDERER
+// Run before AppKit or Library initialization. No user profile, file
+// argument, address or clipboard is needed to verify the sealed page.
+if CommandLine.arguments.dropFirst().elementsEqual(["--verify-renderer"]) {
+    exit(RendererCheck.run() ? EXIT_SUCCESS : EXIT_FAILURE)
+}
+#endif
+
 let selfTest = CommandLine.arguments.contains("--self-test")
 let app = selfTest ? ShellTestApplication.shared : NSApplication.shared
 let delegate = ReaderApp()

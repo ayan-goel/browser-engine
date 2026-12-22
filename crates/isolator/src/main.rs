@@ -10,6 +10,9 @@ use std::{
 #[path = "../../protocol/src/bin/fixture-worker/limits.rs"]
 mod limits;
 
+#[cfg(target_os = "macos")]
+mod resident;
+
 fn execute() -> Option<()> {
     let mut args = std::env::args().skip(1);
     let mut number = || args.next()?.parse::<u64>().ok().filter(|n| *n != 0);
@@ -28,12 +31,16 @@ fn execute() -> Option<()> {
         .read_to_end(&mut packet)
         .ok()?;
     let output = isolator::serve(mode, ids, &packet).ok()?;
+    #[cfg(target_os = "macos")]
+    resident::check_peak();
     io::stdout().lock().write_all(&output).ok()
 }
 
 fn main() -> ExitCode {
     #[cfg(target_os = "macos")]
-    if !limits::install() {
+    if !limits::install()
+        || !resident::start(std::time::Instant::now() + std::time::Duration::from_secs(5))
+    {
         return ExitCode::FAILURE;
     }
     #[cfg(feature = "denial-probe")]

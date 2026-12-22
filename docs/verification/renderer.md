@@ -239,6 +239,25 @@ See [ADR 049](../decisions/049-launch-study.md) for the test boundary and
 [raw results](../../tests/launch-study/measured.csv) for the reference run.
 Keep `make signed-host-test` separate.
 
+## Packaged renderer
+
+On arm64 macOS run `make packaged-test` after installing the Wasm target.
+It is also part of `make verify`. The [driver](../../tests/packaged/verify.py)
+runs only the fixed `--verify-renderer` diagnostic in the opt-in
+`target/isolated/Browser.app`. Require the sandbox-only grants for the
+app and XPC service and inheritance only on Raster. Require the ordinary
+launch interface, public usage APIs and no private sampler. Compare all
+three replies through EOF on separate PIDs under the same launcher.
+Each must complete within five seconds including validation.
+
+Independently re-sign temporary copies with a different client build,
+an incorrect service pin, an incorrect raster pin or one changed raster
+reference pixel. Require the expected refusal at the right step. Only
+the last case may match the first two replies. The interrupted client
+case also requires a changed build attribute and unchanged service hash.
+No test may activate a window, load the Library or use a user destination.
+See [ADR 083](../decisions/083-packaged-renderer.md) for the scope.
+
 ## Interpreted worker
 
 Run the [native Wasmi checks](image-costs.md#native-wasmi-host) separately

@@ -31,6 +31,9 @@ The [paired signed clients](verification/network.md#concurrent-signed-pages)
 run under `make pressure-test` and in `make verify`.
 Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.app`.
 
+The [packaged renderer check](verification/renderer.md#packaged-renderer)
+verifies a second offline build without the launcher study's tool probes.
+
 The original Field Notes fixtures are project-authored. The native test writes
 `target/reader.png`, doubles zoom, activates a scrolled link and checks reset,
 reflow, keyboard and pointer navigation, fragments and visible error recovery.
