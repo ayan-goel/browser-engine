@@ -106,8 +106,8 @@ impl DocumentLoad {
         Ok(())
     }
 
-    /// Only a matched broker 404 may be converted to a missing resource.
-    /// Timeouts and cancellation must drop the entire load.
+    /// Consume only a matched, recoverable subresource reply. A refusal
+    /// before dispatch has no sequence. Terminal errors must drop the load.
     pub fn missing(&mut self, id: Operation, role: Subresource) -> Result<(), Error> {
         if self.expected()? != (id, role) {
             return Err(Error::Unauthorized);

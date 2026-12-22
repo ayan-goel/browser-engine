@@ -30,6 +30,25 @@ a retained frame until delivery and does not preempt a running raster.
 The driver still uses trusted paths and synthetic processes. No network
 authority, general XPC transport, history mutation or shell input follows.
 
+## Recoverable replies
+
+The [serial process driver](../../crates/protocol/examples/isolated-check/delivery.rs)
+previously omitted only a missing image. A bad stylesheet media type
+could lose the entire document. For each discovered reference, compare
+the expected tab, document and next sequence with the private channel
+before dispatch. The reply validator also checks the role and identity.
+This keeps even a bodyless failure bound to the correct reference without
+adding a second wire format.
+
+Only matched HTTP status, policy, certificate and transport failures
+may omit that reference and advance to the next one. Never substitute
+bytes or retry. A denial can come from the host before transmission.
+It spends an attempt but need not advance the pipe. Abandon that assembly
+on denial rather than guessing which name the next reply describes.
+Timeout, cancellation, stale replies, protocol errors and resource limits
+still prevent publication. The fixed signed XPC script retains its one
+exact 404 control.
+
 ## External launcher
 
 Revision 0.25 separates the pending operation from the supervised pipe

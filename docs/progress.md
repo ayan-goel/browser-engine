@@ -7,6 +7,29 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Partial resource delivery
+
+**2026-12-22 · Revision 0.51 · M4 · N3, F03–F04, S02**
+
+The isolated driver first stopped on `Policy` when a sheet returned GIF
+bytes. It now [matches the next pipe exchange](decisions/060-document-receipts.md#recoverable-replies)
+before accepting even a bodyless subresource failure. It keeps valid
+resources, skips the refused ones and discards the entire assembly if
+the reply cannot be matched. The fixture broker remains offline and the
+signed XPC client retains its fixed sequence.
+
+On Linux with Rust 1.88, `sh tests/isolated.sh` passed all six image
+admission cases and five paint checks. The [partial fixture](verification/network.md#document-receipt-binding)
+kept the valid CSS and PNG across six omissions. Its 307,200 RGBA bytes
+and hit regions matched an independently assembled packet in the same
+interpreter. A timeout, cancellation and malformed HTTP each retired
+their document and rejected a later fetch. One denied reference and
+63 misses spent the full attempt budget. The next request returned
+`Limit` and a follow-up returned `Stale`. A repeat under Linux
+`strace -f -e trace=%network` showed no network calls. Targeted Clippy,
+formatting, 111 documents and whitespace checks passed. Full workspace,
+Mac, desktop display and real transport checks remain separate.
+
 ## Budget failures in broker replies
 
 **2026-12-22 · Revision 0.50 · M4 · N3, F03, S03**

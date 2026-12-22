@@ -113,6 +113,21 @@ impl Client<'_> {
         Ok(result)
     }
 
+    /// A bodyless failure must match the document assembler as well as
+    /// the private pipe. Reject drift before sending or spending a slot.
+    pub fn fetch_next(
+        &mut self,
+        expected: [u64; 3],
+        role: Subresource,
+        target: &str,
+        stop: &AtomicBool,
+    ) -> Result<Delivery, Error> {
+        if !self.channel.expects(expected) {
+            return Err(Error::Stale);
+        }
+        self.fetch(expected[1], role, target, stop)
+    }
+
     pub fn fetch(
         &mut self,
         document: u64,

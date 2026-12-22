@@ -165,6 +165,17 @@ fn fixture(path: &str) -> Option<Vec<u8>> {
             "text/html",
             b"<link rel=stylesheet href=color.css integrity=required><p>Offline text",
         ),
+        "/partial" => (
+            "text/html",
+            b"<link rel=stylesheet href=pattern.gif><link rel=stylesheet href=color.css>\
+              <p>Offline<img src=policy alt=blocked><img src=status alt=status>\
+              <img src=wrong-cert alt=certificate><img src=transport alt=transport>\
+              <img src=absent.png alt=absent><img src=pattern.png alt=ok>\
+              <a href=guide.html>Guide</a>",
+        ),
+        "/stalled" => ("text/html", b"<img src=stall.png><img src=pattern.png>"),
+        "/cancelled" => ("text/html", b"<img src=cancel.png><img src=pattern.png>"),
+        "/broken" => ("text/html", b"<img src=protocol><img src=pattern.png>"),
         "/old/sheet" => return Some(redirect("/color.css")),
         "/cross-origin" => return Some(redirect("https://other.test/color.html")),
         "/query-redirect" => return Some(redirect("/color.html?private")),

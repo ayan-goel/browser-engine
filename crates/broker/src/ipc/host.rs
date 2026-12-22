@@ -77,6 +77,16 @@ impl Tab {
         Ok(delivery)
     }
 
+    pub(crate) fn expects(&self, [tab, document, sequence]: [u64; 3]) -> bool {
+        // Compare identity only. The fetch path must still retire the
+        // worker and release its slot when an attempt exceeds the cap.
+        self.worker.as_ref().is_some_and(|worker| {
+            worker.id.tab == tab
+                && worker.id.document == document
+                && worker.id.sequence.checked_add(1) == Some(sequence)
+        })
+    }
+
     pub fn fetch(
         &mut self,
         document: u64,

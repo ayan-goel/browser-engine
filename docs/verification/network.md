@@ -284,6 +284,16 @@ document base intact. Run `sh tests/isolated.sh` for the
 with the actual interpreted renderer. Require four attached resources,
 one matched 404 and the final color page address and exact frame.
 
+The [partial page](../../crates/protocol/examples/isolated-check/partial.rs)
+must also recover after three separate terminal loads. Require stale
+follow-ups for timeout, cancellation and malformed HTTP. The next load
+omits a GIF offered as CSS, a prohibited header, HTTP 503, an untrusted
+certificate, a failed transport and HTTP 404. Compare every pixel and
+hit against a separate render with only the accepted stylesheet and PNG.
+Require the link to remain actionable. Verify wrong tab, document and
+sequence fail before dispatch. One preflight denial and 63 matched
+misses must exhaust the attempt budget without desynchronizing replies.
+
 ## Controlled broker process
 
 Run `cargo test --offline --locked -p broker` in debug and with `--release`.

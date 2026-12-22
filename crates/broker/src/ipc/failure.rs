@@ -8,10 +8,15 @@ impl Error {
     pub(crate) fn local(&self) -> bool {
         // Only complete, recoverable refusals keep a subresource pipe in
         // sync. A timeout always invalidates the entire generation.
+        matches!(self, Self::Denied) || self.can_omit_resource()
+    }
+
+    /// Use only after a sequence-checked subresource fetch. Denied may
+    /// originate before dispatch, so it cannot consume a receipt slot.
+    pub fn can_omit_resource(&self) -> bool {
         matches!(
             self,
-            Self::Denied
-                | Self::Missing
+            Self::Missing
                 | Self::HttpStatus(_)
                 | Self::Policy
                 | Self::Certificate

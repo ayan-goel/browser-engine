@@ -188,8 +188,10 @@ the first list is exhausted. Finalization requires both passes to finish.
 [DocumentLoad](../../crates/protocol/src/document.rs) binds that packet
 to the broker's final document address. Pass the original target and the
 owner's tab and generation to `start`. Ask for `expected` before each
-sequential fetch. Only a matching 404 may call `missing`. Drop the pending
-load on cancellation or terminal failure. Call `paint` off-main. Pass the
+sequential fetch. The process driver passes those IDs to `Client::fetch_next`.
+Call `missing` only for a matched error with `can_omit_resource()`. A
+preflight denial cannot consume a sequence. Drop the pending load on
+cancellation, ambiguous denial or terminal failure. Call `paint` off-main. Pass the
 owner's current operation to `PreparedPage::commit` to obtain the final
 address and corresponding pixels in one step. For a separate signed
 launcher, call `raster` instead of `paint`. Keep the pending receipt in

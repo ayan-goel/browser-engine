@@ -183,7 +183,10 @@ origin and an obsolete generation before retrieving a stylesheet. Require
 an exact pixel and hit comparison after the same-origin redirect. No
 public authority or external test harness in the app. Keep the same
 tab and document through scans and painting. Check broker sequence and
-role before admitting a body. Require a complete frame and matching
+role before admitting a body. Verify the same identity before omitting a
+failed sheet or image. A completed status, certificate, transport or policy
+failure consumes one wire reply. Stop on an ambiguous denial, timeout,
+cancellation, invalid framing or limit. Require a complete frame and matching
 current raster operation before releasing the final URL and pixels
 together. See [ADR 060](../decisions/060-document-receipts.md).
 

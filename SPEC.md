@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.50 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.51 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -245,6 +245,9 @@ before public loading. This approval does not open the gate.
   concurrency, deadlines and bodies. Localize subresource failures.
   In controlled broker IPC, distinguish an exhausted HTTP budget from
   malformed HTTP framing. Retire the generation on either failure.
+  In the isolated fixture driver, omit a failed sheet or image only after
+  a matched HTTP, policy, certificate or transport failure. Never reuse
+  refused content or retry automatically.
 - **F04** No persistent HTTP cache initially. Enforce applicable Fetch, CSP and
   mixed-content restrictions before loads. Reject Fetch bad ports before DNS.
   Block unsupported required policies. Omit linked sheets whose integrity
@@ -352,6 +355,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.51 | 2026-12-22 | [Partial resource delivery](docs/progress.md#partial-resource-delivery) after matched broker failures (N3, F03–F04, S02). |
 | 0.50 | 2026-12-22 | [Budget failures in broker replies](docs/progress.md#budget-failures-in-broker-replies) for N3, F03 and S03. |
 | 0.49-recheck-hops.1 | 2026-12-22 | M4, N2, F01–F03, N03–N05 [Redirect peer checks](docs/progress.md#redirect-peer-checks) across controlled broker pipes. |
 | 0.49 | 2026-12-22 | [Signed scene stability](docs/progress.md#signed-scene-stability) while the toolbar changes height. |
