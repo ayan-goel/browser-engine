@@ -69,6 +69,16 @@ fn deliver(
     probe: Option<&Recheck>,
 ) -> Outcome {
     let path = work.url.request_target();
+    if path == "/held.png" && work.kind == Some(resources::Subresource::Image) {
+        // The signed caller must interrupt a real partial reply. Flush a
+        // v2 prefix, never complete it and fail if the supervisor disappears.
+        use std::io::Write;
+        let mut output = io::stdout().lock();
+        output.write_all(b"BR").unwrap();
+        output.flush().unwrap();
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        std::process::exit(1);
+    }
     let response = if let Some(probe) = probe {
         probe.response(&work, ids)
     } else if let Some(response) = fixture(path) {

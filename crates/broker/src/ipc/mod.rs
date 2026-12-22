@@ -22,7 +22,7 @@ mod worker;
 pub use child::serve;
 pub use host::Tab;
 pub(crate) use launch::Process;
-pub(crate) use worker::Budget;
+pub use worker::{Budget, LeaseState};
 
 use resources::{MediaType, Subresource, Url};
 use std::io;

@@ -25,6 +25,9 @@ func run() {
     guard let pin = Identity.nestedRequirement(Pins.service) else { exit(1) }
     connection.setCodeSigningRequirement(pin)
     connection.remoteObjectInterface = NSXPCInterface(with: BrokerStudy.self)
+    let probe = StopProbe()
+    connection.exportedInterface = NSXPCInterface(with: BrokerProgress.self)
+    connection.exportedObject = probe
     if control == "client" {
         // An interrupted handshake alone is ambiguous. First require the
         // exact signed caller mismatch against the nested service's pin.
@@ -49,7 +52,7 @@ func run() {
         ready.signal()
     } as! BrokerStudy
     var pid: Int32 = 0
-    proxy.start { value in
+    proxy.start(until: cold + 5_000_000_000) { value in
         pid = value
         ready.signal()
     }
@@ -61,7 +64,7 @@ func run() {
     require(control == nil || control == "tool", "unexpected handshake")
     require(pid > 0 && pid != getpid() && pid == connection.processIdentifier, "service PID")
     print("host=\(getpid()) service=\(pid) handshake_ns=\(now() - cold)")
-    checks(proxy, connection: connection, pid: pid, cold: cold, badTool: control == "tool")
+    checks(proxy, probe: probe, connection: connection, pid: pid, cold: cold, badTool: control == "tool")
 }
 
 run()

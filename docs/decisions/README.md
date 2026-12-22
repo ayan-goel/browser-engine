@@ -67,6 +67,7 @@
 | [086 · Signed launch review](086-production-launch.md) | Assessment only | M4, A03, S01–S04, caller identity, launch integrity and child retirement |
 | [087 · Controlled broker stop](087-broker-stop.md) | Offline | M4, A03, F03, N01–N02, S02–S03, bounded pipe waits, terminal status and capacity |
 | [088 · Active packaged stop](088-active-stop.md) | Controlled M4 | A03, B13, S02–S03, client deadline and explicit termination receipt |
+| [090 · Signed broker Stop](090-broker-lease.md) | Controlled M4 | A03, F03, N01–N02, S02–S03, shared XPC deadline, checked cleanup and same-service recovery |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

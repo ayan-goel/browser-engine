@@ -26,7 +26,7 @@ final class PageDriver {
         } as! BrokerStudy
         let ready = DispatchSemaphore(value: 0)
         var owner: Int32 = 0
-        broker.start { value in
+        broker.start(until: deadline) { value in
             owner = value
             ready.signal()
         }
@@ -41,6 +41,10 @@ final class PageDriver {
     deinit {
         connection.invalidate()
         page_free(page)
+    }
+
+    private func usage(until deadline: UInt64) -> (@escaping PageUsageReply) -> Void {
+        { [broker] reply in broker.pageUsage(until: deadline, reply: reply) }
     }
 
     private func advance(_ status: Int32, _ url: Data, _ body: Data) {
@@ -61,7 +65,12 @@ final class PageDriver {
         require(serial <= 6 && action > 0, "unexpected broker operation")
         let done = DispatchSemaphore(value: 0)
         var result: (Int32, Data, Data)?
-        broker.exchange(2, 1, serial, operation) { [serial, connection, pid] tab, document, id, status, urlSize, bodySize, source in
+        // Only the caller retains the writer. A failed wait or process
+        // exit must revoke this exchange without waiting for invalidation.
+        let caller = Pipe()
+        defer { try? caller.fileHandleForWriting.close() }
+        broker.exchange(2, 1, serial, operation, until: deadline,
+                        caller: caller.fileHandleForReading) { [serial, connection, pid] tab, document, id, status, urlSize, bodySize, source in
             require(connection.processIdentifier == pid && tab == 2 && document == 1 && id == serial,
                     "stale broker reply")
             guard let (url, body) = BrokerPayload.read(status, urlSize, bodySize, source, deadline) else {
@@ -72,7 +81,7 @@ final class PageDriver {
             done.signal()
         }
         waitForReply(done, until: deadline, "broker reply timed out")
-        guard let (status, url, body) = result, connection.processIdentifier == pid else {
+        guard let (status, url, body) = result, connection.processIdentifier == pid, Series.now < deadline else {
             require(false, "broker identity changed")
             return (0, Data(), Data())
         }
@@ -108,14 +117,14 @@ final class PageDriver {
         // Neither service may issue a partial report or reuse the page
         // after reporting. Keep these controls inside their row deadlines.
         if sequence == 1 {
-            report.expectRefusal(until: deadline, request: broker.pageUsage)
+            report.expectRefusal(until: deadline, request: usage(until: deadline))
             report.expectRefusal(until: deadline, request: launcher.pageUsage)
         }
         if sequence == 3 {
             require(action == 0 && serial == 6, "incomplete signed page")
-            report.collect("Broker", until: deadline, request: broker.pageUsage)
+            report.collect("Broker", until: deadline, request: usage(until: deadline))
             report.collect("Launcher", until: deadline, request: launcher.pageUsage)
-            report.expectRefusal(until: deadline, request: broker.pageUsage)
+            report.expectRefusal(until: deadline, request: usage(until: deadline))
             report.expectRefusal(until: deadline, request: launcher.pageUsage)
             require(connection.processIdentifier == pid, "broker changed during measurement")
             fputs("Signed page matched six deliveries and three renderer replies in \(Series.now - started) ns\n", stderr)
@@ -166,9 +175,9 @@ extension PageDriver {
         require(page_step(page, action, Status.missing.rawValue, nil, 0, nil, 0) == Int32.min &&
                 !page_display(page, &view), "late 404 revived cancelled page")
         report.host.sampleHeap()
-        report.collect("Broker", until: deadline, request: broker.pageUsage)
+        report.collect("Broker", until: deadline, request: usage(until: deadline))
         report.collect("Stopped launcher", until: deadline, request: launcher.stopScans)
-        report.expectRefusal(until: deadline, request: broker.pageUsage)
+        report.expectRefusal(until: deadline, request: usage(until: deadline))
         report.expectRefusal(until: deadline, request: launcher.stopScans)
         require(connection.processIdentifier == pid, "cancelled broker changed")
         report.finishCancellation()

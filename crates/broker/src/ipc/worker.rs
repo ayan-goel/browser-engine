@@ -13,7 +13,16 @@ pub(super) struct Worker {
     pub remaining: usize,
 }
 
-pub(crate) struct Budget<'a> {
+pub enum LeaseState {
+    Live,
+    Stopped,
+    Expired,
+    Invalid,
+}
+
+pub struct Budget<'a> {
+    caller: Option<&'a dyn Fn(bool) -> LeaseState>,
+    partial: bool,
     stop: &'a AtomicBool,
     pub(super) deadline: Instant,
     #[cfg(test)]
@@ -24,9 +33,21 @@ impl<'a> Budget<'a> {
     pub(crate) fn new(stop: &'a AtomicBool) -> Self {
         Self {
             stop,
+            caller: None,
+            partial: false,
             deadline: Instant::now() + Duration::from_secs(5),
             #[cfg(test)]
             blocked: None,
+        }
+    }
+
+    /// The signed harness checks its absolute clock in its own timebase.
+    /// Poll synchronously without reentering the tab. Terminal states must
+    /// persist. A true argument marks a blocked read after a reply prefix.
+    pub fn leased(stop: &'a AtomicBool, caller: &'a dyn Fn(bool) -> LeaseState) -> Self {
+        Self {
+            caller: Some(caller),
+            ..Self::new(stop)
         }
     }
 
@@ -35,6 +56,14 @@ impl<'a> Budget<'a> {
     }
 
     fn check_at(&self, now: Instant) -> Result<(), Error> {
+        if let Some(caller) = self.caller {
+            match caller(self.partial) {
+                LeaseState::Live => {}
+                LeaseState::Stopped => return Err(Error::Cancelled),
+                LeaseState::Expired => return Err(Error::Timeout),
+                LeaseState::Invalid => return Err(Error::Malformed),
+            }
+        }
         if self.stop.load(Ordering::Acquire) {
             Err(Error::Cancelled)
         } else if now >= self.deadline {
@@ -63,11 +92,13 @@ impl Worker {
         budget.check()?;
         let request = Pipe {
             end: &mut self.child.input,
+            received: false,
             budget,
         };
         self.id.write_request(request, kind, target)?;
         let response = Pipe {
             end: &mut self.child.output,
+            received: false,
             budget,
         };
         self.id.read_reply(response, kind, self.remaining, initial)
@@ -78,6 +109,7 @@ impl Worker {
 // operations on the same owner, even if a peer never releases its end.
 struct Pipe<'a, 'b, T> {
     end: &'a mut T,
+    received: bool,
     budget: &'a mut Budget<'b>,
 }
 
@@ -95,6 +127,9 @@ impl<T: AsFd> Pipe<'_, '_, T> {
             }
             match attempt(self.end) {
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    // A notice requires a real prefix and a subsequent
+                    // would-block. An empty pipe cannot certify child work.
+                    self.budget.partial = self.received;
                     #[cfg(test)]
                     if let Some(blocked) = self.budget.blocked {
                         self.budget.deadline = blocked(writing);
@@ -109,7 +144,9 @@ impl<T: AsFd> Pipe<'_, '_, T> {
 
 impl<T: Read + AsFd> Read for Pipe<'_, '_, T> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        self.transfer(false, |reader| reader.read(buf))
+        let count = self.transfer(false, |reader| reader.read(buf))?;
+        self.received |= count > 0;
+        Ok(count)
     }
 }
 
@@ -133,4 +170,17 @@ fn the_exchange_deadline_is_inclusive() {
     assert_eq!(budget.check_at(budget.deadline + tick), Err(Error::Timeout));
     stop.store(true, Ordering::Release);
     assert_eq!(budget.check_at(budget.deadline), Err(Error::Cancelled));
+}
+
+#[test]
+fn caller_can_shorten_but_never_extend_or_revive_a_buffered_reply() {
+    let stop = AtomicBool::new(false);
+    let live = Budget::leased(&stop, &|_| LeaseState::Live);
+    assert_eq!(live.check_at(live.deadline), Err(Error::Timeout));
+    let expired = Budget::leased(&stop, &|_| LeaseState::Expired);
+    assert_eq!(expired.accept(Ok(42)), Err(Error::Timeout));
+    let stopped = Budget::leased(&stop, &|_| LeaseState::Stopped);
+    assert_eq!(stopped.accept(Ok(42)), Err(Error::Cancelled));
+    let invalid = Budget::leased(&stop, &|_| LeaseState::Invalid);
+    assert_eq!(invalid.accept(Ok(42)), Err(Error::Malformed));
 }

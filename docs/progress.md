@@ -7,6 +7,35 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed broker Stop
+
+**2026-12-22 · Revision 0.56-broker-lease.1 · M4 · A03, F03, N01–N02, S02–S03 · Partial N3**
+
+[ADR 090](decisions/090-broker-lease.md) keeps the Rust owner serialized.
+A private pipe per operation lets the caller signal Stop while XPC
+invalidation is queued. Synchronous checks add polling cost but preserve
+the caller's exact clock through Rust and both ends of the reply pipe.
+The earlier synthetic transport timeout completed immediately. The new
+standalone child flushes a partial header so Stop requires observable
+work. The page build shares the deadline and checked close without
+admitting the new action. A failed wait now prevents a successful close
+or usage report even when the wait right was consumed.
+
+The first signed negative control tried Foundation's abstract null handle.
+XPC aborted during encoding. Passing a concrete read handle for the null
+device exercised non-pipe rejection on the service. On arm64 macOS 27.2.1,
+Rust 1.88.0 and Swift 6.4.2, [the signed check](verification/network.md#signed-offline-broker)
+then passed, including a rerun after adding a zero-time poll before
+caller reads. On the final run the cold HTML matched in 119,331,000 ns.
+Serial 21 acknowledged Stop in 16,154,000 ns, 22 and 23 were stale,
+24 delivered generation 6 HTML, 25 was stale and 31 matched its CSS.
+The original service PID held throughout. These are individual observations.
+All six malformed caller controls, 32 admitted exchanges, serial 33
+refusal, single close, three bridge tests, five fixture checksums,
+signatures, entitlements, access controls and three identity mismatches
+passed. The Mac release broker example passed. Swift type checking
+with warnings as errors passed for the page broker and both page clients.
+
 ## Interrupted launcher pipes
 
 **2026-12-22 · Revision 0.56 · M4 · A03, B13, S02–S03**

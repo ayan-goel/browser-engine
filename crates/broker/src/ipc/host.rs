@@ -42,7 +42,7 @@ impl Tab {
         self.navigate_with(document, url, Budget::new(stop))
     }
 
-    pub(crate) fn navigate_with(
+    pub fn navigate_with(
         &mut self,
         document: u64,
         url: &str,
@@ -94,7 +94,16 @@ impl Tab {
         reference: &str,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
-        let budget = Budget::new(stop);
+        self.fetch_with(document, kind, reference, Budget::new(stop))
+    }
+
+    pub fn fetch_with(
+        &mut self,
+        document: u64,
+        kind: Subresource,
+        reference: &str,
+        budget: Budget<'_>,
+    ) -> Result<Delivery, Error> {
         if document != self.last {
             return Err(Error::Stale);
         }

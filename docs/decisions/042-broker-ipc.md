@@ -6,7 +6,8 @@
 descriptor exclusion and a controlled inheritance check.
 
 [ADR 087](087-broker-stop.md) supersedes the Rust pipe thread and blocking
-wait for controlled launches. Signed caller interruption remains open.
+wait for controlled launches. [ADR 090](090-broker-lease.md)
+covers cooperative signed broker Stop. Abrupt caller loss remains open.
 
 ## Trust and lifetime
 

@@ -2,6 +2,9 @@ use broker::ipc::{Error, Tab};
 use resources::{MediaType, Subresource};
 use std::sync::atomic::AtomicBool;
 
+#[path = "lease.rs"]
+mod lease;
+
 pub fn run() {
     let path = std::env::current_exe().unwrap();
     let mut tab = Tab::new(7, &path).unwrap();
@@ -91,6 +94,7 @@ pub fn run() {
     cancellation(&mut tab);
     failures(&mut tab);
     redirect_peers();
+    lease::check();
 }
 
 fn cancellation(tab: &mut Tab) {

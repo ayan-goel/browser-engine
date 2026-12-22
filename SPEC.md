@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.56 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.56-broker-lease.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -185,7 +185,7 @@ Stop or expiry during either pipe direction retires the generation. Drop
 both pipe ends and confirm terminal child status before releasing capacity.
 Report cleanup failure separately from the triggering operation. Keep
 unconfirmed children out of circulation without blocking on a pipe or
-an unlimited wait. This does not establish signed caller cancellation.
+an unlimited wait.
 
 For the [offline broker study](docs/decisions/058-broker-service.md), bind
 both XPC peers and check the nested controlled broker before each launch.
@@ -197,8 +197,15 @@ page, stylesheet and PNG, JPEG and GIF, local 404 recovery and retirement
 on cancellation. [Both study builds](docs/decisions/061-broker-pictures.md)
 must check six external file and loopback denials before opening a tab.
 Fix the caller identity and tab at build time. Reject a mismatch between
-the service and bridge tab before startup succeeds. No browser integration,
-live resource loads or extra privileges.
+the service and bridge tab before startup succeeds.
+Share the [caller's absolute deadline](docs/decisions/090-broker-lease.md)
+through service validation, Rust transfer and client acceptance. Admit
+only a bounded future deadline and a read-only cancellation pipe.
+On active Stop during a partial synthetic reply require confirmed Rust
+cleanup, an empty acknowledgement and rejection of the retired generation.
+Recover only by explicit newer navigation on the same signed service.
+Require checked cleanup before a successful close or page usage report.
+No browser integration, live resource loads or extra privileges.
 
 ## Rendering
 
@@ -392,6 +399,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller (M4, A03, F03, N01–N02, S02–S03). |
 | 0.56 | 2026-12-22 | [Interrupted launcher pipes](docs/progress.md#interrupted-launcher-pipes) exercise caller loss during reads and writes (A03, B13, S02–S03). |
 | 0.55 | 2026-12-22 | [Active packaged stop](docs/progress.md#active-packaged-stop) under one client deadline (A03, B13, S02–S03). |
 | 0.54-broker-stop.1 | 2026-12-22 | M4, A03, F03, N01–N02, S02–S03 [Controlled broker stop](docs/progress.md#controlled-broker-stop) covers blocked pipes, exit status and slot ownership. |

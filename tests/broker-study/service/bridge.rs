@@ -1,7 +1,7 @@
 //! Test-only ABI from Study.h. Only the service knows the executable path.
-use broker::ipc::{Delivery, Error, Tab};
+use broker::ipc::{Budget, Delivery, Error, LeaseState, Tab};
 use resources::{MediaType, Subresource};
-use std::ffi::{CStr, OsStr, c_char};
+use std::ffi::{CStr, OsStr, c_char, c_void};
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -9,6 +9,13 @@ use std::sync::atomic::AtomicBool;
 // Match the fixed owner accepted by the signed Swift service. The page
 // study carries the launcher's tab through the private broker pipes too.
 const TAB: u64 = if cfg!(page_study) { 2 } else { 7 };
+
+struct StudyTab {
+    tab: Tab,
+    cleanup_failed: bool,
+}
+
+type Poll = extern "C" fn(*mut c_void, bool) -> i32;
 
 #[repr(C)]
 struct StudyReply {
@@ -53,21 +60,27 @@ impl StudyReply {
     }
 }
 
-fn request(tab: &mut Tab, document: u64, action: i32) -> Result<Delivery, Error> {
-    let stop = AtomicBool::new(action == 6);
+fn request(
+    tab: &mut Tab,
+    document: u64,
+    action: i32,
+    budget: Budget<'_>,
+) -> Result<Delivery, Error> {
     // Only the Action values from BrokerStudy.swift have destinations. The
     // cancellation and oversize cases never take bytes from the caller.
     match action {
-        1 => tab.navigate(document, "https://fixture.test/old/start#sample", &stop),
-        2 | 6 => tab.fetch(document, Subresource::Style, "./color.css", &stop),
-        3 => tab.fetch(document, Subresource::Image, "absent.png", &stop),
-        4 => tab.fetch(document, Subresource::Style, "https://other.test/x", &stop),
-        5 => tab.fetch(document, Subresource::Image, "cancel.png", &stop),
-        7 => tab.navigate(document, "https://fixture.test/wrong-cert", &stop),
-        8 => tab.fetch(document, Subresource::Style, &"a".repeat(257), &stop),
-        9 => tab.fetch(document, Subresource::Image, "pattern.png", &stop),
-        10 => tab.fetch(document, Subresource::Image, "pattern.jpg", &stop),
-        11 => tab.fetch(document, Subresource::Image, "pattern.gif", &stop),
+        1 => tab.navigate_with(document, "https://fixture.test/old/start#sample", budget),
+        2 | 6 => tab.fetch_with(document, Subresource::Style, "./color.css", budget),
+        3 => tab.fetch_with(document, Subresource::Image, "absent.png", budget),
+        4 => tab.fetch_with(document, Subresource::Style, "https://other.test/x", budget),
+        5 => tab.fetch_with(document, Subresource::Image, "cancel.png", budget),
+        7 => tab.navigate_with(document, "https://fixture.test/wrong-cert", budget),
+        8 => tab.fetch_with(document, Subresource::Style, &"a".repeat(257), budget),
+        9 => tab.fetch_with(document, Subresource::Image, "pattern.png", budget),
+        10 => tab.fetch_with(document, Subresource::Image, "pattern.jpg", budget),
+        11 => tab.fetch_with(document, Subresource::Image, "pattern.gif", budget),
+        #[cfg(not(page_study))]
+        12 => tab.fetch_with(document, Subresource::Image, "held.png", budget),
         _ => Err(Error::Malformed),
     }
 }
@@ -75,7 +88,7 @@ fn request(tab: &mut Tab, document: u64, action: i32) -> Result<Delivery, Error>
 // SAFETY: Study.h declares these unique exports only in the service. Its
 // caller supplies a live NUL-terminated path until Tab copies it.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn study_open(executable: *const c_char, owner: u64) -> *mut Tab {
+unsafe extern "C" fn study_open(executable: *const c_char, owner: u64) -> *mut StudyTab {
     // A mixed build could otherwise label tab 2 deliveries as tab 7 in XPC.
     if owner != TAB {
         return std::ptr::null_mut();
@@ -83,26 +96,56 @@ unsafe extern "C" fn study_open(executable: *const c_char, owner: u64) -> *mut T
     // SAFETY: Swift holds the borrowed file system representation for this call.
     let bytes = unsafe { CStr::from_ptr(executable) }.to_bytes();
     Tab::new(TAB, Path::new(OsStr::from_bytes(bytes)))
-        .map(|tab| Box::into_raw(Box::new(tab)))
+        .map(|tab| {
+            Box::into_raw(Box::new(StudyTab {
+                tab,
+                cleanup_failed: false,
+            }))
+        })
         .unwrap_or(std::ptr::null_mut())
 }
 
 #[unsafe(no_mangle)]
-unsafe extern "C" fn study_exchange(tab: *mut Tab, document: u64, action: i32) -> StudyReply {
+unsafe extern "C" fn study_exchange(
+    owner: *mut StudyTab,
+    document: u64,
+    action: i32,
+    poll: Poll,
+    context: *mut c_void,
+) -> StudyReply {
     // SAFETY: Only one connection owns this study_open result. Calls and
-    // invalidation are serialized, and no borrow escapes this function.
-    let tab = unsafe { &mut *tab };
-    let result = request(tab, document, action).and_then(|delivery| {
-        // The pipe may already have accepted a result that cannot cross
-        // this smaller boundary. Retire it before returning the refusal.
-        let reply = StudyReply::receipt(delivery);
-        if reply.is_err() {
-            tab.close()?;
-        }
-        reply
-    });
+    // invalidation are serialized. The borrowed poll context stays live
+    // throughout the call and its callback cannot reenter this owner.
+    let owner = unsafe { &mut *owner };
+    if owner.cleanup_failed {
+        return StudyReply::empty(-3);
+    }
+    let tab = &mut owner.tab;
+    let stop = AtomicBool::new(action == 6);
+    let caller = |partial| match poll(context, partial) {
+        0 => LeaseState::Live,
+        1 => LeaseState::Stopped,
+        2 => LeaseState::Expired,
+        _ => LeaseState::Invalid,
+    };
+    let result =
+        request(tab, document, action, Budget::leased(&stop, &caller)).and_then(|delivery| {
+            // The pipe may already have accepted a result that cannot cross
+            // this smaller boundary. Retire it before returning the refusal.
+            let reply = StudyReply::receipt(delivery);
+            if reply.is_err() {
+                tab.close()?;
+            }
+            reply
+        });
     match result {
         Ok(reply) => reply,
+        Err(Error::Cleanup { .. }) => {
+            // An abnormal terminal status can consume the only wait right.
+            // A subsequent no-op close must never erase this failure.
+            owner.cleanup_failed = true;
+            StudyReply::empty(-3)
+        }
         Err(error) => StudyReply::empty(match error {
             Error::Missing => 404,
             Error::Denied => 3,
@@ -110,58 +153,19 @@ unsafe extern "C" fn study_exchange(tab: *mut Tab, document: u64, action: i32) -
             Error::Cancelled => 5,
             Error::Certificate => 6,
             Error::Limit => 7,
+            Error::Timeout => -4,
             _ => 0,
         }),
     }
 }
 
 #[unsafe(no_mangle)]
-unsafe extern "C" fn study_close(tab: *mut Tab) {
+unsafe extern "C" fn study_close(tab: *mut StudyTab) -> bool {
     // SAFETY: The connection hands back its sole study_open result exactly
-    // once after the final exchange. Dropping Tab also reaps any child.
-    drop(unsafe { Box::from_raw(tab) });
+    // once after the final exchange. Drop can retry but cannot certify it.
+    let mut owner = unsafe { Box::from_raw(tab) };
+    owner.tab.close().is_ok() && !owner.cleanup_failed
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn sample(url_size: usize, body_size: usize) -> Result<StudyReply, Error> {
-        let origin = "https://fixture.test/";
-        let url = format!("{origin}{}", "x".repeat(url_size - origin.len()));
-        StudyReply::receipt(Delivery {
-            tab: TAB,
-            document: 1,
-            sequence: 1,
-            role: None,
-            final_url: resources::Url::parse(&url).unwrap(),
-            media: MediaType::Html,
-            body: vec![42; body_size],
-        })
-    }
-
-    #[test]
-    fn mixed_study_builds_cannot_open_a_tab() {
-        let other = if cfg!(page_study) { 7 } else { 2 };
-        // SAFETY: The static NUL-terminated path is live for the entire call.
-        let tab = unsafe { study_open(c"/Controlled".as_ptr(), other) };
-        assert!(tab.is_null());
-    }
-
-    #[test]
-    fn bounded_copies_are_complete_or_refused() {
-        for url in 63..=65 {
-            for body in 2047..=2049 {
-                let result = sample(url, body);
-                if url > 64 || body > 2048 {
-                    assert!(matches!(result, Err(Error::Limit)));
-                } else {
-                    let reply = result.unwrap();
-                    assert_eq!((reply.url_size, reply.body_size), (url, body));
-                    assert_eq!(reply.url[url - 1], b'x');
-                    assert_eq!(reply.body[..body], vec![42; body]);
-                }
-            }
-        }
-    }
-}
+mod tests;

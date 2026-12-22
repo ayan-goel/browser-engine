@@ -56,9 +56,9 @@ explicit close for checked results. No claim of eventual reap on OS failure.
 
 ## Remaining work
 
-The [service](058-broker-service.md) still serializes invalidation with
-exchange and creates a call-local flag. Verify signed caller loss during
-active work, a shared client deadline, cleanup reporting through the
-bridge and explicit recovery on the same service. Production identity,
-launch integrity, descendant restrictions and [M4](../gates.md#m4--static-browsing)
+The original [service](058-broker-service.md) serialized invalidation
+with exchange and created a call-local flag. [ADR 090](090-broker-lease.md)
+adds the shared client deadline, independent Stop signal, checked close
+and same-service recovery. Abrupt signed caller loss remains unverified.
+Production identity, launch integrity, descendant restrictions and [M4](../gates.md#m4--static-browsing)
 remain open. No live transport or change to [ADR 036](036-broker-authority.md).

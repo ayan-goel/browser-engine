@@ -66,5 +66,8 @@ These are test verdicts after bounded transfers. Keep per-message checks
 before allocation and existing deadlines. See [verification](../verification/network.md#signed-page-resources)
 for boundaries and open production work.
 
+[ADR 090](090-broker-lease.md) requires a checked Rust close before
+reporting broker child usage. The same five thresholds still apply.
+
 [ADR 077](077-page-pressure.md) adds a separate pair of clients with a
 barrier before the last exchange. Keep this serial baseline independent.
