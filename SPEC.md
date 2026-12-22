@@ -396,6 +396,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.58-desktop.1 | 2026-12-22 | M2, A02, B01–B05, B10–B12, S01–S02 [Desktop shell evidence](docs/progress.md#desktop-shell-evidence) closes S1 host and names controls for assistive clients. Visible checks remain open. |
 | 0.58 | 2026-12-22 | [Page path contracts](docs/progress.md#page-path-contracts) join both services to a tab (M4, A03, B06–B09, S01–S03). No gate change. |
 | 0.56-compact-edges.1 | 2026-12-22 | M6, R05–R06, V01–V03, S03 [Compact computed edges](docs/progress.md#compact-computed-edges) compare owned style storage on synthetic pages. No CSS or gate change. |
 | 0.57 | 2026-12-22 | [Packaged recovery](docs/progress.md#packaged-recovery) after active stop on the same service (A03, B13, N01–N02). |

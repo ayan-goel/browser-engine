@@ -19,6 +19,9 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                     try await ShellChecks.run()
                     try await TextChecks.run()
                     try ShortcutChecks.run()
+                    try await FocusChecks { window in
+                        (NSApp as? ShellTestApplication)?.testWindow = window
+                    }.run()
                     try await NavigationChecks.run()
                     try await LibraryChecks.run()
                     finishChecks()

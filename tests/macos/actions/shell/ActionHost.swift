@@ -4,13 +4,35 @@ import AppKit
 // disturb desktop focus. Tab changes still go through ReaderWindow.
 final class ReaderApp: NSApplication {
     private(set) weak var foreground: ActionHost?
-    override var keyWindow: NSWindow? { foreground?.reader.window }
+    // The visible run asks AppKit which window is key instead of supplying it.
+    static let visible = CommandLine.arguments.contains("--visible")
+    override var keyWindow: NSWindow? {
+        Self.visible ? super.keyWindow : foreground?.reader.window
+    }
+    private lazy var blank = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 80),
+                                      styleMask: [.titled], backing: .buffered, defer: false)
 
     func focus(_ host: ActionHost?) {
         guard host !== foreground else { return }
         foreground?.flow.interrupt("blur")
         foreground = host
+        if Self.visible { present(host?.reader.window ?? blank) }
         host?.activate()
+    }
+
+    private func present(_ window: NSWindow) {
+        DesktopGuard.check()
+        window.isReleasedWhenClosed = false
+        activate()
+        window.makeKeyAndOrderFront(nil)
+        // The fixture owns this call stack, so handle window events here
+        // until the real focus change arrives. Fail rather than simulate it.
+        let deadline = Date().addingTimeInterval(2)
+        while super.keyWindow !== window || !window.occlusionState.contains(.visible) {
+            precondition(Date() < deadline, "Window did not take visible focus")
+            if let event = nextEvent(matching: .any, until: Date().addingTimeInterval(0.01),
+                                     inMode: .default, dequeue: true) { sendEvent(event) }
+        }
     }
 
     override func sendAction(_ action: Selector, to target: Any?, from sender: Any?) -> Bool {
@@ -54,7 +76,7 @@ final class ActionHost {
     }
 
     func activate() {
-        precondition(!reader.window.isVisible && reader.library == nil && reader.tabCount > 0)
+        precondition(reader.window.isVisible == ReaderApp.visible && reader.library == nil && reader.tabCount > 0)
         if selected === reader.currentTab { showRequests() }
         else { observeSelection() }
         flow.select()

@@ -14,7 +14,7 @@ extension ReaderWindow: NSTextFieldDelegate {
         // Preserve the scheme and host when a narrow field cannot show
         // the entire path. Editing still exposes the full value.
         location.lineBreakMode = .byTruncatingTail
-        location.setAccessibilityLabel("Document address")
+        location.describe("Document address")
         location.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         location.setContentHuggingPriority(.defaultLow, for: .horizontal)
 

@@ -7,7 +7,7 @@ final class ReaderFind: NSStackView {
     init(owner: ReaderWindow) {
         super.init(frame: .zero)
         field.placeholderString = "Find on Page"
-        field.setAccessibilityLabel("Find on Page")
+        field.describe("Find on Page")
         field.usesSingleLineMode = true
         field.delegate = owner
         field.target = owner
@@ -15,7 +15,7 @@ final class ReaderFind: NSStackView {
         field.cell?.sendsActionOnEndEditing = false
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        result.setAccessibilityLabel("Find result")
+        result.describe("Find result")
         addArrangedSubview(field)
         addArrangedSubview(result)
         addArrangedSubview(owner.button("chevron.up", "Previous Match", #selector(owner.findPrevious)))

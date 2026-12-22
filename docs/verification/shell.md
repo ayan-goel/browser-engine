@@ -33,6 +33,69 @@ must remain in the field with the pending destination on its own line.
 Check the pending label after a redirect while preserving the active draft
 and after stop, denial and replacement.
 
+## Focus and accessibility
+
+`make native-test` runs the [focus cases](../../crates/platform-macos/FocusChecks.swift)
+with a simulated key window. Require `Focus checks passed.` and
+`Accessibility order passed.`
+
+1. Close a tab in an ordinary window, then press ⇧⌘T in a private one.
+   Neither window may gain a tab, and the ordinary entry must survive.
+2. Commit a page in the other window during an address edit. The key window,
+   editor, draft, title and next typed character must stay where they were.
+3. Press ⌘G through every match and once more to reach the first. Then
+   ⇧⌘G must return to the last.
+4. Zoom to 130 percent, press Tab and compare pixels. The first change must
+   be at the zoomed link. Return must open it.
+
+The [accessibility cases](../../crates/platform-macos/AccessibilityChecks.swift)
+read the tree that VoiceOver receives. VoiceOver stays off. Require tabs,
+toolbar, address and page in order, the page text in reading order and one
+element with full text and height for each wrapped link. Follow
+[children exposed by AppKit](../../crates/platform-macos/ReaderAccessibility.swift).
+A label on a control's view alone does not reach its exposed cell.
+
+## Denials in the shipped app
+
+Run `make app-access-test`. It builds Browser.app as shipped and loads the
+[shared probe](../../tests/macos/AccessChecks.swift) into it from a
+[separate library](../../tests/macos/access/Injected.swift). The
+[driver](../../tests/macos/access/verify.py) compares the code hash before
+and after and rejects an app that contains the probe. The self-test uses
+temporary records and never opens the app's own profile.
+
+Require six refusals at launch and six more after windows, tabs, Library
+and recovery have run. The same library, files and port must allow all
+six in an unsandboxed control. The listener and files must stay untouched.
+The driver starts the app's executable directly, not through Finder.
+
+## Visible desktop run
+
+`make desktop-rehearse` runs the visible cases offscreen and is part of
+`make verify`. On a Mac left alone for ten minutes with its screen unlocked:
+
+```sh
+make desktop-test
+```
+
+It takes real key status for the focus cases, presents Library as a sheet
+with a temporary profile and shows the B3 and B4 fixture windows. The
+program exits 3 without showing anything if the screen is locked, asleep or recently used,
+and 4 if someone returns. The [clipboard step](../../tests/macos/desktop/run.sh)
+runs only when plain text is all the clipboard holds. It keeps that text in
+the shell, never prints it and puts it back.
+
+For the backing-scale move, connect a display with a different scale and run:
+
+```sh
+make display-test
+```
+
+It runs at once, takes under two minutes including the build and moves one
+window to the other display and back. Require both scale factors in the
+output, the same focused link, pixels equal to a page first painted on that
+display and Return opening the link on each.
+
 ## Offline address classification
 
 Run the focused B2 checks with the bundled pages and synthetic addresses.

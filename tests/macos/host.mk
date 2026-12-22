@@ -60,9 +60,9 @@ navigation-test:
 # or self-test suites. Use one Rust archive for the reader and actions.
 ACTION_SHELL := target/actions-shell
 ACTION_VIEWS := $(filter-out $(HOST)/main.swift %Checks.swift,$(wildcard $(HOST)/*.swift))
-.PHONY: actions-shell-test
+.PHONY: actions-shell-build actions-shell-test actions-desktop-test
 verify: actions-shell-test
-actions-shell-test:
+actions-shell-build:
 	mkdir -p $(ACTION_SHELL)
 	cargo build --offline --locked -p browser
 	rustc --edition=2024 -D warnings --crate-type=staticlib --extern browser=target/debug/libbrowser.rlib \
@@ -70,5 +70,41 @@ actions-shell-test:
 	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -D ACTION_SHELL \
 		-module-cache-path "$(CURDIR)/$(ACTION_SHELL)/swift-cache" -import-objc-header $(ACTIONS)/shell/Shell.h \
 		$(ACTION_VIEWS) $(ACTIONS)/DecisionView.swift $(ACTIONS)/Workflow.swift $(ACTIONS)/Assertions.swift \
-		$(ACTIONS)/shell/*.swift $(ACTION_SHELL)/libfixture.a -o $(ACTION_SHELL)/checks
+		tests/macos/desktop/DesktopGuard.swift $(ACTIONS)/shell/*.swift $(ACTION_SHELL)/libfixture.a -o $(ACTION_SHELL)/checks
+actions-shell-test: actions-shell-build
 	$(ACTION_SHELL)/checks
+# Show the same cases on an idle, unlocked Mac.
+actions-desktop-test: actions-shell-build
+	$(ACTION_SHELL)/checks --visible
+
+# Load the shared probe into the exact app that ships, instead of building a
+# second host with another identity. Neither the app nor its bundle changes.
+.PHONY: app-access-test
+verify: app-access-test
+app-access-test: browser
+	mkdir -p target/access
+	clang -c -O2 -Wall -Wextra -Werror -mmacosx-version-min=14.0 tests/macos/access/Load.c -o target/access/load.o
+	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O -emit-library -module-name Injected \
+		-module-cache-path "$(CURDIR)/target/swift-build-cache" \
+		tests/macos/AccessChecks.swift tests/macos/access/Injected.swift target/access/load.o -o target/access/injected.dylib
+	swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
+		tests/macos/AccessChecks.swift tests/macos/control/main.swift -o target/access-control
+	python3 -B tests/macos/access/verify.py
+
+# Rehearse offscreen with every verify run. desktop-test shows real windows
+# on an idle, unlocked Mac. display-test needs a second display and a person.
+DESKTOP := target/desktop
+.PHONY: desktop-build desktop-rehearse desktop-test display-test
+verify: desktop-rehearse
+desktop-build:
+	mkdir -p $(DESKTOP)
+	cargo build --offline --locked --release -p browser
+	swiftc $(SWIFT_FLAGS) -O $(filter-out $(HOST)/main.swift,$(wildcard $(HOST)/*.swift)) \
+		tests/macos/desktop/*.swift target/release/libbrowser.a -o $(DESKTOP)/checks
+desktop-rehearse: desktop-build
+	$(DESKTOP)/checks --rehearse
+desktop-test: desktop-build
+	sh tests/macos/desktop/run.sh $(DESKTOP)/checks desktop
+	$(MAKE) actions-desktop-test
+display-test: desktop-build
+	sh tests/macos/desktop/run.sh $(DESKTOP)/checks displays

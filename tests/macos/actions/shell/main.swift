@@ -2,6 +2,11 @@ import AppKit
 
 let selfTest = true
 let app = ReaderApp.shared as! ReaderApp
+if ReaderApp.visible {
+    MainActor.assumeIsolated { DesktopGuard.begin(attended: false) }
+    app.setActivationPolicy(.regular)
+    app.finishLaunching()
+}
 
 @MainActor
 func decisions(_ host: ActionHost, _ other: ActionHost) {
@@ -138,7 +143,7 @@ func transfers(_ host: ActionHost, _ other: ActionHost, _ session: ActionSession
     other.showRequests()
     let closed = other.handoff()
     other.reader.window.close()
-    precondition(other.reader.tabCount == 0 && app.keyWindow == nil)
+    precondition(other.reader.tabCount == 0 && app.foreground == nil)
     closed.performClick(nil)
     other.flow.check("handoff", "Stale")
 
@@ -151,7 +156,7 @@ func transfers(_ host: ActionHost, _ other: ActionHost, _ session: ActionSession
     fresh.reader.window.close()
     app.focus(host)
     host.reader.window.close()
-    precondition(host.reader.tabCount == 0 && app.keyWindow == nil)
+    precondition(host.reader.tabCount == 0 && app.foreground == nil)
     print("B3 ReaderWindow transfers passed.")
 }
 

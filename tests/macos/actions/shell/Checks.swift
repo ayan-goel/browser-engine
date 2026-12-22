@@ -45,7 +45,7 @@ extension ActionHost {
             for mode in [NSAppearance.Name.aqua, .darkAqua] {
                 window.appearance = NSAppearance(named: mode)
                 root.layoutSubtreeIfNeeded()
-                precondition(!window.isVisible && !panel.isHiddenOrHasHiddenAncestor)
+                precondition(window.isVisible == ReaderApp.visible && !panel.isHiddenOrHasHiddenAncestor)
                 let bounds = panel.convert(panel.bounds, to: root)
                 precondition(root.bounds.contains(bounds) && bounds.width == CGFloat(width))
                 precondition(!bounds.intersects(reader.page.convert(reader.page.bounds, to: root)))

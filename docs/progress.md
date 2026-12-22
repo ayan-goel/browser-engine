@@ -7,6 +7,45 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Desktop shell evidence
+
+**2026-12-22 · Revision 0.58-desktop.1 · M2 · A02, B01–B05, B10–B12, S01–S02 · Partial**
+
+S1 host is closed. B1 needs only its visible, clipboard and display steps.
+The development Mac was locked with its lid closed and no display attached,
+so no window was brought forward and the clipboard was not touched.
+
+**S1 host.** The [access check](verification/shell.md#denials-in-the-shipped-app)
+loads the probe into the unchanged Browser.app at launch. Earlier probes
+used a second identity. All six operations returned EPERM at launch and
+again after the full self-test. All six succeeded in the control. The code
+hash was the same before and after.
+
+**B1.** The [focus and accessibility cases](verification/shell.md#focus-and-accessibility)
+passed in the self-test. They cover background commits, private refusal,
+find wrapping, zoomed links, reading order and wrapped links.
+
+**Finding.** The new tree walk failed at first. AppKit exposes a control's
+cell, but labels were set only on the view. The address and find fields had
+no name, and each Remove button in Library omitted its address. Labels now
+reach both. Nothing changes on screen. The History case also checks the cell.
+A real client could not be queried while the Mac was locked.
+
+**Choice.** One [desktop program](../tests/macos/desktop/DesktopChecks.swift)
+shares its assertions with the self-test, so visible and offscreen runs
+cannot drift apart. Manual steps would be hard to repeat. The cost is a
+guard that refuses to run on a Mac in use.
+
+**Checks.** On macOS 27.2.1 the native self-test, offscreen rehearsal,
+navigation, action fixture, reader action, signed host, page and packaged
+suites passed, along with the access check. No Rust source changed. Document,
+source guard and diff checks passed on Linux.
+
+**Next.** Run `make desktop-test` on an unlocked, idle Mac and
+`make display-test` with a second display. The visible modes compile and
+were refused by their guard, but have not run past it. Physical input
+provenance needs a control that accepts real clicks.
+
 ## Page path contracts
 
 **2026-12-22 · Revision 0.58 · M4 · A01–A03, B06–B09, N01–N05, S01–S03 · Plan**
