@@ -147,6 +147,11 @@ broker, descriptor provenance, inheritance and service lifetime before public us
 | N3 | [Scheduling and coding](../crates/resources/tests/broker.rs) cover deadlines, accounting and slot reuse. [Broker reply tests](verification/network.md#decoded-body-budgets) retain terminal HTTP budget failures. [Policy](../crates/resources/tests/static_policy.rs) rejects unsupported fields and checks [inert metadata](verification/network.md#static-response-policy) on 200 responses. | [Isolated assembly](verification/network.md#document-receipt-binding) covers stalls, wrong media, disallowed headers and local omissions. Check mid-decode cancellation and excess output through the signed workflow. Check underlying work stops, slots return, missing images stay local and no persistent HTTP cache appears. |
 | B6 static | [In-memory delivery](../crates/protocol/tests/support/pipeline.rs) supplies HTML, CSS, three images and a localized 404. Worker discovery now runs in the test harness. The [portable session](progress.md#session-page-packets) verifies v4 bands and inline restrictions through synthetic services. The [combined signed client](progress/2026-12-22-presentation.md#combined-swift-build) checks the final URL and complete styled frame across both services. The [signed offscreen tab](progress/2026-12-22-presentation.md#signed-reader-presentation) displays the final address and pixels. No public shell browsing. | **Mac** Use a fresh synthetic profile and approved isolated transport. Read static documentation, verify discovered resources against policy and check visible origin, navigation and failures. Keep the M6 workflow separate. |
 
+The [independent pre-trial review](decisions/102-trial-review.md)
+rechecked IANA, Mozilla trust and dependency records at `0583628`.
+Missing certificate data, revocation, CT, audit coverage and signed
+integration remain open. Repeat on the trial date. The clock did not move.
+
 The [offline review of `f7572a4`](network-readiness.md) prioritizes the
 remaining checks. It grants no authority and closes no acceptance case.
 

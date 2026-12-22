@@ -103,6 +103,9 @@ ClientHello. Keep the in-memory fixture driver on one explicit DER anchor.
 IPC and per-hop controls cannot change the source. Never combine trust
 sources, consult system trust or fall back.
 
+[ADR 102](../decisions/102-trial-review.md) checks the same retained
+membership on the dormant public path. It leaves the clock and gates intact.
+
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from
 transport metadata. Check ticket freshness before each incoming record.

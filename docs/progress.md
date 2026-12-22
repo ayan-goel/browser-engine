@@ -8,6 +8,46 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Independent pre-trial review
+
+**2026-12-22 · Revision 0.68-trial-review.1 · M4 · F02–F03, S04 · Blocked**
+
+[ADR 102](decisions/102-trial-review.md) compares `0583628` with current
+public records. Both IANA documents matched. The Mozilla CSV changed,
+but all 112 compiled Websites entries matched. Independently reproduced
+the 109 retained anchors and their sole constraint. No route from the four
+dated keys to a retained anchor appeared in 10,472 disclosed certificates.
+Fifteen V5 fingerprints lacked DER. No applicable RustSec record found for
+the 20 target packages. Reproduced ring's 11 Apple arm64 assembly inputs.
+The exact build and audit scope remain unverified.
+
+Kept the clock and all gates fixed. A new 90-day window would require
+a trial-date review. Reconcile 18 scheduled April removals before any
+extension crosses them. Used a memory peer instead of loopback to count
+writes and exercise the dormant driver without network access. This leaves
+the actual system resolver, socket and signed integration untested.
+
+On x86_64 Linux, Rust 1.88.0, Python 3.12.3 and OpenSSL 3.0.13,
+[focused checks](verification/network.md#independent-pre-trial-checks)
+passed in debug and release, 48/48 each, none ignored. The five optimized
+executables repeated all 48 with zero network calls under strace. All four
+historical vector hashes matched upstream. OpenSSL independently accepted
+both server names at the pinned times using only their corresponding
+roots. The dormant driver refused a private chain after one ClientHello,
+retired both wrong-clock cases before lookup and refused both address
+families before connecting at the inclusive clock boundaries.
+
+During a separate public audit lookup the scratch downloader overwrote
+its own source list with a Mozilla report. This caused malformed URL
+errors and failed host lookups for words in the report. Stopped it and
+found no unexpected HTTP response headers. Use distinct input and output
+paths and one fixed URL per download.
+
+Formatting, scoped strict Clippy, source guard, 136 documents and staged
+whitespace checks passed. No Mac, full workspace run, live product
+traffic, trial or permission change. Repeat with complete certificate
+evidence and resolve the [remaining blockers](decisions/102-trial-review.md#still-blocking-a-trial).
+
 ## Signed page composition
 
 **2026-12-22 · Revision 0.68 · M4 · A03, N01–N05, S01–S03**

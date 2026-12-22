@@ -229,6 +229,61 @@ On a reviewed update, change the pin and lock together, explain the new
 membership in the trust test and repeat the offline TLS, transport and
 broker suites in debug and release. Record any missing policy cases.
 
+### Independent pre-trial checks
+
+Repeat the [registry](#special-purpose-addresses) and [trust](#trust-maintenance)
+procedures for [ADR 102](../decisions/102-trial-review.md). Use separate
+scratch paths for the source list and each download. Fetch only the
+listed public records or pinned dependency files outside the product,
+for example `curl -fsSL --proto '=https' "$source" -o "$file"` and
+`sha256sum "$file"`. Never visit a certificate's test, issuer or status URLs.
+
+- Use the XML prefix union plus multicast and the outer IPv6 policy to
+  compute neighbors independently of Rust masks. Compare the connector,
+  literal and paired DNS verdicts. Numeric eligibility grants no authority.
+- Join NSS certificate and trust records by the stored certificate hash.
+  Compare complete SHA-256 fingerprints, raw subject and key contents,
+  cutoff timestamps and applied constraints. Repeat the [snapshot encoding](../decisions/056-trust-filter.md#snapshot-check)
+  on Websites rows without dated keys. Check both identities against that
+  digest. Reconcile current and scheduled removals by fingerprint.
+- Compare CCADB V5 and PEM exports by recomputed DER SHA-256. For each
+  dated or constrained SPKI find all matching certificates. From dated
+  matches follow exact issuer-to-subject bytes to all candidate parents,
+  tracking visited fingerprints. Record missing data and unresolved paths.
+  Repeat the [historical vectors](#retained-root-paths) independently.
+- For every locked target package inspect RustSec records by exact crate
+  name, withdrawal date, unaffected and patched ranges. Check VCS metadata
+  and native inputs separately. For ring 0.17.14 compare Cargo.toml.orig
+  to the recorded manifest. Repeat the AArch64 [build script](https://github.com/briansmith/ring/blob/2723abbca9e83347d82b056d5b239c6604f786df/build.rs)
+  generators into scratch with `perl "$script" ios64 "$out/$stem-ios64.S"`
+  and `cmp` each output to the packaged file. Use the SHA-512 script for
+  both SHA-512 and SHA-256 as the build does.
+
+Use cached dependencies. Neither the in-memory [public driver tests](../../crates/broker/src/live/tests/preflight.rs)
+nor these other selections need a listener. Check one ClientHello and no
+further writes on private trust failure, zero lookups one nanosecond
+outside the window and zero connects on mixed answers at both endpoints.
+
+```sh
+sha256sum -c crates/tls/tests/chains/SHA256SUMS
+for mode in "" --release; do
+    cargo test --locked --offline $mode -p tls --lib certificate::
+    cargo test --locked --offline $mode -p resources --lib dns::tests::special
+    cargo test --locked --offline $mode -p resources --test live
+    cargo test --locked --offline $mode -p broker --lib -- live::lookup::family live::tests::preflight
+    cargo test --locked --offline $mode -p broker --test driver
+done
+cargo fmt --all -- --check
+cargo clippy --locked --offline -p resources -p tls -p broker --all-targets -- -D warnings
+sh tests/single-engine.sh
+python3 tests/documentation.py
+git diff --cached --check
+```
+
+On Linux repeat each optimized executable with
+`strace -f -qq -e trace=%network` and the same filters. Expect no network
+calls. Running the entire broker test binary would include loopback cases.
+
 ### Retained root paths
 
 Run from the repository root with the locked crates cached. Compare the
