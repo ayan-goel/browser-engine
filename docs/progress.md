@@ -8,6 +8,43 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline white-space vectors
+
+**2026-12-22 · Revision 0.73-wpt-spacing.1 · M6 · X1, V01–V02, R05–R06 · Partial**
+
+[ADR 122](decisions/122-white-space-vectors.md) adds all 72 direct
+[white-space calls](../tests/wpt/README.md#white-space-selection)
+from four parsing files at WPT `b8217f317aaa5186cfff734334c4620f574481ce`.
+Each file and the existing BSD 3-Clause license matched the upstream
+Git blob ID. All 23 checksums passed. Including the shorthand file
+exposes six aliases for the two states the engine already represents.
+Checking twice costs an extra document but prevents credit for an
+unchanged prior value. The helper's body adds no independent inputs.
+
+The initial debug run on `d9835dd` with the new tests required all 54
+positive declarations. The parser accepted four and rejected the other
+50, starting with `nowrap` at valid line 16. The computed check saw the
+same 50 gaps. Both prior states survived every rejection, including
+all 18 invalid calls. The next width survived in both documents.
+
+On x86-64 Linux, Rust 1.88.0 with one build job, the [offline checks](verification/rendering.md#offline-white-space-vectors)
+matched 22 of 72 calls in debug and release, with 50 known failures
+and zero skips. Verified each reported failure and the guide's line
+ranges against the files. Disposable copies caught a missing call,
+a changed reference, a declaration separator, a simulated new match
+and a wrong state. The earlier 468 observations kept their results.
+The [combined sample](../tests/wpt/README.md#combined-observations)
+now has 285 matches, 250 known failures and five skips in 540 observations.
+No unexpected results, crashes or timeouts in either final corpus run.
+All seven WPT integration tests and 49 CSS unit tests passed in each
+build. Engine formatting, strict all-target engine Clippy, the source
+guard, documentation checks and staged whitespace checks passed.
+
+The next candidate is a separate review of the six aliases before adding
+new whitespace modes. The new checks stop before text layout. No runtime,
+dependency or gate changes. No workspace suite, Mac, CSSOM, upstream
+script or live browser checks.
+
 ## Classify terminal failures
 
 **2026-12-22 · Revision 0.72 · M5 · J02, S03**

@@ -4,10 +4,11 @@ Upstream [web-platform-tests/wpt at b8217f317aaa5186cfff734334c4620f574481ce](ht
 supplies four unmodified HTML files from [css/css-color/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-color/parsing)
 plus eight from [css/css-box/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-box/parsing)
 plus three from [css/css-inline/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-inline/parsing)
-and three from [css/css-display/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-display/parsing).
+plus three from [css/css-display/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-display/parsing)
+and four from [css/css-text/parsing](https://github.com/web-platform-tests/wpt/tree/b8217f317aaa5186cfff734334c4620f574481ce/css/css-text/parsing).
 The [BSD 3-Clause license](LICENSE.md) comes from the repository root.
 The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
-19 files. No upstream code runs and none ships in the reader.
+23 files. No upstream code runs and none ships in the reader.
 
 ## Combined observations
 
@@ -17,12 +18,14 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
 | Display | 275 | 71 | 200 | 4 |
-| All | 468 | 263 | 200 | 5 |
+| White-space | 72 | 22 | 50 | 0 |
+| All | 540 | 285 | 250 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
-only. The display failures all preserve the prior value. Four scripted
-display cases and one computed keyword remain unobserved.
+only. The display and white-space failures preserve both prior values.
+Four scripted display cases and one computed line-height keyword remain
+unobserved.
 
 ## Color selection
 
@@ -160,6 +163,46 @@ under absolute or fixed positioning or a left or right float. Skip each
 whole call, including its internal loop. [ADR 116](../../docs/decisions/116-display-vectors.md)
 records the limits and review policy. Keep the display tally separate
 from the other selections.
+
+## White-space selection
+
+The [selection](../../crates/engine/tests/wpt/white_space_cases.rs) includes
+every top-level call in the four files that test `white-space` directly.
+Count one call per line, including each invocation of
+`test_valid_and_computed_value`. Its body on shorthand lines 11–12
+defines the checks and supplies no additional inputs.
+
+| Source | Lines | Selected | Matched | Known failures | Skipped |
+| --- | --- | --- | --- | --- | --- |
+| [white-space-valid.html](white-space-valid.html) | 14–19 | 6 | 2 | 4 | 0 |
+| [white-space-computed.html](white-space-computed.html) | 15–20 | 6 | 2 | 4 | 0 |
+| [white-space-invalid.html](white-space-invalid.html) | 14–19 | 6 | 6 | 0 | 0 |
+| [white-space-shorthand.html](white-space-shorthand.html) | 15–18, 20–21, 23–25, 27–29, 31–33, 35–37, 40–41, 44–48, 51–53, 55–57, 59–60, 62–63, 65–67, 70–71, 74–80, 83–87, 90–91 | 54 | 12 | 42 | 0 |
+| Total | | 72 | 22 | 50 | 0 |
+
+The [declaration test](../../crates/engine/src/css/typography_tests.rs)
+requires one declaration for `normal` and `pre` on valid lines 14–15 and
+computed lines 15–16. The [style test](../../crates/engine/tests/wpt/white_space.rs)
+requires the corresponding preformatted flag to be false and true
+respectively. The valid file's state check is a local control. Use the
+input as the keyword reference in both files and the explicit third
+argument for shorthand positives.
+
+Require zero declarations and both prior values intact for the following
+groups. In all 72 cases, a following 73 px width must apply.
+
+- All six invalid file calls and shorthand lines 44–48, 83–87 and 90–91
+  match by rejection.
+- `nowrap`, `pre-wrap`, `break-spaces` and `pre-line` fail on valid lines
+  16–19 and computed lines 17–20.
+- All 42 positive shorthand calls fail. Lines 15–18 expect `normal`
+  and lines 20–21 expect `pre`. Neither prior state alone distinguishes
+  every rejected alias from its expected result.
+
+[ADR 122](../../docs/decisions/122-white-space-vectors.md) explains the
+selection. The separate `white-space-shorthand-longhands.html` and
+`white-space-shorthand-text-wrap.html` files test other properties.
+They are outside the denominator, as are the individual longhand suites.
 
 ## Reproduction
 

@@ -129,3 +129,30 @@ fn pinned_line_height_declarations_before_cascade() {
     }
     assert_eq!(accepted, 23);
 }
+
+#[path = "../../tests/wpt/white_space_cases.rs"]
+mod white_space_cases;
+
+#[test]
+fn pinned_white_space_declarations_before_cascade() {
+    let mut accepted = 0;
+    let mut invalid = 0;
+    let mut known = 0;
+    for case in white_space_cases::cases() {
+        let expected = if case.reference.is_none() {
+            invalid += 1;
+            0
+        } else if case.known_gap() {
+            known += 1;
+            0
+        } else {
+            accepted += 1;
+            1
+        };
+        // Review acceptance changes even when the cascade keeps the prior state.
+        let css = format!("white-space:{}", case.input);
+        let count = super::declaration::declarations(&css).len();
+        assert_eq!(count, expected, "{case:?}");
+    }
+    assert_eq!((accepted, invalid, known), (4, 18, 50));
+}

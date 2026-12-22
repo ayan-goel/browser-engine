@@ -13,6 +13,8 @@ mod display;
 mod line_cases;
 #[path = "wpt/line_height.rs"]
 mod line_height;
+#[path = "wpt/white_space.rs"]
+mod white_space;
 
 use corpus::Case;
 

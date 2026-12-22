@@ -206,6 +206,21 @@ checks a 20 px inline box and 170 and 522 px block boxes at viewport widths
 of 320 and 1024 px. Check both sides of the hit boundary and a red padding
 pixel. Require equal scenes and byte-identical 1× frames for every alias.
 
+## Offline white-space vectors
+
+For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
+in debug and release. Verify the [72 calls](../../tests/wpt/README.md#white-space-selection)
+separately from the Cargo test count. Require four accepted declarations,
+18 invalid rejections and 50 rejected positive calls. Check for 22 matches,
+50 known failures and no skips. Require each known failure to retain
+`normal` and `pre` in separate documents. Verify the following width
+for both. Review every changed result under [ADR 122](../decisions/122-white-space-vectors.md)
+and apply the color reporting rules for crashes and timeouts.
+
+The [combined count](../../tests/wpt/README.md#combined-observations) must
+give 285 matches, 250 known failures and five skips across 540 observations.
+Count the declaration and computed checks together for each input call.
+
 ## Reader acceptance replay
 
 Use `cargo test --locked -p browser acceptance` to check navigation counters,

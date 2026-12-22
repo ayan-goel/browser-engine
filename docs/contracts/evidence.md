@@ -34,6 +34,9 @@ percentage and length results exactly. Report the computed keyword
 as skipped while only pixels are observable. For [display](../decisions/116-display-vectors.md),
 check declaration counts and computed keywords against two prior values.
 Count each scripted position or float group as one skip.
+For [white-space](../decisions/122-white-space-vectors.md), compare parser
+acceptance and the computed preformatted flag independently. Check both
+prior states and count each top-level shorthand call once.
 Count every selected vector once, including known gaps. Unexpected
 results in either direction fail the run.
 Separately compare [flow aliases](../decisions/118-display-flow.md)
