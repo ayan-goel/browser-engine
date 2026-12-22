@@ -8,6 +8,17 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Linux viewport observations
+
+**2026-12-22 · Revision 0.71-viewport.2 · M6 · V03–V04**
+
+Both [retained runs](../benchmarks/README.md#linux-at-1d2d61b) at
+`1d2d61b` preserved all reference pixels and narrow scenes over 1,236
+cycles including warm-ups. The replay checked 1,200 measured rows and
+all resize partitions. Layout dominated the largest fixture in both
+runs. Other work on this four-CPU host made the tails too noisy for a
+regression threshold. No platform or network latency claim.
+
 ## Retained viewport costs
 
 **2026-12-22 · Revision 0.71-viewport.1 · M6 · V03–V04**
