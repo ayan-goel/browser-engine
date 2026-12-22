@@ -170,6 +170,14 @@ may leave the document usable. No grants, ambient lookup, public input or
 OS isolation claim. Retain [v1 fixture evidence](../decisions/042-broker-ipc.md)
 without version negotiation or fallback.
 
+**Public broker IPC v3 (A03, F01–F04, N01–N02, S01–S03).** The app's service
+and its child use the [public contract](../decisions/097-broker-service.md#wire-3).
+Admit one named HTTPS document, then only same-origin sheets and images
+against its accepted final base. Admit queries and refuse fragments. Allow
+35 s per exchange under the caller's absolute deadline. Report a document name
+without an address as DNS. Report a later lookup failure as transport. Refuse
+wire 2 in both directions. No public input until activation.
+
 **Controlled receipts.** Both ends enforce the fixture origin. Before launch
 or lookup the host validates each initial destination against its own state.
 Keep fragments local and deny queries, including on redirected hops. Accept

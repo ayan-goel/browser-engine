@@ -362,6 +362,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | macOS fixture worker (v1–v3) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
+| Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 Apply Darwin CPU limits before handling input. The driver rejects a worker
@@ -410,6 +411,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.61-broker-service.1 | 2026-12-22 | M4, A03, F01–F04, N01–N05, S01–S03 [Broker service](docs/progress.md#broker-service) gains the public pipe contract. Not activated and no gate change. |
 | 0.60 | 2026-12-22 | Integrate the unshipped [network child](docs/decisions/093-live-broker.md) with caller-bound broker delivery (F01–F04, N01–N05, S01–S04). No gate change. |
 | 0.59 | 2026-12-22 | Integrate [signed broker Stop](docs/decisions/090-broker-lease.md) with the page path contracts (A03, F03, N01–N02, S02–S03). |
 | 0.56-broker-lease.1 | 2026-12-22 | [Signed broker Stop](docs/progress.md#signed-broker-stop) binds controlled XPC delivery and cleanup to the caller. Both signed studies passed (M4, A03, F03, N01–N02, S02–S03). |

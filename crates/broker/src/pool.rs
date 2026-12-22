@@ -1,15 +1,17 @@
 //! Host-side admission for single-document children. One pool is shared by
 //! all windows. Each child issues at most one exchange at a time.
-use crate::ipc::{Budget, Delivery, Error, Process, Tab};
+use crate::ipc::{Budget, Contract, Delivery, Error, Process, Tab};
 use resources::{Origin, Subresource, Url};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::Duration;
 
 #[cfg(test)]
 mod tests;
 
 pub struct Pool {
+    contract: Contract,
     path: PathBuf,
     next: AtomicU64,
     active: Mutex<Vec<Reservation>>,
@@ -28,10 +30,22 @@ struct Slot<'a> {
 
 impl Pool {
     pub fn new(path: &Path) -> Result<Self, Error> {
+        Self::under(Contract::Fixture, path)
+    }
+
+    /// The app's pool. A load over a ceiling waits for a slot inside its own
+    /// deadline, because a person who opens many pages of one site asked for
+    /// all of them.
+    pub fn public(path: &Path) -> Result<Self, Error> {
+        Self::under(Contract::Public, path)
+    }
+
+    fn under(contract: Contract, path: &Path) -> Result<Self, Error> {
         if !path.is_absolute() {
             return Err(Error::Denied);
         }
         Ok(Self {
+            contract,
             path: path.into(),
             next: AtomicU64::new(1),
             active: Mutex::new(Vec::new()),
@@ -45,13 +59,32 @@ impl Pool {
             .next
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .map_err(|_| Error::Limit)?;
+        self.client(id)
+    }
+
+    /// For an owner that already issues tab numbers and never reuses them.
+    pub fn client(&self, id: u64) -> Result<Client<'_>, Error> {
         Ok(Client {
             id,
             pool: self,
-            channel: Tab::new(id, &self.path)?,
+            channel: Tab::under(self.contract, id, &self.path)?,
             current: None,
             last: 0,
         })
+    }
+
+    fn wait(&self, origin: &Origin, budget: &Budget<'_>) -> Result<Slot<'_>, Error> {
+        loop {
+            match self.enter(origin) {
+                Err(Error::Limit) if self.contract == Contract::Public => {
+                    // The caller's stop has no condition variable to signal,
+                    // so notice it at the same interval as a blocked pipe.
+                    budget.check()?;
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                result => return result,
+            }
+        }
     }
 
     fn enter(&self, origin: &Origin) -> Result<Slot<'_>, Error> {
@@ -116,7 +149,15 @@ impl Client<'_> {
         target: &str,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
-        let budget = Budget::new(stop);
+        self.navigate_with(document, target, Budget::within(stop, self.pool.contract))
+    }
+
+    pub fn navigate_with(
+        &mut self,
+        document: u64,
+        target: &str,
+        budget: Budget<'_>,
+    ) -> Result<Delivery, Error> {
         if document <= self.last {
             return Err(Error::Stale);
         }
@@ -127,9 +168,13 @@ impl Client<'_> {
         if url.origin().scheme() != "https" {
             return Err(Error::Denied);
         }
+        if self.pool.contract == Contract::Public {
+            // A refused destination must not wait behind admitted ones.
+            self.pool.contract.admit(&url)?;
+        }
         // A slot lasts through dependent fetches. Reserving while idle
         // sacrifices some throughput but also bounds the process count.
-        let slot = self.pool.enter(url.origin())?;
+        let slot = self.pool.wait(url.origin(), &budget)?;
         self.current = Some((document, slot));
         let result = self.channel.navigate_with(document, url.as_str(), budget);
         self.release_if_idle();
@@ -158,15 +203,31 @@ impl Client<'_> {
         target: &str,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
+        let budget = Budget::within(stop, self.pool.contract);
+        self.fetch_with(document, role, target, budget)
+    }
+
+    pub fn fetch_with(
+        &mut self,
+        document: u64,
+        role: Subresource,
+        target: &str,
+        budget: Budget<'_>,
+    ) -> Result<Delivery, Error> {
         let Some((active, _)) = &self.current else {
             return Err(Error::Stale);
         };
         if *active != document {
             return Err(Error::Stale);
         }
-        let result = self.channel.fetch(document, role, target, stop);
+        let result = self.channel.fetch_with(document, role, target, budget);
         self.release_if_idle();
         result
+    }
+
+    /// Whether a child still belongs to this client, running or unconfirmed.
+    pub fn occupied(&self) -> bool {
+        self.channel.occupied()
     }
 
     pub fn close(&mut self) -> Result<(), Error> {

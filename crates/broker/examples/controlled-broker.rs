@@ -19,6 +19,7 @@ use broker::{Controls, Outcome, ipc};
 use recheck::Recheck;
 use resources::broker::{Broker, Dispatch};
 use std::io;
+use std::net::SocketAddr;
 use std::process::ExitCode;
 use std::time::Instant;
 use support::{Fault, Memory, Peer};
@@ -31,7 +32,13 @@ pub(crate) fn main() -> ExitCode {
         checks::run();
         return ExitCode::SUCCESS;
     }
-    if let [mode, tab, document] = args.as_slice() {
+    child(&args, false)
+}
+
+/// Serve one document over the private pipe. `public` selects the app's
+/// wire and rules. The peers stay synthetic and in memory either way.
+pub(crate) fn child(args: &[String], public: bool) -> ExitCode {
+    if let [mode, tab, document] = args {
         if mode == "--child" {
             #[cfg(test)]
             marker::check_stdio();
@@ -39,20 +46,22 @@ pub(crate) fn main() -> ExitCode {
             // At most 65 requests with six hops each fit well within u16.
             let mut next = 0u16;
             let mut recheck = None;
-            let result = ipc::serve(
-                tab.parse().unwrap_or(0),
-                document.parse().unwrap_or(0),
-                io::stdin().lock(),
-                io::stdout().lock(),
-                |broker, work, start| {
-                    if next == 0 {
-                        recheck = Recheck::start(&work);
-                    }
-                    let probe = recheck.as_ref().filter(|_| work.kind.is_none());
-                    next += 2;
-                    deliver(broker, work, start, [next - 1, next], probe)
-                },
-            );
+            let drive = |broker: &mut Broker, work: Dispatch, start: &Instant| {
+                if next == 0 {
+                    recheck = Recheck::start(&work);
+                }
+                let probe = recheck.as_ref().filter(|_| work.kind.is_none());
+                next += 2;
+                deliver(broker, work, start, [next - 1, next], probe)
+            };
+            let tab = tab.parse().unwrap_or(0);
+            let document = document.parse().unwrap_or(0);
+            let (input, output) = (io::stdin().lock(), io::stdout().lock());
+            let result = if public {
+                ipc::serve_public(tab, document, input, output, drive)
+            } else {
+                ipc::serve(tab, document, input, output, drive)
+            };
             if result.is_ok() {
                 return ExitCode::SUCCESS;
             }
@@ -69,6 +78,18 @@ fn deliver(
     probe: Option<&Recheck>,
 ) -> Outcome {
     let path = work.url.request_target();
+    let origin = work.url.origin();
+    if origin.host() != "fixture.test" {
+        // One synthetic host exists. Only the public rules get this far
+        // with another name, and it must look like an unknown one.
+        broker.transport_failed(work.ticket).unwrap();
+        return Outcome {
+            result: Err(broker::Error::Lookup(io::ErrorKind::NotFound)),
+            other_timeouts: vec![],
+        };
+    }
+    let peer_port = origin.port().unwrap();
+    let authority = origin.authority().to_string();
     if path == "/held.png" && work.kind == Some(resources::Subresource::Image) {
         // The signed caller must interrupt a real partial reply. Flush a
         // v2 prefix, never complete it and fail if the supervisor disappears.
@@ -133,7 +154,8 @@ fn deliver(
         probe.verify(&work, &memory, &outcome);
         return outcome;
     }
-    assert_eq!(memory.connections, ["93.184.216.34:443".parse().unwrap()]);
+    let pinned = SocketAddr::from(([93, 184, 216, 34], peer_port));
+    assert_eq!(memory.connections, [pinned]);
     assert!(memory.stream_dropped);
     if path == "/cancel.png" {
         assert!(matches!(outcome.result, Err(broker::Error::Cancelled)));
@@ -144,15 +166,15 @@ fn deliver(
     ) {
         assert!(outcome.result.is_err() && memory.request.is_empty());
     } else {
-        verify_get(&memory, path);
+        verify_get(&memory, &authority, path);
     }
     outcome
 }
 
-fn verify_get(memory: &Memory, path: &str) {
+fn verify_get(memory: &Memory, authority: &str, path: &str) {
     assert_eq!(memory.server_name.as_deref(), Some("fixture.test"));
     let expected = format!(
-        "GET {path} HTTP/1.1\r\nHost: fixture.test\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
+        "GET {path} HTTP/1.1\r\nHost: {authority}\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
     );
     assert!(memory.request == expected.as_bytes());
     // Invalid framing can retire the exchange before the TLS close.

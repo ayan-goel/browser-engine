@@ -1,7 +1,8 @@
 #[path = "../../../resources/tests/support/decoded.rs"]
 mod decoded;
 
-use super::wire::{Id, TOTAL};
+use super::contract::{Contract, TOTAL};
+use super::wire::Id;
 use super::{Error, serve};
 use crate::Outcome;
 use resources::broker::BrokerError;
@@ -30,7 +31,7 @@ fn http_budgets_are_terminal_and_distinct_from_invalid_framing() {
 #[test]
 fn decoded_image_limit_returns_no_bytes_and_stops_before_next_request() {
     let url = Url::parse("https://fixture.test/page").unwrap();
-    let doc = Id::first(7, 11).unwrap();
+    let doc = Id::first(Contract::Fixture, 7, 11).unwrap();
     let image = doc.next().unwrap();
     let next = image.next().unwrap();
     let mut requests = vec![];

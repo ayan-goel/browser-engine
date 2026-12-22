@@ -1,6 +1,6 @@
-use super::wire::{ATTEMPTS, Id, REFERENCE_LIMIT, TOTAL, URL_LIMIT};
+use super::wire::{ATTEMPTS, Id, REFERENCE_LIMIT, URL_LIMIT};
 use super::worker::Worker;
-use super::{Budget, Delivery, Error, Process, Subresource, Url, controlled};
+use super::{Budget, Contract, Delivery, Error, Process, Subresource, Url};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
@@ -8,6 +8,7 @@ use std::sync::atomic::AtomicBool;
 /// the trusted example and a background thread. Keep committed frames in
 /// the caller and recheck the foreground generation before installing them.
 pub struct Tab {
+    contract: Contract,
     path: PathBuf,
     tab: u64,
     last: u64,
@@ -19,10 +20,15 @@ pub struct Tab {
 
 impl Tab {
     pub fn new(tab: u64, executable: &Path) -> Result<Self, Error> {
+        Self::under(Contract::Fixture, tab, executable)
+    }
+
+    pub(crate) fn under(contract: Contract, tab: u64, executable: &Path) -> Result<Self, Error> {
         if !executable.is_absolute() || tab == 0 {
             return Err(Error::Denied);
         }
         Ok(Self {
+            contract,
             path: executable.into(),
             tab,
             last: 0,
@@ -39,7 +45,7 @@ impl Tab {
         url: &str,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
-        self.navigate_with(document, url, Budget::new(stop))
+        self.navigate_with(document, url, Budget::within(stop, self.contract))
     }
 
     pub fn navigate_with(
@@ -62,14 +68,14 @@ impl Tab {
         // Reject before launch. Only the canonical document key crosses
         // the pipe, even when the trusted caller supplies a fragment.
         let url = Url::parse(url).map_err(|_| Error::Denied)?;
-        controlled(&url)?;
-        let id = Id::first(self.tab, document)?;
+        self.contract.admit(&url)?;
+        let id = Id::first(self.contract, self.tab, document)?;
         budget.check()?;
         let child = super::launch::spawn(&self.path, id)?;
         self.worker = Some(Worker {
             id,
             child,
-            remaining: TOTAL,
+            remaining: self.contract.total(),
         });
         self.attempts = 0;
         let delivery = self.exchange(None, url.document_key(), &url, budget)?;
@@ -94,7 +100,12 @@ impl Tab {
         reference: &str,
         stop: &AtomicBool,
     ) -> Result<Delivery, Error> {
-        self.fetch_with(document, kind, reference, Budget::new(stop))
+        self.fetch_with(
+            document,
+            kind,
+            reference,
+            Budget::within(stop, self.contract),
+        )
     }
 
     pub fn fetch_with(
@@ -118,7 +129,7 @@ impl Tab {
         }
         self.attempts += 1;
         let initial = base.join(reference).map_err(|_| Error::Denied)?;
-        controlled(&initial)?;
+        self.contract.admit(&initial)?;
         let name = reference.split('#').next().unwrap();
         if name.is_empty() || initial.origin() != base.origin() {
             return Err(Error::Denied);

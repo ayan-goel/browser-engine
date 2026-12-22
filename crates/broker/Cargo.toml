@@ -36,3 +36,9 @@ rustls = { version = "0.23.49", default-features = false, features = ["ring", "s
 name = "controlled-broker"
 test = true
 harness = false
+
+# The app's service launches this one until activation swaps the child.
+[[example]]
+name = "public-broker"
+test = true
+harness = false

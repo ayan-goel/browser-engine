@@ -1,10 +1,12 @@
-use super::wire::{Id, TOTAL};
+use super::contract::{Contract, TOTAL};
+use super::wire::Id;
 use super::*;
 use resources::Subresource::{Image, Style};
 use resources::Url;
 use std::io::Cursor;
 
 const SHEET: Id = Id {
+    contract: Contract::Fixture,
     tab: 7,
     document: 11,
     sequence: 2,
@@ -134,7 +136,7 @@ fn preflight_denial_precedes_launch_and_dispatch() {
     .into_iter()
     .enumerate()
     {
-        let doc = Id::first(7, 1 + index as u64).unwrap();
+        let doc = Id::first(Contract::Fixture, 7, 1 + index as u64).unwrap();
         assert_eq!(
             tab.navigate(doc.document, url, &AtomicBool::new(false))
                 .err(),

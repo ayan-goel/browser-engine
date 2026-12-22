@@ -72,6 +72,7 @@
 | [092 · Page path](092-page-path.md) | Plan | M4, A01–A03, B06–B09, F01–F04, N01–N05, S01–S03, roles, service contracts and activation order |
 | [090 · Signed broker Stop](090-broker-lease.md) | Controlled M4 | A03, F03, N01–N02, S02–S03, shared XPC deadline, checked cleanup and same-service recovery |
 | [093 · Network child](093-live-broker.md) | Not activated | M4, F01–F04, N01–N05, S01–S04, sockets, system resolver, public intent, clock window and build guard |
+| [097 · Broker service](097-broker-service.md) | Offline development | M4, A03, F01–F04, N01–N05, S01–S03, public pipe contract, page budgets, response headers and the packaged service |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

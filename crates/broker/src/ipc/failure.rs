@@ -41,7 +41,8 @@ impl From<Driver> for Error {
         // Never forward a peer's diagnostic, certificate, headers or body.
         match error {
             Driver::Cancelled => Self::Cancelled,
-            Driver::Io(ErrorKind::TimedOut) => Self::Timeout,
+            Driver::Io(ErrorKind::TimedOut) | Driver::Lookup(ErrorKind::TimedOut) => Self::Timeout,
+            Driver::Lookup(_) => Self::Dns,
             Driver::Io(_) => Self::Transport,
             Driver::PeerMismatch => Self::Policy,
             Driver::DatagramSize => Self::Protocol,
@@ -82,7 +83,7 @@ impl From<BrokerError> for Error {
             BrokerError::Response(_)
             | BrokerError::Request(_)
             | BrokerError::Dns(dns::Error::Request(_)) => Self::Policy,
-            BrokerError::Dns(_) => Self::Protocol,
+            BrokerError::Dns(_) => Self::Dns,
             BrokerError::Stale => Self::Stale,
             _ => Self::Malformed,
         }

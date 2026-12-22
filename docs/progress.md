@@ -7,6 +7,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Broker service
+
+**2026-12-22 · Revision 0.61-broker-service.1 · M4 · A03, F01–F04, N01–N05, S01–S03 · In progress**
+
+[ADR 097](decisions/097-broker-service.md) records the choices.
+
+**Public pipe.** Wire 3 carries any named HTTPS origin, allows 35 s per
+exchange and names a DNS failure. Wire 2 and every study keep their rules.
+A second [synthetic child](../crates/broker/examples/public-broker.rs) speaks
+wire 3 over the same in-memory peers. Its self-check covers a DNS name with
+no address and six stalled loads beside a working one. A load over a capacity
+ceiling now waits in the app's pool, where the studies refuse it.
+
 ## Network child
 
 **2026-12-22 · Revision 0.58-live-broker.1 · M4 · F01–F04, N01–N05, S01–S04 · Component**

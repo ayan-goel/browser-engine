@@ -3,12 +3,15 @@
 #[cfg(test)]
 mod budget_tests;
 mod child;
+mod contract;
 #[cfg(test)]
 mod control_tests;
 mod failure;
 mod host;
 #[allow(unsafe_code)]
 mod launch;
+#[cfg(test)]
+mod public_tests;
 mod reply;
 #[cfg(test)]
 mod stop_tests;
@@ -19,9 +22,8 @@ mod tests_v2;
 mod wire;
 mod worker;
 
-pub use child::serve;
-#[cfg(any(test, network_child))]
-pub(crate) use child::{Rules, serve_with};
+pub use child::{serve, serve_public};
+pub(crate) use contract::Contract;
 pub use host::Tab;
 pub(crate) use launch::Process;
 pub use worker::{Budget, LeaseState};
@@ -76,6 +78,8 @@ pub enum Error {
     Missing,
     HttpStatus(u16),
     Certificate,
+    /// The name has no usable address.
+    Dns,
     Transport,
     Policy,
     Cancelled,
@@ -91,12 +95,4 @@ impl From<io::Error> for Error {
             kind => Self::Io(kind),
         }
     }
-}
-
-// INVARIANT: Apply the same single-origin restriction independently at
-// both pipe endpoints. This fixture has no query-based actions.
-fn controlled(url: &Url) -> Result<(), Error> {
-    Delivery::permits_fixture(url)
-        .then_some(())
-        .ok_or(Error::Denied)
 }

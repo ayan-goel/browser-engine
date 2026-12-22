@@ -2,12 +2,11 @@
 //! sockets and the reviewed Mozilla roots. Compiled into unit tests and the
 //! network-broker executable only. ADR 093 lists what activation still needs.
 use crate::driver::Hop;
-use crate::ipc::{self, Rules};
+use crate::ipc;
 use crate::sockets::{Authority, Sockets, poll};
 use crate::{Channel, Error, Outcome, settle};
-use resources::Delivery;
-use resources::broker::{Broker, Completion, Intent, Ticket};
-use std::io::{self, BufRead, Write};
+use resources::broker::{Broker, Completion, Ticket};
+use std::io::{self, BufRead, ErrorKind, Write};
 use std::net::{IpAddr, SocketAddr};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -86,21 +85,22 @@ fn run(
     trust: tls::Trust<'_>,
 ) -> Result<Completion, Error> {
     let host = hop.broker.unresolved_host(hop.ticket)?.to_owned();
-    let answers = hop.attempt(|wait| io.resolve(&host, wait))?;
+    // Keep a name that leads nowhere apart from a server that is down.
+    // Someone can act on the difference, and neither reveals an answer.
+    let answers = hop
+        .attempt(|wait| io.resolve(&host, wait))
+        .map_err(|error| match error {
+            Error::Io(kind) => Error::Lookup(kind),
+            other => other,
+        })?;
+    if answers.is_empty() {
+        return Err(Error::Lookup(ErrorKind::NotFound));
+    }
     let (exchange, hello) = Exchange::from_answers(hop.broker, hop.ticket, &answers, trust)?;
     let peer = exchange.peer();
     let stream = hop.attempt(|wait| io.tcp(peer, wait))?;
     hop.transfer(stream, exchange, &hello)
 }
-
-// Queries belong to public addresses. A fragment is still the caller's and
-// has no reason to reach a process that talks to the network.
-const PUBLIC: Rules = Rules {
-    intent: Intent::Live,
-    broker: Broker::public,
-    admits: Delivery::permits_public,
-    refused: &['#'],
-};
 
 fn serve(
     [tab, document]: [u64; 2],
@@ -110,28 +110,21 @@ fn serve(
     wall: fn() -> SystemTime,
     io: &mut impl PublicIo,
 ) -> Result<(), ipc::Error> {
-    ipc::serve_with(
-        &PUBLIC,
-        tab,
-        document,
-        input,
-        output,
-        |broker, work, start| {
-            let cancelled = AtomicBool::new(false);
-            let elapsed = || {
-                // The driver reads this clock around every operation and then
-                // checks the flag. Notice a vanished owner at the same points.
-                cancelled.store(stopped(), Ordering::Relaxed);
-                start.elapsed()
-            };
-            let clocks = Clocks {
-                wall: wall(),
-                elapsed: &elapsed,
-                cancelled: &cancelled,
-            };
-            drive(broker, work.ticket, clocks, io)
-        },
-    )
+    ipc::serve_public(tab, document, input, output, |broker, work, start| {
+        let cancelled = AtomicBool::new(false);
+        let elapsed = || {
+            // The driver reads this clock around every operation and then
+            // checks the flag. Notice a vanished owner at the same points.
+            cancelled.store(stopped(), Ordering::Relaxed);
+            start.elapsed()
+        };
+        let clocks = Clocks {
+            wall: wall(),
+            elapsed: &elapsed,
+            cancelled: &cancelled,
+        };
+        drive(broker, work.ticket, clocks, io)
+    })
 }
 
 /// Entry point of the network-broker executable. The owner passes identities

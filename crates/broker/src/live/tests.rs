@@ -2,9 +2,8 @@
 //! and trusted certificates stay synthetic and nothing leaves this machine.
 use super::*;
 use crate::ipc::Error as Ipc;
-use resources::broker::BrokerError;
+use resources::broker::{BrokerError, Intent};
 use resources::{RequestError, Url, UrlError};
-use std::io::ErrorKind;
 use std::net::{Ipv4Addr, TcpListener};
 use std::time::{Instant, UNIX_EPOCH};
 
