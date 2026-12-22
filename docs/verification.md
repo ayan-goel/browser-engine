@@ -1,67 +1,27 @@
 # Verification guide
 
-These are acceptance cases for the [milestones](../SPEC.md#milestones).
-Use the [progress log](progress.md#final-verification) for observed outcomes.
-A passing executable test suite covers only the assertions implemented in it.
+Record actual results in [progress](progress.md). An executable suite proves
+only the assertions it runs. [Milestones](../SPEC.md#milestones) also require
+the remaining manual, safety and compatibility evidence.
 
-## M1 reproduction
+## Reproduction
 
-Run `shasum -a 256 -c tests/fixtures/SHA256SUMS`, then `make check`,
-`make native-test` and `make release`. Run `./target/release/Reader --self-test`
-for optimized native coverage. Check `otool -L target/debug/Reader` for the
-absence of a direct WebKit dependency. The native harness creates its own
-AppKit window and writes the initial bitmap to `target/reader.png`.
+Run `make check` for the single-engine guard, fixture checksums, Rust formatting,
+Clippy and locked workspace tests. Run `make verify` on a logged-in Apple Silicon
+Mac for those checks, debug and optimized native self-tests, signed app build,
+strict signature validation, plist lint and direct dependency inspection.
+Review `target/frameworks.txt` and `codesign -d --entitlements - target/Browser.app`.
 
-The self-test doubles the reader zoom, activates a scrolled link at its
-transformed position and checks that resetting zoom restores original geometry.
-For manual verification, use ⌘+, ⌘− and ⌘0 in each reader host. Move the
-window between displays and check that clicks still land on the same text.
+The original Field Notes fixtures are project-authored. The native test writes
+`target/reader.png`, doubles zoom, activates a scrolled link and checks reset,
+reflow, keyboard and pointer navigation, fragments and visible error recovery.
+Manually test ⌘+/−/0 and moving the window between displays.
 
-The two Field Notes pages are original project fixtures with no third-party
-content or separate license. The manifest pins their bytes. Expect Reading the
-web to open Where the line breaks, then return to the navigation experiment.
-The missing link must preserve the visible address and scroll position.
-Synthetic malformed inputs live alongside the parser tests.
+## D0 · Documentation
 
-## M2 reproduction
-
-Run from the repository root on a logged-in Apple Silicon Mac. Keep the test
-window on the active desktop. The suite creates temporary files and a local
-test container. It does not need a personal WebKit profile or credentials.
-
-```sh
-make browser
-codesign --verify --strict --verbose=2 target/Browser.app
-codesign --display --entitlements - target/Browser.app
-plutil -lint target/Browser.app/Contents/Info.plist
-make web-test
-```
-
-The test bundle uses `local.browser-engine.tests`. The application uses
-`local.browser-engine.development`. The Makefile prepares an outside sentinel,
-starts a signed process to save a synthetic profile and cookie, verifies them
-in a fresh process, then runs the integrated checks. Look for exit status 0
-and `All integrated browser checks passed.` The shell checks print temporary
-paths for the native start page and the WebKit article snapshots.
-
-If playback stalls, record active Space, activation, occlusion, WebKit visibility
-and media time. Keep the test window visible when rerunning. A successful
-offline decode does not establish real-time playback. Preserve failed results
-alongside successful runs.
-
-For a separate live check, `make network-smoke` contacts example.com over
-HTTPS in an ephemeral browser window. It expects the title `Example Domain`
-and visible text containing `documentation`. External content can change.
-A failure here needs investigation separately from the synthetic suite.
-
-## D0 · Documentation baseline
-
-Inspect the staged file list and diff. Check that every file is Markdown, local
-links and anchors resolve with exact case, heading levels are coherent, table rows
-have consistent columns and every gate references a defined case. Check that every
-decision is indexed and that the README, spec and log agree on project state.
-Run `git diff --cached --check`. Separately verify publication by comparing the
-remote main commit to the local commit and checking repository visibility.
+Check local paths, anchors, tables, case IDs, decision index and status claims.
+Inspect `git diff --cached --stat` and `git diff --cached --check`. Verify the
+remote commit after pushing.
 
 ## Test environment
 
@@ -81,7 +41,7 @@ account for session tests. Never use a personal profile.
 
 | Case | Requirements | Exercise and pass condition |
 | --- | --- | --- |
-| R1 | R01–R04, G1 | Disable WebKit and network. Feed complete, single-byte and irregular chunks. Tokens and tree match across chunking. The visible text excludes metadata and script source. Invalid bytes yield stable replacement text. |
+| R1 | R01–R04, G1 | Disable networking. Feed complete, single-byte and irregular chunks. Tokens and tree match across chunking. The visible text excludes metadata and script source. Invalid bytes yield stable replacement text. |
 | R2 | R04, R08, N01–N02 | Scroll, resize, follow the wrapped link, go Back and activate a fragment by keyboard. The right text reflows, scroll position returns and fragments require no new request. No clipped area activates a link. |
 | R3 | R05 | Compare computed values for conflicting specificity, importance, inheritance and source order. Invalid CSS leaves adjacent valid rules intact. Unsupported selectors never match extra nodes. |
 | R4 | R06–R07 | At 320 and 1024 CSS px, compare expected box positions, line breaks and intrinsic image sizes. A missing image displays its alternative text. Check missing glyph fallback and combining characters. |
@@ -90,6 +50,10 @@ account for session tests. Never use a personal profile.
 
 ## Daily workflow cases
 
+Use synthetic destinations at M2. Exercise controls and policy without opening
+network connections or granting file authority. Repeat against approved isolated
+transports when those gates open. Record unsupported capabilities individually.
+
 | Case | Requirements | Exercise and pass condition |
 | --- | --- | --- |
 | B1 | B01–B05 | Operate two windows and several tabs using only shortcuts. Verify focus, find, zoom, screen-reader labels, tab closure, reopen and scale changes. Background updates leave the selected tab untouched. |
@@ -97,7 +61,7 @@ account for session tests. Never use a personal profile.
 | B3 | B10–B11 | Bookmark, rename, find and remove. Choose an upload. Download, cancel and retry with a duplicate filename. Only selected files are visible, no partial file survives cancellation and nothing launches automatically. |
 | B4 | B12 | Request access from foreground, background and unsupported contexts. Verify the displayed origin, single-use grant, revocation, pop-up blocking and confirmation before an external handoff. |
 | B5 | B13, A01–A02 | Terminate content during loading and during idle. Other tabs remain responsive. Recover manually, then simulate an unclean quit. No crash-loop reload occurs. |
-| B6 | G2, B01–B13 | In a fresh normal profile, search with a configured provider, read documentation, sign into a controlled web app, edit a form, play media, download and restart. Verify session continuity and record unsupported real-site workflows separately. |
+| B6 | G2, B01–B13 | At M4 read static documentation in a fresh profile. At M6 search with a configured provider, read documentation, sign into a controlled web app, edit a form, play media, download and restart. Verify session continuity and record unsupported real-site workflows separately. |
 
 ## Profile cases
 
@@ -110,7 +74,7 @@ account for session tests. Never use a personal profile.
 
 | Case | Requirements | Exercise and pass condition |
 | --- | --- | --- |
-| N1 | N03–N05, G3 | Compare the same controlled fixture in each engine using the test harness. Exercise the switch policy with synthetic destinations. Denials issue zero requests. An eligible confirmed read issues one new top-level request without inherited credentials or history. |
+| N1 | N03–N05, G3 | Compare the pinned styled fixture with independent expected geometry and pixels. Denied destinations issue zero requests. A permitted fixture read commits once. |
 | N2 | F01–F03, N03–N05 | Check the live-mode gate, exact-origin rules, redirected requests and changed DNS answers using a controlled transport. Block disallowed addresses before connecting. Confirm a submitted form, callback or unsupported page never triggers fallback. |
 | N3 | F03–F04 | Stall a response, exceed decoded limits, cancel a navigation and return disallowed content types and policies. Verify typed failures, localization of missing resources, released queue slots and no persistent cache writes. |
 
@@ -118,7 +82,7 @@ account for session tests. Never use a personal profile.
 
 | Case | Requirements | Exercise and pass condition |
 | --- | --- | --- |
-| S1 | S01–S02, A03 | For M2 inspect host entitlements and verify WebKit policy callbacks, denied file access and content-process recovery. For M4 and M5 also run a helper under the custom renderer restrictions. Unauthorized file, network and profile access fail. Renderer exit leaves the shell usable. |
+| S1 | S01–S02, A03 | Inspect bundle entitlements and linked frameworks. Verify denial of unauthorized file, network and profile access. Terminate the test renderer and verify shell recovery. Exercise the actual isolated worker before M4 or M5. |
 | S2 | S01–S03 | Reject invalid, obsolete, oversize and unauthorized IPC messages at the receiver. No grant, history write or visible frame can be created from a stale sender. |
 | S3 | S02–S04 | For each applicable budget check below, at and above its limit. Inspect peak allocation, cancellation and recovery. Record target OS, distribution settings, dependency review and any missing release checks. |
 | J1 | J01–J02 | In an isolated fixture, mutate a node through an event handler. Assert listener order, prevented defaults, promise order, timer order and final rendered text. |
@@ -131,7 +95,7 @@ account for session tests. Never use a personal profile.
 
 1. Use release builds, identical machine, OS, fonts, viewport and power settings.
    Record commit IDs, toolchain, input sizes and cache state. Separate cold starts
-   from steady state. Do not pool WebKit and custom measurements.
+   from steady state. Keep stage costs separate.
 2. Use fixed local fixtures and synthetic 1,000, 10,000 and 100,000-node documents
    within resource limits. Measure from bytes available to first contentful frame
    separately from network and application startup. Record stage times, memory,

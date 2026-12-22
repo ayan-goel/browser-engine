@@ -12,6 +12,8 @@ run: build
 	./target/debug/Reader
 
 check:
+	sh tests/single-engine.sh
+	shasum -a 256 -c tests/fixtures/SHA256SUMS
 	cargo fmt --all -- --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
 	cargo test --workspace --locked
@@ -24,40 +26,19 @@ release:
 	swiftc $(SWIFT_FLAGS) -O $(HOST)/*.swift target/release/libbrowser.a -o target/release/Reader
 
 BUNDLE := $(HOST)/Bundle
-CHECKS := target/BrowserChecks.app
-WEB_COMMON := $(wildcard $(HOST)/Profile/*.swift $(HOST)/Web/*.swift $(HOST)/Shell/*.swift $(HOST)/App/*.swift)
-READER_VIEWS := $(filter-out $(HOST)/ReaderChecks.swift,$(wildcard $(HOST)/Reader*.swift))
-WEB_SOURCES := $(WEB_COMMON) $(READER_VIEWS) $(HOST)/Checks/*.swift
 APP := target/Browser.app
-APP_SOURCES := $(filter-out %Checks.swift %Capture.swift,$(WEB_COMMON)) $(READER_VIEWS) $(HOST)/Launcher/main.swift
+BINARY := $(APP)/Contents/MacOS/Browser
 
-
-.PHONY: web-check-build web-test
-web-check-build:
-	cargo build --locked -p browser
-	mkdir -p $(CHECKS)/Contents/MacOS
-	cp $(BUNDLE)/Info.plist $(CHECKS)/Contents/Info.plist
-	plutil -replace CFBundleIdentifier -string local.browser-engine.tests $(CHECKS)/Contents/Info.plist
-	swiftc $(SWIFT_FLAGS) -whole-module-optimization $(WEB_SOURCES) target/debug/libbrowser.a -o $(CHECKS)/Contents/MacOS/Browser
-	codesign --force --sign - --entitlements $(BUNDLE)/Browser.entitlements $(CHECKS)
-	codesign --verify --strict $(CHECKS)
-
-web-test: web-check-build
-	printf 'sandbox sentinel\n' > target/denied.txt
-	@export RESTART_ID=$$(uuidgen) OUTSIDE_FIXTURE="$(CURDIR)/target/denied.txt"; \
-		$(CHECKS)/Contents/MacOS/Browser --prepare && $(CHECKS)/Contents/MacOS/Browser
-	OUTSIDE_FIXTURE="$(CURDIR)/target/denied.txt" $(CHECKS)/Contents/MacOS/Browser
-
-.PHONY: browser
-browser:
-	cargo build --release --locked -p browser
+.PHONY: browser verify
+browser: release
 	mkdir -p $(APP)/Contents/MacOS
 	cp $(BUNDLE)/Info.plist $(APP)/Contents/Info.plist
-	swiftc $(SWIFT_FLAGS) -O -whole-module-optimization $(APP_SOURCES) target/release/libbrowser.a -o $(APP)/Contents/MacOS/Browser
+	cp target/release/Reader $(BINARY)
 	codesign --force --sign - --entitlements $(BUNDLE)/Browser.entitlements $(APP)
 	codesign --verify --strict $(APP)
+	plutil -lint $(APP)/Contents/Info.plist
 
-.PHONY: network-smoke
-network-smoke: web-check-build
-	printf 'sandbox sentinel\n' > target/denied.txt
-	OUTSIDE_FIXTURE="$(CURDIR)/target/denied.txt" $(CHECKS)/Contents/MacOS/Browser --network-smoke
+verify: check native-test browser
+	./target/release/Reader --self-test
+	@otool -L $(BINARY) > target/frameworks.txt
+	@! grep -Eq '/(Web[K]it|WebCore|JavaScriptCore)\.framework/' target/frameworks.txt

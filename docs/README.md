@@ -26,7 +26,7 @@ evolved and what has been demonstrated.
    with a link to the evidence. If behavior is unchanged, state that and describe
    what was verified. Update the README when the first-run experience changes.
 6. Review the entire change together. Missing evidence stays labeled unverified.
-   Never infer that reaching a milestone on one engine validates the other.
+   Verify each milestone independently.
 
 ## Progress entry template
 

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleExecutable</key><string>Browser</string>
-    <key>CFBundleIdentifier</key><string>local.browser-engine.development</string>
+    <key>CFBundleIdentifier</key><string>local.browser-engine.rust</string>
     <key>CFBundleName</key><string>Browser</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
