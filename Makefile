@@ -17,6 +17,7 @@ check:
 	shasum -a 256 -c tests/fixtures/SHA256SUMS
 	shasum -a 256 -c tests/wpt/SHA256SUMS
 	shasum -a 256 -c crates/script/fixtures/SHA256SUMS
+	shasum -a 256 -c crates/tls/tests/rsa/SHA256SUMS
 	cargo fmt --all -- --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
 	cargo test --workspace --locked

@@ -8,6 +8,7 @@ mod hello;
 mod keys;
 mod record;
 mod session;
+mod tickets;
 mod wire;
 
 pub use handshake::{Authenticated, Handshake};

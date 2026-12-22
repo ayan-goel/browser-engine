@@ -100,3 +100,43 @@ fn plaintext_limits_and_record_budget() {
     }
     assert_eq!(session.close(), Err(Error::Limit));
 }
+
+#[test]
+fn peer_tickets_never_reach_application_data() {
+    for count in [7, 8, 9] {
+        let mut peer = Peer::configured(support::Profile {
+            tickets: count,
+            ..Default::default()
+        });
+        let mut session = peer.connect(NAME).unwrap().session;
+        let tickets = peer.outgoing();
+        // The peer packs multiple messages into each 256-byte record and
+        // splits tickets across records. Ensure issuance was actually triggered.
+        assert!((2..count).contains(&tickets.len()));
+        let result = tickets.into_iter().try_for_each(|record| {
+            let plain = session.receive(&record)?;
+            assert_eq!(plain, Some(Vec::new()));
+            Ok(())
+        });
+        if count > 8 {
+            assert_eq!(result, Err(Error::Limit));
+            assert_eq!(session.send(b"request"), Err(Error::Closed));
+            continue;
+        }
+        result.unwrap();
+        peer.deliver(&session.send(b"request").unwrap());
+        let mut request = [0; 7];
+        peer.server.reader().read_exact(&mut request).unwrap();
+        assert_eq!(&request, b"request");
+        peer.server.writer().write_all(b"response").unwrap();
+        peer.server.send_close_notify();
+        let records = peer.outgoing();
+        assert_eq!(records.len(), 2);
+        assert_eq!(
+            session.receive(&records[0]).unwrap(),
+            Some(b"response".to_vec())
+        );
+        assert_eq!(session.receive(&records[1]).unwrap(), None);
+        session.eof().unwrap();
+    }
+}

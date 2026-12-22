@@ -36,9 +36,12 @@ pub fn client(name: &str) -> Result<(agreement::EphemeralPrivateKey, Vec<u8>)> {
     add(10, &vector(&P256.to_be_bytes())?)?;
     let share = [&P256.to_be_bytes()[..], &vector(public.as_ref())?].concat();
     add(51, &vector(&share)?)?;
-    // ECDSA P-256 and RSA-PSS with RSAE keys. PKCS#1 is for certificate paths only.
-    add(13, &vector(&[4, 3, 8, 4, 4, 1])?)?;
+    let signatures = crate::certificate::SCHEMES.map(u16::to_be_bytes);
+    add(13, &vector(signatures.as_flattened())?)?;
     add(16, ALPN)?;
+    // RFC 8446 §4.2.9 requires a mode for ticket issuance. No PSK or
+    // early_data extension is offered, so every handshake stays fresh.
+    add(45, &[1, 1])?;
 
     let mut body = vec![3, 3];
     body.extend(random);
@@ -120,4 +123,26 @@ fn only_one_offered_application_protocol_is_accepted() {
     let mut other = protocol;
     *other.last_mut().unwrap() = b'0';
     assert_eq!(encrypted(&vector(&other).unwrap()), Err(Error::Negotiation));
+}
+
+#[test]
+fn ticket_mode_never_offers_a_psk_or_early_data() {
+    let (_, hello) = client("fixture.test").unwrap();
+    let mut body = Reader(&hello[4..]);
+    // Skip legacy version, random, empty session ID, suite and compression.
+    body.take(34).unwrap();
+    assert_eq!(body.take(7).unwrap(), [0, 0, 2, 0x13, 1, 1, 0]);
+    let mut extensions = Reader(body.vector().unwrap());
+    body.finish().unwrap();
+    let mut modes = Vec::new();
+    while !extensions.0.is_empty() {
+        let kind = extensions.short().unwrap();
+        let value = extensions.vector().unwrap();
+        match kind {
+            41 | 42 => panic!("unexpected resumption or early data"),
+            45 => modes.push(value),
+            _ => {}
+        }
+    }
+    assert_eq!(modes, [&[1, 1]]);
 }

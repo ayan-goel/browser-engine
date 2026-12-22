@@ -1,10 +1,11 @@
-use crate::{Error, Result, record::Traffic};
+use crate::{Error, Result, record::Traffic, tickets::Tickets};
 
 /// Authenticated byte records only. The caller enforces HTTP policy, byte
 /// limits and deadlines. Drop the session to cancel without retrying.
 pub struct Session(Option<Directions>);
 
 struct Directions {
+    tickets: Tickets,
     read: Option<Traffic>,
     write: Option<Traffic>,
 }
@@ -12,6 +13,7 @@ struct Directions {
 impl Session {
     pub(crate) fn new(read: Traffic, write: Traffic) -> Self {
         Self(Some(Directions {
+            tickets: Tickets::default(),
             read: Some(read),
             write: Some(write),
         }))
@@ -37,12 +39,19 @@ impl Session {
         })
     }
 
-    /// Returns Some even for an empty application record. Only an authenticated
-    /// close_notify ends the peer's stream. Never interpret an alert as HTTP.
+    /// Empty output covers both empty data and ticket processing. Only an
+    /// authenticated close_notify ends the stream. No ticket bytes reach HTTP.
     pub fn receive(&mut self, record: &[u8]) -> Result<Option<Vec<u8>>> {
         self.step(|keys| {
             let reader = keys.read.as_mut().ok_or(Error::Closed)?;
             match reader.open(record)? {
+                (22, fragment) => {
+                    keys.tickets.push(&fragment)?;
+                    Ok(Some(Vec::new()))
+                }
+                // A fragmented handshake cannot be interleaved with data
+                // or silently abandoned at a clean shutdown (RFC 8446 §5.1).
+                _ if keys.tickets.incomplete() => Err(Error::Unexpected),
                 (23, bytes) => Ok(Some(bytes)),
                 (21, alert) if alert == [1, 0] => {
                     keys.read = None;
@@ -65,5 +74,37 @@ impl Session {
             Some(_) => Err(Error::Truncated),
             None => Err(Error::Closed),
         }
+    }
+}
+
+#[test]
+fn incomplete_ticket_blocks_data_and_shutdown() {
+    use ring::{
+        aead,
+        rand::{SecureRandom, SystemRandom},
+    };
+
+    for (kind, bytes) in [(23, b"body".as_slice()), (21, &[1, 0]), (22, &[])] {
+        // Fresh test keys let the test peer seal authenticated fragments that
+        // a conforming server would never interleave. No exchange is resumed.
+        let mut key = [0; 16];
+        let mut other = [0; 16];
+        let rng = SystemRandom::new();
+        rng.fill(&mut key).unwrap();
+        rng.fill(&mut other).unwrap();
+        let traffic = |bytes: &[u8]| {
+            Traffic::new(
+                aead::UnboundKey::new(&aead::AES_128_GCM, bytes).unwrap(),
+                [0; 12],
+            )
+        };
+        let mut peer = traffic(&key);
+        let mut session = Session::new(traffic(&key), traffic(&other));
+        let first = peer.seal(22, &[4, 0, 0]).unwrap();
+        assert_eq!(session.receive(&first), Ok(Some(Vec::new())));
+        let interleaved = peer.seal(kind, bytes).unwrap();
+        assert_eq!(session.receive(&interleaved), Err(Error::Unexpected));
+        assert_eq!(session.close(), Err(Error::Closed));
+        assert_eq!(session.eof(), Err(Error::Closed));
     }
 }

@@ -1137,6 +1137,70 @@ No workspace or Mac run, sockets, live input, cache persistence audit or
 claim of general HTTP compatibility. Review these assumptions again with
 the [integrated loader](gates.md#m4--static-browsing) before any public use.
 
+## Offline TLS interoperability
+
+### Discarded session tickets
+
+**2026-12-21 · Revision 0.6-trust.3 · M4 component · F03, S03**
+
+The [ticket parser](../crates/tls/src/tickets.rs) accepts split and
+coalesced NewSessionTicket messages and returns zero application bytes
+for those records. The existing session result preserves the transport
+API at the cost of hiding control progress. [ADR 040](decisions/040-tls-interop.md)
+records the limits, extension policy and decision to avoid caching.
+The shared peer uses named settings so ticket issuance can vary without
+changing the original controlled exchanges.
+
+The independent rustls peer initially sent no tickets. Offering PSK-DHE
+mode without a PSK triggered issuance and the original session rejected
+the records. After implementation, seven and eight tickets preserved
+the exact request, response and authenticated EOF. Nine retired the
+session. Adjacent size, lifetime and extension limits, all splits of two
+sample tickets, malformed inputs, interleaving and KeyUpdate passed.
+
+On Linux x86_64 Rust 1.88 all 32 locked offline TLS tests passed in debug
+and release. Eight offline transport tests also passed in debug. Strict
+all-target TLS Clippy passed after removing a redundant test allocation.
+TLS formatting, documentation and single-engine checks passed. No live
+requests, macOS evidence, resumption support or change to public authority.
+Review the remaining protocol and isolation requirements before integration
+with any live transport.
+
+### TLS signature choices
+
+**2026-12-21 · Revision 0.6-trust.2 · M4 component · F03**
+
+[ADR 040](decisions/040-tls-interop.md) adds SHA-384 with the existing
+primitives. Public RSA vectors keep signing keys out of the tree and avoid
+a runtime key generator. They exercise the verifier separately from the
+full P-384 and P-256 handshakes. Mark the fixtures as binary so Git never
+normalizes line endings in raw signature bytes.
+
+On Linux x86_64 Rust 1.88 the P-384 peer initially found no common scheme.
+The SHA-384 RSA path and proof cases also failed before implementation.
+All 25 locked offline TLS tests then passed, including both PSS proofs
+and rejection of PKCS#1 proofs. All six fixture checksums, TLS formatting,
+strict all-target TLS Clippy, documentation and single-engine checks passed.
+No full RSA peer, public trust path or live I/O tested. Public access remains blocked.
+
+### Offline root selection
+
+**2026-12-21 · Revision 0.6-trust.1 · M4 component · F03, S04**
+
+[ADR 040](decisions/040-tls-interop.md) adds an opt-in static set without
+changing the explicit DER constructor used by controlled transports.
+Borrowing the pinned slice avoids cloning 112 anchors per flight. Unlike
+platform trust, every update requires a reviewed dependency change.
+
+Cargo fetched only the root package for this slice. On Linux x86_64 Rust
+1.88 the new handshake case first failed to compile without the constructor.
+All 22 locked offline TLS tests then passed. The private peer succeeded with
+its anchor and failed under Mozilla trust. Invalid names failed before
+ClientHello. The normal TLS tree added only webpki-roots 1.0.12 and kept
+rustls and rcgen test-only. Formatting, strict all-target TLS Clippy, docs
+and single-engine checks passed. No positive public chain, live I/O, Mac build
+or release review. The isolation gate remains closed.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

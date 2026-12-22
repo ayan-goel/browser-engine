@@ -380,15 +380,29 @@ Bound records from the five-byte header before buffering. Admit handshake
 fragments up to 16,384 bytes, a one-byte compatibility change and protected
 records of 17–16,401 bytes for AES-128-GCM. See [ADR 020](docs/decisions/020-tls.md).
 Require TLS 1.3, P-256, HTTP/1.1 ALPN, verified DNS identity and server
-certificate path at the current time against an explicit trusted anchor.
+certificate path at the current time. Select either a single trusted DER
+anchor or the [pinned Mozilla set](docs/decisions/040-tls-interop.md)
+from webpki-roots 1.0.12. Never combine sources, consult system trust or
+fall back. The broker and fixture harness retain explicit DER trust.
+Allow ECDSA P-256/SHA-256 and P-384/SHA-384 or RSA-PSS with RSAE keys
+and SHA-256 or SHA-384. Permit RSA PKCS#1 v1.5 with those hashes on
+certificate paths only. Require 2,048–8,192 bit RSA keys for verification.
 Authenticate CertificateVerify and Finished before returning client Finished.
 Cap the inbound handshake at 256 records, 128 KiB of handshake messages
 and eight certificates. Any failure consumes the exchange. No resumption,
 early data, client authentication, retry, socket or change to F02.
 After authentication, use distinct read and write keys for application
 records. Cap each direction at 4,096 protected records including closure.
-Require authenticated close_notify for clean EOF. Reject post-handshake
-messages. HTTP policy and body limits remain separate broker obligations.
+Require authenticated close_notify for clean EOF. Advertise only the
+PSK-DHE mode for ticket issuance, with no PSK identities or early data.
+Validate and discard up to eight protected NewSessionTicket messages per
+connection. Limit each to 16 KiB including its header and at most 16
+extensions. Check the four-byte early_data hint without acting on it.
+Ignore well-framed unknown extensions and reject known misplaced ones.
+Accept split and coalesced tickets. Reject interleaving, lifetimes over
+seven days, empty tickets, malformed or duplicate extensions and all other
+post-handshake messages. Never retain completed tickets or derive resumption
+keys. HTTP policy and body limits remain separate broker obligations.
 
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from
@@ -630,6 +644,9 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-trust.3 | 2026-12-21 | F03, S03 [discarded session tickets](docs/progress.md#discarded-session-tickets). |
+| 0.6-trust.2 | 2026-12-21 | F03 [TLS signature choices](docs/progress.md#tls-signature-choices). |
+| 0.6-trust.1 | 2026-12-21 | F03, S04 [offline root selection](docs/progress.md#offline-root-selection). |
 | 0.6-controls.1 | 2026-12-21 | F02–F04, S03 [inert response metadata](docs/progress.md#inert-response-metadata) for controlled N2–N3. |
 | 0.6-connector.2 | 2026-12-21 | F02–F03, S01–S03 [inactive socket adapter](docs/progress.md#inactive-socket-adapter). |
 | 0.6-connector.1 | 2026-12-21 | F01–F04, N02, S01–S03 [controlled broker I/O](docs/progress.md#controlled-broker-io). |

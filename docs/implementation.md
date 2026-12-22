@@ -187,7 +187,9 @@ its header. The reader does not link it. See [ADR 020](decisions/020-tls.md)
 and [component checks](verification.md#offline-tls).
 
 [Handshake](../crates/tls/src/handshake.rs) takes an independent DNS name
-and DER root. Send the returned ClientHello and feed one complete record per
+and one DER root via `Handshake::start(name, root_der)`. The standalone
+`Handshake::start_with_mozilla_roots(name)` selects [bundled anchors](decisions/040-tls-interop.md)
+instead. Send the returned ClientHello and feed one complete record per
 call. [Hello negotiation](../crates/tls/src/hello.rs) precedes the
 [ring key schedule](../crates/tls/src/keys.rs) and [record protection](../crates/tls/src/record.rs).
 [Server authentication](../crates/tls/src/certificate.rs) checks the path,
@@ -196,9 +198,11 @@ handshake at EOF is failure. Success yields the protected client Finished.
 
 Send client Finished before using the returned [session](../crates/tls/src/session.rs).
 Each send protects one fragment, each receive takes one complete record.
-`Some(bytes)` is application data, including an empty fragment. `None` is
-authenticated peer closure. Call `close` once for outbound closure and consume
-the session with `eof` on stream end. Discard the session on transport failure.
+`Some(bytes)` is application output. Empty output covers empty data and
+[discarded tickets](../crates/tls/src/tickets.rs), including partial
+fragments. `None` is authenticated peer closure. Call `close` once for
+outbound closure and consume the session with `eof` on stream end.
+Discard the session on transport failure.
 No parser or request scheduling is implicit in this API.
 
 ## Controlled HTTPS

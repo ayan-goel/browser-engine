@@ -1,6 +1,6 @@
 use crate::{
     Error, Result, Session,
-    certificate::{self, Identity},
+    certificate::{self, Identity, Trust},
     hello,
     keys::Secret,
     record::{self, Traffic},
@@ -52,7 +52,17 @@ impl Handshake {
     /// The trusted caller supplies the intended DNS name and a DER trust
     /// anchor independently of the peer. Send the returned ClientHello first.
     pub fn start(name: &str, root_der: &[u8]) -> Result<(Self, Vec<u8>)> {
-        let identity = Identity::new(name, root_der)?;
+        Self::begin(name, Trust::Explicit(root_der))
+    }
+
+    /// Select only the pinned Mozilla TLS roots for the caller's intended name.
+    /// No operating system trust store or private fallback is consulted.
+    pub fn start_with_mozilla_roots(name: &str) -> Result<(Self, Vec<u8>)> {
+        Self::begin(name, Trust::Mozilla)
+    }
+
+    fn begin(name: &str, trust: Trust<'_>) -> Result<(Self, Vec<u8>)> {
+        let identity = Identity::new(name, trust)?;
         let (private, message) = hello::client(name)?;
         let mut transcript = digest::Context::new(&digest::SHA256);
         transcript.update(&message);

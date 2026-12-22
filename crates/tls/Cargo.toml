@@ -9,6 +9,7 @@ publish.workspace = true
 ring = "0.17.14"
 rustls-pki-types = "1"
 rustls-webpki = { version = "0.103.17", features = ["ring"] }
+webpki-roots = "=1.0.12"
 
 [dev-dependencies]
 rcgen = { version = "0.13.2", default-features = false, features = ["ring"] }

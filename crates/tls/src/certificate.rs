@@ -1,27 +1,56 @@
 use crate::{Error, Result, wire::Reader};
 use ring::digest;
 use rustls_pki_types::{CertificateDer, DnsName, ServerName, TrustAnchor, UnixTime};
+use std::borrow::Cow;
 use std::time::{SystemTime, UNIX_EPOCH};
 use webpki::{EndEntityCert, KeyUsage, ring as algorithms};
 
+const P256_SHA256: u16 = 0x0403;
+const P384_SHA384: u16 = 0x0503;
+const PSS_RSAE_SHA256: u16 = 0x0804;
+const PSS_RSAE_SHA384: u16 = 0x0805;
+
+// The same extension covers certificate paths. Its final two PKCS#1
+// entries must never be accepted for TLS 1.3 CertificateVerify (§4.2.3).
+pub const SCHEMES: [u16; 6] = [
+    P256_SHA256,
+    P384_SHA384,
+    PSS_RSAE_SHA256,
+    PSS_RSAE_SHA384,
+    0x0401,
+    0x0501,
+];
+
+pub enum Trust<'a> {
+    Explicit(&'a [u8]),
+    Mozilla,
+}
+
 pub struct Identity {
     host: ServerName<'static>,
-    root: TrustAnchor<'static>,
+    roots: Cow<'static, [TrustAnchor<'static>]>,
 }
 
 impl Identity {
-    pub fn new(name: &str, root_der: &[u8]) -> Result<Self> {
+    pub fn new(name: &str, trust: Trust<'_>) -> Result<Self> {
         let dns = DnsName::try_from(name).map_err(|_| Error::Name)?;
         if name.ends_with('.') || name.contains('_') {
             return Err(Error::Name);
         }
-        // Only the trusted caller supplies this anchor. The peer certificate
-        // list can contribute intermediates but never a new root.
-        let der = CertificateDer::from(root_der);
-        let root = webpki::anchor_from_trusted_cert(&der).map_err(|_| Error::Certificate)?;
+        // INVARIANT: The caller selects one trust source. Peer certificates
+        // can supply intermediates only, even when the selected path fails.
+        let roots = match trust {
+            Trust::Explicit(bytes) => {
+                let der = CertificateDer::from(bytes);
+                let root =
+                    webpki::anchor_from_trusted_cert(&der).map_err(|_| Error::Certificate)?;
+                Cow::Owned(vec![root.to_owned()])
+            }
+            Trust::Mozilla => Cow::Borrowed(webpki_roots::TLS_SERVER_ROOTS),
+        };
         Ok(Self {
             host: ServerName::DnsName(dns.to_owned()),
-            root: root.to_owned(),
+            roots,
         })
     }
 
@@ -52,10 +81,13 @@ impl Identity {
         cert.verify_for_usage(
             &[
                 algorithms::ECDSA_P256_SHA256,
+                algorithms::ECDSA_P384_SHA384,
                 algorithms::RSA_PSS_2048_8192_SHA256_LEGACY_KEY,
+                algorithms::RSA_PSS_2048_8192_SHA384_LEGACY_KEY,
                 algorithms::RSA_PKCS1_2048_8192_SHA256,
+                algorithms::RSA_PKCS1_2048_8192_SHA384,
             ],
-            std::slice::from_ref(&self.root),
+            &self.roots,
             intermediates,
             UnixTime::since_unix_epoch(elapsed),
             KeyUsage::server_auth(),
@@ -72,8 +104,10 @@ impl Identity {
 pub fn verify(leaf: &CertificateDer<'_>, hash: &digest::Digest, body: &[u8]) -> Result<()> {
     let mut reader = Reader(body);
     let algorithm = match reader.short()? {
-        0x0403 => algorithms::ECDSA_P256_SHA256,
-        0x0804 => algorithms::RSA_PSS_2048_8192_SHA256_LEGACY_KEY,
+        P256_SHA256 => algorithms::ECDSA_P256_SHA256,
+        P384_SHA384 => algorithms::ECDSA_P384_SHA384,
+        PSS_RSAE_SHA256 => algorithms::RSA_PSS_2048_8192_SHA256_LEGACY_KEY,
+        PSS_RSAE_SHA384 => algorithms::RSA_PSS_2048_8192_SHA384_LEGACY_KEY,
         _ => return Err(Error::Signature),
     };
     let signature = reader.vector()?;
@@ -92,7 +126,7 @@ pub fn verify(leaf: &CertificateDer<'_>, hash: &digest::Digest, body: &[u8]) -> 
 fn invalid_proof_and_certificate_count_are_distinct_failures() {
     let generated = rcgen::generate_simple_self_signed(vec!["fixture.test".into()]).unwrap();
     let der = generated.cert.der();
-    let identity = Identity::new("fixture.test", der).unwrap();
+    let identity = Identity::new("fixture.test", Trust::Explicit(der)).unwrap();
     let hash = digest::digest(&digest::SHA256, b"fixture");
     for scheme in [[4, 3], [4, 1], [8, 4]] {
         let proof = [scheme[0], scheme[1], 0, 1, 0];
@@ -111,3 +145,18 @@ fn invalid_proof_and_certificate_count_are_distinct_failures() {
         assert_eq!(identity.validate(&body).err(), Some(expected));
     }
 }
+
+#[test]
+fn trust_sources_are_exclusive() {
+    let der = rcgen::generate_simple_self_signed(vec!["fixture.test".into()]).unwrap();
+    let private = Identity::new("fixture.test", Trust::Explicit(der.cert.der())).unwrap();
+    let bundled = Identity::new("fixture.test", Trust::Mozilla).unwrap();
+    assert_eq!(private.roots.len(), 1);
+    // Updating the snapshot requires a separate review of root changes.
+    assert_eq!(bundled.roots.len(), 112);
+    assert_eq!(&*bundled.roots, webpki_roots::TLS_SERVER_ROOTS);
+    assert!(!bundled.roots.contains(&private.roots[0]));
+}
+
+#[cfg(test)]
+mod rsa;

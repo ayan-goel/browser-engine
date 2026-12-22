@@ -1,6 +1,6 @@
 mod support;
 
-use support::{NAME, Peer};
+use support::{NAME, Peer, Profile};
 use tls::{Error, Handshake};
 
 #[test]
@@ -118,7 +118,11 @@ fn invalid_identity_and_out_of_order_messages_are_rejected() {
 fn intermediate_and_server_usage_are_required() {
     use rcgen::ExtendedKeyUsagePurpose::{ClientAuth, ServerAuth};
     for (usage, include_issuer) in [(ClientAuth, true), (ServerAuth, false)] {
-        let mut peer = Peer::with_chain(false, true, usage, include_issuer);
+        let mut peer = Peer::configured(Profile {
+            usage,
+            include_issuer,
+            ..Profile::default()
+        });
         assert_eq!(peer.connect(NAME).err(), Some(Error::Certificate));
     }
 }
@@ -139,4 +143,31 @@ fn server_cannot_select_an_unoffered_suite_or_legacy_session() {
             Some(Error::Negotiation)
         );
     }
+}
+
+#[test]
+fn mozilla_policy_rejects_the_private_fixture_chain() {
+    assert_eq!(
+        Handshake::start_with_mozilla_roots("127.0.0.1").err(),
+        Some(Error::Name)
+    );
+    let mut peer = Peer::new(false, true);
+    let (mut client, hello) = Handshake::start_with_mozilla_roots(NAME).unwrap();
+    peer.deliver(&hello);
+    let failure = peer
+        .outgoing()
+        .into_iter()
+        .find_map(|record| client.receive(&record).err());
+    assert_eq!(failure, Some(Error::Certificate));
+    assert_eq!(client.receive(&[]).err(), Some(Error::Closed));
+}
+
+#[test]
+fn p384_chain_and_proof_work_with_p256_key_exchange() {
+    Peer::configured(Profile {
+        algorithm: &rcgen::PKCS_ECDSA_P384_SHA384,
+        ..Profile::default()
+    })
+    .connect(NAME)
+    .unwrap();
 }

@@ -377,11 +377,31 @@ accepts client Finished, and that wrong roots, names, expired leaves, absent
 intermediates, client-only usage, unoffered selections, missing ALPN and
 record corruption fail. Unit cases isolate transcript verification
 and declared limits. Verify `cargo tree --locked -p tls -e normal` excludes
-the rustls stack and rcgen. See [dependency scope](decisions/020-tls.md).
+the rustls stack and rcgen. Check that only the exact webpki-roots data
+version is present and that bundled trust rejects the private chain.
+See [dependency scope](decisions/020-tls.md) and [signature policy](decisions/040-tls-interop.md).
+
+Exercise P-256 and P-384 chains against the synthetic server. Run
+`shasum -a 256 -c crates/tls/tests/rsa/SHA256SUMS` from the repository root.
+The [RSA tests](../crates/tls/src/certificate/rsa.rs) use project-generated
+public vectors. Python cryptography 41.0.7 generated two 2,048-bit keys in
+memory, a private test CA and a server certificate for fixture.test signed
+with PKCS#1 SHA-384, valid 2020–2120. It signed the RFC 8446 server proof
+over SHA-256 of the ASCII text `fixture` with both hashes and paddings.
+PSS uses matching MGF1 and digest-length salt. Require PSS to succeed and
+PKCS#1 to fail for both hashes. No private keys retained or Python runtime
+needed for these tests.
 
 [Application cases](../crates/tls/tests/application.rs) compare the exact
 synthetic request and response, exercise each shutdown order, reject unclean
 EOF, repeated records and KeyUpdate, and test payload and record ceilings.
+The peer emits 7, 8 and 9 tickets with early data hints in short records.
+Require no ticket bytes, exact subsequent data and clean closure through
+eight tickets, then terminal rejection above the cap. Confirm the hello
+offers PSK-DHE mode without identities or early data. Check [ticket cases](../crates/tls/src/tickets/tests.rs)
+at adjacent sizes, lifetimes and extension counts, across arbitrary splits,
+and with malformed lengths and duplicate or misplaced extensions. Require
+failure on interleaved application data or closure during a partial ticket.
 Repeat the package command with `--release`. These checks cover neither
 HTTP semantics nor live networking, isolation, elapsed time or peak memory.
 

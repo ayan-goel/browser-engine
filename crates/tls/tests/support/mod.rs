@@ -12,25 +12,47 @@ pub struct Peer {
     pub root: Vec<u8>,
 }
 
+pub struct Profile {
+    pub expired: bool,
+    pub alpn: bool,
+    pub usage: ExtendedKeyUsagePurpose,
+    pub include_issuer: bool,
+    pub algorithm: &'static rcgen::SignatureAlgorithm,
+    pub tickets: usize,
+}
+
+impl Default for Profile {
+    fn default() -> Self {
+        Self {
+            expired: false,
+            alpn: true,
+            usage: ExtendedKeyUsagePurpose::ServerAuth,
+            include_issuer: true,
+            algorithm: &rcgen::PKCS_ECDSA_P256_SHA256,
+            tickets: 0,
+        }
+    }
+}
+
 impl Peer {
     pub fn new(expired: bool, alpn: bool) -> Self {
-        Self::with_chain(expired, alpn, ExtendedKeyUsagePurpose::ServerAuth, true)
+        Self::configured(Profile {
+            expired,
+            alpn,
+            ..Profile::default()
+        })
     }
 
-    pub fn with_chain(
-        expired: bool,
-        alpn: bool,
-        usage: ExtendedKeyUsagePurpose,
-        include_issuer: bool,
-    ) -> Self {
+    pub fn configured(profile: Profile) -> Self {
+        let algorithm = profile.algorithm;
         // Generate fresh keys only in memory. The fixture never trusts a system CA.
-        let ca_key = KeyPair::generate().unwrap();
+        let ca_key = KeyPair::generate_for(algorithm).unwrap();
         let mut ca = CertificateParams::default();
         ca.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
         ca.distinguished_name = DistinguishedName::new();
         ca.distinguished_name.push(DnType::CommonName, "Fixture CA");
         let ca = ca.self_signed(&ca_key).unwrap();
-        let issuer_key = KeyPair::generate().unwrap();
+        let issuer_key = KeyPair::generate_for(algorithm).unwrap();
         let mut issuer = CertificateParams::default();
         issuer.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
         issuer.distinguished_name = DistinguishedName::new();
@@ -38,21 +60,21 @@ impl Peer {
             .distinguished_name
             .push(DnType::CommonName, "Fixture issuer");
         let issuer = issuer.signed_by(&issuer_key, &ca, &ca_key).unwrap();
-        let key = KeyPair::generate().unwrap();
+        let key = KeyPair::generate_for(algorithm).unwrap();
         let mut leaf = CertificateParams::new(vec![NAME.into()]).unwrap();
         // Fixed historical expiry keeps the negative case independent of local time zones.
-        if expired {
+        if profile.expired {
             leaf.not_after = rcgen::date_time_ymd(2001, 1, 1);
         }
-        leaf.extended_key_usages.push(usage);
+        leaf.extended_key_usages.push(profile.usage);
         let leaf = leaf.signed_by(&key, &issuer, &issuer_key).unwrap();
         let mut chain = vec![leaf.der().clone()];
-        if include_issuer {
+        if profile.include_issuer {
             chain.push(issuer.der().clone());
         }
         #[expect(
             deprecated,
-            reason = "The offline peer exercises only the classical P-256 profile."
+            reason = "The offline peer exercises only classical P-256 key agreement."
         )]
         let mut config =
             ServerConfig::builder_with_provider(rustls::crypto::ring::default_provider().into())
@@ -61,12 +83,16 @@ impl Peer {
                 .with_no_client_auth()
                 .with_single_cert(chain, PrivatePkcs8KeyDer::from(key.serialize_der()).into())
                 .unwrap();
-        if alpn {
+        if profile.alpn {
             config.alpn_protocols.push(b"http/1.1".to_vec());
         }
         // Small records exercise encrypted handshake fragmentation.
         config.max_fragment_size = Some(256);
-        config.send_tls13_tickets = 0;
+        config.send_tls13_tickets = profile.tickets;
+        // Exercise the ticket extension without sending any early data.
+        if profile.tickets > 0 {
+            config.max_early_data_size = 1024;
+        }
         Self {
             server: ServerConnection::new(config.into()).unwrap(),
             root: ca.der().to_vec(),

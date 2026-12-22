@@ -28,6 +28,7 @@
 | [037 · Single-hop broker I/O](037-controlled-connector.md) | Offline | Numeric peers, cancellation and bounded waits |
 | [039 · Import-free Wasmi](039-wasmi.md) | Owner approved | Isolation only inside the signed renderer worker |
 | [041 · Inert response metadata](041-inert-metadata.md) | Controlled M4 | Static 200 field grammar and threat review |
+| [040 · Offline TLS interoperability](040-tls-interop.md) | Offline | Pinned Mozilla anchors, signature policy and discarded tickets |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

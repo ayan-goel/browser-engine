@@ -1,0 +1,6 @@
+11326181fdad5de69ad42f16671e858231782acb45928cfacb8654aae4e53b2e  crates/tls/tests/rsa/leaf.der
+6d99fd75caef5df7098be6e68bbbb7489d2284f75997223ccd3914ac49d30a88  crates/tls/tests/rsa/root.der
+7b02401c847f28ad30875b8a2167f84191398acb800ea334d23dccc272e856f5  crates/tls/tests/rsa/pkcs1-sha256.sig
+72f4c020cb976d56920637242f7d444421b9896140213c49cb6db610657612db  crates/tls/tests/rsa/pkcs1-sha384.sig
+f9188bd2b4566a5e9f4dd800ea45eabc5650e1b044b357f99f37614efb37c4f0  crates/tls/tests/rsa/pss-sha256.sig
+89527da6d6309c73de3f140d0fd07c507cc673b1ba5d532e38104b87071563dc  crates/tls/tests/rsa/pss-sha384.sig
