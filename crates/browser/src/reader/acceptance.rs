@@ -20,15 +20,17 @@ fn denied_targets_cannot_read_document_bytes_or_change_history() {
         reader.event(&format!("open:{target}"), 0., 0., &measure);
         assert!(reader.snapshot().error.is_some());
     }
-    assert_eq!(reader.navigation_counts, (0, 0));
+    assert_eq!(reader.requests, 0);
+    assert_eq!(reader.navigation_counts(), (0, 0));
     reader.event("open:color.html", 0., 0., &measure);
-    assert_eq!(reader.navigation_counts, (1, 1));
+    assert_eq!(reader.navigation_counts(), (1, 1));
     for action in ["resize", "scroll", "zoom-in", "scroll", "zoom-reset"] {
         reader.event(action, 320., 200., &measure);
     }
-    assert_eq!(reader.navigation_counts, (1, 1));
+    assert_eq!(reader.navigation_counts(), (1, 1));
     reader.event("open:#folio", 0., 0., &measure);
-    assert_eq!(reader.navigation_counts, (1, 2));
+    assert_eq!(reader.requests, 1);
+    assert_eq!(reader.navigation_counts(), (1, 2));
 }
 
 #[test]

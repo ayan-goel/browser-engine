@@ -15,6 +15,19 @@ impl Page {
         Self::from_url(Url::parse(HOME).expect("valid embedded URL")).expect("bundled home")
     }
 
+    pub fn destination(&self, target: &str) -> Result<Self, &'static str> {
+        // Bound both drafts and synthetic redirects before trimming. Controls
+        // must never normalize into a permitted fixture address.
+        if target.len() > 4096 || target.chars().any(char::is_control) {
+            return Err("Invalid reader address.");
+        }
+        let trimmed = target.trim_matches(' ');
+        if trimmed.is_empty() {
+            return Err("Invalid reader address.");
+        }
+        self.resolve(trimmed)
+    }
+
     pub fn resolve(&self, target: &str) -> Result<Self, &'static str> {
         let url = self
             .url

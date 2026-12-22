@@ -15,10 +15,14 @@ enum Movement {
     Back,
     Forward,
     Append,
-    Replace,
+    Reload,
 }
 
 impl Navigation {
+    pub fn reloading(&self) -> bool {
+        matches!(self.movement, Movement::Reload)
+    }
+
     pub fn restoring(&self) -> bool {
         matches!(self.movement, Movement::Back | Movement::Forward)
     }
@@ -53,38 +57,45 @@ impl History {
         })
     }
 
+    pub fn reload(&self) -> Navigation {
+        Navigation {
+            entry: self.current.clone(),
+            movement: Movement::Reload,
+        }
+    }
+
     pub fn plan(&self, target: &str) -> Result<Navigation, &'static str> {
-        let page = self.current.page.resolve(target)?;
-        let movement = if page.url == self.current.page.url {
-            Movement::Replace
-        } else {
-            Movement::Append
-        };
+        let page = self.current.page.destination(target)?;
         Ok(Navigation {
             entry: Entry { page, scroll: 0. },
-            movement,
+            movement: Movement::Append,
         })
     }
 
     pub fn commit(&mut self, navigation: Navigation, scroll: f64) {
-        // Navigation is synchronous. Only consume a history entry once its
-        // destination has a usable scene, so a failed load preserves both stacks.
+        // Compare the final destination after redirects. A duplicate read or
+        // reload preserves the forward stack even if the first hop differed.
         let previous = std::mem::replace(&mut self.current, navigation.entry);
         self.current.scroll = scroll;
+        let changed = previous.page.url != self.current.page.url;
         match navigation.movement {
             Movement::Back => {
                 self.past.pop();
-                self.future.push(previous);
+                if changed {
+                    self.future.push(previous);
+                }
             }
             Movement::Forward => {
                 self.future.pop();
-                self.past.push(previous);
+                if changed {
+                    self.past.push(previous);
+                }
             }
-            Movement::Append => {
+            Movement::Append if changed => {
                 self.future.clear();
                 self.past.push(previous);
             }
-            Movement::Replace => {}
+            Movement::Reload | Movement::Append => {}
         }
     }
 }

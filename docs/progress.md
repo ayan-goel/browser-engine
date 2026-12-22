@@ -1366,6 +1366,35 @@ process timing, OS denials, descriptor review, cross-tab scheduling, signed
 Mac verification and full workspace tests remain outside this result.
 No public loading, entitlement, reader or script changes.
 
+## Provisional reader navigation
+
+**2026-12-21 · Revision 0.6-nav.1 · M2 B2, B5, N01–N02 · Rust fixtures verified**
+
+The [reader](implementation.md#provisional-reader) now uses a single pending
+plan and a transferable preparation job through the existing synchronous
+entry point. [ADR 046](decisions/046-reader-navigation.md) explains why a
+weak reference and a final ticket check replace waiting for old jobs.
+The caller still bounds worker concurrency. A viewport change can cost an
+extra layout. Dropping the reader retires queued work without a new close
+command. The pending label stays separate from the committed address.
+
+On Linux x86_64 with Rust 1.88 and unchanged fixtures from `f7572a4431ee`,
+`cargo test --offline --locked -p browser` passed all 64 tests, including
+15 new [navigation cases](verification.md#m2-provisional-navigation). The
+delayed guide and ready color jobs issued two fixture requests and parsed
+twice. Only color committed. Four and five redirects succeeded, six failed.
+Tests first exposed a redirect accepted on a fragment and duplicate history
+on redirected traversal. Both now pass. A rejected token, synthetic 404,
+transport failure, stop, closed tab and stale input preserved the prior
+commit. A synthetic idle failure needed explicit reload. No automatic retry.
+
+Browser formatting, strict all-target browser Clippy, fixture hashes, the
+single-engine guard, documentation validation and staged diff checks passed.
+The native caller remains synchronous. No Mac, workspace-wide or live
+checks ran here. [B2 and B5](gates.md#m2--shell-and-privacy) still need
+native delivery, draft and certificate handling, worker termination and
+unclean restart evidence. Public access remains disabled.
+
 ## Evidence index
 
 **2026-12-21 · Revision 0.9a · D0, G4**

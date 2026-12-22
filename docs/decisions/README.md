@@ -30,6 +30,7 @@
 | [041 · Inert response metadata](041-inert-metadata.md) | Controlled M4 | Static 200 field grammar and threat review |
 | [040 · Offline TLS interoperability](040-tls-interop.md) | Offline | Pinned Mozilla anchors, signature policy and discarded tickets |
 | [042 · Controlled broker pipes](042-broker-ipc.md) | Offline | Per-document synthetic delivery and cancellation |
+| [046 · Provisional reader navigation](046-reader-navigation.md) | Adopted for M2 fixtures | Per-tab generations, redirects, preparation and cancellation |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

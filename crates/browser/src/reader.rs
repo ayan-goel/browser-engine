@@ -1,11 +1,14 @@
+mod event;
+pub(crate) mod navigation;
+use navigation::Pending;
 mod resources;
 use resources::Assets;
 mod title;
 use title::document_title;
 mod viewport;
-use crate::history::{History, Navigation};
+use crate::history::History;
 use crate::site::Page;
-use engine::html::{self, Document};
+use engine::html::{self, Document, NodeId};
 use engine::layout::{Font, Scene, layout};
 use viewport::Viewport;
 
@@ -24,13 +27,20 @@ pub struct Snapshot<'a> {
 }
 
 pub struct Reader {
+    tab: NodeId,
+    generation: u64,
+    pending: Option<Pending>,
     history: History,
     doc: Document,
     assets: Assets,
-    // Count document parses and history commits independently. A reused
-    // fragment changes history without touching the parser.
+    // Redirects can issue multiple fixture requests before one parse.
+    // A reused fragment commits history without requesting any document.
     #[cfg(test)]
-    navigation_counts: (usize, usize),
+    requests: usize,
+    #[cfg(test)]
+    parses: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    #[cfg(test)]
+    commits: usize,
     title: String,
     scene: Scene,
     viewport: Viewport,
@@ -44,7 +54,16 @@ impl Reader {
         let doc = html::parse([page.html], None)?;
         Ok(Self {
             #[cfg(test)]
-            navigation_counts: (0, 0),
+            requests: 0,
+            #[cfg(test)]
+            parses: Default::default(),
+            #[cfg(test)]
+            commits: 0,
+            // The first root is process-unique even after its DOM is dropped.
+            // Keep it as the tab key across all later document replacements.
+            tab: doc.root(),
+            generation: 0,
+            pending: None,
             assets: Assets::prepare(&page, &doc),
             history: History::new(page),
             title: document_title(&doc),
@@ -56,7 +75,15 @@ impl Reader {
         })
     }
 
-    pub fn document(&self) -> engine::html::NodeId {
+    #[cfg(test)]
+    fn navigation_counts(&self) -> (usize, usize) {
+        (
+            self.parses.load(std::sync::atomic::Ordering::Relaxed),
+            self.commits,
+        )
+    }
+
+    pub fn document(&self) -> NodeId {
         self.doc.root()
     }
 
@@ -75,61 +102,6 @@ impl Reader {
             can_forward: self.history.forward().is_some(),
             scene: &self.scene,
             error: self.error.as_deref(),
-        }
-    }
-
-    pub fn event(&mut self, action: &str, a: f64, b: f64, measure: Measure<'_>) {
-        // Showing a failure banner resizes the view. Geometry changes must
-        // not dismiss the message that triggered them.
-        if action != "resize" {
-            self.error = None;
-        }
-        if !a.is_finite() || !b.is_finite() {
-            self.error = Some("Invalid viewport coordinates.".into());
-            return;
-        }
-        let destination = match action {
-            "resize" if a > 0. && b > 0. => {
-                let reflow = self.viewport.resize(a, b);
-                self.refresh(reflow, measure);
-                None
-            }
-            "zoom-in" | "zoom-out" | "zoom-reset" => {
-                let reflow = self.viewport.adjust(action);
-                self.refresh(reflow, measure);
-                None
-            }
-            "scroll" => {
-                self.scroll_to(self.history.current.scroll + a / self.viewport.zoom());
-                None
-            }
-            "next" | "previous" => {
-                self.move_focus(action == "next");
-                None
-            }
-            "click" => {
-                let Some((x, y)) = self.viewport.point(a, b, self.history.current.scroll) else {
-                    return;
-                };
-                self.focus = self.scene.hit_test(x, y);
-                self.follow()
-            }
-            "activate" => self.follow(),
-            "home" => self.history.plan(Page::home().url.as_str()).ok(),
-            "back" => self.history.back(),
-            "forward" => self.history.forward(),
-            "reload" => self
-                .history
-                .plan(self.history.current.page.url.as_str())
-                .ok(),
-            _ if action.starts_with("open:") => self.plan(&action["open:".len()..]),
-            _ => {
-                self.error = Some("Unknown reader command or invalid dimensions.".into());
-                None
-            }
-        };
-        if let Some(nav) = destination {
-            self.navigate(nav, action == "reload", measure);
         }
     }
 
@@ -162,72 +134,9 @@ impl Reader {
         }
     }
 
-    fn follow(&mut self) -> Option<Navigation> {
-        let target = self.scene.links.get(self.focus?)?.clone();
-        self.plan(&target)
-    }
-
-    fn plan(&mut self, target: &str) -> Option<Navigation> {
-        // Keep the URL parser from silently normalizing a control character
-        // into a different address. Bound draft size before normalization.
-        let trimmed = target.trim_matches(' ');
-        if trimmed.is_empty() || target.len() > 4096 || target.chars().any(char::is_control) {
-            self.error = Some("Invalid reader address.".into());
-            return None;
-        }
-        match self.history.plan(trimmed) {
-            Ok(nav) => Some(nav),
-            Err(reason) => {
-                self.error = Some(reason.to_owned());
-                None
-            }
-        }
-    }
-
     fn scroll_to(&mut self, y: f64) {
         self.history.current.scroll =
             y.clamp(0., (self.scene.height - self.viewport.height()).max(0.));
-    }
-
-    fn navigate(&mut self, nav: Navigation, reload: bool, measure: Measure<'_>) {
-        let page = &nav.entry.page;
-        // Fragment navigation keeps the current document identity and scene.
-        // Cross-document changes prepare the replacement before mutating history.
-        if reload || !page.same_document(&self.history.current.page) {
-            #[cfg(test)]
-            {
-                self.navigation_counts.0 += 1;
-            }
-            let doc = match html::parse([page.html], None) {
-                Ok(doc) => doc,
-                Err(reason) => {
-                    self.error = Some(reason.to_string());
-                    return;
-                }
-            };
-            let assets = Assets::prepare(page, &doc);
-            self.scene = assets.render(&doc, self.viewport.width(), measure);
-            self.assets = assets;
-            self.title = document_title(&doc);
-            self.doc = doc;
-        }
-        let y = if nav.restoring() {
-            nav.entry.scroll
-        } else if reload {
-            self.history.current.scroll
-        } else {
-            match page.url.fragment() {
-                None | Some("top" | "") => 0.,
-                Some(id) => self.scene.anchors.get(id).copied().unwrap_or_default(),
-            }
-        };
-        self.history.commit(nav, y);
-        #[cfg(test)]
-        {
-            self.navigation_counts.1 += 1;
-        }
-        self.scroll_to(y);
-        self.focus = None;
     }
 }
 
@@ -239,3 +148,6 @@ mod color_tests;
 
 #[cfg(test)]
 mod acceptance;
+
+#[cfg(test)]
+mod provisional;

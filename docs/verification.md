@@ -779,3 +779,16 @@ Runtime observation alone cannot establish OS denials or signed renderer parity.
 Run `cargo test --locked -p broker --lib pool` and check that 32 concurrent
 contenders cannot exceed one origin's eight slots. The separate-process
 harness tests actual control children, denial, cancellation and reuse.
+
+### M2 provisional navigation
+
+Run `cargo test --offline --locked -p browser reader::` with the bundled
+fixtures. The [late completion test](../crates/browser/src/reader/provisional.rs)
+pauses guide layout on a worker until color commits. Expect two fixture
+requests, two parses and one commit. Run the [redirect cases](../crates/browser/src/reader/provisional/redirects.rs)
+at four, five and six hops and 4,095–4,097 input bytes. Compare the pending
+label and committed URL separately. Check denial, stop, tab drop, stale
+input, generation exhaustion, history traversal, reload and resize during
+preparation. Verify that [synthetic failures](../crates/browser/src/reader/provisional/failures.rs)
+and an over-limit HTML token leave the visible document intact. These tests
+do not exercise asynchronous delivery through the native shell.

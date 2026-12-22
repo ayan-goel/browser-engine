@@ -432,3 +432,23 @@ global only within that owner. A single pool is required for the application.
 packet. Each scan supplies names for exactly one role and operation. Consume
 names in order via `attach` or `omit`. A second scan can begin only after
 the first list is exhausted. Finalization requires both passes to finish.
+
+## Provisional reader
+
+The [synchronous entry point](../crates/browser/src/reader/event.rs) uses
+the same operations available to a Rust caller with deferred preparation.
+
+1. Capture `reader.document()` when receiving input. Pass it with the action,
+   coordinates and measurement callback to `begin`. Non-navigation events
+   finish locally. On navigation, keep the ticket. `pending()` returns the
+   ticket and provisional label. Use `snapshot()` for the committed page.
+2. Call [`dispatch(ticket, None)`](../crates/browser/src/reader/navigation.rs)
+   once. For a synthetic redirect, pass `Some(location)` and the active
+   ticket instead. The new job's `ticket()` supersedes the old hop.
+3. Move the job to a bounded worker and call `prepare` with local metrics.
+   Discard an empty result. Return a completion to the owner for
+   `commit(result, measure)`. Only success produces a new history commit.
+4. Use `cancel(ticket)` for delayed stop and `fail(ticket, error)` for a
+   loading failure. On idle renderer loss, pass the affected root to
+   `begin` with `renderer-failed`. Drop the reader on close. See
+   [ADR 046](decisions/046-reader-navigation.md) for lifetime and costs.

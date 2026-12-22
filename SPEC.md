@@ -118,6 +118,19 @@ destinations locally and visibly. No automatic retries, engine switching or
 credential transfer. A denied action issues zero requests. Previous switch
 preferences and method conversion rules are retired.
 
+**M2 provisional reader (B2, B5, N01–N02).** Keep at most one pending
+fixture destination per tab, separate from the committed snapshot. Admit a
+single preparation per hop and up to five fixture redirects. Check the tab,
+generation and hop before dispatch, redirect, failure, cancellation and
+commit. Replacement, denied address entry, stop and tab teardown retire
+queued work. Only a matching prepared result installs the final address,
+document, scene and history together at the current viewport. Preserve
+document identity on fragment moves and replace it on reload. Ignore input
+from a retired document. A redirected traversal consumes its target once
+without adding a copy of the current address. An idle renderer failure
+requires manual recovery. The native entry point remains synchronous.
+[ADR 046](docs/decisions/046-reader-navigation.md) covers this in-process boundary.
+
 ## Architecture
 
 **A01–A03.** Swift owns native windows, controls, input and graphics presentation.
@@ -679,6 +692,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.6-nav.1 | 2026-12-21 | B2, B5, N01–N02 [provisional reader navigation](docs/progress.md#provisional-reader-navigation) on bundled fixtures. |
 | 0.6-ipc-broker.1 | 2026-12-21 | A03, F01–F04, N01–N02, S01–S03 [controlled broker process](docs/progress.md#controlled-broker-process). |
 | 0.6-trust.3 | 2026-12-21 | F03, S03 [discarded session tickets](docs/progress.md#discarded-session-tickets). |
 | 0.6-trust.2 | 2026-12-21 | F03 [TLS signature choices](docs/progress.md#tls-signature-choices). |
