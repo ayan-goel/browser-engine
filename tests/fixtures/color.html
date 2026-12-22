@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>The color of a pixel</title>
+<link rel="stylesheet" href="./color.css">
+<style>
+  #folio { color: #d0eeeb }
+  .sample strong { color: #174e56 }
+  .suppress { display: none }
+</style>
+</head>
+<body>
+<main>
+<header>
+<p id="folio">FIELD NOTES  /  03</p>
+<h1>The color of a pixel</h1>
+<p>One picture can be a few hundred bytes on disk and thousands of colored dots on your screen.</p>
+</header>
+<section>
+<h2>Three bands of color</h2>
+<p>Look at the edges between the stripes. In the first picture, every row in a stripe has exactly the same color.</p>
+<div class="sample">
+<img src="pattern.png" alt="Coral, gold and blue stripes">
+<p><strong>PNG</strong>   /   120 × 60 pixels</p>
+</div>
+<p>Here the same colors run in reverse. A few rows near the edges have changed slightly. JPEG stores an approximation of the original colors.</p>
+<div class="sample">
+<img src="pattern.jpg" alt="Blue, gold and coral stripes">
+<p><strong>JPEG</strong>   /   90 × 60 pixels</p>
+</div>
+<h2>Twelve squares</h2>
+<p>This GIF has four columns and three rows. Each square points to a color in a small palette. One entry lets the paper show through.</p>
+<div class="sample">
+<img width="64" src="pattern.gif" alt="A transparent diagonal in a grid of primary colors">
+<p><strong>GIF</strong>   /   4 × 3 pixels, enlarged 16 times</p>
+</div>
+<p class="suppress">hidden-marker</p>
+<h2>When the file is missing</h2>
+<p style="color: #93502a"><img src="absent.png" alt="A missing swatch"></p>
+<p>Those three words came from the image’s alternative text. The rest of the page still works.</p>
+<p><a href="index.html#navigation">Return to the navigation experiment →</a></p>
+</section>
+</main>
+</body>
+</html>

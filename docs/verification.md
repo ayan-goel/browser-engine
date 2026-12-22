@@ -190,3 +190,11 @@ Feed fixed and chunked responses whole, bytewise and across every split.
 Check truncated and malformed input, cancellation, status preservation, extra
 bytes and below/at/above the payload, framing and field count ceilings.
 These tests have no resolver, socket or browser privileges.
+
+## Styled document
+
+The project-authored `color.html` and `color.css` use the three calibration
+images above. Their checksums are in the same fixture manifest. Run
+`cargo test --locked -p browser color_page` for the reference-width replay.
+Expect 120×60 PNG, 90×60 JPEG, 64×48 enlarged GIF, a visible alternative
+and no metadata or hidden marker. Never resolve the sheet as a document.

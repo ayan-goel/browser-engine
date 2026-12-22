@@ -1,6 +1,7 @@
 use resources::Url;
 
 const HOME: &str = "fixture://reader/index.html";
+const COLOR: &str = "fixture://reader/color.html";
 const GUIDE: &str = "fixture://reader/guide.html";
 
 #[derive(Clone, Debug)]
@@ -26,13 +27,42 @@ impl Page {
         document_key(&self.url) == document_key(&other.url)
     }
 
+    pub fn styled(&self) -> bool {
+        self.url.document_key() == COLOR
+    }
+
+    // INVARIANT: A resource can only be read in its declared role. An image
+    // address cannot become a document, stylesheet or network destination.
+    pub fn sheet(&self, href: &str) -> Option<&'static str> {
+        match self.url.join(href).ok()?.document_key() {
+            "fixture://reader/color.css" => Some(include_str!("../../../tests/fixtures/color.css")),
+            _ => None,
+        }
+    }
+
+    pub fn image(&self, src: &str) -> Option<&'static [u8]> {
+        match self.url.join(src).ok()?.document_key() {
+            "fixture://reader/pattern.png" => {
+                Some(include_bytes!("../../../tests/fixtures/pattern.png"))
+            }
+            "fixture://reader/pattern.jpg" => {
+                Some(include_bytes!("../../../tests/fixtures/pattern.jpg"))
+            }
+            "fixture://reader/pattern.gif" => {
+                Some(include_bytes!("../../../tests/fixtures/pattern.gif"))
+            }
+            _ => None,
+        }
+    }
+
     fn from_url(url: Url) -> Result<Self, &'static str> {
         // INVARIANT: Only exact embedded addresses have bytes. Unknown targets
         // cannot become disk paths, network requests or implicit engine switches.
         let html: &[u8] = match document_key(&url) {
+            COLOR => include_bytes!("../../../tests/fixtures/color.html"),
             HOME => include_bytes!("../../../tests/fixtures/index.html"),
             GUIDE => include_bytes!("../../../tests/fixtures/guide.html"),
-            _ => return Err("Page unavailable. This reader only opens its two bundled pages."),
+            _ => return Err("Page unavailable. This reader only opens bundled pages."),
         };
         Ok(Self { url, html })
     }

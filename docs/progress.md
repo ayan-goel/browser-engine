@@ -5,6 +5,23 @@
 Read [the milestone gates](../SPEC.md#milestones) for acceptance criteria and
 [the decision index](decisions/README.md) for rationale. Newest entries come first.
 
+## Styled fixture
+
+**2026-12-21 · Revision 0.7 · R05–R09, N1 · Portable integration**
+
+The previous main checkpoint `5bf6bcf` passed all 131 Rust tests and the
+full Mac suite on arm64 macOS 27.2.1 after the Mac reconnected. The next
+fixture initially stayed on the home page. The reader now prepares linked,
+embedded and inline styles and typed in-memory assets for The color of a pixel.
+Each document retains its decoded images and computed values. This costs
+memory but avoids redecoding on resize. Unsupported resources stay local.
+
+Linux Rust 1.88 `make check` passed 132 tests. The styled scene at 320, 1024
+and 320 CSS px matched fresh renders. Three image dimensions, a missing
+image, suppressed text, CSS colors, address rejection and history passed.
+The native host does not yet understand image commands. Keep this fixture
+off the home page until the Rust painter and native bridge are connected.
+
 ## Image placement
 
 **2026-12-21 · Revision 0.6d · R07–R08 · Partial R4**

@@ -1,3 +1,5 @@
+mod resources;
+use resources::Assets;
 mod title;
 use title::document_title;
 mod viewport;
@@ -27,6 +29,7 @@ pub struct Snapshot<'a> {
 pub struct Reader {
     history: History,
     doc: Document,
+    assets: Assets,
     title: String,
     scene: Scene,
     viewport: Viewport,
@@ -39,6 +42,7 @@ impl Reader {
         let page = Page::home();
         let doc = html::parse([page.html], None)?;
         Ok(Self {
+            assets: Assets::prepare(&page, &doc),
             history: History::new(page),
             title: document_title(&doc),
             doc,
@@ -120,7 +124,9 @@ impl Reader {
 
     fn refresh(&mut self, reflow: bool, measure: Measure<'_>) {
         if reflow {
-            self.scene = layout(&self.doc, self.viewport.width(), measure);
+            self.scene = self
+                .assets
+                .render(&self.doc, self.viewport.width(), measure);
         }
         self.scroll_to(self.history.current.scroll);
     }
@@ -184,7 +190,9 @@ impl Reader {
                     return;
                 }
             };
-            self.scene = layout(&doc, self.viewport.width(), measure);
+            let assets = Assets::prepare(page, &doc);
+            self.scene = assets.render(&doc, self.viewport.width(), measure);
+            self.assets = assets;
             self.title = document_title(&doc);
             self.doc = doc;
         }
@@ -206,3 +214,6 @@ impl Reader {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod color_tests;

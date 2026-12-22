@@ -136,6 +136,12 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Percentages are resolved during layout. Metadata stays hidden
 even with author display overrides.
 
+**Styled fixture.** `fixture://reader/color.html` adds a third document,
+with one linked stylesheet and three compiled images. Each resource class
+has its own exact allowlist. Prepare computed styles and decoded images
+once per document and reuse them until replacement. A failed resource
+cannot grant a new document destination.
+
 **Styled flow.** Use the CSS viewport as the initial containing block.
 Resolve percentage widths, margins and padding against the content width.
 An indefinite containing height makes percentage height auto. Collapse only
@@ -246,6 +252,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.7 | 2026-12-21 | [Styled fixture](docs/progress.md#styled-fixture) for R05–R09 and N1. |
 | 0.6d | 2026-12-21 | [Image placement](docs/progress.md#image-placement) for R07–R08. |
 | 0.6c | 2026-12-21 | [Styled flow](docs/progress.md#styled-flow) for R06–R09. |
 | 0.5-images.1 | 2026-12-21 | M3 R07 and S03 [fixture decoding](docs/progress.md#image-decoding) with document-local budgets. |
