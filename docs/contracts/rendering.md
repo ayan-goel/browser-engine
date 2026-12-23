@@ -158,7 +158,7 @@ cannot grant a new document destination.
 Resolve percentage widths, margins and padding against the content width.
 An indefinite containing height makes percentage height auto. Collapse only
 adjacent vertical block margins. Inline content creates anonymous lines.
-Inherit [one of five modes](../decisions/147-preserve-wrap.md) through `Computed::white_space()`.
+Inherit [one of seven modes](../decisions/163-space-finish.md) through `Computed::white_space()`.
 
 | Mode | ASCII whitespace | Soft wrapping |
 | --- | --- | --- |
@@ -167,17 +167,23 @@ Inherit [one of five modes](../decisions/147-preserve-wrap.md) through `Computed
 | [nowrap](../decisions/124-nowrap.md) | Collapse | Suppress |
 | [pre-line](../decisions/130-text-breaks.md) | Collapse spaces and tabs, breaking at newlines | Allow |
 | pre-wrap | Preserve, breaking at newlines | Allow after each sequence of spaces or tabs |
+| break-spaces | Preserve, breaking at newlines | Allow after every space or tab |
+| preserve-breaks nowrap | Collapse spaces and tabs, breaking at newlines | Suppress |
 
 Keep the [normal and pre aliases](../decisions/123-space-flow.md).
 For pre-line, accept `preserve-breaks` alone or with `wrap` in either order.
-Each normalized LF ends a line, including an empty one. A final LF
+Pair it with `nowrap` in either order to suppress soft breaks. In both
+modes each normalized LF ends a line, including an empty one. A final LF
 creates no extra line after it. Remove adjacent collapsible spaces and
 tabs even across inline boundaries. Keep preserved spaces in pre children.
 
 For pre-wrap, accept `preserve` alone or with `wrap` in either order.
 Keep trailing spaces and tabs in the scene even when they hang past
 the available width. Exclude them from fit while retaining inline edges.
-In pre and pre-wrap, use eight-space tab stops from the block content
+For break-spaces, accept the bare keyword and either order with `wrap`.
+Keep the first separator with its word, include all advances in line
+fit and retain every trailing space and tab in the scene.
+In all three preserving modes, use eight-space tab stops from the block content
 edge. Skip a stop less than half a ch away. Keep source tabs in the DOM
 and use a blank run with the actual advance in the scene.
 

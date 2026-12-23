@@ -5,6 +5,10 @@
 use protocol::{Operation, PageFrame, PageRequest, Window};
 
 fn render(html: &str, style_blocks: u8, width: u16) -> PageFrame {
+    reply(html, style_blocks, width).unwrap()
+}
+
+fn reply(html: &str, style_blocks: u8, width: u16) -> Result<PageFrame, protocol::Error> {
     let window = Window {
         width,
         height: 144,
@@ -26,7 +30,7 @@ fn render(html: &str, style_blocks: u8, width: u16) -> PageFrame {
         guest == native,
         "native mismatch at {width}, mask {style_blocks}"
     );
-    PageFrame::read(&guest[..], id, window).unwrap()
+    PageFrame::read(&guest[..], id, window)
 }
 
 #[test]
@@ -74,5 +78,51 @@ fn block_edge_indentation_and_empty_links_match_literal_controls() {
                 .iter()
                 .all(|r| r.target.as_deref() != Some("empty"))
         );
+    }
+}
+
+#[test]
+fn preserved_breaks_and_spaces_match_literal_lines_under_each_policy() {
+    // Default body margins leave 32 px for eight pinned spaces. Only the
+    // sheet suppresses wrapping. The attribute also trims both inner edges.
+    let input = "<style>a{white-space:nowrap preserve-breaks}</style>\
+        <a href=x style='white-space:wrap break-spaces discard-inner'> \tX         B\n\tC\n i i i i i i \t</a>";
+    for (mask, control) in [
+        (
+            0,
+            "<a href=x style='white-space:pre'>X     <br>    B<br>\t<br>C<br> i i i <br>i i i</a>",
+        ),
+        (
+            1,
+            "<a href=x style='white-space:pre'>X     <br>    B<br>\t<br>C<br> i i i <br>i i i</a>",
+        ),
+        (
+            2,
+            "<a href=x style='white-space:nowrap'>X B<br>C<br>i i i i i i</a>",
+        ),
+        (3, "<a href=x>X B C i i i i i i</a>"),
+    ] {
+        let frame = render(input, mask, 48);
+        assert!(frame == render(control, 0, 48), "mask {mask}");
+        assert_eq!(frame.hit_test(9, 16), Some("x"));
+        assert_eq!(frame.hit_test(9, 110), (mask <= 1).then_some("x"));
+    }
+}
+
+#[test]
+fn forced_breaks_bound_runs_without_masking_oversized_text() {
+    // An unbreakable word cannot gain a soft break at the font limit.
+    for mode in ["break-spaces", "preserve-breaks nowrap"] {
+        let page = |size| {
+            format!(
+                "<a href=x style='white-space:{mode}'>A\n{}</a>",
+                "i".repeat(size)
+            )
+        };
+        assert_eq!(render(&page(4096), 0, 80).hit_test(9, 32), Some("x"));
+        assert!(matches!(
+            reply(&page(4097), 0, 80),
+            Err(protocol::Error::Rejected(_))
+        ));
     }
 }

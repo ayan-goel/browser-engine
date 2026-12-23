@@ -67,3 +67,6 @@ No new dependency, storage, permission, UI or gate change.
 
 [ADR 156](156-space-trim.md) subsequently separates non-inherited trim
 flags from the inherited mode and replaces the field with accessors.
+
+[ADR 163](163-space-finish.md) adds break-spaces and preserve-breaks
+with nowrap and checks the same selection from eight prior states.

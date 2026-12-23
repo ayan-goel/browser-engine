@@ -25,7 +25,7 @@ impl<'a> Lines<'a> {
             for part in text.split_inclusive(|c: char| c.is_ascii_whitespace()) {
                 let word = part.trim_ascii_end();
                 self.append(word, style, mode, flow);
-                if mode == WhiteSpace::PreLine && part.ends_with('\n') {
+                if mode.preserves_breaks() && part.ends_with('\n') {
                     // The decoder already folded CRLF. Finish even an empty line
                     // and discard pending space from any preceding inline.
                     self.finish(flow, Some(style.line_height));
@@ -83,11 +83,23 @@ impl<'a> Lines<'a> {
         }
     }
 
+    pub(super) fn open_edges(&mut self) {
+        self.word.extend(self.opening.drain(..).map(|edge| Span {
+            part: Part::Start(edge),
+            width: edge.left(),
+        }));
+    }
+
     pub(super) fn prepare(&mut self, flow: &mut Flow<'_>, next: Next) {
         let image = matches!(next, Next::Image);
         // Delay commitment until the next content so closing edges after
         // trailing spaces still count toward the preceding word's width.
-        if self.hanging && matches!(next, Next::Text | Next::Image)
+        let preserved_break = match self.trailing {
+            Some(WhiteSpace::BreakSpaces) => !matches!(next, Next::Edge),
+            Some(WhiteSpace::PreWrap) => matches!(next, Next::Text | Next::Image),
+            _ => false,
+        };
+        if preserved_break
             || self.space.as_ref().is_some_and(|space| space.wraps)
             || (image || self.after_image) && self.boundary_wraps == Some(true)
         {
@@ -96,10 +108,7 @@ impl<'a> Lines<'a> {
         }
         self.after_image = image;
         let end = self.word.len();
-        self.word.extend(self.opening.drain(..).map(|edge| Span {
-            part: Part::Start(edge),
-            width: edge.left(),
-        }));
+        self.open_edges();
         if let Some(space) = self.space.take()
             && self.boundary_wraps.is_some()
         {

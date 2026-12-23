@@ -52,8 +52,8 @@ as skipped while only pixels are observable. For [display](../decisions/116-disp
 check declaration counts and computed keywords against two prior values.
 Count each scripted position or float group as one skip.
 For [white-space](../decisions/122-white-space-vectors.md), compare parser
-acceptance and the [computed mode](../decisions/147-preserve-wrap.md) independently.
-Check all five prior modes plus a preformatted control with all three
+acceptance and the [computed mode](../decisions/163-space-finish.md) independently.
+Check all seven prior modes plus a preformatted control with all three
 [trim flags](../decisions/156-space-trim.md). Count each top-level
 shorthand call once. Compare each supported trimming spelling with
 literal source cuts in separate scene and RGBA checks.

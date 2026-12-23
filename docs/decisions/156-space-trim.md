@@ -75,3 +75,6 @@ Rollback restores the original field and five prior controls, removes
 the trim grammar and walks, reinstates the 22 known failures and rebuilds
 the guest. Repeat the fixed paint checkpoint on the combined build.
 No persistence, dependency, privilege or gate change.
+
+[ADR 163](163-space-finish.md) adds break-spaces and preserve-breaks
+with nowrap and checks the same selection from eight prior states.

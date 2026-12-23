@@ -8,8 +8,6 @@ fn pinned_white_space() {
     let cases = white_space_cases::cases();
     let mut passed = 0;
     let mut failures = 0;
-    let mut known = 0;
-    let mut improvements = 0;
     for case in &cases {
         let prior = [
             "normal",
@@ -17,6 +15,8 @@ fn pinned_white_space() {
             "nowrap",
             "pre-line",
             "pre-wrap",
+            "break-spaces",
+            "preserve-breaks nowrap",
             "preserve nowrap discard-before discard-after discard-inner",
         ];
         // Each reference must override every prior state. A dropped declaration
@@ -30,34 +30,21 @@ fn pinned_white_space() {
             assert_eq!(style.width(), Length::Px(73.), "{case:?}");
             canonical(style)
         });
-        let expected = case.reference.map_or(prior, |keyword| [keyword; 6]);
+        let expected = case.reference.map_or(prior, |keyword| [keyword; 8]);
         let id = format!("{}:{} white-space:{}", case.file, case.line, case.input);
-        match (case.known_gap(), &actual) {
-            (true, state) if state == &prior => {
-                known += 1;
-                println!(
-                    "{id} known failure: expected {}, retained all six controls",
-                    expected[0]
-                );
-            }
-            (true, state) if state == &expected => {
-                improvements += 1;
-                println!("{id} unexpected pass: got {actual:?}");
-            }
-            (false, state) if state == &expected => passed += 1,
-            _ => {
-                failures += 1;
-                println!("{id} expected {expected:?}, got {actual:?}");
-            }
+        if actual == expected {
+            passed += 1;
+        } else {
+            failures += 1;
+            println!("{id} expected {expected:?}, got {actual:?}");
         }
     }
     println!(
-        "CSS white-space vectors: selected={}, passed={passed}, known failures={known}, \
-         unexpected failures={failures}, unexpected passes={improvements}, skipped=0",
+        "CSS white-space vectors: selected={}, passed={passed}, known failures=0, \
+         unexpected failures={failures}, unexpected passes=0, skipped=0",
         cases.len()
     );
-    assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known), (65, 7));
+    assert_eq!((passed, failures), (72, 0));
 }
 
 // Compare the actual components to the pinned spelling. An explicit trim
@@ -72,6 +59,8 @@ fn canonical(style: engine::css::Computed) -> String {
         (Pre, true) => vec!["pre"],
         (PreLine, true) => vec!["pre-line"],
         (PreWrap, true) => vec!["pre-wrap"],
+        (BreakSpaces, _) => vec!["break-spaces"],
+        (PreserveBreaksNoWrap, _) => vec!["preserve-breaks", "nowrap"],
         (NoWrap, _) => vec!["nowrap"],
         (Normal, false) => vec![],
         (Pre, false) => vec!["preserve", "nowrap"],

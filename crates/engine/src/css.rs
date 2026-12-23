@@ -54,15 +54,24 @@ pub enum WhiteSpace {
     NoWrap,
     PreLine,
     PreWrap,
+    BreakSpaces,
+    PreserveBreaksNoWrap,
 }
 
 impl WhiteSpace {
     pub fn collapses(self) -> bool {
-        !matches!(self, Self::Pre | Self::PreWrap)
+        !matches!(self, Self::Pre | Self::PreWrap | Self::BreakSpaces)
     }
 
     pub fn wraps(self) -> bool {
-        matches!(self, Self::Normal | Self::PreLine | Self::PreWrap)
+        matches!(
+            self,
+            Self::Normal | Self::PreLine | Self::PreWrap | Self::BreakSpaces
+        )
+    }
+
+    pub(crate) fn preserves_breaks(self) -> bool {
+        !matches!(self, Self::Normal | Self::NoWrap)
     }
 }
 

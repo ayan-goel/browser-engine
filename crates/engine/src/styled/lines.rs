@@ -26,7 +26,7 @@ struct Space {
 pub(super) struct Lines<'a> {
     pub(super) marker: Option<usize>,
     pub(super) block_font: Font,
-    hanging: bool,
+    trailing: Option<WhiteSpace>,
     line: Vec<Span<'a>>,
     word: Vec<Span<'a>>,
     opening: Vec<InlineBox<'a>>,
@@ -58,12 +58,25 @@ impl<'a> Lines<'a> {
             }
             // Closing an empty padded inline materializes its edges before
             // the next word. Keep its separator pending across further spaces.
-            if edge.style.white_space() == WhiteSpace::PreLine
-                && self.space.as_ref().is_some_and(|space| space.wraps)
+            if edge.style.white_space() == WhiteSpace::PreserveBreaksNoWrap
+                && let Some(space) = self.space.as_mut()
+                && !space.wraps
             {
-                self.suppress_space = true;
+                // Until content or a forced break resolves this separator,
+                // retain its insertion point across the materialized edges.
+                space.closings += self.opening.len() - space.openings;
+                space.openings = 0;
+                self.open_edges();
+            } else {
+                if matches!(
+                    edge.style.white_space(),
+                    WhiteSpace::PreLine | WhiteSpace::PreserveBreaksNoWrap
+                ) && self.space.as_ref().is_some_and(|space| space.wraps)
+                {
+                    self.suppress_space = true;
+                }
+                self.prepare(flow, Next::Edge);
             }
-            self.prepare(flow, Next::Edge);
         }
         if let Some(space) = &mut self.space {
             space.closings += 1;
@@ -80,7 +93,7 @@ impl<'a> Lines<'a> {
         }
         // Measure each complete span once before testing the group. Measuring
         // every prefix of a long nowrap sequence would be quadratic.
-        let hanging = std::mem::take(&mut self.hanging);
+        let hanging = self.trailing.take() == Some(WhiteSpace::PreWrap);
         let mut standalone = 0.;
         for span in &mut self.word {
             span.measure(flow.measure);
@@ -145,7 +158,17 @@ impl<'a> Lines<'a> {
         // Measurement can return infinity for over-budget runs. Preserve the
         // invalid run for replay refusal without merging the next word into it.
         let fit = if hanging && candidate > flow.block.width {
-            preserved::fit_width(candidate, &merged, flow.measure)
+            // Joined runs can span two modes. A pre-wrap suffix cannot
+            // hang a break-spaces advance already committed to this line
+            // or remove padding that came after it.
+            let minimum = self
+                .word
+                .iter()
+                .fold(self.width, |x, span| match span.part {
+                    Part::Start(_) | Part::End => x + span.width,
+                    _ => x,
+                });
+            preserved::fit_width(candidate, &merged, flow.measure).max(minimum)
         } else {
             candidate
         };
