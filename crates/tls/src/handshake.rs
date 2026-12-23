@@ -198,3 +198,6 @@ impl Protected {
         Ok(Authenticated { finished, session })
     }
 }
+
+#[cfg(test)]
+mod admission;

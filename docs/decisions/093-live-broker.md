@@ -3,8 +3,10 @@
 **M4 component, not activated · 2026-12-22 · F01–F04, N01–N05, S01–S04**
 
 This builds the broker half of [ADR 092](092-page-path.md) up to, but not
-including, activation. The code can load one public HTTPS document with its
-same-origin sheets and images. No app, study or test builds that executable
+including, activation. The original code targeted one public HTTPS
+document with its same-origin sheets and images. [ADR 135](135-status-veto.md)
+now prevents the public TLS path from authorizing any GET without
+authenticated revocation and CT evidence. No app, study or test builds that executable
 and no target holds a network entitlement. [ADR 036](036-broker-authority.md)
 still blocks public loading. No public request has been made.
 

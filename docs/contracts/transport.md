@@ -116,7 +116,7 @@ review bytes in order. Require distinct issuers, no scoped lists and
 strict chain coverage at one checked second. Reject any decrease in
 observed Unix seconds within the review. Each list must already have
 been issued, be less than 24 hours old and precede its signed expiry.
-Keep the handshake unchanged.
+Keep generated lists outside the handshake.
 
 Keep the [embedded CT model](../decisions/113-ct-model.md) confined to
 integration tests. No model output, SCT identifier or timestamp may
@@ -124,6 +124,12 @@ stand in for authenticated evidence on a server path.
 The [Linux reference](../decisions/121-ct-reference.md) checks historical
 SCT signatures in isolation. Keep its library, root file, keys and
 results outside the product.
+
+For [public admission](../decisions/135-status-veto.md), require fresh
+authenticated revocation and CT on the selected path at the checked
+moment for every hop. Reject missing evidence at Certificate, after
+path exclusions and name validation. Return the existing certificate
+failure and no session. No approved positive source ships.
 
 **Controlled HTTPS exchange.** One broker ticket owns one authenticated
 connection. Derive the peer and name from the pinned request, never from

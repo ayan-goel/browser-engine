@@ -44,6 +44,13 @@ impl Peer {
     }
 
     pub fn configured(profile: Profile) -> Self {
+        let [peer] = Self::matching(profile);
+        peer
+    }
+
+    // Independent connections with identical certificates make it possible
+    // to distinguish fresh trust selection from a changed server identity.
+    pub fn matching<const N: usize>(profile: Profile) -> [Self; N] {
         let algorithm = profile.algorithm;
         // Generate fresh keys only in memory. The fixture never trusts a system CA.
         let ca_key = KeyPair::generate_for(algorithm).unwrap();
@@ -93,10 +100,11 @@ impl Peer {
         if profile.tickets > 0 {
             config.max_early_data_size = 1024;
         }
-        Self {
-            server: ServerConnection::new(config.into()).unwrap(),
+        let config = std::sync::Arc::new(config);
+        std::array::from_fn(|_| Self {
+            server: ServerConnection::new(config.clone()).unwrap(),
             root: ca.der().to_vec(),
-        }
+        })
     }
 
     pub fn deliver(&mut self, mut bytes: &[u8]) {
