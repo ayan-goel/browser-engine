@@ -1,10 +1,13 @@
 import AppKit
 
-// Only the study's chapter picker, sidebar toggle and reader are live.
+// Only the study's chapter picker, tab rail, sidebar toggle and reader are live.
 // The rest of the chrome illustrates local states without external effects.
 @MainActor
 final class StudyWindow: Plate {
     var page = ReaderPage(navigation: ReaderQueue())
+    var readers: [ReaderPage] = []
+    var tabButtons: [NSButton] = []
+    var closeTab: NSButton?
     var newTab = NSButton()
     var closePicker: NSButton?
     var collection: ChapterPicker?
@@ -61,13 +64,17 @@ final class StudyWindow: Plate {
         library.isHidden = privateMode
         addSubview(tabs)
         let total = count + (collection == nil ? 0 : 1)
+        tabButtons.removeAll()
+        closeTab = nil
         closePicker = nil
         if !compact { sidebar(total, privateMode) }
         let header = plate(.init(x: x, y: 0, width: width, height: bar), ink.bar)
         navigation(header, compact: compact)
         newTab.target = self
         newTab.action = #selector(openCollection(_:))
-        newTab.isEnabled = collection == nil
+        // Stay within the visible rows of the wide three-reader exercise.
+        // Overflow remains a separate layout sample without live buttons.
+        newTab.isEnabled = collection == nil && readers.count < 3
         closePicker?.target = self
         closePicker?.action = #selector(closeCollection(_:))
         toggle = compact

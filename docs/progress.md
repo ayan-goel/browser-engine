@@ -8,6 +8,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offscreen tab selection
+
+**2026-12-23 · Revision 0.88-study-tabs.1 · M7 · D01, B01–B05**
+
+[ADR 200](decisions/200-study-tabs.md) keeps one local reader per
+tab. Reopening a chapter on every selection would lose the reader's
+position. Retaining it costs one scene per tab. Only the selected
+reader remains attached. No preference, history or reopen storage.
+
+On Apple Silicon the [offscreen comparison](verification/shell.md#reader-chrome-study)
+restored zoom and scroll and ignored retired controls in both ordinary
+and private runs. A background delivery updated its rail title without
+taking selection. Two readers with the same guide URL stayed distinct.
+A fragment updated the committed location without a new delivery.
+Leaving a pending chapter and closing a loading reader each preserved
+the selected guide through late delivery.
+
+Reviewed both new captures against the wide Field Notes reference.
+The first row held the selected sheet, the address and article
+matched it, and the Library appeared only in the ordinary window.
+Both titles fit. The second run matched all 14 previous image hashes.
+The study uses a wide rail with up to three readers. Compact and
+overflow controls, real key focus and production adoption remain open.
+
 ## Directory and layout verification
 
 **2026-12-23 · Revision 0.87 · M6, M7 · X1, D01, R05–R09, S03**

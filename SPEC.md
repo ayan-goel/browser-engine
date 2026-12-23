@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.87 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.88-study-tabs.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -55,7 +55,10 @@ expanded and compact layouts, privacy and failure states against the
 existing reader. Keep the signed reader and its behavior unchanged
 during design. In the offscreen study only, let a new tab show the
 three bundled chapters. Publish the selected page and address together
-after delivery. Keep the private study free of Library destinations.
+after delivery. In the expanded rail, test independent local readers
+with retained zoom and scroll. Bind selection and close actions to
+current controls. Background completion must preserve the foreground
+address and selection. Keep the private study free of Library destinations.
 Full M7 acceptance still requires M6 and D1 evidence.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
@@ -982,6 +985,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.88-study-tabs.1 | 2026-12-23 | [Offscreen tab selection](docs/progress.md#offscreen-tab-selection) checks local reader identity, close, zoom and background delivery (M7, D01, B01–B05). |
 | 0.87 | 2026-12-23 | [Directory and layout verification](docs/progress.md#directory-and-layout-verification) covers 240 local observations, paired layout timings and offscreen chapter selection (M6, M7, X1, D01, R05–R09, S03). |
 | 0.87-directory.1 | 2026-12-23 | [Directory rows](docs/progress.md#directory-rows) check selection, wrapping, color and destination boundaries together (M6, X1, R05–R09, V01–V04). |
 | 0.87-field-notes.1 | 2026-12-23 | [Offscreen Field Notes](docs/progress.md#offscreen-field-notes) explores the local start screen and chapter selection (M7, D01, B01–B05). No shipping change. |

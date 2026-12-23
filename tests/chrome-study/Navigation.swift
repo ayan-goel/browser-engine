@@ -2,7 +2,7 @@ import AppKit
 
 extension StudyWindow {
     @objc func openCollection(_ sender: NSButton) {
-        guard sender === newTab, collection == nil else { return }
+        guard sender === newTab, sender.isEnabled, collection == nil else { return }
         collection = ChapterPicker(ink: ink, owner: self)
         configure(dark: ink.dark, count: count, privateMode: privacy, error: false)
     }
@@ -56,6 +56,7 @@ extension StudyWindow {
             self.page = pending
             self.addSubview(pending)
             self.currentChapter = chapter
+            if !self.readers.isEmpty { self.retainReader(pending) }
             self.count += 1
             self.dismissCollection()
         }

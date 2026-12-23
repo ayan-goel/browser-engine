@@ -68,6 +68,8 @@ func verifyStudy() async throws {
     precondition(!window.isVisible)
     print("Verified overlay separation, identity and sidebar reflow")
     try await checkCollection(in: window)
+    try await checkTabs(in: window, privateMode: false)
+    try await checkTabs(in: window, privateMode: true)
 }
 
 let app = NSApplication.shared

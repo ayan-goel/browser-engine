@@ -41,6 +41,17 @@ exercise New tab, close, rail collapse, a retained close button and
 a retained chapter row. Verify all three delivered titles and addresses.
 Closing during a pending read must leave the previous reader intact.
 
+[The tab comparison](../decisions/200-study-tabs.md) reuses the wide
+window with one independent reader per chapter. Compare `tabs-light`
+and `tabs-private` with the wide reading reference. Require the first
+row to be selected, the two remaining titles to fit, the committed
+color address to match the article, and the Library to appear only
+in the ordinary run. The [interaction checks](../../tests/chrome-study/TabChecks.swift)
+restore zoom and scroll, change a background title, close one of two
+readers with equal URLs and exercise a fragment. Retire a preview on
+tab selection and close during a pending navigation before delivery.
+The last reader stays on the guide in both runs.
+
 ## Native shell
 
 The [recovery driver](../../tests/macos/verify-host.py) requires both the

@@ -42,7 +42,8 @@ next picker. A failure restores the retained page.
 
 The [study checks](../verification/shell.md#reader-chrome-study) use
 a borderless window kept offscreen. The tab rail is illustrative.
-Only the current page survives selection. The address prompt depicts
+Only the current page survives selection in the original picker comparison.
+[ADR 200](200-study-tabs.md) adds a separate run with three retained readers. The address prompt depicts
 focus and accepts no input. No user profile, saved visits, live loads,
 default tab behavior or production window changes. Keep D1 open for
 a design choice, actual tab switching, keyboard and accessibility review.
