@@ -251,6 +251,19 @@ image. The signed session preserved failures, rejected a stopped
 reply, enforced style policy and restored Back. Both caller checks
 rejected the wrong process before commit.
 
+## Media and bookmark build at `dda7541`
+
+The [signed inventory](../../tests/composition/arm64-dda7541.json)
+covers tree `4173554c0cc51acffa57c2e0307647d5a7052e0e`. Its SHA-256
+including LF is
+`a353176c72d96c32a136c78bd944dfa400eadeecd9f30630138da1f5618dc4e7`.
+Only Raster contained the 3,652,493-byte guest. The five direct import
+lists, tool versions and lock digest matched `e2a357f`. Both signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Both caller refusals, stopped reply rejection, style policy, failure
+retention and Back passed. The separate native codec and VM queue
+studies are absent from this application.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

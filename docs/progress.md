@@ -8,6 +8,32 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Media and bookmark verification
+
+**2026-12-23 · Revision 0.94 · M2, M5, M6 · B10, J02, R05–R09, S03, X1**
+
+At `dda7541`, Linux x86-64 and Apple Silicon each passed 522 release
+engine tests, [700 local cases](../tests/compat/README.md), the
+[592 pinned observations](../tests/wpt/README.md#combined-observations),
+53 reader and bridge tests and the serial guest integrations.
+Both debug and release matched the existing paint samples without
+recalibration. V2 counted 34,880 then 67,520 pixels and v4 counted
+36,160 then 68,800. The isolated branch failures below did not
+reproduce in the combined guest.
+
+Two clean Apple Silicon builds agreed on the [remapped guest](decisions/139-apple-inputs.md).
+All 66 other rows matched `784d6a5`. The ordinary [signed composition](decisions/140-signed-evidence.md)
+passed both windows and caller checks. No new application import,
+permission, file URL, public load or arbitrary script execution.
+
+The Apple M3 Pro [cascade comparison](../benchmarks/cascade.md)
+against `784d6a5` matched 180,243,611 bytes in each capture. Paired
+median fresh-style time on index, guide and color fell 3.21–8.26%
+across two captures and two widths. Index and guide requested 208
+extra bytes each at the same call counts. Color requested 752 extra
+bytes and one additional allocation. These measurements exclude
+layout and paint. They cannot isolate the cost of any one feature.
+
 ## Combined media controls
 
 **2026-12-23 · Revision 0.94-media.1 · M6 · X1, R05–R09, S03**
