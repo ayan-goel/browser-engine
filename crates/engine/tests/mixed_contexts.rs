@@ -108,3 +108,54 @@ fn mixed_intrinsic_passes_do_not_duplicate_image_lookups() {
         assert_eq!(scene.hit_test(14., y), None);
     }
 }
+
+#[test]
+fn nested_prefix_preserves_first_id_paint_order_and_rebased_hits() {
+    let markup = "<g>P<f><g style='padding:2px'><div>Q<t><r><c>\
+                  <a id=same href=cell>C</a></c></r>\
+                  <k><a id=same href=caption>D</a></k></t>E</div></g></f>F</g>";
+    let (scene, _) = draw(markup, 320.);
+    check(
+        &scene,
+        &[
+            ("P", 0., 0.),
+            ("Q", 2., 42.),
+            ("D", 12., 22.),
+            ("C", 12., 42.),
+            ("E", 22., 42.),
+            ("F", 0., 64.),
+        ],
+    );
+    // The caption paints first but cannot take the cell's source ID.
+    assert_eq!(scene.anchors["same"], 42.);
+    assert_eq!(scene.links, ["cell", "caption"]);
+    assert_eq!(scene.hit_test(12., 41.99), Some(1));
+    assert_eq!(scene.hit_test(12., 42.), Some(0));
+    assert_eq!(scene.hit_test(22., 42.), None);
+    let mut indices = vec![];
+    for item in &scene.items {
+        if let engine::layout::Paint::Text { run, .. } = item.paint {
+            assert_eq!(item.bounds, scene.runs[run].bounds());
+            indices.push(run);
+        }
+    }
+    assert_eq!(indices, [0, 1, 2, 3, 4, 5]);
+}
+
+#[test]
+fn single_flex_item_layer_stays_between_earlier_text_and_its_children() {
+    let (scene, _) = draw(
+        "A<f style='height:50px'><a href=x style='background:red'>\
+         <g><span style='background:blue'>B</span></g></a></f>C",
+        320.,
+    );
+    check(&scene, &[("A", 0., 0.), ("B", 0., 20.), ("C", 0., 70.)]);
+    use engine::layout::Paint;
+    assert!(matches!(scene.items[0].paint, Paint::Text { run: 0, .. }));
+    assert_eq!(scene.items[1].paint, Paint::Fill { color: 0xff0000ff });
+    assert_eq!(scene.items[2].paint, Paint::Fill { color: 0 });
+    assert_eq!(scene.items[3].paint, Paint::Fill { color: 0x0000ffff });
+    assert!(matches!(scene.items[4].paint, Paint::Text { run: 1, .. }));
+    assert_eq!(scene.hit_test(1., 69.), Some(0));
+    assert_eq!(scene.hit_test(1., 70.), None);
+}

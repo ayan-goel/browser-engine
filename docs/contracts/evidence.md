@@ -33,6 +33,11 @@ The [styled setup comparison](../../benchmarks/flow-cost.md) records
 time before final placement on separate instrumented copies. Keep both
 ordinary layout and allocation probes free of the diagnostic clock.
 
+For [nested placement](../decisions/181-nested-cost.md), vary depth,
+row count, offsets and preceding text. Compare complete scenes, painted
+frames and callback counts before measuring layout. Report exhausted
+guest requests separately from full reply comparisons.
+
 The [target replay](../../benchmarks/apple.md) records Darwin process
 peaks separately from synchronous Rust allocation requests.
 

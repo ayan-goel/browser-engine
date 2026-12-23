@@ -82,6 +82,9 @@ the parent line and format children in content coordinates. The
 can measure all auto widths together before placement. The final
 line baseline determines the [translation](../../crates/engine/src/styled/atomic/placement.rs)
 of the entire local scene. See [ADR 171](../decisions/171-atomic-flow.md).
+[Scene transfer](../decisions/181-nested-cost.md) retains child buffers
+when possible, adjusts text indices and preserves final anchor positions.
+A single flex item places its layer in the existing display list.
 
 [Custom properties](../../crates/engine/src/css/variables.rs) use the
 same ordered declarations. Compute dependencies only on the current element.

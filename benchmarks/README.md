@@ -11,6 +11,8 @@ uses that callback on both sides. Historical results use their original builds.
 
 The [styled setup comparison](flow-cost.md) measures work before
 placement separately from the same ten full layout controls.
+The [nested placement study](nested-cost.md) varies wrapper depth
+and output size and compares guest fuel with native allocation requests.
 
 Run from a clean checkout on a quiet Linux machine with Rust 1.88, cached
 locked dependencies, GNU time at `/usr/bin/time`, coreutils and procfs.

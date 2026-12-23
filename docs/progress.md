@@ -8,6 +8,62 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Nested scene placement
+
+**2026-12-23 · Revision 0.83-nested-cost.1 · M6 · R06, R08–R09, S03, V01–V04**
+
+At `0428ff9` the new translated placement control passed, but the
+buffer ownership check failed on the first run vector. In the initial
+Linux release probe, nesting the same 512 linked rows under one, 32
+and 128 grids requested 1,831,760, 7,980,296 and 26,604,952 bytes per
+layout. All three measured 1,024 strings. At 128 inline levels requests
+reached 51,210,168 bytes. The first transfer trial
+passed the two placement controls and requested 2,256,360 bytes at
+128 grids. With one, eight and 32 mixed groups it still requested
+1,590,612, 2,560,988 and 5,740,956 bytes. Each one-item flex row
+split off its full item list. The first layer assertion missed the
+grid's transparent hit surface. Check it explicitly between the
+background and child paint, as confirmed on the base.
+
+[ADR 181](decisions/181-nested-cost.md) transfers child storage and
+rotates a single flex layer in place. Keep explicit translation for
+fractional offsets and rebasing for earlier runs. This retains work
+at each such level but avoids changing rounding or text indices.
+
+On x86-64 Linux, Rust 1.88.0, one job, offline and locked, both
+profiles passed 207 engine tests filtered to `styled:: paint::`
+(194 filtered out), five mixed tests and nine WPT tests. No change
+to observations, masks or skips. Both host profiles passed the two
+mixed tests with the release guest. In release the five selected
+isolator suites passed 18 tests including 96 operations, with no
+fuel exhaustion. The 32-level mixed test used 20,817,812 fuel and
+4,325,376 linear memory bytes. Engine library and test Clippy and
+release Wasm module Clippy passed with warnings denied.
+
+Both profiles passed five isolator library checks and failed both
+fixed paint checks with Output. The [complete controls](../benchmarks/nested-cost.md#paint-and-depth-controls)
+matched all 307,266 bytes per wire. The unchanged diagnostics found
+27,840 then 60,480 pixels at 6,018,000 fuel for v2 and 6,023,000 for
+v4. Keep both original pauses and recheck after integration.
+
+Two clean-build [paired captures](../benchmarks/nested-cost.md#linux-results)
+matched 105,451,827 scene and frame bytes each. At 128 grids with
+512 linked rows, both widths requested 4,370 allocations totaling
+2,256,360 bytes. Wide layout saved 9.02 and 16.76 ms by paired median.
+At 32 mixed groups the final flex change brought requests down to
+2,070,940 bytes. All six ordinary controls retained allocation counts
+and bytes. Their timings were noisy. All 15 guest replies matched
+native on each pass, including both inputs that exhausted fuel on
+the base. No ceiling changed.
+
+Strict release Clippy passed for the selected isolator library and
+tests. Both standalone probe configurations passed strict Clippy.
+All 16 timing report tests, 16 fixture hashes, 24 WPT hashes, format,
+shell syntax, single-engine, documentation and staged whitespace
+checks passed. No Mac, signed, live, workspace-wide or UI checks.
+Recheck both failed paint observations on the combined renderer.
+No permission, trust, public loading, script or distribution changes.
+
 ## Display verification
 
 **2026-12-23 · Revision 0.82 · M4, M6 · R04–R09, S01–S04, V01–V04**

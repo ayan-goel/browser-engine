@@ -8,6 +8,8 @@ use std::mem;
 mod intrinsic;
 pub(super) use intrinsic::{Probe, Sizes, Widths};
 mod placement;
+#[cfg(test)]
+mod placement_tests;
 pub(super) use placement::append;
 
 #[derive(Default)]
