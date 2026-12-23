@@ -29,6 +29,10 @@ counts and operation counts separate from timings. For the
 [positioning comparison](../../benchmarks/metrics-speed.md) use the
 layout callback on both builds, including both allocation probes.
 
+The [styled setup comparison](../../benchmarks/flow-cost.md) records
+time before final placement on separate instrumented copies. Keep both
+ordinary layout and allocation probes free of the diagnostic clock.
+
 The [target replay](../../benchmarks/apple.md) records Darwin process
 peaks separately from synchronous Rust allocation requests.
 

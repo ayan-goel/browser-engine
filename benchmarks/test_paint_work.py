@@ -32,6 +32,49 @@ class PaintRunner(unittest.TestCase):
         self.assertEqual((ROOT / "results/metrics-alloc.txt").read_bytes(),
                          (ROOT / "results/line-alloc.txt").read_bytes())
 
+    def test_styled_setup_observations(self):
+        layout = runpy.run_path(ROOT / "line-speed.py")
+        for prefix in ("flow-eager", "flow-cost"):
+            self.check_reports(prefix, "KiB", 294, layout["CASES"], layout["STAGES"],
+                               "line-speed-a.txt")
+        self.assertEqual((ROOT / "results/flow-alloc.txt").read_bytes(),
+                         (ROOT / "results/metrics-alloc.txt").read_bytes())
+
+    def test_setup_pairs(self):
+        for prefix in ("flow-eager-setup", "flow-setup", "flow-repeat"):
+            for run in ("a", "b"):
+                path = ROOT / "results" / f"{prefix}-{run}.txt"
+                lines = iter(path.read_text().splitlines())
+                self.assertTrue(next(lines).endswith("(setup ns)"))
+                for case in runner["CASES"]:
+                    self.assertTrue(next(lines).startswith("# load "))
+                    pairs = []
+                    for i in range(-3, 20):
+                        row = next(lines).split()
+                        self.assertEqual(row[:3], [case, str(i), str(i % 2)])
+                        times = list(map(int, row[3:]))
+                        self.assertEqual(len(times), 4)
+                        self.assertGreater(min(times), 0)
+                        if i >= 0:
+                            pairs.append(times)
+                    for j, stage in enumerate(("wide", "narrow")):
+                        a, b = [[pair[i] for pair in pairs] for i in (j, j + 2)]
+                        delta = [y - x for x, y in zip(a, b, strict=True)]
+                        row = next(lines).split()
+                        self.assertEqual(row[:3], ["#", "summary", stage])
+                        expected = [v for data in (a, b, delta) for v in runner["summary"](data)]
+                        self.assertEqual(list(map(float, row[3:])), expected)
+                self.assertEqual(list(lines), ["# complete"])
+
+    def test_setup_requires_both_widths_for_every_reference_and_pair(self):
+        samples = runpy.run_path(ROOT / "flow-setup.py")["samples"]
+        rows = ["1024 1 3", "320 2 4"] * 25
+        self.assertEqual(samples(rows), [(1, 2)] * 23)
+        for bad in [rows[1:], rows[::-1], rows * 2,
+                    ["1024 0 1", *rows[1:]], ["1024 4 4", *rows[1:]]]:
+            with self.assertRaises(ValueError):
+                samples(bad)
+
     def test_apple_positioned_prefixes(self):
         layout = runpy.run_path(ROOT / "line-speed.py")
         self.check_reports("apple-metrics", "bytes", 300, layout["CASES"], layout["STAGES"],

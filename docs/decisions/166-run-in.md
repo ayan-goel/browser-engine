@@ -90,6 +90,9 @@ Guest memory, fuel, paint and hit limits are unchanged.
 inline and run-in flow roots and the fallback for block children
 of a flow run-in. The earlier scope above records the original slice.
 
+[ADR 179](179-flow-cost.md) combines detection with trim and the
+additional table and atomic roles that now require source order.
+
 ## Verification and rollback
 
 [ADR 116](116-display-vectors.md) retains both controls and every

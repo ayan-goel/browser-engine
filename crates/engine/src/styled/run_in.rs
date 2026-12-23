@@ -32,14 +32,7 @@ impl<'a> Plan<'a> {
         root: &'a Computed,
         trimmed: &trim::TextRanges,
         scene: &mut Scene,
-    ) -> Option<Self> {
-        // No additional traversal storage for pages using ordinary flow.
-        if !styles
-            .values()
-            .any(|s| s.display.is_run_in() || s.display.is_table() || s.display.is_atomic())
-        {
-            return None;
-        }
+    ) -> Self {
         let mut plan = Self::default();
         let mut sequence = Sequence::default();
         let mut contexts = Vec::new();
@@ -144,7 +137,7 @@ impl<'a> Plan<'a> {
             Visit::children(&mut stack, &node.children, style, link);
         }
         sequence.finish(&mut plan);
-        Some(plan)
+        plan
     }
 
     pub fn enter(

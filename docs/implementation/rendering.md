@@ -36,6 +36,11 @@ aligns marker ink and hits before the block decoration takes its place.
 [Link compaction](../../crates/engine/src/styled/links.rs) includes marker
 regions in the same pass as other visible text.
 
+One [preflight scan](../decisions/179-flow-cost.md) of the current
+style map selects trimming, source binding, table preparation and atomic
+sizing. Each decision expires with the layout. Only the subsequent DOM
+walks assign owners and geometry.
+
 The [layout entry points](../../crates/engine/src/styled/input.rs)
 prepare [table grids](../../crates/engine/src/styled/table.rs) for
 explicit CSS roles. [Repair](../../crates/engine/src/styled/table/repair.rs)
