@@ -50,4 +50,7 @@ Count every selected vector once, including known gaps. Unexpected
 results in either direction fail the run.
 Separately compare [flow aliases](../decisions/118-display-flow.md)
 with the canonical block and inline scenes and CPU frames on a local fixture.
+For [contents](../decisions/137-display-contents.md), compare the resulting
+scene and frame to an independent fixture without the wrapper decorations.
+Check discovery and linked image regions under each inline policy mask.
 No script execution, CSSOM serialization, public access or M6 qualification.

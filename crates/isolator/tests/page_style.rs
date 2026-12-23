@@ -56,3 +56,57 @@ fn inline_restrictions_apply_to_discovery_and_paint() {
         assert!(isolator::serve(8, id.ids(), &bytes).is_err());
     }
 }
+
+#[test]
+fn contents_controls_image_discovery_and_linked_regions_under_each_mask() {
+    let window = Window {
+        width: 96,
+        height: 64,
+        offset: 0,
+    };
+    let html = b"<style>a,#sheet{display:contents}a{background:red;padding:12px}</style>\
+        <a href=next><img width=20 height=16 src=child>\
+        <img id=sheet width=10 height=16 src=sheet>\
+        <img style='display:contents' width=5 height=16 src=attr>\
+        <span hidden><img src=hidden></span></a>";
+    for (bits, names, width) in [
+        (0, &["child"][..], 20),
+        (1, &["child", "sheet"][..], 30),
+        (2, &["child", "attr"][..], 25),
+        (3, &["child", "sheet", "attr"][..], 35),
+    ] {
+        let request = PageRequest {
+            window,
+            style_blocks: bits,
+            html: html.to_vec(),
+            resources: Default::default(),
+        };
+        let phase = Phase::Images;
+        let id = Operation::new(1, 1, 7).unwrap();
+        let mut bytes = Vec::new();
+        PageScan {
+            request: request.clone(),
+            phase,
+        }
+        .write(&mut bytes, id)
+        .unwrap();
+        let result = isolator::serve(7, id.ids(), &bytes).unwrap();
+        assert_eq!(
+            PageScan::read_names(&result[..], id, phase).unwrap().names,
+            names
+        );
+        let id = Operation::new(1, 1, 8).unwrap();
+        bytes.clear();
+        request.write(&mut bytes, id).unwrap();
+        let result = isolator::serve(8, id.ids(), &bytes).unwrap();
+        let frame = PageFrame::read(&result[..], id, window).unwrap();
+        // With no pixels supplied, each declared image reserves one transparent
+        // link hit. Neither author padding nor the red wrapper can survive.
+        assert_eq!(frame.hits.len(), names.len());
+        assert!(frame.rgba.iter().all(|&byte| byte == 255));
+        assert_eq!(frame.hit_test(7, 16), None);
+        assert_eq!(frame.hit_test(8, 16), Some("next"));
+        assert_eq!(frame.hit_test(8 + width - 1, 16), Some("next"));
+        assert_eq!(frame.hit_test(8 + width, 16), None);
+    }
+}

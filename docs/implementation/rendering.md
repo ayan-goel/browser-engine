@@ -16,10 +16,14 @@ The [whitespace mode](../decisions/124-nowrap.md) distinguishes normal, pre and
 nowrap. The fixture pass recognizes underline or none and solid or absent
 borders. It omits per-side colors and font shorthand.
 
-The [declaration parser](../../crates/engine/src/css/declaration.rs)
+The [display parser](../../crates/engine/src/css/display.rs)
 maps [flow aliases](../decisions/118-display-flow.md) directly to
 `Display::Block` or `Display::Inline`. The tokenizer retains escaped
 names separately so decoding a display keyword cannot extend selector matching.
+After inheritance, adjust [`Display::Contents`](../decisions/137-display-contents.md)
+for the root and exceptional tags. The [styled traversal](../../crates/engine/src/styled.rs)
+visits the other wrappers for style, wrapping and link context without
+opening a block or inline fragment.
 
 The [color parser](../../crates/engine/src/css/color.rs) uses the same
 escaped function names and RGBA8 conversion for [modern and legacy

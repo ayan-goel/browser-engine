@@ -71,4 +71,27 @@ assert.equal(raster.readUInt16LE(32), 320);
 assert.equal(raster.readUInt16LE(34), 240);
 assert.equal(raster.readUInt32BE(36 + 300 * 4), 0x174e56ff);
 assert.equal(raster.subarray(-4).toString(), "next");
+
+// Boxless wrappers still consume DOM depth. The implied html and body
+// leave room for 254 nested elements before a document error.
+const styled = source => execute(2, request(2, 1,
+    "<style>div{display:contents;background:red;padding:4px}</style><body>" + source));
+const direct = styled("A");
+assert.equal(direct[3], 2);
+for (const depth of [253, 254, 255]) {
+    const reply = styled("<div>".repeat(depth) + "A");
+    if (depth <= 254) assert.ok(reply.equals(direct));
+    else assert.deepEqual([reply.length, reply[3]], [32, 3]);
+}
+
+// Removing an edge can join two text nodes into one run. The font
+// ceiling applies to the joined text, with no partial frame on failure.
+for (const size of [4095, 4096, 4097]) {
+    const word = "i".repeat(size);
+    const reply = styled(word.slice(0, 2000) + "<div>" + word.slice(2000));
+    assert.ok(reply.equals(styled(word)));
+    if (size <= 4096) assert.equal(reply[3], 2);
+    else assert.deepEqual([reply.length, reply[3]], [32, 4]);
+}
+
 console.log("No imports. Single-use layout, raster and both discovery modes passed.");

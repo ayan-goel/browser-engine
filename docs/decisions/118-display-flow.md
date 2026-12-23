@@ -13,7 +13,7 @@ is already flow.
 | `flow`, `block flow`, `flow block` | `block` |
 | `inline flow`, `flow inline` | `inline` |
 
-Resolve the complete value during [declaration parsing](../../crates/engine/src/css/declaration.rs).
+Resolve the complete value during [declaration parsing](../../crates/engine/src/css/display.rs).
 This keeps cascade, inheritance, layout and paint on the existing paths.
 Storing outer and inner types independently would retain distinctions that
 these five inputs never need. Revisit that choice before adding any new
@@ -22,7 +22,7 @@ prefix as a fallback could erase a valid earlier declaration.
 
 Use identifier tokens because raw whitespace splitting loses comment
 boundaries and the whitespace consumed by a hexadecimal escape. Keep
-escaped identifiers distinct so only the flow keywords opt into decoding.
+escaped identifiers distinct so only supported keywords opt into decoding.
 This costs a token variant and leaves escaped selectors, property names
 and other value grammars outside this change.
 
@@ -32,3 +32,6 @@ parse and compute to their pinned references. Check scenes and CPU frames
 separately on an authored fixture. Neither observation covers CSSOM spelling,
 position or float adjustments, or new formatting contexts. All gates remain
 unchanged.
+
+[ADR 137](137-display-contents.md) moves the parser and adds one separate
+box-generation keyword. The five flow aliases and their results are unchanged.

@@ -8,6 +8,69 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Boxless normal flow
+
+**2026-12-22 · Revision 0.76-display-contents.1 · M6 · X1, R04–R09, S03, V01–V02**
+
+[ADR 137](decisions/137-display-contents.md) adds a computed
+`Display::Contents` for styled fixtures. Preserve DOM hierarchy and
+inherited text, but skip wrapper geometry, paint, fragment coordinates
+and hits. An inline alias would still generate decorations. Reparenting
+children would change selector matches. Retaining the wrapper costs a
+normal visit and possible wrap restoration. Resolve exceptional display
+before image discovery. No typography arithmetic or paint storage change.
+
+**Regression evidence.** At `debf688` the two reclassified display calls
+retained both controls. The declaration count and seven initial authored
+checks failed. The old guest reported three image names instead of one
+with both sources enabled and failed the nested v2 comparison. Initially
+scheduling wrap restoration after the box branches lost it on unsized
+image fallback. The next image stayed at y = 0. Schedule restoration
+before handling the image. The added inline and contents regression
+now places it at y = 20.
+
+**Linux x86-64, Rust 1.88.0, one job, incremental builds off.**
+`cargo test --offline --locked -p engine --lib --test wpt -- --nocapture --test-threads=1`
+passed in debug and with `--release`, 226 unit and seven WPT tests each.
+The [display sample](../tests/wpt/README.md#display-selection) matched
+73 of 275 with 198 known failures and four scripted skips. Only valid
+line 43 and computed line 46 improved. The ten flow alias matches are
+unchanged. Across [all five selections](../tests/wpt/README.md#combined-observations),
+319 of 592 matched, 268 remained known failures and five were skipped.
+No unexpected results, crashes or timeouts.
+
+[Authored comparisons](verification/rendering.md#offline-display-vectors)
+matched complete scenes and pinned RGBA at 320 and 1024 px, including
+the linked 50% child, exact hit edges and no area for hidden children.
+All twelve [release comparison streams](../benchmarks/compact-edges.md#reproduction)
+matched `debf688` at both widths using only the driver's compare calls.
+No timing, allocation or live memory claim.
+
+**Guest.** `sh tests/module.sh` on Node 24.22.1 matched the v2 control with
+253 and 254 wrappers and at 4,095 and 4,096 joined scalars. The next
+wrapper and scalar gave only 32-byte document and layout errors
+respectively. A temporary v2 comparison of mixed linked text, a block,
+an image fallback and a hidden child with a direct control matched
+30,874, 307,354 and 983,194 bytes at widths 32, 320 and 1024. Inline
+decoration differed at each width. After `sh tests/build-renderer.sh`,
+the module SHA-256 was
+`f170c9893137c54120e7e41998600a115fca2d8e3d3588843ee96d07a4fb1149`.
+With `BROWSER_RENDER_MODULE=$PWD/target/renderer.wasm`, the following checks ran.
+
+- `cargo test --offline --locked --release -p isolator --features embedded --test page_style --test modern_rgb --test page --test image_admission -- --test-threads=1`
+  passed 12 checks including discovery and hit edges at all four masks.
+- `cargo test --offline --locked --release -p isolator --lib --features paint-checkpoint -- --nocapture --test-threads=1`
+  passed five. With unchanged fuel the two painted prefixes moved from
+  9,600 and 42,240 to 234 and 25,600 pixels. The first pause is close
+  to the start of painting. Recheck [both stops](decisions/071-paint-checkpoint.md)
+  on the combined guest and target before integration.
+
+Scoped formatting, strict offline locked Clippy for all engine targets
+and the release embedded isolator page_style test, 24 WPT and 16 fixture
+checksums, `sh tests/single-engine.sh`, `python3 tests/documentation.py`
+and staged whitespace checks passed. No workspace suite, Mac, signed
+launcher, live loading or UI work. No gate change.
+
 ## Shared launch controls
 
 **2026-12-22 · M4 · A03, S01–S04**

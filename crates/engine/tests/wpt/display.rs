@@ -41,6 +41,7 @@ fn pinned_display() {
                 Display::Block => "block",
                 Display::Inline => "inline",
                 Display::None => "none",
+                Display::Contents => "contents",
             }
         });
         let gap = case.known_gap();
@@ -72,5 +73,5 @@ fn pinned_display() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known, skipped), (71, 200, 4));
+    assert_eq!((passed, known, skipped), (73, 198, 4));
 }

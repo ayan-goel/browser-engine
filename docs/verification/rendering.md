@@ -215,9 +215,9 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 71 matches, 200 known failures, four skips and zero
-unexpected results. Require exactly 16 parsed positive declarations,
-200 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 73 matches, 198 known failures, four skips and zero
+unexpected results. Require exactly 18 parsed positive declarations,
+198 rejected positives and 55 invalid rejections in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
@@ -229,6 +229,26 @@ and repeat with `--release`. The [local link fixture](../../crates/engine/src/st
 checks a 20 px inline box and 170 and 522 px block boxes at viewport widths
 of 320 and 1024 px. Check both sides of the hit boundary and a red padding
 pixel. Require equal scenes and byte-identical 1× frames for every alias.
+
+For [contents](../decisions/137-display-contents.md), run
+`cargo test --offline --locked -p engine --lib --test wpt -- display`
+in both profiles. The [computed checks](../../crates/engine/src/css/display_tests.rs)
+cover invalid combinations, explicit inheritance, root and exceptional
+tags, child selectors and percentage bases. The [layout cases](../../crates/engine/src/styled/tests/display_contents.rs)
+compare full scenes, link edges, descendant anchors, 160 and 512 px
+child backgrounds and all 1× frame bytes at 320 and 1024 px. Require
+no anchor coordinate or paint for the wrapper, preserved outer fragments
+and adjacent margins, wrapping after image fallback and cancellation.
+
+Rebuild with `sh tests/module.sh` and `sh tests/build-renderer.sh`.
+Set `export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"` and run
+`cargo test --offline --locked --release -p isolator --features embedded --test page_style -- --test-threads=1`.
+Require the [guest](../../crates/isolator/tests/page_style.rs) to discover
+the child image for all four masks. The image with a sheet rule and
+the one with an attribute return only when that source is blocked.
+Require linked widths of 20, 30, 25 and 35 px in mask order on white.
+Repeat the [partial paint checks](renderer.md#disposable-renderer-launcher)
+on the rebuilt guest before integration.
 
 ## Offline white-space vectors
 
@@ -242,7 +262,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 317 matches, 270 known failures and five skips across 592 observations.
+give 319 matches, 268 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

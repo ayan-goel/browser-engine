@@ -16,6 +16,7 @@ mod color_tests;
 mod container;
 mod declaration;
 mod dimensions;
+mod display;
 #[cfg(test)]
 mod display_tests;
 mod edges;
@@ -38,16 +39,10 @@ use color::Color;
 use declaration::{Choice::*, Specified};
 use dimensions::Dimensions;
 pub use dimensions::Length;
+pub use display::Display;
 pub use edges::Edges;
 use lengths::BoxLengths;
 use typography::{INITIAL_SIZE, NORMAL, Text};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Display {
-    Block,
-    Inline,
-    None,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WhiteSpace {
@@ -217,6 +212,7 @@ pub fn compute_with_policy<'a>(
             specified
                 .display
                 .resolve(initial.display, parent.display, |v| v)
+                .adjusted(name, root)
         };
         let color = specified
             .color
