@@ -137,7 +137,7 @@ pub fn with_images(
                     .flatten()
                     .filter(|p| p.width > 0 && p.height > 0);
                 if style.display.is_block() {
-                    let ordinal = (style.display == Display::ListItem).then(|| {
+                    let ordinal = style.display.is_list_item().then(|| {
                         marker::Counter::advance(
                             &mut counter,
                             name,
@@ -154,12 +154,16 @@ pub fn with_images(
                     }
                     suspended.push(lines.finish_block(&mut flow, Default::default()));
                     let dimensions = flow.block.dimensions(style);
-                    let (start, child) =
-                        BoxStart::open(&mut flow.block, style, &flow.scene, dimensions);
+                    let (start, child) = BoxStart::open(
+                        &mut flow.block,
+                        style,
+                        &flow.scene,
+                        dimensions,
+                        node.parent == Some(doc.root()) || style.display.is_flow_root(),
+                    );
                     let parent = std::mem::replace(&mut flow.block, child);
                     if let Some(number) = ordinal {
-                        lines.marker =
-                            marker::emit(&mut flow, start.outside.x, style, link, number);
+                        lines.marker = marker::emit(&mut flow, start.left, style, link, number);
                     }
                     // Tab stops use the enclosing block's font even inside styled spans.
                     pending.push(Visit::Close(start, parent, block_style, link));
@@ -176,9 +180,7 @@ pub fn with_images(
                     // replace the fallback coordinate after line breaking.
                     let anchor = id_attr.filter(|id| !flow.scene.anchors.contains_key(*id));
                     if let Some(id) = anchor {
-                        flow.scene
-                            .anchors
-                            .insert(id.clone(), flow.block.y + flow.block.pending);
+                        flow.scene.anchors.insert(id.clone(), flow.block.next_y());
                     }
                     let edge = InlineBox {
                         style,

@@ -59,16 +59,13 @@ pub(super) fn block(
         }
         None => declared(style, attrs, &flow.block),
     };
-    let (start, child) = BoxStart::open(&mut flow.block, style, &flow.scene, dimensions);
+    let (start, child) = BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, true);
     if let Some(anchor) = attrs.get("id") {
-        flow.scene
-            .anchors
-            .entry(anchor.clone())
-            .or_insert(flow.block.y);
+        flow.scene.anchors.entry(anchor.clone()).or_insert(start.y);
     }
     let parent = std::mem::replace(&mut flow.block, child);
     if let Some(number) = ordinal {
-        marker::emit(flow, start.outside.x, style, link, number);
+        marker::emit(flow, start.left, style, link, number);
     }
     if let Some(picture) = image {
         let bounds = Rect {

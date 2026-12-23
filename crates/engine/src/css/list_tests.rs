@@ -13,7 +13,9 @@ fn only_complete_block_flow_list_identifiers_override_prior_values() {
     for value in [
         "list-item inline",
         "list-item run-in",
-        "list-item flow-root",
+        "list-item flow-root flow",
+        "list-item flow-root list-item",
+        "inline flow-root list-item",
         "list-item block block",
         "list-item block flow list-item",
         "list-item inherit",
@@ -62,4 +64,29 @@ fn marker_type_inherits_through_boxless_and_non_list_ancestors() {
     assert_eq!(style(page, "u").list_style_type, ListStyleType::Disc);
     assert_eq!(style(page, "h").display, Display::None);
     assert_eq!(style(page, "ordinary").display, Display::Block);
+}
+
+#[test]
+fn flow_root_inheritance_keeps_block_query_width_and_suppression_rules() {
+    let page = r"<html id=root style='display:flow-root'>
+        <style>#box {display:BLOCK/**/flow\2d root !important}
+        #item {display:L\69 st-item/**/flow-root;container-type:inline-size;width:50%}
+        #text {line-height:calc(10cqw)}</style>
+        <body><main id=box style='display:none;width:400px'>
+        <section id=item><span id=text></span><span id=child style='display:inherit'></span>
+        <div id=reset style='display:unset'></div></section>
+        <img id=img style='display:inherit'><br id=br style='display:flow-root'>
+        <div hidden id=hidden style='display:flow-root!important'></div>
+        <script id=script style='display:flow-root!important'>hidden</script></main>";
+    for id in ["root", "box", "img", "br"] {
+        assert_eq!(style(page, id).display, Display::FlowRoot, "{id}");
+    }
+    for id in ["item", "child"] {
+        assert_eq!(style(page, id).display, Display::FlowRootListItem);
+    }
+    assert_eq!(style(page, "text").line_height, 20.);
+    assert_eq!(style(page, "reset").display, Display::Inline);
+    for id in ["hidden", "script"] {
+        assert_eq!(style(page, id).display, Display::None);
+    }
 }

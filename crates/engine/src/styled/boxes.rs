@@ -29,12 +29,29 @@ pub(super) fn fill(scene: &mut Scene, bounds: Rect, color: u32, link: Option<usi
     }
 }
 
+// A sum loses information when another signed margin joins an empty
+// sibling chain. Keep both extremes until a box or line separates them.
+#[derive(Default, Clone, Copy)]
+struct Margins {
+    positive: f64,
+    negative: f64,
+}
+
+impl Margins {
+    fn include(&mut self, value: f64) {
+        self.positive = self.positive.max(value);
+        self.negative = self.negative.min(value);
+    }
+}
+
 pub(super) struct Block {
     pub x: f64,
     pub y: f64,
     pub width: f64,
     pub height: Option<f64>,
-    pub pending: f64,
+    // None allows this box's own margins to adjoin until its first
+    // line or block. An independent context always separates them.
+    pending: Option<Margins>,
     pub line_height: f64,
 }
 
@@ -45,7 +62,7 @@ impl Block {
             y: 0.,
             width,
             height: None,
-            pending: 0.,
+            pending: Some(Margins::default()),
             line_height: 0.,
         }
     }
@@ -59,9 +76,14 @@ impl Block {
         (px(style.width(), self.width), height)
     }
 
+    pub fn next_y(&self) -> f64 {
+        let gap = self.pending.unwrap_or_default();
+        self.y + (gap.positive + gap.negative)
+    }
+
     pub fn gap(&mut self) {
-        self.y += self.pending;
-        self.pending = 0.;
+        self.y = self.next_y();
+        self.pending = Some(Margins::default());
     }
 }
 
@@ -69,8 +91,9 @@ pub(super) struct BoxStart {
     first: usize,
     top: f64,
     bottom: f64,
-    pub(super) outside: Rect,
-    margin: f64,
+    pub left: f64,
+    pub y: f64,
+    width: f64,
 }
 
 impl BoxStart {
@@ -79,17 +102,19 @@ impl BoxStart {
         style: &Computed,
         scene: &Scene,
         (declared_width, height): (Option<f64>, Option<f64>),
+        independent: bool,
     ) -> (Self, Block) {
         let width = parent.width;
         let length = |n| px(n, width).unwrap_or(0.);
         let m = style.margin();
         let p = style.padding();
         let b = style.border_width;
-        // Opposing signs add. Like signs collapse to the larger magnitude.
-        let a = parent.pending;
-        let next = length(m.top);
-        parent.y += a.max(next).max(0.) + a.min(next).min(0.);
-        parent.pending = 0.;
+        // Leave the parent's cursor at the previous border edge until
+        // close. An empty ordinary block can extend this same margin.
+        parent
+            .pending
+            .get_or_insert_default()
+            .include(length(m.top));
         let left = length(p.left) + b.left;
         let right = length(p.right) + b.right;
         let top = length(p.top) + b.top;
@@ -102,18 +127,15 @@ impl BoxStart {
             (Length::Auto, _) => spare,
             _ => length(m.left),
         };
-        let outside = Rect {
-            x: parent.x + offset,
-            y: parent.y,
-            width: inner + left + right,
-            height: 0.,
-        };
+        let x = parent.x + offset;
+        let y = parent.next_y();
+        let separated = independent || top > 0. || bottom > 0. || height.is_some_and(|h| h > 0.);
         let child = Block {
-            x: outside.x + left,
-            y: outside.y + top,
+            x: x + left,
+            y: y + top,
             width: inner,
             height,
-            pending: 0.,
+            pending: separated.then(Margins::default),
             line_height: style.line_height,
         };
         (
@@ -121,8 +143,9 @@ impl BoxStart {
                 first: scene.items.len(),
                 top: child.y,
                 bottom,
-                outside,
-                margin: length(m.bottom),
+                left: x,
+                y,
+                width: inner + left + right,
             },
             child,
         )
@@ -136,23 +159,32 @@ impl BoxStart {
         scene: &mut Scene,
         link: Option<usize>,
     ) {
+        let margin = px(style.margin().bottom, parent.width).unwrap_or(0.);
+        let marked = style.display.is_list_item()
+            && style.list_style_type != crate::css::ListStyleType::None;
+        if child.pending.is_none() && !marked {
+            parent.pending.get_or_insert_default().include(margin);
+            return;
+        }
+        // Finish the inner margin before measuring auto height. Only
+        // the box's own bottom margin belongs to the following sibling.
         child.gap();
-        // A marker alone reserves one line. A fixed height still controls
-        // sibling placement while the overflow remains scrollable.
-        if style.display == Display::ListItem
-            && style.list_style_type != crate::css::ListStyleType::None
-        {
+        if marked {
             child.y = child.y.max(self.top + style.line_height);
         }
         let bottom = self.top + child.height.unwrap_or(child.y - self.top).max(0.) + self.bottom;
         parent.y = bottom;
-        parent.pending = self.margin;
+        let mut next = Margins::default();
+        next.include(margin);
+        parent.pending = Some(next);
         // Fixed-height descendants may overflow. Keep that ink scrollable
         // without moving the following sibling away from its normal position.
         scene.height = scene.height.max(bottom).max(child.y);
         let rect = Rect {
-            height: bottom - self.outside.y,
-            ..self.outside
+            x: self.left,
+            y: self.y,
+            width: self.width,
+            height: bottom - self.y,
         };
         decorate(scene, self.first, rect, style, style.border_width, link);
     }
@@ -166,11 +198,13 @@ pub(super) fn decorate(
     b: crate::css::Edges<f64>,
     link: Option<usize>,
 ) {
-    // A transparent linked box still needs a hit region for its padding.
-    // Avoid a second item for plain links whose text already owns its hits.
+    // The principal box of a linked flow root also owns the gaps around
+    // its children. Plain inline links can rely on the text hits alone.
     if style.background & 255 == 0
         && b == crate::css::Edges::all(0.)
-        && (link.is_none() || style.padding() == crate::css::Edges::all(Length::Px(0.)))
+        && (link.is_none()
+            || (!style.display.is_flow_root()
+                && style.padding() == crate::css::Edges::all(Length::Px(0.))))
     {
         return;
     }

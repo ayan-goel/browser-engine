@@ -8,6 +8,82 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Block flow roots
+
+**2026-12-22 · Revision 0.79-flow-root.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+[ADR 155](decisions/155-flow-root.md) adds block flow roots with and
+without outside markers. The engine already kept child margins within
+each block. Preserve that geometry and distinguish an empty independent
+box from an ordinary empty leaf. A single pending sum loses information
+when a third signed margin joins. Keep both extremes and resolve the
+bottom margin at close to avoid extra stack storage. General collapse
+between an ordinary parent and its children remains open.
+
+With the revised expectations on `6b17fe6`, the first new declaration
+failed at valid line 48. All 22 new display observations retained both
+prior values. The four initial layout cases failed. In particular, the
+next block after a mixed-sign chain started at 24 px instead of 14 px.
+The [regressions](../crates/engine/src/styled/tests/flow_root.rs) now
+distinguish two gaps around an empty flow root from one through an
+ordinary block, and check nested list numbering, fixed overflow,
+transparent hits, image arrival, cancellation and complete frames.
+
+A temporary debug check enumerated all four adjoining margin values
+from −9, −3, 0, 4 and 11 px between fixed 40 and 50 px blocks. All
+1,875 last anchors and heights agreed with independent extrema over
+one four-margin group for a block and two pairs for a flow root or
+a flow-root list item with marker type none.
+
+A temporary native release probe with a zero body margin and two
+stylesheet nodes nested 253 and 254 empty flow roots with 2 px top
+and 1 px bottom margins. Their heights were 759 and 762 px. A 255th
+failed with the nesting limit. Adjacent 2 px decimal flow-root items
+produced 99,993 and 99,994 labels at 99,999 and 100,000 total nodes.
+The final numbers and heights matched. One more item failed at the
+node limit. Neither check rasterized the large scene.
+
+**Linux x86-64 · Rust 1.88.0 · one job · incremental off.**
+`cargo test --locked --offline -p engine --lib --test wpt -- --nocapture --test-threads=1`
+passed 268 unit and seven integration tests in debug and with
+`--release`. The [display selection](../tests/wpt/README.md#display-selection)
+matched 117 of 275 with 154 known failures and four skips. Valid lines
+48, 55–56, 60–61 and 78–83 and their computed partners improved.
+Across 592 observations, 402 matched, 185 remained known failures and
+five were skipped. No unexpected results, crashes or timeouts.
+
+All twelve [comparison streams](../benchmarks/compact-edges.md#reproduction)
+matched the base byte for byte using the release probes and only the
+driver's compare calls. This covers HTML, scenes and frames at 320 and
+1024 px. The release `viewport-alloc` example's raw stdout for index,
+guide, color, 1000, 10000 and 100000 matched the base and the six
+[retained sets of rows](../benchmarks/results/viewport-alloc-931f4ff-a.txt)
+across 618 cycles. The same calls and requested bytes on existing inputs
+give no timing, peak heap or new flow-root workload estimate.
+
+`sh tests/module.sh` passed with zero imports on Node 24.22.1.
+`sh tests/build-renderer.sh` produced SHA-256
+`50b62c92c65de7301ad51064ccd586034925e3243ee61d7e541b327fc9ad2c02`.
+With this guest as `BROWSER_RENDER_MODULE`,
+`cargo test --offline --locked --release -p isolator --features embedded --test page_style --test page --test flow_root --no-fail-fast -- --test-threads=1`
+passed all eight tests. [Flow-root discovery and page replies](../crates/isolator/tests/flow_root.rs)
+matched native bytes under all four style masks, including the marker,
+image suppression, hits and background colors.
+
+**Checkpoint open.** On the same guest,
+`cargo test --offline --locked --release -p isolator --lib --features paint-checkpoint -- --nocapture --test-threads=1`
+passed four of five. The fixed 5,753,000 fuel pause failed with
+`Output`. The [diagnostic](decisions/071-paint-checkpoint.md) saw 246
+then 26,560 pixels at 5,765,000 plus 5,000 fuel. No calibration change.
+Repeat the fixed check on the combined guest before relying on it.
+
+Formatting passed for engine and isolator. Strict locked offline Clippy
+passed on all engine targets in debug and release and on the three
+release embedded isolator test targets above. All 16 fixture and 24 WPT
+checksums, `sh tests/single-engine.sh`, `python3 tests/documentation.py`
+(187 documents) and `git diff --cached --check` passed. No workspace-wide
+suite, Mac run, live loads, permission changes or gate changes.
+
 ## Offline Mac signature checks
 
 **2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**

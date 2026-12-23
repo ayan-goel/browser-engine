@@ -13,6 +13,8 @@ Keep the distinct computed value through explicit inheritance, block
 sizing and query width resolution. A plain block alias would lose the
 marker and advance no counter. Reject inline items, run-in, flow-root,
 duplicate roles and unsupported combinations in full.
+[ADR 155](155-flow-root.md) subsequently adds block flow roots with
+optional list markers and keeps the other exclusions.
 
 This slice covers author CSS. Keep the existing styled fixture defaults
 for `li` and the [original reader](../../crates/engine/src/layout/tree.rs)

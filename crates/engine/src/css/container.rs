@@ -15,14 +15,16 @@ impl Context {
         let block_width = match style.display {
             Display::None => None,
             Display::Inline | Display::Contents => self.block_width,
-            Display::Block | Display::ListItem => match style.width() {
-                Length::Px(px) => Some(px),
-                Length::Percent(percent) => self
-                    .block_width
-                    .map(|width| width * (percent / 100.))
-                    .filter(|width| width.is_finite()),
-                Length::Auto | Length::Calc { .. } => None,
-            },
+            Display::Block | Display::ListItem | Display::FlowRoot | Display::FlowRootListItem => {
+                match style.width() {
+                    Length::Px(px) => Some(px),
+                    Length::Percent(percent) => self
+                        .block_width
+                        .map(|width| width * (percent / 100.))
+                        .filter(|width| width.is_finite()),
+                    Length::Auto | Length::Calc { .. } => None,
+                }
+            }
         };
         // An unresolved nearer container must not expose an outer width.
         let query_width = if !inline_size {

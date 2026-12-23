@@ -35,3 +35,6 @@ unchanged.
 
 [ADR 137](137-display-contents.md) moves the parser and adds one separate
 box-generation keyword. The five flow aliases and their results are unchanged.
+
+[ADR 155](155-flow-root.md) adds block flow roots and preserves the
+independent inner mode in two new computed variants.

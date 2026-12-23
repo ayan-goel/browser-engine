@@ -237,9 +237,9 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 95 matches, 176 known failures, four skips and zero
-unexpected results. Require exactly 40 parsed positive declarations,
-176 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 117 matches, 154 known failures, four skips and zero
+unexpected results. Require exactly 62 parsed positive declarations,
+154 rejected positives and 55 invalid rejections in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
@@ -251,6 +251,17 @@ and repeat with `--release`. The [local link fixture](../../crates/engine/src/st
 checks a 20 px inline box and 170 and 522 px block boxes at viewport widths
 of 320 and 1024 px. Check both sides of the hit boundary and a red padding
 pixel. Require equal scenes and byte-identical 1× frames for every alias.
+
+For [block flow roots](../decisions/155-flow-root.md), run
+`cargo test --offline --locked -p engine --lib -- flow_root` in both
+profiles. Check the [computed modes](../../crates/engine/src/css/list_tests.rs),
+including inheritance, root, replaced elements and hidden content.
+The [layout tests](../../crates/engine/src/styled/tests/flow_root.rs)
+check both edges of a 37 px transparent linked box at 320 and 1024 px.
+Require the next block at 11 px after an empty ordinary block and at
+20 px after an empty flow root. Verify signed gaps, marker numbering,
+image arrival, cancellation and complete RGBA equality within each
+group of spellings.
 
 For [block flow list items](../decisions/145-list-flow.md), run
 `cargo test --offline --locked -p engine --lib -- list_flow list_tests`
@@ -284,7 +295,12 @@ and adjacent margins, wrapping after image fallback and cancellation.
 
 Rebuild with `sh tests/module.sh` and `sh tests/build-renderer.sh`.
 Set `export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"` and run
-`cargo test --offline --locked --release -p isolator --features embedded --test page_style -- --test-threads=1`.
+`cargo test --offline --locked --release -p isolator --features embedded --test page_style --test flow_root -- --test-threads=1`.
+In the [flow root case](../../crates/isolator/tests/flow_root.rs), require
+native and guest bytes to agree for every image scan and page. Only
+`visible` may be discovered. At (75, 16) require red, red, blue and
+white in mask order. When the sheet applies, check both sides of the
+24 px box's bottom edge and the effect of the attribute on the marker.
 Require the [guest](../../crates/isolator/tests/page_style.rs) to discover
 the child image for all four masks. The image with a sheet rule and
 the one with an attribute return only when that source is blocked.
@@ -304,7 +320,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 380 matches, 207 known failures and five skips across 592 observations.
+give 402 matches, 185 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

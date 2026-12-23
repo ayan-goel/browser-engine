@@ -2,7 +2,7 @@
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
 RGBA function names, supported `list-style-type` keywords and the display
-keywords `flow`, `block`, `inline`, `list-item` and `contents`.
+keywords `flow`, `flow-root`, `block`, `inline`, `list-item` and `contents`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
 
@@ -36,8 +36,18 @@ final NaN as zero. Variables and missing channels remain unsupported.
 as ASCII case-insensitive identifiers. Comments can separate two keywords
 without spaces. A comment inside one keyword splits it into distinct tokens.
 Reject extra tokens, duplicate keywords and unsupported modes including
-`flow-root` and `inline-block`. Preserve earlier declarations and continue
+`inline flow-root` and `inline-block`. Preserve earlier declarations and continue
 at the next declaration boundary.
+
+A [block flow root](../decisions/155-flow-root.md) takes one `flow-root`
+and optionally one `list-item` and one `block` in any order. Keep the
+child margins inside the independent block, even at zero height.
+Adjoin its outer margins only to neighboring blocks in the supported
+sibling model. A flow root separates the preceding and following
+gaps even if empty. An ordinary empty block with zero or auto height,
+no vertical border or padding, no visible marker, no line and no child
+box allows the gaps to join. Combine the largest positive and most
+negative values once. General parent-child collapse remains unsupported.
 
 Accept [`contents`](../decisions/137-display-contents.md) as a standalone
 keyword. Adjust the document element to block and the listed exceptional
@@ -49,9 +59,9 @@ A declared inline-size container still needs a supported block box.
 
 **[Outside markers](../decisions/145-list-flow.md).** In styled fixtures,
 select items explicitly, for example `li { display: list-item }`.
-The principal box uses block flow. Default `list-style-type` to disc,
-with decimal on `ol` and disc on `ul`. Inherit through ordinary and
-boxless ancestors. Accept none to omit the marker while counting the item.
+Use block flow or block flow-root for the principal box. Default
+`list-style-type` to disc, with decimal on `ol` and disc on `ul`. Inherit
+through ordinary and boxless ancestors. Accept none to omit the marker while counting the item.
 Boxed `ol` and `ul` restart numbering. Accept complete signed 32-bit
 integers for `ol start` and ordered `li value`, ignoring invalid values.
 Outside lists, an implicit counter covers the initiating item, its
