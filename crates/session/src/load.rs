@@ -16,6 +16,12 @@ pub(crate) struct Load {
     stage: Stage,
 }
 
+/// Derive the expected media from the outstanding call, never from a reply.
+pub(crate) enum BrokerRole {
+    Document,
+    Fetch(resources::Subresource),
+}
+
 enum Stage {
     Opening,
     // Only allocate the manifest or provisional surface during its own
@@ -82,11 +88,12 @@ impl Load {
 
     /// Broker and launcher numbers can coincide. Only an open or an
     /// outstanding resource fetch owns a broker ticket.
-    pub fn awaiting_broker(&self, ticket: Ticket) -> bool {
+    pub fn broker_role(&self, ticket: Ticket) -> Option<BrokerRole> {
         match &self.stage {
-            Stage::Opening => ticket.document == self.document && ticket.operation == 1,
-            Stage::Gathering(gather) => gather.resource(ticket),
-            Stage::Painting { .. } => false,
+            Stage::Opening => (ticket.document == self.document && ticket.operation == 1)
+                .then_some(BrokerRole::Document),
+            Stage::Gathering(gather) => gather.resource(ticket).map(BrokerRole::Fetch),
+            Stage::Painting { .. } => None,
         }
     }
 
@@ -99,7 +106,7 @@ impl Load {
         out: &mut Vec<Effect>,
     ) -> Result<(), Reason> {
         // Rust callers can deliver events without the C admission check.
-        if !self.awaiting_broker(ticket) {
+        if self.broker_role(ticket).is_none() {
             return Ok(());
         }
         match &mut self.stage {

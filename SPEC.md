@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.78-mac-crypto.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.79-audit-pipeline.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -149,6 +149,12 @@ At [Rust receipt admission](docs/decisions/111-broker-freshness.md), check
 for undrained effects first. Require the current document and outstanding
 broker operation in its open or fetch phase before reading either buffer
 or allocating. Recheck the ticket when applying the result.
+At the [session boundary](docs/decisions/153-audit-pipeline.md), require
+canonical fragment-free broker URLs, role-matched media and lengths, and
+empty failure payloads with consistent status fields. Fail malformed current
+receipts without scheduling dependent work. Apply the same queue and copy
+lifetime to both services. A busy reply preserves the last effect. An
+accepted stale reply ends its copy lifetime without reading reply bytes.
 Keep the style mask through every scan, band and resize. Expose the trusted
 request window on both scan and raster effects so the shell can bound
 replies before reading them. Match each reply to
@@ -661,6 +667,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.79-audit-pipeline.1 | 2026-12-22 | [Document and response self-audit](docs/progress.md#document-and-response-self-audit) checks staged discovery, policy, limits and session receipt handling (M4, A03, B06–B09, F01–F04, N01–N02, P01, S02–S04). No gate change. |
 | 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |

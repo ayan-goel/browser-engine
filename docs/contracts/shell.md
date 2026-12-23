@@ -49,6 +49,12 @@ readable buffers through the call even for retired work. Queued effects
 take priority. Otherwise accept a stale receipt with no effects and
 without reading the URL or body. Only a matching open or fetch can
 consume either buffer. An invalid current reply still resolves the call.
+[Both services](../decisions/153-audit-pipeline.md) preserve the last
+copy on Busy and release it on every accepted event, including stale
+replies. A broker success requires canonical fragment-free URL bytes,
+media and length matching the pending role, and zero HTTP status. Failures
+carry no URL, body or media. Reserve DNS for opens and HTTP codes for
+terminal statuses. Reject inconsistent receipts before advancing a scan.
 
 For [v4 sessions](../decisions/101-session-v4.md), rebuild both sides with
 the appended SessionReceipt.style_blocks byte (offset 56, record size 64

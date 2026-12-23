@@ -20,6 +20,13 @@ controls, with earlier target evidence identified separately.
 | Document and renderer | [Response review](decisions/070-static-response-review.md) records the header and metadata assumptions. The [host](../crates/isolator/src/lib.rs) rejects imports, caps memory at 192 MiB, checks output bounds before copying and meters guest execution. | **Open.** Module validation precedes the fuelled store. Count host work and copies separately. Recheck header policy, image costs, cancellation and late replies in the integrated signed path. A test-only partial paint proves progress, not production isolation. |
 | Dependencies and target | The [source inventory](verification/network.md#audit-coverage) compares roles and unpacked bytes. [Apple inputs](decisions/139-apple-inputs.md) use remapped paths. The [signed record](decisions/140-signed-evidence.md) covers a different recipe and a synthetic service. | **Open.** Reconcile the exact toolchain, supported OS, advisory and license status, build scripts, native objects and actual signed slices. The two guest digests cannot substitute for one another. |
 
+The [document and response review](decisions/153-audit-pipeline.md)
+at `6b17fe6` and its corrected Rust tree covers the HTTP scheduler,
+discovery, v4 packets and portable session. It found that some malformed
+broker receipts could advance a load, and a stale renderer callback could
+leave the last packet readable. Both have [local regression checks](verification/network.md#document-and-response-self-audit).
+Signed delivery, guest costs and actual cancellation remain open.
+
 The [dependency self-audit](decisions/144-audit-review.md) identifies
 seven changed webpki source paths in both Linux profiles. It also
 confirms the Wasmi loop dispatch selection. The controlled TLS peer
