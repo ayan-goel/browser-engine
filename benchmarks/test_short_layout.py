@@ -91,8 +91,8 @@ class ShortLayout(unittest.TestCase):
         checks = test_paint_work.PaintRunner()
         for kind in ("layout", "replay"):
             cases = study["CASES"] if kind == "layout" else study["REPLAY"]
-            for build in ("apple", "integrated"):
-                checks.check_reports(f"short-{build}-{kind}", "bytes", 4 + 29 * len(cases),
+            for build in ("short-apple", "short-integrated", "row-apple", "row-integrated"):
+                checks.check_reports(f"{build}-{kind}", "bytes", 4 + 29 * len(cases),
                                      cases, ("wide", "narrow"), f"short-{kind}-a.txt")
 
     def rows(self, name):

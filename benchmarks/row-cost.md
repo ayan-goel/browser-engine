@@ -148,3 +148,67 @@ counts. They do not isolate the cause. The report test records both
 increases separately and checks the original budget on every request.
 No exhaustion occurred. The [fixed partial-paint checks](../docs/progress.md#block-edge-costs)
 failed separately.
+
+## Isolated Apple Silicon comparison
+
+Use the full command above at the isolated ADR 195 revision, `3e29da9`. The
+[recorded inputs](results/row-apple-inputs.txt) identify the staged
+candidate before writing up the results. The engine source trees are
+identical to those in the comparison with `df839db`. M3 Pro, Darwin
+27.2.0 arm64, Rust 1.88.0, one build job and local fixtures only.
+
+Both [layout A](results/row-apple-layout-a.txt) and [layout B](results/row-apple-layout-b.txt)
+matched 85,527,647 serialized scene and frame bytes. The [allocations](results/row-alloc.txt)
+and [16 guest comparisons](results/row-guest.txt) matched Linux exactly.
+Linear memory held steady. Fuel fell in 14 pairs, including 2.25–2.28%
+for 1,000 nodes. Color cost 1.19% and 1.21% more at 1,024 and 320 px.
+The isolated [callback A](results/row-apple-replay-a.txt) and
+[callback B](results/row-apple-replay-b.txt) use the same text code
+on both sides.
+
+Each cell gives the median paired difference in microseconds followed
+by its unscaled MAD. Negative values favor the candidate. Each capture
+alternates process order after three warmups and keeps 20 sample pairs.
+
+| Nodes | Wide A | Narrow A | Wide B | Narrow B |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | −12.81 ± 0.98 | −12.52 ± 0.75 | −13.44 ± 1.25 | −12.81 ± 0.58 |
+| 10,000 | −111.83 ± 17.29 | −132.06 ± 12.23 | −127.35 ± 71.90 | −140.50 ± 42.21 |
+| 100,000 | −594.15 ± 703.06 | −825.69 ± 278.75 | −964.92 ± 552.37 | −783.31 ± 649.21 |
+
+The 1,000-node gain was 12.95–13.91% of the corresponding baseline median.
+All four 100,000-node deltas favored the change, with one smaller than
+the MAD. Short Latin rows were 0.40–0.61 µs slower within dispersion.
+Index, guide and color paired differences ranged from −1.46 to +0.19 µs.
+These are layout-only measurements on a shared host. They do not
+establish first-frame latency or performance on live sites.
+
+## Integrated Apple Silicon comparison
+
+Compare `070da2c` directly with `d241d6a` using the native command
+above from the latter checkout. This spans the original short-line
+work, both sets of CSS changes and the block edge change. The
+[inputs](results/row-integrated-inputs.txt) give the exact trees.
+Use [layout A](results/row-integrated-layout-a.txt) and
+[layout B](results/row-integrated-layout-b.txt) for end-to-end layout
+times. [Replay A](results/row-integrated-replay-a.txt) and
+[replay B](results/row-integrated-replay-b.txt) isolate text callbacks.
+Both layout captures matched the 85,527,647-byte output comparison
+and the same 22 allocation rows. This comparison excludes guest work.
+
+Median paired changes in microseconds, with the same widths and
+dispersion calculation as the isolated run above, were as follows.
+
+| Nodes | Wide A | Narrow A | Wide B | Narrow B |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | −4.23 ± 1.77 | −5.40 ± 0.88 | −7.23 ± 1.08 | −7.15 ± 0.75 |
+| 10,000 | −56.67 ± 19.56 | −51.83 ± 3.65 | −52.50 ± 24.56 | −48.86 ± 6.13 |
+| 100,000 | −1,133.85 ± 709.63 | −612.21 ± 265.44 | −1,029.37 ± 894.13 | −602.63 ± 105.71 |
+
+The prior 1,000-node regression reversed at both widths. Relative
+to the older baseline, paired medians fell 4.6–7.9% on 1,000 nodes
+and 4.8–7.9% on 100,000 nodes. The ordinary pages were mixed.
+Index rose 3.73 and 4.19 µs in A and fell 2.10 and 1.21 µs in B.
+Guide fell by 0.04–0.56 µs. Color moved between −0.31 and +0.42 µs.
+All four short Latin changes were within paired MAD. These data
+support a repeated-block improvement only.

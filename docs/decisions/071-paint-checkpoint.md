@@ -94,6 +94,14 @@ first small portion of the fill. Use 5,991,000 and 5,996,000 with the
 same 5,000-unit second slice and complete prefix and suffix checks.
 Keep the runtime budget unchanged.
 
+At `d241d6a` both Linux and Apple Silicon reported Output at both
+previous positions. V2 found 175 then 20,480 pixels starting at
+6,007,000 fuel. V4 found 127 then 16,320 starting at 6,012,000.
+Use the second sample from each diagnostic as the new first observation.
+These positions, 6,012,000 and 6,017,000, already show complete rows
+and leave room for another 5,000 units on each unfinished surface.
+Retain the fixed single attempt, every pixel check and all runtime limits.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

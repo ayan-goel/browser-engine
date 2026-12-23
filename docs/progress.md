@@ -8,6 +8,42 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Directory and layout verification
+
+**2026-12-23 · Revision 0.87 · M6, M7 · X1, D01, R05–R09, S03**
+
+At `d241d6a`, Linux and Apple Silicon each passed 477 release engine
+library tests. The [local corpus](../tests/compat/README.md) grew
+from 108 to 240 observations. All 48 structural selectors, 48 HSL
+colors, 24 emergency wraps and 12 directory rows passed alongside
+the original 108. The [pinned corpus](../tests/wpt/README.md#combined-observations)
+remained separate at 592 passes. Neither group had skips. The
+[offscreen start](decisions/196-field-notes.md) changes no app defaults.
+
+The [Apple Silicon comparison](../benchmarks/row-cost.md#integrated-apple-silicon-comparison)
+against `070da2c` recovered the repeated-row slowdown at both widths
+in both runs. The 1,000-node median paired savings were 4.23–7.23 µs
+and the 100,000-node savings were 0.60–1.13 ms. Ordinary pages gave
+mixed results. On the isolated block change the color guest used
+1.19–1.21% more fuel, while the other 14 requests used less. Allocation
+counts and requested bytes matched across all 22 rows.
+
+Two clean Apple builds agreed on the [remapped guest](decisions/139-apple-inputs.md)
+and the remaining 66 rows matched `df839db`. The separate
+[signed composition](decisions/140-signed-evidence.md) matched
+both fixture windows and rejected mismatched callers. Both hosts
+missed both previous [test pauses](decisions/071-paint-checkpoint.md)
+and reported identical positions for the partial fills.
+
+With the first pauses at 6,012,000 and 6,017,000 fuel, debug and
+release on each host passed all seven isolator library checks.
+V2 counted 20,480 then 53,120 pixels, v4 counted 16,320 then
+48,960. Both used the original 5,000-unit second slice, strict growth,
+same surface and all-white suffix. No runtime limit changed. The debug
+reruns also matched the 240 local and 592 pinned cases. Both profiles
+passed all 15 guest tests across the eight local groups. The archive
+checks recomputed both Apple layout and callback comparisons.
+
 ## Directory rows
 
 **2026-12-23 · Revision 0.87-directory.1 · M6 · X1, R05–R09, V01–V04**

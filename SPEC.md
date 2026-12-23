@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.87-directory.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.87 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -982,6 +982,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.87 | 2026-12-23 | [Directory and layout verification](docs/progress.md#directory-and-layout-verification) covers 240 local observations, paired layout timings and offscreen chapter selection (M6, M7, X1, D01, R05–R09, S03). |
 | 0.87-directory.1 | 2026-12-23 | [Directory rows](docs/progress.md#directory-rows) check selection, wrapping, color and destination boundaries together (M6, X1, R05–R09, V01–V04). |
 | 0.87-field-notes.1 | 2026-12-23 | [Offscreen Field Notes](docs/progress.md#offscreen-field-notes) explores the local start screen and chapter selection (M7, D01, B01–B05). No shipping change. |
 | 0.87-structural.1 | 2026-12-23 | [Structural selectors](docs/progress.md#structural-selectors) add bounded child positions and local list and table checks (M6, X1, R03, R05–R06, R08–R09, S03, V01–V04). |

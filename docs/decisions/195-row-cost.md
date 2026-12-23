@@ -43,5 +43,5 @@ The guest budgets and fixed test positions remain independent checks.
 
 To roll back, restore the three engine files from `df839db` together,
 rebuild the guest and repeat the [controls](../verification/rendering.md#block-edge-costs).
-No state migration is needed. Record Apple Silicon timing separately
+No state migration is needed. See the separate [Apple Silicon comparison](../../benchmarks/row-cost.md#isolated-apple-silicon-comparison)
 against the same engine tree.

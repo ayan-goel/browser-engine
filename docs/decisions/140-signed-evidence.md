@@ -163,6 +163,18 @@ Both windows matched the reference. Both caller refusals, Stop,
 style policy and Back passed. The offscreen M7 study is a separate
 executable outside this package.
 
+## Combined build at `d241d6a`
+
+The [directory and layout record](../../tests/composition/arm64-d241d6a.json)
+identifies tree `6c84ae75c929a6d2cda55252617f784f8e0ba479`. Its SHA-256
+with the trailing newline was
+`be226f4d2088d62794587e42d90584d6d987ca544c3f83cfd9df246f7eedf734`.
+All five roles kept their direct imports, tool versions and lock from
+`d4e4da3`. Only Raster contained the 3,524,457-byte guest. Two signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Both mismatched callers were rejected before commit. Stop, style
+policy, failure retention and Back passed.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
