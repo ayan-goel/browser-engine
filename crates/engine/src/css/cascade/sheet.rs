@@ -1,4 +1,4 @@
-use super::{Faces, Rule, Rules, Selector, media, with_faces};
+use super::{Body, Faces, Rule, Rules, Selector, media};
 use crate::css::{
     InlinePolicy,
     token::{Token::*, stylesheet, trim},
@@ -6,7 +6,7 @@ use crate::css::{
 use crate::html::{Document, NodeId, NodeKind};
 
 struct Sheets<'a> {
-    rules: Vec<(Vec<Selector<'a>>, &'a str)>,
+    rules: Vec<Rule<'a>>,
     faces: Faces,
     width: Option<f64>,
     has_media: bool,
@@ -37,7 +37,10 @@ impl<'a> Sheets<'a> {
                             }
                         }
                     } else if let Some(selectors) = Selector::list(header) {
-                        self.rules.push((selectors, body));
+                        self.rules.push(Rule {
+                            selectors,
+                            body: Body::Source(body),
+                        });
                     }
                 }
                 Delim(';')
@@ -112,15 +115,37 @@ pub(in crate::css) fn stylesheets<'a>(
             }
         }
     }
-    // Even the last eligible sheet can supply the first rule's family.
-    // Hold borrowed bodies until all aliases are known, without repeating lookups.
-    let rules = sheets
-        .rules
-        .into_iter()
-        .map(|(selectors, body)| Rule {
-            selectors,
-            declarations: with_faces(body, &sheets.faces),
-        })
-        .collect();
-    (Rules::new(rules, sheets.faces), sheets.has_media)
+    sheets.finish()
+}
+
+impl<'a> Sheets<'a> {
+    fn finish(self) -> (Rules<'a>, bool) {
+        (Rules::new(self.rules, self.faces), self.has_media)
+    }
+}
+
+#[test]
+fn forward_font_references_reuse_the_rule_buffer() {
+    let mut sheets = Sheets {
+        rules: Vec::new(),
+        faces: Faces::default(),
+        width: Some(320.),
+        has_media: false,
+    };
+    sheets.append("p{font-family:Later} @media screen {p{color:blue}}", 0);
+    sheets.append(
+        "@font-face{font-family:Later;src:url(bundled/fonts/LiberationMono-Regular.ttf)}",
+        0,
+    );
+    // The old conversion collected two entries into a fresh vector. Retain
+    // both the original allocation and its spare capacity through indexing.
+    assert!(size_of::<Rule>() <= 6 * size_of::<usize>());
+    let buffer = sheets.rules.as_ptr();
+    let capacity = sheets.rules.capacity();
+    let (rules, media) = sheets.finish();
+    assert!(media);
+    assert_eq!(rules.list.len(), 2);
+    assert_eq!(rules.list[0].declarations().len(), 1);
+    assert_eq!(rules.list.as_ptr(), buffer);
+    assert_eq!(rules.list.capacity(), capacity);
 }

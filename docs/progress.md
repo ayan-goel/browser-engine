@@ -8,6 +8,74 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Font cascade storage
+
+**2026-12-23 · Revision 0.95-font-cost.1 · M6 · X1, R05–R09, F04, S03, V01–V04**
+
+On Linux x86-64 with Rust 1.88.0 at `dda7541`, the first checks
+measured an 88-byte inheritance entry, a new allocation for the
+finished rule list and owned lowercase lookup names. The zero-width
+and unresolved-container control already passed. [ADR 226](decisions/226-font-cascade-cost.md)
+groups presence flags to get back to 72 bytes while keeping the
+original four-slot request. Finalize rule bodies in place once all
+aliases are known, retaining spare capacity through matching. Borrow
+lowercase single-token names and keep registration keys owned. All
+four focused checks passed after the change.
+
+Compiler probes measured 72 bytes per ancestor at `784d6a5`, before
+bundled faces, and 88 at `dda7541`. Review found no change in source
+order, media selection or forward references. The width control now
+also covers a percentage of a zero basis and passes on both trees.
+
+The [paired comparison](verification/rendering.md#font-cascade-storage)
+matched 180,243,611 bytes in each capture. Its [inputs](../benchmarks/results/font-cost-inputs.txt)
+name the measured trees. [Allocation reports](../benchmarks/results/font-cost-alloc.txt)
+were identical between captures. Calls and requested bytes per pass:
+
+| Page | Width | Calls before → after | Bytes before → after |
+| --- | --- | ---: | ---: |
+| index | both | 14 → 14 | 20,216 → 20,008 |
+| guide | both | 12 → 12 | 10,680 → 10,472 |
+| color | both | 273 → 270 | 77,034 → 76,264 |
+| 1000 | both | 42 → 41 | 283,662 → 283,518 |
+| 10000 | both | 46 → 45 | 2,386,254 → 2,386,110 |
+| 100000 | both | 49 → 48 | 19,219,918 → 19,219,774 |
+| theme | 1024 | 5,417 → 5,414 | 1,886,979 → 1,882,130 |
+| theme | 320 | 5,436 → 5,433 | 1,890,171 → 1,885,226 |
+| classes | both | 563 → 562 | 329,281 → 329,041 |
+
+Index and guide each save 208 bytes, matching 16 bytes over stack
+capacities of one, four and eight. The savings are small, under
+2% of requested bytes on guide.
+
+Timing is inconclusive. The shared VM had a one-minute load of 5.8–6.4.
+Below are median paired changes ± unscaled MAD in µs per pass over
+20 pairs, with every sample in captures [A](../benchmarks/results/font-cost-a.txt)
+and [B](../benchmarks/results/font-cost-b.txt). Negative favors the change.
+
+| Page | A, 1024 | A, 320 | B, 1024 | B, 320 |
+| --- | ---: | ---: | ---: | ---: |
+| index | 0.10 ± 2.09 | 0.05 ± 4.55 | -0.90 ± 5.31 | -0.29 ± 2.18 |
+| guide | -0.24 ± 0.56 | -0.05 ± 0.43 | 0.24 ± 1.35 | -0.16 ± 0.35 |
+| color | -2.66 ± 4.11 | -1.86 ± 3.59 | -3.62 ± 4.18 | -2.60 ± 1.50 |
+| 1000 | -3.79 ± 7.15 | -0.45 ± 6.54 | 9.45 ± 15.70 | 3.89 ± 14.46 |
+| 10000 | -50.28 ± 99.73 | -18.06 ± 84.77 | 119.99 ± 106.58 | 21.97 ± 90.88 |
+| 100000 | -850.82 ± 586.84 | -779.97 ± 2410.09 | -1731.50 ± 7356.30 | 2658.20 ± 8630.32 |
+| theme | -35.89 ± 191.94 | -26.96 ± 122.69 | 2.87 ± 63.11 | -18.85 ± 52.18 |
+| classes | 5.64 ± 31.25 | 16.02 ± 37.40 | 0.56 ± 12.26 | 3.93 ± 13.14 |
+
+Only three of 32 changes exceed their MAD, one of them slower.
+Process peaks ranged from 88 KiB lower to 148 KiB higher. Claim no
+latency or peak memory improvement.
+
+In debug and release the scoped checks passed 211 engine library tests,
+35 engine integration and example tests, one item storage test, five
+guest tests and seven isolator library tests, including both paint
+diagnostics. Checksums, scoped strict Clippy, formatting, documentation,
+the single-engine guard and both benchmark self-tests passed. The
+existing local target was reused and the guest rebuilt. No workspace
+suite, Mac run, signed build or live load.
+
 ## Media and bookmark verification
 
 **2026-12-23 · Revision 0.94 · M2, M5, M6 · B10, J02, R05–R09, S03, X1**

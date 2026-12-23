@@ -4,7 +4,7 @@ use super::{
     trim,
 };
 use crate::layout::Font;
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 mod descriptors;
 
@@ -127,20 +127,31 @@ impl Faces {
             if selected.is_none()
                 && let Some(name) = alias(part)
             {
-                selected =
-                    Family::named(&name).or_else(|| self.0.get(&name).copied().map(Family::Alias));
+                selected = Family::named(&name)
+                    .or_else(|| self.0.get(name.as_ref()).copied().map(Family::Alias));
             }
         }
         selected
     }
 }
 
-fn alias(tokens: &[Token<'_>]) -> Option<String> {
+fn folded(name: &str) -> Cow<'_, str> {
+    if name.bytes().any(|b| b.is_ascii_uppercase()) {
+        Cow::Owned(name.to_ascii_lowercase())
+    } else {
+        Cow::Borrowed(name)
+    }
+}
+
+fn alias<'a>(tokens: &[Token<'a>]) -> Option<Cow<'a, str>> {
     match tokens {
         [Quoted(name)]
             if !name.trim().is_empty() && name.len() <= MAX_NAME && !name.contains('\\') =>
         {
-            Some(name.to_ascii_lowercase())
+            Some(folded(name))
+        }
+        [Name(word)] => {
+            (word.len() <= MAX_NAME && !reserved_family_name(&tokens[0])).then(|| folded(word))
         }
         [Name(_), ..] => {
             let mut name = String::new();
@@ -158,8 +169,20 @@ fn alias(tokens: &[Token<'_>]) -> Option<String> {
                 name.push_str(word);
             }
             name.make_ascii_lowercase();
-            Some(name)
+            Some(Cow::Owned(name))
         }
         _ => None,
     }
+}
+
+#[test]
+fn lowercase_family_keys_borrow_the_token() {
+    // Single-token lookups need no joining buffer. Keep ownership for
+    // folded and multiword aliases, including descriptor registration.
+    for token in [Name("serif"), Quoted("reading face")] {
+        let key = alias(&[token]).unwrap();
+        assert!(matches!(key, Cow::Borrowed(_)));
+    }
+    assert_eq!(alias(&[Name("ReAdEr")]).unwrap(), "reader");
+    assert!(alias(&[Name("inherit")]).is_none());
 }

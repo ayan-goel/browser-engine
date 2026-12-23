@@ -13,7 +13,21 @@ pub(super) use sheet::stylesheets;
 
 struct Rule<'a> {
     selectors: Vec<Selector<'a>>,
-    declarations: Vec<Declaration<'a>>,
+    body: Body<'a>,
+}
+
+enum Body<'a> {
+    Source(&'a str),
+    Parsed(Vec<Declaration<'a>>),
+}
+
+impl<'a> Rule<'a> {
+    fn declarations(&self) -> &[Declaration<'a>] {
+        let Body::Parsed(declarations) = &self.body else {
+            unreachable!("only indexed rules can match");
+        };
+        declarations
+    }
 }
 
 /// Author rules reachable from the subject of each selector. A theme has
@@ -37,13 +51,18 @@ pub(super) struct Rules<'a> {
 }
 
 impl<'a> Rules<'a> {
-    fn new(list: Vec<Rule<'a>>, faces: Faces) -> Self {
+    fn new(mut list: Vec<Rule<'a>>, faces: Faces) -> Self {
         let mut rules = Self {
             faces,
             ..Self::default()
         };
-        for (index, rule) in list.iter().enumerate() {
-            rules.has_custom |= rule.declarations.iter().any(|d| d.custom().is_some());
+        for (index, rule) in list.iter_mut().enumerate() {
+            // The last eligible sheet may define the first rule's family.
+            // Replace each borrowed body in place before exposing the index.
+            if let Body::Source(source) = rule.body {
+                rule.body = Body::Parsed(with_faces(source, &rules.faces));
+            }
+            rules.has_custom |= rule.declarations().iter().any(|d| d.custom().is_some());
             for selector in &rule.selectors {
                 if rules.positions.is_none() && selector.needs_positions() {
                     rules.positions = Some(Positions::default());
@@ -152,7 +171,7 @@ impl<'a> Rules<'a> {
             [false, true].into_iter().flat_map(|important| {
                 matches
                     .iter()
-                    .flat_map(|&(_, index)| self.list[index].declarations.iter())
+                    .flat_map(|&(_, index)| self.list[index].declarations().iter())
                     .chain(&inline)
                     .filter(move |d| d.important == important)
             })

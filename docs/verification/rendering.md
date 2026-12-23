@@ -290,6 +290,30 @@ and 592 bytes. Record the [fixed pauses](../decisions/071-paint-checkpoint.md)
 separately, including failures and any diagnostic pair. Neither pause
 exercises the new API in this engine-only change.
 
+## Font cascade storage
+
+For [ADR 226](../decisions/226-font-cascade-cost.md), run the
+[bundled face checks](#bundled-faces) below, adding `--test media_width`
+to the isolator integration test and Clippy commands in both profiles.
+Keep both paint diagnostics independent. The CSS tests must distinguish
+a zero width from an unresolved inner container, fit each 64-bit
+ancestor into 72 bytes, borrow lowercase family keys and keep the
+same six-word rule buffer through forward references and media rules.
+Repeat the [fresh pass comparison](../../benchmarks/cascade.md#work-and-comparison)
+with the same fixtures and one offline build job per tree.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+nice -n 12 taskset -c 2 sh benchmarks/cascade.sh dda7541 HEAD
+python3 -B benchmarks/test_paint_work.py
+python3 -B benchmarks/test_cascade.py
+```
+
+On Linux require eight equal streams totaling 180,243,611 bytes in
+each capture and identical allocation reports across captures. Compare
+counts and requested bytes for each width. Report the paired timing
+medians and dispersion separately from allocations.
+
 ## Bundled faces
 
 Use the [48 authored bodies and controls](../../tests/compat/bundled_faces.md)

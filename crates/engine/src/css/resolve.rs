@@ -1,5 +1,13 @@
 use super::*;
 
+type Ancestor<'a> = (
+    NodeId,
+    Edges<bool>,
+    container::Context,
+    variables::Environment<'a>,
+    typography::Request,
+);
+
 pub(super) fn resolve<'a>(
     doc: &'a Document,
     linked: &dyn Fn(&str) -> Option<&'a str>,
@@ -13,7 +21,7 @@ pub(super) fn resolve<'a>(
     let mut rem = INITIAL_SIZE;
     // Preorder keeps the inheritance stack bounded by HTML nesting depth.
     // Keep only metadata that cannot be recovered from the public values.
-    let mut ancestors = vec![(
+    let mut ancestors: Vec<Ancestor<'_>> = vec![(
         doc.root(),
         Edges::all(false),
         container::Context::default(),
@@ -42,7 +50,7 @@ pub(super) fn resolve<'a>(
             .and_then(|id| styles.get(&id))
             .unwrap_or(&initial);
         let control = crate::html::Control::read(name, attributes);
-        let mut specified = declaration::defaults(name, attributes, control, context.query_width);
+        let mut specified = declaration::defaults(name, attributes, control, context.query_width());
         let inline = if policy.block_attributes {
             ""
         } else {
@@ -133,4 +141,27 @@ pub(super) fn resolve<'a>(
         styles.insert(id, result);
     }
     (styles, has_media)
+}
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn font_request_fits_the_previous_ancestor_budget() {
+    // The stack grows geometrically. Bound one entry at its pre-alias size
+    // so deeper trees cannot multiply extra padding across spare capacity.
+    let bytes = size_of::<Ancestor>();
+    assert!(bytes <= 72, "{bytes} bytes per ancestor");
+}
+
+#[test]
+fn a_zero_width_container_and_an_unknown_one_inherit_distinctly() {
+    let html = "<style>span{line-height:13px;line-height:calc(10cqw)}</style>
+        <main style='container-type:inline-size;width:125px'>
+        <div style='container-type:inline-size;width:0'><span id=a></span></div>
+        <div style='container-type:inline-size'><span id=b></span></div>
+        <div style='width:25px'><span id=c></span></div>
+        <div style='width:0'><div style='container-type:inline-size;width:50%'>
+        <span id=d></span></div></div></main>";
+    for (id, expected) in [("a", 0.), ("b", 13.), ("c", 12.5), ("d", 0.)] {
+        assert_eq!(tests::style(html, id).line_height, expected, "{id}");
+    }
 }

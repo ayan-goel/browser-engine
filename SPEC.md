@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.94 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-font-cost.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1221,6 +1221,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-font-cost.1 | 2026-12-23 | [Font cascade storage](docs/progress.md#font-cascade-storage) checks temporary ancestry and rule allocations in fresh offline passes under unchanged limits (M6, X1, R05–R09, F04, S03, V01–V04). |
 | 0.94 | 2026-12-23 | [Media and bookmark verification](docs/progress.md#media-and-bookmark-verification) covers the combined renderer, shell and isolated controls (M2, M5, M6, B10, J02, R05–R09, S03, X1). |
 | 0.94-media.1 | 2026-12-23 | [Combined media controls](docs/progress.md#combined-media-controls) register 700 local observations and progressive JPEG replay (M6, X1, R05–R09, S03). |
 | 0.94-bookmarks.1 | 2026-12-23 | [Bookmark actions](docs/progress.md#bookmark-actions) cover editing, opening a single result and retiring old controls (M2, B10, P01–P04). |

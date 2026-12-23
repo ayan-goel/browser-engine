@@ -6,12 +6,21 @@ pub(super) struct Context {
     pub in_run_in: bool,
     pub grid_item: bool,
     pub flex_item: bool,
-    block_width: Option<f64>,
-    pub query_width: Option<f64>,
+    // Group presence flags with the other booleans. Two Option<f64>
+    // fields would each pad a discriminant to eight bytes per ancestor.
+    has_block_width: bool,
+    has_query_width: bool,
+    block_width: f64,
+    query_width: f64,
 }
 
 impl Context {
+    pub fn query_width(self) -> Option<f64> {
+        self.has_query_width.then_some(self.query_width)
+    }
+
     pub fn descend(self, container: Choice<bool>, style: &Computed) -> Self {
+        let parent_width = self.has_block_width.then_some(self.block_width);
         let inline_size = container.resolve(false, self.inline_size, |v| v);
         // The style map survives resize. Only propagate content widths
         // independent of the viewport, following normal flow's percentage basis.
@@ -40,7 +49,7 @@ impl Context {
             | Display::InlineListItem
             | Display::Contents
             | Display::RunIn
-            | Display::RunInListItem => self.block_width,
+            | Display::RunInListItem => parent_width,
             Display::Grid
             | Display::InlineGrid
             | Display::RunInGrid
@@ -65,14 +74,14 @@ impl Context {
                 {
                     None
                 } else {
-                    self.block_width
+                    parent_width
                 };
                 style.content_width(basis).filter(|width| width.is_finite())
             }
         };
         // An unresolved nearer container must not expose an outer width.
         let query_width = if !inline_size {
-            self.query_width
+            self.query_width()
         } else if style.display.is_block() || style.display.is_atomic() {
             block_width
         } else {
@@ -89,8 +98,10 @@ impl Context {
             in_run_in: (style.display.is_run_in() || self.in_run_in)
                 && !style.display.is_block()
                 && !style.display.is_atomic(),
-            block_width,
-            query_width,
+            has_block_width: block_width.is_some(),
+            has_query_width: query_width.is_some(),
+            block_width: block_width.unwrap_or_default(),
+            query_width: query_width.unwrap_or_default(),
         }
     }
 }

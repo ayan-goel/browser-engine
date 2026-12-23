@@ -30,7 +30,8 @@ after existing eligibility checks, including media selection. Retain
 borrowed rule bodies while collecting selectors, then parse declarations
 against the finished table. A rule can use a family defined later without
 a second lookup of a linked sheet. Temporary rule vectors can overlap
-during this conversion. Discard all aliases and requests after each
+during this conversion. [ADR 226](226-font-cascade-cost.md) later
+replaces this overlap with in-place conversion. Discard all aliases and requests after each
 style pass, including when the next pass has a different viewport or
 inline policy.
 

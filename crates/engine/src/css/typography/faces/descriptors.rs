@@ -26,7 +26,7 @@ pub(super) fn parse(body: &str) -> Option<(String, usize, Face)> {
         };
         let value = trim(tail);
         match name.to_ascii_lowercase().as_str() {
-            "font-family" if family.is_none() => family = Some(alias(value)?),
+            "font-family" if family.is_none() => family = Some(alias(value)?.into_owned()),
             "src" if src.is_none() => src = Some(source(value)?),
             "font-weight" if bold.is_none() => bold = Some(weight(value)?),
             "font-style" if italic.is_none() => italic = Some(keyword(value, "italic", "normal")?),
