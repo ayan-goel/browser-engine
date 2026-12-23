@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.75-issuer-seven.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.75-signed-access.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -278,6 +278,18 @@ build. Resolve only compiled test responses. Release the document broker
 before the first raster and commit only checked replies to the current
 session. Never load the socket child or grant network access in this build.
 
+In a separate [access test](docs/decisions/129-composition-access.md),
+require all five signed roles in one offline composition to refuse read
+and write opens on two external synthetic files, IPv4 loopback connect
+and bind. Require working unsandboxed controls, an unchanged fixture and
+no unexpected connection. Exercise both pinned service connections with
+rejected calls and a successful page on the same driver. Keep test entry
+points out of the default builds. This evidence applies only to the
+instrumented roles and grants no authority. The separately selected
+development-signed variant must also use the sealed launch requirement
+for Raster, with no linked pathname fallback. Keep the broker's launch
+owner and the ordinary service builds separate.
+
 ## Rendering
 
 - **R01–R03** Decode UTF-8 incrementally with BOM, replacement and newline
@@ -551,8 +563,10 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.75-signed-access.1 | 2026-12-22 | [Development-signed access checks](docs/progress.md#development-signed-access-checks) combine the five-role fixture with a bound Raster launch (A03, S01–S03). |
 | 0.75-issuer-seven.1 | 2026-12-22 | M4, F03, S04 [DHL issuer archive](docs/progress.md#dhl-issuer-archive) matches the ninth missing DER and checks its historical CA path offline. Six gaps remain. No trust or gate change. |
 | 0.75-bound-raster.1 | 2026-12-22 | [Bound Raster service](docs/progress.md#bound-raster-service) adds an opt-in v4 owner for M4, A03, B13, N01–N02 and S01–S04. No gate change. |
+| 0.75-composition-access.1 | 2026-12-22 | [Composed access checks](docs/progress.md#composed-access-checks) for all five test roles and both signed service connections (M4, A03, S01–S02). |
 | 0.74.1 | 2026-12-22 | [Cross-platform controls](docs/progress.md#cross-platform-controls) replay retained Apple measurements in the source suite (V03–V04, S03). |
 | 0.74 | 2026-12-22 | [Combined guest controls](docs/progress.md#combined-guest-controls) check RGB policy and partial paint after the whitespace and color changes (R05–R09, S02–S03, X1). |
 | 0.74-nowrap.1 | 2026-12-22 | [Collapsed text without wrapping](docs/progress.md#collapsed-text-without-wrapping) adds nowrap and both collapse aliases in styled fixture flow (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

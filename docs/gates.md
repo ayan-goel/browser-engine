@@ -58,8 +58,12 @@ authority to turn on disabled capabilities.
 For the M4 wire 3 and v4 composition, use the
 [five-role evidence matrix](decisions/109-isolation-matrix.md) to trace
 each measurement to its executable. The signed run verified grants and
-delivery. Denials, active Stop and aggregate costs need separate evidence
-on the intended path. S1 host above stays scoped to the ordinary reader.
+delivery. The separate [composed access test](progress.md#composed-access-checks)
+verified six denials in each of five instrumented roles in one ad hoc
+signed bundle. The [development-signed run](progress.md#development-signed-access-checks)
+repeated them on the bound renderer variant. Unmodified launches, active Stop and aggregate costs still
+need evidence on the intended path. S1 host above stays scoped to the
+ordinary reader.
 
 [Recorded Mac probes](progress/2026-12-21-pipeline.md#raster-parity) used a distinct ad hoc signed
 [test bundle](../tests/protocol-sandbox.sh) with only App Sandbox and only
@@ -89,8 +93,10 @@ bytes each and link hits at 1024 × 1800. The original driver supplied the resou
   malformed, oversized, foreign or obsolete messages before allocation or
   mutation. Verify zero grants, history writes and frame changes on rejection.
   [Rust receipt checks](verification/shell.md#broker-receipt-freshness)
-  cover the session boundary only. Run the [Swift ownership controls](verification/network.md#packaged-broker)
-  on the Mac and verify both signed connections separately.
+  cover the session boundary only. The [signed receiver checks](decisions/129-composition-access.md#signed-receiver-checks)
+  cover a mismatched scan and skipped broker operation on an instrumented
+  build. Keep descriptor provenance, complete malformed input coverage and
+  the [Swift ownership controls](verification/network.md#packaged-broker) separate.
 - [ ] **S3 · Mac** Extend [boundary tests](verification/network.md#decoded-body-budgets)
   across every applicable [ceiling](../SPEC.md#security) below, at and above.
   Extend [worker samples](verification/renderer.md#signed-worker-resource-samples)

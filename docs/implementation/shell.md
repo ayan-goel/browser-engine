@@ -173,3 +173,8 @@ return its URL, body and style mask to Rust. Use PageClient on its serial
 owner for every scan and frame. The callback reports observations for
 the offscreen test. A real UI still needs asynchronous scheduling and
 a foreground generation check before presentation.
+
+The [access build](../decisions/129-composition-access.md) compiles an
+extra same-file extension with a private copy of this driver. It submits
+a mismatched scan and an out-of-order fetch on the two existing clients.
+Only that build includes the startup guards and checked tools.

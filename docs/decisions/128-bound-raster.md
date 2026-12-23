@@ -55,6 +55,10 @@ peak of a smaller child. An overrun retires the connection. This evidence
 depends on serial execution without unrelated children, and cannot replace
 per-PID wait4 accounting.
 
+The [development-signed access build](132-signed-access.md) uses the
+same owner in an instrumented composition. It keeps the ordinary
+composition separate.
+
 ## Adoption
 
 Keep default adoption blocked on equivalent per-child resource evidence,

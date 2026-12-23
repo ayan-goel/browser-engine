@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Development-signed access checks
+
+**2026-12-22 · Revision 0.75-signed-access.1 · M4 · A03, S01–S03**
+
+The ordinary composition, ad hoc access test and
+[development-signed variant](decisions/132-signed-access.md) passed in
+that order on arm64 macOS 27.2.1 with Rust 1.88.0. The latter linked the
+Foundation Raster owner. The [launcher check](../tests/composition/access/controls.py)
+required the launch constraint and usage imports and rejected the direct
+spawn and wait paths. The broker kept the original process owner.
+
+Each instrumented bundle recorded six denials per role with successful
+Swift and Rust positive controls before and after. Both rejected a
+mismatched scan and a broker sequence gap before restoring normal page
+delivery. The two frames matched 2,097,152 bytes. Stop, Back and policy
+checks passed. Each service refused the mismatched caller separately
+in the development-signed variant. The ordinary build passed without
+the access instrumentation. The five portable access tests, three pin
+tests and both Rust wrapper tests in debug and optimized mode passed on
+Linux. No claim about uninstrumented binaries, storage isolation or
+forced termination. Leave all public gates closed.
+
 ## DHL issuer archive
 
 **2026-12-22 · Revision 0.75-issuer-seven.1 · M4 · F03, S04 · Partial**
@@ -87,6 +109,62 @@ staged whitespace check passed. No full suite or signed composition run.
 Per-child limits, forced termination, real descriptor and sandbox denial
 evidence across supported systems and [public gates](gates.md#m4--static-browsing)
 remain open.
+
+## Composed access checks
+
+**2026-12-22 · Revision 0.75-composition-access.1 · M4 · A03, S01–S02**
+
+[ADR 129](decisions/129-composition-access.md) adds a separate, offscreen
+ad hoc signed build of the two-service composition. Reusing results from
+the independent studies would leave the composition's grants and launch
+path untested. Compiled Swift guards and Rust test wrappers let the
+original XPC interfaces and guest run without adding probes to the
+default build. The cost is a separate recipe and v4 entry point to keep
+aligned. No entitlement, identity requirement or gate changes.
+
+**Mac.** Tested the [access harness](verification.md#composed-access-checks)
+on arm64 macOS 27.2.1 with Rust 1.88.0, Swift 6.4.2 and one Cargo job.
+The private archive matched the base tree at `1f9d279`. Called
+`run.check` with the fresh private checkout's parent as the fixture
+directory to keep all test files in that one temporary tree. This
+exercises the harness without the CLI's second temporary directory.
+Both unsandboxed controls succeeded before and after the signed session.
+Browser, Broker, Controlled, Launcher and Raster each required permission
+denials on both opens of each file, IPv4 loopback connect and bind.
+No extra connection or file change was observed.
+
+The mismatched scan returned a remote refusal, no child or bytes,
+Cancel and renderer failure with no history movement. An early broker
+operation 3 yielded an empty failure and no session effect. Operation 2
+and normal delivery followed on the same driver. Both 1024 × 256 bands
+matched 2,097,152 RGBA bytes in total. The omitted image, three typed
+failures, held success after Stop, style masks and Back also passed.
+
+**Corrections.** Swift warnings-as-errors required sendable test helpers.
+The first link lacked the host executable directory. After fixing both,
+the access build passed but a new import check rejected the ordinary
+Browser. `nm` showed all three socket references in the Rust standard
+library object of `libsession.a`. Check for the guard's own key in the
+Swift binaries and signed metadata. Keep the no-socket-import check
+on the ordinary launcher and both tools.
+
+**Final checks.** The Mac and Linux `tests/composition` trees matched
+at `8ca16e1b9b5442630bb12d9af811090edf91d973`. Both the ordinary
+`sh tests/composition/run.sh` and instrumented ad hoc session passed
+all five signature, hardened runtime, entitlement, pairing, import and
+nested pin checks. The original composition also passed at the base.
+On both platforms the two stand-alone Raster tests passed at optimization
+levels 0 and 3. Strict Clippy passed for the Mac wrapper and Linux test
+target. Linux passed four access controls (initially missing the control
+module), three pin tests, shell syntax, rustfmt, `cargo fmt --check`,
+`sh tests/single-engine.sh`, `python3 tests/documentation.py` (162 documents)
+and the staged whitespace check. The temporary Mac tree was removed.
+
+**Scope.** The five roles are instrumented in one bundle. Child lifetimes
+follow the normal jobs. No simultaneous residency, unchanged-product
+denial, developer signing, active Stop, complete IPC matrix, workspace
+suite or live traffic claim. S1–S3 remain open. Repeat on the intended
+launch path and review descriptor provenance and shared storage.
 
 ## Cross-platform controls
 

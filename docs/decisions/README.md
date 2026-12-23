@@ -107,6 +107,8 @@
 | [126 · Recovered issuer certificates](126-issuer-review.md) | Offline evidence | M4, F03, S04, eight exact DER matches and two Bayerische issuer paths |
 | [127 · DHL issuer archive](127-issuer-seven.md) | Offline evidence | M4, F03, S04, ninth DER match, historical GlobalSign path and SHA-1 refusals |
 | [128 · Bound Raster service](128-bound-raster.md) | Opt-in offline | M4, A03, B13, N01–N02, S01–S04, parent launch requirements, Foundation ownership and aggregate accounting limits |
+| [129 · Composed access checks](129-composition-access.md) | Test only | M4, A03, S01–S02, external denials on five instrumented roles and two signed receiver checks |
+| [132 · Signed access and launch](132-signed-access.md) | Opt-in offline | M4, A03, S01–S03, five instrumented roles and a development-signed bound renderer |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

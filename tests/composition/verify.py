@@ -1,13 +1,19 @@
 """Check the complete signed offline process tree before running the session."""
 from pathlib import Path
+import os
 import plistlib
 import subprocess
 import sys
 
+from access import controls as access
 from pins import controls, configurations, check_pins
 
 app = Path(sys.argv[1])
 identifier = sys.argv[2]
+instrumented = sys.argv[3:] == ["--access"]
+development = identifier == "local.browser-engine.rust.signedpages"
+if sys.argv[3:] and not (instrumented and (development or identifier == "local.browser-engine.rust")):
+    raise SystemExit("Unexpected composition mode")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaged"))
 from verify import SANDBOX, check, signature
 
@@ -16,14 +22,37 @@ def info(path):
     return plistlib.loads((path / "Contents/Info.plist").read_bytes())
 
 
+def check_role(bundle, name):
+    config = info(bundle)
+    fields = {key: config[key] for key in ("CompositionAccessRoot", "CompositionAccessPort") if key in config}
+    check("AccessRoot" not in config and "AccessPort" not in config, "Unexpected study fields")
+    expected = {}
+    if instrumented:
+        expected = {"CompositionAccessRoot": os.environ["STUDY_ROOT"],
+                    "CompositionAccessPort": os.environ["STUDY_PORT"]}
+    check(fields == expected, "Unexpected access coordinates")
+    check(config["CFBundleExecutable"] == name, "Unexpected executable")
+    check_link(bundle / "Contents/MacOS" / name)
+
+
+def check_link(executable):
+    symbols = set(subprocess.check_output(["nm", "-u", executable]).split())
+    access.check_artifact(executable.name, symbols, executable.read_bytes(), instrumented)
+    if development and instrumented and executable.name == "Launcher":
+        access.check_bound_launcher(symbols)
+
+
 def verify_bundle(app, identifier):
     signature(app, identifier, {SANDBOX})
+    check_role(app, "Browser")
     for name, pin, tool, suffix in [
         ("Launcher", "NestedCDHash", "Raster", ".raster"),
         ("Broker", "BrokerCDHash", "Controlled", ".child"),
     ]:
         service = app / "Contents/XPCServices" / (name + ".xpc")
         child = service / "Contents/MacOS" / tool
+        check_role(service, name)
+        check_link(child)
         role = identifier + "." + name.lower()
         check(signature(service, role, {SANDBOX}) == info(app)[pin], "Incorrect service seal")
         expected = {SANDBOX, "com.apple.security.inherit"}
@@ -33,14 +62,16 @@ def verify_bundle(app, identifier):
 
 verify_bundle(app, identifier)
 leaf = sys.stdin.read().strip()
-development = identifier == "local.browser-engine.rust.signedpages"
 if development:
     check_pins(configurations(app), leaf, None)
 else:
     check(identifier == "local.browser-engine.rust" and leaf == "-", "Unexpected signing mode")
 
-subprocess.run([app / "Contents/MacOS/Browser"], check=True, timeout=90,
-               env={}, stdin=subprocess.DEVNULL, cwd="/")
+run = subprocess.run([app / "Contents/MacOS/Browser"], check=True, timeout=90,
+                     env={}, stdin=subprocess.DEVNULL, cwd="/", stdout=subprocess.PIPE)
+if instrumented:
+    access.check_receipt(run.returncode, run.stdout)
+sys.stdout.buffer.write(run.stdout)
 
 if development:
     controls(app, identifier, leaf, verify_bundle)
