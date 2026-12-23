@@ -139,3 +139,6 @@ mod math;
 
 #[path = "variable_tests.rs"]
 mod variables;
+
+#[path = "hsl_tests.rs"]
+mod hsl;

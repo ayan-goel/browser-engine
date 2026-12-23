@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.86 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.87-hsl.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -503,14 +503,23 @@ owner and the ordinary service builds separate.
   inside `sign()` with the winning font sizes. Map final NaN to zero,
   clamp infinities and finite values, then round once to RGBA8.
   Reject missing components and unsupported expressions as a unit.
+  Accept [HSL literals](docs/decisions/193-hsl.md) with either `hsl()`
+  or `hsla()` under the same 1,024-byte argument limit. Wrap finite
+  numeric degrees and deg, grad, rad or turn angles. Clamp saturation
+  and lightness to 0–100. Require percentages in comma lists and allow
+  numbers or percentages independently in space lists. Accept optional
+  numeric or percentage alpha after a comma or slash respectively.
+  Convert once to straight sRGB bytes. Reject missing channels, relative
+  colors and HSL math. Apply the same variable and invalidation rules.
   Match `:root` on the document element. Cascade case-sensitive
   [custom properties](docs/decisions/154-variable-color.md) and inherit
   their computed tokens. Substitute `var()` in solid foreground, background
-  and border colors, including RGB math, without joining tokens. Count
-  fallback references in cycles. Missing or invalid variables may use
-  a fallback. A winning declaration invalid after substitution computes
-  as unset, including all affected border shorthand fields. Bound names,
-  dependencies, nesting and expansion independently of the RGB byte cap.
+  and border colors, including RGB math and HSL literals, without joining
+  tokens. Count fallback references in cycles. Missing or invalid variables
+  may use a fallback. A winning declaration invalid after substitution
+  computes as unset, including all affected border shorthand fields.
+  Bound names, dependencies, nesting and expansion independently of the
+  color function byte cap.
 - **R06** Normal block, inline, hidden and anonymous line boxes. Content width,
   auto sizing, explicit height, margins, borders, padding, background, color,
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
@@ -953,6 +962,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.87-hsl.1 | 2026-12-23 | [HSL theme colors](docs/progress.md#hsl-theme-colors) in the existing offline cascade, with independent authored observations and masked guest frames (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.86 | 2026-12-23 | [Local compatibility verification](docs/progress.md#local-compatibility-verification) joins the 108 authored observations, short-page measurements and offscreen chrome study (M6, M7, D01, X1, R05–R09, S03). |
 | 0.86-page-patterns.1 | 2026-12-23 | [Local page patterns](docs/progress.md#local-page-patterns) exercise combined selectors, sizing and alignment at two widths (M6, X1, R05–R09, V01–V04). |
 | 0.86-attribute.1 | 2026-12-23 | [HTML attribute selectors](docs/progress.md#html-attribute-selectors) for offline fixtures and separate local observations (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

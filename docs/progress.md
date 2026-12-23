@@ -8,6 +8,75 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## HSL theme colors
+
+**2026-12-23 · Revision 0.87-hsl.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 193](decisions/193-hsl.md) shares the existing color list parser,
+alpha math and token substitution. Convert finite angles in their
+original units to avoid overflow. Immediate conversion keeps paint and
+style storage unchanged at the cost of losing sub-byte precision and
+the original coordinates. Defer relative colors, missing components,
+escaped angle units and HSL expressions.
+
+On Linux 6.8.0-147-generic x86_64 with Rust 1.88.0 at `df839db` plus
+the tests, all 24 literal and eight variable rows failed. All 16
+rejections preserved the prior color. The first native border pixel
+was black instead of green. The accepted raw and expanded budget cases
+failed. Both guest tests saw black where the first mask and the
+shallow depth control expected #00ff7f and #336699 respectively.
+
+With HSL enabled, the first debug guest mask returned no destination
+at (0, 4) for an empty transparent block. The
+[decoration path](../crates/engine/src/styled/boxes/decoration.rs)
+omits its surface without borders, padding or independent layout.
+Added exact hex comparisons for clear and solid plain blocks and
+used [linked flow roots](decisions/155-flow-root.md#margins-and-hits)
+for the four masks. These guarantee full-box hits. No layout change.
+
+An additional rounding check caught early division at 110°, 50%, 25%.
+The red channel was 42 instead of 43. Keep both interpolation terms
+on one scale through byte conversion. The regression now gives red
+43, 43 and 42 at 109.999°, 110° and 110.001° without a tolerance.
+
+After the fix, the [scoped checks](verification/rendering.md#hsl-theme-colors)
+passed in debug and release. Each profile passed 125 CSS units,
+three native HSL, three modern RGB, nine WPT and seven allocation
+example tests. The [48 authored observations](../tests/compat/hsl.md)
+and all 592 separate pinned observations matched with zero failures,
+skips, crashes or timeouts. Computed, declaration and specified storage
+stayed at 232, 176 and 592 bytes.
+
+Both profiles passed seven isolator library, three HSL and five RGB
+guest tests using the release module with SHA-256
+`f09be96b5b31c80453812f8b36724271ff093fc657d9a2697cbe9779f9143885`.
+The unchanged checkpoints saw 21,120 then 53,760 pixels on v2 and
+16,960 then 49,600 on v4. All HSL guest replies matched native bytes.
+Depth 257 returned the document refusal and a fresh shallow frame
+matched the original. Fuel and final linear memory matched in both
+profiles. No operation exhausted fuel.
+
+| HSL guest requests in order | Fuel per request | Linear memory in bytes |
+| --- | --- | --- |
+| Plain block, clear hex and HSL, solid hex and HSL | 6,473,772 / 6,504,534 / 6,484,322 / 6,507,098 | 4,128,768 each |
+| Flow roots, masks 0–3 | 6,989,137 / 6,760,524 / 6,814,225 / 6,554,619 | 4,128,768 each |
+| One div before and after refusal | 6,787,315 each | 4,128,768 each |
+| Depth 255 and 256 | 22,093,351 / 22,163,751 | 4,325,376 each |
+| Depth 257 | 4,036,399 | 4,063,232 |
+
+All six release viewport allocation streams matched `df839db` byte
+for byte across three warm-ups and 100 measured cycles per workload.
+A separate style-only allocation check matched equivalent RGB and HSL
+declarations in both host profiles. One div requested 3,865 bytes
+in 12 calls and 1,024 divs requested 1,977,736 bytes in 6,160 calls.
+These are synchronous requests only. No timing or peak memory claim.
+
+Both profiles passed scoped strict Clippy. Rustfmt, all 24 WPT and
+16 fixture checksums, the single-engine guard, validation of 239
+documents and staged whitespace checks passed. Suite registration
+and combined local counts await integration. No workspace suite, Mac,
+live loads, UI, permission or gate changes.
+
 ## Local compatibility verification
 
 **2026-12-23 · Revision 0.86 · M6, M7 · D01, X1, R05–R09, S03**

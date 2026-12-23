@@ -1,7 +1,7 @@
 # Rendering and fixture formats
 
-**R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
-RGBA function names, `text-align` and `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
+**R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB, RGBA,
+HSL and HSLA function names, `text-align` and `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
 keywords `flex`, `inline-flex`, `grid`, `inline-grid`, `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
 `ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
@@ -46,7 +46,14 @@ nearest byte with ties up. Count all argument bytes including comments
 against the 1,024-byte limit. Reject the entire unsupported, malformed
 or oversized declaration. Preserve earlier values and following declarations.
 
-For [calculated channels](../decisions/146-rgb-calc.md), accept `calc()`
+For [HSL literals](../decisions/193-hsl.md), use the same separators,
+alpha conversion and argument limit. Wrap unitless degrees and unescaped
+deg, grad, rad or turn angles. Accept saturation and lightness as
+percentages or, only in space syntax, numbers in the same 0–100 range.
+Clamp both before converting to straight sRGB. Reject missing components,
+relative colors and math in any HSL channel, including alpha.
+
+For [calculated RGB channels](../decisions/146-rgb-calc.md), accept `calc()`
 and `sign()` with grouped sums, differences, numeric scaling and division
 by numbers. Keep percentages separate from numbers. Permit px, em and
 rem in length arguments to `sign()`. Each channel allows 32 operands

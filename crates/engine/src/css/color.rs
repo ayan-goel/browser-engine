@@ -6,6 +6,7 @@ use super::token::{
 use math::Channel;
 use std::rc::Rc;
 
+mod hsl;
 mod math;
 
 #[derive(Clone)]
@@ -28,19 +29,15 @@ impl Color {
                     _ => return None,
                 }
             }
-            [Function(name, args)]
-                if escaped::matches(name, "rgb") || escaped::matches(name, "rgba") =>
-            {
+            [Function(name, args)] => {
                 // Bound the secondary token buffer even for comment-heavy lists.
                 if args.len() > super::calc::MAX_BYTES {
                     return None;
                 }
-                return rgb(&tokenize(args));
+                return Model::parse(name)?.color(&tokenize(args));
             }
-            [Expanded(name, args)]
-                if escaped::matches(name, "rgb") || escaped::matches(name, "rgba") =>
-            {
-                return rgb(&super::variables::tokens(args)?);
+            [Expanded(name, args)] => {
+                return Model::parse(name)?.color(&super::variables::tokens(args)?);
             }
             [Name(name)] => match name.to_ascii_lowercase().as_str() {
                 "currentcolor" => return Some(Self::Current),
@@ -84,40 +81,76 @@ fn expand(short: u32) -> u32 {
     })
 }
 
-fn rgb(tokens: &[Token<'_>]) -> Option<Color> {
-    let mut rest = trim(tokens);
-    // A top-level comma commits the whole function to legacy syntax.
-    // Mixing separators or channel units there must never partially apply.
-    let legacy = rest.contains(&Delim(','));
-    let mut channels = std::array::from_fn(|_| Channel::number(1.));
-    for (i, channel) in channels[..3].iter_mut().enumerate() {
-        if i > 0 {
-            rest = if legacy {
-                trim(trim(rest).strip_prefix(&[Delim(',')])?)
-            } else {
-                trim(rest.strip_prefix(&[Space])?)
-            };
+enum Model {
+    Rgb,
+    Hsl,
+}
+
+impl Model {
+    fn parse(name: &str) -> Option<Self> {
+        if escaped::matches(name, "rgb") || escaped::matches(name, "rgba") {
+            Some(Self::Rgb)
+        } else if escaped::matches(name, "hsl") || escaped::matches(name, "hsla") {
+            Some(Self::Hsl)
+        } else {
+            None
         }
-        let (token, tail) = rest.split_first()?;
-        *channel = Channel::parse(*token)?;
-        rest = tail;
     }
+
+    fn color(self, tokens: &[Token<'_>]) -> Option<Color> {
+        let mut rest = trim(tokens);
+        // A top-level comma commits the whole function to legacy syntax.
+        // Keep substituted components separate even when adjacent.
+        let legacy = rest.contains(&Delim(','));
+        let mut components = [Invalid; 3];
+        for (i, component) in components.iter_mut().enumerate() {
+            if i > 0 {
+                rest = if legacy {
+                    trim(trim(rest).strip_prefix(&[Delim(',')])?)
+                } else {
+                    trim(rest.strip_prefix(&[Space])?)
+                };
+            }
+            let (token, tail) = rest.split_first()?;
+            *component = *token;
+            rest = tail;
+        }
+
+        let alpha_separator = if legacy { ',' } else { '/' };
+        let alpha = match trim(rest) {
+            [] => Channel::number(1.),
+            [Delim(separator), tail @ ..] if *separator == alpha_separator => {
+                let [token] = trim(tail) else { return None };
+                // HSL literals cannot retain an expression for later resolution.
+                if matches!(self, Self::Hsl) && !matches!(token, Number(..)) {
+                    return None;
+                }
+                Channel::parse(*token)?
+            }
+            _ => return None,
+        };
+        match self {
+            Self::Rgb => rgb(components, alpha, legacy),
+            Self::Hsl => {
+                hsl::convert(components, alpha.byte(0., 0., true), legacy).map(Color::Rgba)
+            }
+        }
+    }
+}
+
+fn rgb([r, g, b]: [Token<'_>; 3], alpha: Channel, legacy: bool) -> Option<Color> {
+    let channels = [
+        Channel::parse(r)?,
+        Channel::parse(g)?,
+        Channel::parse(b)?,
+        alpha,
+    ];
     if legacy
         && channels[1..3]
             .iter()
             .any(|c| c.percentage() != channels[0].percentage())
     {
         return None;
-    }
-
-    let alpha_separator = if legacy { ',' } else { '/' };
-    match trim(rest) {
-        [] => {}
-        [Delim(separator), tail @ ..] if *separator == alpha_separator => {
-            let [token] = trim(tail) else { return None };
-            channels[3] = Channel::parse(*token)?;
-        }
-        _ => return None,
     }
     // Shared rules can match elements of different sizes. Only retain
     // expressions that depend on a font until the cascade selects it.
