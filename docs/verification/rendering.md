@@ -94,11 +94,18 @@ positioning across all eight faces, mixed text, invalid sizes, scalar
 boundaries, failed joins, cancellation and cold replay. Require the exact
 stress-case work count. Then repeat the [two-build procedure](../../benchmarks/line-speed.md#reproduction)
 and `python3 -B benchmarks/test_paint_work.py` for the retained reports.
+For [ADR 173](../decisions/173-metrics-speed.md), check every scalar split
+and same-length edits against shaping, including marks across a join.
+Expect 16,436 ASCII metric visits on the scalar stress case. Run the
+[post-165 comparison](../../benchmarks/metrics-speed.md#reproduction)
+with the same callback on both builds and check all 20 allocation rows.
 
 Run `cargo test --offline --locked -p protocol --test page_window` in
 debug and release. Rebuild with `sh tests/build-renderer.sh`, export
 `BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"` and run
 `cargo test --offline --locked --release -p isolator --features embedded --test page -- --test-threads=1`.
+Compare [nine text packets](../../benchmarks/metrics-speed.md#guest-correctness-controls)
+on Linux, including the typed refusal above the scalar limit.
 Recheck [partial paint](../decisions/071-paint-checkpoint.md) separately.
 
 ## M3 CPU compositing

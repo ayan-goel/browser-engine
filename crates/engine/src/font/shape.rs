@@ -1,6 +1,10 @@
-use super::{Font, FontError::*, Glyph, Result, Run, sfnt::unsigned};
+use super::{Font, FontError::*, Glyph, Result, Run, ascii::Pen, sfnt::unsigned};
 
 pub(super) const MAX_SCALARS: usize = 4096;
+
+pub(super) fn is_mark(ch: char) -> bool {
+    ('\u{300}'..='\u{36f}').contains(&ch)
+}
 
 impl Font<'_> {
     pub fn measure(&self, text: &str, px: f64) -> Result<f64> {
@@ -61,17 +65,30 @@ impl Font<'_> {
         0
     }
 
-    pub(super) fn position(&self, text: &str, px: f64, mut emit: impl FnMut(Glyph)) -> Result<f64> {
+    fn position(&self, text: &str, px: f64, emit: impl FnMut(Glyph)) -> Result<f64> {
         let scale = self.scale(px)?;
         // Count before composing pairs so arbitrary strings cannot bypass
         // the per-run allocation and lookup budget.
         if text.chars().nth(MAX_SCALARS).is_some() {
             return Err(Limit);
         }
+        let pen = self.position_from(text, scale, Pen::default(), emit)?;
+        Ok(pen.units as f64 * scale)
+    }
+
+    // INVARIANT: Callers bound the whole run before entering. A nonempty
+    // prefix is for width only and the suffix must start a new cluster.
+    pub(super) fn position_from(
+        &self,
+        text: &str,
+        scale: f64,
+        start: Pen,
+        mut emit: impl FnMut(Glyph),
+    ) -> Result<Pen> {
         let mut input = text.char_indices().peekable();
-        let mut previous = None;
+        let mut previous = start.previous.map(|(id, _)| id);
         let mut cluster = 0;
-        let mut pen = 0.;
+        let mut pen = start.units;
         let mut center = 0.;
         while let Some((index, ch)) = input.next() {
             let mut id = self.glyph(ch)?;
@@ -87,7 +104,7 @@ impl Font<'_> {
             }
             // Center remaining marks on the base advance without moving
             // the pen. Stacking and precise anchor placement require GPOS.
-            if previous.is_some() && ('\u{300}'..='\u{36f}').contains(&ch) {
+            if previous.is_some() && is_mark(ch) {
                 emit(Glyph {
                     id,
                     cluster,
@@ -97,19 +114,24 @@ impl Font<'_> {
             }
             cluster = index;
             if let Some(left) = previous {
-                pen += f64::from(self.kern(left, id));
+                pen += i64::from(self.kern(left, id));
             }
             emit(Glyph {
                 id,
                 cluster,
-                x: pen * scale,
+                x: pen as f64 * scale,
             });
-            let advance = f64::from(self.advance(id)?);
-            center = pen + advance * 0.5;
+            let advance = i64::from(self.advance(id)?);
+            center = pen as f64 + advance as f64 * 0.5;
             pen += advance;
             previous = Some(id);
         }
-        Ok(pen * scale)
+        // A composed or substituted glyph may have no ASCII table slot.
+        // Carry its actual ID for the next boundary kern.
+        Ok(Pen {
+            units: pen,
+            previous: previous.map(|id| (id, None)),
+        })
     }
 }
 

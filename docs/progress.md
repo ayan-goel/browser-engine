@@ -263,6 +263,48 @@ Formatting, the single-engine guard, documentation validation and the
 staged diff check passed. No workspace-wide suite or Mac runs. No
 calibration, public access, script, privacy or distribution change.
 
+## Positioned line prefixes
+
+**2026-12-22 · Revision 0.81-metrics-speed.1 · M6 · R06–R09, S03, V01–V04**
+
+At `e06f0ca`, [profiling](../benchmarks/metrics-speed.md#profile-before-the-change)
+found 86.59% of Marks executable samples in glyph lookup and positioning.
+[ADR 173](decisions/173-metrics-speed.md) shares full positioning for
+suffixes with composition and fallback. Restart at a leading mark to
+preserve the preceding cluster. The callback keeps the same one bounded
+prefix, including the last advancing glyph. For 8–31 bytes pay for a
+bounded space search to favor short lines over isolated words. No change
+to the formatter, painter lifetime, run limits, worker budgets or gates.
+
+Before the change the short join skipped zero of eight bytes and the
+scalar stress case reused 16,768,033. The new result reuses 936 more
+bytes, leaving 16,436 printable metric visits across the two runs.
+The old paired runner forced the pre-165 path on every base. Restrict
+that flag to the historical baseline in both timing and allocation
+probes. Preserve prior captures and check the new ones separately.
+
+On Linux x86-64 [two captures and two affinity replays](../benchmarks/metrics-speed.md#paired-observations)
+each matched 82,945,473 scene and frame bytes for ten workloads. All 20
+allocation rows matched. Median paired savings on Marks ranged from
+7.878 to 14.723 ms at 2,048 px and 1.313 to 2.123 ms at 320 px.
+Narrow Mixed improved in all four runs. Narrow Latin changed direction.
+Narrow index and 1,000-node controls rose within paired dispersion.
+The shared host was busy. Repeat on Apple Silicon before drawing
+conclusions about small differences.
+
+Rust 1.88.0 debug and release each passed 169 engine font, paint and
+styled tests, 6 offline, 3 viewport, 6 allocation and 4 protocol
+page-window tests. The import-free smoke, three embedded release page
+tests and [nine guest comparisons](../benchmarks/metrics-speed.md#guest-correctness-controls)
+passed. The 4,097-scalar word returned the expected empty layout refusal.
+All six fixed checkpoint tests passed in both host profiles without
+recalibration. The same guest painted 13,120 then 46,400 pixels for v2
+and 13,440 then 46,720 for v4. Formatting, strict engine all-target,
+protocol library and isolator checkpoint Clippy, 16 fixture hashes,
+the single-engine guard, nine Python report tests normally and optimized,
+documentation and the staged diff check passed. No workspace suite,
+Mac, signed build, live load or permission change.
+
 ## Integrated line layout
 
 **2026-12-22 · Revision 0.80 · M4, M6 · F03, R05–R09, S01–S04**

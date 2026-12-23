@@ -548,7 +548,9 @@ owner and the ordinary service builds separate.
   from `Painter::line_measure()` to initialize on demand and retain one
   exact prefix of at most 4,096 bytes for that operation. Match the same
   face and bytes, preserve pair kerning and scale once. Keep whole-run
-  scalar checks and use full positioning for composition or fallback.
+  scalar checks. For [short lines and positioned text](docs/decisions/173-metrics-speed.md),
+  apply the full positioning rules to composition and fallback in the
+  extension. Restart from the beginning if a mark could change the join.
   Implement PNG, GIF and JPEG decoding here. WebP and AVIF may use libraries.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
@@ -839,6 +841,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.81-xpc-raster.1 | 2026-12-22 | [Embedded XPC raster](docs/progress.md#embedded-xpc-raster) checks one interpreted operation and refusal of reuse in an opt-in signed pair (M4, A03, R08–R09, S01–S04). No gate change. |
 | 0.81-table-flow.1 | 2026-12-22 | [Block table flow](docs/progress.md#block-table-flow) for offline M6 fixtures (X1, R05–R09, S03, V01–V04). No gate change. |
 | 0.81-ruby-flow.1 | 2026-12-22 | [Horizontal ruby](docs/progress.md#horizontal-ruby) pairs text and annotations in offline styled flow (M6, X1, R04–R09, S03, V01–V04). |
+| 0.81-metrics-speed.1 | 2026-12-22 | [Positioned line prefixes](docs/progress.md#positioned-line-prefixes) in M6 normal flow, paired against the ADR 165 callback (R06–R09, S03, V01–V04). |
 | 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |
 | 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |

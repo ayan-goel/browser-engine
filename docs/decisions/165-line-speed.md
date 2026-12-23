@@ -9,6 +9,9 @@ the whole prefix because kerning can cross either join. [Profiling](../../benchm
 found that revisiting these characters dominated wide, single-style lines.
 [ADR 147](147-preserve-wrap.md) identified this cost for joined text.
 
+[ADR 173](173-metrics-speed.md) revises the short-key cutoff and
+continuation after composition and fallback. The original decision follows.
+
 ## Ownership and validity
 
 Give one synchronous layout call a [measurement closure](../../crates/engine/src/paint/measurement.rs)

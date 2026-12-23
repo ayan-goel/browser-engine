@@ -151,8 +151,9 @@ mask still has an advance. Propagate errors without committing partial ink.
 For repeated measurements during one styled pass, supply
 `&painter.line_measure()` to `styled::with_images`. The [callback](../../crates/engine/src/paint/measurement.rs)
 borrows the faces and keeps [one exact prefix](../decisions/165-line-speed.md).
-The prefix expires at the end of the call. Continue using `measure` for
-independent widths.
+[Positioned extensions](../decisions/173-metrics-speed.md) use the same
+glyph selection as full shaping. The prefix expires at the end of the
+call. Continue using `measure` for independent widths.
 
 ## M3 CPU paint
 
