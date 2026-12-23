@@ -109,6 +109,13 @@ rows and leaves over 50,000 white pixels. Start there at 6,021,000
 for v2 and 6,026,000 for v4. Check growth in the original 5,000-unit
 second slice. No change to retries, pixel checks or runtime limits.
 
+At `a875c5d` both previous pauses returned Output on Linux and
+Apple Silicon. The v2 diagnostic saw 296 then 30,720 pixels starting
+at 6,093,000 fuel. V4 saw 245 then 26,560 at 6,098,000. Move 4,000
+units into each measured interval to leave the first partial row
+behind and keep headroom for the second sample. Use 6,097,000 and
+6,102,000. Keep the 5,000-unit slice and all acceptance checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

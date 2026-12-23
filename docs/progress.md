@@ -8,6 +8,38 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Responsive verification
+
+**2026-12-23 · Revision 0.89 · M6 · X1, B04–B05, R05–R09, S03**
+
+At `a875c5d`, Linux and Apple Silicon each passed 487 release engine
+library tests and 35 reader tests. The [local matrix](../tests/compat/README.md)
+passed 432 cases, including 48 screen width queries. The separate
+[pinned corpus](../tests/wpt/README.md#combined-observations) passed
+592 observations. No skips. Reader zoom and late navigation use the
+same logical width as reflow. The [packet checks](verification/renderer.md#responsive-packets)
+verify selection of image names and visible targets without new
+resource requests on resize.
+
+Two clean Apple builds produced the same [remapped guest](decisions/139-apple-inputs.md)
+and matched all other 66 rows from `4931bb7`. The separate
+[signed composition](decisions/140-signed-evidence.md) matched both
+windows. Both hosts missed the previous [paint samples](decisions/071-paint-checkpoint.md)
+and reported identical diagnostics for each protocol.
+
+With test positions at 6,097,000 and 6,102,000 fuel, both hosts
+passed all seven isolator library checks in debug and release.
+V2 grew from 24,320 to 56,960 painted pixels and v4 from 19,840
+to 52,480. The same invocation continued for 5,000 units. No
+runtime budget, retry behavior or pixel criterion changed.
+
+Debug also passed all 487 engine tests, 432 local and 592 pinned
+observations on each host. The two profiles each passed 35 reader,
+20 protocol and 22 local guest tests across twelve groups, including
+the resize case with a missing image. Scoped Clippy, offline audit
+and benchmark archive checks passed. No live navigation or new
+permission was involved.
+
 ## Responsive packets
 
 **2026-12-23 · Revision 0.89-width-packets.1 · M6 · X1, R05–R09, S03, V01–V04**

@@ -187,6 +187,19 @@ The signed windows matched 2,097,152 RGBA bytes, final URL, title and
 one omitted image. Stop, policy restrictions, failure retention and
 Back passed. Both services refused mismatched callers before commit.
 
+## Combined build at `a875c5d`
+
+The [responsive record](../../tests/composition/arm64-a875c5d.json)
+covers tree `7a3dcedf05b49c9044364a87fbe554a5c711d594`. Its SHA-256
+including LF was
+`1176e8a233bc3f6dc2a3aa3ad75f095c7471c54d838e3eb77b9d04e34a61894a`.
+Direct imports for all five roles, tool versions and lock digest
+matched `03f947f`. Only Raster contained the 3,535,768-byte guest.
+Two windows matched 2,097,152 RGBA bytes, URL, title and one omitted
+image. Both caller refusals, Stop, style policy, failure retention and
+Back passed. Width transitions are covered separately by the
+[packet checks](../verification/renderer.md#responsive-packets).
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

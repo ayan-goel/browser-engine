@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.89-width-packets.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.89 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1037,6 +1037,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.89 | 2026-12-23 | [Responsive verification](docs/progress.md#responsive-verification) covers 432 local cases, reader resize and width-aware packet rendering (M6, X1, B04–B05, R05–R09, S03). |
 | 0.89-width-packets.1 | 2026-12-23 | [Responsive packets](docs/progress.md#responsive-packets) use the same CSS viewport width during discovery and layout (M6, X1, R05–R09, S03, V01–V04). |
 | 0.89-media.1 | 2026-12-23 | [Screen width queries](docs/progress.md#screen-width-queries) in the offline cascade (M6, X1, R05–R06, R08–R09, F04, S03, V01–V04). |
 | 0.89-reader-width.1 | 2026-12-23 | [Reader media widths](docs/progress.md#reader-media-widths) apply logical viewport changes to prepared and active offline fixtures (M6, X1, B04–B05, N01–N02, R05–R09, S03). |
