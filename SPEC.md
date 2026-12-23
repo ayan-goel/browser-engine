@@ -603,6 +603,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-offline-trust.1 | 2026-12-22 | M4, F03, S04 [Offline Apple trust study](docs/progress.md#offline-apple-trust-study) checks historical path, revocation and CT observations after webpki. No gate change. |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |

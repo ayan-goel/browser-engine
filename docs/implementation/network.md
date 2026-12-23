@@ -113,6 +113,10 @@ It has no entry point in the TLS library. The handshake has no CT verifier.
 The standalone [Linux reference](../../tests/ct-reference/main.c) uses
 [OpenSSL CT](../../tests/ct-reference/embedded.c) on one historical path.
 It shares only fixed fixture bytes with the Rust tests.
+The separate [Apple study](../decisions/148-offline-trust.md) passes
+the historical path from a private copy of the webpki tests to a
+[sandboxed evaluator](../../tests/offline-trust/Evaluation.swift).
+No result returns to the TLS library.
 
 Send client Finished before using the returned [session](../../crates/tls/src/session.rs).
 Each send protects one fragment, each receive takes one complete record.

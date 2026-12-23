@@ -16,6 +16,7 @@ evolved and what has been demonstrated.
 | Which missing issuer certificates were recovered? | [Eight archive matches](decisions/126-issuer-review.md) and [DHL's superseded CA](decisions/127-issuer-seven.md) |
 | Which library versions and signed builds do the audits cover? | [Candidate scope and gaps](decisions/105-audit-scope.md) |
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md) and [synthetic issuer status](decisions/112-issuer-status.md) |
+| What can macOS report about a historical path? | [Offline Apple trust study](decisions/148-offline-trust.md) |
 | Can a verified path and name authorize a public GET? | [Public certificate admission](decisions/135-status-veto.md) |
 | What do the offline CT tests establish? | [Embedded counts](decisions/113-ct-model.md) and [historical signature verification](decisions/121-ct-reference.md) |
 | Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |
