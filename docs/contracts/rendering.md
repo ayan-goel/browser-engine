@@ -1,7 +1,7 @@
 # Rendering and fixture formats
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
-RGBA function names, supported `list-style-type` keywords and the display
+RGBA function names, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
 keywords `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item` and `contents`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
@@ -50,6 +50,17 @@ without spaces. A comment inside one keyword splits it into distinct tokens.
 Reject extra tokens, duplicate keywords and unsupported modes including
 `inline flow-root` and `inline-block`. Preserve earlier declarations and continue
 at the next declaration boundary.
+
+For [block tables](../decisions/172-table-flow.md), retain explicit
+CSS roles independently of tag names. Group orphan rows and cells,
+including through boxless wrappers. Suppress hidden descendants before
+measuring. Use the first header and footer at the visual edges and
+keep duplicate groups in normal order. Size non-spanning columns
+between their minimum and preferred widths, then place top-aligned
+cell contents with separate borders at zero spacing. Count px table,
+row and cell heights as minima. Do not resolve table or cell width
+as a definite query basis before layout. Keep image and break handling
+separate from structural roles.
 
 A [run-in](../decisions/166-run-in.md) accepts optional `flow` and
 `list-item` once each in any order. Assemble adjacent inline-content

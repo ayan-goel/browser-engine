@@ -15,11 +15,18 @@ pub enum Display {
     FlowRootListItem,
     RunIn,
     RunInListItem,
+    Table,
+    TableRow,
+    TableCell,
+    TableRowGroup,
+    TableHeaderGroup,
+    TableFooterGroup,
 }
 
 enum Inner {
     Flow,
     FlowRoot,
+    Table,
 }
 
 impl Display {
@@ -28,6 +35,21 @@ impl Display {
             [Name(s)] if s.eq_ignore_ascii_case("none") => return Some(Self::None),
             [Name(s) | EscapedName(s)] if escaped::matches(s, "contents") => {
                 return Some(Self::Contents);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "table-row") => {
+                return Some(Self::TableRow);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "table-cell") => {
+                return Some(Self::TableCell);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "table-row-group") => {
+                return Some(Self::TableRowGroup);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "table-header-group") => {
+                return Some(Self::TableHeaderGroup);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "table-footer-group") => {
+                return Some(Self::TableFooterGroup);
             }
             _ => {}
         }
@@ -39,6 +61,9 @@ impl Display {
         for token in values {
             match token {
                 Space => continue,
+                Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "table") => {
+                    inner = Some(Inner::Table)
+                }
                 Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "flow") => {
                     inner = Some(Inner::Flow)
                 }
@@ -62,6 +87,8 @@ impl Display {
         }
         match (outside, inner, list) {
             (None, None, false) => None,
+            (None | Some(Self::Block), Some(Inner::Table), false) => Some(Self::Table),
+            (_, Some(Inner::Table), _) => None,
             (Some(Self::Inline), None | Some(Inner::Flow), false) => Some(Self::Inline),
             (Some(Self::Inline), None | Some(Inner::Flow), true) => Some(Self::InlineListItem),
             (Some(Self::Inline), Some(Inner::FlowRoot), _) => None,
@@ -83,8 +110,20 @@ impl Display {
         matches!(self, Self::Inline | Self::InlineListItem) || self.is_run_in()
     }
 
+    pub(crate) fn is_table(self) -> bool {
+        matches!(
+            self,
+            Self::Table
+                | Self::TableRow
+                | Self::TableCell
+                | Self::TableRowGroup
+                | Self::TableHeaderGroup
+                | Self::TableFooterGroup
+        )
+    }
+
     pub(crate) fn is_block(self) -> bool {
-        matches!(self, Self::Block | Self::ListItem) || self.is_flow_root()
+        matches!(self, Self::Block | Self::ListItem) || self.is_flow_root() || self.is_table()
     }
 
     pub(crate) fn is_flow_root(self) -> bool {
@@ -99,6 +138,11 @@ impl Display {
     }
 
     pub(super) fn adjusted(self, name: &str, root: bool, in_run_in: bool) -> Self {
+        // Internal roles require a table parent. At the document root
+        // blockification replaces the internal role before inheritance.
+        if root && self.is_table() && self != Self::Table {
+            return Self::Block;
+        }
         if root && self.is_run_in() {
             return if self.is_list_item() {
                 Self::ListItem

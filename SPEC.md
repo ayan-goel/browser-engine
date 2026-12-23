@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.80 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.81-table-flow.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -400,6 +400,12 @@ owner and the ordinary service builds separate.
   the document root. Inside another run-in, use the corresponding inline
   role, retaining any list marker. Reject inline and run-in flow roots and competing
   inner modes.
+  In [offline tables](docs/decisions/172-table-flow.md), accept `table`
+  alone or with one `block` in either order. Accept `table-row`,
+  `table-cell`, `table-row-group`, `table-header-group` and
+  `table-footer-group` individually. Preserve distinct computed roles
+  through inheritance and blockify internal roles on the document root.
+  Keep reader and HTML defaults unchanged.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -495,7 +501,16 @@ owner and the ordinary service builds separate.
   source inheritance, targets, link order and numbering. Place a run-in
   list marker inside its inline box. Keep block descendants in a separate
   fallback group until atomic inline formatting is available.
-  Defer floats, tables,
+  In styled fixtures, lay out horizontal block tables with separate
+  cell borders and zero spacing. Repair missing tables, rows and cells
+  without mutating the DOM. Share content-sized columns, reflow cells
+  at used widths and place each row below the tallest preceding cell.
+  Move the first header and footer groups to their visual positions
+  while retaining source link order. Preserve suppression, discovery,
+  anchors, background layers and link hits. Bound work on nested tables
+  with iterative traversal and reusable intrinsic sizes.
+  Defer inline and run-in tables, columns, captions, spans, general
+  table sizing and alignment, border collapse, floats,
   positioning, complex collapse, Flexbox, Grid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -779,6 +794,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.81-table-flow.1 | 2026-12-22 | [Block table flow](docs/progress.md#block-table-flow) for offline M6 fixtures (X1, R05–R09, S03, V01–V04). No gate change. |
 | 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |
 | 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |

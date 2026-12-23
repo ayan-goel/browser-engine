@@ -8,6 +8,68 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Block table flow
+
+**2026-12-22 · Revision 0.81-table-flow.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+At Linux base `e06f0ca`, four of five new geometry cases failed.
+Adjacent cells merged into a text run, the footer appeared first
+and the two-row fixture was 23 px tall instead of 84. The first
+deep image check also passed on ordinary inline flow, so it needed
+a second row to distinguish a real nested grid. After the initial
+[table implementation](decisions/172-table-flow.md) all five cases
+and the role checks passed in debug. A second test put the next
+column at 166 instead of 168 px and the following line at y = 26
+instead of 66. Account for the trailing inset on auto blocks and
+apply the specified table height as a minimum. Expanded the image
+test to check the second row before and after arrival.
+
+Repair and measure inside the layout pass to preserve selectors and
+inherited values. Reuse the line builder instead of estimating widths
+from character counts. This adds two temporary passes over each
+cell. Probe nested grids from their saved widths so that nesting
+does not recursively duplicate work. Keep the first header and footer
+in visual order while registering links and IDs in source order.
+
+Linux x86-64 with Rust 1.88.0 passed formatting, the single-engine
+guard, the 24 WPT and 16 fixture hashes and 206-document validation.
+At staged tree `64863ee1ef384379612ce7da206486c3bdaccd1f` before
+this evidence update, the engine library passed 329 tests and the
+[WPT suite](../tests/wpt/README.md#combined-observations) passed nine
+in both debug and release. The 592 observations went from 471 to
+487 matches, 116 to 100 known failures and five unchanged skips.
+No unexpected results, crashes or timeouts. Eight display pairs
+changed. All 16 calls for inline and run-in tables, columns, column
+groups and captions remain failures.
+
+The [line probe](../benchmarks/line-speed.rs) built with
+`--cfg allocations` and the same `line_measure()` on both releases
+matched all 20 allocation rows and all 82,945,473 bytes from
+`compare` against `e06f0ca`. Used Latin, mixed, marks, limit, index,
+guide, color and 1,000 through 100,000 nodes at both widths.
+This measures unchanged fixture output and allocation requests.
+No speed or peak memory claim.
+
+The release guest passed the import-free smoke test and all ten
+embedded cases in table, page_style, flow_root, inline_list and run_in.
+The [table tests](../crates/isolator/tests/table.rs) matched every native reply
+under all four masks. In mask order the cost probe recorded image
+scans at 1,666,808 / 1,243,643 / 1,639,705 / 1,033,247 fuel with
+3,932,160 bytes of linear memory. Pages took 7,129,417 / 6,459,078 /
+7,163,008 / 6,231,907 fuel with 4,128,768 bytes. One and 200 grids
+gave identical pages at 7,768,122 and 24,603,470 fuel with 4,128,768
+and 4,390,912 bytes. No exhaustion. Strict Clippy passed for the
+engine library and tests and release isolator table cost probe.
+
+**Open** · Both fixed [paint checks](decisions/071-paint-checkpoint.md)
+failed with `Output` on the release guest. The invalid surface
+control passed. With the same 5,000-unit second slice, the first
+nearby v2 pair was 119 then 16,000 pixels at 5,949,000 fuel. A
+temporary copy applied the same bounded diagnostic to v4 and found
+121 then 16,320 at 5,954,000. Both tests still fail. No calibration
+change. Recheck on the combined guest. No Mac or workspace-wide
+suite, new dependencies, access or gate changes.
+
 ## Integrated line layout
 
 **2026-12-22 · Revision 0.80 · M4, M6 · F03, R05–R09, S01–S04**

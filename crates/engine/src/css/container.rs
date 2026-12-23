@@ -14,7 +14,15 @@ impl Context {
         // The style map survives resize. Only propagate content widths
         // independent of the viewport, following normal flow's percentage basis.
         let block_width = match style.display {
-            Display::None => None,
+            // Content can widen even a declared table or cell. Its used
+            // width is unavailable until layout has measured every row.
+            Display::None
+            | Display::Table
+            | Display::TableRow
+            | Display::TableCell
+            | Display::TableRowGroup
+            | Display::TableHeaderGroup
+            | Display::TableFooterGroup => None,
             Display::Inline
             | Display::InlineListItem
             | Display::Contents

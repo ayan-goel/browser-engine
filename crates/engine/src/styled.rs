@@ -7,13 +7,17 @@ use std::collections::HashMap;
 mod boxes;
 mod fragments;
 mod inline;
+mod input;
 mod lines;
 mod links;
 mod marker;
 mod picture;
 mod replacement;
 mod run_in;
+mod table;
 mod trim;
+use input::{Flow, Input, Measure};
+pub use input::{layout, with_images};
 pub use picture::Picture;
 #[cfg(test)]
 mod tests;
@@ -23,52 +27,32 @@ use inline::{Inline, InlineBox};
 use lines::Lines;
 use replacement::Replacement;
 
-type Measure<'a> = &'a dyn Fn(&str, Font) -> f64;
-
-struct Flow<'a> {
-    block: Block,
-    scene: Scene,
-    measure: Measure<'a>,
-}
-
 mod visit;
 use visit::Visit;
 
-pub fn layout(
-    doc: &Document,
-    styles: &HashMap<NodeId, Computed>,
-    width: f64,
-    measure: Measure<'_>,
-) -> Scene {
-    with_images(doc, styles, width, measure, &|_| None)
-}
-
-pub fn with_images(
-    doc: &Document,
-    styles: &HashMap<NodeId, Computed>,
-    width: f64,
-    measure: Measure<'_>,
-    picture: &dyn Fn(NodeId) -> Option<Picture>,
-) -> Scene {
-    let mut flow = Flow {
-        block: Block::viewport(width),
-        scene: Scene::default(),
-        measure,
-    };
-    let mut lines = Lines::default();
-    let trimmed = trim::TextRanges::collect(doc, styles);
+fn walk<'a>(
+    input: &'a Input<'a>,
+    mut flow: Flow<'a>,
+    tables: &'a table::Tables<'a>,
+    mut block_style: &'a Computed,
+    mut pending: Vec<Visit<'a>>,
+    probe: Option<table::Probe>,
+) -> (Flow<'a>, f64) {
     let mut suspended = Vec::new();
-    let root = Computed::default();
-    let mut block_style = &root;
-    let mut plan = run_in::Plan::collect(doc, styles, &root, &trimmed, &mut flow.scene);
+    let mut lines = Lines::for_font(block_style.font);
+    lines.max_content = matches!(probe, Some(table::Probe::Max));
+    let plan = &input.plan;
     // Keep formatting contexts off the native call stack even at the
     // parser's maximum nesting depth. Reject foreign style handles by lookup.
     let mut counter = None;
-    let mut pending = vec![Visit::Enter(doc.root(), &root, None, 0)];
+    let mut widths = table::Blocks::default();
     while let Some(action) = pending.pop() {
         let (id, inherited, mut link, siblings_end) = match action {
             Visit::Enter(id, style, link, end) => {
-                if let Some(plan) = &plan
+                if tables.skips(id) {
+                    continue;
+                }
+                if let Some(plan) = plan
                     && !plan.enter(id, &mut pending, &mut lines, &mut flow)
                 {
                     continue;
@@ -77,6 +61,12 @@ pub fn with_images(
             }
             Visit::Prefix(id, style, link) => (id, style, link, 0),
             Visit::Boundary(_) => unreachable!("source traversal only"),
+            Visit::Table(cursor) => {
+                lines.finish(&mut flow, None);
+                block_style = cursor.advance(&mut flow, &mut pending);
+                lines.block_font = block_style.font;
+                continue;
+            }
             Visit::Finish => {
                 lines.finish(&mut flow, None);
                 continue;
@@ -96,6 +86,9 @@ pub fn with_images(
             Visit::Close(start, mut parent, outer, link) => {
                 let resume = suspended.pop().expect("every block suspends its parent");
                 lines.finish_block(&mut flow, resume);
+                if probe.is_some() {
+                    widths.close(&flow.block, &mut lines, block_style);
+                }
                 start.close(flow.block, &mut parent, block_style, &mut flow.scene, link);
                 block_style = outer;
                 lines.block_font = outer.font;
@@ -103,12 +96,14 @@ pub fn with_images(
                 continue;
             }
         };
-        let Some(node) = doc.get(id) else { continue };
+        let Some(node) = input.doc.get(id) else {
+            continue;
+        };
         let style = match &node.kind {
             NodeKind::Document => inherited,
             NodeKind::Text(text) => {
                 lines.text(
-                    trimmed.visible(id, text),
+                    input.trimmed.visible(id, text),
                     Inline::new(inherited, link),
                     inherited.white_space(),
                     &mut flow,
@@ -116,14 +111,27 @@ pub fn with_images(
                 continue;
             }
             NodeKind::Element { name, attributes } => {
-                let Some(style) = styles.get(&id) else {
+                let Some(style) = input.styles.get(&id) else {
                     continue;
                 };
                 if style.display == Display::None {
                     continue;
                 }
+                if style.display.is_table()
+                    && let Some(grid) = tables.get(id)
+                {
+                    if let Some(probe) = probe {
+                        lines.finish(&mut flow, None);
+                        lines.widest = lines.widest.max(flow.block.x + grid.nested_width(probe));
+                    } else {
+                        suspended.push(lines.finish_block(&mut flow, Default::default()));
+                        block_style = grid.open(&mut flow, block_style, &mut pending);
+                        lines.block_font = block_style.font;
+                    }
+                    continue;
+                }
                 let mut id_attr = attributes.get("id");
-                let ordinal = if let Some(plan) = &plan {
+                let ordinal = if let Some(plan) = plan {
                     link = plan.links.get(&id).copied().or(link);
                     id_attr = id_attr.filter(|key| plan.anchors.get(key.as_str()) == Some(&id));
                     plan.numbers.get(&id).copied()
@@ -150,24 +158,32 @@ pub fn with_images(
                     ));
                 }
                 let image = (name == "img")
-                    .then(|| picture(id))
+                    .then(|| (input.picture)(id))
                     .flatten()
                     .filter(|p| p.width > 0 && p.height > 0);
                 if block {
                     if name == "img" {
                         lines.finish(&mut flow, None);
+                        if probe.is_some() {
+                            lines.widest = lines
+                                .widest
+                                .max(table::image_width(&flow, style, attributes, image));
+                        }
                         lines.marker = None;
                         picture::block(&mut flow, style, attributes, image, link, ordinal);
                         continue;
                     }
                     suspended.push(lines.finish_block(&mut flow, Default::default()));
+                    if probe.is_some() {
+                        widths.open(&flow, style, &mut lines);
+                    }
                     let dimensions = flow.block.dimensions(style);
                     let (start, child) = BoxStart::open(
                         &mut flow.block,
                         style,
                         &flow.scene,
                         dimensions,
-                        node.parent == Some(doc.root()) || style.display.is_flow_root(),
+                        node.parent == Some(input.doc.root()) || style.display.is_flow_root(),
                     );
                     let parent = std::mem::replace(&mut flow.block, child);
                     if let Some(number) = ordinal {
@@ -225,13 +241,10 @@ pub fn with_images(
             _ => continue,
         };
         Visit::children(&mut pending, &node.children, style, link);
-        if let Some(plan) = &mut plan {
+        if let Some(plan) = plan {
             plan.prepend(id, style, &mut pending);
         }
     }
     lines.finish(&mut flow, None);
-    flow.block.gap();
-    flow.scene.height = flow.scene.height.max(flow.block.y);
-    links::compact_links(&mut flow.scene);
-    flow.scene
+    (flow, lines.widest)
 }

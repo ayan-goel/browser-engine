@@ -36,6 +36,14 @@ aligns marker ink and hits before the block decoration takes its place.
 [Link compaction](../../crates/engine/src/styled/links.rs) includes marker
 regions in the same pass as other visible text.
 
+The [layout entry points](../../crates/engine/src/styled/input.rs)
+prepare [table grids](../../crates/engine/src/styled/table.rs) for
+explicit CSS roles. [Repair](../../crates/engine/src/styled/table/repair.rs)
+records missing structural boxes outside the DOM. Two [width probes](../../crates/engine/src/styled/table/size.rs)
+reuse ordinary visits in temporary scenes. A [table cursor](../../crates/engine/src/styled/table/place.rs)
+resumes after each cell to give siblings shared column widths and row
+heights. See [ADR 172](../decisions/172-table-flow.md) for limits.
+
 For [run-in flow](../decisions/166-run-in.md), a
 [source traversal](../../crates/engine/src/styled/run_in.rs) binds
 anchor, link and counter ownership. Its [sequence](../../crates/engine/src/styled/run_in/sequence.rs)
