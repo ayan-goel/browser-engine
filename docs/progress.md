@@ -117,6 +117,60 @@ No normal window, profile, clipboard, network or permissions changed.
 The other controls in this study are visual samples. D1 requires
 real keyboard and accessibility flows and the remaining browser surfaces.
 
+## Horizontal text alignment
+
+**2026-12-23 · Revision 0.86-text-align.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 189](decisions/189-text-align.md) keeps five inherited values and
+positions each completed horizontal LTR line once, after float exclusions.
+That preserves one origin for continuation decoration, text, hits and
+images. Shifting text alone would miss those other surfaces. Count
+pre-wrap suffixes independently of joined paint styles, at the cost
+of an extra prefix measurement on some soft breaks. A forced pre-line
+break initially missed 4 px of padding when dropping a separator.
+Counting the retained edges before emission restored the link boundary.
+
+At `070da2c`, 4 of [24 local fragments](../tests/compat/text_align.md)
+matched and the wrapped link control missed its hit. The first version
+of the line builder widened a suspended context from 712 to 720 bytes.
+Borrowing the style and using a one-word outside marker handle keeps
+the two suffix counts within 712 bytes. Computed styles and declarations
+remain 232 and 176 bytes. The line-height byte stores both tags, with
+no changes to the float or box tags.
+
+On x86-64 Linux with Rust 1.88.0, locked offline and one Cargo job,
+[debug and release](verification/rendering.md#horizontal-text-alignment)
+each passed 324 CSS and styled library checks (125 filtered), six
+text alignment tests, five mixed contexts, nine WPT tests and six
+viewport allocation controls. All 24 authored fragments and separately
+all 592 pinned calls passed with no failures or skips. A [local allocation
+comparison](../tests/compat/text_align.md#allocation-control) using the
+existing counter gave identical 1,261 calls and 345,372 requested bytes
+for each alignment in both profiles. This covers one synthetic reflow
+per value, without timing or peak memory evidence.
+
+In both host profiles the release guest passed both alignment tests.
+It matched native replies under all four masks,
+including every pixel and link in the 100 × 40 frame and overlapping
+rows after a 10 px offset. Full 4,095 and 4,096 scalar runs rendered,
+4,097 produced a layout refusal and the next valid request recovered.
+The guest SHA-256 was
+`7e4fea8062536871370e2e02fcd88a79ffa60f54a290129533fc1ac54210e1c2`.
+
+Five of seven isolator library checks passed in each profile. Both [fixed paint
+observations](decisions/071-paint-checkpoint.md) failed with `Output`
+at 5,968,000 fuel for v2 and 5,973,000 for v4. The review diagnostic
+found 193 then 22,080 pixels at 6,004,000 for v2 and 145 then 17,920
+at 6,009,000 for v4. The earlier 720-byte prototype also missed both
+pauses. Diagnostic positions do not pass the failed checks. Leave
+calibration and all budgets unchanged and repeat after integration.
+
+Strict engine and scoped isolator Clippy passed in both profiles,
+as did formatting, all 16 fixture and 24 WPT checksums, the single-engine
+guard, documentation and staged whitespace checks. No workspace-wide
+suite, Mac verification, live loads, new dependencies, permissions
+or gate changes. Keep public access, scripting and distribution disabled.
+
 ## Placement verification
 
 **2026-12-23 · Revision 0.85 · M4, M6 · R04–R09, S01–S04, V01–V04**

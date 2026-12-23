@@ -474,6 +474,9 @@ owner and the ordinary service builds separate.
   In offline styled fixtures, cascade [box-sizing](docs/decisions/188-box-sizing.md)
   as content-box (initial) or border-box. Keep it non-inherited unless
   explicitly inherited. Reject malformed declarations as a unit.
+  Inherit [text-align](docs/decisions/189-text-align.md) in styled fixtures.
+  Retain start (initial), left, center, right and end as distinct values
+  through `Computed::text_align()`. Ignore unsupported declarations as a unit.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -541,6 +544,15 @@ owner and the ordinary service builds separate.
   never through the root itself. Allow margins to collapse through
   empty ordinary leaf blocks without a separating edge, height or line.
   Keep the entire principal box of a linked flow root hittable.
+  In horizontal LTR flow align each finished line within the block's
+  content interval after float exclusions. Leave start and left at the
+  leading edge. Shift center by half the positive spare width and right
+  and end by all of it. Move inline decoration, images and hits together.
+  Keep outside markers and intrinsic widths independent. Resolve tabs
+  before shifting. Exclude hanging pre-wrap spaces and tabs at soft
+  breaks from alignment but retain their painted and linked advances.
+  Count fitting whitespace on forced and final lines and keep overflowing
+  lines at the leading edge. Defer justification and other directions.
   Collapse whitespace as in normal flow for nowrap, but allow overflow
   instead of soft wrapping.
   Preserve forced breaks and preformatted newlines. In pre-line, wrap as
@@ -944,6 +956,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.86-attribute.1 | 2026-12-23 | [HTML attribute selectors](docs/progress.md#html-attribute-selectors) for offline fixtures and separate local observations (M6, X1, R05–R06, R08–R09, S03, V01–V02). |
 | 0.86-box-sizing.1 | 2026-12-23 | [Box sizing](docs/progress.md#box-sizing) for offline styled dimensions and separate authored observations (M6, X1, R05–R09, S03, V01–V04). |
 | 0.86-chrome.1 | 2026-12-23 | [Offline M7 study](docs/progress.md#reader-chrome-study) of window, tabs and address controls (D01, B01–B05, B08–B10). No production change. |
+| 0.86-text-align.1 | 2026-12-23 | [Horizontal text alignment](docs/progress.md#horizontal-text-alignment) in offline styled lines with a separate authored matrix (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.85 | 2026-12-23 | [Placement verification](docs/progress.md#placement-verification) compares scene storage and mixed contexts and distinguishes service fixture failures (M4, M6, S01–S04, R05–R09, V01–V04). |
 | 0.85-flow-replay.1 | 2026-12-23 | [Nested float replay](docs/progress.md#nested-float-replay) checks shifted static origins, viewport attachment and document bands on mixed fixtures (M6, R04–R09, S03, V01–V02). |
 | 0.85-scene-storage.1 | 2026-12-23 | [Scene storage](docs/progress.md#scene-storage) compares temporary positioning data and retained fixed ranges in offline layouts (M6, R06, R08–R09, S03, V01–V04). No behavior or gate change. |

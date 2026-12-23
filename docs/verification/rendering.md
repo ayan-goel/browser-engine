@@ -442,6 +442,37 @@ allocation workloads](../../benchmarks/README.md#viewport-allocation-requests)
 and [twelve scene and frame streams](../../benchmarks/compact-edges.md#reproduction)
 with `4acc212`, using only the comparison stage of the latter.
 
+## Horizontal text alignment
+
+For [ADR 189](../decisions/189-text-align.md), use the cached Rust
+1.88.0 toolchain, one Cargo job and incremental builds off. Rebuild
+the release guest once, then repeat each host command with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib -- css:: styled:: --nocapture
+cargo test --offline --locked -p engine --test text_align --test mixed_contexts --test wpt -- --nocapture
+cargo test --offline --locked -p engine --example viewport-alloc -- --test-threads=1
+cargo clippy --offline --locked -p engine --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features paint-checkpoint --lib --test text_align -- -D warnings
+cargo test --offline --locked -p isolator --features paint-checkpoint --lib --test text_align --no-fail-fast -- --test-threads=1 --nocapture
+```
+
+Check all [24 authored fragments](../../tests/compat/text_align.md)
+and separately all [592 pinned calls](../../tests/wpt/README.md#combined-observations).
+Require the computed keyword across inheritance and cascade resets,
+all 15 alignment and line-height pairs, a usable link on each wrapped
+fragment, cancellation and exact fresh pixels on recovery. Check the
+232-byte computed, 176-byte declaration and 712-byte suspended flow
+ceilings on the pinned 64-bit host. Verify viewport allocation controls.
+
+Under masks 0–3 expect the two image slots to start at (80, 40),
+(80, 0), (40, 40) and (0, 0) px respectively. Compare native and
+interpreted replies including the offset band and full-run limit
+at 4,095, 4,096 and 4,097 scalars. Report both original paint
+observations separately from the mask and limit checks.
+
 ## Horizontal floats
 
 For [ADR 183](../decisions/183-float-flow.md), run the following on

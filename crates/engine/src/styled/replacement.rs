@@ -41,15 +41,9 @@ impl<'a> Replacement<'a> {
                         atomic: Default::default(),
                         measure: flow.measure,
                     };
-                    alternative(&mut local, edge, text);
-                    // A tab can separate several runs on the same line. The
-                    // rightmost edge determines the space to reserve.
-                    let widest = local
-                        .scene
-                        .runs
-                        .iter()
-                        .map(|r| r.x + r.width)
-                        .fold(0., f64::max);
+                    // Reserve the unshifted width including tabs. Aligned run
+                    // positions would feed the tentative width back into sizing.
+                    let widest = alternative(&mut local, edge, text);
                     (w.unwrap_or(widest), h.unwrap_or(local.block.y))
                 }
             };
@@ -137,8 +131,8 @@ impl<'a> Replacement<'a> {
     }
 }
 
-fn alternative(flow: &mut Flow<'_>, edge: InlineBox<'_>, text: &str) {
-    let mut lines = Lines::for_font(edge.style.font);
+fn alternative(flow: &mut Flow<'_>, edge: InlineBox<'_>, text: &str) -> f64 {
+    let mut lines = Lines::for_block(edge.style);
     lines.text(
         text,
         Inline::new(edge.style, edge.link),
@@ -146,4 +140,5 @@ fn alternative(flow: &mut Flow<'_>, edge: InlineBox<'_>, text: &str) {
         flow,
     );
     lines.finish(flow, None);
+    lines.widest
 }

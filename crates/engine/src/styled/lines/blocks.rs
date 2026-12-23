@@ -59,4 +59,13 @@ mod tests {
             assert_eq!(lines.line.capacity(), expected);
         }
     }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn alignment_state_fits_the_existing_suspended_flow() {
+        // Each open atomic inline retains its parent's line buffers. Enforce
+        // the ADR 185 host size before adding any per-line storage.
+        let bytes = size_of::<atomic::Suspended>();
+        assert!(bytes <= 712, "suspended alignment uses {bytes} bytes");
+    }
 }

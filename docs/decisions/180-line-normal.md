@@ -48,3 +48,6 @@ Count the call once. No CSSOM, serialization or script execution.
 covers font changes, geometry, masked frames and both paint observations.
 To revert, restore the earlier tags, factor stack, pixel-only computation
 and keyword skip together. No persisted styles or gate changes.
+
+[ADR 189](189-text-align.md) retains the three height kinds and shares
+the line tag byte with inherited text alignment.

@@ -59,13 +59,13 @@ impl<'a> Entry<'a> {
         if let Some(number) = ordinal {
             lines.marker = marker::emit(flow, start.left, style, link, number);
         }
-        // Tab stops use the enclosing block's font even inside styled spans.
+        // Restore the block's alignment and tab grid together after the child.
         pending.push(Visit::Close(start, parent, contexts.block_style, link));
         if flow.atomic.probe.is_some() && (style.positioned() || style.display.is_grid() || fit) {
             pending.push(Visit::MeasureBox(id));
         }
         contexts.block_style = style;
-        lines.block_font = style.font;
+        lines.block_style = Some(style);
         if let Some(anchor) = id_attr {
             flow.scene
                 .anchors

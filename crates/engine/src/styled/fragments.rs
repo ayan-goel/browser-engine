@@ -1,5 +1,24 @@
 use super::*;
+use crate::css::TextAlign;
 use inline::{Part, Span};
+
+pub(super) struct Alignment {
+    pub align: TextAlign,
+    pub width: f64,
+}
+
+impl Alignment {
+    fn offset(self, available: f64) -> f64 {
+        // An oversized line keeps its leading edge reachable. The same
+        // origin drives continuations, images, static points and hit areas.
+        let spare = (available - self.width).max(0.);
+        match self.align {
+            TextAlign::Start | TextAlign::Left => 0.,
+            TextAlign::Center => spare / 2.,
+            TextAlign::Right | TextAlign::End => spare,
+        }
+    }
+}
 
 pub(super) struct Fragment<'a> {
     edge: InlineBox<'a>,
@@ -44,8 +63,9 @@ pub(super) fn emit<'a>(
     line: &mut Vec<Span<'a>>,
     active: &mut Vec<Fragment<'a>>,
     forced: Option<f64>,
-    marker: Option<usize>,
+    marker: Option<marker::Outside>,
     font: Font,
+    alignment: Alignment,
 ) {
     let mut height = forced.unwrap_or_default().max(flow.block.line_height);
     flow.block.gap();
@@ -64,11 +84,14 @@ pub(super) fn emit<'a>(
     // Ruby and atomic ascents reserve the same space above this line.
     // Sum only the independent descent below the baseline.
     let above = above.max(extra);
-    let x = if flow.floats.is_some() {
-        flow.line_start(line.iter().map(|s| s.width).sum(), above + height + below)
+    let (left, available) = if flow.floats.is_some() {
+        // Keep float placement independent of alignment, including the
+        // painted advance of hanging spaces across a lower obstruction.
+        flow.line_interval(line.iter().map(|s| s.width).sum(), above + height + below)
     } else {
-        flow.block.x
+        (flow.block.x, flow.block.width)
     };
+    let x = left + alignment.offset(available);
     for fragment in active.iter_mut() {
         fragment.first = flow.scene.items.len();
         fragment.x = x;
@@ -76,8 +99,8 @@ pub(super) fn emit<'a>(
     }
     flow.block.y += above;
     let baseline = flow.block.y + baseline;
-    if let Some(index) = marker {
-        marker::align(&mut flow.scene, index, height, above);
+    if let Some(outside) = marker {
+        marker::align(&mut flow.scene, outside, height, above);
     }
     paint(flow, line, active, x, height, Some(baseline));
     flow.atomic.first_baseline.get_or_insert(baseline);

@@ -47,6 +47,9 @@ mod space;
 mod space_trim_tests;
 #[cfg(test)]
 mod tests;
+mod text_align;
+#[cfg(test)]
+mod text_align_tests;
 mod token;
 mod typography;
 #[cfg(test)]
@@ -62,6 +65,7 @@ pub use edges::Edges;
 pub use float::Float;
 
 pub use space::WhiteSpaceTrim;
+pub use text_align::TextAlign;
 use typography::INITIAL_SIZE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

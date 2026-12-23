@@ -1,6 +1,6 @@
 use super::*;
 use crate::css::ListStyleType;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, num::NonZeroUsize};
 
 type Attributes = BTreeMap<String, String>;
 
@@ -101,13 +101,17 @@ pub(super) fn inside(edge: InlineBox<'_>, ordinal: i64) -> Option<inline::Span<'
     })
 }
 
+// A one-based item position leaves zero for an absent marker. That
+// keeps the optional marker in one word in every suspended line builder.
+pub(super) struct Outside(NonZeroUsize);
+
 pub(super) fn emit(
     flow: &mut Flow<'_>,
     left: f64,
     style: &Computed,
     link: Option<usize>,
     ordinal: i64,
-) -> Option<usize> {
+) -> Option<Outside> {
     let text = label(style, ordinal, "")?;
     // The gap is outside the border. Keep it out of both the hit region
     // and line breaking so the content column survives multi-digit labels.
@@ -122,7 +126,6 @@ pub(super) fn emit(
         link,
     };
     let scene = &mut flow.scene;
-    let index = scene.items.len();
     scene.items.push(Item {
         bounds: run.bounds(),
         clip: None,
@@ -134,13 +137,13 @@ pub(super) fn emit(
         },
     });
     scene.runs.push(run);
-    Some(index)
+    NonZeroUsize::new(scene.items.len()).map(Outside)
 }
 
-pub(super) fn align(scene: &mut Scene, index: usize, height: f64, above: f64) {
+pub(super) fn align(scene: &mut Scene, marker: Outside, height: f64, above: f64) {
     // The first line can be taller than its block's strut. Correct both
     // paint and hit geometry before decorations can reorder the items.
-    let item = &mut scene.items[index];
+    let item = &mut scene.items[marker.0.get() - 1];
     let Paint::Text { run, .. } = item.paint else {
         unreachable!("marker is text")
     };
