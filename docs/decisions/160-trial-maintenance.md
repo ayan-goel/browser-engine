@@ -48,6 +48,8 @@ from a download nor the retrieval time establishes those facts.
 A successful HTTPS connection alone cannot authorize a snapshot.
 The tool reports bounded metadata and policy excerpts for manual review.
 It cannot turn them into approval. An unreviewed set is discarded.
+[ADR 162](162-ct-age.md) models publication intervals offline. It supplies
+no review record and does not change this procedure.
 
 ## Local record
 

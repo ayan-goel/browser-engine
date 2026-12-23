@@ -137,6 +137,7 @@
 | [158 · Verifier linkage audit](158-link-audit.md) | Local checks | M4, F03, S04, direct and static certificate API evidence for signed roles |
 | [159 · Offline CRL staging](159-issuer-check.md) | Manual maintenance only | M4, F03, S04, pinned issuer signatures, full list scope, number and times |
 | [160 · Manual trial maintenance](160-trial-maintenance.md) | Offline tests only | M4, F03, S04, fixed publishers, freshness and private rollback record |
+| [162 · CT publication bounds](162-ct-age.md) | Synthetic diagnostic | M4, F03, S03–S04, exact list and source identity, seven-day intervals and ordering, no authentication |
 | [167 · Signed CRL timing](167-crl-time.md) | Manual maintenance | M4, F03, S04, issuer dates, refusal categories and a final clock check |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

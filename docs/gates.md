@@ -262,6 +262,9 @@ may retrieve Amazon issuer CRLs and Apple CT data with publisher review
 materials. No more than one pre-trial batch per 24 hours. Keep the private
 record outside browser profiles and require verified provenance, freshness,
 reuse terms and rollback checks. No evidence enters the browser.
+The [CT publication model](decisions/162-ct-age.md) checks interval
+arithmetic on synthetic claims only. Apple-authenticated publication
+bounds for the exact list and reviewed reuse terms remain missing.
 
 ### Before adding network privilege
 

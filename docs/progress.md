@@ -28,6 +28,32 @@ lines found only those signals and zero network system calls.
 The old rejected bytes were discarded. No change to the publisher set,
 daily allowance, product code or public gate. No refresh in this review.
 
+## CT publication bounds
+
+**2026-12-22 · Revision 0.80-ct-age.1 · M4 · F03, S03–S04**
+
+At base `59ba4df`, the [standalone diagnostic](decisions/162-ct-age.md)
+compares a synthetic local claim with the exact list and detached source
+bytes. A closed interval preserves uncertainty that a single guessed
+timestamp would discard. Require every possible publication second to
+fit the seven-day window and a strictly later interval for a changed
+revision. This can reject corrections with overlapping dates.
+
+The initial test lacked the module. A subsequent control found that
+two different lists could cite the same statement and reach only the
+generic missing-authentication result. The model now identifies that
+conflict separately. All nine [publication tests](verification/network.md#ct-publication-bounds)
+and four existing `test_review.py` cases passed with `python3 -IB` and
+`-IBO` unittest discovery on x86-64 Linux, Python 3.12.3. No skipped
+cases. Rust formatting, the single-engine guard, validation of 197
+documents and the staged whitespace check passed. No Rust code
+changed. Clippy, the workspace suite and Mac checks were outside scope.
+
+The [first batch](#manual-trial-evidence) still lacks Apple-authenticated
+publication bounds tied to the exact list. Reuse terms remain unresolved.
+No publisher verification, fetch, store access, policy change or browser
+integration. Even matching synthetic inputs yield no approval.
+
 ## Combined controls and paint
 
 **2026-12-22 · Revision 0.79 · M4, M6 · F03, R05–R09, S01–S04**
