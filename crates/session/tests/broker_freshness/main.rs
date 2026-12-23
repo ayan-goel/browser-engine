@@ -1,5 +1,7 @@
 mod allocations;
 mod host;
+mod pipeline;
+mod receipts;
 
 use host::Host;
 use session::ffi::{ACCEPTED, BUSY, Record};

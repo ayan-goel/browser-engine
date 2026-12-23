@@ -261,6 +261,38 @@ syscall trace or live CRL check. Scope mutations used report text.
 The function supplies staging metadata only. Keep webpki and all M4
 gates in force. Fresh public path evidence and rollback checks remain open.
 
+## Document and response self-audit
+
+**2026-12-22 · Revision 0.79-audit-pipeline.1 · M4 · A03, B06–B09, F01–F04, N01–N02, P01, S02–S04**
+
+The [local review](decisions/153-audit-pipeline.md) traced HTTP bytes
+through the scheduler, staged discovery, resource admission, native
+raster and tab history. At `6b17fe6` six new C interface tests and one
+extended Rust failure case failed. Inconsistent broker receipts could
+advance discovery, and stale renderer callbacks could bypass Busy or
+retain a copy. Deriving media from the pending operation avoids a second
+ticket cache. Checking the receipt again costs comparisons but covers
+callers outside Swift. Routing renderer replies through the broker's
+existing queue check keeps one copy lifetime without changing the ABI.
+
+The focused debug rerun passed all 16 receipt and failure tests after
+the fixes. The [joined cases](../crates/session/tests/broker_freshness/pipeline.rs)
+also passed. A final CSP mask of 3 survived both scans and the raster.
+Only the expected sheet and GIF reached paint. The committed pixel was
+green. Unsupported late metadata produced no fetch and a fresh read
+committed. At 65 combined names and 1 MiB plus one byte the manifest
+refused the excess. A cancelled prefix and rejected hops stayed charged.
+
+The [scoped replay](verification/network.md#document-and-response-self-audit)
+on Ubuntu 24.04.5 x86-64 with Rust 1.88.0 passed 156 tests in 24 suites
+in each of debug and release, with zero failures or ignored cases. Both
+profiles passed strict scoped Clippy. Formatting, the single-engine guard,
+documentation checks across 187 documents and the staged diff check passed.
+No workspace-wide suite, Mac, signed services, live traffic, privilege
+changes or release publication. Repeat with the
+intended guest and signed service callers, including active cancellation,
+aggregate limits and profile behavior. M4 remains blocked.
+
 ## Offline Mac signature checks
 
 **2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**

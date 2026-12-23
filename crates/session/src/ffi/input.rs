@@ -129,11 +129,9 @@ pub unsafe extern "C" fn session_broker(session: *mut Session, receipt: *const R
     session.apply_with(|tab| {
         // INVARIANT: No URL or body access until this tab expects the
         // exact broker call. The load checks again before changing state.
-        if !tab.awaiting_broker(ticket) {
-            return None;
-        }
+        let role = tab.broker_role(ticket)?;
         // SAFETY: The caller keeps both ranges valid for this synchronous call.
-        let result = unsafe { receipt::decode(receipt) };
+        let result = unsafe { receipt::decode(receipt, role) };
         Some(Event::Broker { ticket, result })
     })
 }
@@ -161,21 +159,19 @@ pub unsafe extern "C" fn session_render(
         document,
         operation,
     };
-    // Decide before decoding, so a retired reply costs no 16 MiB copy.
-    let Some(awaiting) = session.tab.awaiting(ticket) else {
-        return super::ACCEPTED;
-    };
-    if !session.queue.is_empty() {
-        return super::BUSY;
-    }
-    // SAFETY: The caller keeps the reply readable through this call.
-    let reply = unsafe { borrow(reply, length, wire::max_reply(awaiting)) };
-    let reply = match status {
-        0 => reply.ok_or(Reason::Renderer),
-        2 => Err(Reason::TimedOut),
-        3 => Err(Reason::Unavailable),
-        _ => Err(Reason::Renderer),
-    };
-    let event = wire::decode(session.tab.id(), ticket, awaiting, reply);
-    session.apply(event)
+    // A retired reply must respect the same queue and copy lifetime as
+    // a current one, without borrowing or decoding a possible 16 MiB frame.
+    session.apply_with(|tab| {
+        let awaiting = tab.awaiting(ticket)?;
+        let reply = match status {
+            // SAFETY: The caller keeps the bounded reply readable through this call.
+            0 => {
+                unsafe { borrow(reply, length, wire::max_reply(awaiting)) }.ok_or(Reason::Renderer)
+            }
+            2 => Err(Reason::TimedOut),
+            3 => Err(Reason::Unavailable),
+            _ => Err(Reason::Renderer),
+        };
+        Some(wire::decode(tab.id(), ticket, awaiting, reply))
+    })
 }

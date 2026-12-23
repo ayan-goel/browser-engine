@@ -59,9 +59,17 @@ impl Host {
     }
 
     pub fn data(&self) -> Vec<u8> {
+        self.copy(3)
+    }
+
+    pub fn text(&self) -> String {
+        String::from_utf8(self.copy(1)).unwrap()
+    }
+
+    fn copy(&self, part: u32) -> Vec<u8> {
         let mut bytes = vec![0; 1024];
         // SAFETY: The output owns the advertised capacity outside the session.
-        let length = unsafe { session_copy(self.session, 3, bytes.as_mut_ptr(), bytes.len()) };
+        let length = unsafe { session_copy(self.session, part, bytes.as_mut_ptr(), bytes.len()) };
         bytes.truncate(length);
         bytes
     }
@@ -71,11 +79,22 @@ impl Host {
             1 => (PAGE, b"<p>page", 1),
             _ => (b"https://fixture.test/a.css", b"p{}", 2),
         };
+        self.answer((document, operation), (0, 0), (media, bits), url, body)
+    }
+
+    pub fn answer(
+        &mut self,
+        (document, operation): (u64, u64),
+        (status, http_status): (u32, u16),
+        (media, bits): (u16, u8),
+        url: &[u8],
+        body: &[u8],
+    ) -> (i32, usize) {
         let receipt = Receipt {
             document,
             operation,
-            status: 0,
-            http_status: 0,
+            status,
+            http_status,
             media,
             url: url.as_ptr(),
             url_length: url.len(),
@@ -83,9 +102,24 @@ impl Host {
             body_length: body.len(),
             style_blocks: bits,
         };
-        // SAFETY: The record and both exact static byte ranges outlive
+        // SAFETY: The record and both exact borrowed ranges outlive
         // the synchronous call on this exclusively owned session.
         allocations::measure(|| unsafe { session_broker(self.session, &receipt) })
+    }
+
+    pub fn late_render(&mut self, work: Record) -> (i32, usize) {
+        let bytes = [0; 32];
+        // SAFETY: This owner supplies a complete, readable synthetic range.
+        allocations::measure(|| unsafe {
+            session_render(
+                self.session,
+                work.document,
+                work.operation,
+                0,
+                bytes.as_ptr(),
+                bytes.len(),
+            )
+        })
     }
 
     pub fn current(&mut self, work: Record) {
@@ -127,6 +161,10 @@ impl Host {
             .unwrap(),
             _ => panic!("expected scan or raster"),
         }
+        self.respond(work, &reply);
+    }
+
+    pub fn respond(&mut self, work: Record, reply: &[u8]) {
         // SAFETY: The complete reply remains readable through the call.
         let status = unsafe {
             session_render(

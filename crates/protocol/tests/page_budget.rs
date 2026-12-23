@@ -42,3 +42,85 @@ fn a_packet_holds_exactly_the_shared_page_total() {
         assert_eq!(request.write(io::sink(), id).is_ok(), size == room);
     }
 }
+
+fn scanning_images() -> protocol::PageAssembly {
+    let window = protocol::Window {
+        width: 2,
+        height: 3,
+        offset: 0,
+    };
+    let mut page = protocol::PageAssembly::with_style_blocks(1, 2, window, vec![b' '], 3).unwrap();
+    let sheets = Operation::new(1, 2, 7).unwrap();
+    page.begin(Phase::Sheets, sheets).unwrap();
+    page.accept(
+        sheets,
+        References {
+            names: vec!["s".into()],
+        },
+    )
+    .unwrap();
+    page.omit("s").unwrap();
+    let images = Operation::new(1, 2, 9).unwrap();
+    let scan = page.begin(Phase::Images, images).unwrap();
+    assert!(scan.request.resources.is_empty());
+    page
+}
+
+#[test]
+fn v4_omissions_consume_names_across_both_phases() {
+    let images = Operation::new(1, 2, 9).unwrap();
+    for count in [62, 63, 64] {
+        let mut page = scanning_images();
+        let names = (0..count).map(|i| format!("img{i}")).collect();
+        let result = page.accept(images, References { names });
+        if count == 64 {
+            assert_eq!(result, Err(protocol::Error::Limit));
+            assert_eq!(page.next_name(), None);
+            assert!(page.finish().is_err());
+        } else {
+            result.unwrap();
+            for i in 0..count {
+                page.omit(&format!("img{i}")).unwrap();
+            }
+            assert!(page.finish().unwrap().resources.is_empty());
+        }
+    }
+}
+
+#[test]
+fn v4_overflow_leaves_no_bytes_and_an_explicit_omission_can_finish() {
+    // Window, policy, length, one HTML byte, record header and one name
+    // all count against the payload. The common 32-byte header is separate.
+    let room = page::PACKET - (8 + 1 + 4 + 1 + 7 + 1);
+    for size in [room - 1, room, room + 1] {
+        let mut page = scanning_images();
+        let images = Operation::new(1, 2, 9).unwrap();
+        page.accept(
+            images,
+            References {
+                names: vec!["i".into()],
+            },
+        )
+        .unwrap();
+        // Only the signature matters at assembly. No image decode is attempted.
+        let mut gif = vec![0; size];
+        gif[..6].copy_from_slice(b"GIF89a");
+        let result = page.attach("i", MediaType::Gif, gif);
+        if size > room {
+            assert_eq!(result, Err(protocol::Error::Limit));
+            assert_eq!(page.next_name(), Some("i"));
+            page.omit("i").unwrap();
+        } else {
+            result.unwrap();
+        }
+        let packet = page.finish().unwrap();
+        assert_eq!(packet.style_blocks, 3);
+        assert_eq!(packet.resources.contains_key("i"), size <= room);
+        let mut bytes = vec![];
+        packet
+            .write(&mut bytes, Operation::new(1, 2, 10).unwrap())
+            .unwrap();
+        let record = if size > room { 0 } else { 8 + size };
+        assert_eq!(bytes.len(), 32 + 14 + record);
+    }
+}

@@ -550,6 +550,12 @@ fetch, a malformed current mask, one exact frame and unchanged history
 flags. The counter observes this call only. Review buffer access order
 separately in [the adapter](../../crates/session/src/ffi/input.rs).
 
+The same target includes [renderer lifetime and receipt controls](../../crates/session/tests/broker_freshness/receipts.rs).
+Require Busy before consuming queued effects, no stale packet copy
+after acceptance, and no further discovery on malformed current receipts.
+The [document replay](network.md#document-and-response-self-audit)
+also exercises both scans and a native raster through this interface.
+
 For a linked C smoke check on Linux, build with
 `cargo rustc --locked --offline -p session --lib --features protocol/page-abi --crate-type staticlib`.
 Compile a C11 caller against [session.h](../../crates/session/session.h)

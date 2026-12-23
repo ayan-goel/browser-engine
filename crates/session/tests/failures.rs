@@ -67,6 +67,10 @@ fn a_failed_resource_is_left_out_unless_the_broker_has_stopped() {
         (Err(BrokerFailure::Status(404)), Ok(Reason::Status(404))),
         (Err(BrokerFailure::Certificate), Ok(Reason::Certificate)),
         (Ok((MediaType::Png, "a.css")), Ok(Reason::Unsupported)),
+        (
+            Ok((MediaType::Css, "a.css#fragment")),
+            Err(Reason::Unavailable),
+        ),
         (Err(BrokerFailure::Timeout), Err(Reason::TimedOut)),
         (Err(BrokerFailure::Protocol), Err(Reason::Connection)),
         (

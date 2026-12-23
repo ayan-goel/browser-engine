@@ -70,10 +70,8 @@ impl Tab {
         self.history.forward().is_some()
     }
 
-    pub(crate) fn awaiting_broker(&self, ticket: Ticket) -> bool {
-        self.load
-            .as_ref()
-            .is_some_and(|load| load.awaiting_broker(ticket))
+    pub(crate) fn broker_role(&self, ticket: Ticket) -> Option<crate::load::BrokerRole> {
+        self.load.as_ref()?.broker_role(ticket)
     }
 
     pub fn awaiting(&self, ticket: Ticket) -> Option<Awaiting> {

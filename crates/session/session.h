@@ -68,7 +68,10 @@ typedef struct {
 } SessionReceipt;
 // Keep every nonnull buffer readable for its full length through the call.
 // Only a current broker success can copy buffers. Queued effects take
-// priority over stale receipt acceptance. Omit the final URL's fragment.
+// priority over stale receipt acceptance. Use the canonical fragment-free
+// URL, expected media and zero http_status for success. Failures have
+// zero lengths, media and mask. Only BrokerStatus carries an HTTP code
+// (201 through 599 except 301, 302, 303, 307 and 308). DNS is open-only.
 int32_t session_broker(void *session, const SessionReceipt *receipt);
 
 // Pass the complete reply with RenderComplete and no bytes otherwise.
@@ -115,7 +118,8 @@ typedef struct {
 } SessionEffect;
 bool session_next(void *session, SessionEffect *effect);
 
-// Copy a part of the last effect taken. Returns its length, or zero without
+// Copy until the next effect or accepted event, including a stale reply.
+// SessionBusy preserves the copy. Returns its length, or zero without
 // writing when it is empty or larger than the capacity.
 enum { SessionText = 1, SessionTitle = 2, SessionData = 3 };
 size_t session_copy(const void *session, uint32_t part, uint8_t *output, size_t capacity);

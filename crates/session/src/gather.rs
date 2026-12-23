@@ -82,8 +82,16 @@ impl Gather {
         }
     }
 
-    pub fn resource(&self, ticket: Ticket) -> bool {
-        matches!(self.waiting, Waiting::Resource) && self.ticket(self.sequence) == ticket
+    fn role(&self) -> Subresource {
+        match self.phase {
+            Phase::Sheets => Subresource::Style,
+            Phase::Images => Subresource::Image,
+        }
+    }
+
+    pub fn resource(&self, ticket: Ticket) -> Option<Subresource> {
+        (matches!(self.waiting, Waiting::Resource) && self.ticket(self.sequence) == ticket)
+            .then(|| self.role())
     }
 
     fn ticket(&self, operation: u64) -> Ticket {
@@ -125,13 +133,14 @@ impl Gather {
         result: Result<Received, BrokerFailure>,
     ) -> Result<Option<Effect>, Reason> {
         self.waiting = Waiting::Nothing;
-        let name = self
-            .assembly
-            .next_name()
-            .ok_or(Reason::Unavailable)?
-            .to_owned();
+        let name = self.assembly.next_name().ok_or(Reason::Unavailable)?;
+        let name = name.to_owned();
         let reason = match result {
-            Ok(part) if part.style_blocks != 0 || part.final_url.origin() != self.base.origin() => {
+            Ok(part)
+                if part.style_blocks != 0
+                    || part.final_url.origin() != self.base.origin()
+                    || part.final_url.fragment().is_some() =>
+            {
                 return Err(Reason::Unavailable);
             }
             Ok(part) => match self.assembly.attach(&name, part.media, part.body) {
@@ -157,10 +166,7 @@ impl Gather {
     /// The next fetch or scan. False means the manifest is complete.
     pub fn advance(&mut self, out: &mut Vec<Effect>) -> Result<bool, Reason> {
         while let Some(name) = self.assembly.next_name().map(str::to_owned) {
-            let role = match self.phase {
-                Phase::Sheets => Subresource::Style,
-                Phase::Images => Subresource::Image,
-            };
+            let role = self.role();
             // Refuse a bad join here. The broker would refuse it before
             // sending and its sequence would no longer match this one.
             let allowed = Get::document(self.base.clone())

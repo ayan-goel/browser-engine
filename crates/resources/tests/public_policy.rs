@@ -153,3 +153,60 @@ fn sources_are_specific_to_scheme_host_port_and_path() {
         assert_eq!(broker.dispatch().is_some(), expected);
     }
 }
+
+#[test]
+fn rejected_and_cancelled_hops_never_replace_the_document_policy() {
+    let (mut broker, doc) =
+        open("Content-Security-Policy: img-src 'none'; style-src 'self'").unwrap();
+    for field in [
+        "Required-Policy: unknown",
+        "Refresh: 0",
+        "Location: /extra",
+        "X-Content-Type-Options: nosniff\r\nX-Content-Type-Options: nosniff",
+    ] {
+        broker.enqueue(doc, Style, "sheet").unwrap();
+        let fields = format!("Location: /next\r\n{field}");
+        let expected = if field.starts_with("Location") {
+            StaticError::Location
+        } else {
+            StaticError::Policy
+        };
+        assert_eq!(
+            answer(&mut broker, 302, &fields).unwrap_err(),
+            BrokerError::Response(expected)
+        );
+        assert!(broker.dispatch().is_none());
+    }
+    let id = broker.enqueue(doc, Style, "again").unwrap();
+    answer(
+        &mut broker,
+        307,
+        "Location: /next\r\nContent-Security-Policy: img-src *",
+    )
+    .unwrap();
+    let hop = broker.dispatch().unwrap().ticket;
+    assert_eq!(hop.request(), id);
+    broker
+        .pin(hop, &["93.184.216.34".parse().unwrap()])
+        .unwrap();
+    let body = b"HTTP/1.1 200 Test\r\nContent-Type: text/css\r\nContent-Length: 2\r\n\r\na";
+    assert!(!broker.push(hop, body).unwrap());
+    broker.cancel(id).unwrap();
+    assert_eq!(broker.push(hop, b"b"), Err(BrokerError::Stale));
+    assert_eq!(broker.finish(hop).unwrap_err(), BrokerError::Stale);
+    // One HTML byte, four rejected explanations, one redirect and one
+    // partial body remain charged, even though no sheet reached the page.
+    assert_eq!(broker.decoded_bytes(doc), Ok(7));
+    assert_eq!(broker.style_blocks(doc), Ok(3));
+    assert_eq!(
+        broker.enqueue(doc, Image, "blocked"),
+        Err(BrokerError::Forbidden)
+    );
+    assert!(broker.dispatch().is_none());
+    broker.enqueue(doc, Style, "fresh").unwrap();
+    assert!(matches!(
+        answer(&mut broker, 200, "Content-Type: text/css"),
+        Ok(Completion::Loaded(_))
+    ));
+    assert_eq!(broker.decoded_bytes(doc), Ok(8));
+}

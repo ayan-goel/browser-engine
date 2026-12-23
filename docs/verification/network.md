@@ -1165,6 +1165,42 @@ no cookie or referrer in a later GET, no preload, and a stale policy
 read after close. Wire 2 must still reject unsupported fields. See
 [ADR 097](../decisions/097-broker-service.md#static-response-policy).
 
+### Document and response self-audit
+
+For [ADR 153](../decisions/153-audit-pipeline.md), use cached dependencies,
+Rust 1.88.0 and a local C11 compiler on Linux. The resources test named
+`live` uses supplied addresses and byte slices only. The joined case runs
+native v4 directly. The separate discovery and document suites run local
+fixture workers. No live service, socket or browser is needed.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+export CARGO_NET_OFFLINE=true RUST_TEST_THREADS=1
+set -- -p session -p resources -p protocol --features protocol/page-abi --lib \
+    --test broker_freshness --test failures --test navigation --test bands \
+    --test policy --test interleaving --test admission --test discovery \
+    --test document --test page_budget --test page_policy --test page_wire \
+    --test page_window --test broker --test public_policy --test static_policy \
+    --test coding_limits --test decoded --test response_limits --test live --test ports
+for profile in "" "--release"
+do
+    cargo test --locked --offline $profile "$@" || exit 1
+    cargo clippy --locked --offline $profile "$@" -- -D warnings || exit 1
+done
+cargo fmt --all -- --check
+sh tests/single-engine.sh
+python3 tests/documentation.py
+git diff --cached --check
+```
+
+Require exact serialized GETs and no dispatch on a blocked image. Check
+the final policy on both scans and the raster, the two retained resources,
+the final address and the green RGBA pixel. Refuse unsupported metadata
+before the first fetch. Check 63–65 combined names and payloads within
+one byte of 1 MiB. Confirm rejection leaves the excess name outstanding
+without storing its body. See the [ABI checks](shell.md#broker-receipt-freshness)
+for stale callbacks, inconsistent receipts and recovery.
+
 ### Bound broker study
 
 On arm64 macOS 14.4+ with a suitable SDK and cached Cargo dependencies,
