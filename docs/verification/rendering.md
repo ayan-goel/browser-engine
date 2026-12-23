@@ -97,6 +97,34 @@ including `--test space_trim`, [fixed paint observations](../decisions/071-paint
 and [paired setup and full layout controls](../../benchmarks/flow-cost.md#reproduction).
 Keep the same font callback, masks, frame bytes and allocation requests.
 
+## Scene storage
+
+For [ADR 185](../decisions/185-scene-storage.md), run the [three-build
+comparison](../../benchmarks/scene-storage.md#reproduction) from its own
+revision. Keep the earlier nested study on its original checkout.
+Check both fixture and WPT manifests. With locked cached Rust 1.88.0,
+one job and incremental builds off, run from the repository root.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib -- styled:: layout:: paint:: --nocapture
+cargo test --offline --locked -p engine --test mixed_contexts --test wpt -- --nocapture
+cargo clippy --offline --locked -p engine --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features paint-checkpoint --lib \
+    --test position --test floats --test mixed_contexts -- -D warnings
+cargo test --offline --locked -p isolator --features paint-checkpoint --lib \
+    --test position --test floats --test mixed_contexts --no-fail-fast -- --test-threads=1 --nocapture
+```
+
+Repeat the five host commands with `--release`. Require at most 136
+bytes per scene on the pinned 64-bit hosts. Check [mixed clips and
+hits](../../crates/engine/src/styled/tests/scene_storage.rs) at both
+widths, cancellation, fresh replay and empty placement after absolute
+layout. Check each style mask, discovery, both wires, refusal cases
+and the [unchanged paint pauses](../decisions/071-paint-checkpoint.md).
+Report any drift without changing the observations.
+
 ## Nested scene placement
 
 For [ADR 181](../decisions/181-nested-cost.md), run these checks with

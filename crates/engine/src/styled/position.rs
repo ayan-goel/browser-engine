@@ -5,7 +5,7 @@ use super::*;
 use crate::layout::Origin;
 
 pub(super) fn capture(scene: &mut Scene, block: &Block, id: NodeId, link: Option<usize>) {
-    scene.origins.push(Origin {
+    scene.placement.origins_mut().push(Origin {
         id,
         link,
         x: block.x,
@@ -37,11 +37,12 @@ pub(super) fn place<'a>(
     let schedule = |scene: &mut Scene, parent: Containing, pending: &mut Vec<_>| {
         // A table header can arrive out of order. Visit positioned siblings
         // in source order, with each parent's own descendants above it.
-        let mut points = std::mem::take(&mut scene.origins);
+        let mut points = std::mem::take(&mut scene.placement).into_origins();
         points.sort_unstable_by_key(|point| order[&point.id]);
         pending.extend(points.into_iter().rev().map(|point| (point, parent)));
     };
     schedule(scene, viewport, &mut pending);
+    let mut ranges = Vec::new();
     while let Some((point, parent)) = pending.pop() {
         let style = &input.styles[&point.id];
         let fixed = style.position.fixed();
@@ -88,8 +89,13 @@ pub(super) fn place<'a>(
             // content has scrolled away. They never extend the scroll range.
             scene.height = height;
             if first < scene.items.len() {
-                scene.fixed.push(first..scene.items.len());
+                ranges.push(first..scene.items.len());
             }
         }
+    }
+    // INVARIANT: All origins, including nested ones, have left the scene
+    // before replay. Only nonempty ranges need storage after layout.
+    if !ranges.is_empty() {
+        scene.placement = crate::layout::Placement::Fixed(ranges);
     }
 }
