@@ -206,3 +206,28 @@ fn only_validated_dimensions_reach_preflight_and_refusal_precedes_expansion() {
     assert_eq!(images.live_bytes, 0);
     assert_eq!(images.decode(PNG), Ok(0));
 }
+
+#[test]
+fn packed_rgba_requires_exact_length_and_preserves_the_store_on_error() {
+    let mut images = Images::default();
+    assert_eq!(images.insert_rgba(0, 1, &[]), Err(DecodeError::Malformed));
+    for size in [7, 9] {
+        assert_eq!(
+            images.insert_rgba(2, 1, &vec![0; size]),
+            Err(DecodeError::Malformed)
+        );
+    }
+    assert_eq!(
+        images.insert_rgba(1, 16_385, &[]),
+        Err(DecodeError::Limit("dimensions"))
+    );
+    assert_eq!(images.insert_rgba(1, 2, &[7; 8]), Ok(0));
+    assert_eq!(images.get(0).unwrap().rgba, [7; 8]);
+    assert_eq!(images.live_bytes, 8);
+    images.live_bytes = super::MAX_LIVE - 3;
+    assert_eq!(
+        images.insert_rgba(1, 1, &[0; 4]),
+        Err(DecodeError::Limit("document bytes"))
+    );
+    assert!(images.get(1).is_none());
+}

@@ -533,6 +533,10 @@ scan and end marker. See [ADR 015](../decisions/015-baseline-jpeg.md).
 palette selection, offsets and transparency. Require exact LZW output and
 a terminated stream. Later frames and animation remain unsupported.
 
+**External still frames.** [The offline decoder study](../decisions/225-local-codecs.md)
+imports only complete RGBA8 frames with checked dimensions and no row padding.
+The ordinary encoded-image entry points never delegate to a native codec.
+
 **PNG subset.** The [document store](../decisions/010-image-decoding.md)
 accepts noninterlaced grayscale and indexed PNG at depths 1, 2, 4 and 8.
 RGB, grayscale with alpha and RGBA require depth 8. Validate chunks, CRC,

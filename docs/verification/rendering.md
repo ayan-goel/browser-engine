@@ -30,6 +30,27 @@ fills the full store and the separate interpreter checks exercise the
 fixed fuel limit. R4 layout, painting, navigation cancellation and S3
 peak memory require separate integration checks.
 
+## Local image codecs
+
+Use `sh tests/local-codecs/run.sh` on the offline Linux and Apple
+Silicon hosts with pinned Rust 1.88.0. Check the [input list](../../tests/local-codecs/inputs.txt)
+before building the signed helper. The checked-in lossless controls
+are encodings of the existing [three stripes](../../tests/fixtures/pattern.png).
+They were prepared on the Mac with the following commands in a private
+temporary directory, using the original PNG as input.
+
+```sh
+cwebp -quiet -lossless -exact pattern.png -o pattern.webp
+avifenc -j 1 -l -s 8 -y 444 -d 8 --cicp 1/13/0 -r full pattern.png pattern.avif
+```
+
+Both hosts check the Rust store, rejected headers and lengths, synthetic
+RGBA, the scaled image, a clipped band and the link boundary. On the
+Mac require the [two real decoders](../decisions/225-local-codecs.md)
+to match all 28,800 PNG bytes before and after wrong format, empty,
+short header, truncated data and overlong input. Each profile uses
+fresh processes. The Linux controls exercise no native codec.
+
 ## Packed PNG
 
 Use Rust 1.88.0 with wasm32-unknown-unknown installed and all dependencies

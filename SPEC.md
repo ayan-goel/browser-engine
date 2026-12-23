@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.93 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.94-codecs.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -811,6 +811,11 @@ owner and the ordinary service builds separate.
   apply the full positioning rules to composition and fallback in the
   extension. Restart from the beginning if a mark could change the join.
   Implement PNG, GIF and JPEG decoding here. WebP and AVIF may use libraries.
+  In a separate [offline Apple Silicon decoder](docs/decisions/225-local-codecs.md)
+  use the pinned local WebP and AVIF libraries only on bounded synthetic
+  stills. Accept only exact dimensions, a checked RGBA8 payload and EOF.
+  Use the regular Rust store and painter. Keep native libraries outside
+  the app, broker, script worker and interpreted renderer.
   For [noninterlaced PNG](docs/decisions/216-packed-png.md), accept
   1-, 2- and 4-bit grayscale and indexed samples alongside the 8-bit
   formats. Reverse filters on packed bytes before expanding each row
@@ -1176,6 +1181,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.94-codecs.1 | 2026-12-23 | [Local image codecs](docs/progress.md#local-image-codecs) exercise bounded WebP and AVIF stills through the Rust painter (M6, R07–R09, S03). |
 | 0.93 | 2026-12-23 | [Reader and image verification](docs/progress.md#reader-and-image-verification) covers offline history, Find, the compiled catalog and packed PNG decoding (M5, M6, B04–B09, J01–J03, R07–R09, S03). |
 | 0.93-travel.1 | 2026-12-23 | [Restored reader actions](docs/progress.md#restored-reader-actions) exercise stale geometry, Find and link actions across Back and Forward (B04–B09, N01–N02, V04). |
 | 0.93-text.1 | 2026-12-23 | [Reader text projection](docs/progress.md#reader-text-projection) keeps Find, selections and accessible links aligned with transformed and scrolling content (B04–B05, R08–R09, V04). |
