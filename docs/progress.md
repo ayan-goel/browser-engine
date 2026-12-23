@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Nested float replay
+
+**2026-12-23 · Revision 0.85-flow-replay.1 · M6 · R04–R09, S03, V01–V02**
+
+[ADR 186](decisions/186-flow-replay.md) checks both nesting directions
+on `475d31b`. An earlier float forces a new row at double zoom. The
+inline origin moves from (94, 12) to (30, 24). Editing fixed to absolute
+and restoring fixed preserved the image index, first ID, source link
+order and fresh paint after cancellation. An independently calculated
+[band](verification/rendering.md#nested-float-replay) catches shared
+native and guest mistakes at the cost of a second small fixture.
+
+All four masks gave the expected image placement, inert gap and
+document height. The band from row 20 matched every pixel and hit
+through row 51. The final permitted row was hittable at 1,048,576 px
+content height. One more row returned a layout refusal. A fresh valid
+request succeeded.
+
+On x86-64 Linux with Rust 1.88.0, locked offline and one Cargo job,
+both host profiles passed the native replay, nine corpus tests
+([592/592 unchanged observations](../tests/wpt/README.md#combined-observations),
+zero skips), five position tests, three float tests and seven isolator
+library tests. On the same release guest the v2 paint samples were
+8,640 and 41,280 pixels and v4 gave 4,800 and 37,440. Release also
+passed all three mixed-context guest tests. Strict Clippy passed on
+both changed test targets in both profiles. Formatting, fixture and
+corpus checksums, the single-engine guard, documentation and staged
+whitespace checks passed. No runtime, gate, budget or corpus change.
+Repeat after integration. No Mac, full workspace or live page run.
+
 ## Full display sample
 
 **2026-12-23 · Revision 0.84 · M4, M6 · X1, R04–R09, S01–S04**

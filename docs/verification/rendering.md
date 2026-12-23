@@ -408,6 +408,29 @@ Compare the [12 scene and pixel streams](../../benchmarks/compact-edges.md#repro
 and [six allocation cases](../../benchmarks/README.md#viewport-allocation-requests)
 to `4acc212`. Keep the same compiler and callbacks on both builds.
 
+## Nested float replay
+
+For [ADR 186](../decisions/186-flow-replay.md), use one Linux Cargo job,
+Rust 1.88.0 and the same release module in both host profiles. Verify
+`tests/fixtures/SHA256SUMS` and `tests/wpt/SHA256SUMS` with
+`sha256sum -c` from the root. Repeat both Cargo commands with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --test flow_replay --test wpt -- --nocapture
+cargo test --offline --locked -p isolator --features paint-checkpoint --test position --test floats --lib -- --test-threads=1 --nocapture
+```
+
+Require the inline point at (94, 12) and (30, 24) at 1× and 2×.
+Compare fresh scenes and pixels after edits and cancelled paint. Keep
+the [592 observations](../../tests/wpt/README.md#combined-observations)
+separate. Require matching native and guest replies, including the
+last allowed document row and a layout refusal one row beyond.
+In mask order 0–3 expect image left edges 13, 13, 57 and 57 px and
+document heights 26, 29, 26 and 29 px. Compare rows 20–51 and their
+destinations against the original painting.
+
 ## Offline display vectors
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
