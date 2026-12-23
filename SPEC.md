@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.83 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.84-service-contract.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -181,7 +181,9 @@ In the separate [local development XPC test](docs/decisions/175-signed-xpc.md),
 verify the sealed service on disk before connection. Require the same
 role and CDHash for messages, a responsible app constraint with team
 and identifier, and the signed caller leaf, team, role and build UUID.
-Keep ad hoc and development runs explicit. No production switch.
+Keep ad hoc and development runs explicit. The [managed service review](docs/decisions/184-service-contract.md)
+leaves exact selection before entry, fresh execution and terminal
+accounting open. No production switch.
 
 In the opt-in [packaged renderer build](docs/decisions/083-packaged-renderer.md),
 run only the sealed styled document through a signed launcher and the ordinary
@@ -889,6 +891,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.84-service-contract.1 | 2026-12-23 | [Managed service review](docs/progress.md#managed-service-review) checks documented guarantees for both roles (M4, A03, S01–S04). Keep production adoption blocked. |
 | 0.83 | 2026-12-23 | [Nested layout verification](docs/progress.md#nested-layout-verification) combines computed line values, nested placement and Apple Silicon measurements (M4, M6, X1, R05–R09, S03, V01–V04). |
 | 0.83-line-normal.1 | 2026-12-23 | [Computed normal line height](docs/progress.md#computed-normal-line-height) distinguishes the keyword from equal numeric heights in offline fixtures (M6, X1, R05–R06, R08–R09, S03, V01–V04). Both fixed paint checks remain open. |
 | 0.83-nested-cost.1 | 2026-12-23 | [Nested scene placement](docs/progress.md#nested-scene-placement) compares repeated child placement, native replay and guest work (M6, R06, R08–R09, S03, V01–V04). No contract or gate change. |

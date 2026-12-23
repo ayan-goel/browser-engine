@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Managed service review
+
+**2026-12-23 · Revision 0.84-service-contract.1 · M4 · A03, S01–S04**
+
+[ADR 184](decisions/184-service-contract.md) compares the documented
+lifetime and identity contracts of XPC, ExtensionFoundation and
+BrowserEngineKit. A client can receive another reference to the same
+process. The reviewed interruption callbacks do not carry final CPU
+or peak memory. The existing offline studies remain separate. Keep
+the current architecture and production gates unchanged.
+
+Reviewed public Apple references against `4acc212`. Documentation,
+formatting, the single-engine guard and diff checks passed. No runtime
+experiments, SDK changes, grants, publisher refresh or public page loads.
+
 ## Nested layout verification
 
 **2026-12-23 · Revision 0.83 · M4, M6 · X1, R05–R09, S03, V01–V04**

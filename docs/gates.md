@@ -141,6 +141,9 @@ The [embedded XPC raster](decisions/169-xpc-raster.md) eliminates a
 second lookup only for one synthetic operation. Peer checks and a
 spent activation give no evidence of pre-entry selection, fresh exit
 or process accounting. Keep S1–S3 open.
+The [managed service review](decisions/184-service-contract.md)
+found no documented combination of pre-entry selection, fresh execution
+and terminal accounting for both roles in the evaluated services.
 The [suspended child study](decisions/133-owned-launch.md) combined
 dynamic validation with forced termination and per-child wait4 usage
 on synthetic helpers. Other authorized senders can resume a stopped
