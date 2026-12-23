@@ -37,6 +37,9 @@ mod line_value_tests;
 mod list_tests;
 mod position;
 pub(crate) use position::Position;
+mod line_keywords;
+#[cfg(test)]
+mod overflow_wrap_tests;
 #[cfg(test)]
 mod position_tests;
 #[cfg(test)]
@@ -47,7 +50,6 @@ mod space;
 mod space_trim_tests;
 #[cfg(test)]
 mod tests;
-mod text_align;
 #[cfg(test)]
 mod text_align_tests;
 mod token;
@@ -64,8 +66,8 @@ pub use display::{Display, ListStyleType};
 pub use edges::Edges;
 pub use float::Float;
 
+pub use line_keywords::{OverflowWrap, TextAlign};
 pub use space::WhiteSpaceTrim;
-pub use text_align::TextAlign;
 use typography::INITIAL_SIZE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -215,7 +217,9 @@ pub fn compute_with_policy<'a>(
             ),
             ..initial.clone()
         };
-        specified.text.resolve(parent, rem, root, &mut result);
+        specified
+            .text
+            .resolve(parent, rem, root, specified.wrap, &mut result);
         result.set_float(float);
         if root {
             rem = result.font.size;

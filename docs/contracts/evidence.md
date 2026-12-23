@@ -118,6 +118,9 @@ results in either direction fail the run.
 Report the [24 local text alignment cases](../../tests/compat/text_align.md)
 separately. Require all runs in each fragment and compare mask policy,
 cancellation, recovery and link surfaces outside that count.
+For [24 local overflow-wrap cases](../../tests/compat/overflow_wrap.md)
+compare the ordered lines and height. Keep additional table, mask,
+depth, work and whole-run checks outside that count.
 Separately compare [flow aliases](../decisions/118-display-flow.md)
 with the canonical block and inline scenes and CPU frames on a local fixture.
 For [list items](../decisions/145-list-flow.md), check outside marker

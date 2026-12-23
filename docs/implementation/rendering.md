@@ -133,7 +133,8 @@ resolves [line height](../decisions/115-line-sign.md) with the final font
 size and the ancestor query width. Read the inherited keyword, factor
 or pixel length from [computed_line_height()](../../crates/engine/src/css/computed.rs).
 Layout still reads used pixels from `line_height`. The [line tag](../decisions/180-line-normal.md)
-shares a byte with [text alignment](../decisions/189-text-align.md).
+shares a byte with [text alignment](../decisions/189-text-align.md)
+and [overflow-wrap](../decisions/194-overflow-wrap.md).
 Expression trees expire with the cascade. The [line builder](../../crates/engine/src/styled/lines.rs)
 tracks pending and committed pre-wrap suffix lengths. The
 [fragment emitter](../../crates/engine/src/styled/fragments.rs) shifts
@@ -155,6 +156,9 @@ combines words and images across suppressed breaks before measurement.
 The [preserved text pass](../../crates/engine/src/styled/lines/preserved.rs)
 distinguishes a hanging pre-wrap sequence from [break-spaces](../decisions/163-space-finish.md),
 which counts each separator against the available width.
+The [emergency fitter](../../crates/engine/src/styled/lines/emergency.rs)
+tries cluster boundaries only for valid overflowing groups on fresh lines.
+It shares the same boundaries with the anywhere minimum-width probe.
 On line completion the [fragment stack](../../crates/engine/src/styled/fragments.rs)
 places each background and border ahead of its contents. Continuations
 reuse the same computed style without duplicating horizontal edges.

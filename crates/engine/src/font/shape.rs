@@ -2,7 +2,7 @@ use super::{Font, FontError::*, Glyph, Result, Run, ascii::Pen, sfnt::unsigned};
 
 pub(super) const MAX_SCALARS: usize = 4096;
 
-pub(super) fn is_mark(ch: char) -> bool {
+pub(crate) fn is_mark(ch: char) -> bool {
     ('\u{300}'..='\u{36f}').contains(&ch)
 }
 

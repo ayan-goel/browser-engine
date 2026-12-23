@@ -1051,3 +1051,43 @@ Repeat inline layout on one DOM with absent and decoded images. With two
 declared sides, compare the link bounds, ID, following text and total
 advance at both widths. With one side, check the transition from measured
 alt text to the decoded aspect ratio. Never emit an unavailable image index.
+
+## Emergency text wrapping
+
+Use offline Linux with the cached Rust 1.88.0 toolchain, one job
+and incremental builds off. Rebuild the release guest once. Run
+each host test and strict Clippy command in debug and with `--release`.
+Keep the two fixed paint results separate from the new guest tests.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib -- css:: styled:: paint:: --nocapture
+cargo test --offline --locked -p engine --test overflow_wrap --test text_align --test mixed_contexts --test wpt -- --nocapture
+cargo test --offline --locked -p engine --example viewport-alloc -- --test-threads=1
+cargo clippy --offline --locked -p engine --lib --tests --example viewport-alloc -- -D warnings
+cargo clippy --offline --locked -p isolator --features paint-checkpoint,cost-probe --lib --test overflow_wrap -- -D warnings
+cargo test --offline --locked -p isolator --features paint-checkpoint,cost-probe --lib --test overflow_wrap --no-fail-fast -- --test-threads=1 --nocapture
+```
+
+Require the [24 original examples](../../tests/compat/overflow_wrap.md)
+and separately the 592 pinned observations. Test complete line sequences,
+anchor and link edges, both intrinsic probes, preserved spaces, a full
+and a partial float exclusion and a cancelled paint recovered against
+literal breaks with the bundled font. Compare total measured bytes for
+4,096 letters at five column widths. Repeat the [ordinary allocation
+comparison](#box-sizing) against `df839db`. Check style, declaration,
+specified and suspended storage independently.
+
+In the [guest](../../crates/isolator/tests/overflow_wrap.rs) require
+byte equality with native v4, including refusals. The style element
+turns one 44 × 24 px link into two 22 × 24 px slices. The attribute
+turns another 60 × 24 px link into two 30 × 24 px slices. Mask bit
+zero blocks the first change and bit one blocks the second. Check every
+pixel and hit in the 80 × 96 px window and the overlapping 84 rows
+after scrolling 12 px. Check 4,095 and 4,096 repeated ones in a 640 px
+column against 60 lines of 24 px, Layout rejection at 4,097, depth
+255 and 256, Document rejection at 257 and fresh recovery after both.
+Record fuel and linear memory separately from the [paint
+diagnostics](../decisions/071-paint-checkpoint.md). Never substitute a
+diagnostic offset for a fixed observation.

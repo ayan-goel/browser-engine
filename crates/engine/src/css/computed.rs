@@ -1,5 +1,5 @@
 use super::{
-    Display, Edges, Length, ListStyleType, TextAlign, WhiteSpace, WhiteSpaceTrim,
+    Display, Edges, Length, ListStyleType, OverflowWrap, TextAlign, WhiteSpace, WhiteSpaceTrim,
     lengths::{BoxLengths, BoxUnits},
     space::Spacing,
     typography::INITIAL_SIZE,
@@ -50,7 +50,7 @@ impl Default for Computed {
                 ..Font::default()
             },
             line_height: LineHeight::Normal.used(INITIAL_SIZE),
-            line_tags: LineTags::new(LineUnit::Normal, TextAlign::Start),
+            line_tags: LineTags::new(LineUnit::Normal, TextAlign::Start, OverflowWrap::Normal),
             line_value: 0.,
             underline: false,
             spacing: Spacing::new(WhiteSpace::Normal, WhiteSpaceTrim::default()),
@@ -87,21 +87,27 @@ enum LineUnit {
     Px,
 }
 
-// One byte keeps both inherited tags within the existing map bucket.
-// The low two bits identify the coefficient and the rest hold alignment.
+// One byte keeps three inherited tags within the existing map bucket.
+// The low two bits identify the coefficient followed by three for alignment
+// and two for emergency wrapping.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct LineTags(u8);
 
 impl LineTags {
-    fn new(unit: LineUnit, align: TextAlign) -> Self {
-        Self(unit as u8 | (align as u8) << 2)
+    fn new(unit: LineUnit, align: TextAlign, wrap: OverflowWrap) -> Self {
+        Self(unit as u8 | (align as u8) << 2 | (wrap as u8) << 5)
     }
 }
 
 impl Computed {
     pub fn text_align(&self) -> TextAlign {
         use TextAlign::*;
-        [Start, Left, Center, Right, End][usize::from(self.line_tags.0 >> 2)]
+        [Start, Left, Center, Right, End][usize::from((self.line_tags.0 >> 2) & 7)]
+    }
+
+    pub fn overflow_wrap(&self) -> OverflowWrap {
+        use OverflowWrap::*;
+        [Normal, Anywhere, BreakWord][usize::from(self.line_tags.0 >> 5)]
     }
 
     pub fn computed_line_height(&self) -> LineHeight {
@@ -113,13 +119,13 @@ impl Computed {
         }
     }
 
-    pub(super) fn set_line(&mut self, height: LineHeight, align: TextAlign) {
+    pub(super) fn set_line(&mut self, height: LineHeight, align: TextAlign, wrap: OverflowWrap) {
         let (unit, value) = match height {
             LineHeight::Normal => (LineUnit::Normal, 0.),
             LineHeight::Factor(n) => (LineUnit::Factor, n),
             LineHeight::Px(px) => (LineUnit::Px, px),
         };
-        self.line_tags = LineTags::new(unit, align);
+        self.line_tags = LineTags::new(unit, align, wrap);
         self.line_value = value;
         self.line_height = height.used(self.font.size);
     }

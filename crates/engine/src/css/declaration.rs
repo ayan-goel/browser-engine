@@ -1,5 +1,5 @@
 use super::{
-    BoxSizing, Display, Float, ListStyleType, Position,
+    BoxSizing, Display, Float, ListStyleType, OverflowWrap, Position,
     border::{Border, BorderProperty},
     color::Color,
     dimensions::{DimensionProperty, Dimensions},
@@ -48,6 +48,7 @@ impl<T> Choice<T> {
 pub(super) struct Specified {
     pub sizing: Choice<BoxSizing>,
     pub float: Choice<Float>,
+    pub wrap: Choice<OverflowWrap>,
     pub display: Choice<Display>,
     pub position: Choice<Position>,
     pub list_style_type: Choice<ListStyleType>,
@@ -70,6 +71,7 @@ pub(super) fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Spec
     Specified {
         sizing: Initial,
         float: Initial,
+        wrap: Inherit,
         display: Value(display),
         position: Initial,
         list_style_type: match name {
@@ -96,6 +98,7 @@ enum Property {
     Text(TextProperty),
     Sizing(Choice<BoxSizing>),
     Float(Choice<Float>),
+    Wrap(Choice<OverflowWrap>),
     Display(Choice<Display>),
     Position(Choice<Position>),
     ListStyleType(Choice<ListStyleType>),
@@ -113,6 +116,7 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         })?),
         "box-sizing" => Property::Sizing(BoxSizing::parse(values)?),
         "position" => Property::Position(Position::parse(values)?),
+        "overflow-wrap" | "word-wrap" => Property::Wrap(OverflowWrap::parse(values)?),
         "float" => Property::Float(Float::parse(values)?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
         "list-style-type" => {
@@ -178,6 +182,7 @@ impl Property {
             Property::InlineSize(value) => style.inline_size = value,
             Property::Position(value) => style.position = value,
             Property::Sizing(value) => style.sizing = value,
+            Property::Wrap(value) => style.wrap = value,
             Property::Float(value) => style.float = value,
             Property::Display(value) => style.display = value,
             Property::ListStyleType(value) => style.list_style_type = value,
