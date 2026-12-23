@@ -25,6 +25,7 @@ pub enum Length {
 #[derive(Clone, Copy)]
 pub(super) enum Size {
     Auto,
+    Revert,
     Length(Measure),
     Calc { sum: Sum, nonnegative: bool },
 }
@@ -47,6 +48,28 @@ fn edge(tokens: &[Token<'_>], padding: bool) -> Option<Size> {
         [token] => Measure::parse(*token).map(Size::Length),
         _ => None,
     }
+}
+
+fn edges(suffix: Option<&str>, values: &[Token<'_>], padding: bool) -> Option<Sides<Size>> {
+    let parse = |part: &[Token<'_>]| match values {
+        [Name(s)] if s.eq_ignore_ascii_case("revert") || s.eq_ignore_ascii_case("revert-layer") => {
+            Some(Size::Revert)
+        }
+        _ => edge(part, padding),
+    };
+    // Only horizontal LTR is supported. Normalize before cascading so
+    // a physical declaration can still win either half of a logical pair.
+    let index = match suffix {
+        Some("inline") => return Sides::pair([3, 1], values, parse),
+        Some("block") => return Sides::pair([0, 2], values, parse),
+        Some("inline-start") => Some(3),
+        Some("inline-end") => Some(1),
+        Some("block-start") => Some(0),
+        Some("block-end") => Some(2),
+        Some(name) => Some(side(name)?),
+        None => None,
+    };
+    Sides::parse(index, values, parse)
 }
 
 pub(super) struct Dimensions {
@@ -95,7 +118,14 @@ impl Dimensions {
         }
     }
 
-    pub fn resolve(&self, parent: &Computed, rem: f64, sizing: BoxSizing, output: &mut Computed) {
+    pub fn resolve(
+        &self,
+        name: &str,
+        parent: &Computed,
+        rem: f64,
+        sizing: BoxSizing,
+        output: &mut Computed,
+    ) {
         let em = output.font.size;
         let length = |m: Measure| match m {
             Measure::Percent(n) => Length::Percent(n),
@@ -103,16 +133,28 @@ impl Dimensions {
         };
         let size = |value| match value {
             Size::Auto => Length::Auto,
+            Size::Revert => unreachable!("only box edges admit rollback"),
             Size::Length(m) => length(m),
             Size::Calc { sum, nonnegative } => sum.resolve(em, rem, nonnegative),
         };
-        let edge = |v: Choice<Size>, parent| v.resolve(Length::Px(0.), parent, size);
+        // This unlayered author cascade rolls back to the element's UA
+        // choice, which may be font-relative. Rebuild it only on demand.
+        let edges =
+            |choices: &[Choice<Size>; 4], parent, defaults: fn(Self) -> [Choice<Size>; 4]| {
+                Edges::from([0, 1, 2, 3]).resolve(parent, |i, inherited| {
+                    let choice = match choices[i] {
+                        Value(Size::Revert) => defaults(Self::defaults(name))[i],
+                        value => value,
+                    };
+                    choice.resolve(Length::Px(0.), inherited, size)
+                })
+            };
         (output.lengths, output.units) = BoxLengths::split(
             sizing,
             self.width.resolve(Length::Auto, parent.width(), size),
             self.height.resolve(Length::Auto, parent.height(), size),
-            Edges::from(self.margin).resolve(parent.margin(), edge),
-            Edges::from(self.padding).resolve(parent.padding(), edge),
+            edges(&self.margin, parent.margin(), |ua| ua.margin),
+            edges(&self.padding, parent.padding(), |ua| ua.padding),
         );
     }
 }
@@ -126,15 +168,15 @@ pub(super) enum DimensionProperty {
 
 impl DimensionProperty {
     pub fn parse(name: &str, values: &[Token<'_>]) -> Option<Self> {
-        let (name, index) = match name.split_once('-') {
-            Some((name, edge)) => (name, Some(side(edge)?)),
+        let (name, suffix) = match name.split_once('-') {
+            Some((name, edge)) => (name, Some(edge)),
             None => (name, None),
         };
         Some(match name {
-            "width" if index.is_none() => Self::Width(Choice::parse(values, false, size)?),
-            "height" if index.is_none() => Self::Height(Choice::parse(values, false, size)?),
-            "margin" => Self::Margin(Sides::parse(index, values, |v| edge(v, false))?),
-            "padding" => Self::Padding(Sides::parse(index, values, |v| edge(v, true))?),
+            "width" if suffix.is_none() => Self::Width(Choice::parse(values, false, size)?),
+            "height" if suffix.is_none() => Self::Height(Choice::parse(values, false, size)?),
+            "margin" => Self::Margin(edges(suffix, values, false)?),
+            "padding" => Self::Padding(edges(suffix, values, true)?),
             _ => return None,
         })
     }

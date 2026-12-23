@@ -696,6 +696,34 @@ Compare the [12 scene and pixel streams](../../benchmarks/compact-edges.md#repro
 and [six allocation cases](../../benchmarks/README.md#viewport-allocation-requests)
 to `4acc212`. Keep the same compiler and callbacks on both builds.
 
+## Logical edges
+
+For [ADR 199](../decisions/199-logical-edges.md), build one release
+guest. On Linux repeat the host tests and Clippy with `--release`.
+Keep the existing paint observations even when a fixed pause fails.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+sha256sum -c tests/fixtures/SHA256SUMS
+sha256sum -c tests/wpt/SHA256SUMS
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+nice -n 12 cargo test --offline --locked -p engine --lib -- css:: styled:: paint:: --nocapture
+nice -n 12 cargo test --offline --locked -p engine --test logical_edges --test box_sizing --test wpt --example viewport-alloc --no-fail-fast -- --test-threads=1 --nocapture
+nice -n 12 cargo test --offline --locked -p isolator --features paint-checkpoint --lib --test logical_edges --no-fail-fast -- --test-threads=1 --nocapture
+nice -n 12 cargo clippy --offline --locked -p engine --lib --test logical_edges --test box_sizing --test wpt --example viewport-alloc -- -D warnings
+nice -n 12 cargo clippy --offline --locked -p isolator --features paint-checkpoint --lib --test logical_edges -- -D warnings
+```
+
+Count the [48 local inputs](../../tests/compat/logical_edges.md) and
+592 pinned observations independently. Check both sides of the
+32-term and 1,024-byte calculation limits, resize after cancellation,
+the computed units and the eight guest frames separately. Record both
+[paint diagnostics](../decisions/071-paint-checkpoint.md) on failure.
+Check computed, declaration and specified sizes against 232, 176 and
+592 bytes. Compare ordinary sibling requests and the six [allocation
+streams](#box-sizing) with the unchanged base.
+
 ## Box sizing
 
 For [ADR 188](../decisions/188-box-sizing.md), use Rust 1.88.0 and one

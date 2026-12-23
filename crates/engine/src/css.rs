@@ -238,7 +238,7 @@ pub fn compute_with_policy<'a>(
             .resolve(initial.box_sizing(), parent.box_sizing(), |v| v);
         specified
             .dimensions
-            .resolve(parent, rem, sizing, &mut result);
+            .resolve(name, parent, rem, sizing, &mut result);
         let solid = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);

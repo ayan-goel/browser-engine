@@ -237,6 +237,23 @@ hits. Keep an immediately following word with the marker and keep
 the marker with a directly marked atomic image. Preserve focus on
 marker-only links. Omit the run and its advance for marker type none.
 
+## Logical edges
+
+For [horizontal LTR](../decisions/199-logical-edges.md) use the same
+margin or padding slots for physical and logical declarations. Accept
+one or two whitespace-separated components for an axis, one for a
+longhand and a single CSS-wide keyword for either. The second value
+defaults to the first. Use the [edge calculation limits](#calculated-edges)
+per component. Accept auto only on margins. An invalid component or
+extra value leaves all earlier choices intact.
+
+Inherit copies the corresponding computed side. Initial and unset
+select zero. Revert and revert-layer expose that element's built-in
+side in this unlayered subset, including font-relative list margins
+and the 40 px left list padding. Apply those rules to physical edges
+too. The identifier grammar is unchanged. RTL and vertical writing
+remain unsupported.
+
 ## Calculated edges
 
 Margin and padding shorthands and longhands admit a flat `calc()` of

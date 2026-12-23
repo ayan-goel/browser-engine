@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.87 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.88-logical.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -485,6 +485,12 @@ owner and the ordinary service builds separate.
   In offline styled fixtures, cascade [box-sizing](docs/decisions/188-box-sizing.md)
   as content-box (initial) or border-box. Keep it non-inherited unless
   explicitly inherited. Reject malformed declarations as a unit.
+  In horizontal LTR fixtures, cascade [logical edges](docs/decisions/199-logical-edges.md)
+  for `margin-inline`, `padding-inline`, `margin-block`, `padding-block`
+  and each `-start` and `-end` longhand. Inline maps to left then right,
+  block to top then bottom. Apply one value to both ends or two in order.
+  Reject invalid lists as a unit. Share physical side priority, CSS-wide
+  resets and used lengths. Keep RTL and vertical writing out of scope.
   Inherit [text-align](docs/decisions/189-text-align.md) in styled fixtures.
   Retain start (initial), left, center, right and end as distinct values
   through `Computed::text_align()`. Ignore unsupported declarations as a unit.
@@ -982,6 +988,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.88-logical.1 | 2026-12-23 | [Logical edges](docs/progress.md#logical-edges) share the horizontal LTR margin and padding cascade in offline fixtures (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.87 | 2026-12-23 | [Directory and layout verification](docs/progress.md#directory-and-layout-verification) covers 240 local observations, paired layout timings and offscreen chapter selection (M6, M7, X1, D01, R05–R09, S03). |
 | 0.87-directory.1 | 2026-12-23 | [Directory rows](docs/progress.md#directory-rows) check selection, wrapping, color and destination boundaries together (M6, X1, R05–R09, V01–V04). |
 | 0.87-field-notes.1 | 2026-12-23 | [Offscreen Field Notes](docs/progress.md#offscreen-field-notes) explores the local start screen and chapter selection (M7, D01, B01–B05). No shipping change. |
