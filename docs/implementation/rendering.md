@@ -268,7 +268,12 @@ The [JPEG decoder](../../crates/engine/src/image/jpeg.rs) combines a
 [entropy reader](../../crates/engine/src/image/jpeg/entropy.rs) and
 [integer pixel transform](../../crates/engine/src/image/jpeg/transform.rs).
 [ADR 015](../decisions/015-baseline-jpeg.md) explains its memory bounds
-and scan restrictions.
+and scan restrictions. For [SOF2](../decisions/220-progressive-jpeg.md),
+the [scan parser](../../crates/engine/src/image/jpeg/progressive/plan.rs)
+binds borrowed tables to each scan before admission. The
+[progressive decoder](../../crates/engine/src/image/jpeg/progressive.rs)
+accumulates DC and [AC bands](../../crates/engine/src/image/jpeg/progressive/ac.rs)
+in padded unit order and feeds the same transform and pixel writer.
 
 ## TrueType fonts
 

@@ -20,7 +20,10 @@ output allocation or expansion, offer the following counts to the worker.
 | --- | --- | --- |
 | PNG | Width × height | Filtered bytes including one filter byte per row |
 | GIF | Logical screen area | Indices in the validated first image rectangle |
-| JPEG | Width × height | 256 per 8 × 8 block, including padding and chroma |
+| Baseline JPEG | Width × height | 256 per 8 × 8 block, including padding and chroma |
+
+For [progressive JPEG](220-progressive-jpeg.md), charge the same padded
+output plus 256 units per scan block visit.
 
 Start with 262,144 work units and the pixel capacity of the existing
 128 MiB RGBA store. Deduct encoded bytes plus expansion units and
