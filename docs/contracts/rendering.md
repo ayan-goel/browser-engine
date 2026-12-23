@@ -1,7 +1,8 @@
 # Rendering and fixture formats
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
-RGBA function names and the display keywords `flow`, `block`, `inline` and `contents`.
+RGBA function names, supported `list-style-type` keywords and the display
+keywords `flow`, `block`, `inline`, `list-item` and `contents`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
 
@@ -37,6 +38,18 @@ the computed map. Pass through the containing block and skip wrapper
 edges, sizing, backgrounds, anchor coordinates and hit regions. Preserve
 child selectors, inherited text styles, link ownership and boxed targets.
 A declared inline-size container still needs a supported block box.
+
+**[Outside markers](../decisions/145-list-flow.md).** In styled fixtures,
+select items explicitly, for example `li { display: list-item }`.
+The principal box uses block flow. Default `list-style-type` to disc,
+with decimal on `ol` and disc on `ul`. Inherit through ordinary and
+boxless ancestors. Accept none to omit the marker while counting the item.
+Boxed `ol` and `ul` restart numbering. Accept complete signed 32-bit
+integers for `ol start` and ordered `li value`, ignoring invalid values.
+Outside lists, an implicit counter covers the initiating item, its
+descendants and following siblings with their descendants. A marker
+uses the item font, color and link with a half-em gap before the left
+border. Keep the gap outside hit testing. Preserve the separate M1 reader.
 
 ## Calculated edges
 

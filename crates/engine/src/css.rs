@@ -24,6 +24,8 @@ mod lengths;
 mod line_calc;
 #[cfg(test)]
 mod line_tests;
+#[cfg(test)]
+mod list_tests;
 mod selector;
 #[cfg(test)]
 mod tests;
@@ -34,15 +36,11 @@ mod typography_tests;
 mod units;
 
 use crate::layout::Font;
-use border::Border;
-use color::Color;
-use declaration::{Choice::*, Specified};
-use dimensions::Dimensions;
 pub use dimensions::Length;
-pub use display::Display;
+pub use display::{Display, ListStyleType};
 pub use edges::Edges;
 use lengths::BoxLengths;
-use typography::{INITIAL_SIZE, NORMAL, Text};
+use typography::{INITIAL_SIZE, NORMAL};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WhiteSpace {
@@ -66,6 +64,7 @@ impl WhiteSpace {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Computed {
     pub display: Display,
+    pub list_style_type: ListStyleType,
     lengths: BoxLengths,
     pub border_width: Edges<f64>,
     pub border_color: u32,
@@ -81,6 +80,7 @@ impl Default for Computed {
     fn default() -> Self {
         Self {
             display: Display::Inline,
+            list_style_type: ListStyleType::Disc,
             lengths: BoxLengths::new(
                 Length::Auto,
                 Length::Auto,
@@ -99,28 +99,6 @@ impl Default for Computed {
             color: 0x000000ff,
             background: 0,
         }
-    }
-}
-
-fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Specified {
-    let display = match name {
-        "html" | "body" | "div" | "main" | "section" | "header" | "footer" | "aside"
-        | "article" | "nav" | "form" | "address" | "hr" | "p" | "pre" | "ol" | "ul" | "li"
-        | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Display::Block,
-        _ => Display::Inline,
-    };
-    Specified {
-        display: Value(display),
-        inline_size: Initial,
-        dimensions: Dimensions::defaults(name),
-        border: Border::initial(),
-        text: Text::defaults(name, link, query_width),
-        color: if link {
-            Value(Color::Rgba(0x0000eeff))
-        } else {
-            Inherit
-        },
-        background: Initial,
     }
 }
 
@@ -190,7 +168,7 @@ pub fn compute_with_policy<'a>(
             .parent
             .and_then(|id| styles.get(&id))
             .unwrap_or(&initial);
-        let mut specified = defaults(
+        let mut specified = declaration::defaults(
             name,
             name == "a" && attributes.contains_key("href"),
             context.query_width,
@@ -222,6 +200,11 @@ pub fn compute_with_policy<'a>(
             .resolve(0, parent.background, |c| c.resolve(color));
         let mut result = Computed {
             display,
+            list_style_type: specified.list_style_type.resolve(
+                initial.list_style_type,
+                parent.list_style_type,
+                |v| v,
+            ),
             color,
             background,
             ..initial.clone()

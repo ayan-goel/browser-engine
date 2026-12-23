@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.76 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77-list-flow.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -336,6 +336,11 @@ owner and the ordinary service builds separate.
   alone. Compute it to block on the document element and none on the
   listed exceptional elements, including images and line breaks.
   Preserve hidden and metadata suppression.
+  Accept [list-item](docs/decisions/145-list-flow.md) alone or with
+  one `block`, one `flow` or both in any order. Compute a distinct
+  block-flow list item. Inherit `list-style-type` independently of
+  display, supporting disc, decimal and none. Keep styled fixture
+  `li` elements as ordinary blocks unless selected by CSS.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -374,7 +379,11 @@ owner and the ordinary service builds separate.
   In styled normal flow, `display:contents` contributes no box, anchor
   coordinate, decoration or hit area of its own. Lay out text and child
   boxes in place. Preserve DOM relationships, inheritance, link ownership
-  and descendant targets. Defer floats, tables,
+  and descendant targets. Place one outside marker for each styled
+  list item with a visible marker type. Preserve the block width,
+  line breaks, first-line alignment and link ownership. Count items
+  even with marker type none. Scope numbering to boxed lists and
+  restore outer numbering on exit. Defer floats, tables,
   positioning, complex collapse, Flexbox, Grid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -603,6 +612,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-list-flow.1 | 2026-12-22 | [Block flow list items](docs/progress.md#block-flow-list-items) add outside markers, scoped numbering and 11 display spellings (M6, X1, R04–R09, S03, V01–V04). Paint checkpoint open. |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |

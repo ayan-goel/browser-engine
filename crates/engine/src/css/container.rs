@@ -15,7 +15,7 @@ impl Context {
         let block_width = match style.display {
             Display::None => None,
             Display::Inline | Display::Contents => self.block_width,
-            Display::Block => match style.width() {
+            Display::Block | Display::ListItem => match style.width() {
                 Length::Px(px) => Some(px),
                 Length::Percent(percent) => self
                     .block_width
@@ -27,7 +27,7 @@ impl Context {
         // An unresolved nearer container must not expose an outer width.
         let query_width = if !inline_size {
             self.query_width
-        } else if style.display == Display::Block {
+        } else if style.display.is_block() {
             block_width
         } else {
             None

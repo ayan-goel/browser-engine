@@ -8,6 +8,81 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Block flow list items
+
+**2026-12-22 · Revision 0.77-list-flow.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+[ADR 145](decisions/145-list-flow.md) adds explicit CSS list items with
+outside disc and decimal markers and inherited marker suppression.
+A text prefix would affect wrapping. A block alias would omit the marker.
+The iterative traversal saves numbering across nested lists and adds
+one measured text item per visible marker. Move fixture defaults beside
+specified declarations and isolate link compaction to keep the two
+traversals focused. Keep the styled `li` default at block to preserve the
+pinned reader workloads. No changes to M1, UI, dependencies or gates.
+
+**Regression evidence.** On `f03f752` the revised parser count and four
+layout cases failed. All 22 newly expected display matches retained both
+prior values. An initial counter lifetime check at the next item leaked
+3 into an unrelated, deeper sibling branch. Ending the scope explicitly
+below the remaining siblings restored 1. The regression stays in the
+[layout suite](../crates/engine/src/styled/tests/list_flow.rs).
+
+**Linux x86-64 · Rust 1.88.0 · one job · incremental off.**
+`cargo test --offline --locked -p engine --lib --test wpt -- --nocapture --test-threads=1`
+passed 237 unit and seven WPT tests in debug and again with `--release`.
+Of [275 display calls](../tests/wpt/README.md#display-selection), 95
+matched, 176 remained known failures and four were skipped. Valid lines
+25, 53–54, 70–77 and computed lines 28, 55–56, 72–79 improved.
+[Combined](../tests/wpt/README.md#combined-observations), 341 of 592
+matched, 246 remained known failures and five were skipped. No unexpected
+results, crashes or timeouts. The eleven spellings matched complete
+scenes and RGBA at 320 and 1024 px. The signed integer edges, marker
+hits, image arrival, empty items and paint cancellation passed.
+
+All twelve release [comparison streams](../benchmarks/compact-edges.md#reproduction)
+matched the base byte for byte at 1024 and 320 px. This checks HTML,
+complete scenes and 1800 px high frames using only the driver's compare
+calls. The six generated edge trees supplement the six retained workloads.
+Raw [viewport-alloc](../benchmarks/README.md#viewport-allocation-requests)
+outputs from separate release builds before and after matched byte for
+byte on all six cases. Compare the example's complete stdout per case,
+including all three warm-ups and 100 measured rows. This tests allocation
+requests in those existing scenes. No timing or new marker cost claim.
+
+A temporary native release probe used zero body margins, 10 px line
+height, decimal markers, a one-pixel advance per byte and empty adjacent
+divs after six fixed nodes. At 99,999 and 100,000 total nodes, it emitted
+99,993 and 99,994 labels in order with the expected final label and
+height. One more node failed parsing. The first probe omitted the margin
+reset and measured the expected extra 16 px. No full-size raster claim.
+
+`sh tests/module.sh` passed on Node 24.22.1 with zero imports.
+`sh tests/build-renderer.sh` produced SHA-256
+`610e21d66442a2f4409da7785205ee1ecfa62a01a4c9238622da3796bb2ce117`.
+
+Using the identical wasm32 release artifact as `BROWSER_RENDER_MODULE`,
+`cargo test --offline --locked --release -p isolator --features embedded --test page_style --test page -- --test-threads=1`
+passed six tests. All four [marker policy replies](../crates/isolator/tests/page_style.rs)
+matched native bytes. Only mask 2 showed linked red marker ink. The
+content link survived every mask. First, middle and last windows of the
+64 KiB page matched as well.
+
+**Checkpoint open.** With the release guest above,
+`cargo test --offline --locked --release -p isolator --lib --features paint-checkpoint -- --nocapture --test-threads=1`
+passed four of five. The fixed 5,698,000 fuel observation failed with
+`Output`. The [test-only diagnostic](decisions/071-paint-checkpoint.md)
+reported 83 then 12,800 pixels at 5,714,000 plus 5,000. Leave calibration
+unchanged. Review the combined module on both hosts before integration.
+
+Formatting passed for engine and isolator. Strict offline locked Clippy
+passed on all engine targets in both profiles and the release embedded
+isolator page_style target. All 16 fixture and 24 WPT checksums,
+`sh tests/single-engine.sh`, `python3 tests/documentation.py` (176
+documents) and `git diff --cached --check` passed. No workspace-wide
+suite, Mac, live browsing or signed checks. Inline items, flow-root,
+other marker styles and reversed numbering stay outside this slice.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**

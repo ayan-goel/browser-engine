@@ -222,9 +222,9 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 73 matches, 198 known failures, four skips and zero
-unexpected results. Require exactly 18 parsed positive declarations,
-198 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 95 matches, 176 known failures, four skips and zero
+unexpected results. Require exactly 40 parsed positive declarations,
+176 rejected positives and 55 invalid rejections in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
@@ -236,6 +236,19 @@ and repeat with `--release`. The [local link fixture](../../crates/engine/src/st
 checks a 20 px inline box and 170 and 522 px block boxes at viewport widths
 of 320 and 1024 px. Check both sides of the hit boundary and a red padding
 pixel. Require equal scenes and byte-identical 1× frames for every alias.
+
+For [block flow list items](../decisions/145-list-flow.md), run
+`cargo test --offline --locked -p engine --lib -- list_flow list_tests`
+in both profiles. Check [inheritance and declaration rejection](../../crates/engine/src/css/list_tests.rs)
+and [outside placement](../../crates/engine/src/styled/tests/list_flow.rs).
+At 320 and 1024 px require identical scenes and complete frames for all
+11 spellings, a painted gutter, exact marker and link edges and unchanged
+second-line indentation. Check empty, tall and fixed-height content,
+image replacement, counter resets, signed limits and cancellation.
+In the embedded `page_style` command below, compare each list reply
+with native rendering. Only the mask blocking attributes while allowing
+style elements should expose the linked red decimal marker. The content
+link survives every mask.
 
 For [contents](../decisions/137-display-contents.md), run
 `cargo test --offline --locked -p engine --lib --test wpt -- display`
@@ -269,7 +282,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 319 matches, 268 known failures and five skips across 592 observations.
+give 341 matches, 246 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

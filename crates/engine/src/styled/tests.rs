@@ -152,6 +152,7 @@ fn cpu_replay_keeps_nested_fills_below_their_contents() {
 mod calculations;
 mod display_contents;
 mod display_flow;
+mod list_flow;
 mod nowrap;
 mod pending;
 mod pre_line;

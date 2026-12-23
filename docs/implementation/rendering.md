@@ -25,6 +25,14 @@ for the root and exceptional tags. The [styled traversal](../../crates/engine/sr
 visits the other wrappers for style, wrapping and link context without
 opening a block or inline fragment.
 
+[`Display::ListItem`](../decisions/145-list-flow.md) shares block sizing
+and query widths. The [marker code](../../crates/engine/src/styled/marker.rs)
+tracks numbering in visit order and emits a separate measured text run.
+Resolve inherited `list-style-type` even on non-items. The first line
+aligns marker ink and hits before the block decoration takes its place.
+[Link compaction](../../crates/engine/src/styled/links.rs) includes marker
+regions in the same pass as other visible text.
+
 The [color parser](../../crates/engine/src/css/color.rs) uses the same
 escaped function names and RGBA8 conversion for [modern and legacy
 literals](../decisions/125-modern-rgb.md). Resolve `currentcolor` on

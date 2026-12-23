@@ -8,6 +8,8 @@ mod boxes;
 mod fragments;
 mod inline;
 mod lines;
+mod links;
+mod marker;
 mod picture;
 mod replacement;
 pub use picture::Picture;
@@ -28,7 +30,8 @@ struct Flow<'a> {
 }
 
 enum Visit<'a> {
-    Enter(NodeId, &'a Computed, Option<usize>),
+    Enter(NodeId, &'a Computed, Option<usize>, usize),
+    RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),
     Close(BoxStart, Block, &'a Computed, Option<usize>),
@@ -60,10 +63,15 @@ pub fn with_images(
     let root = Computed::default();
     // Keep formatting contexts off the native call stack even at the
     // parser's maximum nesting depth. Reject foreign style handles by lookup.
-    let mut pending = vec![Visit::Enter(doc.root(), &root, None)];
+    let mut counter = None;
+    let mut pending = vec![Visit::Enter(doc.root(), &root, None, 0)];
     while let Some(action) = pending.pop() {
-        let (id, inherited, mut link) = match action {
-            Visit::Enter(id, style, link) => (id, style, link),
+        let (id, inherited, mut link, siblings_end) = match action {
+            Visit::Enter(id, style, link, end) => (id, style, link, end),
+            Visit::RestoreCounter(saved) => {
+                counter = saved;
+                continue;
+            }
             Visit::RestoreWrap(before, wraps) => {
                 lines.restore_wrap(before, wraps);
                 continue;
@@ -99,6 +107,10 @@ pub fn with_images(
                 if style.display == Display::None {
                     continue;
                 }
+                if style.display != Display::Contents && matches!(name.as_str(), "ol" | "ul") {
+                    let saved = counter.replace(marker::Counter::reset(name, attributes));
+                    pending.push(Visit::RestoreCounter(saved));
+                }
                 if name == "a"
                     && let Some(target) = attributes.get("href")
                 {
@@ -121,10 +133,20 @@ pub fn with_images(
                     .then(|| picture(id))
                     .flatten()
                     .filter(|p| p.width > 0 && p.height > 0);
-                if style.display == Display::Block {
+                if style.display.is_block() {
+                    let ordinal = (style.display == Display::ListItem).then(|| {
+                        marker::Counter::advance(
+                            &mut counter,
+                            name,
+                            attributes,
+                            &mut pending,
+                            siblings_end,
+                        )
+                    });
                     if name == "img" {
                         lines.finish(&mut flow, None);
-                        picture::block(&mut flow, style, attributes, image, link);
+                        lines.marker = None;
+                        picture::block(&mut flow, style, attributes, image, link, ordinal);
                         continue;
                     }
                     suspended.push(lines.finish_block(&mut flow, Default::default()));
@@ -132,6 +154,10 @@ pub fn with_images(
                     let (start, child) =
                         BoxStart::open(&mut flow.block, style, &flow.scene, dimensions);
                     let parent = std::mem::replace(&mut flow.block, child);
+                    if let Some(number) = ordinal {
+                        lines.marker =
+                            marker::emit(&mut flow, start.outside.x, style, link, number);
+                    }
                     pending.push(Visit::Close(start, parent, style, link));
                     if let Some(anchor) = id_attr {
                         flow.scene
@@ -179,45 +205,17 @@ pub fn with_images(
             }
             _ => continue,
         };
+        let end = pending.len();
         pending.extend(
             node.children
                 .iter()
                 .rev()
-                .map(|&id| Visit::Enter(id, style, link)),
+                .map(|&id| Visit::Enter(id, style, link, end)),
         );
     }
     lines.finish(&mut flow, None);
     flow.block.gap();
     flow.scene.height = flow.scene.height.max(flow.block.y);
-    compact_links(&mut flow.scene);
+    links::compact_links(&mut flow.scene);
     flow.scene
-}
-
-fn compact_links(scene: &mut Scene) {
-    // Empty anchors can disappear when whitespace collapses. Allocate focus
-    // indices only for links that still have a visible fragment after wrapping.
-    let mut indices = vec![None; scene.links.len()];
-    for item in &scene.items {
-        if let Some(link) = item.link
-            && item.visible().width > 0.
-            && item.visible().height > 0.
-        {
-            indices[link] = Some(0);
-        }
-    }
-    for (href, index) in std::mem::take(&mut scene.links)
-        .into_iter()
-        .zip(&mut indices)
-    {
-        if index.is_some() {
-            *index = Some(scene.links.len());
-            scene.links.push(href);
-        }
-    }
-    for item in &mut scene.items {
-        item.link = item.link.and_then(|old| indices[old]);
-    }
-    for run in &mut scene.runs {
-        run.link = run.link.and_then(|old| indices[old]);
-    }
 }

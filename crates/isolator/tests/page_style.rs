@@ -110,3 +110,42 @@ fn contents_controls_image_discovery_and_linked_regions_under_each_mask() {
         assert_eq!(frame.hit_test(8 + width, 16), None);
     }
 }
+
+#[test]
+fn list_marker_pixels_and_hits_obey_both_style_restrictions() {
+    let window = Window {
+        width: 128,
+        height: 80,
+        offset: 0,
+    };
+    let html = b"<style>a{display:block list-item flow;color:red}</style>\
+        <ol start=7><a href=next style='list-style-type:none'>X</a></ol>";
+    for bits in 0..4 {
+        let request = PageRequest {
+            window,
+            style_blocks: bits,
+            html: html.to_vec(),
+            resources: Default::default(),
+        };
+        let id = Operation::new(1, 1, 8).unwrap();
+        let mut bytes = Vec::new();
+        request.write(&mut bytes, id).unwrap();
+        let guest = isolator::serve(8, id.ids(), &bytes).unwrap();
+        let mut native = Vec::new();
+        protocol::render::serve(protocol::render::Mode::Page, id, &bytes[..], &mut native).unwrap();
+        assert!(guest == native, "mask {bits}");
+        let frame = PageFrame::read(&guest[..], id, window).unwrap();
+        // Only blocking the attribute alone leaves the sheet's item and
+        // the ordered list's inherited decimal marker in effect together.
+        let marked = bits == 2;
+        assert_eq!(frame.hit_test(39, 30), marked.then_some("next"));
+        assert_eq!(frame.hit_test(40, 30), None);
+        assert_eq!(frame.hit_test(48, 30), Some("next"));
+        let ink = frame
+            .rgba
+            .chunks_exact(4)
+            .enumerate()
+            .any(|(i, pixel)| i % 128 < 40 && pixel[0] == 255 && pixel[1] < 200);
+        assert_eq!(ink, marked);
+    }
+}
