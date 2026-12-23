@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.91-paint.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.92-radius.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -558,6 +558,12 @@ owner and the ordinary service builds separate.
   pre-wrap standalone. Reject unsupported combinations as a unit.
   Read the computed mode and flags through `white_space()` and
   `white_space_trim()` respectively.
+  Paint [physical border colors and rounded corners](docs/decisions/215-rounded-borders.md)
+  on fixture boxes. Resolve a single nonnegative radius or an
+  elliptical pair separated by a slash. Normalize overlapping corners
+  against the used border box. Use the same curves for background
+  layers, uniform solid rings and pointer hits. Preserve rectangular
+  layout space and the existing hit limits.
   In [offline backgrounds](docs/decisions/211-gradients.md), support
   a single two-color linear gradient along a cardinal axis. Keep the
   base color independent from background-image. A background shorthand
@@ -1105,6 +1111,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.92-radius.1 | 2026-12-23 | [Rounded borders](docs/progress.md#rounded-borders) join per-side colors with rounded paint and hit testing (M6, X1, R05–R09, S03). |
 | 0.91-paint.1 | 2026-12-23 | [Forms and gradients](docs/progress.md#forms-and-gradients) combine inert controls with CSS layers and register 536 cases (M6, R04–R09, X1). |
 | 0.91-dom-integration.1 | 2026-12-23 | [Combined DOM checks](docs/progress.md#combined-dom-checks) register scoped queries and synthetic input dispatch in the signed checks (M5, J01–J03, S03). |
 | 0.91-key-events.1 | 2026-12-23 | [Synthetic keyboard and input events](docs/progress.md#synthetic-keyboard-and-input-events) check editing, prevention and job order across timer turns (M5, J01–J03, S03). |

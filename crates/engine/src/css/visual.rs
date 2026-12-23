@@ -15,6 +15,7 @@ pub(super) struct Geometry {
 
 #[derive(Default)]
 pub(super) struct Draft {
+    pub radius: super::declaration::Choice<super::radius::Radius>,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
 }
 
@@ -23,12 +24,23 @@ impl Draft {
         let gradient = self.image.resolve(None, parent.gradient(), |stops| {
             stops.map(|s| s.resolve(output, rem))
         });
-        Effects { gradient }
+        let radius = self
+            .radius
+            .resolve(None, parent.effects().and_then(|e| e.radius), |r| {
+                r.resolve(output.font.size, rem)
+            });
+        Effects {
+            gradient,
+            radius,
+            colors: None,
+        }
     }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Effects {
+    pub radius: Option<[super::Length; 2]>,
+    pub colors: Option<super::Edges<u32>>,
     pub gradient: Option<super::Linear>,
 }
 

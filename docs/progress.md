@@ -8,6 +8,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Rounded borders
+
+**2026-12-23 · Revision 0.92-radius.1 · M6 · R05–R09, X1, S03**
+
+[ADR 215](decisions/215-rounded-borders.md) adds physical border
+shorthands, side colors and a common elliptical corner pair. Paint
+and hit testing share row intervals. Underlying links remain reachable
+outside the arc. Straight strips for unequal borders, hard edges
+and rectangular child clips remain limitations.
+
+On Linux x86-64 with Rust 1.88.0, both profiles passed all 24
+[local cases](../tests/compat/rounded_borders.md), 491 library tests,
+592 pinned observations, 11 allocation checks, 12 wire and window
+checks and two rounded guest tests, including exact recovery after
+exceeding the region ceiling. The existing storage checks and
+strict scoped Clippy passed. Both unchanged paint pauses returned
+`Output` with no adjacent samples within the diagnostic range.
+Defer measurement to the combined renderer.
+
 ## Forms and gradients
 
 **2026-12-23 · Revision 0.91-paint.1 · M6 · R04–R09, X1, S03**

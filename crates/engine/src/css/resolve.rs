@@ -110,11 +110,17 @@ pub(super) fn resolve<'a>(
         specified
             .dimensions
             .resolve(name, parent, rem, sizing, &mut result);
-        let solid = specified
+        let (solid, colors) = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);
-        if let Some(draft) = specified.visual {
-            result.set_effects(draft.resolve(&result, parent, rem));
+        if specified.visual.is_some() || colors.is_some() {
+            let mut effects = specified
+                .visual
+                .map_or_else(visual::Effects::default, |draft| {
+                    draft.resolve(&result, parent, rem)
+                });
+            effects.colors = colors;
+            result.set_effects(effects);
         }
         let child_context = context.descend(specified.inline_size, &result);
         ancestors.push((id, solid, child_context, variables));

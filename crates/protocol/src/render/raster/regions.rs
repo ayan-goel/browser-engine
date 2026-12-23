@@ -32,7 +32,7 @@ fn collect(
     let edge = |v: f64, limit: u16| (v - 0.5).ceil().clamp(0., f64::from(limit)) as u16;
     let start = f64::from(window.offset);
     let row = |v: f64| ((v - 0.5).ceil() - start).clamp(0., f64::from(window.height)) as u16;
-    let mut hits = Vec::new();
+    let mut hits: Vec<HitRegion> = Vec::new();
     for item in &scene.items {
         let rect = item.visible();
         let top = row(rect.y);
@@ -47,20 +47,64 @@ fn collect(
             .and_then(|index| scene.links.get(index))
             .filter(|value| local_target(value))
             .cloned();
-        let hit = HitRegion {
-            left,
-            top,
-            right,
-            bottom,
-            target,
-        };
-        if !keep(&hits, &hit) {
+        if !item.paint.curved() {
+            let hit = HitRegion {
+                left,
+                top,
+                right,
+                bottom,
+                target,
+            };
+            if keep(&hits, &hit) {
+                push(&mut hits, hit)?;
+            }
             continue;
         }
-        if hits.len() == RasterFrame::MAX_HITS {
-            return Err(Failure::Layout);
+        // A ring has at most two intervals on a row. Only join identical
+        // intervals within this one item to preserve reverse paint order.
+        let mut previous: [Option<usize>; 2] = [None, None];
+        for y in top..bottom {
+            let center = start + f64::from(y) + 0.5;
+            for (slot, span) in previous
+                .iter_mut()
+                .zip(item.paint.spans(item.bounds, center))
+            {
+                let a = left.max(edge(span.start, window.width));
+                let b = right.min(edge(span.end, window.width));
+                if a >= b {
+                    continue;
+                }
+                if let Some(i) = *slot
+                    && hits[i].bottom == y
+                    && hits[i].left == a
+                    && hits[i].right == b
+                {
+                    hits[i].bottom += 1;
+                    continue;
+                }
+                let hit = HitRegion {
+                    left: a,
+                    top: y,
+                    right: b,
+                    bottom: y + 1,
+                    target: target.clone(),
+                };
+                if keep(&hits, &hit) {
+                    *slot = Some(hits.len());
+                    push(&mut hits, hit)?;
+                }
+            }
         }
-        hits.push(hit);
     }
     Ok(hits)
+}
+
+fn push(hits: &mut Vec<HitRegion>, hit: HitRegion) -> Result<(), Failure> {
+    // A curved item can require multiple records. Refuse the entire
+    // frame on overflow rather than dropping a link or its blocker.
+    if hits.len() == RasterFrame::MAX_HITS {
+        return Err(Failure::Layout);
+    }
+    hits.push(hit);
+    Ok(())
 }

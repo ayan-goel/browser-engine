@@ -132,6 +132,7 @@ impl Specified {
 enum Property {
     Dimension(DimensionProperty),
     Border(BorderProperty),
+    Radius(Choice<super::radius::Radius>),
     Text(TextProperty),
     Sizing(Choice<BoxSizing>),
     Float(Choice<Float>),
@@ -163,6 +164,7 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "background" | "background-color" | "background-image" => {
             Property::Background(super::gradient::Background::parse(name, values)?)
         }
+        "border-radius" => Property::Radius(super::radius::Radius::parse(values)?),
         s if s.starts_with("border") => Property::Border(BorderProperty::parse(name, values)?),
         s if s.starts_with("margin")
             || s.starts_with("padding")
@@ -214,6 +216,7 @@ impl Property {
     fn apply(&self, style: &mut Specified, element: &str) {
         match *self {
             Property::Dimension(ref value) => value.apply(&mut style.dimensions),
+            Property::Radius(v) => style.visual.get_or_insert_with(Default::default).radius = v,
             Property::Border(ref value) => value.apply(&mut style.border),
             Property::Text(ref value) => value.apply(&mut style.text, element),
             Property::InlineSize(value) => style.inline_size = value,

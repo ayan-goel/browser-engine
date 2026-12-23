@@ -7,10 +7,13 @@ use super::{
     units::Measure,
 };
 
+mod colors;
+use colors::Palette;
+
 pub(super) struct Border {
     width: [Choice<Measure>; 4],
     solid: [Choice<bool>; 4],
-    color: Choice<Color>,
+    color: Palette,
 }
 
 impl Border {
@@ -18,7 +21,11 @@ impl Border {
         Self {
             width: [Value(Measure::Px(1.)); 4],
             solid: [Value(true); 4],
-            color: Value(Color::Rgba(if disabled { 0xa0abb5ff } else { 0x5a646eff })),
+            color: Palette::Shared(Value(Color::Rgba(if disabled {
+                0xa0abb5ff
+            } else {
+                0x5a646eff
+            }))),
         }
     }
 
@@ -26,7 +33,7 @@ impl Border {
         Self {
             width: [Initial; 4],
             solid: [Initial; 4],
-            color: Initial,
+            color: Palette::Shared(Initial),
         }
     }
 
@@ -36,7 +43,7 @@ impl Border {
         solid: Edges<bool>,
         rem: f64,
         output: &mut Computed,
-    ) -> Edges<bool> {
+    ) -> (Edges<bool>, Option<Edges<u32>>) {
         let em = output.font.size;
         let solid = Edges::from(self.solid).resolve(solid, |v, p| v.resolve(false, p, |v| v));
         let widths = Edges::from(self.width).resolve(parent.border_width, |v, p| {
@@ -45,10 +52,9 @@ impl Border {
         // Border style suppresses the computed width. Keep the style itself
         // so an inherited solid border can still override a zero width.
         output.border_width = widths.resolve(solid, |w, show| if show { w } else { 0. });
-        output.border_color = self.color.resolve(output.color, parent.border_color, |c| {
-            c.resolve(output.color, em, rem)
-        });
-        solid
+        let colors = self.color.resolve(parent, output, rem);
+        output.border_color = colors.top;
+        (solid, (colors != Edges::all(colors.top)).then_some(colors))
     }
 }
 
@@ -109,7 +115,9 @@ fn shorthand(tokens: &[Token<'_>]) -> Option<Shorthand> {
 pub(super) enum BorderProperty {
     Width(Sides<Measure>),
     Style(Sides<bool>),
-    Color(Choice<Color>),
+    Colors(Palette),
+    OneColor(usize, Choice<Color>),
+    One(usize, Choice<Shorthand>),
     All(Choice<Shorthand>),
 }
 
@@ -119,6 +127,9 @@ impl BorderProperty {
             return Some(Self::All(Choice::parse(values, false, shorthand)?));
         }
         let suffix = name.strip_prefix("border-")?;
+        if let Some(i) = side(suffix) {
+            return Some(Self::One(i, Choice::parse(values, false, shorthand)?));
+        }
         let (edge, field) = match suffix.split_once('-') {
             Some((edge, field)) => (Some(side(edge)?), field),
             None => (None, suffix),
@@ -126,7 +137,10 @@ impl BorderProperty {
         Some(match field {
             "width" => Self::Width(Sides::parse(edge, values, width)?),
             "style" => Self::Style(Sides::parse(edge, values, style)?),
-            "color" if edge.is_none() => Self::Color(Choice::parse(values, false, Color::parse)?),
+            "color" => match edge {
+                Some(i) => Self::OneColor(i, Choice::parse(values, false, Color::parse)?),
+                None => Self::Colors(Palette::parse(values)?),
+            },
             _ => return None,
         })
     }
@@ -135,16 +149,23 @@ impl BorderProperty {
         match self {
             Self::Width(v) => v.apply(&mut border.width),
             Self::Style(v) => v.apply(&mut border.solid),
-            Self::Color(v) => border.color = v.clone(),
-            Self::All(v) => {
+            Self::Colors(v) => border.color = v.clone(),
+            Self::OneColor(i, v) => border.color.set(*i, v.clone()),
+            Self::All(v) | Self::One(_, v) => {
                 let (width, solid, color) = match v {
                     Initial => (Initial, Initial, Initial),
                     Inherit => (Inherit, Inherit, Inherit),
                     Value(s) => (Value(s.width), Value(s.solid), Value(s.color.clone())),
                 };
-                border.width = [width; 4];
-                border.solid = [solid; 4];
-                border.color = color;
+                if let Self::One(i, _) = self {
+                    border.width[*i] = width;
+                    border.solid[*i] = solid;
+                    border.color.set(*i, color);
+                } else {
+                    border.width = [width; 4];
+                    border.solid = [solid; 4];
+                    border.color = Palette::Shared(color);
+                }
             }
         }
     }

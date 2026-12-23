@@ -36,6 +36,7 @@ mod line_value_tests;
 #[cfg(test)]
 mod list_tests;
 mod position;
+mod radius;
 mod resolve;
 pub(crate) use position::Position;
 use resolve::resolve;

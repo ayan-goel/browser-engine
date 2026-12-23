@@ -23,22 +23,35 @@ pub(in crate::styled) fn background(
     style: &Computed,
     link: Option<usize>,
 ) {
-    // Even transparent positioned boxes cover earlier links. Retain their
-    // inert hit surface without making an ordinary text wrapper opaque to hits.
-    if style.positioned() {
-        surface(scene, rect, style.background, link);
-    } else {
-        fill(scene, rect, style.background, link);
+    if rect.width <= 0. || rect.height <= 0. {
+        return;
     }
-    if let Some(gradient) = style.gradient()
-        && rect.width > 0.
-        && rect.height > 0.
-    {
+    let curve = style.curve(rect);
+    let color = style.background;
+    // Preserve an inert hit above earlier links even on a transparent
+    // positioned surface. A gradient already supplies that hit region.
+    if color & 255 != 0 || (style.positioned() || link.is_some()) && style.gradient().is_none() {
+        let paint = match curve {
+            None => Paint::Fill { color },
+            Some(curve) => Paint::Rounded { curve, color },
+        };
         scene.items.push(Item {
             bounds: rect,
             clip: None,
             link,
-            paint: Paint::Gradient(gradient),
+            paint,
+        });
+    }
+    if let Some(line) = style.gradient() {
+        let paint = match curve {
+            None => Paint::Gradient(line),
+            Some(curve) => Paint::RoundedGradient { curve, line },
+        };
+        scene.items.push(Item {
+            bounds: rect,
+            clip: None,
+            link,
+            paint,
         });
     }
 }
@@ -56,6 +69,7 @@ pub(in crate::styled) fn decorate(
     if !style.positioned()
         && style.background & 255 == 0
         && style.gradient().is_none()
+        && style.curve(rect).is_none()
         && b == crate::css::Edges::all(0.)
         && (link.is_none()
             || (style.float() == Float::None
@@ -83,7 +97,28 @@ pub(in crate::styled) fn paint_edges(
     // Keep each decoration below its descendants but above earlier siblings.
     let end = scene.items.len();
     background(scene, rect, style, link);
-    for edge in [
+    let colors = style.border_colors();
+    let curve = style.curve(rect);
+    if let Some(curve) = curve
+        && b.top > 0.
+        && b == crate::css::Edges::all(b.top)
+        && colors == crate::css::Edges::all(colors.top)
+    {
+        let thickness = crate::layout::Curve::new(b.top / rect.width, b.top / rect.height);
+        scene.items.push(Item {
+            bounds: rect,
+            clip: None,
+            link,
+            paint: Paint::Rim {
+                curve,
+                thickness,
+                color: colors.top,
+            },
+        });
+        scene.items[first..].rotate_left(end - first);
+        return;
+    }
+    let edges = [
         Rect {
             height: b.top,
             ..rect
@@ -105,8 +140,25 @@ pub(in crate::styled) fn paint_edges(
             y: rect.y + b.top,
             height: rect.height - b.top - b.bottom,
         },
-    ] {
-        fill(scene, edge, style.border_color, link);
+    ];
+    for (edge, color) in
+        edges
+            .into_iter()
+            .zip([colors.top, colors.bottom, colors.left, colors.right])
+    {
+        if edge.width <= 0. || edge.height <= 0. {
+            continue;
+        }
+        if let Some(curve) = curve {
+            scene.items.push(Item {
+                bounds: rect,
+                clip: Some(edge),
+                link,
+                paint: Paint::Rounded { curve, color },
+            });
+        } else {
+            fill(scene, edge, color, link);
+        }
     }
     scene.items[first..].rotate_left(end - first);
 }
