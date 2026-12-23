@@ -1,5 +1,5 @@
 use super::{
-    Computed,
+    BoxSizing, Computed,
     calc::Sum,
     declaration::Choice::{self, *},
     edges::{Edges, Sides, side},
@@ -95,7 +95,7 @@ impl Dimensions {
         }
     }
 
-    pub fn resolve(&self, parent: &Computed, rem: f64, output: &mut Computed) {
+    pub fn resolve(&self, parent: &Computed, rem: f64, sizing: BoxSizing, output: &mut Computed) {
         let em = output.font.size;
         let length = |m: Measure| match m {
             Measure::Percent(n) => Length::Percent(n),
@@ -108,6 +108,7 @@ impl Dimensions {
         };
         let edge = |v: Choice<Size>, parent| v.resolve(Length::Px(0.), parent, size);
         (output.lengths, output.units) = BoxLengths::split(
+            sizing,
             self.width.resolve(Length::Auto, parent.width(), size),
             self.height.resolve(Length::Auto, parent.height(), size),
             Edges::from(self.margin).resolve(parent.margin(), edge),

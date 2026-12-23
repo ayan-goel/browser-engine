@@ -12,8 +12,8 @@ impl Widths {
         // A definite child width replaces both intrinsic contributions.
         let edge = InlineBox { basis: 0., ..edge };
         let extra = edge.left() + edge.right();
-        let width = match edge.style.width() {
-            Length::Px(px) => Self {
+        let width = match edge.style.intrinsic_width() {
+            Some(px) => Self {
                 minimum: px,
                 preferred: px,
             },

@@ -164,6 +164,7 @@
 | [185 · Scene storage](185-scene-storage.md) | Offline | M6, R06, R08–R09, S03, V01–V04, provisional origins and retained viewport ranges |
 | [186 · Nested float replay](186-flow-replay.md) | Offline fixtures | M6, R04–R09, S03, V01–V02, shifted static points, image ownership and document windows |
 | [187 · HTML attribute selectors](187-attributes.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V02, bounded matching, specificity and style masks |
+| [188 · Box sizing](188-box-sizing.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, declared dimensions, edge floors and content queries |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

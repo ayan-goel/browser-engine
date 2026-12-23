@@ -13,13 +13,9 @@ impl ItemBox<'_> {
             return content;
         };
         let width = if measuring {
-            // A percentage cannot feed back into its own intrinsic basis.
-            match edge.style.width() {
-                Length::Px(px) => Some(px),
-                _ => None,
-            }
+            edge.style.intrinsic_width()
         } else {
-            parent.dimensions(edge.style).0
+            edge.style.content_width(Some(parent.width))
         };
         let preferred = width.unwrap_or(content.preferred.max(content.minimum));
         Widths {

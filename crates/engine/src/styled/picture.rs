@@ -35,11 +35,15 @@ pub(super) fn declared(
     block: &Block,
 ) -> (Option<f64>, Option<f64>) {
     let attribute = |name: &str| attrs.get(name)?.trim().parse::<u32>().ok().map(f64::from);
-    let (width, height) = block.dimensions(style);
-    (
-        width.or_else(|| attribute("width")),
-        height.or_else(|| attribute("height")),
-    )
+    // HTML dimensions supply fallback declarations. Apply sizing to
+    // them before using the decoded ratio for a still-missing side.
+    let basis = Some(block.width);
+    let width = style.width().pixels(basis).or_else(|| attribute("width"));
+    let height = style
+        .height()
+        .pixels(block.height)
+        .or_else(|| attribute("height"));
+    style.content_size(basis, (width, height))
 }
 
 pub(super) fn block(

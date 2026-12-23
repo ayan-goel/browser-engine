@@ -16,6 +16,10 @@ Each `Computed` entry contains display and position, font and line height, a whi
 mode and trim flags, an underline flag, colors, dimensions and edges. Box percentages stay in CSS
 units, so `Length::Percent(50.)` means half the relevant basis. Layout resolves
 them against the containing block. Border widths already account for suppressed sides.
+[Box sizing](../../crates/engine/src/css/box_sizing.rs) converts declared
+dimensions to content dimensions for layout and known query widths.
+The [unit tags](../../crates/engine/src/css/lengths.rs) share one byte for
+the two axes so the mode fits alongside them. See [ADR 188](../decisions/188-box-sizing.md).
 The [whitespace parser](../../crates/engine/src/css/space.rs) packs seven
 modes, three independent trim flags and a [float side](../../crates/engine/src/css/float.rs)
 in one byte after cascade. The [float formatter](../../crates/engine/src/styled/floats.rs)
