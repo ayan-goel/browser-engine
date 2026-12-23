@@ -129,6 +129,9 @@ sh tests/service-seal/run.sh debug 416E11E1
 sh tests/service-seal/run.sh release 416E11E1
 ```
 
+The frame comparison controls must pass before the signed client runs.
+A failed client reports a [bounded category](decisions/161-service-seal.md#diagnosing-a-failed-fixture)
+and exits nonzero. Record any failure, even if a separate replay succeeds.
 Each invocation adds a fresh UUID suffix. Require five strict ad hoc
 signatures, matching grants, the two responsible app and two parent
 rules, one signed build pairing and four exact nested pins. Require the

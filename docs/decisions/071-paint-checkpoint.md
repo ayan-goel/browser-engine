@@ -79,6 +79,13 @@ leave fewer than 4,200 of 76,800 pixels white. Move each observation
 3,000 units earlier, to 5,975,000 and 5,980,000, keeping the same
 second slice, fixture and complete suffix checks.
 
+After [scene storage](185-scene-storage.md) at `7e63eac`, both
+hosts rejected both prior pauses. V2 at 5,971,000 yielded 38,400
+and 71,040 pixels. V4 at 5,976,000 yielded 34,560 and 67,200 pixels.
+To leave more unfinished rows, move each first observation 3,000
+units earlier to 5,968,000 and 5,973,000. Keep the second slice,
+full pixel tests, signed protocol and ordinary budgets unchanged.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

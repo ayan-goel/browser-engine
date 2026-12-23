@@ -8,7 +8,7 @@ claim follows from these counters.
 
 ## Reproduction
 
-From the isolated 0.85-scene-storage.1 checkout with both earlier
+From the isolated `2ea4fb1` checkout with both earlier
 commits local, use Rust 1.88.0 including wasm32-unknown-unknown,
 Python 3.10+ and cached locked crates on Linux or Apple Silicon.
 
@@ -122,3 +122,27 @@ of linear memory and no exhaustion per operation.
 
 Complete replies verify final output only. Total fuel cannot identify
 the point inside a fill where a worker can be interrupted.
+
+## Apple Silicon replay
+
+The [Mac report](scene-storage-apple.txt) used the three source trees
+at `4acc212`, `475d31b` and `2ea4fb1` on an M3 Pro with Darwin 27.2.0,
+Rust 1.88.0 and Python 3.14.4. The private checkout used the corresponding
+Git tree IDs as archive inputs. Both runs agreed byte for byte.
+All three builds produced the same 105,451,827 scene and frame bytes.
+The two builds supporting positioning also matched 1,971,392 bytes
+for the mixed layers control.
+
+Scene size fell from 152 to 136 bytes. Item size stayed 112 bytes.
+For the 32 right floats the candidate requested 513,596 bytes instead
+of 517,756, still in 964 calls at each width. The 128-level inline
+case used 2,168,240 bytes, down 16,256 from the positioning baseline
+and still 36,544 above the older build. A smaller scene header only
+partly offsets the cost of positioning and float metadata.
+
+For all 38 common rows, call counts and byte savings matched Linux.
+Ordinary byte totals matched. Each nested case used 152–232 fewer
+bytes on Mac across all three builds. The source of this constant
+per-case difference remains unisolated. The last 19 rows, including
+guest fuel and memory, matched the [Linux data](scene-storage-linux.txt)
+exactly. Both reports concern the isolated storage change.

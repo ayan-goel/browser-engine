@@ -56,9 +56,11 @@ mkdir "$work/inputs" "$work/reference"
 cargo run --release --offline --locked -p protocol --example launch-page -- "$work/inputs" "$work/reference"
 cp "$work/reference/page-3.reply" crates/engine/src/font/fixture/OFL.txt "$app/Contents/Resources/"
 cargo rustc --profile "$profile" --offline --locked -p session --features protocol/page-abi --lib --crate-type staticlib
+compile "$study/FixtureIssue.swift" "$study/checks/main.swift" -o "$work/frame-check"
+"$work/frame-check"
 compile -D PAGE_COMPOSITION -import-objc-header "$host/Pages/PagesBridge.h" "$host/Pages/"*.swift \
     "$src/MessagePipe.swift" "$src/PageChannel.swift" "$src/PageLease.swift" "$src/PageCall.swift" \
-    "$src/PageClient.swift" "$broker/"*.swift "$study/main.swift" "target/$out/libsession.a" \
+    "$src/PageClient.swift" "$broker/"*.swift "$study/FixtureIssue.swift" "$study/main.swift" "target/$out/libsession.a" \
     -o "$app/Contents/MacOS/Browser"
 
 sandbox="$host/Bundle/Browser.entitlements"

@@ -89,3 +89,20 @@ evidence about [single-use ownership](141-atomic-owner.md) or
 See [reproduction](../verification.md#service-signing-study) and
 [observations](../progress.md#service-signing-study). Keep all
 [gates](../gates.md#m4-and-m5--shared-isolation) unchanged.
+
+## Diagnosing a failed fixture
+
+A single debug run at `475d31b` passed metadata validation and then
+reported a mismatch. The same source passed twice in isolated runs.
+The earlier client collapsed session failures, reference errors and
+pixel differences into one message. The cause remains unknown.
+
+The [offscreen client](../../tests/service-seal/main.swift) now emits a
+closed failure category. Never print a service payload, URL, file path,
+underlying Foundation error or signer details. A session failure and a
+frame mismatch both still terminate the run. There is no automatic retry.
+Keep the 36-byte reference header, exact frame size and byte comparison.
+A [separate local control](../../tests/service-seal/checks/main.swift)
+checks both ends of the slice, short reference data and extra or missing
+frame bytes. The control runs outside the service package. No service,
+request, identity requirement, deadline or admission policy changed.

@@ -8,6 +8,43 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Placement verification
+
+**2026-12-23 · Revision 0.85 · M4, M6 · R04–R09, S01–S04, V01–V04**
+
+The [Mac replay](../benchmarks/scene-storage.md#apple-silicon-replay)
+confirmed the 16-byte scene reduction and identical savings per case
+across both platforms. Both runs agreed across 19 common streams,
+the mixed layers case and 19 guest observations. The change trades
+some additional guest fuel on 12 cases for smaller native scenes.
+
+At `475d31b` Linux passed 954 workspace tests and 64 service and guest
+checks. Mac verification passed 1,055 Rust tests. The separate ad hoc
+debug two-service client failed after package validation. Release and
+two isolated debug replays passed. The failure remains unexplained.
+[Fixture diagnostics](decisions/161-service-seal.md#diagnosing-a-failed-fixture)
+now distinguish typed session and commit failures from content
+mismatches without reporting arbitrary errors or changing deadlines.
+
+At `7e63eac` both hosts passed 445 release engine tests, the independent
+[nested replay](decisions/186-flow-replay.md), five mixed layouts, all
+592 pinned CSS observations and 31 reader tests. Two [fresh builds](decisions/139-apple-inputs.md#combined-renderer-replay)
+agreed on the guest. All other compiler rows and the source comparison
+were unchanged. The [ordinary signed session](decisions/140-signed-evidence.md#combined-build-at-7e63eac)
+matched both windows and 2,097,152 RGBA bytes. Both services rejected
+the mismatched callers.
+
+Both prior [paint pauses](decisions/071-paint-checkpoint.md) missed
+the fill. At the revised first positions all seven checks passed on
+Linux and Apple Silicon in debug and release. Both saw 18,880 then
+51,520 pixels on v2 and 14,720 then 47,360 on v4. The same hosts passed
+445 debug engine tests and the 11 combined guest positioning, float
+and mixed tests. Each ad hoc Mac profile passed seven frame comparison
+controls, verified the four embedded constraints and delivered the
+expected URL, title and 1,048,576 bytes in the two-service study.
+Production readiness, trust decisions and all runtime budgets remain
+unchanged.
+
 ## Nested float replay
 
 **2026-12-23 · Revision 0.85-flow-replay.1 · M6 · R04–R09, S03, V01–V02**

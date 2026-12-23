@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.85-scene-storage.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.85 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -922,6 +922,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.85 | 2026-12-23 | [Placement verification](docs/progress.md#placement-verification) compares scene storage and mixed contexts and distinguishes service fixture failures (M4, M6, S01–S04, R05–R09, V01–V04). |
 | 0.85-flow-replay.1 | 2026-12-23 | [Nested float replay](docs/progress.md#nested-float-replay) checks shifted static origins, viewport attachment and document bands on mixed fixtures (M6, R04–R09, S03, V01–V02). |
 | 0.85-scene-storage.1 | 2026-12-23 | [Scene storage](docs/progress.md#scene-storage) compares temporary positioning data and retained fixed ranges in offline layouts (M6, R06, R08–R09, S03, V01–V04). No behavior or gate change. |
 | 0.84 | 2026-12-23 | [Full display sample](docs/progress.md#full-display-sample) verifies 592 CSS observations, fixed input and controlled tile events (M4, M6, X1, R04–R09, S01–S04). |

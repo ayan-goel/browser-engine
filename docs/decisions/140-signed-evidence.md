@@ -139,6 +139,18 @@ Both signed windows matched. The session preserved prior content on
 failure, rejected a stopped reply and restored Back. Launcher and
 Broker rejected mismatched callers before commit.
 
+## Combined build at `7e63eac`
+
+The [scene storage record](../../tests/composition/arm64-7e63eac.json)
+identifies tree `3c4928a25a3191e23eeafdfaf111410d8417935b`. Its
+SHA-256 with a trailing newline was
+`263311918a17a536af189f5996ba8a88885f383578c4cd47a1fe31f23de68ed6`.
+All five roles kept their direct imports, lock and tool versions
+from `88ac377`. Only Raster contained the 3,482,967-byte
+guest. The signed session matched both windows and refused both
+incorrect callers. This report covers the ordinary composition,
+separate from the [debug study](161-service-seal.md#diagnosing-a-failed-fixture).
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
