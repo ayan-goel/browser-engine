@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Target paint replay
+
+**2026-12-22 · Revision 0.77-target-paint.1 · M6 · R08, V03–V04**
+
+Two [Apple Silicon runs](../benchmarks/paint-work.md#apple-silicon-replay)
+each matched 76,245,883 scene and frame bytes across the six workloads
+at `debf688` and `9e088a9`. Both measured 20 alternating pairs per case
+after three warm-ups. The 100,000-node median paired scroll differences
+were −38.33 and −38.56 µs. Color repaint moved the other way by 0.50
+and 0.25 µs. These are retained CPU paints only. The runs do not measure
+script, layout, IPC or presentation. No acceptance threshold follows.
+
+Three Linux controls recomputed all 24 summary rows, checked workload
+identity and verified Darwin RSS parsing. The two original controls
+passed on the Mac before capture. Both source trees and both transferred
+report digests matched. The ordinary benchmark and engine are unchanged.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**

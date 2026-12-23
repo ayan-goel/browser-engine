@@ -1,4 +1,4 @@
-"""Compare two local Linux paint probes using alternating retained processes."""
+"""Compare two local paint probes using alternating retained processes."""
 
 from contextlib import ExitStack
 from os import getloadavg
@@ -7,6 +7,7 @@ from select import select
 from statistics import median
 from subprocess import PIPE, Popen, run
 import sys
+import re
 
 CASES = ("index", "guide", "color", "1000", "10000", "100000")
 WARM = 3
@@ -40,12 +41,25 @@ def peak(child):
     return int(row.split()[1])
 
 
+def darwin_peak(report):
+    # Darwin time reports bytes for the one child it waits on. Refuse
+    # ambiguous readings rather than reusing another case's high water.
+    peaks = re.findall(r"^\s*([0-9]+)\s+maximum resident set size$", report, re.M)
+    if len(peaks) != 1 or int(peaks[0]) <= 0:
+        raise ValueError("Expected one positive resident peak")
+    return int(peaks[0])
+
+
 def capture(probes, case):
+    darwin = sys.platform == "darwin"
     with ExitStack() as stack:
         children = []
         for probe in probes:
+            command = [probe, case]
+            if darwin:
+                command = ["/usr/bin/time", "-l", *command]
             child = stack.enter_context(
-                Popen([probe, case], stdin=PIPE, stdout=PIPE, text=True)
+                Popen(command, stdin=PIPE, stdout=PIPE, stderr=PIPE if darwin else None, text=True)
             )
             stack.callback(child.kill)
             children.append(child)
@@ -72,11 +86,14 @@ def capture(probes, case):
             print(case, index, order[0], *row)
             if index >= 0:
                 rows.append(row)
-        print("# peak_KiB", *(peak(child) for child in children))
+        if not darwin:
+            print("# peak_KiB", *(peak(child) for child in children))
         for child in children:
             child.stdin.close()
             if child.wait(timeout=60) != 0 or child.stdout.read():
                 raise ValueError("failed or unexpected output")
+        if darwin:
+            print("# peak_bytes", *(darwin_peak(child.stderr.read()) for child in children))
         return rows
 
 

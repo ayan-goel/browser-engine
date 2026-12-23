@@ -1,4 +1,4 @@
-# Retained paint work on Linux
+# Retained paint work
 
 [ADR 138](../docs/decisions/138-paint-work.md) isolates item clipping.
 Compare clean release archives of `debf688f22dd448d267fce28adaa2b102fa7686e`
@@ -108,4 +108,43 @@ median (MAD).
 Typical variation exceeded some paired changes. The color scroll change
 even changed sign between captures. Only the reduction in full intersections
 is established. No speed claim, regression threshold, p95, signed worker
-memory estimate, desktop latency or Apple Silicon measurement.
+memory estimate, desktop latency or target hardware claim from those Linux runs.
+
+## Apple Silicon replay
+
+The same six cases ran twice on an Apple M3 Pro with low power mode off,
+macOS 27.2.1, Rust 1.88.0 and Python 3.14.4. Use the two exact revisions
+in [A](results/apple-paint-a.txt) and [B](results/apple-paint-b.txt).
+Their only engine differences are in paint and its tests. Compile both
+as in [Reproduction](#reproduction) with the candidate's Rust probe and
+`RUSTUP_TOOLCHAIN=1.88.0-aarch64-apple-darwin`. Use `shasum -a 256 -c`
+for fixtures and omit the Linux profiler. From the revision containing
+the new runner, invoke both probes twice with
+`nice -n 15 python3 -B benchmarks/paint-work.py "$scratch/base/probe" "$scratch/candidate/probe"`.
+The first six lines in each stored report record revisions, hardware and
+tool versions and the SHA-256 of the driver, probe and fixture manifest.
+
+Each run compared both scene descriptions and three frames per case.
+All 76,245,883 bytes matched both times. Three warm-ups precede each
+20-pair sample. Subtract the base from the candidate within each pair,
+including negative differences. Report the median and unscaled median
+absolute deviation in microseconds. Darwin time reports process peak RSS
+in bytes after exit, including setup and validation.
+
+| 100,000 nodes | Stage | Base median (MAD) | Candidate median (MAD) | Paired change (MAD) |
+| --- | --- | --- | --- | --- |
+| A | Scroll | 455.52 (0.63) | 417.60 (0.67) | −38.33 (1.02) |
+| A | Repaint | 428.92 (0.33) | 390.81 (0.27) | −38.21 (0.33) |
+| B | Scroll | 456.38 (0.27) | 417.60 (0.38) | −38.56 (0.50) |
+| B | Repaint | 428.92 (0.23) | 390.79 (0.21) | −38.08 (0.40) |
+
+Both large-list runs show lower retained paint time on this target.
+On Color the median paired scroll change was +0.60 and +0.56 µs,
+and repaint was +0.50 and +0.25 µs. The smaller documents mix text and
+images in different proportions. Do not extrapolate to arbitrary lists,
+the isolated worker or the browser's end-to-end input response.
+Twenty pairs cannot establish a tail percentile or a regression threshold.
+
+The [replay checks](test_paint_work.py) verify order, stage counts,
+workload headers, process peaks and each summary from the recorded
+samples. Run `python3 -B benchmarks/test_paint_work.py` from the root.
