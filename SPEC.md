@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.89 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.90-variable-edges.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -579,7 +579,13 @@ owner and the ordinary service builds separate.
   [custom properties](docs/decisions/154-variable-color.md) and inherit
   their computed tokens. Substitute `var()` in solid foreground, background
   and border colors, including RGB math and HSL literals, without joining
-  tokens. Count fallback references in cycles. Missing or invalid variables
+  tokens. In [box declarations](docs/decisions/207-variable-edges.md),
+  accept substitution for width, height, box-sizing, margin, padding,
+  logical edges and supported border widths and styles. Preserve the
+  existing additive edge math, unit restrictions and side ordering.
+  Invalid computed shorthands unset every covered side at their own
+  priority. Malformed references leave the preceding choice intact.
+  Count fallback references in cycles. Missing or invalid variables
   may use a fallback. A winning declaration invalid after substitution
   computes as unset, including all affected border shorthand fields.
   Bound names, dependencies, nesting and expansion independently of the
@@ -1037,6 +1043,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.90-variable-edges.1 | 2026-12-23 | [Variable box values](docs/progress.md#variable-box-values) resolve fixture dimensions, logical spacing and borders at the winning priority (M6, X1, R05–R09, S03). |
 | 0.89 | 2026-12-23 | [Responsive verification](docs/progress.md#responsive-verification) covers 432 local cases, reader resize and width-aware packet rendering (M6, X1, B04–B05, R05–R09, S03). |
 | 0.89-width-packets.1 | 2026-12-23 | [Responsive packets](docs/progress.md#responsive-packets) use the same CSS viewport width during discovery and layout (M6, X1, R05–R09, S03, V01–V04). |
 | 0.89-media.1 | 2026-12-23 | [Screen width queries](docs/progress.md#screen-width-queries) in the offline cascade (M6, X1, R05–R06, R08–R09, F04, S03, V01–V04). |

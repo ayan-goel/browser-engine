@@ -43,6 +43,10 @@ fn edge(tokens: &[Token<'_>], padding: bool) -> Option<Size> {
             sum: Sum::parse(args)?,
             nonnegative: padding,
         }),
+        [Token::Expanded(name, args)] if name.eq_ignore_ascii_case("calc") => Some(Size::Calc {
+            sum: Sum::from_tokens(&super::variables::tokens(args)?)?,
+            nonnegative: padding,
+        }),
         _ if padding => Measure::nonnegative(tokens).map(Size::Length),
         [Name(_)] => size(tokens),
         [token] => Measure::parse(*token).map(Size::Length),

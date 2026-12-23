@@ -8,6 +8,32 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Variable box values
+
+**2026-12-23 · Revision 0.90-variable-edges.1 · M6 · X1, R05–R09, S03**
+
+[ADR 207](decisions/207-variable-edges.md) applies the same bounded
+custom property environment to sizing, margins, padding and border
+styles and widths. The parser admits a pending value only when the
+exact property supports unset. Preserve the token sequence for additive
+sums. A string substitution could silently join a number and unit.
+
+Before implementation 46 of the [48 local pairs](../tests/compat/variable_edges.md)
+failed. Two malformed references were already ignored correctly.
+Both Linux profiles then passed all 48 pairs, three extra controls,
+487 library tests, ten allocation tests and all 592 separate pinned
+observations. The style, declaration and specified sizes remained
+232, 176 and 592 bytes. Both guest checks and the earlier logical edge
+check passed with complete reply parity and independent pixels and
+destinations. Strict scoped Clippy passed on both profiles.
+
+Both profiles passed five of seven isolator library checks. The
+unchanged v2 and v4 paint positions returned Output. Diagnostics
+found 34,240 then 66,880 pixels at 6,093,000 fuel and 29,760 then
+62,400 at 6,098,000 respectively. Leave integration to check the
+combined guest. No change to runtime ceilings. The local corpus
+now has 480 cases. The limit and guest controls add no rows.
+
 ## Responsive verification
 
 **2026-12-23 · Revision 0.89 · M6 · X1, B04–B05, R05–R09, S03**

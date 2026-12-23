@@ -25,8 +25,13 @@ impl Sum {
         if args.len() > MAX_BYTES {
             return None;
         }
-        let tokens = tokenize(args);
-        let mut rest = trim(&tokens);
+        Self::from_tokens(&tokenize(args))
+    }
+
+    // Expanded values have already paid the template byte and component
+    // limits. Preserve token boundaries and apply the same arithmetic cap.
+    pub(super) fn from_tokens(tokens: &[Token<'_>]) -> Option<Self> {
+        let mut rest = trim(tokens);
         let mut sum = Self::default();
         let mut sign = 1.;
         for _ in 0..MAX_TERMS {

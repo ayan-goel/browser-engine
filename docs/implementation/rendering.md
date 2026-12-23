@@ -129,6 +129,9 @@ A single flex item places its layer in the existing display list.
 same ordered declarations. Compute dependencies only on the current element.
 Pass inherited values down the traversal stack. [Substitution](../decisions/154-variable-color.md)
 keeps nested component lists intact and reuses the ordinary property parser.
+The [declaration parser](../../crates/engine/src/css/declaration/parse.rs)
+checks the exact destination before deferring [box values](../decisions/207-variable-edges.md).
+Expanded edge sums enter the same arithmetic parser as literal values.
 
 The [color parser](../../crates/engine/src/css/color.rs) shares list separators
 and alpha handling between [RGB](../decisions/125-modern-rgb.md)
