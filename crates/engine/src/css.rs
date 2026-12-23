@@ -208,7 +208,7 @@ pub fn compute_with_policy<'a>(
             specified
                 .display
                 .resolve(initial.display, parent.display, |v| v)
-                .adjusted(name, root, context.in_run_in)
+                .adjusted(name, root, context.in_run_in, context.grid_item)
         };
         let mut result = Computed {
             display,

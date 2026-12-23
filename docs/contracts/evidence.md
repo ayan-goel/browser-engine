@@ -71,6 +71,11 @@ with the canonical block and inline scenes and CPU frames on a local fixture.
 For [list items](../decisions/145-list-flow.md), check outside marker
 geometry, numbering, links and pixels separately from the 22 paired
 valid and computed observations. Require guest and native agreement.
+For [implicit grids](../decisions/177-grid-flow.md), check all eight
+spellings against independently stacked scenes and pixels. Verify
+row stretching, intrinsic overflow, images and hit boundaries separately
+from the 16 display calls. Compare both wires, scrolled hits, all four
+style masks and depth refusals in the guest and native renderer.
 For [block tables](../decisions/172-table-flow.md), compare repaired
 and explicit grids as scenes and pixels. Check shared column edges,
 wrapping, visual grouping, source link ownership, hits and image

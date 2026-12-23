@@ -9,7 +9,7 @@ impl State {
     }
 }
 
-pub(super) fn append(scene: &mut Scene, child: Scene, x: f64, y: f64) {
+pub(in crate::styled) fn append(scene: &mut Scene, child: Scene, x: f64, y: f64) {
     let first = scene.runs.len();
     scene.height = scene.height.max(y + child.height);
     scene.runs.extend(child.runs.into_iter().map(|mut run| {

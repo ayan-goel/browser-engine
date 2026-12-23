@@ -8,6 +8,63 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Implicit grid rows
+
+**2026-12-23 · Revision 0.82-grid-flow.1 · M6 · X1, R04–R09, S03, V01–V04 · Paint checkpoints open**
+
+[ADR 177](decisions/177-grid-flow.md) uses the existing iterative
+measurement and placement passes. A stack of local rows keeps direct
+margins separate and delays decoration until the track height is known.
+Grouping by rendered text instead of individual DOM nodes preserves
+whitespace and boxless links. Auto-height grids place rows as they
+finish. Definite heights need temporary scenes for surplus distribution.
+Keep explicit tracks and general Grid alignment deferred.
+
+At base `67d91f5` all six initial geometry cases failed and the declaration
+check rejected display-valid line 19. The first implementation passed
+those cases. An additional auto-margin test exposed an over-wide link.
+Reusing measured content bounds centered the 54 px box in 100 px
+and retained wrapping in 34 px. All eight spellings matched independent
+stacked scenes and pixels at 320 and 1024 px after cancellation.
+At depth 256 the test measured the text twice, once per traversal.
+Forty alternating table and grid levels used one image lookup.
+
+On x86-64 Linux with Rust 1.88.0, one job, locked and offline, debug
+and release each passed 248 engine library tests filtered to `css::`
+and `styled::` (125 filtered out) and all nine WPT tests. Computed and
+declaration sizes remained 232 and 176 bytes. The [592 observations](../tests/wpt/README.md#combined-observations)
+gave 555 matches, 32 known failures, five skips and no unexpected results,
+crashes or timeouts. All 16 Grid calls matched. The remaining gaps
+cover Flexbox and table roles. No changes to inputs or control styles.
+
+Both profiles passed all four [grid guest tests](../crates/isolator/tests/grid.rs)
+on the same rebuilt release module using `--features cost-probe` and
+one test thread. All 18 native and guest replies matched, including
+four masks, discovery, image pixels, stretched hits, both wires and
+the scrolled band. One and 254 grids used 6,777,741 and 24,877,862
+fuel with 4,128,768 and 4,521,984 bytes of linear memory respectively.
+The 4,096-scalar case used 91,072,236 fuel and 5,046,272 bytes.
+Depth 257 and 4,097 scalars returned document and layout refusals.
+No fuel exhaustion. These are fixture observations only.
+
+The [release comparisons](../benchmarks/compact-edges.md#reproduction)
+matched 312,483,160 bytes across all 12 scenes and frame streams against
+`67d91f5`. Direct `viewport-alloc` output matched byte for byte on all
+six workloads, including three warm-ups and 100 samples per case.
+No timing claim. Scoped strict Clippy passed for engine library and
+tests and the isolator grid cost test. Formatting, fixture and WPT
+checksums, single-engine guard, shell syntax, documentation and staged
+whitespace passed.
+
+Both [fixed paint checks](decisions/071-paint-checkpoint.md) failed
+with `Output` in each profile. The other five isolator library checks
+passed. On the final guest the v2 diagnostic at 6,056,000 fuel observed
+26,560 then 59,840 pixels. The v4 diagnostic at 6,061,000 observed
+26,880 then 60,160. These are diagnostic positions only. Leave
+calibration unchanged and recheck both on the integrated build.
+No workspace-wide suite, Mac, signed checks, public loads, UI,
+scripting, release or permission changes.
+
 ## Integrated display contexts
 
 **2026-12-23 · Revision 0.81 · M4, M6 · R04–R09, S01–S04**

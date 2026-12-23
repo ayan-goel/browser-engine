@@ -75,6 +75,7 @@ pub(super) fn emit<'a>(
     }
     paint(flow, line, active, x, height, Some(baseline));
     flow.atomic.baseline = Some(baseline);
+    flow.atomic.first_baseline.get_or_insert(baseline);
     flow.block.y += height + below;
 }
 

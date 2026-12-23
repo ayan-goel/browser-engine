@@ -44,6 +44,12 @@ reuse ordinary visits in temporary scenes. A [table cursor](../../crates/engine/
 resumes after each cell to give siblings shared column widths and row
 heights. See [ADR 172](../decisions/172-table-flow.md) for limits.
 
+For [implicit grids](../decisions/177-grid-flow.md) the cascade
+blockifies direct items across contents wrappers. The shared intrinsic
+pass measures the column. [Row placement](../../crates/engine/src/styled/grid.rs)
+collects boxes and rendered text from the ordinary line builder, then
+translates the row scenes and paints stretched item boxes behind them.
+
 For [run-in flow](../decisions/166-run-in.md), a
 [source traversal](../../crates/engine/src/styled/run_in.rs) binds
 anchor, link and counter ownership. Its [sequence](../../crates/engine/src/styled/run_in/sequence.rs)

@@ -62,52 +62,9 @@ pub(super) fn cases() -> Vec<Case> {
     valid
 }
 
-fn calls(file: &'static str, source: &'static str, function: &str) -> Vec<Case> {
-    let mut cases = Vec::new();
-    for (index, row) in source.lines().enumerate() {
-        let line = index + 1;
-        if !row.trim_start().starts_with("test_") {
-            continue;
-        }
-        let (name, fields) = row.strip_suffix(");").unwrap().split_once('(').unwrap();
-        let mut fields = fields.split(", ").map(literal);
-        let property = fields.next().unwrap();
-        let input = fields.next().unwrap();
-        let reference = if name == "test_display_affected" {
-            assert_eq!(file, COMPUTED);
-            Reference::AffectedBy(property)
-        } else {
-            assert_eq!(name, function, "{file}:{line}");
-            assert_eq!(property, "display");
-            if file == INVALID {
-                Reference::Invalid
-            } else {
-                Reference::Keyword(fields.next().unwrap_or(input))
-            }
-        };
-        assert_eq!(fields.next(), None, "{file}:{line}");
-        cases.push(Case {
-            file,
-            line,
-            input,
-            reference,
-        });
-    }
-    cases
-}
-
-fn literal(field: &str) -> &str {
-    // Only the reviewed keyword alphabet may enter a synthetic style.
-    // Refuse expressions, escapes, markup and declaration separators.
-    let value = field.strip_prefix('"').unwrap().strip_suffix('"').unwrap();
-    assert!(
-        !value.is_empty()
-            && value
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || matches!(b, b' ' | b'-'))
-    );
-    value
-}
+#[path = "display_calls.rs"]
+mod display_calls;
+use display_calls::calls;
 
 impl Case {
     pub fn known_gap(&self) -> bool {
@@ -225,8 +182,22 @@ impl Case {
             (VALID, 129) | (COMPUTED, 131) => ("run-in list-item flow", "run-in list-item"),
             (VALID, 130) | (COMPUTED, 132) => ("list-item run-in flow", "run-in list-item"),
             (VALID, 131) | (COMPUTED, 133) => ("list-item flow run-in", "run-in list-item"),
-            (VALID, 19..=20 | 28 | 33..=34 | 36 | 40..=41 | 62..=65 | 89..=94 | 116..=121)
-            | (COMPUTED, 22..=23 | 31 | 36..=37 | 39 | 43..=44 | 64..=67 | 91..=96 | 118..=123) => {
+            (VALID, 19) | (COMPUTED, 22) => ("grid", "grid"),
+            (VALID, 20) | (COMPUTED, 23) => ("inline-grid", "inline-grid"),
+            (VALID, 64) | (COMPUTED, 66) => ("grid block", "grid"),
+            (VALID, 65) | (COMPUTED, 67) => ("block grid", "grid"),
+            (VALID, 91) | (COMPUTED, 93) => ("grid inline", "inline-grid"),
+            (VALID, 92) | (COMPUTED, 94) => ("inline grid", "inline-grid"),
+            (VALID, 118) | (COMPUTED, 120) => ("grid run-in", "run-in grid"),
+            (VALID, 119) | (COMPUTED, 121) => ("run-in grid", "run-in grid"),
+            (
+                VALID,
+                28 | 33..=34 | 36 | 40..=41 | 62..=63 | 89..=90 | 93..=94 | 116..=117 | 120..=121,
+            )
+            | (
+                COMPUTED,
+                31 | 36..=37 | 39 | 43..=44 | 64..=65 | 91..=92 | 95..=96 | 118..=119 | 122..=123,
+            ) => {
                 return true;
             }
             _ => panic!("unreviewed display call {self:?}"),

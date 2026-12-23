@@ -7,6 +7,7 @@ use std::collections::HashMap;
 mod atomic;
 mod boxes;
 mod fragments;
+mod grid;
 mod inline;
 mod input;
 mod lines;

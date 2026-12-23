@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.81 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.82-grid-flow.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -432,6 +432,11 @@ owner and the ordinary service builds separate.
   Keep standalone ruby-base and ruby-text distinct through inheritance.
   Blockify root ruby containers and convert root internal roles to block.
   Reject unsupported combinations as a unit. Keep HTML defaults unchanged.
+  For [implicit grids](docs/decisions/177-grid-flow.md), accept `grid`
+  alone or with one block, inline or run-in keyword in either order.
+  Accept `inline-grid` alone. Default to block. Preserve the inner
+  mode at the root and through inheritance. Blockify grid items through
+  boxless wrappers. Leave HTML defaults and the reader unchanged.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -552,9 +557,18 @@ owner and the ordinary service builds separate.
   while retaining source link order. Preserve suppression, discovery,
   anchors, background layers and link hits. Bound work on nested tables
   with iterative traversal and reusable intrinsic sizes.
+  In horizontal styled fixtures place grid items in source order,
+  one auto row per box or contiguous run of rendered text. Omit
+  collapsed whitespace. Keep margins separate. Stretch the single
+  auto column to at least its intrinsic minimum and share positive
+  surplus height equally among rows. Stretch ordinary auto items,
+  preserve definite and intrinsic image sizes and carry linked areas,
+  decoration and targets with each row. Fit inline and run-in grids as
+  atomic boxes at their destination. Reuse iterative measurements.
   Defer inline and run-in tables, columns, captions, spans, general
   table sizing and alignment, border collapse, floats,
-  positioning, complex collapse, Flexbox, Grid and vertical writing.
+  positioning, complex collapse, Flexbox, explicit Grid tracks, placement
+  controls, general Grid sizing and alignment, and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
   and test fallback. Only complex shaping may use a library such as rustybuzz.
@@ -848,6 +862,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.82-grid-flow.1 | 2026-12-23 | [Implicit grid rows](docs/progress.md#implicit-grid-rows) in styled fixtures (M6, X1, R04–R09, S03, V01–V04). |
 | 0.81 | 2026-12-23 | [Integrated display contexts](docs/progress.md#integrated-display-contexts) combine three display groups, Mac text measurements and isolated rendering checks (M4, M6, R04–R09, S01–S04). |
 | 0.81-signed-xpc.1 | 2026-12-22 | [Development XPC renderer](docs/progress.md#development-xpc-renderer) tests selection of the embedded service with paired signing checks (M4, A03, S01–S04). |
 | 0.81-restore-clock.1 | 2026-12-22 | [Snapshot return time](docs/progress.md#snapshot-return-time) checks complete CT and CRL windows across an offline read (M4, F03, S04). |

@@ -153,18 +153,33 @@ impl BoxStart {
 
     pub fn close(
         self,
-        mut child: Block,
+        child: Block,
         parent: &mut Block,
         style: &Computed,
         scene: &mut Scene,
         link: Option<usize>,
     ) {
+        let first = self.first;
+        if let Some(rect) = self.finish(child, parent, style, scene) {
+            decorate(scene, first, rect, style, style.border_width, link);
+        }
+    }
+
+    // Grid rows need the natural border box before they can distribute
+    // spare height and paint. All other blocks can decorate immediately.
+    pub fn finish(
+        self,
+        mut child: Block,
+        parent: &mut Block,
+        style: &Computed,
+        scene: &mut Scene,
+    ) -> Option<Rect> {
         let margin = px(style.margin().bottom, parent.width).unwrap_or(0.);
         let marked = style.display.is_list_item()
             && style.list_style_type != crate::css::ListStyleType::None;
         if child.pending.is_none() && !marked {
             parent.pending.get_or_insert_default().include(margin);
-            return;
+            return None;
         }
         // Finish the inner margin before measuring auto height. Only
         // the box's own bottom margin belongs to the following sibling.
@@ -180,64 +195,14 @@ impl BoxStart {
         // Fixed-height descendants may overflow. Keep that ink scrollable
         // without moving the following sibling away from its normal position.
         scene.height = scene.height.max(bottom).max(child.y);
-        let rect = Rect {
+        Some(Rect {
             x: self.left,
             y: self.y,
             width: self.width,
             height: bottom - self.y,
-        };
-        decorate(scene, self.first, rect, style, style.border_width, link);
+        })
     }
 }
 
-pub(super) fn decorate(
-    scene: &mut Scene,
-    first: usize,
-    rect: Rect,
-    style: &Computed,
-    b: crate::css::Edges<f64>,
-    link: Option<usize>,
-) {
-    // The principal box of a linked table or flow root owns gaps around
-    // its children. Plain inline links can rely on the text hits alone.
-    if style.background & 255 == 0
-        && b == crate::css::Edges::all(0.)
-        && (link.is_none()
-            || (!style.display.is_flow_root()
-                && !style.display.is_table()
-                && style.padding() == crate::css::Edges::all(Length::Px(0.))))
-    {
-        return;
-    }
-    let bottom = rect.y + rect.height;
-    // Auto block heights and sliced inline widths become final on close.
-    // Keep each decoration below its descendants but above earlier siblings.
-    let end = scene.items.len();
-    fill(scene, rect, style.background, link);
-    for edge in [
-        Rect {
-            height: b.top,
-            ..rect
-        },
-        Rect {
-            y: bottom - b.bottom,
-            height: b.bottom,
-            ..rect
-        },
-        Rect {
-            width: b.left,
-            y: rect.y + b.top,
-            height: rect.height - b.top - b.bottom,
-            ..rect
-        },
-        Rect {
-            x: rect.x + rect.width - b.right,
-            width: b.right,
-            y: rect.y + b.top,
-            height: rect.height - b.top - b.bottom,
-        },
-    ] {
-        fill(scene, edge, style.border_color, link);
-    }
-    scene.items[first..].rotate_left(end - first);
-}
+mod decoration;
+pub(super) use decoration::{decorate, paint};

@@ -2,7 +2,7 @@
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
 RGBA function names, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
-keywords `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
+keywords `grid`, `inline-grid`, `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
 `ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
@@ -61,6 +61,16 @@ an inside label for marked containers. Include the last child margin
 in auto height. Keep fixed-height overflow visible. Align its last
 in-flow line baseline or the bottom margin edge if there is no line.
 Blockify the document element to ordinary flow with its marker flag.
+
+For [implicit grids](../decisions/177-grid-flow.md), keep three outer
+roles and adjust item display through contents wrappers. Place a row
+per blockified child and per contiguous group of rendered text. Use
+the largest minimum contribution as a floor on the single auto column.
+Fit an inline or run-in grid between the minimum and preferred widths
+and align to the first row. Resolve item widths against the used track.
+Include both margins in each row without adjoining its neighbors.
+Share surplus height equally, stretching auto boxes with fixed margins.
+Leave explicit track and placement properties unsupported.
 
 For [block tables](../decisions/172-table-flow.md), retain explicit
 CSS roles independently of tag names. Group orphan rows and cells,

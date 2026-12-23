@@ -8,11 +8,13 @@ use std::mem;
 mod intrinsic;
 pub(super) use intrinsic::{Probe, Sizes};
 mod placement;
+pub(super) use placement::append;
 
 #[derive(Default)]
 pub(super) struct State {
     pub probe: Option<Probe>,
     pub baseline: Option<f64>,
+    pub first_baseline: Option<f64>,
     ready: VecDeque<Scene>,
 }
 

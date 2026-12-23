@@ -8,6 +8,7 @@ pub(super) struct Contexts<'a> {
     pub atoms: Vec<atomic::Suspended<'a>>,
     pub counter: Option<marker::Counter>,
     pub widths: table::Blocks,
+    grids: Vec<grid::Rows<'a>>,
     measuring_cell: bool,
 }
 
@@ -19,7 +20,61 @@ impl<'a> Contexts<'a> {
             atoms: Vec::new(),
             counter: None,
             widths: Default::default(),
+            grids: Vec::new(),
             measuring_cell: probe.is_some(),
+        }
+    }
+
+    pub fn begin_item(
+        &mut self,
+        pending: &mut Vec<Visit<'a>>,
+        lines: &mut Lines<'a>,
+        flow: &mut Flow<'a>,
+    ) {
+        if self.block_style.display.is_grid() && !self.measuring_cell && flow.atomic.probe.is_none()
+        {
+            lines.finish(flow, None);
+            self.grids
+                .last_mut()
+                .expect("open grid")
+                .collect(flow, true);
+            pending.push(Visit::GridRow);
+        }
+    }
+
+    pub fn begin_grid(
+        &mut self,
+        id: NodeId,
+        pending: &mut Vec<Visit<'a>>,
+        flow: &mut Flow<'a>,
+        sizes: &atomic::Sizes,
+    ) {
+        if !self.measuring_cell && flow.atomic.probe.is_none() {
+            self.grids
+                .push(grid::Rows::open(flow, sizes.boxes[&id].minimum));
+            pending.push(Visit::GridEnd);
+        }
+    }
+
+    pub fn table(
+        &mut self,
+        grid: &'a table::Grid<'a>,
+        probe: Option<table::Probe>,
+        pending: &mut Vec<Visit<'a>>,
+        lines: &mut Lines<'a>,
+        flow: &mut Flow<'a>,
+    ) {
+        if flow.atomic.probe.is_some() {
+            lines.finish(flow, None);
+            flow.atomic.probe.as_mut().unwrap().table(grid);
+        } else if let Some(probe) = probe {
+            lines.finish(flow, None);
+            lines.widest = lines.widest.max(flow.block.x + grid.nested_width(probe));
+        } else {
+            self.suspended
+                .push(lines.finish_block(flow, Default::default()));
+            self.block_style = grid.open(flow, self.block_style, pending);
+            lines.block_font = self.block_style.font;
         }
     }
 
@@ -46,6 +101,25 @@ impl<'a> Contexts<'a> {
                 self.block_style = cursor.advance(flow, pending);
                 lines.block_font = self.block_style.font;
             }
+            Visit::GridRow => self
+                .grids
+                .last_mut()
+                .expect("open grid")
+                .collect(flow, false),
+            Visit::MeasureBox(id) => {
+                // Capture the content contribution before block close
+                // substitutes any definite outer width.
+                lines.finish(flow, None);
+                let probe = flow.atomic.probe.as_ref().expect("intrinsic pass");
+                sizes.boxes.insert(id, probe.widths);
+            }
+            Visit::GridEnd => {
+                lines.finish(flow, None);
+                self.grids
+                    .pop()
+                    .expect("paired grid visits")
+                    .close(flow, self.block_style.display.is_atomic());
+            }
             Visit::Finish => {
                 lines.finish(flow, None);
             }
@@ -70,6 +144,14 @@ impl<'a> Contexts<'a> {
                 let child = std::mem::replace(&mut flow.block, parent);
                 if let Some(intrinsic) = flow.atomic.probe.as_mut() {
                     sizes.close_block(intrinsic, self.block_style);
+                } else if matches!(pending.last(), Some(Visit::GridRow)) {
+                    let rect = start
+                        .finish(child, &mut flow.block, self.block_style, &mut flow.scene)
+                        .expect("grid items own independent boxes");
+                    self.grids
+                        .last_mut()
+                        .expect("open grid")
+                        .item(rect, self.block_style, link);
                 } else {
                     start.close(
                         child,

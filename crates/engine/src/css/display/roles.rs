@@ -1,6 +1,10 @@
 use super::Display;
 
 impl Display {
+    pub(crate) fn is_grid(self) -> bool {
+        matches!(self, Self::Grid | Self::InlineGrid | Self::RunInGrid)
+    }
+
     pub(crate) fn is_ruby(self) -> bool {
         matches!(self, Self::Ruby | Self::BlockRuby | Self::RunInRuby)
     }
@@ -9,6 +13,7 @@ impl Display {
         matches!(
             self,
             Self::RunIn
+                | Self::RunInGrid
                 | Self::RunInListItem
                 | Self::RunInRuby
                 | Self::RunInFlowRoot
@@ -37,8 +42,10 @@ impl Display {
     }
 
     pub(crate) fn is_block(self) -> bool {
-        matches!(self, Self::Block | Self::ListItem | Self::BlockRuby)
-            || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
+        matches!(
+            self,
+            Self::Block | Self::Grid | Self::ListItem | Self::BlockRuby
+        ) || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
             || self.is_table()
     }
 
@@ -46,6 +53,8 @@ impl Display {
         matches!(
             self,
             Self::InlineBlock
+                | Self::InlineGrid
+                | Self::RunInGrid
                 | Self::InlineFlowRootListItem
                 | Self::RunInFlowRoot
                 | Self::RunInFlowRootListItem
@@ -68,13 +77,32 @@ impl Display {
         )
     }
 
-    pub(in crate::css) fn adjusted(self, name: &str, root: bool, in_run_in: bool) -> Self {
-        // Internal roles require a table parent. At the document root
-        // blockification replaces the internal role before inheritance.
-        if root && self.is_table() && self != Self::Table {
+    pub(in crate::css) fn adjusted(
+        self,
+        name: &str,
+        root: bool,
+        in_run_in: bool,
+        grid_item: bool,
+    ) -> Self {
+        if self.is_grid() {
+            return if root || grid_item {
+                Self::Grid
+            } else if in_run_in {
+                Self::InlineGrid
+            } else {
+                self
+            };
+        }
+        let blockify = root || grid_item;
+        if grid_item && self == Self::Inline {
             return Self::Block;
         }
-        if root {
+        // Internal roles require a table parent. At the document root
+        // blockification replaces the internal role before inheritance.
+        if blockify && self.is_table() && self != Self::Table {
+            return Self::Block;
+        }
+        if blockify {
             match self {
                 Self::Ruby | Self::RunInRuby => return Self::BlockRuby,
                 Self::RubyBase | Self::RubyText => return Self::Block,
@@ -83,7 +111,7 @@ impl Display {
         }
         // CSS Display §2.7 drops flow-root when blockifying an inline
         // block or run-in flow root. The marker flag survives either change.
-        if root && (self.is_run_in() || self.is_atomic()) {
+        if blockify && (self.is_run_in() || self.is_atomic()) {
             return if self.is_list_item() {
                 Self::ListItem
             } else {
@@ -114,7 +142,7 @@ impl Display {
         // Resolve inheritance first. Image discovery and layout must see
         // the same suppression even when the parent supplied contents.
         // Blockification changes only the outer role of a root list item.
-        if root && self == Self::InlineListItem {
+        if blockify && self == Self::InlineListItem {
             return Self::ListItem;
         }
         if self != Self::Contents {

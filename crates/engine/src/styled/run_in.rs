@@ -34,10 +34,12 @@ impl<'a> Plan<'a> {
         scene: &mut Scene,
     ) -> Option<Self> {
         // No additional traversal storage for pages using ordinary flow.
-        if !styles
-            .values()
-            .any(|s| s.display.is_run_in() || s.display.is_table() || s.display.is_atomic())
-        {
+        if !styles.values().any(|s| {
+            s.display.is_run_in()
+                || s.display.is_table()
+                || s.display.is_atomic()
+                || s.display.is_grid()
+        }) {
             return None;
         }
         let mut plan = Self::default();

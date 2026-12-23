@@ -65,23 +65,14 @@ pub(super) fn walk<'a>(
                 if style.display == Display::None {
                     continue;
                 }
+                let block = style.display.is_block();
+                if block {
+                    contexts.begin_item(&mut pending, &mut lines, &mut flow);
+                }
                 if style.display.is_table()
                     && let Some(grid) = tables.get(id)
                 {
-                    if flow.atomic.probe.is_some() {
-                        lines.finish(&mut flow, None);
-                        flow.atomic.probe.as_mut().unwrap().table(grid);
-                    } else if let Some(probe) = probe {
-                        lines.finish(&mut flow, None);
-                        lines.widest = lines.widest.max(flow.block.x + grid.nested_width(probe));
-                    } else {
-                        contexts
-                            .suspended
-                            .push(lines.finish_block(&mut flow, Default::default()));
-                        contexts.block_style =
-                            grid.open(&mut flow, contexts.block_style, &mut pending);
-                        lines.block_font = contexts.block_style.font;
-                    }
+                    contexts.table(grid, probe, &mut pending, &mut lines, &mut flow);
                     continue;
                 }
                 if style.display == Display::RubyBase
@@ -104,7 +95,6 @@ pub(super) fn walk<'a>(
                         siblings_end,
                     )
                 };
-                let block = style.display.is_block();
                 // Contents passes style and link ownership to children without
                 // opening a box or reserving an anchor. Restore image wrapping
                 // on exit even when there was no inline fragment to close.
@@ -151,13 +141,21 @@ pub(super) fn walk<'a>(
                     if let Some(intrinsic) = flow.atomic.probe.as_mut() {
                         sizes.blocks.push(std::mem::take(intrinsic));
                     }
-                    let dimensions = flow.block.dimensions(style);
+                    let item = contexts.block_style.display.is_grid();
+                    let fit = item && grid::fits_content(style);
+                    let mut dimensions = flow.block.dimensions(style);
+                    if fit && flow.atomic.probe.is_none() && probe.is_none() {
+                        dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
+                    }
                     let (start, child) = BoxStart::open(
                         &mut flow.block,
                         style,
                         &flow.scene,
                         dimensions,
-                        node.parent == Some(input.doc.root()) || style.display.is_flow_root(),
+                        node.parent == Some(input.doc.root())
+                            || style.display.is_flow_root()
+                            || style.display.is_grid()
+                            || item,
                     );
                     let parent = std::mem::replace(&mut flow.block, child);
                     if let Some(number) = ordinal {
@@ -165,6 +163,9 @@ pub(super) fn walk<'a>(
                     }
                     // Tab stops use the enclosing block's font even inside styled spans.
                     pending.push(Visit::Close(start, parent, contexts.block_style, link));
+                    if flow.atomic.probe.is_some() && (style.display.is_grid() || fit) {
+                        pending.push(Visit::MeasureBox(id));
+                    }
                     contexts.block_style = style;
                     lines.block_font = style.font;
                     if let Some(anchor) = id_attr {
@@ -223,6 +224,9 @@ pub(super) fn walk<'a>(
                         }
                         continue;
                     }
+                }
+                if style.display.is_grid() {
+                    contexts.begin_grid(id, &mut pending, &mut flow, sizes);
                 }
                 if name == "br" {
                     lines.finish(&mut flow, Some(style.line_height));

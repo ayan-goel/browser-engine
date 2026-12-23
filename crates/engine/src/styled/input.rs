@@ -39,7 +39,10 @@ pub fn with_images(
     let root = Computed::default();
     let trimmed = trim::TextRanges::collect(doc, styles);
     let plan = run_in::Plan::collect(doc, styles, &root, &trimmed, &mut flow.scene);
-    let has_atoms = plan.is_some() && styles.values().any(|s| s.display.is_atomic());
+    let has_atoms = plan.is_some()
+        && styles
+            .values()
+            .any(|s| s.display.is_atomic() || s.display.is_grid());
     let input = Input {
         has_atoms,
         doc,
@@ -58,7 +61,7 @@ pub fn with_images(
     if has_atoms
         && styles
             .values()
-            .any(|s| s.display.is_atomic() && s.width() == Length::Auto)
+            .any(|s| s.display.is_grid() || s.display.is_atomic() && s.width() == Length::Auto)
     {
         let mut probe = Flow::new(Block::viewport(0.), measure);
         probe.atomic.probe = Some(Default::default());

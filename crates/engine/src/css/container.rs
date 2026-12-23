@@ -4,6 +4,7 @@ use super::{Computed, Display, Length, declaration::Choice};
 pub(super) struct Context {
     inline_size: bool,
     pub in_run_in: bool,
+    pub grid_item: bool,
     block_width: Option<f64>,
     pub query_width: Option<f64>,
 }
@@ -32,7 +33,10 @@ impl Context {
             | Display::Contents
             | Display::RunIn
             | Display::RunInListItem => self.block_width,
-            Display::Block
+            Display::Grid
+            | Display::InlineGrid
+            | Display::RunInGrid
+            | Display::Block
             | Display::BlockRuby
             | Display::ListItem
             | Display::FlowRoot
@@ -44,7 +48,11 @@ impl Context {
                 Length::Px(px) => Some(px),
                 // A prefix can move into a narrower paragraph after the
                 // cascade. Its DOM parent's width cannot resolve that basis.
-                Length::Percent(_) if style.display.is_run_in() || self.in_run_in => None,
+                Length::Percent(_)
+                    if style.display.is_run_in() || self.in_run_in || self.grid_item =>
+                {
+                    None
+                }
                 Length::Percent(percent) => self
                     .block_width
                     .map(|width| width * (percent / 100.))
@@ -62,6 +70,10 @@ impl Context {
         };
         Self {
             inline_size,
+            // Boxless ancestors preserve item status. A grid track can be wider
+            // than its container, so percentage items have no static basis.
+            grid_item: style.display.is_grid()
+                || self.grid_item && style.display == Display::Contents,
             in_run_in: (style.display.is_run_in() || self.in_run_in)
                 && !style.display.is_block()
                 && !style.display.is_atomic(),

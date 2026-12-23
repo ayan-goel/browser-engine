@@ -15,6 +15,9 @@ pub enum Display {
     FlowRootListItem,
     RunIn,
     RunInListItem,
+    Grid,
+    InlineGrid,
+    RunInGrid,
     Table,
     TableRow,
     TableCell,
@@ -33,6 +36,7 @@ pub enum Display {
 }
 
 enum Inner {
+    Grid,
     Flow,
     Ruby,
     FlowRoot,
@@ -70,6 +74,9 @@ impl Display {
             [Name(s) | EscapedName(s)] if escaped::matches(s, "inline-block") => {
                 return Some(Self::InlineBlock);
             }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "inline-grid") => {
+                return Some(Self::InlineGrid);
+            }
             _ => {}
         }
         // Only one identifier per role is valid. Dropping a duplicate or an
@@ -80,6 +87,9 @@ impl Display {
         for token in values {
             match token {
                 Space => continue,
+                Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "grid") => {
+                    inner = Some(Inner::Grid)
+                }
                 Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "table") => {
                     inner = Some(Inner::Table)
                 }
@@ -109,6 +119,10 @@ impl Display {
         }
         match (outside, inner, list) {
             (None, None, false) => None,
+            (None | Some(Self::Block), Some(Inner::Grid), false) => Some(Self::Grid),
+            (Some(Self::Inline), Some(Inner::Grid), false) => Some(Self::InlineGrid),
+            (Some(Self::RunIn), Some(Inner::Grid), false) => Some(Self::RunInGrid),
+            (_, Some(Inner::Grid), _) => None,
             (None | Some(Self::Block), Some(Inner::Table), false) => Some(Self::Table),
             (_, Some(Inner::Table), _) => None,
             // Ruby alone defaults to inline. Internal roles never take an outer keyword.
