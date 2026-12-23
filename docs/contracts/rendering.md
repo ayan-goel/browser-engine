@@ -538,9 +538,11 @@ only Huffman table definitions. Reject nonzero restart intervals, arithmetic
 coding, missing coefficients, skipped refinement levels and trailing bytes.
 Publish only the final frame. Ignore orientation and color profiles.
 
-**GIF subset.** Decode the first GIF87a or GIF89a image with interlacing,
-palette selection, offsets and transparency. Require exact LZW output and
-a terminated stream. Later frames and animation remain unsupported.
+**GIF subset.** In the document store decode the first GIF87a or GIF89a
+image with interlacing, palette selection, offsets and transparency.
+Require exact LZW output and a terminated stream. Do not follow later
+frames. The separate native
+[offline selector](#gif-selection) has no reader or guest entry point.
 
 **PNG subset.** The [document store](../decisions/010-image-decoding.md)
 accepts noninterlaced grayscale and indexed PNG at depths 1, 2, 4 and 8.
@@ -559,3 +561,32 @@ Remaining entries are opaque. A grayscale tRNS is a two-byte big-endian
 value in the sample range. Compare before scaling to the full byte range.
 Publish straight RGBA8 only after all checks. Limit axes to 16,384
 pixels and stored images to 100,000 per document in addition to S03.
+
+## GIF selection
+
+For native offline fixtures only, call `image::gif_frame(bytes, selection)`
+with `GifSelection::Index(usize)` or `GifSelection::Centiseconds(u64)`.
+Return one straight RGBA8 image at logical screen size before disposal.
+Return `Ok(None)` for a missing zero-based index in a valid pass. Reject
+invalid sequences even after that index. Apply the [sequence limits](../decisions/222-gif-frames.md)
+before decoding or allocating the screen.
+
+Start each pass transparent. Use each frame's local palette when present,
+otherwise the global palette. A transparent index leaves underlying
+pixels intact. Apply graphic control once to the next image. Disposal
+0 and 1 retain its pixels. Disposal 2 resets the whole rectangle to
+the global background color, or transparent black for a frame with
+transparency or no global table. Disposal 3 restores the prior pixels.
+Reject invalid background indices in a supplied global table, reserved
+bits and disposal values, duplicate or dangling controls, extra bytes
+after the trailer and missing images. Skip comments and unrelated
+application data. Plain text, unknown extension labels and controls
+waiting for user input are unsupported.
+
+Use half-open intervals in centiseconds. Give each missing or zero
+delay one tick so every frame can be sampled. Without loop metadata
+play one pass. Accept a single NETSCAPE2.0 or ANIMEXTS1.0 loop block
+before the images. A positive little-endian count gives additional
+passes and zero repeats indefinitely. Hold the last display after
+finite playback. Resolve repeats arithmetically without scheduling
+work or observing a clock.

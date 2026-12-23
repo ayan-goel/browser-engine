@@ -197,6 +197,7 @@
 | [218 · Bookmarked reading catalog](218-script-catalog.md) | Compiled fixtures only | M5, J01–J03, R03, R05, R08, S02–S03, fixed clicks, virtual previews and stale delivery |
 | [219 · Reader text projection](219-reader-projection.md) | Bundled reader | B04–B05, R08–R09, V04, selection, search and accessible link geometry |
 | [220 · Progressive JPEG](220-progressive-jpeg.md) | Offline fixtures | M6, X1, R07–R08, S03, V01–V02, scan validation, bounded coefficient storage and image admission |
+| [222 · GIF frame selection](222-gif-frames.md) | Offline fixtures | M6, X1, R07, S03, V01–V02, one composited screen by frame or elapsed centiseconds |
 | [223 · Bookmark actions](223-bookmark-actions.md) | Bundled reader | B10, P01–P04, keyboard opening and stale action rejection |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
