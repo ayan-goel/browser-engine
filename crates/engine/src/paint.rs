@@ -157,7 +157,6 @@ impl Painter {
             return Ok(());
         }
         let bounds = view.project(item.bounds)?;
-        let visible = clip.intersect(bounds);
         let focused = item.link.is_some() && item.link == view.focus;
         match item.paint {
             Paint::Text {
@@ -178,9 +177,15 @@ impl Painter {
                 };
                 self.draw_text(frame, run, bounds, clip, style, cancelled)?;
             }
-            _ if visible.width <= 0. || visible.height <= 0. => {}
-            Paint::Fill { color } => frame.fill(visible, color),
+            Paint::Fill { color } => {
+                if let Some(visible) = visible_box(clip, bounds) {
+                    frame.fill(visible, color);
+                }
+            }
             Paint::Image { index } => {
+                let Some(visible) = visible_box(clip, bounds) else {
+                    return Ok(());
+                };
                 let image = images.get(index).ok_or(PaintError::MissingImage)?;
                 frame.image(visible, bounds, image);
                 if focused {
@@ -190,4 +195,15 @@ impl Painter {
         }
         Ok(())
     }
+}
+
+// Only fills and images stay inside their boxes. Text clips its actual ink.
+// After projection has validated both axes, two row comparisons can spare
+// distant boxes a full intersection on long vertical scrolls.
+fn visible_box(clip: Rect, bounds: Rect) -> Option<Rect> {
+    if bounds.y >= clip.y + clip.height || bounds.y + bounds.height <= clip.y {
+        return None;
+    }
+    let visible = clip.intersect(bounds);
+    (visible.width > 0. && visible.height > 0.).then_some(visible)
 }

@@ -187,3 +187,39 @@ fn scrolling_across_the_origin_translates_a_half_pixel_baseline() {
     assert!(before[128..].iter().any(|&v| v < 255));
     assert!(before[128..] == after[..after.len() - 128]);
 }
+
+#[test]
+fn adjacent_bands_keep_overlapping_ink_outside_line_boxes() {
+    let mut painter = Painter::new().unwrap();
+    let images = Images::default();
+    let font = Font {
+        size: 32.,
+        ..Font::default()
+    };
+    let mut scene = text_scene("Mg", font, painter.measure("Mg", font));
+    // Tight leading lets ink from both lines cross a window boundary.
+    // Keep the overlay translucent so loss of either layer changes pixels.
+    let mut upper = scene.items[0];
+    upper.bounds.y = 14.;
+    upper.bounds.height = 2.;
+    let mut lower = upper;
+    lower.bounds.y = 16.;
+    lower.paint = Paint::Text {
+        run: 0,
+        color: Some(0xff000080),
+        underline: false,
+    };
+    scene.items = vec![upper, lower];
+    let whole = painter.render(&scene, &images, viewport(64, 32)).unwrap();
+    let band = viewport(64, 16);
+    for (local, y) in [(upper, 0), (lower, 16)] {
+        let expected = &whole[y * 256..(y + 16) * 256];
+        assert_eq!(
+            painter.render_window(&scene, &images, band, y).unwrap(),
+            expected
+        );
+        scene.items = vec![local];
+        assert!(painter.render_window(&scene, &images, band, y).unwrap() != expected);
+        scene.items = vec![upper, lower];
+    }
+}

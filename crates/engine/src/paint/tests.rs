@@ -177,3 +177,58 @@ fn invalid_views_and_resources_do_not_publish_or_poison_a_frame() {
     );
     assert_eq!(painter.render(&scene, &images, view).unwrap(), DARK);
 }
+
+#[test]
+fn distant_items_keep_validation_and_cancellation_order() {
+    let mut painter = Painter::new().unwrap();
+    let view = viewport(2, 2);
+    let images = Images::default();
+    let above = rect(0., -2., 2., 2.);
+    let below = rect(0., 2., 2., 2.);
+    let mut scene = Scene {
+        items: vec![
+            item(above, Paint::Image { index: 0 }),
+            dark(below),
+            dark(rect(0., 0., 2., 2.)),
+        ],
+        ..Scene::default()
+    };
+    // The missing image touches the top edge without contributing a pixel.
+    // Require the same checkpoints even on both excluded items.
+    for stop in 1..=scene.items.len() + 2 {
+        let mut calls = 0;
+        let result = painter.render_with_cancel(&scene, &images, view, || {
+            calls += 1;
+            calls == stop
+        });
+        assert_eq!(result, Err(PaintError::Cancelled));
+        assert_eq!(calls, stop);
+    }
+    assert_eq!(
+        painter.render(&scene, &images, view).unwrap(),
+        DARK.repeat(4)
+    );
+    for invalid in [
+        rect(0., 2., -1., 1.),
+        rect(f64::MAX, 2., f64::MAX, 1.),
+        rect(f64::NAN, -10., 1., 1.),
+    ] {
+        scene.items[1].bounds = invalid;
+        assert_eq!(
+            painter.render(&scene, &images, view),
+            Err(PaintError::InvalidGeometry)
+        );
+    }
+    scene.items[1] = item(
+        below,
+        Paint::Text {
+            run: 0,
+            color: None,
+            underline: false,
+        },
+    );
+    assert_eq!(
+        painter.render(&scene, &images, view),
+        Err(PaintError::MissingRun)
+    );
+}

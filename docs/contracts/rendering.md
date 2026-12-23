@@ -78,6 +78,9 @@ expire with the document. Reserve at most 4,096 shapes and 131,072 spans
 in the geometry cache. Charge per-run outline, segment, crossing and write
 limits even on reuse. Resolve winding before translating fractional x
 positions to the 4×4 sample grid.
+[Skip box intersection](../decisions/138-paint-work.md) only after
+projection checks. Clip text by its ink and decorations independently
+of the fill and image visibility test.
 
 **Frame transfer.** The offline bridge copies a versioned, owned metadata
 snapshot and presents an opaque RGBA viewport produced in Rust. The native

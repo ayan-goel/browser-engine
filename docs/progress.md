@@ -8,6 +8,50 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Retained paint work
+
+**2026-12-22 · Revision 0.76-paint-work.1 · M6 · R08–R09, S03, V01–V04**
+
+[ADR 138](decisions/138-paint-work.md) defers full box intersection to
+fills and images with overlapping rows. A Linux perf event was unavailable
+under the VM policy. A separate gprof build placed 475 of 534 samples in
+item drawing on the 100,000-node page. Keep the ordered scan to preserve
+cancellation, projection errors and text overhang. A spatial index would
+add invalidation and storage. Visible boxes pay extra row comparisons.
+
+Two [paired runs](../benchmarks/paint-work.md) compared clean archives
+against `debf688` on shared Ubuntu 24.04.5 x86-64 with Rust 1.88.0,
+one build job and incremental compilation off. Each run matched 76,245,883
+bytes across six cases, including both scenes and all three frames.
+All 99,994 items still receive a visit on the largest page. The full
+item-box intersections derived from each scrolled and narrow list fell
+from 99,994 to 25. Verified all raw pair indices, medians, paired changes
+and MADs independently. Driver controls rejected a missing or different
+workload header, mismatched output and a failed process. Contention
+and mixed timing results preclude a speed claim. No new baseline or
+performance threshold.
+
+All 17 paint tests passed before and after in debug and after in release
+with `cargo test --offline --locked -p engine --lib paint:: -- --test-threads=1`
+and the corresponding `--release` command. New cases cover distant
+invalid edges, missing runs, cancellation order and overlapping ink
+across bands. Fixture checksums, engine and probe formatting and strict
+Clippy for the engine library, tests and standalone probe passed.
+The single-engine guard, 169 documents and staged whitespace passed.
+
+After `sh tests/build-renderer.sh`, the Node 24.22.1 import-free
+smoke test passed. Release isolator passed five library checks with
+`paint-checkpoint` and five embedded tests across `page`, `page_style`
+and `modern_rgb`. The 64 KiB first, middle and last windows matched
+native replies. All four protocol `page_window` checks passed.
+[Partial paint](decisions/071-paint-checkpoint.md) advanced from
+245 to 26,560 pixels with unchanged fuel. No recalibration needed
+here, but the first pause is close to the start of the fill. Repeat
+on the combined build and Apple Silicon. The C progress pipe check
+requires Darwin's `clock_gettime_nsec_np`. It failed to compile directly
+on Linux and passed with a temporary `clock_gettime` adapter only.
+No Mac, signed launcher, workspace suite, live loads or gate changes.
+
 ## Shared launch controls
 
 **2026-12-22 · M4 · A03, S01–S04**

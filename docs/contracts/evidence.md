@@ -16,6 +16,9 @@ It provides no timing or peak memory evidence.
 For [block storage](../decisions/120-layout-storage.md), compare the six
 workloads with the same probe on both builds and check geometry and pixels
 independently across revisions.
+The [paired paint study](../../benchmarks/paint-work.md) holds both
+layouts fixed to isolate CPU replay. It counts display items, derives
+box intersections and preserves both sets of alternating samples.
 
 The [target replay](../../benchmarks/apple.md) records Darwin process
 peaks separately from synchronous Rust allocation requests.

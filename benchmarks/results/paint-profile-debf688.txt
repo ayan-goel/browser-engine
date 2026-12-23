@@ -1,0 +1,21 @@
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 88.95      4.75     4.75                             engine::paint::Painter::draw
+  8.43      5.20     0.45                             engine::paint::Painter::render
+  0.19      5.21     0.01                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  0.19      5.22     0.01                             <alloc::collections::vec_deque::iter::Iter<T> as core::iter::traits::iterator::Iterator>::try_fold
+  0.19      5.23     0.01                             paint_work::main
+  0.19      5.24     0.01                             engine::css::typography::Text::defaults
+  0.19      5.25     0.01                             engine::css::compute_with_policy
+  0.19      5.26     0.01                             engine::paint::frame::Frame::new
+  0.19      5.27     0.01                             engine::paint::frame::Frame::fill
+  0.19      5.28     0.01                             engine::paint::frame::Frame::mask
+  0.19      5.29     0.01                             engine::styled::with_images
+  0.19      5.30     0.01                             engine::styled::boxes::BoxStart::open
+  0.19      5.31     0.01                             engine::styled::boxes::decorate
+  0.19      5.32     0.01                             engine::styled::fragments::emit
+  0.19      5.33     0.01                             <core::iter::adapters::rev::Rev<I> as core::iter::traits::iterator::Iterator>::fold
+  0.19      5.34     0.01                             ceil
