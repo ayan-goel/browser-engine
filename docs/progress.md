@@ -8,6 +8,39 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reader and image verification
+
+**2026-12-23 · Revision 0.93 · M5, M6 · B04–B09, J01–J03, R07–R09, S03**
+
+At `e2a357f` Linux x86-64 and Apple Silicon with Rust 1.88.0
+passed 498 release engine tests, 53 reader and bridge checks,
+[652 local](../tests/compat/README.md) and
+[592 pinned](../tests/wpt/README.md#combined-observations)
+observations. Both hosts passed the [catalog](verification/script.md#catalog-session)
+and [packed PNG](verification/rendering.md#packed-png) cases.
+Register the two additional image controls in the serial guest suite.
+Count them separately from CSS observations.
+
+Both protocols missed the original paint pauses on both hosts.
+The [diagnostic pairs](decisions/071-paint-checkpoint.md) agreed.
+Change only the first observation points to 6,301,000 units.
+Two clean Mac rebuilds agreed on the [remapped renderer](decisions/139-apple-inputs.md)
+with the other 66 rows unchanged from `53b4cf6`. The [signed
+inventory](decisions/140-signed-evidence.md) matched all five sets
+of direct imports and both fixture windows. The new reader fragment
+layout is private to the archive and AppKit client. No renderer
+protocol, script source channel, new dependency or permission change.
+
+At the new first pauses both profiles on both hosts counted
+22,720 then 55,360 pixels on v2 and 24,000 then 56,640 on v4.
+All seven isolator library checks passed. Both debug runs also
+passed 498 engine tests, the two observation groups and both
+packed image comparisons. Each profile on each host passed 53
+reader and bridge checks, 20 protocol checks and four script test
+binaries. Strict scoped Clippy, six script hashes, the single-engine
+guard and 27 audit checks passed. No public or arbitrary local page
+script was executed.
+
 ## Restored reader actions
 
 **2026-12-23 · Revision 0.93-travel.1 · B04–B09, N01–N02, V04**

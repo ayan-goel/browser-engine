@@ -238,6 +238,19 @@ the final URL, title and one omitted image. The signed session retained
 failures, rejected a stopped reply, enforced style policy and restored
 Back. The broker and launcher each refused a mismatched caller.
 
+## Reader and image build at `e2a357f`
+
+The [signed inventory](../../tests/composition/arm64-e2a357f.json)
+covers tree `dddd00a511c8d729b7aa423b8d68a41c0625cbef`.
+Its SHA-256 including LF is
+`f5910bd8b42d51a64afea91d127b816b3812dd536207456db3978e0f160142d9`.
+Only Raster contained the 3,625,256-byte guest. The direct imports
+of all five roles, versions and lock digest matched `34abf7c`.
+Both windows matched 2,097,152 RGBA bytes, URL, title and one omitted
+image. The signed session preserved failures, rejected a stopped
+reply, enforced style policy and restored Back. Both caller checks
+rejected the wrong process before commit.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

@@ -9,7 +9,7 @@ export BROWSER_PROBE_MODULE="$CARGO_TARGET_DIR/probe.wasm"
 # Keep the full-store workload serial so peak allocations from unrelated
 # test cases cannot change whether a case fits the worker memory budget.
 cargo test --locked --offline --release -p isolator --features embedded \
-    --test image_admission --test page_style --test modern_rgb --test page \
+    --test image_admission --test packed_png --test page_style --test modern_rgb --test page \
     --test flow_root --test space_trim --test inline_list --test run_in --test table --test ruby --test grid --test flex --test mixed_contexts --test position --test floats \
     --test attributes --test box_sizing --test text_align --test page_patterns \
     --test structural --test hsl --test overflow_wrap --test directory \

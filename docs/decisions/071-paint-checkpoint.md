@@ -132,6 +132,14 @@ changes can affect just one protocol. The second slice, diagnostic
 range, signed single attempt, pixel checks and guest limits stay fixed.
 See [the combined results](../progress.md#visual-and-dom-verification).
 
+At `e2a357f` both hosts rejected both 6,338,000-unit pauses with
+Output. The independent diagnostics found growing fills at 6,302,000
+fuel. V2 showed 29,120 then 61,760 pixels and v4 showed 30,720 then
+63,360. Move each first pause 1,000 units earlier to leave more
+white rows after the second pause. Keep the second slice, mandatory
+single attempt, diagnostic range and pixel checks unchanged.
+See [the reader and image results](../progress.md#reader-and-image-verification).
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point
