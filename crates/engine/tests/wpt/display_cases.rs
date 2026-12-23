@@ -119,6 +119,14 @@ impl Case {
         let supported = match (self.file, self.line) {
             (VALID, 23) | (COMPUTED, 26) => ("inline", "inline"),
             (VALID, 24) | (COMPUTED, 27) => ("block", "block"),
+            (VALID, 27) | (COMPUTED, 30) => ("table", "table"),
+            (VALID, 29) | (COMPUTED, 32) => ("table-row-group", "table-row-group"),
+            (VALID, 30) | (COMPUTED, 33) => ("table-header-group", "table-header-group"),
+            (VALID, 31) | (COMPUTED, 34) => ("table-footer-group", "table-footer-group"),
+            (VALID, 32) | (COMPUTED, 35) => ("table-row", "table-row"),
+            (VALID, 35) | (COMPUTED, 38) => ("table-cell", "table-cell"),
+            (VALID, 66) | (COMPUTED, 68) => ("table block", "table"),
+            (VALID, 67) | (COMPUTED, 69) => ("block table", "table"),
             (VALID, 37) | (COMPUTED, 40) => ("none", "none"),
             (VALID, 43) | (COMPUTED, 46) => ("contents", "contents"),
             (VALID, 47) | (COMPUTED, 49) => ("flow", "block"),
@@ -170,10 +178,14 @@ impl Case {
             (
                 VALID,
                 19..=20
-                | 26..=36
+                | 26
+                | 28
+                | 33..=34
+                | 36
                 | 40..=41
                 | 49..=51
-                | 62..=69
+                | 62..=65
+                | 68..=69
                 | 87..=96
                 | 105..=110
                 | 114..=123
@@ -182,10 +194,14 @@ impl Case {
             | (
                 COMPUTED,
                 22..=23
-                | 29..=39
+                | 29
+                | 31
+                | 36..=37
+                | 39
                 | 43..=44
                 | 51..=53
-                | 64..=71
+                | 64..=67
+                | 70..=71
                 | 89..=98
                 | 107..=112
                 | 116..=125

@@ -35,7 +35,10 @@ impl<'a> Plan<'a> {
         scene: &mut Scene,
     ) -> Option<Self> {
         // No additional traversal storage for pages using ordinary flow.
-        if !styles.values().any(|s| s.display.is_run_in()) {
+        if !styles
+            .values()
+            .any(|s| s.display.is_run_in() || s.display.is_table())
+        {
             return None;
         }
         let mut plan = Self::default();
@@ -162,13 +165,14 @@ impl<'a> Plan<'a> {
         true
     }
 
-    pub fn prepend(&mut self, id: NodeId, block: &'a Computed, stack: &mut Vec<Visit<'a>>) {
+    pub fn prepend(&self, id: NodeId, block: &'a Computed, stack: &mut Vec<Visit<'a>>) {
+        // Intrinsic probes need the same prefix as the final walk.
         // Whitespace text keeps its source style. A box has its own
         // computed style, but the new parent governs image boundaries.
-        if let Some(entries) = self.prefixes.remove(&id) {
+        if let Some(entries) = self.prefixes.get(&id) {
             stack.extend(
                 entries
-                    .into_iter()
+                    .iter()
                     .rev()
                     .map(|e| Visit::Prefix(e.id, e.text_style.unwrap_or(block), e.link)),
             );

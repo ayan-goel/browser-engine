@@ -69,6 +69,11 @@ with the canonical block and inline scenes and CPU frames on a local fixture.
 For [list items](../decisions/145-list-flow.md), check outside marker
 geometry, numbering, links and pixels separately from the 22 paired
 valid and computed observations. Require guest and native agreement.
+For [block tables](../decisions/172-table-flow.md), compare repaired
+and explicit grids as scenes and pixels. Check shared column edges,
+wrapping, visual grouping, source link ownership, hits and image
+arrival. Require matching native and guest scans and frames under
+each style mask and compare deep nesting with a single grid.
 For [run-ins](../decisions/166-run-in.md), compare all spellings to
 paragraphs with explicit inline or inline list-item prefixes. Check the
 marker width, spacing and link. Require identical display lists, link

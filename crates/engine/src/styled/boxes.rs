@@ -198,12 +198,13 @@ pub(super) fn decorate(
     b: crate::css::Edges<f64>,
     link: Option<usize>,
 ) {
-    // The principal box of a linked flow root also owns the gaps around
+    // The principal box of a linked table or flow root owns gaps around
     // its children. Plain inline links can rely on the text hits alone.
     if style.background & 255 == 0
         && b == crate::css::Edges::all(0.)
         && (link.is_none()
             || (!style.display.is_flow_root()
+                && !style.display.is_table()
                 && style.padding() == crate::css::Edges::all(Length::Px(0.))))
     {
         return;

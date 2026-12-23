@@ -24,6 +24,10 @@ struct Space {
 
 #[derive(Default)]
 pub(super) struct Lines<'a> {
+    // Intrinsic table probes reuse ordinary joining and forced breaks.
+    // Maximum content disables soft wrapping without changing percentages.
+    pub(super) max_content: bool,
+    pub(super) widest: f64,
     pub(super) marker: Option<usize>,
     pub(super) block_font: Font,
     trailing: Option<WhiteSpace>,
@@ -157,7 +161,7 @@ impl<'a> Lines<'a> {
         merged.extend(tail);
         // Measurement can return infinity for over-budget runs. Preserve the
         // invalid run for replay refusal without merging the next word into it.
-        let fit = if hanging && candidate > flow.block.width {
+        let fit = if !self.max_content && hanging && candidate > flow.block.width {
             // Joined runs can span two modes. A pre-wrap suffix cannot
             // hang a break-spaces advance already committed to this line
             // or remove padding that came after it.
@@ -172,7 +176,7 @@ impl<'a> Lines<'a> {
         } else {
             candidate
         };
-        if !candidate.is_finite() || fit > flow.block.width {
+        if !candidate.is_finite() || !self.max_content && fit > flow.block.width {
             self.flush(flow, None);
             self.width = standalone;
             self.line.append(&mut self.word);
@@ -205,6 +209,7 @@ impl<'a> Lines<'a> {
 
     fn flush(&mut self, flow: &mut Flow<'_>, forced: Option<f64>) {
         if !self.line.is_empty() || forced.is_some() {
+            self.widest = self.widest.max(flow.block.x + self.width);
             fragments::emit(
                 flow,
                 &mut self.line,
