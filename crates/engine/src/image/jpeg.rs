@@ -1,7 +1,10 @@
-//! Single-scan baseline JPEG. The image store bounds the encoded input.
+//! Huffman JPEG decoding for bounded, document-owned images.
 
 mod entropy;
 mod header;
+mod progressive;
+#[cfg(test)]
+mod progressive_tests;
 #[cfg(test)]
 mod samples;
 #[cfg(test)]
@@ -11,7 +14,7 @@ mod transform;
 use super::{DecodeError, Expansion, Image, rgba_len};
 use DecodeError::{Limit, Malformed, Unsupported};
 use entropy::Bits;
-use header::Scan;
+use header::Frame;
 use transform::rgb;
 
 type Result<T> = std::result::Result<T, DecodeError>;
@@ -28,55 +31,74 @@ pub(super) fn decode_with(
     remaining: usize,
     check: impl FnOnce(usize, Expansion) -> Result<()>,
 ) -> Result<Image> {
-    let (scan, data) = header::parse(bytes)?;
-    let size = rgba_len(scan.width, scan.height, remaining)?;
-    // Charge padded edge units and both chroma blocks even when very
-    // few output pixels survive clipping. The axis limits bound the product.
-    let columns = (scan.width as usize).div_ceil(8 * scan.horizontal);
-    let rows = (scan.height as usize).div_ceil(8 * scan.vertical);
-    let blocks = scan.horizontal * scan.vertical + if scan.chroma.is_some() { 2 } else { 0 };
-    check(size, Expansion::JpegBlocks(columns * rows * blocks))?;
-    let mut rgba = Vec::new();
-    rgba.try_reserve_exact(size)
-        .map_err(|_| Limit("allocation"))?;
-    rgba.resize(size, 0);
-    scan.render(Bits::new(data), &mut rgba)?;
-    Ok(Image {
-        width: scan.width,
-        height: scan.height,
-        rgba,
-    })
+    let (frame, tables, mut data) = header::parse(bytes)?;
+    if frame.progressive {
+        return progressive::decode(frame, tables, data, remaining, check);
+    }
+    let channels = tables.baseline(&frame, segment(&mut data)?)?;
+    let size = rgba_len(frame.width, frame.height, remaining)?;
+    check(size, Expansion::JpegBlocks(frame.blocks()))?;
+
+    let mut bits = Bits::new(data);
+    let mut dc = [0; 3];
+    let mut units = 0;
+    let mut restart = 0;
+    let image = frame.render(size, |channel, first| {
+        if first {
+            if frame.interval != 0 && units == frame.interval {
+                bits.marker(0xd0 + restart)?;
+                restart = (restart + 1) % 8;
+                dc = [0; 3];
+                units = 0;
+            }
+            units += 1;
+        }
+        channels[channel].block(&mut bits, &mut dc[channel])
+    })?;
+    bits.finish()?;
+    Ok(image)
 }
 
-impl Scan<'_> {
-    fn render(&self, mut bits: Bits<'_>, rgba: &mut [u8]) -> Result<()> {
+impl Frame<'_> {
+    fn columns(&self) -> usize {
+        (self.width as usize).div_ceil(8 * self.horizontal)
+    }
+
+    fn unit_len(&self) -> usize {
+        self.horizontal * self.vertical + self.count - 1
+    }
+
+    fn blocks(&self) -> usize {
+        // Called after rgba_len validates both axes. Include all padded
+        // blocks because interleaved scans must consume them even at edges.
+        self.columns() * (self.height as usize).div_ceil(8 * self.vertical) * self.unit_len()
+    }
+
+    fn render(
+        &self,
+        size: usize,
+        mut next: impl FnMut(usize, bool) -> Result<[u8; 64]>,
+    ) -> Result<Image> {
+        let mut rgba = Vec::new();
+        rgba.try_reserve_exact(size)
+            .map_err(|_| Limit("allocation"))?;
+        rgba.resize(size, 0);
         let width = self.width as usize;
         let height = self.height as usize;
-        let mut dc = [0; 3];
-        let mut units = 0;
-        let mut restart = 0;
 
-        // A minimum coded unit contains up to four luma blocks and one
-        // block per chroma channel. Consume padded blocks even at the edges
-        // to keep the next unit's predictors and bit position synchronized.
+        // Both paths supply complete units in scan order. Only the first
+        // luma block may start a new baseline restart interval.
         for top in (0..height).step_by(8 * self.vertical) {
             for left in (0..width).step_by(8 * self.horizontal) {
-                if self.interval != 0 && units == self.interval {
-                    bits.marker(0xd0 + restart)?;
-                    restart = (restart + 1) % 8;
-                    dc = [0; 3];
-                    units = 0;
-                }
-                units += 1;
                 let mut luma = [[0; 64]; 4];
-                for block in &mut luma[..self.horizontal * self.vertical] {
-                    *block = self.luma.block(&mut bits, &mut dc[0])?;
+                for (i, block) in luma[..self.horizontal * self.vertical]
+                    .iter_mut()
+                    .enumerate()
+                {
+                    *block = next(0, i == 0)?;
                 }
-                let (cb, cr) = if let Some([blue, red]) = &self.chroma {
-                    (
-                        blue.block(&mut bits, &mut dc[1])?,
-                        red.block(&mut bits, &mut dc[2])?,
-                    )
+                let (cb, cr) = if self.count == 3 {
+                    (next(1, false)?, next(2, false)?)
                 } else {
                     ([128; 64], [128; 64])
                 };
@@ -93,8 +115,18 @@ impl Scan<'_> {
                 }
             }
         }
-        bits.finish()
+        Ok(Image {
+            width: self.width,
+            height: self.height,
+            rgba,
+        })
     }
+}
+
+fn segment<'a>(data: &mut &'a [u8]) -> Result<&'a [u8]> {
+    let length = u16::from_be_bytes([byte(data)?, byte(data)?]);
+    let size = length.checked_sub(2).ok_or(Malformed)?;
+    data.split_off(..size as usize).ok_or(Malformed)
 }
 
 fn byte(data: &mut &[u8]) -> Result<u8> {

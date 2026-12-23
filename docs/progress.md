@@ -8,6 +8,58 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Progressive JPEG
+
+**2026-12-23 · Revision 0.94-jpeg.1 · M6 · X1, R07–R08, S03, V01–V02**
+
+On Linux x86-64 with Rust 1.88.0, starting from `784d6a5`, four of
+five initial SOF2 tests failed with Unsupported. [ADR 220](decisions/220-progressive-jpeg.md)
+keeps coefficients in interleaved order so the baseline and progressive
+paths share one transform and pixel writer. This costs up to 16 MiB of
+scratch and allows each scan to be decoded once. The scan parser counts
+every block visit before
+expansion. A full block charge for a narrow band can reject a valid
+image early.
+
+The first implementation reported document space exhaustion for a
+sequential scan mislabeled SOF2. Check scan structure before the scratch
+balance to preserve its original Unsupported result. Two additional
+controls exposed early Huffman table rejection and a DC correction
+outside the transform range. Remember progressive codes until the frame
+type is known and bound approximation indices at ten. The positive
+two-block control also caught the wrong symbol offset in its initial
+hand-coded table. All 11 unchanged baseline and nine new native tests
+then passed in debug and release, as did the three protocol admission
+controls.
+
+An additional disposable comparison matched full RGBA buffers for 450
+synthetic baseline and progressive pairs. Pillow 10.2.0 encoded gray,
+4:4:4 and 4:2:0 at qualities 1, 25, 75, 95 and 100 over ten sizes from
+1 × 1 through 128 × 91. Inputs were flat, byte ramps and Python random
+bytes seeded with 220. The [committed comparisons](verification/rendering.md#progressive-jpeg)
+also check independent corner samples. Both encodings share the Rust
+transform and chroma replication.
+
+Both [guest checks](../crates/isolator/tests/progressive_jpeg.rs)
+passed in debug and release against the same release Wasm module.
+Native and interpreted v2 and v4 replies matched, including the scrolled
+band. The sixth 4:4:4 image painted
+at 262,143 and 262,144 units and fell back at 262,145. Both profiles
+also passed the solid baseline JPEG and near-limit dense controls.
+
+Five of seven isolator library tests passed in each profile.
+Both [paint checkpoints](decisions/071-paint-checkpoint.md)
+returned Output at 6,301,000 fuel. Neither mode 2 nor mode 8 found a growing
+pair in its 40 diagnostic observations within 80,000 units. No calibration,
+runner or budget changes. Repeat the observations on the integrated guest.
+
+Strict scoped engine and isolator Clippy passed in both profiles.
+Formatting, the single-engine guard, all 16 shared fixture pins, 283
+documents and staged whitespace passed. No workspace suite, Mac, signed
+runs, live input or mid-decode cancellation checks. The offline subset
+omits separate color DC scans, progressive 4:2:2, restarts and partial
+previews. Public loading, scripting and distribution gates stay unchanged.
+
 ## Reader and image verification
 
 **2026-12-23 · Revision 0.93 · M5, M6 · B04–B09, J01–J03, R07–R09, S03**

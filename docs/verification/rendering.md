@@ -92,6 +92,51 @@ subsampling, clipping, padding and restart markers. Verify that truncated,
 unsupported and over-budget frames never yield partial pixels. Check store
 accounting and layout separately after integration.
 
+## Progressive JPEG
+
+Use Rust 1.88.0 with wasm32-unknown-unknown and a cached lockfile. The
+[decoder tests](../../crates/engine/src/image/jpeg/progressive_tests.rs)
+and [guest tests](../../crates/isolator/tests/progressive_jpeg.rs)
+read committed byte strings. No encoder is needed to run them.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+for flag in "" --release; do
+    nice -n 12 cargo test --offline --locked $flag -p engine --lib image::jpeg -- --test-threads=1
+    nice -n 12 cargo test --offline --locked $flag -p protocol --lib render::raster::admission -- --test-threads=1
+    nice -n 12 cargo test --offline --locked $flag -p isolator --features paint-checkpoint --lib --test progressive_jpeg --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --offline --locked $flag -p isolator --features embedded --test image_admission -- solid_jpeg dense_images_near_the_estimate_still_paint --exact --test-threads=1
+    nice -n 12 cargo clippy --offline --locked $flag -p engine --lib --tests -- -D warnings
+    nice -n 12 cargo clippy --offline --locked $flag -p isolator --features paint-checkpoint --lib --test progressive_jpeg -- -D warnings
+done
+```
+
+The six [synthetic images](../../crates/engine/src/image/jpeg/fixtures)
+are pairs of baseline and progressive encodings. Pillow 10.2.0 with
+libjpeg-turbo 2.1.5 encoded 19 × 17 pixels in row order at quality 87.
+Take each expression modulo 256 with x and y starting at zero.
+Use 17x + 43y + 9xy for grayscale and red, 9x + 21y for green and
+12y − 35x for blue. Use subsampling 0 for gray and color and 2 for
+subsampled. Compare every RGBA byte to the corresponding baseline to
+hold IDCT rounding and chroma replication constant. Independently check
+the first pixel against Pillow RGB values (4, 4, 4), (4, 0, 18) and
+(4, 0, 94). Require block charges 63, 153 and 124 respectively.
+
+Check invalid band order, refinement gaps, missing scans, entropy padding,
+end-of-band runs, signed corrections, excessive coefficients and every
+truncated prefix of the 4:2:0 file. Refuse excess scans, scratch and
+cumulative work before expansion. At the large valid header boundaries
+the admission callback declines the image deliberately to avoid allocation.
+
+Compare all native and guest reply bytes for a 19 × 51 v2 raster and a
+v4 window starting 30 rows down. Six separate 4:4:4 names cost 153 blocks
+each. Vary an ignored comment by one byte. At 262,143 and 262,144 units
+the entire guest image stack must match native. At 262,145 only the last
+image must fall back. Report both fixed [paint observations](../decisions/071-paint-checkpoint.md)
+separately without adjusting their pauses.
+
 ## M3 style reproduction
 
 Run `cargo test --locked -p engine css:: --lib` for R3. Synthetic HTML and CSS

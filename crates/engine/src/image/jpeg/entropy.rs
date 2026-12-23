@@ -15,7 +15,7 @@ impl<'a> Bits<'a> {
         }
     }
 
-    fn bit(&mut self) -> Result<u32> {
+    pub(super) fn bit(&mut self) -> Result<u32> {
         if self.left == 0 {
             self.buffered = byte(&mut self.data)?;
             // Within entropy data a literal FF must be followed by zero.
@@ -31,7 +31,7 @@ impl<'a> Bits<'a> {
         Ok(next.into())
     }
 
-    fn amplitude(&mut self, size: u8) -> Result<i32> {
+    pub(super) fn amplitude(&mut self, size: u8) -> Result<i32> {
         if size == 0 {
             return Ok(0);
         }
@@ -44,6 +44,14 @@ impl<'a> Bits<'a> {
             value -= (1 << size) - 1;
         }
         Ok(value)
+    }
+
+    pub(super) fn end_of_scan(&self) -> Result<()> {
+        if self.data.is_empty() && self.buffered.leading_ones() == u32::from(self.left) {
+            Ok(())
+        } else {
+            Err(Malformed)
+        }
     }
 
     pub(super) fn marker(&mut self, expected: u8) -> Result<()> {
@@ -93,7 +101,7 @@ impl<'a> Huffman<'a> {
         let symbols = data.split_off(..total).ok_or(Malformed)?;
         for &symbol in symbols {
             let valid = if ac {
-                matches!(symbol, 0 | 0xf0) || (1..=10).contains(&(symbol & 15))
+                (symbol & 15) <= 10
             } else {
                 symbol <= 11
             };
@@ -104,7 +112,13 @@ impl<'a> Huffman<'a> {
         Ok(Self { counts, symbols })
     }
 
-    fn symbol(&self, bits: &mut Bits<'_>) -> Result<u8> {
+    pub(super) fn has_eob_runs(&self) -> bool {
+        self.symbols
+            .iter()
+            .any(|&s| s & 15 == 0 && !matches!(s, 0 | 0xf0))
+    }
+
+    pub(super) fn symbol(&self, bits: &mut Bits<'_>) -> Result<u8> {
         let mut offset = 0;
         let mut code = 0;
         for &count in self.counts {
@@ -120,6 +134,7 @@ impl<'a> Huffman<'a> {
     }
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct Component<'a> {
     pub quant: &'a [u8],
     pub dc: Huffman<'a>,

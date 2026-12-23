@@ -26,5 +26,6 @@ across its luma samples. Interpolation could reduce visible steps at edges
 but needs adjacent samples beyond the current unit. Leave color profiles
 and orientation metadata unapplied in this slice.
 
-Revisit storage and work limits before extending scan support. This decision
+[ADR 220](220-progressive-jpeg.md) adds a separate storage and work budget
+for complete progressive images. The baseline path still streams units. This decision
 grants no authority to fetch remote images or decode them in a trusted host.

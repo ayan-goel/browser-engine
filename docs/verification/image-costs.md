@@ -47,6 +47,9 @@ falls back. Repeat the mixed 128 MiB case. Unit checks use remaining
 balances just below, at and above the work and screen charges, including
 a malformed trailer.
 
+For scan-based charges, run the [progressive JPEG checks](rendering.md#progressive-jpeg)
+separately against the same guest.
+
 ## Fixed interpreter profile
 
 From the repository root, build the normal renderer and the interpreter

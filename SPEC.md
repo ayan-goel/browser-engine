@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.93 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.94-jpeg.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -817,6 +817,14 @@ owner and the ordinary service builds separate.
   to exactly its declared width. Charge complete pixels independently
   of the exact filtered stream length. Reject invalid palettes and
   transparency keys before publishing any frame.
+  For [progressive JPEG](docs/decisions/220-progressive-jpeg.md) in offline
+  fixtures, accept complete 8-bit Huffman grayscale and YCbCr 4:4:4 or
+  4:2:0 scans. Require all components together for DC and one per AC
+  band, refining each coefficient through bit zero. Refuse restarts.
+  Limit SOF2 to 16 scans, 131,072 padded blocks and 1,048,576 cumulative
+  scan block visits. Fit coefficient storage and RGBA together in remaining
+  document bytes. Charge padded output blocks plus every scan visit before
+  expansion. Preserve baseline scan, restart and admission behavior.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
   In the controlled interpreted v2 renderer only, [preflight image work](docs/decisions/068-image-admission.md)
@@ -1176,6 +1184,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.94-jpeg.1 | 2026-12-23 | [Progressive JPEG](docs/progress.md#progressive-jpeg) adds bounded spectral selection and successive approximation for offline images (M6, X1, R07–R08, S03, V01–V02). |
 | 0.93 | 2026-12-23 | [Reader and image verification](docs/progress.md#reader-and-image-verification) covers offline history, Find, the compiled catalog and packed PNG decoding (M5, M6, B04–B09, J01–J03, R07–R09, S03). |
 | 0.93-travel.1 | 2026-12-23 | [Restored reader actions](docs/progress.md#restored-reader-actions) exercise stale geometry, Find and link actions across Back and Forward (B04–B09, N01–N02, V04). |
 | 0.93-text.1 | 2026-12-23 | [Reader text projection](docs/progress.md#reader-text-projection) keeps Find, selections and accessible links aligned with transformed and scrolling content (B04–B05, R08–R09, V04). |

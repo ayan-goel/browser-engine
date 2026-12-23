@@ -1,18 +1,21 @@
 use super::entropy::{Component, Huffman};
-use super::{Malformed, Result, Unsupported, byte, marker};
+use super::{Malformed, Result, Unsupported, byte, marker, segment};
 
-pub(super) struct Scan<'a> {
+pub(super) struct Frame<'a> {
     pub width: u32,
     pub height: u32,
     pub horizontal: usize,
     pub vertical: usize,
-    pub luma: Component<'a>,
-    pub chroma: Option<[Component<'a>; 2]>,
+    pub progressive: bool,
+    pub count: usize,
+    pub first_id: u8,
+    pub quant: [&'a [u8]; 3],
     pub interval: usize,
 }
 
 #[derive(Default)]
-struct Tables<'a> {
+pub(super) struct Tables<'a> {
+    progressive_codes: bool,
     quant: [Option<&'a [u8]>; 4],
     dc: [Option<Huffman<'a>>; 2],
     ac: [Option<Huffman<'a>>; 2],
@@ -36,7 +39,7 @@ impl<'a> Tables<'a> {
         }
     }
 
-    fn codes(&mut self, mut data: &'a [u8]) -> Result<()> {
+    pub(super) fn codes(&mut self, mut data: &'a [u8]) -> Result<()> {
         loop {
             let id = byte(&mut data)?;
             let tables = match id >> 4 {
@@ -45,99 +48,128 @@ impl<'a> Tables<'a> {
                 _ => return Err(Malformed),
             };
             let slot = tables.get_mut((id & 15) as usize).ok_or(Malformed)?;
-            *slot = Some(Huffman::parse(&mut data, id >> 4 == 1)?);
+            let ac = id >> 4 == 1;
+            let table = Huffman::parse(&mut data, ac)?;
+            // DHT can precede the frame. Remember even replaced AC tables
+            // so a baseline frame still rejects every progressive-only code.
+            self.progressive_codes |= ac && table.has_eob_runs();
+            *slot = Some(table);
             if data.is_empty() {
                 return Ok(());
             }
         }
     }
 
-    fn component(&self, quant: u8, codes: u8) -> Result<Component<'a>> {
-        fn lookup<T: Copy>(slots: &[Option<T>], id: u8) -> Result<T> {
-            slots.get(id as usize).copied().flatten().ok_or(Malformed)
-        }
-
-        Ok(Component {
-            quant: lookup(&self.quant, quant)?,
-            dc: lookup(&self.dc, codes >> 4)?,
-            ac: lookup(&self.ac, codes & 15)?,
-        })
+    pub(super) fn dc(&self, id: u8) -> Result<Huffman<'a>> {
+        self.dc.get(id as usize).copied().flatten().ok_or(Malformed)
     }
 
-    fn scan(&self, frame: &[u8], scan: &[u8], interval: usize) -> Result<Scan<'a>> {
-        let [precision, h1, h2, w1, w2, count, ref components @ ..] = *frame else {
+    pub(super) fn ac(&self, id: u8) -> Result<Huffman<'a>> {
+        self.ac.get(id as usize).copied().flatten().ok_or(Malformed)
+    }
+
+    pub(super) fn baseline(&self, frame: &Frame<'a>, scan: &[u8]) -> Result<[Component<'a>; 3]> {
+        if self.progressive_codes {
             return Err(Malformed);
-        };
+        }
         let [channels, ref selectors @ .., 0, 63, 0] = *scan else {
             return Err(Malformed);
         };
-        if precision != 8 || !matches!(count, 1 | 3) || count != channels {
+        if frame.count != channels as usize {
             return Err(Unsupported);
         }
-        if components.len() != 3 * count as usize || selectors.len() != 2 * count as usize {
+        if selectors.len() != frame.count * 2 {
             return Err(Malformed);
         }
-        if components[0] != selectors[0] {
-            return Err(Malformed);
-        }
-
-        // The color mapping is unambiguous for the supported JFIF order.
-        // Reject other IDs and sampling layouts before indexing unit storage.
-        let (horizontal, vertical, chroma) = if count == 3 {
-            let [1, sampling, _, 2, 0x11, qb, 3, 0x11, qr] = *components else {
-                return Err(Unsupported);
-            };
-            let [1, _, 2, cb, 3, cr] = *selectors else {
+        let component = |i: usize| {
+            if selectors[i * 2] != frame.first_id + i as u8 {
                 return Err(Malformed);
-            };
-            if !matches!(sampling, 0x11 | 0x21 | 0x22) {
-                return Err(Unsupported);
             }
-            let channels = [self.component(qb, cb)?, self.component(qr, cr)?];
-            (
-                (sampling >> 4) as usize,
-                (sampling & 15) as usize,
-                Some(channels),
-            )
-        } else {
-            if components[1] != 0x11 {
-                return Err(Unsupported);
-            }
-            (1, 1, None)
+            let codes = selectors[i * 2 + 1];
+            Ok(Component {
+                quant: frame.quant[i],
+                dc: self.dc(codes >> 4)?,
+                ac: self.ac(codes & 15)?,
+            })
         };
+        let first = component(0)?;
+        if frame.count == 1 {
+            Ok([first, first, first])
+        } else {
+            Ok([first, component(1)?, component(2)?])
+        }
+    }
 
-        Ok(Scan {
+    fn frame(&self, body: &[u8], progressive: bool, interval: usize) -> Result<Frame<'a>> {
+        let [precision, h1, h2, w1, w2, count, ref components @ ..] = *body else {
+            return Err(Malformed);
+        };
+        if precision != 8 || !matches!(count, 1 | 3) {
+            return Err(Unsupported);
+        }
+        if components.len() != 3 * count as usize {
+            return Err(Malformed);
+        }
+        // Only JFIF component order has an unambiguous color mapping here.
+        // Bound sampling before deriving unit size and indexing local blocks.
+        let sampling = components[1];
+        match *components {
+            [_, 0x11, _] => {}
+            [1, 0x11 | 0x22, _, 2, 0x11, _, 3, 0x11, _] => {}
+            [1, 0x21, _, 2, 0x11, _, 3, 0x11, _] if !progressive => {}
+            _ => return Err(Unsupported),
+        }
+        let mut quant = [&[][..]; 3];
+        for (slot, component) in quant.iter_mut().zip(components.chunks_exact(3)) {
+            *slot = self
+                .quant
+                .get(component[2] as usize)
+                .copied()
+                .flatten()
+                .ok_or(Malformed)?;
+        }
+        Ok(Frame {
             width: u16::from_be_bytes([w1, w2]).into(),
             height: u16::from_be_bytes([h1, h2]).into(),
-            horizontal,
-            vertical,
-            luma: self.component(components[2], selectors[1])?,
-            chroma,
+            horizontal: (sampling >> 4) as usize,
+            vertical: (sampling & 15) as usize,
+            progressive,
+            count: count as usize,
+            first_id: components[0],
+            quant,
             interval,
         })
     }
 }
 
-pub(super) fn parse(bytes: &[u8]) -> Result<(Scan<'_>, &[u8])> {
+pub(super) fn parse(bytes: &[u8]) -> Result<(Frame<'_>, Tables<'_>, &[u8])> {
     let mut data = bytes.strip_prefix(super::SIGNATURE).ok_or(Malformed)?;
     let mut frame = None;
     let mut tables = Tables::default();
     let mut interval = 0;
+    let mut progressive = false;
     loop {
         let tag = marker(&mut data)?;
         if matches!(tag, 0 | 1 | 0xd0..=0xd9) {
             return Err(Malformed);
         }
-        let length = u16::from_be_bytes([byte(&mut data)?, byte(&mut data)?]);
-        let size = length.checked_sub(2).ok_or(Malformed)?;
-        let body = data.split_off(..size as usize).ok_or(Malformed)?;
+        if tag == 0xda {
+            return Ok((
+                tables.frame(frame.ok_or(Malformed)?, progressive, interval)?,
+                tables,
+                data,
+            ));
+        }
+        let body = segment(&mut data)?;
         match tag {
-            0xc0 if frame.is_none() => frame = Some(body),
-            0xc0 => return Err(Malformed),
+            0xc0 | 0xc2 if frame.is_none() => {
+                frame = Some(body);
+                progressive = tag == 0xc2;
+            }
+            0xc0 | 0xc2 => return Err(Malformed),
             0xc4 => tables.codes(body)?,
             0xdb => tables.quantizers(body)?,
             0xdd => interval = u16::from_be_bytes(body.try_into().map_err(|_| Malformed)?) as usize,
-            0xda => return Ok((tables.scan(frame.ok_or(Malformed)?, body, interval)?, data)),
             // Adobe transform 0 can signal RGB despite numeric component IDs.
             0xee if body.starts_with(b"Adobe") && body.get(11) != Some(&1) => {
                 return Err(Unsupported);

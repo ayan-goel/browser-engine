@@ -529,6 +529,15 @@ that estimate. With no declared dimensions or pixels, flow alt text normally.
 YCbCr (4:4:4, 4:2:2 or 4:2:0). Check restart markers and require a complete
 scan and end marker. See [ADR 015](../decisions/015-baseline-jpeg.md).
 
+For [progressive JPEG](../decisions/220-progressive-jpeg.md), follow the
+[SOF2 limits](../../SPEC.md#rendering). Require 1×1 grayscale or numeric
+component IDs 1, 2, 3 in YCbCr order with 1×1 or 2×2 luma and 1×1
+chroma. Send all DC scans in frame order. Allow Huffman table IDs 0 and 1,
+8-bit quantizers 0–3 and approximation indices 0–10. Between scans accept
+only Huffman table definitions. Reject nonzero restart intervals, arithmetic
+coding, missing coefficients, skipped refinement levels and trailing bytes.
+Publish only the final frame. Ignore orientation and color profiles.
+
 **GIF subset.** Decode the first GIF87a or GIF89a image with interlacing,
 palette selection, offsets and transparency. Require exact LZW output and
 a terminated stream. Later frames and animation remain unsupported.
