@@ -103,6 +103,11 @@ caller refusals. Use `python3 -B tests/composition/test_artifacts.py`
 on either host for the [portable controls](decisions/140-signed-evidence.md).
 No ordinary build or ad hoc run selects an identity.
 
+To check the stored [observation](decisions/140-signed-evidence.md#cold-build-at-2b9f6ae),
+compare the recorded tree to `git rev-parse 2b9f6ae^{tree}` in a full
+clone. Check the lock digest with `git show 2b9f6ae:Cargo.lock | shasum -a 256`.
+Replaying the build can produce different signed file hashes.
+
 ### Composed access checks
 
 On Apple Silicon with the same prerequisites, run the ordinary

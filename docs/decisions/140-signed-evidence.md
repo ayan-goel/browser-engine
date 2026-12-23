@@ -29,6 +29,23 @@ and recovery checks and both [mismatched callers](107-composed-pins.md).
 Never include account or certificate identifiers, build UUIDs, hostnames,
 user paths, signature details or raw compiler diagnostics in the record.
 
+## Cold build at `2b9f6ae`
+
+The [signed record](../../tests/composition/arm64-2b9f6ae.json) identifies
+the private verification bundle for
+`2b9f6ae7a0a9fcca376e1b154e96588f685f6896`. Its source tree was
+`828b46c1e205540bc325fec8ce36dfac0c7eab5b`. The captured JSON line
+including LF had SHA-256
+`3ed12a18493af85a91aaba6374b9a9031efb392bf0a7ba7d205774750cdf5f07`.
+Both hashes and the lock digest were checked again on Linux.
+
+Each Swift role listed 11 direct system imports including Foundation,
+Security and the Swift runtime. Controlled and Raster listed libSystem
+and libiconv. Load commands do not show which functions executed.
+The 3,192,893-byte guest appeared once in Raster alone.
+The record covers only this synthetic build. A later revision must
+capture its own package and library inputs.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

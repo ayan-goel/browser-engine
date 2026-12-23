@@ -8,6 +8,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Arm64 artifact record
+
+**2026-12-22 · Revision 0.76-signed-evidence.2 · M4 · A03, S04**
+
+The opt-in [cold build](decisions/140-signed-evidence.md#cold-build-at-2b9f6ae)
+passed on arm64 macOS 27.2.1 with SDK 27.2, Swift 6.4.2, Apple clang
+21.0.0 and Rust 1.88.0. The clean source tree and lock digest matched
+Linux. All five signed files and the renderer bytes matched before and
+after the run. Both page bands matched 2,097,152 bytes. The normal
+receipt, held Stop, policy and Back checks passed. Each service refused
+the mismatched caller separately. All three artifact controls also
+passed on the Mac. The temporary signed app was removed. No new
+privileges, public access, distribution or independent audit claim.
+
 ## Signed artifact observations
 
 **2026-12-22 · Revision 0.76-signed-evidence.1 · M4 · A03, S01–S04**
