@@ -122,6 +122,7 @@
 | [142 · Cooperative release study](142-release-handshake.md) | Isolated study | M4, A03, S01–S04, one-use grants and page reads after dynamic validation |
 | [143 · Revocation evidence for fixed paths](143-status-bundle.md) | Test only | M4, F03, S03–S04, historical issuer refusals and exact path binding for the synthetic review |
 | [144 · Dependency self-audit](144-audit-review.md) | Partial offline evidence | M4, A03, F03, S04, downstream delta reviews and pinned source differences for ring, webpki and Wasmi |
+| [145 · Block flow list items](145-list-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, explicit list items, outside markers, inherited styles and numbering |
 | [146 · Calculated RGB channels](146-rgb-calc.md) | Offline | M6, X1, R05–R06, R08, S03, V01–V02, typed color calculations and font-dependent signs |
 | [149 · Personal self-audit](149-personal-audit.md) | Accepted | M4, F02–F03, S01–S04, personal review scope and offline Apple trust permission |
 

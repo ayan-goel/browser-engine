@@ -124,29 +124,42 @@ impl Case {
             (VALID, 47) | (COMPUTED, 49) => ("flow", "block"),
             (VALID, 58) | (COMPUTED, 60) => ("block flow", "block"),
             (VALID, 59) | (COMPUTED, 61) => ("flow block", "block"),
+            (VALID, 25) | (COMPUTED, 28) => ("list-item", "list-item"),
+            (VALID, 53) | (COMPUTED, 55) => ("flow list-item", "list-item"),
+            (VALID, 54) | (COMPUTED, 56) => ("list-item flow", "list-item"),
+            (VALID, 70) | (COMPUTED, 72) => ("block list-item", "list-item"),
+            (VALID, 71) | (COMPUTED, 73) => ("list-item block", "list-item"),
+            (VALID, 72) | (COMPUTED, 74) => ("flow block list-item", "list-item"),
+            (VALID, 73) | (COMPUTED, 75) => ("block flow list-item", "list-item"),
+            (VALID, 74) | (COMPUTED, 76) => ("flow list-item block", "list-item"),
+            (VALID, 75) | (COMPUTED, 77) => ("block list-item flow", "list-item"),
+            (VALID, 76) | (COMPUTED, 78) => ("list-item block flow", "list-item"),
+            (VALID, 77) | (COMPUTED, 79) => ("list-item flow block", "list-item"),
             (VALID, 85) | (COMPUTED, 87) => ("inline flow", "inline"),
             (VALID, 86) | (COMPUTED, 88) => ("flow inline", "inline"),
             (
                 VALID,
                 19..=20
-                | 25..=36
+                | 26..=36
                 | 40..=41
                 | 46
                 | 48..=51
-                | 53..=56
-                | 60..=83
+                | 55..=56
+                | 60..=69
+                | 78..=83
                 | 87..=110
                 | 112..=137,
             )
             | (
                 COMPUTED,
                 22..=23
-                | 28..=39
+                | 29..=39
                 | 43..=44
                 | 48
                 | 50..=53
-                | 55..=58
-                | 62..=85
+                | 57..=58
+                | 62..=71
+                | 80..=85
                 | 89..=112
                 | 114..=139,
             ) => return true,

@@ -69,7 +69,7 @@ pub(super) struct BoxStart {
     first: usize,
     top: f64,
     bottom: f64,
-    outside: Rect,
+    pub(super) outside: Rect,
     margin: f64,
 }
 
@@ -137,6 +137,13 @@ impl BoxStart {
         link: Option<usize>,
     ) {
         child.gap();
+        // A marker alone reserves one line. A fixed height still controls
+        // sibling placement while the overflow remains scrollable.
+        if style.display == Display::ListItem
+            && style.list_style_type != crate::css::ListStyleType::None
+        {
+            child.y = child.y.max(self.top + style.line_height);
+        }
         let bottom = self.top + child.height.unwrap_or(child.y - self.top).max(0.) + self.bottom;
         parent.y = bottom;
         parent.pending = self.margin;

@@ -48,6 +48,7 @@ pub(super) fn block(
     attrs: &BTreeMap<String, String>,
     image: Option<Picture>,
     link: Option<usize>,
+    ordinal: Option<i64>,
 ) {
     // Resolve percentages only once, before auto margins consume spare width.
     // A missing intrinsic ratio leaves the undeclared sides available to alt text.
@@ -66,6 +67,9 @@ pub(super) fn block(
             .or_insert(flow.block.y);
     }
     let parent = std::mem::replace(&mut flow.block, child);
+    if let Some(number) = ordinal {
+        marker::emit(flow, start.outside.x, style, link, number);
+    }
     if let Some(picture) = image {
         let bounds = Rect {
             x: flow.block.x,

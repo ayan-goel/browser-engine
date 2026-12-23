@@ -39,6 +39,7 @@ pub(super) fn emit<'a>(
     line: &mut Vec<Span<'a>>,
     active: &mut Vec<Fragment<'a>>,
     forced: Option<f64>,
+    marker: Option<usize>,
 ) {
     let mut x = flow.block.x;
     let mut height = forced.unwrap_or_default().max(flow.block.line_height);
@@ -50,6 +51,9 @@ pub(super) fn emit<'a>(
         height = height.max(fragment.edge.style.line_height);
     }
     height = line.iter().map(Span::height).fold(height, f64::max);
+    if let Some(index) = marker {
+        marker::align(&mut flow.scene, index, height);
+    }
     for span in line.drain(..) {
         match span.part {
             Part::Start(edge) => active.push(Fragment {

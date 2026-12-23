@@ -130,9 +130,9 @@ fn calculated_colors_fit_the_existing_declaration_budget() {
     assert!(size_of::<super::declaration::Declaration>() <= 176);
     println!(
         "Color {} Declaration {} Specified {} Computed {}",
-        size_of::<super::Color>(),
+        size_of::<super::color::Color>(),
         size_of::<super::declaration::Declaration>(),
-        size_of::<super::Specified>(),
+        size_of::<super::declaration::Specified>(),
         size_of::<super::Computed>()
     );
 }

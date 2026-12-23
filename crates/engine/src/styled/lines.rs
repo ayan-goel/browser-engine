@@ -16,6 +16,7 @@ struct Space {
 
 #[derive(Default)]
 pub(super) struct Lines<'a> {
+    pub(super) marker: Option<usize>,
     line: Vec<Span<'a>>,
     word: Vec<Span<'a>>,
     opening: Vec<InlineBox<'a>>,
@@ -160,7 +161,13 @@ impl<'a> Lines<'a> {
 
     fn flush(&mut self, flow: &mut Flow<'_>, forced: Option<f64>) {
         if !self.line.is_empty() || forced.is_some() {
-            fragments::emit(flow, &mut self.line, &mut self.active, forced);
+            fragments::emit(
+                flow,
+                &mut self.line,
+                &mut self.active,
+                forced,
+                self.marker.take(),
+            );
             self.width = 0.;
         }
     }

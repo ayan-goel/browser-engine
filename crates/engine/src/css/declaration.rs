@@ -1,5 +1,5 @@
 use super::{
-    Display,
+    Display, ListStyleType,
     border::{Border, BorderProperty},
     color::Color,
     dimensions::{DimensionProperty, Dimensions},
@@ -46,6 +46,7 @@ impl<T> Choice<T> {
 
 pub(super) struct Specified {
     pub display: Choice<Display>,
+    pub list_style_type: Choice<ListStyleType>,
     pub inline_size: Choice<bool>,
     pub text: Text,
     pub dimensions: Dimensions,
@@ -54,11 +55,40 @@ pub(super) struct Specified {
     pub background: Choice<Color>,
 }
 
+pub(super) fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Specified {
+    use Choice::*;
+    let display = match name {
+        "html" | "body" | "div" | "main" | "section" | "header" | "footer" | "aside"
+        | "article" | "nav" | "form" | "address" | "hr" | "p" | "pre" | "ol" | "ul" | "li"
+        | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Display::Block,
+        _ => Display::Inline,
+    };
+    Specified {
+        display: Value(display),
+        list_style_type: match name {
+            "ol" => Value(ListStyleType::Decimal),
+            "ul" => Value(ListStyleType::Disc),
+            _ => Inherit,
+        },
+        inline_size: Initial,
+        dimensions: Dimensions::defaults(name),
+        border: Border::initial(),
+        text: Text::defaults(name, link, query_width),
+        color: if link {
+            Value(Color::Rgba(0x0000eeff))
+        } else {
+            Inherit
+        },
+        background: Initial,
+    }
+}
+
 enum Property {
     Dimension(DimensionProperty),
     Border(BorderProperty),
     Text(TextProperty),
     Display(Choice<Display>),
+    ListStyleType(Choice<ListStyleType>),
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
     Background(Choice<Color>),
@@ -72,6 +102,9 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             _ => None,
         })?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
+        "list-style-type" => {
+            Property::ListStyleType(Choice::parse(values, true, ListStyleType::parse)?)
+        }
         "color" => Property::Color(Choice::parse(values, true, Color::parse)?),
         "background" | "background-color" => {
             Property::Background(Choice::parse(values, false, Color::parse)?)
@@ -103,6 +136,7 @@ impl Declaration {
             Property::Text(ref value) => value.apply(&mut style.text),
             Property::InlineSize(value) => style.inline_size = value,
             Property::Display(value) => style.display = value,
+            Property::ListStyleType(value) => style.list_style_type = value,
             Property::Color(ref value) => style.color = value.clone(),
             Property::Background(ref value) => style.background = value.clone(),
         }

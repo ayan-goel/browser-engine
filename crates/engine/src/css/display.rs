@@ -1,6 +1,6 @@
 use super::token::{
-    Token::{self, EscapedName, Name},
-    escaped, trim,
+    Token::{self, EscapedName, Name, Space},
+    escaped,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,31 +9,47 @@ pub enum Display {
     Inline,
     None,
     Contents,
+    ListItem,
 }
 
 impl Display {
     pub(super) fn parse(values: &[Token<'_>]) -> Option<Display> {
-        let [Name(first) | EscapedName(first), rest @ ..] = values else {
-            return None;
-        };
-        // CSS Display allows either order. Only flow can omit the outer type
-        // here, and no unrecognized token may survive as a partial override.
-        let outside = match trim(rest) {
-            [] if first.eq_ignore_ascii_case("none") => return Some(Display::None),
-            [] if escaped::matches(first, "contents") => return Some(Display::Contents),
-            [] if escaped::matches(first, "flow") => return Some(Display::Block),
-            [] => first,
-            [Name(second) | EscapedName(second)] if escaped::matches(first, "flow") => second,
-            [Name(second) | EscapedName(second)] if escaped::matches(second, "flow") => first,
-            _ => return None,
-        };
-        if escaped::matches(outside, "block") {
-            Some(Display::Block)
-        } else if escaped::matches(outside, "inline") {
-            Some(Display::Inline)
-        } else {
-            None
+        match values {
+            [Name(s)] if s.eq_ignore_ascii_case("none") => return Some(Self::None),
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "contents") => {
+                return Some(Self::Contents);
+            }
+            _ => {}
         }
+        // Only one identifier per role is valid. Dropping a duplicate or an
+        // unknown mode here would let a partial value win the cascade.
+        let mut outside = None;
+        let mut flow = false;
+        let mut list = false;
+        for token in values {
+            match token {
+                Space => continue,
+                Name(s) | EscapedName(s) if !flow && escaped::matches(s, "flow") => flow = true,
+                Name(s) | EscapedName(s) if !list && escaped::matches(s, "list-item") => {
+                    list = true
+                }
+                Name(s) | EscapedName(s) if outside.is_none() && escaped::matches(s, "block") => {
+                    outside = Some(Self::Block)
+                }
+                Name(s) | EscapedName(s) if outside.is_none() && escaped::matches(s, "inline") => {
+                    outside = Some(Self::Inline)
+                }
+                _ => return None,
+            }
+        }
+        if list {
+            return (outside != Some(Self::Inline)).then_some(Self::ListItem);
+        }
+        outside.or(flow.then_some(Self::Block))
+    }
+
+    pub(crate) fn is_block(self) -> bool {
+        matches!(self, Self::Block | Self::ListItem)
     }
 
     pub(super) fn adjusted(self, name: &str, root: bool) -> Self {
@@ -52,6 +68,30 @@ impl Display {
             | "iframe" | "img" | "video" | "frame" | "frameset" | "input" | "textarea"
             | "select" | "svg" | "math" => Self::None,
             _ => Self::Contents,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ListStyleType {
+    Disc,
+    Decimal,
+    None,
+}
+
+impl ListStyleType {
+    pub(super) fn parse(values: &[Token<'_>]) -> Option<Self> {
+        let [Name(s) | EscapedName(s)] = values else {
+            return None;
+        };
+        if escaped::matches(s, "disc") {
+            Some(Self::Disc)
+        } else if escaped::matches(s, "decimal") {
+            Some(Self::Decimal)
+        } else if escaped::matches(s, "none") {
+            Some(Self::None)
+        } else {
+            None
         }
     }
 }
