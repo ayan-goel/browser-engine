@@ -129,7 +129,12 @@ reader. Report timeout, service loss or renderer failure without bytes.
 A cancellation racing a clean exit discards bytes and keeps the actual
 receipt. Only `.stopped` attests to a confirmed kill. The connection
 cannot recover from a missing receipt or a failed pin.
-See [ADR 099](../decisions/099-page-launcher.md).
+See [ADR 099](../decisions/099-page-launcher.md) and
+[ordinary v4 cleanup](../decisions/151-raster-owner.md). The private
+pending flag transfers only an outstanding wait after synchronous
+cleanup expires. It never crosses XPC. The test runner's explicit
+`--fixture` service build selects unique compiled roles, debug or
+release hosts and, separately, the signed paint control.
 
 Pass `--bound-raster` after the service path for the separate macOS
 14.4+ [Foundation build](../decisions/128-bound-raster.md). Only that

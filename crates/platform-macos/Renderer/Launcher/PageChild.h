@@ -6,6 +6,8 @@ typedef struct {
     pid_t pid;
     uint8_t *bytes;
     size_t count;
+    // Local only. A retired service may still owe one terminal wait.
+    bool pending;
 } PageRun;
 
 // Both buffers are caller-owned malloc allocations. Only a complete run
@@ -13,3 +15,6 @@ typedef struct {
 uint8_t *page_receive(RenderJob job, int source, size_t count, uint64_t deadline, int caller);
 PageRun page_launch(const char *path, RenderJob job, const uint8_t *bytes, size_t count,
                     uint64_t deadline, int caller, void (^sent)(void));
+
+// Only the ordinary owner can hand off a pending wait. Never signal here.
+bool page_still_pending(pid_t pid);

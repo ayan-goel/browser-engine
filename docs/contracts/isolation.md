@@ -300,6 +300,15 @@ Complete may carry bytes, including the two typed v4 failure packets.
 Use the [client](../implementation/renderer.md#offline-page-launcher)
 off-main and check current session ownership again before delivery.
 
+The [ordinary v4 owner](../decisions/151-raster-owner.md) refuses launch
+under automatic reap. Only a pending wait permits one SIGKILL.
+Require positive terminal CPU and peak RSS within limits. Failed usage,
+lost ownership or expiry of the 250 ms cleanup allowance retires the
+service with Unconfirmed. A pending wait can finish later without
+changing that receipt. In the separate paint control only, delay the
+progress notice until the fixed job proves a growing partial fill.
+No other operation on that build emits a notice.
+
 The [bound service](../decisions/128-bound-raster.md) uses a Foundation
 termination callback and a matching requested SIGTERM for Stopped.
 A launch exception yields Untrusted without a PID. An unexplained

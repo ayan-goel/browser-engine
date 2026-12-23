@@ -36,7 +36,20 @@ PageRun page_exchange(RenderJob job, const uint8_t *bytes, size_t count,
     close(output[1]);
     bool delivered = pid > 0 && send_packet(input[1], bytes, count, &transfer);
     close(input[1]);
+#ifdef PAGE_PAINT_CHECK
+    // The test client stops only after both counts arrive. Ordinary delivery
+    // cannot trigger this notification, even on another operation.
+    if (delivered && job.tab == 1 && job.document == 32 && job.request == 32 && job.mode == 3) {
+        uint32_t proof[4];
+        delivered = reader(output[0]) &&
+                    collect_active(output[0], (uint8_t *)proof, sizeof proof, &transfer, false) &&
+                    !memcmp(proof, "V4-paint", 8) &&
+                    proof[2] >= 16 && proof[2] < proof[3] && proof[3] < 320 * 240;
+        if (delivered) sent();
+    }
+#else
     if (delivered) sent();
+#endif
     uint8_t *reply = delivered ? receive_reply(job, output[0], &transfer) : NULL;
     close(output[0]);
     if (pid < 0) return (PageRun){.receipt = Untrusted};

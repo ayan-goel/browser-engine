@@ -52,7 +52,7 @@ typedef struct {
     bool signalled;
 } Termination;
 
-static bool reap(pid_t pid, Transfer *transfer, bool complete, Measurement *sample,
+static inline bool reap(pid_t pid, Transfer *transfer, bool complete, Measurement *sample,
                  Termination *termination) {
     // Only this thread owns the unreaped spawn. Cleanup on a failed
     // transfer or timeout may also need SIGKILL but can never pass a stop.

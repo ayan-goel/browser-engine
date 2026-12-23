@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.78-mac-crypto.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.79-raster-owner.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -182,6 +182,16 @@ operation per connection, a matching header, bounded pipes through EOF
 and one deadline through Rust reply validation. Confirm child disposition
 before reuse. A stop or late result never publishes a frame. Keep this
 route separate from both sealed studies and the ordinary app.
+
+On the ordinary [v4 Raster path](docs/decisions/151-raster-owner.md),
+verify ordinary SIGCHLD handling before spawn and retain one wait owner.
+Require a pending nonblocking wait before one forced stop. Allow 250 ms
+for synchronous cleanup without extending publication. Retire admission
+on uncertain ownership, late cleanup or invalid terminal usage. Only
+a matching terminal wait with per-child CPU and peak within budget
+may confirm Stop. In a separate signed fixture build, stop a resistant
+worker during observed v4 paint, exercise loss of the sole lease writer
+and require explicit recovery. Keep atomic launch adoption blocked.
 
 For the opt-in [bound Raster service](docs/decisions/128-bound-raster.md)
 on macOS 14.4+, apply the same sealed signing identifier and CodeDirectory
@@ -661,6 +671,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.79-raster-owner.1 | 2026-12-22 | [Raster wait ownership](docs/progress.md#raster-wait-ownership) bounds ordinary v4 cleanup (M4, A03, B13, N01–N02, S01–S04). No gate change. |
 | 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |

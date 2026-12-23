@@ -345,6 +345,48 @@ replies under their own pins. This tests the owner's response only.
 Use the separate [diagnostic check](../verification.md#launch-binding-check)
 to attribute a signature termination. See [ADR 128](../decisions/128-bound-raster.md).
 
+## Raster wait ownership
+
+Use Rust 1.88 and the existing wasm32 target. On Linux and Apple
+Silicon build the ordinary guest and run the scoped host checks.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+for profile in dev release; do
+    cargo test --offline --locked --profile "$profile" -p isolator --features paint-checkpoint --lib --bin isolated-renderer -- --nocapture
+    cargo clippy --offline --locked --profile "$profile" -p isolator --features paint-checkpoint --lib --bin isolated-renderer -- -D warnings
+done
+```
+
+On a logged-in arm64 Mac with macOS 14.4+ and a corresponding SDK,
+run the following serially. Each invocation builds a fresh ad hoc pair
+with unique roles. The guest stays optimized across both host profiles.
+
+```sh
+for profile in debug release; do
+    sh tests/launch-pages/run.sh "$profile"
+    sh tests/launch-pages/run.sh "$profile" --bound-raster
+    sh tests/launch-pages/run.sh "$profile" --paint
+    sh tests/launch-pages/run.sh "$profile" --paint --bound-raster
+done
+```
+
+Require the [ordinary](#offline-page-launcher) and [bound](#bound-raster-service)
+checks without a paint marker in either executable. The C control must
+reject automatic reap. [Simulated waits](../../tests/launch-pages/Wait.c)
+use no real PID. Check interruption, lost ownership, failure to signal,
+one forced signal, missing and excessive readings, the exact cleanup
+cutoff and late wait handling.
+
+Only the two paint builds carry the marker. Require the [signed witness](../../tests/launch-pages/Paint.swift)
+to complete operation 31, receive progress only on 32, then close the
+lease or cause its sole writer to exit 73. Require zero returned bytes.
+The default must return Stopped, then match operation 31 except for the
+new operation number on explicit 33. The bound build must return
+Unconfirmed, then Refused without a child. See [ADR 151](../decisions/151-raster-owner.md)
+for the proof and limitations.
+
 ## Interpreted worker
 
 Check the [candidate inventory](network.md#audit-coverage) separately

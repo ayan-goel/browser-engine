@@ -12,7 +12,10 @@ trap 'rm -rf "$work"' EXIT
 app="$work/Control.app"
 mac="$app/Contents/MacOS"
 mkdir -p "$mac"
-id=local.browser-engine.rust.launcher.raster
+. "$study/../profile.sh"
+page_profile release ordinary "$(uuidgen)"
+control="$id.control"
+id="$id.launcher.raster"
 clang -Wall -Wextra -Werror "$study/Tool.c" -o "$mac/Raster"
 codesign --force --sign - --options runtime -i "$id" "$mac/Raster"
 codesign -dvvv "$mac/Raster" 2>"$work/signature"
@@ -20,7 +23,7 @@ hash=$(sed -n 's/^CDHash=//p' "$work/signature")
 test "${#hash}" = 40
 info="$app/Contents/Info.plist"
 plutil -create xml1 "$info"
-plutil -insert CFBundleIdentifier -string local.browser-engine.bound-control "$info"
+plutil -insert CFBundleIdentifier -string "$control" "$info"
 plutil -insert CFBundleExecutable -string Control "$info"
 plutil -insert CFBundlePackageType -string APPL "$info"
 plutil -insert NestedCDHash -string "$hash" "$info"
@@ -37,7 +40,7 @@ for optimization in -Onone -O; do
     swiftc "$optimization" -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.4 \
         -D PACKAGED_RENDERER -module-cache-path "$(pwd -P)/target/swift-cache" \
         -import-objc-header "$launcher/PageIO.h" "$work/child.o" \
-        "$src/Identity.swift" "$src/MessagePipe.swift" "$src/PageChannel.swift" \
+        "$identity" "$src/MessagePipe.swift" "$src/PageChannel.swift" \
         "$launcher/BoundHelper.swift" "$launcher/BoundRaster.swift" "$study/main.swift" \
         -o "$mac/Control"
     codesign --force --sign - --options runtime "$app"
