@@ -13,6 +13,29 @@ mod limits;
 #[cfg(target_os = "macos")]
 mod resident;
 
+#[cfg(all(target_os = "macos", feature = "paint-checkpoint"))]
+#[allow(unsafe_code)]
+fn hold_paint(packet: &[u8]) -> Option<()> {
+    let paint = isolator::pause_page(packet).ok()?;
+    // SAFETY: SIG_IGN is a Darwin disposition, not a callback. Only this
+    // disposable test process changes it, after painting and before proof.
+    if unsafe { libc::signal(libc::SIGTERM, libc::SIG_IGN) } == libc::SIG_ERR {
+        return None;
+    }
+    resident::check_peak();
+    let [before, after] = paint.counts;
+    let mut output = io::stdout().lock();
+    output.write_all(b"V4-paint").ok()?;
+    output.write_all(&before.to_le_bytes()).ok()?;
+    output.write_all(&after.to_le_bytes()).ok()?;
+    output.flush().ok()?;
+    // Outlast the 250 ms cleanup allowance with the invocation suspended.
+    // A resistant Foundation child exits on its own without a reply.
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    drop(paint);
+    None
+}
+
 fn execute() -> Option<()> {
     let mut args = std::env::args().skip(1);
     let mut number = || args.next()?.parse::<u64>().ok().filter(|n| *n != 0);
@@ -33,6 +56,10 @@ fn execute() -> Option<()> {
         .take((isolator::MAX_REQUEST + 1) as u64)
         .read_to_end(&mut packet)
         .ok()?;
+    #[cfg(all(target_os = "macos", feature = "paint-checkpoint"))]
+    if mode == 8 && ids == [1, 32, 32] {
+        return hold_paint(&packet);
+    }
     let output = isolator::serve(mode, ids, &packet).ok()?;
     #[cfg(target_os = "macos")]
     resident::check_peak();

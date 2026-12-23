@@ -189,6 +189,16 @@ and one deadline through Rust reply validation. Confirm child disposition
 before reuse. A stop or late result never publishes a frame. Keep this
 route separate from both sealed studies and the ordinary app.
 
+On the ordinary [v4 Raster path](docs/decisions/151-raster-owner.md),
+verify ordinary SIGCHLD handling before spawn and retain one wait owner.
+Require a pending nonblocking wait before one forced stop. Allow 250 ms
+for synchronous cleanup without extending publication. Retire admission
+on uncertain ownership, late cleanup or invalid terminal usage. Only
+a matching terminal wait with per-child CPU and peak within budget
+may confirm Stop. In a separate signed fixture build, stop a resistant
+worker during observed v4 paint, exercise loss of the sole lease writer
+and require explicit recovery. Keep atomic launch adoption blocked.
+
 For the opt-in [bound Raster service](docs/decisions/128-bound-raster.md)
 on macOS 14.4+, apply the same sealed signing identifier and CodeDirectory
 hash to strict offline preflight and Foundation launch. Never retry by
@@ -709,6 +719,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.79-space-trim.1 | 2026-12-22 | [Whitespace at box edges](docs/progress.md#whitespace-at-box-edges) covers trimming before inline flow and the pinned shorthand observations (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.79-issuer-check.1 | 2026-12-22 | [Offline CRL staging](docs/progress.md#offline-crl-staging) checks signed lists for two pinned issuers outside the browser (M4, F03, S04). |
 | 0.79-audit-pipeline.1 | 2026-12-22 | [Document and response self-audit](docs/progress.md#document-and-response-self-audit) checks staged discovery, policy, limits and session receipt handling (M4, A03, B06–B09, F01–F04, N01–N02, P01, S02–S04). No gate change. |
+| 0.79-raster-owner.1 | 2026-12-22 | [Raster wait ownership](docs/progress.md#raster-wait-ownership) bounds ordinary v4 cleanup (M4, A03, B13, N01–N02, S01–S04). No gate change. |
 | 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |

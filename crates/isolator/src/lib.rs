@@ -168,4 +168,4 @@ mod host_probe;
 #[cfg(feature = "paint-checkpoint")]
 mod checkpoint;
 #[cfg(feature = "paint-checkpoint")]
-pub use checkpoint::{PausedPaint, pause_paint};
+pub use checkpoint::{PausedPaint, pause_page, pause_paint};

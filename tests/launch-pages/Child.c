@@ -49,6 +49,24 @@ int main(int argc, char **argv) {
     close(signal_pipe[0]);
     close(signal_pipe[1]);
 
+    // These dispositions can release a PID without this owner's wait.
+    // The control process has no other children or signal writers.
+    struct sigaction previous;
+    assert(sigaction(SIGCHLD, NULL, &previous) == 0);
+    for (int mode = 0; mode < 2; mode++) {
+        struct sigaction action = {.sa_handler = mode ? SIG_IGN : SIG_DFL,
+                                   .sa_flags = mode ? 0 : SA_NOCLDWAIT};
+        assert(sigaction(SIGCHLD, &action, NULL) == 0);
+        int lease[2];
+        assert(pipe(lease) == 0);
+        PageRun refused = page_launch(path, job, packet, sizeof packet, now() + 5000000000ULL,
+                                      lease[0], ^{ exit(3); });
+        assert(refused.receipt == 4 && !refused.pid && !refused.bytes && !refused.pending);
+        close(lease[0]);
+        close(lease[1]);
+    }
+    assert(sigaction(SIGCHLD, &previous, NULL) == 0);
+
     for (int code = 0; code <= 7; code++) {
         int life[2], input[2];
         assert(pipe(life) == 0 && pipe(input) == 0);
@@ -66,7 +84,7 @@ int main(int argc, char **argv) {
             if (code == 1) close(writer);
         });
         free(request);
-        assert(result.pid > 0 && waitpid(result.pid, NULL, WNOHANG) == -1 && errno == ECHILD);
+        assert(!result.pending && result.pid > 0 && waitpid(result.pid, NULL, WNOHANG) == -1 && errno == ECHILD);
         if (code == 0) {
             assert(result.receipt == 1 && result.count == 32 && result.bytes[3] == 4);
             free(result.bytes);

@@ -59,6 +59,9 @@ The [development-signed access build](132-signed-access.md) uses the
 same owner in an instrumented composition. It keeps the ordinary
 composition separate.
 
+[ADR 151](151-raster-owner.md) keeps this owner separate and tests
+quarantine after ignored SIGTERM during v4 paint.
+
 ## Adoption
 
 Keep default adoption blocked on equivalent per-child resource evidence,

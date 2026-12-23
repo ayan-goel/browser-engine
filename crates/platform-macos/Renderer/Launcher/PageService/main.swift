@@ -7,6 +7,16 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
     private var retired = false
     #if BOUND_RASTER
     private var pending: BoundRaster?
+    #else
+    private let cleanup = DispatchGroup()
+
+    private func drain(_ pid: pid_t) {
+        // Only the retired owner can reach this path. Back off after the
+        // caller's cleanup allowance. A late reap never restores admission.
+        DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(50)) { [self] in
+            if page_still_pending(pid) { drain(pid) } else { cleanup.leave() }
+        }
+    }
     #endif
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
@@ -17,14 +27,16 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
         connection.exportedObject = self
         connection.remoteObjectInterface = NSXPCInterface(with: PageProgress.self)
         // Invalidation runs last on this serial connection. A retired
-        // Foundation owner can still be waiting for terminal status.
+        // owner can still be waiting for terminal status.
         #if BOUND_RASTER
         connection.invalidationHandler = { [self] in
             guard let pending else { _exit(0) }
             pending.whenTerminated { _exit(0) }
         }
         #else
-        connection.invalidationHandler = { _exit(0) }
+        connection.invalidationHandler = { [cleanup] in
+            cleanup.notify(queue: .global()) { _exit(0) }
+        }
         #endif
         connection.resume()
         return true
@@ -72,6 +84,11 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
         }
         let result = page_launch(tool.path, job, packet, count, deadline, caller.fileDescriptor) {
             progress.inputSent(operation)
+        }
+        if result.pending {
+            retired = true
+            cleanup.enter()
+            drain(result.pid)
         }
         #endif
         // Never send a partial buffer, even if the child wrote its whole

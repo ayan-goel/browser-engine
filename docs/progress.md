@@ -293,6 +293,55 @@ changes or release publication. Repeat with the
 intended guest and signed service callers, including active cancellation,
 aggregate limits and profile behavior. M4 remains blocked.
 
+## Raster wait ownership
+
+**2026-12-22 · Revision 0.79-raster-owner.1 · M4 · A03, B13, N01–N02, S01–S04**
+
+[ADR 151](decisions/151-raster-owner.md) bounds the ordinary v4 owner's
+synchronous cleanup. The first simulated ECHILD test failed because
+the old path signalled before checking wait ownership. With one pending
+wait before SIGKILL, the C tests passed under -O0 and -O2. They covered
+automatic reap refusal, ECHILD after actual waits, interrupted waits,
+foreign results, signal refusal, the 250 ms cutoff, deferred wait states
+and invalid, exact and excessive usage. The stuck and lost waits were
+simulated. No real service was held indefinitely. Deferred polling costs
+a retained service if termination never arrives.
+
+On Linux x86-64 and arm64 macOS 27.2.1, Rust 1.88.0 passed all six
+isolator library tests and strict library and binary Clippy in both
+profiles with the paint checkpoint. The original v2 pause gave only
+143 then 17,920 painted pixels on the first Linux v4 run. Moving v4
+alone to 5,756,000 fuel then 5,000 put both observations inside the
+fill at 4,800 and 37,440 pixels on both hosts. The v2 tests still saw
+17,600 and 50,240. The guest, limits and pixel criteria stayed fixed.
+
+The [signed matrix](verification/renderer.md#raster-wait-ownership)
+used Swift 6.4.2, SDK 27.2, separate ad hoc roles and the release guest
+in both host profiles. Linux and Mac matched the base archive for
+`6b17fe6` and each of the 18 changed code and test files from staged
+tree `50f8d65df8961464ee879f905de671d26b70c346` before documentation.
+Both uninstrumented owners passed scan, frame, admission, delivery
+Stop, recovery and all three altered identity controls. The bound
+standalone substitution returned Unconfirmed with no bytes.
+
+An initial paint test also passed on ordinary delivery alone. Requiring
+no ordinary progress notice reproduced that false positive as a failure.
+The dedicated pair then required the paint tag and both partial counts
+before notifying the witness. The ordinary launcher confirmed forced
+Stop and reaped the SIGTERM-resistant renderer after both explicit Stop
+and abrupt exit of the sole lease writer. Operation 33 used a fresh
+child and matched 31 except for its operation number. Foundation returned
+Unconfirmed without bytes and refused 33 in both cases.
+
+The witness remained connected. Full peer and launcher death, uninterrupted
+paint, image decode and other OS versions remain unverified. The public
+SDK review found no supported launch constraint for the ordinary wait
+owner or equivalent forced termination and per-child peak for Foundation.
+Keep the two paths separate, trusted and offline. Scoped Rust formatting,
+the single-engine guard, 187-document validation and the staged whitespace
+check passed on Linux. No broker, entitlement, public access or release
+change. No workspace or composition run.
+
 ## Offline Mac signature checks
 
 **2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**

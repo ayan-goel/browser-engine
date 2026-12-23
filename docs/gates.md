@@ -126,8 +126,13 @@ launch verification, concurrency, caller exit and interruption at an
 identified decode or paint step remain open.
 The [launch binding prototype](decisions/104-launch-binding.md) now shares
 its verifier with an [opt-in v4 service](decisions/128-bound-raster.md).
-Its termination and accounting limitations keep adoption open. Both
-default services still require trusted, unchanged paths.
+The [v4 wait checks](decisions/151-raster-owner.md) confirmed forced
+Stop and recovery during suspended paint on the ordinary service and
+retirement on the bound service. The signed witness stayed connected
+through loss of the sole lease writer. Require full peer loss coverage,
+atomic binding and bounded forced termination with terminal per-child
+usage on the same build. Both default services still require trusted,
+unchanged paths.
 The [suspended child study](decisions/133-owned-launch.md) combined
 dynamic validation with forced termination and per-child wait4 usage
 on synthetic helpers. Other authorized senders can resume a stopped

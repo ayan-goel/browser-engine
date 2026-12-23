@@ -1,4 +1,4 @@
-//! Only the signed launch study pauses its fixed first-tab paint.
+//! The signed v2 and v4 studies pause one fixed first-tab paint.
 use super::{MODULE, Machine, Reject};
 use wasmi::{TypedResumableCall, TypedResumableCallOutOfFuel};
 
@@ -50,15 +50,29 @@ pub fn pause_paint(bytes: &[u8]) -> Result<PausedPaint, Reject> {
     }
     // Row copies make the fill short. Pause twice within that fill on the pinned build.
     // Any shift to a finished frame or another phase fails the study.
-    observe(bytes, FIRST_PAUSE)
+    observe(bytes, FIRST_PAUSE, 2)
 }
 
-fn observe(bytes: &[u8], fuel: u64) -> Result<PausedPaint, Reject> {
+pub fn pause_page(bytes: &[u8]) -> Result<PausedPaint, Reject> {
+    // The v4 prefix adds an offset and policy and widens the HTML length.
+    // Require the original surface and markup with no extra resources.
+    if bytes.len() != 45 + HTML.len()
+        || bytes[32..41] != [64, 1, 240, 0, 0, 0, 0, 0, 0]
+        || bytes[41..45] != (HTML.len() as u32).to_le_bytes()
+        || &bytes[45..] != HTML
+    {
+        return Err(Reject::Request);
+    }
+    // The v4 prefix and page layout shift both observations later than v2.
+    observe(bytes, 5_756_000, 8)
+}
+
+fn observe(bytes: &[u8], fuel: u64, mode: u32) -> Result<PausedPaint, Reject> {
     let mut machine = Machine::new(MODULE, fuel)?;
     machine.supply(bytes)?;
     let Ok(TypedResumableCall::OutOfFuel(call)) = machine
         .run
-        .call_resumable(&mut machine.store, (2, 1, 32, 32))
+        .call_resumable(&mut machine.store, (mode, 1, 32, 32))
     else {
         return Err(Reject::Trap);
     };
@@ -115,7 +129,7 @@ mod tests {
             // or change the single fixed attempt made by the signed worker.
             for delta in (4_000..=80_000).step_by(4_000) {
                 for fuel in [FIRST_PAUSE - delta, FIRST_PAUSE + delta] {
-                    if let Ok(sample) = observe(&bytes, fuel) {
+                    if let Ok(sample) = observe(&bytes, fuel, 2) {
                         panic!(
                             "checkpoint {error:?}, review {fuel} fuel at {:?}",
                             sample.counts
@@ -136,3 +150,6 @@ mod tests {
         assert!(pause_paint(&bytes).is_err());
     }
 }
+
+#[cfg(test)]
+mod page_tests;

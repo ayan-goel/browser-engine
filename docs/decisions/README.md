@@ -128,6 +128,7 @@
 | [148 · Offline Apple trust study](148-offline-trust.md) | Test only | M4, F03, S04, sandboxed status and CT observations after webpki |
 | [149 · Personal self-audit](149-personal-audit.md) | Accepted | M4, F02–F03, S01–S04, personal review scope and offline Apple trust permission |
 | [150 · Offline Mac signature checks](150-mac-crypto.md) | Test only | M4, F03, S04, webpki path admission, pinned embedded SCT signatures and signed CRL times |
+| [151 · Raster wait ownership](151-raster-owner.md) | Controlled M4 | A03, B13, N01–N02, S01–S04, exclusive nonblocking wait, terminal usage, resistant v4 paint and retirement |
 | [153 · Document and response self-audit](153-audit-pipeline.md) | Partial offline evidence | M4, A03, B06–B09, F01–F04, N01–N02, P01, S02–S04, HTTP policy through discovery, receipt validation and copy lifetime |
 | [155 · Block flow roots](155-flow-root.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, independent block margins, empty siblings, list markers and linked boxes |
 | [156 · Whitespace at box edges](156-space-trim.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, trim cascade, text ranges, wrapping and link hits |

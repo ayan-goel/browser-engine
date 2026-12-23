@@ -80,6 +80,9 @@ private func exercise() {
 
 switch CommandLine.arguments.dropFirst().first {
 case nil: exercise()
+case "hold": holdLease()
+case "paint", "loss":
+    paint(loss: CommandLine.arguments[1] == "loss", bound: CommandLine.arguments.last == "--bound-raster")
 case "admission": admission()
 case "client": rejectedPeer(NSXPCConnectionInterrupted)
 case "launcher": rejectedPeer(NSXPCConnectionCodeSigningRequirementFailure)
