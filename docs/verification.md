@@ -63,6 +63,9 @@ The original Field Notes fixtures are project-authored. The native test writes
 reflow, keyboard and pointer navigation, fragments and visible error recovery.
 Manually test ⌘+/−/0 and moving the window between displays.
 
+The [embedded XPC raster](verification/renderer.md#embedded-xpc-raster)
+is a separate opt-in test. No make target activates it.
+
 ## Signed service composition
 
 Run `sh tests/single-engine.sh` from the root with Python 3 and the locked

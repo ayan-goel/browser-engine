@@ -33,6 +33,7 @@ evolved and what has been demonstrated.
 | Can one parent check and forcibly stop its own suspended child? | [Dynamic signing checks and the limits of suspension](decisions/133-owned-launch.md) |
 | Can a worker keep a checked image without a second executable lookup? | [Single-use owner and the limits of fork](decisions/141-atomic-owner.md) |
 | Which identity does an XPC service launch constraint check? | [Responsible app and parent constraints](decisions/161-service-seal.md) |
+| Can the service run a fixed raster without a nested tool? | [Embedded interpreter and lifetime limits](decisions/169-xpc-raster.md) |
 | What can a parent withhold after its child starts? | [Cooperative page release and its limits](decisions/142-release-handshake.md) |
 | Which isolation checks ran on the two-service build? | [Five-role evidence matrix](decisions/109-isolation-matrix.md) and [instrumented composition](decisions/129-composition-access.md) |
 | Which M2 shell and profile results apply to the app? | [Shell evidence and storage audit](m2-readiness.md) |

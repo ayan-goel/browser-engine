@@ -74,6 +74,52 @@ passed. No Rust edits, Clippy, workspace suite, Mac run or refresh.
 the exact list and reuse decisions from both publishers remain missing.
 No change to the daily limit, freshness rules, permissions or public gates.
 
+## Embedded XPC raster
+
+**2026-12-22 · Revision 0.81-xpc-raster.1 · M4 · A03, R08–R09, S01–S04**
+
+[ADR 169](decisions/169-xpc-raster.md) removes the second executable
+lookup in an opt-in fixture. The OS-managed service links the existing
+static isolator and constructs one fixed v2 packet. A single signed
+image avoids a nested tool but leaves native lifetime to macOS.
+The service checks the signed app identifier and build UUID. The
+client checks the service identifier and sealed CDHash. A reverse
+hash would be circular. The UUID establishes no publisher identity.
+
+On Apple Silicon macOS 27.2.1, SDK 27.2, Swift 6.4.2 and Rust 1.88.0,
+the [signed runs](verification/renderer.md#embedded-xpc-raster) passed
+twice per profile on base `e06f0ca`. The first staged tree was
+`7853efdb5c0fc2a06af7eada46c8caa89b3af534`. After changing only the
+synthetic Python test data, the repeat used the final test sources in
+`bf892f03504bfa3a02ddb3c2514b09b269e43a29`.
+Each matched all 307,266 bytes and received the explicit spent status
+with the same activation UUID and zero bytes within the shared five
+seconds. Both ad hoc roles had App Sandbox alone. The Mac guest
+SHA-256 was `ee843589dfcdd467bea691a7dd587d0c430eb3aaf05005cb58d5546fa15b4aaf`,
+present once in the service and absent from the client.
+
+| Profile | Build UUID | Client CDHash | Service CDHash |
+| --- | --- | --- | --- |
+| Debug | `B9EBF2BB-4F9A-402C-A64B-1FE6549A48C1` | `f52bed5aa7b9e482878c35ef19a393a9821c503e` | `dc4b39b3dabfae127160152d75cc3da87aa56f54` |
+| Release | `84B0F240-AACF-4D8A-9180-2970EA069DA4` | `28feee93db85598db0cb028fb06dc7b6aee6ec56` | `387dd82dd03bb97b4864e4603f26c6b57f492dc4` |
+| Debug repeat | `35D02DF2-9384-42A7-B1E6-E81EE70234C7` | `779eaa5a45cd2883005d9b81a71787049c97b544` | `f5ce3dca938004e7af4dbe4126d5170df1d3beec` |
+| Release repeat | `2FBAED5F-BB1F-4AC3-9394-28949BD89D1A` | `c769486288d2f2db3afedc86364a1eef27b698f2` | `01c3f48b4ab69498de5eea2e7e02675135bf355e` |
+
+The initial Python cases lacked the verifier. All four pairing and
+guest placement tests passed normally and optimized on x86-64 Linux
+and the Mac. Both passed the five `host-probe` library tests and strict
+library Clippy in debug and release, plus the single-engine guard.
+Rust formatting passed for the Linux workspace and the Mac isolator.
+The Linux guest SHA-256 was
+`6f506a07db05562544cb272215543e9e0d27db879ac437c349d96e8e440f6c03`.
+Each host used its local build. Cross-host reproducibility was outside
+scope. Linux validated 206 documents and the staged whitespace check.
+
+No workspace suite, denial experiments, launch selection, cancellation,
+resource accounting, fresh exit or relaunch test. The earlier measured
+relaunch delay remains unresolved. Keep mandatory fresh workers and
+all [gates](gates.md#m4-and-m5--shared-isolation) unchanged.
+
 ## Integrated line layout
 
 **2026-12-22 · Revision 0.80 · M4, M6 · F03, R05–R09, S01–S04**

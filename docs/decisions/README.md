@@ -145,6 +145,7 @@
 | [166 · Run-in flow](166-run-in.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, nested box fixup, anonymous groups and source-ordered markers |
 | [167 · Signed CRL timing](167-crl-time.md) | Manual maintenance | M4, F03, S04, issuer dates, refusal categories and a final clock check |
 | [168 · Development launch rules](168-team-seal.md) | Opt-in offline | M4, A03, S01–S04, team and role checks in a separate signed composition |
+| [169 · Embedded XPC raster](169-xpc-raster.md) | Opt-in offline | M4, A03, R08–R09, S01–S04, paired XPC identities, static Wasmi guest and one operation per activation |
 | [170 · CT snapshot intervals](170-ct-window.md) | Offline controls | M4, F03, S03–S04, publication bounds, local review binding and issuer rechecks across restarts |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

@@ -161,6 +161,35 @@ Allow about a minute. macOS waits about 10 s before relaunching an exited
 service, so the six launches dominate the run. Do not shorten the client's
 15 s wait or treat a timeout as a refusal.
 
+## Embedded XPC raster
+
+Run `python3 -B tests/xpc-raster/test_evidence.py` and repeat with
+`-BO` on either host. Check missing and changed pairing fields, invalid
+pins and guest placement using synthetic data. On an Apple Silicon Mac
+with the existing offline Rust 1.88.0 toolchain, Wasm target and Swift
+tools, use a private checkout and run the following separately.
+
+```sh
+sh tests/xpc-raster/run.sh debug
+sh tests/xpc-raster/run.sh release
+```
+
+Each run builds the normal release guest and one host profile. Require
+fresh ad hoc roles, App Sandbox alone, both static requirements, the
+isolator's normal dependency graph and one exact guest in the service
+only. The client must pass the existing corruption checks and match all
+307,266 bytes including header, dimensions, pixels, hits and link. Within
+the same five seconds require an empty spent reply from the same
+activation. A timeout, error, changed activation or guest failure fails
+the run. Keep build UUIDs, CDHashes and the guest SHA-256 with the
+[results](../progress.md#embedded-xpc-raster).
+
+For the underlying bridge, run the `host-probe` library test above
+in both debug and release. Use the same environment and features for
+`cargo clippy --offline --locked -p isolator --features host-probe --lib -- -D warnings`.
+Keep the [evidence boundary](../decisions/169-xpc-raster.md#lifecycle-limits)
+separate from the signed host controls.
+
 ## Disposable renderer launcher
 
 On a logged-in arm64 Mac, use the Rust 1.88 target and cached dependencies

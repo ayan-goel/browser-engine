@@ -137,6 +137,10 @@ The [service signing study](decisions/161-service-seal.md) separately
 checks the responsible app and direct parent rules in signed metadata.
 Keep message checks, atomic worker selection and terminal accounting
 as independent obligations.
+The [embedded XPC raster](decisions/169-xpc-raster.md) eliminates a
+second lookup only for one synthetic operation. Peer checks and a
+spent activation give no evidence of pre-entry selection, fresh exit
+or process accounting. Keep S1–S3 open.
 The [suspended child study](decisions/133-owned-launch.md) combined
 dynamic validation with forced termination and per-child wait4 usage
 on synthetic helpers. Other authorized senders can resume a stopped
