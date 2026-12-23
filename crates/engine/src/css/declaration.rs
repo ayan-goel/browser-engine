@@ -1,3 +1,6 @@
+mod parse;
+pub(super) use parse::declarations;
+
 use super::{
     BoxSizing, Display, Float, ListStyleType, OverflowWrap, Position,
     border::{Border, BorderProperty},
@@ -5,7 +8,7 @@ use super::{
     dimensions::{DimensionProperty, Dimensions},
     token::{
         Token::{self, *},
-        tokenize, trim,
+        trim,
     },
     typography::{Text, TextProperty},
     variables::{self, Custom, Environment, Template},
@@ -166,7 +169,7 @@ impl<'a> Declaration<'a> {
                 env.expand(template)
                     .and_then(|parts| property(name, trim(&variables::tokens(&parts)?)))
                     .or_else(|| property(name, &[Name("unset")]))
-                    .expect("deferred color properties support unset")
+                    .expect("pending properties were validated with unset")
                     .apply(style, element);
             }
         }
@@ -190,53 +193,4 @@ impl Property {
             Property::Background(ref value) => style.background = value.clone(),
         }
     }
-}
-
-pub(super) fn declarations(css: &str) -> Vec<Declaration<'_>> {
-    tokenize(css)
-        .split(|t| *t == Delim(';'))
-        .filter_map(|part| {
-            let mut part = trim(part);
-            // Nested at-rules end at their block even without a semicolon.
-            while matches!(part.first(), Some(Delim('@'))) {
-                let end = part.iter().position(|t| matches!(t, Block(_)))?;
-                part = trim(&part[end + 1..]);
-            }
-            let [Name(name) | EscapedName(name), tail @ ..] = part else {
-                return None;
-            };
-            let [Delim(':'), tail @ ..] = trim(tail) else {
-                return None;
-            };
-            let mut values = trim(tail);
-            let mut important = false;
-            if let [before @ .., Name(word)] = values
-                && word.eq_ignore_ascii_case("important")
-                && let [rest @ .., Delim('!')] = trim(before)
-            {
-                values = trim(rest);
-                important = true;
-            }
-            let value = if name.starts_with("--") || name.contains('\\') {
-                Value::Custom(Custom::parse(name, values)?)
-            } else {
-                let key = name.to_ascii_lowercase();
-                if let Some(parsed) = property(&key, values) {
-                    Value::Ready(parsed)
-                } else if matches!(
-                    key.as_str(),
-                    "color" | "background" | "background-color" | "border" | "border-color"
-                ) {
-                    let template = Template::parse(values)?;
-                    if !template.has_variables() {
-                        return None;
-                    }
-                    Value::Pending(key, template)
-                } else {
-                    return None;
-                }
-            };
-            Some(Declaration { important, value })
-        })
-        .collect()
 }

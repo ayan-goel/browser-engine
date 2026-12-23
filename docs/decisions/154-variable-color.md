@@ -66,6 +66,9 @@ budget edges. Rollback removes the selector and substitution pass together
 and restores the two known failures and math rejection at the same pin.
 No stored data, dependencies, permissions or public gates change.
 
+[ADR 207](207-variable-edges.md) extends substitution to box values
+and reuses the same environment and expansion limits.
+
 ## No-variable control
 
 On shared Linux 6.8.0-147-generic x86-64 with four logical CPUs and

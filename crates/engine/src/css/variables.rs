@@ -1,4 +1,4 @@
-//! Custom property computation for the solid color subset.
+//! Bounded custom property computation for solid colors and box values.
 mod syntax;
 
 use super::{declaration::Choice, token::Token};

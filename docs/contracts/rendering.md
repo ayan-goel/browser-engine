@@ -99,7 +99,11 @@ final NaN as zero. Missing channels remain unsupported.
 For [custom properties](../decisions/154-variable-color.md), match
 `:root` with class specificity and preserve the case of decoded names.
 Compute definitions per element before using them in `color`, `background`,
-`background-color`, `border-color` and `border`. Inherit computed tokens.
+`background-color`, `border-color`, `border` and the
+[supported box values](../decisions/207-variable-edges.md).
+Inherit computed tokens. Resolve edge sums in the consuming element's
+font context. Preserve percentages for layout. Invalid computed
+shorthands unset all their affected sides together.
 Accept a comma fallback, including an empty one, for missing or invalid
 variables. Treat cycles as invalid even through an unused fallback.
 Reject malformed references before cascade. Invalid computed foreground
