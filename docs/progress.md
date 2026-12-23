@@ -114,6 +114,23 @@ No clock, automatic playback, new dependency, privilege or gate change.
 No full suite, Mac, signed or public-input checks. Mid-decode Stop,
 concurrent peak measurement and target verification remain open.
 
+## Local image codecs
+
+**2026-12-23 · Revision 0.94-codecs.1 · M6 · R07–R09, S03**
+
+[ADR 225](decisions/225-local-codecs.md) keeps WebP and AVIF inside
+a disposable signed Mac decoder. Its pixels pass into the ordinary Rust
+image store only in the fixture test. The initial import test failed to
+compile without a checked entry point. Both profiles on Linux and Apple
+Silicon then passed ten store tests, one reply validation test and
+the synthetic [paint controls](verification/rendering.md#local-image-codecs).
+
+On Apple Silicon each codec matched 28,800 bytes, half-size layout,
+a clipped band and link hits before and after five silent refusals in
+both profiles. No new native linkage in the app or guest. Coverage is
+limited to the synthetic lossless stills. Other bitstreams, peak resource
+usage and production isolation remain unverified.
+
 ## Reader and image verification
 
 **2026-12-23 · Revision 0.93 · M5, M6 · B04–B09, J01–J03, R07–R09, S03**

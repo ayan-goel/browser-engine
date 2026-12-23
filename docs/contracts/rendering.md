@@ -544,6 +544,10 @@ Require exact LZW output and a terminated stream. Do not follow later
 frames. The separate native
 [offline selector](#gif-selection) has no reader or guest entry point.
 
+**External still frames.** [The offline decoder study](../decisions/225-local-codecs.md)
+imports only complete RGBA8 frames with checked dimensions and no row padding.
+The ordinary encoded-image entry points never delegate to a native codec.
+
 **PNG subset.** The [document store](../decisions/010-image-decoding.md)
 accepts noninterlaced grayscale and indexed PNG at depths 1, 2, 4 and 8.
 RGB, grayscale with alpha and RGBA require depth 8. Validate chunks, CRC,

@@ -98,6 +98,42 @@ impl Images {
             return Err(DecodeError::Unsupported);
         };
 
+        self.publish(index, image)
+    }
+
+    /// Import one complete straight-alpha RGBA8 frame after decoding in a
+    /// separate fixture process. This entry point never accepts encoded data.
+    pub fn insert_rgba(
+        &mut self,
+        width: u32,
+        height: u32,
+        bytes: &[u8],
+    ) -> Result<usize, DecodeError> {
+        let index = self.entries.len();
+        if index >= MAX_IMAGES {
+            return Err(DecodeError::Limit("image count"));
+        }
+        // Verify dimensions and the exact stride before copying. A borrowed
+        // buffer can have unaccounted capacity or belong to a retired reply.
+        let size = rgba_len(width, height, MAX_LIVE - self.live_bytes)?;
+        if bytes.len() != size {
+            return Err(DecodeError::Malformed);
+        }
+        let mut rgba = Vec::new();
+        rgba.try_reserve_exact(size)
+            .map_err(|_| DecodeError::Limit("allocation"))?;
+        rgba.extend_from_slice(bytes);
+        self.publish(
+            index,
+            Image {
+                width,
+                height,
+                rgba,
+            },
+        )
+    }
+
+    fn publish(&mut self, index: usize, image: Image) -> Result<usize, DecodeError> {
         // INVARIANT: Only completed frames consume a slot or document budget.
         self.entries
             .try_reserve(1)
