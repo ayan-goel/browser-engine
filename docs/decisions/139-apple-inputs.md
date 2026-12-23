@@ -93,6 +93,12 @@ in two new clean builds. All 66 other rows matched. The record's new
 SHA-256 is `593348d3dfa91b0d40f10c70f63e2d86f1592de002616bdb3660a58bf3f4a451`.
 Replaying the comparison with that pin reproduced the same path report.
 
+At `4373216` two clean runs agreed on the new guest
+`dfa25f7be294ea4095792e24f8b062c04f2a9d61552d8d27511af637ad8977a0`
+after the line and display changes. All 66 other rows matched, including
+the native objects. The complete record now has SHA-256
+`417233e845b402bd9005eafcba5deb84d1efaff5e037c98cf253ed99fd6fd473`.
+
 This guest uses remapped compiler paths. The separately
 [signed package](140-signed-evidence.md) uses the ordinary build recipe.
 Compare the inputs of each recipe separately. Neither digest authenticates

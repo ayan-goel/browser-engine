@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.80-team-seal.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.80 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -779,6 +779,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |
 | 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |
 | 0.80-ct-age.1 | 2026-12-22 | [CT publication bounds](docs/progress.md#ct-publication-bounds) model list identity, age and ordering on synthetic inputs (M4, F03, S03–S04). No trust or gate change. |

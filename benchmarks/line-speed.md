@@ -170,3 +170,38 @@ and 69.6 µs. Short controls warrant target follow-up. In particular,
 the 10,000-node narrow median rose 72 and 96 µs (MAD 194 and 54 µs).
 Prefix matching offers no benefit on those single-character rows.
 Paragraph process peak changes ranged from −36 to +140 KiB.
+
+## Apple Silicon replay
+
+The M3 Pro on macOS 27.2.1 ran the same ten cases against
+`59ba4df` and `616df28` under Rust 1.88.0 at nice 15. Each of the
+[first](results/apple-line-a.txt) and [second](results/apple-line-b.txt)
+captures matched 82,945,473 scene and frame bytes. The control and
+candidate [allocation records](results/apple-line-alloc.txt) matched
+each other and the Linux rows exactly. The comparison covers the
+isolated measurement change, before combining the new display modes.
+
+The table uses milliseconds at 2,048 px. Each capture discards three
+warm-ups, alternates the first slot and takes the median of 20
+within-pair differences. Subtract within each pair to limit drift.
+The median absolute deviation in parentheses measures run-to-run
+spread within that capture.
+
+| Input | First change (MAD) | Second change (MAD) |
+| --- | --- | --- |
+| Latin | −0.692 (0.019) | −0.695 (0.016) |
+| Mixed | −5.952 (0.139) | −5.910 (0.112) |
+| Combining marks | −0.041 (0.015) | −0.060 (0.016) |
+| Scalar limit | −11.960 (0.010) | −12.169 (0.018) |
+
+The 320 px color fixture took 1.10 and 0.75 microseconds longer.
+Narrow combining text and the wide 100,000-row control changed
+direction between captures. Do not extrapolate these timings to all
+pages, tails, the interpreted guest or end-to-end browsing.
+
+On an Apple Silicon checkout of the candidate, run
+`nice -n 15 sh benchmarks/line-speed.sh 59ba4df 616df28`. For the
+stored recordings, six header lines identify revisions, machine, tool
+versions and the runner, probe and fixture hashes. Run
+`python3 -B benchmarks/test_paint_work.py` to compare case identities,
+bytes, sample order and recomputed summaries on either host.

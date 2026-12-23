@@ -4,7 +4,7 @@ use wasmi::{TypedResumableCall, TypedResumableCallOutOfFuel};
 
 const HTML: &[u8] = b"<body style='margin:0;background:#112233;height:240px'>\
                    <a href='guide.html' style='display:block;background:#174e56;width:64px;height:32px'></a>";
-const FIRST_PAUSE: u64 = 5_824_000;
+const FIRST_PAUSE: u64 = 5_901_000;
 const SECOND_SLICE: u64 = 5_000;
 const PIXELS: usize = 320 * 240;
 const FILL: [u8; 4] = [17, 34, 51, 255];
@@ -64,7 +64,7 @@ pub fn pause_page(bytes: &[u8]) -> Result<PausedPaint, Reject> {
         return Err(Reject::Request);
     }
     // The v4 prefix and page layout shift both observations later than v2.
-    observe(bytes, 5_829_000, 8)
+    observe(bytes, 5_906_000, 8)
 }
 
 fn observe(bytes: &[u8], fuel: u64, mode: u32) -> Result<PausedPaint, Reject> {

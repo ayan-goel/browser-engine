@@ -44,6 +44,14 @@ Revision 0.79 therefore starts at 5,824,000 for v2 and 5,829,000 for
 v4. Keep the second slice and all acceptance checks unchanged. See
 [the combined evidence](../progress.md#combined-controls-and-paint).
 
+At `4373216` the integrated layout moved the body fill past both
+fixed pauses. The v2 diagnostic found 113 then 15,680 pixels starting
+at 5,896,000. Start one 5,000-unit slice further into that fill,
+preserving the existing 5,000-unit setup difference for the v4 request.
+Revision 0.80 uses 5,901,000 for v2 and 5,906,000 for v4. Keep the
+same second slice, pixel checks, rejection controls and guest limit.
+See [the integration results](../progress.md#integrated-line-layout).
+
 Calibrate offline on any change. Only after a failed unit test, try
 up to 40 independent observations within 80,000 fuel of the expected
 point and report the first growing pair. The test still fails and a

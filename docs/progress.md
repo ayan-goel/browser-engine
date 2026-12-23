@@ -8,6 +8,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Integrated line layout
+
+**2026-12-22 · Revision 0.80 · M4, M6 · F03, R05–R09, S01–S04**
+
+The [Mac layout replay](../benchmarks/line-speed.md#apple-silicon-replay)
+compared `59ba4df` and `616df28`. Both runs matched 82,945,473 output
+bytes. All 20 allocation rows matched. At 2,048 px median paired Latin
+savings were 0.692 and 0.695 ms. Mixed text saved 5.952 and 5.910 ms.
+The narrow color control rose by 1.10 and 0.75 µs. All eight summary
+tests passed on Linux in normal and optimized Python.
+
+At `4373216` the Mac passed 322 release engine tests, 17 guest style
+tests, nine WPT tests and three broker preflight checks. Of the same
+592 observations, 471 matched, 116 display calls remained known
+failures and five calls were skipped. No unexpected results. Two
+[Apple rebuilds](decisions/139-apple-inputs.md#combined-renderer-replay)
+agreed on the new remapped guest and the other 66 rows matched.
+The dependency delta replay was unchanged. The [cold signed fixture](decisions/140-signed-evidence.md#combined-build-at-4373216)
+matched 2,097,152 RGBA bytes and rejected both mismatched callers.
+
+Both old fixed paint checks failed on Mac. After [recalibration](decisions/071-paint-checkpoint.md)
+the v2 and v4 fixtures each observed 15,680 then 48,960 painted pixels
+on the same partial surface in both host profiles. All six checks,
+strict isolator Clippy and the benchmark summary tests passed.
+The 39 manual-tool tests ran offline. No publisher request, new
+browser permission, proof of atomic worker launch or public activation.
+
 ## Development launch rules
 
 **2026-12-22 · Revision 0.80-team-seal.1 · M4 · A03, S01–S04**

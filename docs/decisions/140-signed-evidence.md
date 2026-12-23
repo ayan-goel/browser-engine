@@ -81,6 +81,18 @@ The tool versions, lock and direct imports matched `15882cb`. The ordinary
 controls and the two-window session passed. This observation preceded
 the test-only v2 and v4 pause changes.
 
+## Combined build at `4373216`
+
+The [signed line-layout record](../../tests/composition/arm64-4373216.json)
+identifies tree `ff5f54381b9a807bb314dcf2e29c52724394f8ef`.
+The JSON with LF had SHA-256
+`d65fe0276b0e931593e7170b977231cdab927fefa29b48129763c0ac470a1e44`.
+The five roles kept the direct dependencies, lock and tool versions
+of `0fd6c6e`. The 3,292,562-byte guest appeared in Raster only. The
+ordinary development-signed session passed with both caller controls.
+The [team constraint copy](168-team-seal.md) is a separate test.
+This capture preceded the change to the two test-only pauses.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
