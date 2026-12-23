@@ -737,6 +737,34 @@ if keys != re.findall(r"^key = (.+)$", config, re.M):
 PYTHON
 ```
 
+### Offline Apple trust study
+
+From a trusted, unchanged checkout with Rust 1.88.0, Clippy, cached
+locked dependencies, shasum and Python 3, run both profiles. Use the
+installed SDK and Swift compiler on arm64 macOS. Linux runs only the
+first stage. Neither path needs a signing identity.
+
+```sh
+sh tests/offline-trust/run.sh debug
+sh tests/offline-trust/run.sh release
+```
+
+1. Check six fixture hashes, seven Rust path tests and strict TLS
+   library and test Clippy. The [export](../../tests/offline-trust/fixture.rs)
+   requires the pinned Amazon path, root selection, wrong name, absent
+   and wrong issuer and expiry controls. No output means no Swift build.
+2. On the Mac require strict ad hoc signature verification and App
+   Sandbox alone. The [controls](../../tests/offline-trust/Controls.swift)
+   simulate failed fetch disabling, failed readback and fetch still
+   enabled. None may enter evaluation. Check missing, extra, duplicated
+   and reordered certificates and distinguish true, false, absent and
+   numeric values. Kill the caller after 15 seconds on a stall.
+3. Require the [three recorded refusals](../progress.md#offline-apple-trust-study)
+   with exact chains and dates. No CT, revocation or next-change field
+   may be present on this replay. Stop and review any difference.
+   Exit zero means the refusals reproduced. It grants no trust. See
+   [ADR 148](../decisions/148-offline-trust.md) for system service limits.
+
 ## Controlled HTTPS
 
 Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)

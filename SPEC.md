@@ -660,6 +660,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.77-audit-review.1 | 2026-12-22 | M4, A03, F03, S04 [Dependency self-audit](docs/progress.md#dependency-self-audit) maps published review limits and local risks to the locked inputs. No gate change. |
 | 0.77-rgb-calc.1 | 2026-12-22 | [Calculated RGB channels](docs/progress.md#calculated-rgb-channels) cover typed math and font-dependent signs in offline color and alpha (M6, X1, R05–R06, R08, S03, V01–V02). |
 | 0.77-list-flow.1 | 2026-12-22 | [Block flow list items](docs/progress.md#block-flow-list-items) add outside markers, scoped numbering and 11 display spellings (M6, X1, R04–R09, S03, V01–V04). Paint checkpoint open. |
+| 0.77-offline-trust.1 | 2026-12-22 | M4, F03, S04 [Offline Apple trust study](docs/progress.md#offline-apple-trust-study) checks historical path, revocation and CT observations after webpki. No gate change. |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |

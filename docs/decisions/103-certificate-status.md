@@ -154,3 +154,6 @@ no ambient exceptions, no issuer or status traffic even via system services,
 no new persistent browsing metadata, bounded cancellation and no GET on
 failure. If these cannot be demonstrated, stay offline. Other
 [M4 gates](../gates.md#before-adding-network-privilege) remain independent.
+
+[ADR 148](148-offline-trust.md) records subsequent approval for the
+offline experiment only. Production use and all public loads remain blocked.

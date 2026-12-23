@@ -364,6 +364,59 @@ documents) and `git diff --cached --check` passed. No workspace-wide
 suite, Mac, live browsing or signed checks. Inline items, flow-root,
 other marker styles and reversed numbering stay outside this slice.
 
+## Offline Apple trust study
+
+**2026-12-22 · Revision 0.77-offline-trust.1 · M4 · F03, S04**
+
+[ADR 148](decisions/148-offline-trust.md) tests the additional veto
+approved at 20:38 ET. The Amazon server path, name, time and exclusions
+passed webpki at Unix second 1740304936. The anchor from the reviewed
+DER equalled the selected anchor. Missing and wrong issuers, removal of
+the selected root, wrong name and expiry failed the Rust checks.
+
+The ad hoc sandboxed client confirmed fetching disabled and the exact
+leaf, M03 and root DER in order on all three evaluations. The installed
+Security.framework supplied no positive result. All three returned
+recoverable trust failure (5) with **absent** CT, revocation checked
+and revocation valid-until fields.
+
+| Input | OSStatus | Additional diagnostics observed in a separate debug run |
+| --- | --- | --- |
+| Original name and time | −67825 | Revocation check failed and CT validation required |
+| `wrong.invalid`, same time | −67825 | Same issues plus a hostname mismatch |
+| Original name at 1746057600, one second after expiry | −67635 | Revocation check failed and certificate outside validity |
+
+The initial expectation of separate name and expiry codes failed.
+`SecTrustEvaluateWithError` reports the most serious issue. Its documented
+underlying error descriptions helped explain the controls. Never parse
+localized text for trust or infer a CT verdict from an error. Pin the
+actual codes and absence of evidence on this setup. A different result
+needs review. Keep mandatory positive revocation even though it can mask
+other errors. No soft-fail comparison or incomplete path sent to macOS.
+
+Used `f03f752` plus the [study](verification/network.md#offline-apple-trust-study).
+The SHA-256 of the five-file `shasum -a 256 tests/offline-trust/*`
+manifest matched across hosts at
+`59196c334f2efceeace17ed3087bba71bb05d3367d79c04f97297e2852e1e426`.
+Linux x86-64 debug and release passed all seven path tests and strict
+scoped Clippy with Rust 1.88.0. The Mac transfer initially lacked the
+example entry required by the protocol manifest. Adding the unchanged
+entry fixed Cargo discovery. The Swift controls first failed to build
+without the evaluator. Debug and release then passed the same seven
+Rust checks, strict Clippy, Swift controls and refusal replay on arm64
+macOS 27.2.1 (26B131), SDK 27.2, Swift 6.4.2 with warnings as errors,
+Rust 1.88.0 and Python 3.14.4. Strict signature verification and the
+single App Sandbox entitlement check passed. Removed private build
+directories. Rustfmt, strict Swift formatting checks with four-space
+indentation, shell syntax, single-engine guard, 176-document validation
+and staged whitespace checks passed.
+
+No authenticated fresh issuer coverage or CT qualification. No evidence
+of log state, rollback resistance, daemon isolation or absence of ambient
+lookup, persistence or traffic. No live requests by the test, keychain
+APIs, OS changes, workspace suite, broker integration, positive platform
+control, cancellation trial or gate change. Keep public loading blocked.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**
