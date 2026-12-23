@@ -131,6 +131,27 @@ both profiles. No new native linkage in the app or guest. Coverage is
 limited to the synthetic lossless stills. Other bitstreams, peak resource
 usage and production isolation remain unverified.
 
+## VM queue study
+
+**2026-12-23 · Revision 0.94-queue.1 · M5 · J02, S03**
+
+[ADR 224](decisions/224-vm-queue.md) compares a disposable QuickJS
+build against the [ordinary observer](decisions/034-job-admission.md).
+Earlier bursts reached 2,497 and 3,327 entries before a VM poll.
+The [new controls](verification/script.md#native-job-reservation)
+count actual linked entries without draining failed jobs. Each of
+the six samples reached exactly 1,000 jobs. With a pending timer,
+999 jobs filled the shared limit and entry 1,000 was refused.
+A direct dispatch after refusal left all entries in place. Cancelling
+a timer and dispatching an ordinary job each returned usable capacity.
+
+On Linux x86-64 and Apple Silicon both profiles passed all four
+script integration binaries and strict scoped Clippy. The signed
+Mac supervisor repeated the queue checks. The separate transfer
+observer counted 1,024,160 reply bytes on the catalog and no other
+transfers. This overlay is opt-in. It changes no ordinary dependency
+or capability and supplies no evidence for arbitrary document input.
+
 ## Reader and image verification
 
 **2026-12-23 · Revision 0.93 · M5, M6 · B04–B09, J01–J03, R07–R09, S03**

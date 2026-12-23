@@ -199,6 +199,7 @@
 | [220 · Progressive JPEG](220-progressive-jpeg.md) | Offline fixtures | M6, X1, R07–R08, S03, V01–V02, scan validation, bounded coefficient storage and image admission |
 | [222 · GIF frame selection](222-gif-frames.md) | Offline fixtures | M6, X1, R07, S03, V01–V02, one composited screen by frame or elapsed centiseconds |
 | [223 · Bookmark actions](223-bookmark-actions.md) | Bundled reader | B10, P01–P04, keyboard opening and stale action rejection |
+| [224 · Native job reservation](224-vm-queue.md) | Offline study | M5, J02, S03, atomic insertion budget and terminal refusal |
 | [225 · Local image codecs](225-local-codecs.md) | Offline Mac study | M6, R07–R09, S03, signed WebP and AVIF fixture decoder |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
