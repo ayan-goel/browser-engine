@@ -18,6 +18,7 @@ evolved and what has been demonstrated.
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md) and [synthetic issuer status](decisions/112-issuer-status.md) |
 | What do the offline CT tests establish? | [Embedded counts](decisions/113-ct-model.md) and [historical signature verification](decisions/121-ct-reference.md) |
 | Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |
+| Which ring sources produced which Apple Silicon objects? | [Release compiler evidence](decisions/139-apple-inputs.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
 | Which isolation checks ran on the two-service build? | [Five-role evidence matrix](decisions/109-isolation-matrix.md) and [instrumented composition](decisions/129-composition-access.md) |

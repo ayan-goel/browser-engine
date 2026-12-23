@@ -1,0 +1,85 @@
+# 139 · Apple Silicon release compiler inputs
+
+**2026-12-22 · M4 · A03, F03, S04 · Offline evidence only**
+
+[ADR 114](114-audit-evidence.md) predicted the Apple assembly selection
+from ring's packaged build script. At `debf688` we checked that prediction
+with the target compilers. Keep this
+[replay](../../tests/audit-scope/apple.py) separate from both Linux and
+the [signed composition](105-audit-scope.md#signed-build-and-closure).
+No library, authority, trust policy or distribution change.
+
+## Observation boundary
+
+Start with the five offline trees, two entitlement inputs, 20 verified
+archives and 1,642 unpacked files. Build only the broker library, the
+wasm32-unknown-unknown guest and the embedded isolator library. Keep
+one build job and incremental compilation off in a fresh private target.
+Cargo executes local build scripts. Never run the guest or a broker.
+The example's development dependencies, Swift, XPC and signing stay out.
+
+Use macOS 27.2.1 arm64, deployment target 14.0, Command Line Tools SDK
+27.2 (26B118), Apple Clang 21.0.0 (clang-2100.4.1.1) and the
+aarch64-apple-darwin Rust 1.88.0 toolchain. rustc
+`6b00bc3880198600130e1cf62b8f8a93494488cc` uses LLVM 20.1.5.
+Cargo is `873a0649350c486caf67be772828a4f36bb4734c`.
+
+Read Cargo verbose output and cc command reports in memory. Compare
+[driver options](../../tests/audit-scope/apple_flags.py) and retain only
+unit names, crate types and simple explicit cfg values. Check rustc
+`-C opt-level=3`, `embed-bitcode=no` and `strip=debuginfo` on release
+libraries and the guest. The six build scripts and three build dependencies
+omit opt-level and specify `debug-assertions=off`. Ignore the values of
+Cargo's hex metadata and filename suffixes after checking their shape.
+Require the guest's 201,326,592-byte maximum linker argument and its path
+in the isolator's rustc dependency record.
+
+## Evidence
+
+Use [the Apple record](../../tests/audit-scope/apple.txt) and
+[reproduction steps](../verification/network.md#apple-release-replay).
+Cargo reported 19 broker, four guest and 13 further isolator units.
+The two library builds share the same target directory. The first
+compilation of libc appears under broker. The 651 package paths from
+rustc cover all 20 archives. They include 614 Rust sources, 34 DER
+files, two cc detection sources and one README. Linux recorded 677
+paths. All four Wasmi IR hashes match across the two platforms.
+The compiler path rows use ADR 114's SHA-256 over distinct sorted
+package-relative paths, including the version directory and one LF per
+path. Wasmi IR rows separately bind each generated file reported by rustc.
+
+The 24 ring compilations include 12 library C units, the separate
+`constant_time_test.c` and 11 pregenerated `ios64` assembly files. Require
+a one-to-one match among the Clang invocation, source, dependency rule
+and arm64 Mach-O object. Each object row names the translation unit and
+hashes the complete object. Two separate units, `gfp_p256.c` and
+`p256.c`, produce identical object bytes. Preserve both associations.
+The 47 distinct package paths include the
+24 sources, 21 headers and two inline files. Each dependency rule must
+also name the selected SDK's `SDKSettings.json` first. This is the sole
+non-package entry allowed. It is excluded from the package digest.
+
+Check Clang's complete argument list for these objects, including
+`-O3`, `-DNDEBUG`, `-gfull`, the target and minimum version, both
+include directories and `-MMD`. The latter omits system headers.
+Map the private Cargo and build roots to `/cargo` and `/target` for
+debug information. Map guest source paths to `/workspace` because panic
+locations otherwise retain checkout names. Reject residual private
+prefixes before hashing. This costs a separate clean build and yields
+identities for this instrumented recipe only.
+
+## Limits
+
+Assume trusted tools, SDK, local checkout, Cargo configuration and
+quiescent cache. Driver arguments and dependency files omit implicit
+compiler settings, system headers, tool binaries, arbitrary build script
+reads and the Rust sysroot. Path sets omit multiplicity and workspace
+sources. Compiled objects alone cannot show archive membership, final
+link retention or execution. No executable or signed slice comparison.
+
+The [historical reports](105-audit-scope.md#original-reports) still do
+not cover these precise versions and integrations. Repeat on a supported
+toolchain. Obtain independent review through the final binaries, verify
+launch binding and repeat target isolation and resource checks before
+reconsidering [M4](../gates.md#before-adding-network-privilege).
+Public access, scripts and distribution remain blocked.

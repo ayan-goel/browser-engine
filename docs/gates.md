@@ -188,7 +188,9 @@ The [audit comparison](decisions/105-audit-scope.md) found no report
 covering the exact candidate build. Recheck webpki support before February 24,
 2027 even inside the root window. The [offline inventory](verification/network.md#audit-coverage)
 now compares [unpacked sources](decisions/114-audit-evidence.md) too.
-Linux compiler inputs cannot establish the Apple build or close F03.
+The [Apple release replay](decisions/139-apple-inputs.md) records
+compiler inputs, the guest and 24 ring objects for isolated library
+builds. It cannot establish signed linkage or close F03.
 
 The [offline review of `f7572a4`](network-readiness.md) prioritizes the
 remaining checks. It grants no authority and closes no acceptance case.

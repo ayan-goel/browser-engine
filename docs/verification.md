@@ -88,7 +88,10 @@ both inline CSP restrictions through every phase, and a restored Back frame.
 All destinations are fixed synthetic inputs. No normal reader or personal
 profile is involved. Compare the [reviewed inputs](verification/network.md#audit-coverage)
 with the actual signed artifacts. The separate [Linux replay](decisions/114-audit-evidence.md#compiler-observations)
-checks registry and generated sources. Keep [signing evidence](decisions/105-audit-scope.md#signed-build-and-closure)
+checks registry and generated sources. The
+[Apple release replay](verification/network.md#apple-release-replay)
+also checks native objects and the embedded guest.
+Keep [signing evidence](decisions/105-audit-scope.md#signed-build-and-closure)
 specific to the target build.
 
 ### Composed access checks
