@@ -64,6 +64,39 @@ in [cascade](../../crates/engine/src/css/tests.rs),
 map without font measurement, disk resources or network access. Geometry and
 pixel checks remain separate.
 
+## HTML attribute selectors
+
+On Linux use Rust 1.88.0 and one Cargo job. From the root, check the
+[local matrix](../../tests/compat/attributes.md) and the unchanged
+[WPT selection](../../tests/wpt/README.md#combined-observations).
+Repeat the test commands with `--release` and the same Wasm module.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+sha256sum -c tests/wpt/SHA256SUMS
+sha256sum -c tests/fixtures/SHA256SUMS
+nice -n 12 cargo test --offline --locked -p engine --lib css:: -- --nocapture
+nice -n 12 cargo test --offline --locked -p engine --test attributes --test wpt --example viewport-alloc -- --nocapture
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+nice -n 12 cargo test --offline --locked -p isolator --features paint-checkpoint --test attributes --lib --no-fail-fast -- --test-threads=1 --nocapture
+```
+
+Check 511–513 body bytes and 15–17 tests per arm. Verify the earlier
+declaration and the next rule on rejection. Require equal allocation
+calls and bytes in style computation with one or 8,192 words before a
+match. Check the 232-byte computed style and 176-byte declaration ceilings
+on the 64-bit host. After editing both states, expect the navigation
+width to fall from 70 to 20 px and the help rectangle to grow from
+20 × 8 to 52 × 10 px. Confirm cancellation and a successful repaint.
+
+Under masks 0–3, require [native and guest](../../crates/isolator/tests/attributes.rs)
+reply equality. Expect one linked sheet, the badge image only with
+both inline sources blocked, and blue link rectangles of 36 × 14,
+18 × 14, 36 × 7 and 18 × 7 px respectively. Record any missed
+[paint checkpoint](../decisions/071-paint-checkpoint.md) separately.
+Diagnostic observations do not count as a pass.
+
 ## Styled document
 
 The project-authored `color.html` and `color.css` use the three calibration

@@ -77,7 +77,7 @@ fn mixed_combinators_retry_earlier_descendants_and_preserve_case() {
 fn unsupported_selector_arms_invalidate_whole_rule() {
     for invalid in [
         "p:hover",
-        "p[attr]",
+        "p[attr=]",
         ".a + p",
         "p | *",
         "p >",

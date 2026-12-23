@@ -21,6 +21,7 @@ pub(super) struct Rules<'a> {
     list: Vec<Rule<'a>>,
     ids: HashMap<&'a str, Vec<usize>>,
     classes: HashMap<&'a str, Vec<usize>>,
+    attribute_names: HashMap<String, Vec<usize>>,
     tags: HashMap<String, Vec<usize>>,
     rest: Vec<usize>,
 }
@@ -38,6 +39,7 @@ impl<'a> Rules<'a> {
                     Key::Class(class) => rules.classes.entry(class).or_default(),
                     // HTML names are lowercase and selectors ignore case.
                     Key::Tag(tag) => rules.tags.entry(tag.to_ascii_lowercase()).or_default(),
+                    Key::Attribute(name) => rules.attribute_names.entry(name).or_default(),
                     Key::Any => &mut rules.rest,
                 };
                 if bucket.last() != Some(&index) {
@@ -57,6 +59,11 @@ impl<'a> Rules<'a> {
         if let Some(NodeKind::Element { name, attributes }) = doc.get(id).map(|n| &n.kind) {
             let mut add = |list: Option<&Vec<usize>>| found.extend(list.into_iter().flatten());
             add(self.tags.get(name.as_str()));
+            if !self.attribute_names.is_empty() {
+                for name in attributes.keys() {
+                    add(self.attribute_names.get(name));
+                }
+            }
             if let Some(id) = attributes.get("id") {
                 add(self.ids.get(id.as_str()));
             }

@@ -144,3 +144,28 @@ mod tests {
         assert!(run("100001", 1).is_err());
     }
 }
+
+#[cfg(test)]
+#[test]
+fn attribute_word_matching_never_copies_the_dom_value() {
+    let sample = |n| {
+        let source = format!(
+            "<style>[data-tags~=SAVE i]{{background:red}}</style>\
+            <a data-tags='{}save'></a>",
+            "draft ".repeat(n)
+        );
+        let doc = html::parse([source.as_bytes()], None).unwrap();
+        // Only the number of tokens before the match changes. Any copy to
+        // fold case or collect words would increase the measured requests.
+        let (styles, counts) = measure(|| css::compute(&doc, &|_| None));
+        assert_eq!(
+            styles
+                .values()
+                .filter(|s| s.background == 0xff0000ff)
+                .count(),
+            1
+        );
+        counts
+    };
+    assert_eq!(sample(1), sample(8192));
+}

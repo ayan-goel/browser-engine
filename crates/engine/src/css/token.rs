@@ -7,6 +7,7 @@ pub(super) enum Token<'a> {
     Quoted(&'a str),
     Number(f64, &'a str),
     Block(&'a str),
+    Brackets(&'a str),
     Group(&'a str),
     Function(&'a str, &'a str),
     // Substitution preserves function boundaries. An empty name denotes a group.
@@ -154,6 +155,7 @@ fn group<'a>(s: &mut &'a str, open: char) -> Token<'a> {
                     return match open {
                         '{' => Block(body),
                         '(' => Group(body),
+                        '[' => Brackets(body),
                         _ => Invalid,
                     };
                 }

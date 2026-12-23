@@ -6,6 +6,10 @@
 in parent-first order. The [cascade](../../crates/engine/src/css/cascade.rs) sorts
 matches by specificity, preserving document order, then applies inline styles
 within each importance level. Only the fixture caller supplies linked CSS.
+[Attribute predicates](../../crates/engine/src/css/selector/attribute.rs)
+share the [compound matcher](../../crates/engine/src/css/selector.rs).
+When needed, the cascade indexes an arm by a required subject attribute
+and checks actual values against the DOM after candidate selection.
 The M1 layout path remains separate. See [ADR 009](../decisions/009-styles.md).
 
 Each `Computed` entry contains display and position, font and line height, a whitespace

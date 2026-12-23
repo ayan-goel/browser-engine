@@ -8,6 +8,45 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## HTML attribute selectors
+
+**2026-12-23 · Revision 0.86-attribute.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V02**
+
+[ADR 187](decisions/187-attributes.md) extends the compound matcher.
+A required attribute name costs an extra index but keeps unrelated
+elements out of attribute-only rules. Balanced tokens protect quoted
+commas and brackets. Limit repeated comparisons per arm and retokenized
+bytes per group. The former unsupported `p[attr]` list now has a
+positive regression. Its missing-value counterpart remains a rejection.
+
+On x86_64 Linux 6.8.0-147-generic with Rust 1.88.0, the initial run on
+`070da2c` with the [authored tests](../tests/compat/attributes.md)
+failed all 36 valid rows and passed the 12 rejections. The active
+link occupied 20 instead of 70 px. The specificity, token separation,
+budget and allocation controls also failed before implementation.
+
+[Scoped checks](verification/rendering.md#html-attribute-selectors)
+in each profile passed 114 CSS units, two native tests, nine WPT tests and
+seven allocation example tests. All 48 local rows and all 592 separate
+pinned observations matched. Style and declaration sizes remained
+232 and 176 bytes. Allocation requests matched when the word test
+scanned one or 8,192 preceding words. All 24 WPT and 16 fixture
+checksums matched.
+
+Debug and release both passed the guest test for discovery, pixels and
+hits under all four v4 masks. Both used the same release guest with
+SHA-256 `aabdde8899d2fb2b79636ea1b2ee23823f1b9abccb17504d52326e5fc89c6a65`.
+Each passed five of seven isolator library checks. Both fixed paint
+pauses missed. The failure diagnostic reported v2 at 6,020,000 fuel with
+125 then 16,320 pixels and v4 at 6,025,000 with 74 then 11,840.
+Both checkpoints remain unchanged and open for integration.
+
+Scoped formatting, strict debug Clippy for engine library, tests,
+viewport allocation example and isolator library and attribute test,
+the single-engine guard, validation of 228 documents and staged
+whitespace checks passed. No Mac, workspace suite or external rendering.
+No network, scripting, UI or gate change.
+
 ## Placement verification
 
 **2026-12-23 · Revision 0.85 · M4, M6 · R04–R09, S01–S04, V01–V04**

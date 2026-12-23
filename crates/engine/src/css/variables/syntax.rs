@@ -84,7 +84,9 @@ impl Parser {
                 {
                     return None;
                 }
-                Invalid | Block(_) | Delim(')' | ']' | '}' | ';' | '!') => return None,
+                Invalid | Block(_) | Brackets(_) | Delim(')' | ']' | '}' | ';' | '!') => {
+                    return None;
+                }
                 _ => {
                     parts.push(Component::Leaf(token));
                     continue;

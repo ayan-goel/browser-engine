@@ -1,4 +1,9 @@
+mod attribute;
+#[cfg(test)]
+mod tests;
+
 use crate::html::{Document, NodeId, NodeKind};
+use attribute::Attribute;
 
 use super::token::{
     Token::{self, *},
@@ -18,19 +23,25 @@ pub(super) enum Key<'a> {
     Id(&'a str),
     Class(&'a str),
     Tag(&'a str),
+    Attribute(String),
     Any,
 }
 
 #[derive(Default)]
 struct Compound<'a> {
     root: bool,
+    attributes: Vec<Attribute<'a>>,
     tag: Option<&'a str>,
     ids: Vec<&'a str>,
     classes: Vec<&'a str>,
 }
 
 impl<'a> Compound<'a> {
-    fn parse(tokens: &mut &[Token<'a>], score: &mut Specificity) -> Option<Self> {
+    fn parse(
+        tokens: &mut &[Token<'a>],
+        score: &mut Specificity,
+        remaining: &mut usize,
+    ) -> Option<Self> {
         let mut part = Self::default();
         let before = tokens.len();
         match tokens {
@@ -44,6 +55,12 @@ impl<'a> Compound<'a> {
         }
         loop {
             match tokens {
+                [Brackets(body), tail @ ..] => {
+                    *remaining = remaining.checked_sub(1)?;
+                    part.attributes.push(Attribute::parse(body)?);
+                    *tokens = tail;
+                    score.1 += 1;
+                }
                 [Delim(':'), Name(pseudo), tail @ ..] if pseudo.eq_ignore_ascii_case("root") => {
                     part.root = true;
                     *tokens = tail;
@@ -85,6 +102,7 @@ impl<'a> Compound<'a> {
                     .get("class")
                     .is_some_and(|list| list.split_ascii_whitespace().any(|c| c == *class))
             })
+            && self.attributes.iter().all(|test| test.matches(attributes))
     }
 }
 
@@ -101,12 +119,23 @@ impl<'a> Selector<'a> {
     fn parse(tokens: &[Token<'a>]) -> Option<Self> {
         let mut tokens = trim(tokens);
         let mut specificity = Specificity::default();
+        // Share the comparison budget across ancestor and subject compounds.
+        // Reset at commas so each list arm has the same admission rules.
+        let mut remaining = 16;
         let mut chains = Vec::new();
         loop {
-            let mut chain = vec![Compound::parse(&mut tokens, &mut specificity)?];
+            let mut chain = vec![Compound::parse(
+                &mut tokens,
+                &mut specificity,
+                &mut remaining,
+            )?];
             while let [Delim('>'), tail @ ..] = trim(tokens) {
                 tokens = trim(tail);
-                chain.push(Compound::parse(&mut tokens, &mut specificity)?);
+                chain.push(Compound::parse(
+                    &mut tokens,
+                    &mut specificity,
+                    &mut remaining,
+                )?);
             }
             chains.push(chain);
             match tokens {
@@ -128,7 +157,10 @@ impl<'a> Selector<'a> {
                 ([id, ..], _, _) => Key::Id(id),
                 (_, [class, ..], _) => Key::Class(class),
                 (_, _, Some(tag)) => Key::Tag(tag),
-                _ => Key::Any,
+                _ => part
+                    .attributes
+                    .first()
+                    .map_or(Key::Any, |test| Key::Attribute(test.name.clone())),
             }
         })
     }

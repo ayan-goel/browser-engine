@@ -17,6 +17,12 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Box percentages resolve during layout. Metadata stays hidden
 even with author display overrides.
 
+**HTML attributes.** For the [offline subset](../decisions/187-attributes.md),
+match presence and the operators `=`, `~=`, `|=`, `^=` and `$=` inside
+ordinary compounds. Use an unescaped identifier or quoted string for
+each value. Read content attributes even if inline declarations are
+blocked. No reflected properties, URL resolution or new lookup path.
+
 **Solid sRGB.** For [RGB literals](../decisions/125-modern-rgb.md),
 accept finite numbers or percentages with either function name. Separate
 the three channels with CSS whitespace and allow optional whitespace
