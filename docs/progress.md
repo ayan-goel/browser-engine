@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Flex gaps and alignment
+
+**2026-12-23 · Revision 0.95-flex.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+[ADR 232](decisions/232-flex-layout.md) adds gaps, justify-content,
+align-items and align-self to the single flex row, with automatic cross
+margins, and applies the row gap to implicit grid rows. Rare values use
+one optional pointer in the existing extended style. A row whose items
+all stretch keeps the previous placement path. Any other row formats
+each item once in its own scene and appends them in source order.
+
+The [authored matrix](../tests/compat/flex_layout.md) compares 20
+fragments with block documents that spell out each rectangle. All 20
+match in scene, pixels and hits. In debug, 529 engine library tests, 12
+mixed layout and box sizing tests, 9 pinned vector tests and the new
+controls passed. The [guest](../crates/isolator/tests/flex_layout.rs)
+matched native replies and literal pixels under all four style masks.
+No Mac run, signed build, live load or change to any gate.
+
+Leave static positions of absolutely positioned children, grid item
+alignment and safe or unsafe overflow open. Flexible factors come next.
+
 ## Box, text, table and trust evidence
 
 **2026-12-24 · Revision 0.97 · M4, M5, M6 · X1, A03, F03, J01–J03, R05–R09, S01–S04**

@@ -211,7 +211,7 @@ pub(super) fn walk<'a>(
                     let heights = contexts.heights;
                     grid::Rows::begin(
                         &mut contexts.grids,
-                        id,
+                        (id, style),
                         &mut pending,
                         &mut flow,
                         sizes,

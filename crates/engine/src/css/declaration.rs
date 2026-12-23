@@ -1,18 +1,20 @@
 mod parse;
+mod property;
 #[cfg(test)]
 pub(super) use parse::declarations;
 pub(super) use parse::with_faces;
+use property::{Property, property};
 
 use super::{
     BoxSizing, Display, Float, ListStyleType, OverflowWrap, Position, VerticalAlign,
-    border::{Border, BorderProperty},
+    border::Border,
     color::Color,
-    dimensions::{DimensionProperty, Dimensions},
+    dimensions::Dimensions,
     token::{
         Token::{self, *},
         trim,
     },
-    typography::{Text, TextProperty},
+    typography::Text,
     variables::{self, Custom, Environment, Template},
 };
 
@@ -136,71 +138,6 @@ impl Specified {
     }
 }
 
-enum Property {
-    Dimension(DimensionProperty),
-    Border(BorderProperty),
-    Radius(Choice<super::radius::Radius>),
-    Text(TextProperty),
-    Sizing(Choice<BoxSizing>),
-    Float(Choice<Float>),
-    Wrap(Choice<OverflowWrap>),
-    Spacing(super::text_spacing::Property),
-    Table(super::table::Property),
-    Overflow(Choice<super::Overflow>),
-    Display(Choice<Display>),
-    Position(Choice<Position>),
-    Sticky(super::sticky::Property),
-    Limit(super::limits::Property),
-    ListStyleType(Choice<ListStyleType>),
-    InlineSize(Choice<bool>),
-    Color(Choice<Color>),
-    Transform(Choice<super::Transform>),
-    Background(super::gradient::Background),
-}
-
-fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
-    Some(match name {
-        "container-type" => Property::InlineSize(Choice::parse(values, false, |v| match v {
-            [Name(s)] if s.eq_ignore_ascii_case("inline-size") => Some(true),
-            [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(false),
-            _ => None,
-        })?),
-        "transform" => Property::Transform(super::Transform::parse(values)?),
-        "box-sizing" => Property::Sizing(BoxSizing::parse(values)?),
-        "top" | "z-index" => Property::Sticky(super::sticky::Property::parse(name, values)?),
-        "min-width" | "max-width" | "min-height" | "max-height" => {
-            Property::Limit(super::limits::Property::parse(name, values)?)
-        }
-        "position" => Property::Position(Position::parse(values)?),
-        "overflow" => Property::Overflow(super::Overflow::parse(values)?),
-        "overflow-wrap" | "word-wrap" => Property::Wrap(OverflowWrap::parse(values)?),
-        "letter-spacing" | "word-spacing" | "text-transform" | "text-indent" => {
-            Property::Spacing(super::text_spacing::Property::parse(name, values)?)
-        }
-        "vertical-align" | "border-spacing" | "border-collapse" => {
-            Property::Table(super::table::Property::parse(name, values)?)
-        }
-        "float" => Property::Float(Float::parse(values)?),
-        "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
-        "list-style-type" => {
-            Property::ListStyleType(Choice::parse(values, true, ListStyleType::parse)?)
-        }
-        "color" => Property::Color(Choice::parse(values, true, Color::parse)?),
-        "background" | "background-color" | "background-image" => {
-            Property::Background(super::gradient::Background::parse(name, values)?)
-        }
-        "border-radius" => Property::Radius(super::radius::Radius::parse(values)?),
-        s if s.starts_with("border") => Property::Border(BorderProperty::parse(name, values)?),
-        s if s.starts_with("margin")
-            || s.starts_with("padding")
-            || matches!(s, "width" | "height") =>
-        {
-            Property::Dimension(DimensionProperty::parse(name, values)?)
-        }
-        _ => return None,
-    })
-}
-
 enum Value<'a> {
     Ready(Property),
     Custom(Custom<'a>),
@@ -233,32 +170,6 @@ impl<'a> Declaration<'a> {
                     .expect("pending properties were validated with unset")
                     .apply(style, element);
             }
-        }
-    }
-}
-
-impl Property {
-    fn apply(&self, style: &mut Specified, element: &str) {
-        match *self {
-            Property::Dimension(ref value) => value.apply(&mut style.dimensions),
-            Property::Radius(v) => style.visual.get_or_insert_with(Default::default).radius = v,
-            Property::Border(ref value) => value.apply(&mut style.border),
-            Property::Text(ref value) => value.apply(&mut style.text, element),
-            Property::InlineSize(value) => style.inline_size = value,
-            Property::Sticky(value) => value.apply(style),
-            Property::Limit(value) => value.apply(style),
-            Property::Position(value) => style.position = value,
-            Property::Sizing(value) => style.sizing = value,
-            Property::Overflow(value) => value.apply(style),
-            Property::Wrap(value) => style.wrap = value,
-            Property::Spacing(value) => value.apply(style),
-            Property::Table(value) => value.apply(style),
-            Property::Float(value) => style.float = value,
-            Property::Display(value) => style.display = value,
-            Property::ListStyleType(value) => style.list_style_type = value,
-            Property::Color(ref value) => style.color = value.clone(),
-            Property::Transform(value) => value.apply(style),
-            Property::Background(ref value) => value.apply(style),
         }
     }
 }

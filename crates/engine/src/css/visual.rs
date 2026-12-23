@@ -25,6 +25,7 @@ pub(super) struct Draft {
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
     pub limits: super::limits::Draft,
     pub text: super::text_spacing::Draft,
+    pub flex: Option<Box<super::flex::Draft>>,
 }
 
 impl Draft {
@@ -52,6 +53,7 @@ impl Draft {
             colors: None,
             limits: self.limits.resolve(output, parent, rem),
             text: None,
+            flex: self.flex.and_then(|v| v.resolve(output, parent, rem)),
         }
     }
 }
@@ -68,10 +70,11 @@ pub(crate) struct Effects {
     pub limits: Option<Box<super::limits::Limits>>,
     /// Shared by every descendant that inherits the same values.
     pub text: Option<std::sync::Arc<super::text_spacing::TextStyle>>,
+    pub flex: Option<Box<super::flex::Flex>>,
 }
 
 // Replay compares these dumps across revisions, including decorated
-// elements that have no text effect or size limits.
+// elements that have no text effect, size limits or flex values.
 impl std::fmt::Debug for Effects {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let mut s = f.debug_struct("Effects");
@@ -86,6 +89,9 @@ impl std::fmt::Debug for Effects {
         }
         if let Some(text) = &self.text {
             s.field("text", text);
+        }
+        if let Some(flex) = &self.flex {
+            s.field("flex", flex);
         }
         s.finish()
     }

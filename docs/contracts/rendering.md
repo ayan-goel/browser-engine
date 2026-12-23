@@ -230,6 +230,27 @@ and keep fixed-height overflow visible. Inline and run-in variants
 fit as a unit and align on the first item. A flex item's final width
 is unavailable as a query basis during cascade.
 
+For [flex alignment](../decisions/232-flex-layout.md), `gap` takes one or
+two values, row then column. Each is `normal` (zero) or a nonnegative
+px, em, rem or percentage length. Resolve a percentage against the
+matching content dimension and use zero while it is unknown.
+`justify-content` accepts normal, stretch, start, end, left, right,
+flex-start, flex-end, center, space-between, space-around and space-evenly.
+`align-items` accepts normal, stretch, start, end, self-start, self-end,
+flex-start, flex-end, center, baseline and first baseline. `align-self`
+adds auto. All are non-inherited, take the CSS-wide and rollback
+keywords and accept `var()`. Reject anything else as a whole declaration.
+
+End and center can overflow the start edge. The three space modes place
+overflowing items from the start. Automatic margins absorb positive free
+space on both axes before alignment. An item that is not stretched keeps
+its content height. Without a line of text its baseline is the bottom
+border edge. An aligned container exposes the shared baseline, or that
+of its first item. Table items align inside their existing slot. A
+positioned child keeps its static origin at the content start. In an
+[implicit grid](../decisions/177-grid-flow.md) only the row gap has an
+effect. It separates rows before surplus height is shared.
+
 For [block tables](../decisions/172-table-flow.md), retain explicit
 CSS roles independently of tag names. Group orphan rows and cells,
 including through boxless wrappers. Suppress hidden descendants before

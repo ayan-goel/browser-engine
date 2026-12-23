@@ -1802,3 +1802,21 @@ equality with explicit blocks, hits on both sides of each boundary, the
 column clamp at 999, 1,000 and 1,001 and the slot budget below and above
 its limit followed by a clean replay. Repeat that for a collapsed
 256 × 256 grid and one more row. The guest must match native bytes.
+## Flexible box layout
+
+Run on offline Linux with Rust 1.88.0, one job and incremental builds
+off. Repeat the engine and Clippy commands with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib --test flex_layout --test box_sizing --test mixed_contexts --test wpt
+cargo clippy --offline --locked -p engine --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features embedded --test flex_layout -- -D warnings
+cargo test --offline --locked --release -p isolator --features embedded --test flex_layout --test flex --test grid --test mixed_contexts -- --test-threads=1
+```
+
+Require every [original fragment](../../tests/compat/flex_layout.md) and
+separately the pinned observations. Record the two fixed
+[paint pauses](../decisions/071-paint-checkpoint.md) as measured. Never
+move a sample offset to pass them.

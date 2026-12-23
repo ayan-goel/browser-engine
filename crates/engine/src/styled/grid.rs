@@ -40,6 +40,9 @@ pub(super) struct Rows<'a> {
     container: Block,
     heights: Bounds,
     origin_y: f64,
+    // Used space between rows, never before the first or after the last.
+    gap: f64,
+    placed: bool,
     scene: Scene,
     rows: Vec<Row<'a>>,
     item: Option<ItemBox<'a>>,
@@ -53,19 +56,20 @@ impl<'a> Rows<'a> {
     // Both entry paths need a matching grid exit below all child visits.
     pub fn begin(
         stack: &mut Vec<Self>,
-        id: NodeId,
+        (id, style): (NodeId, &Computed),
         pending: &mut Vec<Visit<'a>>,
         flow: &mut Flow<'a>,
         sizes: &atomic::Sizes,
         heights: Bounds,
     ) {
         if flow.atomic.probe.is_none() {
-            stack.push(Self::open(flow, sizes.boxes[&id].minimum, heights));
+            let gap = style.flex().row_gap(flow.block.height);
+            stack.push(Self::open(flow, sizes.boxes[&id].minimum, gap, heights));
             pending.push(Visit::GridEnd);
         }
     }
 
-    fn open(flow: &mut Flow<'_>, minimum: f64, heights: Bounds) -> Self {
+    fn open(flow: &mut Flow<'_>, minimum: f64, gap: f64, heights: Bounds) -> Self {
         // The track may overflow a definite container. Keep the original
         // content box for the container's own paint and following siblings.
         let mut track = Block::viewport(flow.block.width.max(minimum));
@@ -73,6 +77,8 @@ impl<'a> Rows<'a> {
         Self {
             heights,
             origin_y: flow.block.y,
+            gap,
+            placed: false,
             container: mem::replace(&mut flow.block, track),
             scene: mem::take(&mut flow.scene),
             rows: Vec::new(),
@@ -130,7 +136,8 @@ impl<'a> Rows<'a> {
 
     pub fn close(mut self, flow: &mut Flow<'_>, inline: bool) {
         self.collect(flow, true);
-        let natural: f64 = self.rows.iter().map(|r| r.height).sum();
+        let gaps = self.gap * self.rows.len().saturating_sub(1) as f64;
+        let natural = gaps + self.rows.iter().map(|r| r.height).sum::<f64>();
         // Auto tracks share only positive free space. A short container
         // retains its declared height while later rows overflow visibly.
         let target = self
@@ -153,6 +160,10 @@ impl<'a> Rows<'a> {
     }
 
     fn place(&mut self, mut row: Row<'_>, extra: f64) {
+        // Streamed and retained rows share this single gap insertion.
+        if std::mem::replace(&mut self.placed, true) {
+            self.container.y += self.gap;
+        }
         let mut fallback = row.height;
         let mut offset = 0.;
         if let Some(ItemBox {

@@ -2,6 +2,7 @@ use super::*;
 
 pub(super) fn collect<'a>(
     children: &[Entry<'a>],
+    default: Align,
     input: &'a Input<'a>,
     flow: &Flow<'a>,
     sizes: &mut atomic::Sizes,
@@ -33,11 +34,15 @@ pub(super) fn collect<'a>(
         let mut image = None;
         let mut height = None;
         let mut edge = None;
+        let mut align = default;
         let mut replaced = false;
         let (mut wide, mut tall) = Default::default();
         let node = input.doc.get(entry.id).unwrap();
         if let NodeKind::Element { name, .. } = &node.kind {
             let style = &input.styles[&entry.id];
+            if style.flex().own != Align::Auto {
+                align = style.flex().own;
+            }
             // A table already owns its wrapper and decoration. Schedule
             // it intact inside its allocated slot.
             if !style.display.is_table() {
@@ -72,6 +77,7 @@ pub(super) fn collect<'a>(
             tall,
             replaced,
             first: 0,
+            align,
         };
         if !measuring {
             item.widths = item.basis(sizes.boxes[&entry.id], &flow.block, false);

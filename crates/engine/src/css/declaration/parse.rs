@@ -28,6 +28,7 @@ fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value
         | Property::Radius(_)
         | Property::Dimension(_)
         | Property::Limit(_)
+        | Property::Flex(_)
         | Property::Sizing(_) => {}
         _ => return None,
     }

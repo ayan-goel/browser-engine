@@ -6,28 +6,28 @@ impl ItemBox<'_> {
         self.edge.map_or(Edges::all(0.), InlineBox::inset)
     }
 
-    fn margin(&self) -> Edges<f64> {
+    pub(super) fn margin(&self) -> Edges<f64> {
         self.edge.map_or(Edges::all(0.), InlineBox::margin)
     }
 
-    fn vertical(&self) -> f64 {
+    pub(super) fn vertical(&self) -> f64 {
         let inset = self.inset();
         let margin = self.margin();
         inset.top + inset.bottom + margin.top + margin.bottom
     }
 
-    pub(super) fn open(&mut self, flow: &mut Flow<'_>, style: &Computed) -> Block {
+    pub(super) fn open(&mut self, flow: &mut Flow<'_>, style: &Computed, top: f64) -> Block {
         let mut block = Block::viewport(self.width);
         block.line_height = style.line_height;
         block.x = self.x;
-        block.y = flow.block.y + self.margin().top + self.inset().top;
+        block.y = top + self.margin().top + self.inset().top;
         self.first = flow.scene.items.len();
         // A definite single-line cross size can resolve percentage
         // children now. An auto line can only stretch decoration later.
+        // Items that never stretch keep their automatic content height.
         block.height = self.height.or_else(|| {
-            flow.block
-                .height
-                .map(|h| self.tall.fit((h - self.vertical()).max(0.)))
+            let line = flow.block.height.filter(|_| self.stretches())?;
+            Some(self.tall.fit((line - self.vertical()).max(0.)))
         });
         if flow.atomic.probe.is_none() {
             flow.atomic.first_baseline = None;
@@ -39,6 +39,10 @@ impl ItemBox<'_> {
     }
 
     pub(super) fn outer_height(&self, block: &Block, top: f64) -> f64 {
+        self.content_height(block, top) + self.vertical()
+    }
+
+    pub(super) fn content_height(&self, block: &Block, top: f64) -> f64 {
         let content = block.height.unwrap_or_else(|| {
             if let Some(pic) = self.image {
                 self.width * f64::from(pic.height) / f64::from(pic.width)
@@ -46,15 +50,19 @@ impl ItemBox<'_> {
                 block.y - top - self.margin().top - self.inset().top
             }
         });
-        self.tall.fit(content).max(0.) + self.vertical()
+        self.tall.fit(content).max(0.)
     }
 
-    fn paint(&self, scene: &mut Scene, top: f64, line: f64) -> Option<f64> {
+    pub(super) fn stretched(&self, line: f64) -> f64 {
+        self.height
+            .unwrap_or_else(|| self.tall.fit((line - self.vertical()).max(0.)))
+    }
+
+    // The caller supplies the used content height, already stretched where
+    // alignment asks for it, and the item's outer top edge.
+    pub(super) fn paint(&self, scene: &mut Scene, top: f64, height: f64) -> Option<f64> {
         let edge = self.edge?;
         let inset = edge.inset();
-        let height = self
-            .height
-            .unwrap_or_else(|| self.tall.fit((line - self.vertical()).max(0.)));
         let rect = Rect {
             x: self.x - inset.left,
             y: top + edge.margin().top,
@@ -108,7 +116,7 @@ impl Cursor<'_> {
             // A single layer needs no scratch copy at each nesting level.
             // Put decoration before its descendants, after prior siblings.
             let end = scene.items.len();
-            baseline = baseline.or(item.paint(scene, top, line));
+            baseline = baseline.or(item.paint(scene, top, item.stretched(line)));
             scene.items[item.first..].rotate_left(end - item.first);
         } else if let Some(first) = self.items.first() {
             // Interleave multiple layers in one pass. Negative margins
@@ -116,7 +124,7 @@ impl Cursor<'_> {
             let end = scene.items.len();
             let mut content = scene.items.split_off(first.first).into_iter();
             for (i, item) in self.items.iter().enumerate() {
-                let bottom = item.paint(scene, top, line);
+                let bottom = item.paint(scene, top, item.stretched(line));
                 if i == 0 {
                     baseline = baseline.or(bottom);
                 }

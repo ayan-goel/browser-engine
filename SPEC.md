@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.97 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-flex.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -536,6 +536,11 @@ owner and the ordinary service builds separate.
   as block flex. Apply CSS Display blockification to each flex
   item, including through contents wrappers.
   Reject competing roles as a unit. Keep HTML defaults unchanged.
+  For [flex alignment](docs/decisions/232-flex-layout.md), cascade
+  non-inherited `gap`, `row-gap`, `column-gap`, `justify-content`,
+  `align-items` and `align-self`. Accept nonnegative px, em, rem or
+  percentage gaps. Allow custom properties in each. Reject safe and
+  unsafe modifiers, last baseline and other unsupported values as a unit.
   In offline fixtures accept [position](docs/decisions/182-position-flow.md)
   as static (initial), absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
   Cascade top independently as auto, zero or a signed px, em or rem
@@ -857,6 +862,12 @@ owner and the ordinary service builds separate.
   to the line and keep fixed heights. Preserve independent child flow,
   image discovery, targets and hit areas. Place inline and run-in flex
   containers as atomic boxes with a first-item baseline.
+  Apply [gaps and alignment](docs/decisions/232-flex-layout.md) after
+  sizing the line. Subtract gaps before shrinking. Give positive free
+  space to automatic margins before justify-content. Align items at
+  the start, center, end or first shared baseline, or stretch automatic
+  heights. Keep paint, text, links and targets in source order. Apply
+  the row gap between implicit grid rows. Leave other grid alignment open.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
@@ -1318,6 +1329,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-flex.1 | 2026-12-23 | [Flex gaps and alignment](docs/progress.md#flex-gaps-and-alignment) position one offline row and space implicit grid rows (M6, X1, R05–R09, S03, V01–V04). |
 | 0.97 | 2026-12-24 | [Box, text, table and trust evidence](docs/progress.md#box-text-table-and-trust-evidence) registers 898 local observations and joins the offline certificate, document and worker studies (M4, M5, M6, X1, A03, F03, J01–J03, R05–R09, S01–S04). |
 | 0.95-table.4 | 2026-12-23 | [Collapsed borders](docs/progress.md#collapsed-borders) resolve and paint shared solid borders under the slot budget offline (M6, X1, R05–R09, S03, V01–V02). |
 | 0.95-table.3 | 2026-12-23 | [Border spacing](docs/progress.md#border-spacing) separates cells with inherited gaps and clips the layers behind them offline (M6, X1, R05–R09, V01–V02). |

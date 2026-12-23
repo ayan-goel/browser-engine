@@ -1,4 +1,5 @@
 use super::*;
+use crate::css::Content;
 
 impl ItemBox<'_> {
     fn auto_margins(&self) -> usize {
@@ -53,8 +54,9 @@ impl ItemBox<'_> {
     }
 }
 
-pub(super) fn distribute(items: &mut [ItemBox<'_>], parent: &Block) {
-    let space = parent.width - items.iter().map(ItemBox::extra).sum::<f64>();
+pub(super) fn distribute(items: &mut [ItemBox<'_>], parent: &Block, gap: f64, content: Content) {
+    let gaps = gap * items.len().saturating_sub(1) as f64;
+    let space = parent.width - gaps - items.iter().map(ItemBox::extra).sum::<f64>();
     let total = items
         .iter()
         .map(|i| i.limit(i.widths.preferred))
@@ -64,11 +66,25 @@ pub(super) fn distribute(items: &mut [ItemBox<'_>], parent: &Block) {
     } else {
         1.
     };
+    let mut free = space;
+    for item in items.iter_mut() {
+        item.width = item.limit(item.widths.preferred * factor);
+        free -= item.width;
+    }
+    // Rounding after a full shrink must not nudge aligned items.
+    if free.abs() <= space.abs() * 1e-12 {
+        free = 0.;
+    }
+    // Automatic margins take positive space before any distribution. On
+    // overflow they are zero and alignment sees the whole deficit.
     let margins = items.iter().map(ItemBox::auto_margins).sum::<usize>();
-    let auto = (space - total).max(0.) / margins.max(1) as f64;
-    let mut x = parent.x;
+    let mut auto = 0.;
+    if margins > 0 && free > 0. {
+        auto = std::mem::take(&mut free) / margins as f64;
+    }
+    let spacing = justify::Spacing::new(content, free, items.len());
+    let mut x = parent.x + spacing.start;
     for item in items {
-        let width = item.limit(item.widths.preferred * factor);
         if let Some(edge) = item.edge {
             if edge.style.margin().left == Length::Auto {
                 x += auto;
@@ -81,8 +97,7 @@ pub(super) fn distribute(items: &mut [ItemBox<'_>], parent: &Block) {
         } else {
             item.x = x;
         }
-        item.width = width;
-        x += width;
+        x += item.width + gap + spacing.between;
     }
 }
 

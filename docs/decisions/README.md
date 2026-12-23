@@ -208,6 +208,7 @@
 | [229 · Pinned complex shaping](229-pinned-shaper.md) | Offline comparison | M6, R05–R09, S03, local HarfBuzz positions replayed through Rust masks |
 | [230 · Box limits](230-box-limits.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, minimum and maximum sizes across existing layout modes |
 | [231 · Text spacing and case](231-text-spacing.md) | Offline fixtures | M6, X1, R05–R09, B04–B05, S03, V01–V04, source-preserving runs, tracking after kerning and first-line indentation |
+| [232 · Flexible box layout](232-flex-layout.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, gaps, alignment and source-ordered placement |
 | [233 · Table spans](233-table-spans.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V02, bounded cell spans and shared track growth |
 | [233 · Table spans](233-table-spans.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V02, bounded cell spans, shared track growth and cell alignment |
 | [233 · Table spans](233-table-spans.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V02, bounded cell spans, shared track growth, cell alignment and spacing |

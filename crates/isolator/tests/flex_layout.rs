@@ -1,0 +1,60 @@
+#![cfg(feature = "embedded")]
+
+use protocol::{Operation, PageFrame, PageRequest, Resource, Window, render::Mode};
+
+const WIDTH: u16 = 120;
+const HEIGHT: u16 = 100;
+type Box = (&'static str, [u8; 4], [u16; 4]);
+
+// Compare complete guest and native replies, then derive each pixel and
+// destination from literal rectangles. Later boxes cover earlier ones.
+fn check(html: &str, sheet: &str, mask: u8, boxes: &[Box]) {
+    let base = "body{margin:0;font-size:20px;line-height:20px}\
+                #one{background:red}#two{background:blue}#three{background:lime}";
+    let request = PageRequest {
+        window: Window {
+            width: WIDTH.into(),
+            height: HEIGHT.into(),
+            offset: 0,
+        },
+        html: format!("<link rel=stylesheet href=base>{html}").into_bytes(),
+        style_blocks: mask,
+        resources: [("base".into(), Resource::Sheet(format!("{base}{sheet}")))].into(),
+    };
+    let id = Operation::new(1, 1, 8).unwrap();
+    let mut bytes = Vec::new();
+    request.write(&mut bytes, id).unwrap();
+    let guest = isolator::serve(8, id.ids(), &bytes).unwrap();
+    let mut native = Vec::new();
+    protocol::render::serve(Mode::Page, id, &bytes[..], &mut native).unwrap();
+    assert!(guest == native, "mask {mask}");
+    let frame = PageFrame::read(&guest[..], id, request.window).unwrap();
+    for (x, y) in (0..WIDTH).flat_map(|x| (0..HEIGHT).map(move |y| (x, y))) {
+        let hit = boxes
+            .iter()
+            .rfind(|(_, _, [l, t, w, h])| (*l..l + w).contains(&x) && (*t..t + h).contains(&y));
+        let (link, color) = hit.map_or((None, [255; 4]), |b| (Some(b.0), b.1));
+        let at = 4 * (usize::from(y) * usize::from(WIDTH) + usize::from(x));
+        assert_eq!(&frame.rgba[at..at + 4], &color, "mask {mask}, ({x},{y})");
+        assert_eq!(frame.hit_test(x, y), link, "mask {mask}, ({x},{y})");
+    }
+}
+
+const RED: [u8; 4] = [255, 0, 0, 255];
+const BLUE: [u8; 4] = [0, 0, 255, 255];
+
+#[test]
+fn style_masks_move_aligned_pixels_and_links_together() {
+    let html = "<style>main{justify-content:center;gap:10px}</style>\
+        <main><a id=one href=one></a><a id=two href=two style='align-self:end'></a></main>";
+    let sheet = "main{display:flex;width:100px;height:60px}a{width:20px;height:20px}";
+    for mask in 0..4 {
+        let (one, two) = if mask & 1 == 0 { (25, 55) } else { (0, 20) };
+        let y = if mask & 2 == 0 { 40 } else { 0 };
+        let boxes = [
+            ("one", RED, [one, 0, 20, 20]),
+            ("two", BLUE, [two, y, 20, 20]),
+        ];
+        check(html, sheet, mask, &boxes);
+    }
+}

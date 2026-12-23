@@ -2,6 +2,9 @@
 
 **Offline fixtures · 2026-12-23 · M6 · X1, R04–R09, S03, V01–V04**
 
+[ADR 232](232-flex-layout.md) later adds gaps, alignment and automatic
+cross margins on top of this row. Its default path is unchanged.
+
 ## Box generation
 
 [CSS Display 3](https://www.w3.org/TR/css-display-3/#the-display-properties)

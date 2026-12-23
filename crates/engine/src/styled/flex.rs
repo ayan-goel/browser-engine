@@ -1,13 +1,16 @@
 //! Default horizontal flex layout. One cursor owns the row while the
 //! existing iterative formatter measures or places each item's contents.
 use super::*;
-use crate::css::Bounds;
+use crate::css::{Align, Bounds};
 use atomic::Widths;
 use std::ops::Range;
 use visit::Entry;
 
+mod align;
 mod items;
+mod justify;
 mod place;
+mod schedule;
 mod size;
 
 struct ItemBox<'a> {
@@ -24,6 +27,7 @@ struct ItemBox<'a> {
     // Controls and images can compress below their natural width.
     replaced: bool,
     first: usize,
+    align: Align,
 }
 
 pub(super) struct Cursor<'a> {
@@ -38,6 +42,8 @@ pub(super) struct Cursor<'a> {
     intrinsic: Widths,
     baseline: Option<f64>,
     previous: Option<f64>,
+    // Present only if some item can move across the line.
+    aside: Option<align::Aside>,
 }
 
 pub(super) fn row<'a>(
@@ -64,9 +70,20 @@ pub(super) fn row<'a>(
             true
         }
     });
-    let mut items = items::collect(&children, input, flow, sizes);
+    let style = parent.inherited.flex();
+    let mut items = items::collect(&children, style.items, input, flow, sizes);
+    let mut intrinsic = Widths::default();
+    let mut aside = None;
     if flow.atomic.probe.is_none() {
-        size::distribute(&mut items, &flow.block);
+        let gap = style.column_gap(Some(flow.block.width));
+        size::distribute(&mut items, &flow.block, gap, style.justify);
+        aside = align::Aside::needed(&items);
+    } else {
+        // Percentage gaps have no basis yet. Fixed ones separate items
+        // under both contributions, since this line never wraps.
+        let gaps = style.column_gap(None) * items.len().saturating_sub(1) as f64;
+        intrinsic.minimum = gaps;
+        intrinsic.preferred = gaps;
     }
     Visit::Flex(Box::new(Cursor {
         input,
@@ -77,9 +94,10 @@ pub(super) fn row<'a>(
         outer: None,
         heights,
         natural: 0.,
-        intrinsic: Widths::default(),
+        intrinsic,
         baseline: None,
         previous: flow.atomic.first_baseline,
+        aside,
     }))
 }
 
@@ -109,11 +127,15 @@ impl<'a> Cursor<'a> {
                 self.intrinsic.minimum += widths.minimum + item.extra();
             } else {
                 flow.block.gap();
-                self.natural = self.natural.max(item.outer_height(&flow.block, parent.y));
-                if self.next == 1 {
-                    self.baseline = flow.atomic.first_baseline;
-                }
                 flow.scene.height = flow.scene.height.max(flow.block.y);
+                if let Some(aside) = &mut self.aside {
+                    aside.collect(item, flow);
+                } else {
+                    self.natural = self.natural.max(item.outer_height(&flow.block, parent.y));
+                    if self.next == 1 {
+                        self.baseline = flow.atomic.first_baseline;
+                    }
+                }
             }
             flow.block = parent;
         }
@@ -121,120 +143,23 @@ impl<'a> Cursor<'a> {
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 sizes.boxes.insert(self.parent.id, self.intrinsic);
                 probe.widths.include(self.intrinsic);
+            } else if let Some(aside) = self.aside.take() {
+                self.align(aside, flow);
             } else {
                 self.finish(flow);
             }
             return self.parent.inherited;
         };
-        let children = &self.children[item.range.clone()];
-        let entry = children[0];
         let style = item.edge.map_or(self.parent.inherited, |e| e.style);
-        let block = item.open(flow, style);
+        let block = if let Some(aside) = &mut self.aside {
+            aside.begin(flow);
+            item.open(flow, style, 0.)
+        } else {
+            let top = flow.block.y;
+            item.open(flow, style, top)
+        };
         self.outer = Some(std::mem::replace(&mut flow.block, block));
         self.next += 1;
-        let input = self.input;
-        let edge = item.edge;
-        let image = item.image;
-        let heights = item.tall;
-        if let Some(edge) = edge
-            && let Some(face) = form::Face::read(input.doc, input.doc.get(entry.id).unwrap())
-        {
-            // The cursor owns the border box. Fit only the contents here
-            // so flex allocation never subtracts the same edges twice.
-            let (width, height) = face.intrinsic(style, flow.measure);
-            if let Some(probe) = flow.atomic.probe.as_mut() {
-                probe.widths = Widths {
-                    minimum: width,
-                    preferred: width,
-                };
-            } else {
-                let height = *item.height.get_or_insert(heights.fit(height));
-                flow.block.height = Some(height);
-                let bounds = Rect {
-                    x: flow.block.x,
-                    y: flow.block.y,
-                    width: item.width,
-                    height,
-                };
-                face.paint(flow, bounds, edge);
-            }
-            pending.push(Visit::Flex(self));
-            return style;
-        }
-        if let Some(edge) = edge {
-            pending.push(Visit::Flex(self));
-            let node = input.doc.get(entry.id).unwrap();
-            let NodeKind::Element { name, attributes } = &node.kind else {
-                unreachable!()
-            };
-            let plan = input.plan.as_ref().unwrap();
-            if let Some(&n) = plan.numbers.get(&entry.id) {
-                lines.marker =
-                    marker::emit(flow, flow.block.x - edge.inset().left, style, entry.link, n);
-            }
-            if name == "img" {
-                if let Some(probe) = flow.atomic.probe.as_mut() {
-                    // A percentage basis is unresolved in this pass. Keep
-                    // the intrinsic image floor until placement can cap it.
-                    let phase = Phase::Intrinsic;
-                    let width = flow.block.dimensions(style, phase).0;
-                    if let Some(pic) = image {
-                        let natural = f64::from(pic.width);
-                        let preferred = if matches!(style.width(), Length::Percent(_)) {
-                            natural
-                        } else {
-                            pic.size(style, &flow.block, phase).0
-                        };
-                        probe.widths = Widths {
-                            minimum: natural.min(preferred),
-                            preferred,
-                        };
-                    } else if let Some(width) = width {
-                        probe.widths = Widths {
-                            minimum: width,
-                            preferred: width,
-                        };
-                        return style;
-                    }
-                }
-                if image.is_none()
-                    && let Some(alt) = attributes.get("alt")
-                {
-                    lines.text(
-                        alt,
-                        Inline::new(style, entry.link),
-                        style.white_space(),
-                        flow,
-                    );
-                }
-            } else if style.display.is_flex() {
-                pending.push(row(
-                    Entry {
-                        inherited: style,
-                        ..entry
-                    },
-                    input,
-                    flow,
-                    sizes,
-                    heights,
-                ));
-            } else {
-                if style.display.is_grid() {
-                    grid::Rows::begin(grids, entry.id, pending, flow, sizes, heights);
-                }
-                Visit::children(pending, &node.children, style, entry.link);
-                plan.prepend(entry.id, style, pending);
-            }
-        } else {
-            let end = pending.len();
-            pending.extend(
-                children
-                    .iter()
-                    .rev()
-                    .map(|e| Visit::Enter(e.id, e.inherited, e.link, 0)),
-            );
-            pending.insert(end, Visit::Flex(self));
-        }
-        style
+        self.schedule(flow, lines, pending, sizes, grids)
     }
 }
