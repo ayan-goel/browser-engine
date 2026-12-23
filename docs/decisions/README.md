@@ -192,6 +192,7 @@
 | [213 · Basic block transforms](213-basic-transforms.md) | Offline fixtures | M6, X1, R04–R09, S03, center scaling, ordered translation, clips, hits and text replay |
 | [214 · Sticky block flow](214-sticky-flow.md) | Offline fixtures | M6, R05–R06, R08–R09, S03, X1, page scroll, containing bounds and stacking order |
 | [215 · Rounded borders](215-rounded-borders.md) | Offline fixtures | M6, R05–R09, X1, S03, per-side border colors and rounded paint and hits |
+| [218 · Bookmarked reading catalog](218-script-catalog.md) | Compiled fixtures only | M5, J01–J03, R03, R05, R08, S02–S03, fixed clicks, virtual previews and stale delivery |
 | [219 · Reader text projection](219-reader-projection.md) | Bundled reader | B04–B05, R08–R09, V04, selection, search and accessible link geometry |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

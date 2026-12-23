@@ -22,6 +22,12 @@ each task. The [host slot](../../crates/script/tests/host/slot.rs) and
 [process owner](../../crates/script/tests/host/peer.rs) are test code shared
 with the [Mac stage](../../tests/macos/script/ScriptStage.swift). See [ADR 098](../decisions/098-script-session.md).
 
+The [catalog](../../crates/script/fixtures/catalog.html) handles delegated
+clicks on saved essays. Fixed inputs select consecutive rows. The worker
+uses the session width for screen styles and layout. The [supervisor](../../crates/script/tests/supervisor/session/catalog.rs)
+compares native blocks with the complete button and status frames and
+rejects stale operations across processes. See [ADR 218](../decisions/218-script-catalog.md).
+
 [Document edits](../../crates/engine/src/html/dom/mutation.rs) preflight the
 existing arena and invalidate computed state via `Document::take_dirty`.
 Only ASCII element and attribute names starting with a letter and continuing

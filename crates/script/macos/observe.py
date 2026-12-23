@@ -57,7 +57,7 @@ def replies(output):
         size = HEADER.size + (FRAME if flags & 2 else 0)
         if magic != b"BSS1" or phase != 2 or len(output) < size:
             raise SystemExit("unexpected worker output")
-        found.append((document, operation, posted, reads))
+        found.append((document, operation, flags, posted, reads))
         output = output[size:]
     return found
 
@@ -101,7 +101,8 @@ totals = set()
 # stands for reload, Back and recovery, and must report no submission.
 for name, actions, posted in (("submitted", (1, 2), 2), ("reopened", (1, 3), 0)):
     seen, output = observe([worker, "session", "forms"], inside, request(1, *actions))
-    if replies(output) != [(1, 1, 0, 0), (1, 2, posted, 0)] or seen["bytes"] != len(output):
+    expected = [(1, 1, 3, 0, 0), (1, 2, 1 if posted else 0, posted, 0)]
+    if replies(output) != expected or seen["bytes"] != len(output):
         raise SystemExit(f"{name} session wrote more than its replies")
     if any(seen[key] for key in ZERO):
         raise SystemExit(f"{name} session transferred data: {seen}")
@@ -110,3 +111,13 @@ for name, actions, posted in (("submitted", (1, 2), 2), ("reopened", (1, 3), 0))
           f" kernel messages {seen['kernel_messages']}")
 if totals != {idle["kernel_messages"]}:
     raise SystemExit("a session sent more kernel messages than an idle program")
+
+# Two rapid clicks must cancel the first preview. Require the idle turns
+# to return headers only, and account for every byte on the observed pipe.
+actions = (1, 2, 2, 3, 3, 2, 3, 2, 3, 3)
+flags = (3, 3, 3, 3, 0, 3, 3, 3, 3, 0)
+seen, output = observe([worker, "session", "catalog"], inside, request(1, *actions))
+expected = [(1, number, flag, 0, 0) for number, flag in enumerate(flags, 1)]
+if replies(output) != expected or seen["bytes"] != len(output) or any(seen[key] for key in ZERO):
+    raise SystemExit(f"unexpected catalog session transfers: {seen}")
+print(f"session catalog: {seen['bytes']} reply bytes, zero other transfers")

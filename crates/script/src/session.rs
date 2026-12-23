@@ -30,8 +30,19 @@ const arm = () => setTimeout(() => {
 });
 </script>"#;
 
+// Resolve the next click inside the compiled document. No target or
+// selector comes from the pipe, including after the last row wraps.
+const NEXT_ESSAY: &str = r##"(() => {
+    const list = document.querySelector("#shelf");
+    const titles = Array.from(list.querySelectorAll("button"));
+    const current = list.querySelector("[data-selected]");
+    const next = titles[(titles.indexOf(current) + 1) % titles.length];
+    next.dispatchEvent(new Event("click", {bubbles: true}));
+})()"##;
+
 fn fixture(name: &str) -> Option<Fixture> {
     let (page, input, stall) = match name {
+        "catalog" => (include_str!("../fixtures/catalog.html"), NEXT_ESSAY, false),
         "event" => (include_str!("../fixtures/event.html"), "fire()", false),
         "forms" => (
             include_str!("../fixtures/forms.html"),

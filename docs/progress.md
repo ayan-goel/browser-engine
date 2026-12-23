@@ -28,6 +28,52 @@ uses the dev profile. Repeating with the correct profile completed
 the first interrupted Rust run. The chrome study stayed offscreen.
 Physical VoiceOver and multi-display behavior remain unverified.
 
+## Catalog session
+
+**2026-12-23 · Revision 0.93-catalog.1 · M5 · J01–J03, R03, R05, R08, S02–S03**
+
+On Linux x86-64 with Rust 1.88.0, the new supervisor check on
+`53b4cf6` first failed at Open. The old worker closed without a
+reply. [ADR 218](decisions/218-script-catalog.md) adds one
+[compiled page](../crates/script/fixtures/catalog.html) and one
+fixed click to the existing session harness. Reusing Input keeps the
+target inside the VM and lets the supervisor delay a real frame.
+The cost is a fixed order and width. The host uses ordinary blocks
+to check the buttons without reusing the page's CSS or script.
+Both paths still share the engine, fonts and painter.
+
+The [ten operations](verification/script.md#catalog-session) matched
+eight complete 320×100 frames and two idle replies. A rapid second
+click cancelled the first preview. Replacement refused the first
+document's preview while a fresh click with the same operation
+number remained pending. Retired input and turn requests each gave
+status 2 with no reply. All catalog replies reported zero fixture
+reads and submissions.
+
+An initial Linux diagnostic assumed one write each for the ten
+headers and eight frames. The worker issued 19 writes. A pipe
+write need not coincide with a packet boundary. Compare bytes
+instead. With an empty environment and the worker in `/`, decode
+the ten replies using the [observer](../crates/script/macos/observe.py)
+packet helpers. Before closing stdin, compare the child's
+`/proc/PID/io` counters with the decoded length. Both profiles
+reported 1,024,160 bytes in `wchar` and zero in `write_bytes`.
+A separate strace 6.8 summary using the [transfer filter](verification/script.md#offline-request-observation)
+showed only execve and those writes. The two form controls each
+returned 128,032 bytes. These samples cannot establish isolation.
+
+All four script tests passed in debug and release, none ignored
+or filtered. Strict Clippy passed on all script targets in both
+profiles with the [documented commands](verification/script.md#catalog-session).
+All six script pins including both unchanged MDN pages and their
+license matched, as did the 16 shared fixture pins. Script formatting,
+the single-engine guard, validation of 279 documents and staged
+whitespace checks passed. Repeat the registered supervisor
+and transfer checks on a signed Mac worker. No Mac, workspace-wide
+suite or live loads here. J1–J3 stay closed for compiled fixtures
+only. S1–S3 remain open. No change to the reader, wire, budgets,
+permissions or public gates.
+
 ## Inline storage verification
 
 **2026-12-23 · Revision 0.92.1 · M6 · R06, R08, V01–V04**

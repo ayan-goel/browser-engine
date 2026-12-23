@@ -3,7 +3,7 @@
 ## M5 script experiments
 
 Use Rust 1.88 and a C compiler. Fetch locked dependencies before going offline.
-Verify all five files with `shasum -a 256 -c crates/script/fixtures/SHA256SUMS`
+Verify all six files with `shasum -a 256 -c crates/script/fixtures/SHA256SUMS`
 before building. Run `cargo test --offline --locked -p script -- --nocapture` for the
 [worker suite](../../crates/script/tests/supervisor/mod.rs). On Apple Silicon
 run `sh crates/script/macos/check.sh` to exercise a signed release copy.
@@ -234,7 +234,7 @@ cargo test --offline --locked -p engine --lib -- html:: css::selector::
 
 Require silent status 0 for `dom-lists` under the existing two-second
 watchdog and silent status 2 for `dom-lists extra` and `session dom-lists`.
-Keep the [five source pins](../../crates/script/fixtures/SHA256SUMS)
+Keep the [source pins](../../crates/script/fixtures/SHA256SUMS)
 and all nine MDN selector refusals. Test query sizes of 513, 514 and
 515 bytes, invalid suffixes and the absence of a global Proxy.
 
@@ -325,7 +325,7 @@ native queue length.
 
 ## Script sessions
 
-The portable and signed suites both drive [four fixtures](../../crates/script/src/session.rs)
+The portable and signed suites both drive [five fixtures](../../crates/script/src/session.rs)
 through [fixed messages](../decisions/098-script-session.md). Require
 `session frames, late replies and submissions passed`. The
 [checks](../../crates/script/tests/supervisor/session.rs) compare all
@@ -341,6 +341,56 @@ through [fixed messages](../decisions/098-script-session.md). Require
    worker. Every new process must report zero submissions.
 5. Send a wrong first operation, a gap, a repeat, a second open and another
    document. Require exit 2 and no further reply.
+
+## Catalog session
+
+Check the [six source pins](../../crates/script/fixtures/SHA256SUMS) and
+run the complete script suite with Rust 1.88.0 on an offline host.
+On Apple Silicon also run `sh crates/script/macos/check.sh`. Both
+supervisors must print `catalog selections, timer cancellation and replacement passed`.
+
+```sh
+shasum -a 256 -c crates/script/fixtures/SHA256SUMS
+export CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
+for profile in '' --release; do
+    nice -n 12 cargo test --locked --offline -p script $profile -- --test-threads=1 --nocapture
+    nice -n 12 cargo clippy --locked --offline -p script $profile --all-targets -- -D warnings
+done
+```
+
+The [host](../../crates/script/tests/supervisor/session/catalog.rs)
+uses only Open, Input and Turn with the [compiled page](../../crates/script/fixtures/catalog.html).
+Compare each painted frame to 128,000 bytes of native, script-free blocks
+at scale one. Check the three right edges independently at x = 319 and
+y = 30, 50 and 70. Only the selected row has RGB (201, 236, 217).
+Require changed status pixels in the bottom 20 rows after each edit.
+
+| Operation | Selected title | Status |
+| --- | --- | --- |
+| 1 · Open | None | Choose an essay |
+| 2 · Input | After the Tides | Selected: After the Tides |
+| 3 · Input | The Glass Forest | Selected: The Glass Forest |
+| 4 · Turn | The Glass Forest | The Glass Forest / 8 min |
+| 5 · Turn | Unchanged | Idle, no paint |
+| 6 · Input | Map of the Moon | Selected: Map of the Moon |
+| 7 · Turn | Map of the Moon | Map of the Moon / 4 min |
+| 8 · Input | After the Tides | Selected: After the Tides |
+| 9 · Turn | After the Tides | After the Tides / 6 min |
+| 10 · Turn | Unchanged | Idle, no paint |
+
+The first preview must be cancelled. Require zero fixture reads and
+submissions throughout. The [Mac observer](../../crates/script/macos/observe.py)
+requires exactly eight frames and ten headers (1,024,160 bytes) and
+zero other observed transfers.
+
+In a separate run send the first preview turn and reload before
+delivering its reply. The replacement must open unselected with no
+pending timer. Refuse the old complete preview at operation three while
+a fresh click is outstanding at operation three. Require unchanged
+pixels and commit count, then accept the click and fresh preview.
+Send a retired input and a retired turn separately to new workers at
+the expected operation. Both must close silently with status 2. Require
+the same refusal for standalone `catalog` and `session catalog extra`.
 
 ## Script limits in bytes and time
 
@@ -382,8 +432,9 @@ probe, signs it with only App Sandbox and loads the [observer](../../crates/scri
 from its bundle. It needs no administrator rights. Counts start after
 libSystem and cover the whole program. No argument, path or buffer is recorded.
 
-Require zero for every counter in each case, exactly the reply bytes for the
-two sessions, and one moved counter per [control](../../crates/script/macos/control.c).
+Require zero for each prohibited transfer counter and exactly the reply
+bytes for the two form sessions and the catalog session. Check that each
+[control](../../crates/script/macos/control.c) moves the expected counters.
 Kernel message totals must match between a run that submits and one that
 does not. Any network or service import in the worker fails the check.
 

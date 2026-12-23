@@ -1,5 +1,6 @@
 use crate::dom::{self, Dom, Shared};
 use crate::runtime::{Failure, Vm};
+use crate::wire::WIDTH;
 use engine::html::{self, Document};
 use engine::image::Images;
 use engine::paint::{Painter, View};
@@ -57,12 +58,19 @@ pub struct Frame {
 }
 
 fn render(painter: &mut Painter, document: &Document, height: usize) -> Result<Frame, Failure> {
-    let styles = css::compute(document, &|_| None);
-    let scene = styled::layout(document, &styles, 320., &|text, font| {
+    // The fixed frame never resizes. Match media rules at the same CSS
+    // width as layout without consulting the host display.
+    let (styles, _) = css::compute_for_width(
+        document,
+        &|_| None,
+        css::InlinePolicy::default(),
+        WIDTH as f64,
+    );
+    let scene = styled::layout(document, &styles, WIDTH as f64, &|text, font| {
         painter.measure(text, font)
     });
     let view = View {
-        width: 320,
+        width: WIDTH,
         height,
         scale: 1.,
         scroll: 0.,

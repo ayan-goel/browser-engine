@@ -4,6 +4,12 @@
 accepts only compiled case names. The [MDN form](../decisions/080-offline-page.md)
 and [MDN tiles](../decisions/084-mdn-delegation.md) run with synthetic input.
 [Fixed sessions](../decisions/098-script-session.md) return one frame per task.
+The [catalog session](../decisions/218-script-catalog.md) takes one click
+per input, cycling through three compiled titles. Match compact screen
+styles at the fixed frame width. Replace the selected detail on each
+click and show the latest reading time only after a virtual turn and its
+promise job. Reject late requests and replies across document replacement.
+Require zero fixture reads and submissions at every checkpoint.
 A separate test supervisor kills and reaps stalled children. Test QuickJS
 limits and denial probes before interaction fixtures. No reader linkage,
 runtime document input or public script mode.

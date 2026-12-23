@@ -33,6 +33,9 @@ Returning frame hashes would hide the late frame that the test must refuse.
 Connecting the worker to ReaderPage would put a script route in the app
 before public scripting is approved.
 
+[ADR 218](218-script-catalog.md) adds a fifth session under this
+same message and lifetime contract.
+
 ## Heap measurement scope
 
 Revision 0.69 keeps the measured list rooted at all times. Its nodes
