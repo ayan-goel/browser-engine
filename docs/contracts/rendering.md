@@ -2,7 +2,8 @@
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
 RGBA function names, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
-keywords `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item` and `contents`.
+keywords `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
+`ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
 
@@ -62,7 +63,7 @@ row and cell heights as minima. Do not resolve table or cell width
 as a definite query basis before layout. Keep image and break handling
 separate from structural roles.
 
-A [run-in](../decisions/166-run-in.md) accepts optional `flow` and
+A [flow run-in](../decisions/166-run-in.md) accepts optional `flow` and
 `list-item` once each in any order. Assemble adjacent inline-content
 run-ins through hidden siblings, comments and contents wrappers.
 Keep intervening whitespace with the sequence. Allow a collapsible
@@ -76,6 +77,16 @@ For a run-in list item, put its label and preserved space inside the
 inline box. A nested run-in in the same inline context computes to
 inline or inline list-item. Share the measured marker with ordinary
 inline items. Keep a run-in with visible block descendants separate.
+
+**[Horizontal ruby](../decisions/174-ruby-flow.md).** Accept one `ruby`
+with optional `inline`, `block` or `run-in` in either order. Use inline
+by default and inside a run-in for a nested run-in ruby. Require
+`ruby-base` and `ruby-text` alone. Pair an explicit base or a single
+text child of a ruby container with the next annotation. Use existing
+styles and links inside both levels. Center each row in the wider
+advance and keep both in one word. Suppress a duplicate annotation.
+Use the base line height and reserve the extra space needed above it
+for the annotation's em box. Keep HTML tag defaults and fonts unchanged.
 
 A [block flow root](../decisions/155-flow-root.md) takes one `flow-root`
 and optionally one `list-item` and one `block` in any order. Keep the

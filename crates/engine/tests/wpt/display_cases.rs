@@ -129,6 +129,15 @@ impl Case {
             (VALID, 67) | (COMPUTED, 69) => ("block table", "table"),
             (VALID, 37) | (COMPUTED, 40) => ("none", "none"),
             (VALID, 43) | (COMPUTED, 46) => ("contents", "contents"),
+            (VALID, 49) | (COMPUTED, 51) => ("ruby", "ruby"),
+            (VALID, 50) | (COMPUTED, 52) => ("ruby-base", "ruby-base"),
+            (VALID, 51) | (COMPUTED, 53) => ("ruby-text", "ruby-text"),
+            (VALID, 68) | (COMPUTED, 70) => ("block ruby", "block ruby"),
+            (VALID, 69) | (COMPUTED, 71) => ("ruby block", "block ruby"),
+            (VALID, 95) | (COMPUTED, 97) => ("inline ruby", "ruby"),
+            (VALID, 96) | (COMPUTED, 98) => ("ruby inline", "ruby"),
+            (VALID, 122) | (COMPUTED, 124) => ("run-in ruby", "run-in ruby"),
+            (VALID, 123) | (COMPUTED, 125) => ("ruby run-in", "run-in ruby"),
             (VALID, 47) | (COMPUTED, 49) => ("flow", "block"),
             (VALID, 58) | (COMPUTED, 60) => ("block flow", "block"),
             (VALID, 59) | (COMPUTED, 61) => ("flow block", "block"),
@@ -183,12 +192,10 @@ impl Case {
                 | 33..=34
                 | 36
                 | 40..=41
-                | 49..=51
                 | 62..=65
-                | 68..=69
-                | 87..=96
+                | 87..=94
                 | 105..=110
-                | 114..=123
+                | 114..=121
                 | 132..=137,
             )
             | (
@@ -199,12 +206,10 @@ impl Case {
                 | 36..=37
                 | 39
                 | 43..=44
-                | 51..=53
                 | 64..=67
-                | 70..=71
-                | 89..=98
+                | 89..=96
                 | 107..=112
-                | 116..=125
+                | 116..=123
                 | 134..=139,
             ) => return true,
             _ => panic!("unreviewed display call {self:?}"),

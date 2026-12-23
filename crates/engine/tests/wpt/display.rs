@@ -49,6 +49,11 @@ fn pinned_display() {
                 Display::TableRowGroup => "table-row-group",
                 Display::TableHeaderGroup => "table-header-group",
                 Display::TableFooterGroup => "table-footer-group",
+                Display::Ruby => "ruby",
+                Display::RubyBase => "ruby-base",
+                Display::RubyText => "ruby-text",
+                Display::BlockRuby => "block ruby",
+                Display::RunInRuby => "run-in ruby",
                 Display::Block => "block",
                 Display::Inline => "inline",
                 Display::InlineListItem => "inline list-item",
@@ -85,5 +90,5 @@ fn pinned_display() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known, skipped), (171, 100, 4));
+    assert_eq!((passed, known, skipped), (189, 82, 4));
 }

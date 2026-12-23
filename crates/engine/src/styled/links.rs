@@ -1,4 +1,22 @@
-use super::Scene;
+use super::{NodeId, Scene, run_in};
+
+pub(super) fn bind<'a>(
+    id: NodeId,
+    name: &str,
+    attributes: &'a std::collections::BTreeMap<String, String>,
+    plan: Option<&run_in::Plan<'_>>,
+    scene: &mut Scene,
+) -> (Option<usize>, Option<&'a String>) {
+    // A moved run-in already has source-order owners. Registering its
+    // descendants again would duplicate links and steal fragment IDs.
+    let anchor = attributes.get("id");
+    if let Some(plan) = plan {
+        let first = anchor.filter(|key| plan.anchors.get(key.as_str()) == Some(&id));
+        (plan.links.get(&id).copied(), first)
+    } else {
+        (register(name, attributes, scene), anchor)
+    }
+}
 
 pub(super) fn register(
     name: &str,

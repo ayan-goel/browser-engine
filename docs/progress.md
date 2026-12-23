@@ -201,6 +201,68 @@ temporary copy applied the same bounded diagnostic to v4 and found
 change. Recheck on the combined guest. No Mac or workspace-wide
 suite, new dependencies, access or gate changes.
 
+## Horizontal ruby
+
+On the table integration branch, a run-in ruby column inside a table
+cell reserved the wider annotation and its extra height exactly once.
+The next column, second row and both link hits matched at 40 and 320 px.
+Linux passed 342 debug engine tests, nine WPT tests and strict engine
+Clippy. At this step 505 of 592 observations matched, 82 remained known
+display failures and five were skipped.
+
+**2026-12-22 · Revision 0.81-ruby-flow.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+At `e06f0ca` the six new native layout checks failed and the unchanged
+display inputs exposed exactly 18 newly expected matches as failures.
+[ADR 174](decisions/174-ruby-flow.md) keeps each pair in the current
+word. The image path would introduce unwanted breaks and flattening
+would lose annotation geometry. The extra temporary spans allow both
+rows to retain their own paint, links and targets. Inline, block and
+run-in ruby share this code. Text-only pairs use normal or nowrap.
+No tag defaults, font changes or general multi-level ruby support.
+
+Two additional Wasm controls found that edge spaces could wrap and
+a preserved newline in a base could disappear. Discard standalone
+outer whitespace nodes and leave preserved-break subtrees to normal
+traversal. The [boundary checks](../crates/engine/src/styled/tests/ruby/boundaries.rs)
+also cover a tall line, an outside marker, deep styling and recovery
+after exceeding a font limit.
+
+On x86-64 Linux, Rust 1.88.0, debug and release each passed 211
+`engine --lib -- css:: styled::` tests, nine `--test wpt` tests and
+strict Clippy for the engine library and tests. All three inline forms
+matched independently stacked RGBA at 320 and 1024 px. Of the same
+[592 observations](../tests/wpt/README.md#combined-observations), 489
+matched, 98 display calls retained both fallback styles and five were
+skipped. Display alone had 173 matches and four skips in 275 calls.
+No unexpected results. All 24 WPT and 16 fixture checksums passed.
+
+Release builds of the [comparison probe](../benchmarks/compact-edges.md#reproduction)
+and [allocation example](../benchmarks/README.md#viewport-allocation-requests)
+ran serially against the original engine at `e06f0ca`. All twelve
+scene and frame streams matched across 312,483,160 bytes. All 618
+allocation rows matched across six workloads. Computed style remained
+232 bytes. These retained fixtures do not exercise the new modes.
+
+The rebuilt 3,311,460-byte guest had SHA-256
+`98082afc3317fcd7373a187c486e87b2c2473132383e5460e6427396aa528ac0`.
+Both whitespace probes matched their references. The module smoke test
+passed with zero imports. Release passed 12 serial embedded checks across
+`ruby`, `run_in`, `page` and `page_style`, including all four masks,
+v2/v4 comparisons, an offset band and typed refusals above 256 levels
+and 4,096 scalars. Strict release Clippy passed for the embedded ruby
+test and wasm32-unknown-unknown renderer.
+
+Before the boundary fixes, both [fixed paint observations](decisions/071-paint-checkpoint.md)
+passed on the initial guest. On the rebuilt guest four host controls
+passed but v2 and v4 both failed with `Output` at their unchanged
+5,901,000 and 5,906,000 fuel settings. The v2 failure diagnostic saw
+28,160 then 60,800 painted pixels at 5,893,000 plus 5,000. This is
+diagnostic evidence only. Repeat both checks on the integrated build.
+Formatting, the single-engine guard, documentation validation and the
+staged diff check passed. No workspace-wide suite or Mac runs. No
+calibration, public access, script, privacy or distribution change.
+
 ## Integrated line layout
 
 **2026-12-22 · Revision 0.80 · M4, M6 · F03, R05–R09, S01–S04**

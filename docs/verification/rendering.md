@@ -268,9 +268,9 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 171 matches, 100 known failures, four skips and zero
-unexpected results. Require exactly 116 parsed positive declarations,
-100 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 189 matches, 82 known failures, four skips and zero
+unexpected results. Require exactly 134 parsed positive declarations,
+82 rejected positives and 55 invalid rejections in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
@@ -291,6 +291,23 @@ as space grows. Compare full scenes and frames for repaired and
 explicit grids at 320 and 1024 px. Check cancellation and recovery,
 source links after group ordering, cell edges, image reflow and
 both sides of a nested block. Keep HTML display defaults unchanged.
+
+For [horizontal ruby](../decisions/174-ruby-flow.md), run
+`cargo test --offline --locked -p engine --lib -- ruby` in both profiles.
+Check [column geometry](../../crates/engine/src/styled/tests/ruby.rs)
+at 73 and 74 px, source links, duplicate annotations, anchors, block and
+run-in placement. Require all three inline spellings to match every pixel
+of independently stacked lines at 320 and 1024 px after cancellation.
+Check [line and resource boundaries](../../crates/engine/src/styled/tests/ruby/boundaries.rs)
+separately. Run `sh tests/build-renderer.sh` and
+`BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm" cargo test --offline --locked --release -p isolator --features embedded --test ruby -- --test-threads=1`.
+Require [native and guest](../../crates/isolator/tests/ruby.rs) agreement
+under all four v4 masks and on both sides of the 4,096-scalar ceiling.
+Compare v2 and v4 pixels, hit rows and a band starting at row 16.
+In the mixed grid test at 40 and 320 px, verify one annotation advance,
+row height and links even after moving the run-in to its receiver.
+Require exact v4 agreement at 255 and 256 levels and a document
+refusal at 257 even for transparent inline descendants.
 
 For [run-in flow](../decisions/166-run-in.md), run
 `cargo test --offline --locked -p engine --lib -- run_in` in both profiles.
@@ -398,7 +415,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 487 matches, 100 known failures and five skips across 592 observations.
+give 505 matches, 82 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

@@ -9,7 +9,7 @@ pub(super) struct Fragment<'a> {
 }
 
 impl Fragment<'_> {
-    fn paint(&self, flow: &mut Flow<'_>, right: f64, height: f64, last: bool) {
+    fn paint(&self, flow: &mut Flow<'_>, right: f64, height: f64, last: bool, ruby_row: bool) {
         let edge = self.edge;
         let style = edge.style;
         let mut border = style.border_width;
@@ -20,11 +20,16 @@ impl Fragment<'_> {
         if !last {
             border.right = 0.;
         }
+        let line_height = if ruby_row {
+            style.font.size
+        } else {
+            style.line_height
+        };
         let rect = Rect {
             x: self.x,
-            y: flow.block.y + (height - style.line_height) / 2. - inset.top,
+            y: flow.block.y + (height - line_height) / 2. - inset.top,
             width: right - self.x,
-            height: style.line_height + inset.top + inset.bottom,
+            height: line_height + inset.top + inset.bottom,
         };
         if !self.continuation {
             edge.locate(&mut flow.scene, rect.y);
@@ -41,7 +46,7 @@ pub(super) fn emit<'a>(
     forced: Option<f64>,
     marker: Option<usize>,
 ) {
-    let mut x = flow.block.x;
+    let x = flow.block.x;
     let mut height = forced.unwrap_or_default().max(flow.block.line_height);
     flow.block.gap();
     for fragment in active.iter_mut() {
@@ -51,9 +56,29 @@ pub(super) fn emit<'a>(
         height = height.max(fragment.edge.style.line_height);
     }
     height = line.iter().map(Span::height).fold(height, f64::max);
+    let extra = line
+        .iter()
+        .filter_map(|span| match &span.part {
+            Part::Ruby(column) => Some(column.extra(height)),
+            _ => None,
+        })
+        .fold(0., f64::max);
+    flow.block.y += extra;
     if let Some(index) = marker {
-        marker::align(&mut flow.scene, index, height);
+        marker::align(&mut flow.scene, index, height + 2. * extra);
     }
+    paint(flow, line, active, x, height, false);
+    flow.block.y += height;
+}
+
+pub(super) fn paint<'a>(
+    flow: &mut Flow<'_>,
+    line: &mut Vec<Span<'a>>,
+    active: &mut Vec<Fragment<'a>>,
+    mut x: f64,
+    height: f64,
+    ruby_row: bool,
+) {
     for span in line.drain(..) {
         match span.part {
             Part::Start(edge) => active.push(Fragment {
@@ -65,7 +90,7 @@ pub(super) fn emit<'a>(
             Part::End => {
                 let fragment = active.pop().expect("inline visits are paired");
                 let right = x + span.width - fragment.edge.margin().right;
-                fragment.paint(flow, right, height, true);
+                fragment.paint(flow, right, height, true, ruby_row);
             }
             Part::Text(text, style) | Part::Tabs(text, style) | Part::Marker(text, style) => {
                 let run = Run {
@@ -91,13 +116,13 @@ pub(super) fn emit<'a>(
                 scene.runs.push(run);
             }
             Part::Image(image) => image.place(flow, x, height),
+            Part::Ruby(column) => column.place(flow, x, span.width, height),
         }
         x += span.width;
     }
     // Close inner fragments first. Each outer decoration then moves in
     // front of the nested items in the list, so playback paints it beneath.
     for fragment in active.iter().rev() {
-        fragment.paint(flow, x, height, false);
+        fragment.paint(flow, x, height, false, ruby_row);
     }
-    flow.block.y += height;
 }

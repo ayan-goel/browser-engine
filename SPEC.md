@@ -422,6 +422,11 @@ owner and the ordinary service builds separate.
   `table-footer-group` individually. Preserve distinct computed roles
   through inheritance and blockify internal roles on the document root.
   Keep reader and HTML defaults unchanged.
+  Accept [ruby](docs/decisions/174-ruby-flow.md) alone or with one
+  inline, block or run-in outer role in either order. Default to inline.
+  Keep standalone ruby-base and ruby-text distinct through inheritance.
+  Blockify root ruby containers and convert root internal roles to block.
+  Reject unsupported combinations as a unit. Keep HTML defaults unchanged.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -517,6 +522,14 @@ owner and the ordinary service builds separate.
   source inheritance, targets, link order and numbering. Place a run-in
   list marker inside its inline box. Keep block descendants in a separate
   fallback group until atomic inline formatting is available.
+  In horizontal styled flow, pair adjacent text-only ruby-base and
+  ruby-text siblings, including anonymous containers and a single text
+  base inside ruby. Center Latin runs in the wider column, place the
+  annotation above its base, hide identical annotations and add only the
+  needed top space to the line. Preserve source styles, targets and link
+  hits. Wrap at ordinary separators between columns, never inside a pair.
+  Use the same columns inside block ruby and moved run-ins. Leave complex
+  structures to ordinary flow as described in ADR 174.
   In styled fixtures, lay out horizontal block tables with separate
   cell borders and zero spacing. Repair missing tables, rows and cells
   without mutating the DOM. Share content-sized columns, reflow cells
@@ -825,6 +838,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.81-ct-window.1 | 2026-12-22 | [CT snapshot intervals](docs/progress.md#ct-snapshot-intervals) retain publication bounds and recheck offline history (M4, F03, S03–S04). No gate change. |
 | 0.81-xpc-raster.1 | 2026-12-22 | [Embedded XPC raster](docs/progress.md#embedded-xpc-raster) checks one interpreted operation and refusal of reuse in an opt-in signed pair (M4, A03, R08–R09, S01–S04). No gate change. |
 | 0.81-table-flow.1 | 2026-12-22 | [Block table flow](docs/progress.md#block-table-flow) for offline M6 fixtures (X1, R05–R09, S03, V01–V04). No gate change. |
+| 0.81-ruby-flow.1 | 2026-12-22 | [Horizontal ruby](docs/progress.md#horizontal-ruby) pairs text and annotations in offline styled flow (M6, X1, R04–R09, S03, V01–V04). |
 | 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |
 | 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |
