@@ -8,6 +8,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Restored reader actions
+
+**2026-12-23 · Revision 0.93-travel.1 · B04–B09, N01–N02, V04**
+
+A [restored layout](decisions/217-reader-restore.md) can be visually
+identical while its [reader actions](decisions/219-reader-projection.md)
+must be new. The [AppKit control](../crates/platform-macos/TextChecks.swift)
+retains the first link and the guide's measurement callback across
+both directions. A URL-only check could miss a revived action.
+Exercise forward and reverse Find on the guide before and after
+the trip. The test uses the existing two bundled pages without
+changing application behavior or retaining any private document.
+
+At `6b7232f` the [compiled catalog](verification/script.md#catalog-session)
+passed on Apple Silicon in both profiles and under the signed
+supervisor. The observer counted 1,024,160 reply bytes and zero
+other transfers. Eight exact frames and two idle headers cover
+selection, cancellation and replacement. Both profiles passed all
+four script tests and strict Clippy. All six pinned inputs matched.
+These fixed cases do not accept page source from the reader.
+
+With the one-layout slot and projection together, both Mac builds
+passed 53 focused reader and bridge cases each. The two offscreen
+self-tests and the separate development navigation probe passed
+the restored action, text interaction, accessibility order, native
+navigation and profile checks. No live window or user profile was used.
+
 ## Reader text projection
 
 **2026-12-23 · Revision 0.93-text.1 · B04–B05, R08–R09, V04**

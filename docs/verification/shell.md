@@ -108,6 +108,13 @@ navigation, dismissal, replacement and stale accessibility actions in
 [the interaction checks](../../crates/platform-macos/TextChecks.swift).
 Keep live VoiceOver and physical desktop evidence separate.
 
+In both builds also require `Restored reader actions passed.` after
+returning from the guide. The editor must close on Back. Check that
+reused geometry has a fresh link, the old frame and prefix are empty
+and the first link cannot reactivate. After Forward require a new
+generation with the same guide text and a successful reverse search.
+Repeat through `make navigation-test` with the synthetic delivery probe.
+
 ## Focus and accessibility
 
 `make native-test` runs the [focus cases](../../crates/platform-macos/FocusChecks.swift)

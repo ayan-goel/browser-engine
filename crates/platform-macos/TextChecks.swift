@@ -65,7 +65,45 @@ enum TextChecks {
               !link.accessibilityPerformPress() else {
             throw Failure("Accessible link activation or stale link rejection failed")
         }
+        try await checkRestoredActions(host, oldLink: link)
         print("Text interaction checks passed.")
+    }
+
+    private static func checkRestoredActions(_ host: ReaderWindow, oldLink: NSAccessibilityElement) async throws {
+        let page = host.page
+        let guide = try page.snapshot()
+        guard let old = guide.scene.runs.first(where: { $0.link != nil }),
+              old.width(ofPrefix: 2) > 0 else { throw Failure("Missing guide prefix") }
+        host.showFind()
+        host.find.field.stringValue = "leading"
+        host.findNext()
+        guard host.text.selectedText == "leading" else { throw Failure("Guide search failed") }
+        host.goBack()
+        await page.settle()
+        // The same URL and geometry can return. Neither makes the prior
+        // generation's measurement callback or action current again.
+        guard try page.snapshot().url == LibraryChecks.home, host.text.selection == nil,
+              host.find.isHidden, oldLink.accessibilityFrame() == .zero,
+              !oldLink.accessibilityPerformPress(), old.width(ofPrefix: 2) == 0,
+              let nodes = page.accessibilityChildren() as? [NSAccessibilityElement],
+              let restored = nodes.first(where: { $0.accessibilityRole() == .link }),
+              restored !== oldLink, !restored.accessibilityFrame().isEmpty else {
+            throw Failure("Back reused stale Find state or accessible link identity")
+        }
+        host.goForward()
+        await page.settle()
+        let next = try page.snapshot()
+        guard next.url == guide.url, next.generation > guide.generation,
+              !restored.accessibilityPerformPress(), old.width(ofPrefix: 2) == 0,
+              next.scene.runs.first(where: { $0.link != nil })?.text == old.text else {
+            throw Failure("Forward retained a previous action or lost guide text")
+        }
+        host.showFind()
+        host.find.field.stringValue = "leading"
+        host.findPrevious()
+        guard host.text.selectedText == "leading" else { throw Failure("Restored reverse Find failed") }
+        host.dismissFind()
+        print("Restored reader actions passed.")
     }
 
     private static func checkDrag(_ host: ReaderWindow) async throws {
