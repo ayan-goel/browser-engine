@@ -8,6 +8,51 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Font shorthand
+
+**2026-12-23 · Revision 0.88-font.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+[ADR 198](decisions/198-font-shorthand.md) keeps the five typography
+choices in one declaration. Applying separate entries would risk
+changing the face when a required container width is unavailable.
+Pass the borrowed element name through the cascade for rollback.
+This adds an argument but avoids storing UA choices for every element
+and preserves heading and code defaults. Keep the existing family
+aliases, numeric weight threshold and typed line heights.
+
+At `d52b878` the [new matrix](../tests/compat/font_shorthand.md)
+missed all 24 valid values and retained all 24 invalid controls.
+The four initial native controls failed and the guest gave 77 px
+instead of 68 px with both inline sources enabled. An additional
+control found the first parser accepted an unquoted `default` after
+a recognized family. Reject that reserved identifier while retaining
+quoted fallbacks.
+
+Linux x86-64 6.8.0-147-generic, Rust 1.88.0, one offline job.
+Debug and release passed all 48 rows without failures or skips, five additional
+native controls, 135 CSS tests, nine WPT tests covering all 592
+observations and eight allocation tests. All 24 WPT checksums matched.
+The 64-bit computed, declaration and specified sizes were 232, 176
+and 592 bytes. Ordinary allocation counts matched the prior controls
+at 31 requests for 7,706 bytes with eight siblings and 8,225 requests
+for 4,999,946 bytes with 8,192 siblings. Both profiles passed the
+embedded guest test with complete v4 replies and all 4,608 pixels
+and hits per mask under all four policies. The local release guest
+had SHA-256 `cb045034cf0f99b3208908a7d4c29050f9246941fef7c71650717a18be4b8844`.
+The 48 inputs match the documented rows in order. Strict Clippy passed
+in both profiles for the engine library and both font test targets.
+Rustfmt, the source guard, documentation and staged whitespace checks
+passed.
+
+Both profiles passed six of seven unchanged isolator library tests.
+The v2 [paint checkpoint](decisions/071-paint-checkpoint.md) failed
+with `Output` at 6,012,000 fuel. Its diagnostic reported 20,800 and
+53,440 pixels at 6,008,000 plus 5,000. V4 passed at 6,017,000 plus
+5,000 with 42,880 and 75,520 pixels. Keep both original settings and
+repeat on the integrated guest. The earlier 240 local rows, combined
+build, workspace suite and Mac checks were outside this run. No
+permission, budget or gate change.
+
 ## Directory and layout verification
 
 **2026-12-23 · Revision 0.87 · M6, M7 · X1, D01, R05–R09, S03**

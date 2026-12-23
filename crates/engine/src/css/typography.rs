@@ -11,6 +11,9 @@ use super::{
 };
 use crate::layout::Font;
 
+mod font_shorthand;
+use font_shorthand::{Shorthand, family, weight};
+
 pub(super) const INITIAL_SIZE: f64 = 16.;
 
 #[derive(Clone)]
@@ -64,6 +67,11 @@ impl Text {
         }
     }
 
+    fn accepts_height(&self, height: &Choice<Height>) -> bool {
+        // The fixture cascade has no viewport fallback for cqw.
+        !matches!(height, Value(Height::Calc(calc)) if !calc.supported(self.query_width))
+    }
+
     pub fn resolve(
         &self,
         parent: &Computed,
@@ -108,6 +116,8 @@ impl Text {
 }
 
 pub(super) enum TextProperty {
+    Font(Shorthand),
+    RevertFont,
     Size(Choice<Measure>),
     LineHeight(Choice<Height>),
     Align(Choice<TextAlign>),
@@ -120,13 +130,19 @@ pub(super) enum TextProperty {
 }
 
 impl TextProperty {
-    pub fn apply(&self, text: &mut Text) {
+    pub fn apply(&self, text: &mut Text, element: &str) {
         match *self {
+            Self::Font(ref font) => font.apply(text),
+            Self::RevertFont => {
+                let ua = Text::defaults(element, false, text.query_width);
+                text.size = ua.size;
+                text.height = ua.height;
+                text.bold = ua.bold;
+                text.italic = ua.italic;
+                text.mono = ua.mono;
+            }
             Self::Size(value) => text.size = value,
-            // With no viewport in this pass, unresolved cqw declarations
-            // cannot displace a supported lower-priority height.
-            Self::LineHeight(Value(Height::Calc(ref calc)))
-                if !calc.supported(text.query_width) => {}
+            Self::LineHeight(ref value) if !text.accepts_height(value) => {}
             Self::LineHeight(ref value) => text.height = value.clone(),
             Self::Align(value) => text.align = value,
             Self::Bold(value) => text.bold = value,
@@ -144,20 +160,11 @@ impl TextProperty {
     pub fn parse(name: &str, tokens: &[Token<'_>]) -> Option<Self> {
         let toggle = |on, off| Choice::parse(tokens, true, |v| keyword(v, on, off));
         Some(match name {
+            "font" => return Shorthand::parse(tokens),
             "font-size" => Self::Size(Choice::parse(tokens, true, Measure::nonnegative)?),
-            "line-height" => Self::LineHeight(Choice::parse(tokens, true, |v| match v {
-                [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(Height::Normal),
-                [Number(n, "")] if *n >= 0. => Some(Height::Factor(*n)),
-                [Function(name, args)] if name.eq_ignore_ascii_case("calc") => {
-                    Calculation::parse(args).map(Height::Calc)
-                }
-                _ => Measure::nonnegative(v).map(Height::Length),
-            })?),
+            "line-height" => Self::LineHeight(Choice::parse(tokens, true, Height::parse)?),
             "text-align" => Self::Align(TextAlign::parse(tokens)?),
-            "font-weight" => Self::Bold(Choice::parse(tokens, true, |v| match v {
-                [Number(n, "")] if (1.0..=1000.).contains(n) => Some(*n >= 600.),
-                _ => keyword(v, "bold", "normal"),
-            })?),
+            "font-weight" => Self::Bold(Choice::parse(tokens, true, weight)?),
             "font-style" => Self::Italic(toggle("italic", "normal")?),
             "font-family" => Self::Mono(Choice::parse(tokens, true, family)?),
             "text-decoration" | "text-decoration-line" => {
@@ -179,23 +186,4 @@ fn keyword(tokens: &[Token<'_>], on: &str, off: &str) -> Option<bool> {
         [Name(s)] if s.eq_ignore_ascii_case(off) => Some(false),
         _ => None,
     }
-}
-
-fn family(tokens: &[Token<'_>]) -> Option<bool> {
-    let mut selected = None;
-    for part in tokens.split(|t| *t == Delim(',')) {
-        let name = match trim(part) {
-            [Name(s) | Quoted(s)] => s,
-            [Name(_), rest @ ..] if rest.iter().all(|v| matches!(v, Name(_) | Space)) => continue,
-            _ => return None,
-        };
-        if selected.is_none() {
-            selected = match name.to_ascii_lowercase().as_str() {
-                "monospace" | "menlo" => Some(true),
-                "serif" | "georgia" => Some(false),
-                _ => None,
-            };
-        }
-    }
-    selected
 }

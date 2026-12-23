@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.87 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.88-font.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -485,6 +485,13 @@ owner and the ordinary service builds separate.
   In offline styled fixtures, cascade [box-sizing](docs/decisions/188-box-sizing.md)
   as content-box (initial) or border-box. Keep it non-inherited unless
   explicitly inherited. Reject malformed declarations as a unit.
+  In styled fixtures, [font](docs/decisions/198-font-shorthand.md)
+  sets size, family, weight, style and line height together at its own
+  cascade priority. Accept optional style and weight in either order,
+  then a required size, optional slash and line height, and a required
+  family list using the existing faces. Reset omitted fields to normal.
+  Support standalone inherit, unset, initial, revert and revert-layer.
+  Reject unsupported combinations or unavailable query widths as a unit.
   Inherit [text-align](docs/decisions/189-text-align.md) in styled fixtures.
   Retain start (initial), left, center, right and end as distinct values
   through `Computed::text_align()`. Ignore unsupported declarations as a unit.
@@ -982,6 +989,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.88-font.1 | 2026-12-23 | [Font shorthand](docs/progress.md#font-shorthand) in the offline typography cascade (M6, X1, R05–R09, S03, V01–V04). |
 | 0.87 | 2026-12-23 | [Directory and layout verification](docs/progress.md#directory-and-layout-verification) covers 240 local observations, paired layout timings and offscreen chapter selection (M6, M7, X1, D01, R05–R09, S03). |
 | 0.87-directory.1 | 2026-12-23 | [Directory rows](docs/progress.md#directory-rows) check selection, wrapping, color and destination boundaries together (M6, X1, R05–R09, V01–V04). |
 | 0.87-field-notes.1 | 2026-12-23 | [Offscreen Field Notes](docs/progress.md#offscreen-field-notes) explores the local start screen and chapter selection (M7, D01, B01–B05). No shipping change. |

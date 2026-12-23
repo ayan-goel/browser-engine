@@ -33,7 +33,13 @@ group against the remaining width. See [ADR 183](../decisions/183-float-flow.md)
 For documents with [trim rules](../decisions/156-space-trim.md), two
 [tree walks](../../crates/engine/src/styled/trim.rs) find the surviving
 text slices before line layout. The fixture pass recognizes underline or none and solid or absent
-borders. It omits per-side colors and font shorthand.
+borders. It omits per-side colors.
+
+The [font shorthand parser](../../crates/engine/src/css/typography/font_shorthand.rs)
+uses the [typography cascade](../../crates/engine/src/css/typography.rs)
+for all five fields. It reads the current element name on rollback to
+recover UA choices. A line calculation requiring an unavailable width
+leaves the entire prior font in place. See [ADR 198](../decisions/198-font-shorthand.md).
 
 The [display parser](../../crates/engine/src/css/display.rs)
 maps [flow aliases](../decisions/118-display-flow.md) directly to
