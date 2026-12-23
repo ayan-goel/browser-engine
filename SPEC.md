@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.76 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77-rgb-calc.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -346,8 +346,12 @@ owner and the ordinary service builds separate.
   For [solid sRGB](docs/decisions/125-modern-rgb.md), accept three
   space-separated numeric or percentage channels in any combination
   in `rgb()` and `rgba()`, with optional slash alpha. Keep legacy comma
-  channels uniform. Limit either argument list to 1,024 bytes. Clamp
-  and round to RGBA8. Reject missing components and expressions as a unit.
+  channels uniform. Limit either argument list to 1,024 bytes. Accept
+  [bounded calculations](docs/decisions/146-rgb-calc.md) for each channel
+  and alpha. Keep numbers and percentages distinct. Resolve font lengths
+  inside `sign()` with the winning font sizes. Map final NaN to zero,
+  clamp infinities and finite values, then round once to RGBA8.
+  Reject missing components and unsupported expressions as a unit.
 - **R06** Normal block, inline, hidden and anonymous line boxes. Content width,
   auto sizing, explicit height, margins, borders, padding, background, color,
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
@@ -603,6 +607,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-rgb-calc.1 | 2026-12-22 | [Calculated RGB channels](docs/progress.md#calculated-rgb-channels) cover typed math and font-dependent signs in offline color and alpha (M6, X1, R05–R06, R08, S03, V01–V02). |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |

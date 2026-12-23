@@ -27,6 +27,9 @@ precision and cannot preserve missing channels. Leave `none`, expressions,
 variables and relative colors unsupported. Reject the entire declaration
 instead of inventing defaults or partially resolving expressions.
 
+[ADR 146](146-rgb-calc.md) later adds bounded calculations and updates
+the expected outcomes for 34 of the expression rows.
+
 ## Evidence and rollback
 
 Extend [ADR 027](027-offline-wpt.md) through the end of the computed

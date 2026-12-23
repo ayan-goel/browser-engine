@@ -103,8 +103,8 @@ impl Declaration {
             Property::Text(ref value) => value.apply(&mut style.text),
             Property::InlineSize(value) => style.inline_size = value,
             Property::Display(value) => style.display = value,
-            Property::Color(value) => style.color = value,
-            Property::Background(value) => style.background = value,
+            Property::Color(ref value) => style.color = value.clone(),
+            Property::Background(ref value) => style.background = value.clone(),
         }
     }
 }

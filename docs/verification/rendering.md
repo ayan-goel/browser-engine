@@ -158,22 +158,33 @@ Check the hashes first and repeat the Cargo command with `--release` before
 
 Report all selected rows, mismatches, unexpected passes and skips. Record any
 crash or external timeout as an incomplete run. There is no per-row watchdog.
-See [ADR 027](../decisions/027-offline-wpt.md) and [ADR 125](../decisions/125-modern-rgb.md)
-for the limits of this evidence. Require 106 matches, 36 known failures,
+See [ADR 027](../decisions/027-offline-wpt.md), [ADR 125](../decisions/125-modern-rgb.md)
+and [ADR 146](../decisions/146-rgb-calc.md) for the limits of this evidence.
+Require 140 matches, two known failures,
 zero unexpected results and no skips in [142 observations](../../tests/wpt/README.md#color-selection).
-Verify 66 accepted positives, 40 invalid rejections and 36 rejected
+Verify 100 accepted positives, 40 invalid rejections and two rejected
 positives in the CSS tests. Check both prior colors and the next width.
 Include the 1,023, 1,024 and 1,025 byte controls for both syntaxes.
+Check [math](../../crates/engine/src/css/color_math_tests.rs) at 31,
+32 and 33 operands and nesting levels. Cover signed zeros, nonfinite
+arithmetic, unit rejection, rounding and signs below, at and above the
+root font size. Use `-- --nocapture` with the CSS unit run for type sizes.
 
 Run `cargo test --offline --locked -p engine --test modern_rgb` and repeat
 with `--release` for R08. The [paint fixture](../../crates/engine/tests/modern_rgb.rs)
 compares the scene and 6 × 4 frame against hex literals. Check all 16 blue
 border pixels and eight interior pixels of half-opaque red on white.
+Repeat with calculated foreground and border. Require opaque RGB
+(167, 178, 204) inside and (51, 100, 128) on all four edges.
 For the [guest check](../../crates/isolator/tests/modern_rgb.rs), run
 `sh tests/build-renderer.sh` followed by
 `BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm" cargo test --release --offline --locked -p isolator --features embedded --test modern_rgb --test page_style`.
-At (10, 10) expect half-opaque blue over white with masks 0 and 1,
+Run both literal and calculated fixtures. At (10, 10) expect
+half-opaque blue over white with masks 0 and 1,
 half-opaque red over white with mask 2 and white with mask 3.
+Require the same results when blue uses 32 nested signs and a later
+green declaration uses 33. Repeat [partial paint](renderer.md#disposable-renderer-launcher) on
+the rebuilt guest with the existing pauses.
 
 ## Offline margin and padding vectors
 
@@ -269,7 +280,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 319 matches, 268 known failures and five skips across 592 observations.
+give 353 matches, 234 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

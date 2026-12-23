@@ -60,7 +60,7 @@ fn pinned_css_colors() {
          unexpected results={unexpected}, skipped=0",
         cases.len()
     );
-    assert_eq!((passed, known, unexpected), (106, 36, 0));
+    assert_eq!((passed, known, unexpected), (140, 2, 0));
 }
 
 fn computed(case: &Case, fallback: &str) -> u32 {

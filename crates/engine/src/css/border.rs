@@ -23,7 +23,7 @@ impl Border {
     }
 
     pub fn resolve(
-        &self,
+        self,
         parent: &Computed,
         solid: Edges<bool>,
         rem: f64,
@@ -38,7 +38,7 @@ impl Border {
         // so an inherited solid border can still override a zero width.
         output.border_width = widths.resolve(solid, |w, show| if show { w } else { 0. });
         output.border_color = self.color.resolve(output.color, parent.border_color, |c| {
-            c.resolve(output.color)
+            c.resolve(output.color, em, rem)
         });
         solid
     }
@@ -67,7 +67,6 @@ fn style(tokens: &[Token<'_>]) -> Option<bool> {
     }
 }
 
-#[derive(Clone, Copy)]
 pub(super) struct Shorthand {
     width: Measure,
     solid: bool,
@@ -128,11 +127,16 @@ impl BorderProperty {
         match self {
             Self::Width(v) => v.apply(&mut border.width),
             Self::Style(v) => v.apply(&mut border.solid),
-            Self::Color(v) => border.color = *v,
+            Self::Color(v) => border.color = v.clone(),
             Self::All(v) => {
-                border.width = [v.resolve(Initial, Inherit, |s| Value(s.width)); 4];
-                border.solid = [v.resolve(Initial, Inherit, |s| Value(s.solid)); 4];
-                border.color = v.resolve(Initial, Inherit, |s| Value(s.color));
+                let (width, solid, color) = match v {
+                    Initial => (Initial, Initial, Initial),
+                    Inherit => (Inherit, Inherit, Inherit),
+                    Value(s) => (Value(s.width), Value(s.solid), Value(s.color.clone())),
+                };
+                border.width = [width; 4];
+                border.solid = [solid; 4];
+                border.color = color;
             }
         }
     }

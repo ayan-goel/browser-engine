@@ -14,12 +14,12 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 
 | Selection | Total | Matched | Known failures | Skips |
 | --- | --- | --- | --- | --- |
-| Color | 142 | 106 | 36 | 0 |
+| Color | 142 | 140 | 2 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
 | Display | 275 | 73 | 198 | 4 |
 | White-space | 72 | 38 | 34 | 0 |
-| All | 592 | 319 | 268 | 5 |
+| All | 592 | 353 | 234 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
@@ -38,17 +38,18 @@ Keep every [original observation](../../docs/progress/2026-12-21-acceptance.md#e
 | --- | --- | --- | --- | --- |
 | [color-computed-hex-color.html](color-computed-hex-color.html) | 25–30 | 6 | 6 | 0 |
 | [color-computed-rgb.html](color-computed-rgb.html) | 48–91 | 44 | 44 | 0 |
-| [color-computed-rgb.html](color-computed-rgb.html) | 96–111, 113–114, 117–124, 126–133, 135–136 | 36 | 0 | 36 |
+| [color-computed-rgb.html](color-computed-rgb.html) | 96–111, 113–114, 117–124, 126–133, 135–136 | 36 | 34 | 2 |
 | [color-invalid-hex-color.html](color-invalid-hex-color.html) | 17–26 | 10 | 10 | 0 |
 | [color-invalid-rgb.html](color-invalid-rgb.html) | 17–20, 22–47 | 30 | 30 | 0 |
 | [color-valid-rgb.html](color-valid-rgb.html) | 34–45, 48–49, 53–54 | 16 | 16 | 0 |
-| Total | | 142 | 106 | 36 |
+| Total | | 142 | 140 | 2 |
 
 Use every hex and invalid RGB row. Of 96 computed RGB array rows,
-take all 80 from the first complete literal to the end. The final 36
-remain known failures. Lines 96–111 require nonfinite math, 113–114 use
-variables, and the last 18 use font-relative calculations in comma,
-space and mixed-unit forms. Keep the original parent and style rules.
+take all 80 from the first complete literal to the end. Require exact
+[calculated colors](../../docs/decisions/146-rgb-calc.md) for nonfinite
+math on lines 96–111 and the final 18 font-relative calculations in
+comma, space and mixed-unit forms. Only lines 113–114, both using
+variables, remain known failures. Keep the original parent and style rules.
 For validity, take all 16 consecutive complete literal rows, including
 12 modern clamping cases, two mixed-unit inputs and two comma controls.
 Use the second field as a local RGBA8 reference for these validity rows.
@@ -136,8 +137,8 @@ a following 73 px width.
   a number, a percentage and a length.
 
 [ADR 108](../../docs/decisions/108-line-height.md) requires review on any
-change to those results. Across the color, box and line-height selections, 208 of 245 calls
-or array rows match, with 36 known failures and one skip.
+change to those results. Across the color, box and line-height selections, 242 of 245 calls
+or array rows match, with two known failures and one skip.
 
 ## Display selection
 
@@ -238,8 +239,8 @@ at build-fixed paths. The [runner](../../crates/engine/tests/wpt.rs) constructs
 two fresh documents for each row. It compares the engine's computed
 color with the reference channels, rounding fractional alpha to the nearest
 byte. The [declaration check](../../crates/engine/src/css/color_tests.rs)
-requires one declaration for each of 66 accepted positives. The 40
-invalid rows and 36 known gaps must parse zero declarations and preserve
+requires one declaration for each of 100 accepted positives. The 40
+invalid rows and two known gaps must parse zero declarations and preserve
 both inherited red and a prior `color:#123456` in separate documents.
 Check a following 73 px width for every row in both documents. Any
 change in a known result, including a new match, fails the run.
@@ -247,7 +248,7 @@ This adapts WPT inputs to a computed style observation. It does not test
 CSSOM setters, serialization, support queries, browser harness behavior or
 the upstream fuzzy comparator.
 
-Lines 49 and 50 of `color-computed-rgb.html` reproduce the two gaps.
+Lines 49 and 50 of `color-computed-rgb.html` reproduce the two original escape gaps.
 After decoding the source string escapes, the CSS values are
 `r\gb(00, 51, 102)` and `r\67 b(00, 51, 102)`. Both must compute to
 `#003366ff`. The [initial run](../../docs/progress/2026-12-21-acceptance.md#offline-css-color-vectors)

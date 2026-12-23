@@ -23,6 +23,14 @@ nearest byte with ties up. Count all argument bytes including comments
 against the 1,024-byte limit. Reject the entire unsupported, malformed
 or oversized declaration. Preserve earlier values and following declarations.
 
+For [calculated channels](../decisions/146-rgb-calc.md), accept `calc()`
+and `sign()` with grouped sums, differences, numeric scaling and division
+by numbers. Keep percentages separate from numbers. Permit px, em and
+rem in length arguments to `sign()`. Each channel allows 32 operands
+and 32 nested groups or functions inside its outer calculation. Resolve
+signed zero and nonfinite arithmetic before final clamping. Treat a
+final NaN as zero. Variables and missing channels remain unsupported.
+
 **Normal flow display.** Match [flow aliases](../decisions/118-display-flow.md)
 as ASCII case-insensitive identifiers. Comments can separate two keywords
 without spaces. A comment inside one keyword splits it into distinct tokens.
