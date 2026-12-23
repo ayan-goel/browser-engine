@@ -42,7 +42,12 @@ explicit CSS roles. [Repair](../../crates/engine/src/styled/table/repair.rs)
 records missing structural boxes outside the DOM. Two [width probes](../../crates/engine/src/styled/table/size.rs)
 reuse ordinary visits in temporary scenes. A [table cursor](../../crates/engine/src/styled/table/place.rs)
 resumes after each cell to give siblings shared column widths and row
-heights. See [ADR 172](../decisions/172-table-flow.md) for limits.
+heights. [Column ranges](../../crates/engine/src/styled/table/columns.rs)
+constrain shared tracks and place their backgrounds. The
+[caption cursor](../../crates/engine/src/styled/table/captions.rs)
+suspends the grid while formatting top captions. Inline grids use
+the atomic scene queue. See [ADR 172](../decisions/172-table-flow.md)
+and [ADR 178](../decisions/178-table-roles.md) for limits.
 
 For [implicit grids](../decisions/177-grid-flow.md) the cascade
 blockifies direct items across contents wrappers. The shared intrinsic

@@ -24,14 +24,38 @@ fn table_roles_are_atomic_and_inherit_after_root_adjustment() {
         "table-row table-row",
         "table-row-group flow",
         "table flow",
-        "table inline",
-        "run-in table",
-        "table-column",
-        "inline-table",
-        "table-caption",
+        "table inline block",
+        "run-in table list-item",
+        "table-column table",
+        "table-column-group inline",
+        "inline-table block",
+        "table-caption flow",
         "table list-item",
     ] {
         let html = format!("<div id=x style='display:none;display:{value}!important'>");
         assert_eq!(style(&html, "x").display, Display::None, "{value}");
     }
+}
+
+#[test]
+fn table_root_inheritance_and_run_in_adjustment_preserve_inner_roles() {
+    use Display::*;
+    for (value, expected, root) in [
+        ("inline-table", InlineTable, Table),
+        ("TABLE/**/run-in", RunInTable, Table),
+        (r"table-\63 olumn", TableColumn, Block),
+        ("table-column-group", TableColumnGroup, Block),
+        ("table-caption", TableCaption, Block),
+    ] {
+        let page = format!("<html style='display:{value}'><body id=x style='display:inherit'>");
+        assert_eq!(style(&page, "x").display, root);
+        let page = format!("<div id=t style='display:{value}'><span id=x style='display:inherit'>");
+        for id in ["t", "x"] {
+            assert_eq!(style(&page, id).display, expected);
+        }
+    }
+    let page =
+        "<span style='display:run-in'><s id=t style='display:table'><div id=b></div></s></span>";
+    assert_eq!(style(page, "t").display, InlineTable);
+    assert_eq!(style(page, "b").display, Block);
 }

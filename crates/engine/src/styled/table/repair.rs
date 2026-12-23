@@ -3,7 +3,7 @@
 use super::*;
 
 impl<'a> Entry<'a> {
-    fn children(self, input: &Input<'a>) -> Vec<Self> {
+    pub(super) fn children(self, input: &Input<'a>) -> Vec<Self> {
         let mut out = Vec::new();
         let mut stack = vec![self];
         while let Some(parent) = stack.pop() {
@@ -46,6 +46,15 @@ impl<'a> Entry<'a> {
         out
     }
 
+    fn cell(self, input: &Input<'a>) -> Cell<'a> {
+        let owner = self.owner(input);
+        Cell {
+            owner: Some(owner),
+            parent: owner.style,
+            content: self.children(input),
+        }
+    }
+
     fn space(self, input: &Input<'a>) -> bool {
         let NodeKind::Text(text) = &input.doc.get(self.id).unwrap().kind else {
             return false;
@@ -60,7 +69,7 @@ impl<'a> Entry<'a> {
 
     fn internal(self, input: &Input<'a>) -> bool {
         self.role(input)
-            .is_some_and(|d| d.is_table() && d != Display::Table)
+            .is_some_and(|d| d.is_table() && !d.is_table_wrapper())
     }
 }
 
@@ -74,13 +83,18 @@ pub(super) fn collect<'a>(
         inherited: input.root,
         link: None,
     };
-    let mut work = vec![root.children(input)];
-    while let Some(siblings) = work.pop() {
+    let mut work = vec![(false, root.children(input))];
+    while let Some((inline_parent, siblings)) = work.pop() {
         let mut rest = &siblings[..];
         while let Some((&entry, tail)) = rest.split_first() {
             rest = tail;
-            let (owner, content) = if entry.role(input) == Some(Display::Table) {
-                (entry.owner(input), entry.children(input))
+            let role = entry.role(input);
+            let (owner, inline, content) = if role.is_some_and(Display::is_table_wrapper) {
+                (
+                    entry.owner(input),
+                    role.is_some_and(Display::is_inline),
+                    entry.children(input),
+                )
             } else if entry.internal(input) {
                 // A single anonymous wrapper consumes adjacent orphan roles,
                 // even across boxless ancestors. Leave trailing spaces outside.
@@ -102,24 +116,33 @@ pub(super) fn collect<'a>(
                         anchor: None,
                         link: None,
                     },
+                    inline_parent,
                     content,
                 )
             } else {
                 if !input.doc.get(entry.id).unwrap().children.is_empty() {
-                    work.push(entry.children(input));
+                    let inline = role.is_some_and(|d| d.is_inline() && !d.is_atomic());
+                    work.push((inline, entry.children(input)));
                 }
                 continue;
             };
-            let groups = groups(input, &content);
-            for cell in groups.iter().flat_map(|g| &g.rows).flat_map(|r| &r.cells) {
+            let mut declared = columns::Columns::default();
+            let mut captions = Vec::new();
+            let groups = groups(input, &content, &mut declared, &mut captions);
+            let cells = groups.iter().flat_map(|g| &g.rows).flat_map(|r| &r.cells);
+            for cell in cells.chain(&captions) {
                 if !cell.content.is_empty() {
-                    work.push(cell.content.clone());
+                    work.push((false, cell.content.clone()));
                 }
             }
             grids.push((
                 entry.id,
                 Grid {
                     owner,
+                    inline,
+                    captions,
+                    caption_min: 0.,
+                    declared,
                     groups,
                     columns: Vec::new(),
                 },
@@ -129,12 +152,27 @@ pub(super) fn collect<'a>(
     grids
 }
 
-fn groups<'a>(input: &Input<'a>, entries: &[Entry<'a>]) -> Vec<Group<'a>> {
-    use Display::{TableFooterGroup, TableHeaderGroup, TableRowGroup};
+fn groups<'a>(
+    input: &Input<'a>,
+    entries: &[Entry<'a>],
+    declared: &mut columns::Columns<'a>,
+    captions: &mut Vec<Cell<'a>>,
+) -> Vec<Group<'a>> {
+    use Display::{
+        TableCaption, TableColumn, TableColumnGroup, TableFooterGroup, TableHeaderGroup,
+        TableRowGroup,
+    };
     let group = |e: Entry<'a>| {
         matches!(
             e.role(input),
-            Some(TableHeaderGroup | TableFooterGroup | TableRowGroup)
+            Some(
+                TableHeaderGroup
+                    | TableFooterGroup
+                    | TableRowGroup
+                    | TableColumn
+                    | TableColumnGroup
+                    | TableCaption
+            )
         )
     };
     let mut header = None;
@@ -142,7 +180,11 @@ fn groups<'a>(input: &Input<'a>, entries: &[Entry<'a>]) -> Vec<Group<'a>> {
     let mut result = Vec::new();
     for run in entries.chunk_by(|a, b| !group(*a) && !group(*b)) {
         let first = run[0];
-        if group(first) {
+        if first.role(input) == Some(TableCaption) {
+            captions.push(first.cell(input));
+        } else if matches!(first.role(input), Some(TableColumn | TableColumnGroup)) {
+            declared.push(first, input);
+        } else if group(first) {
             let part = Group {
                 owner: Some(first.owner(input)),
                 rows: rows(input, &first.children(input)),
@@ -192,12 +234,7 @@ fn cells<'a>(input: &Input<'a>, entries: &[Entry<'a>]) -> Vec<Cell<'a>> {
     for run in entries.chunk_by(|a, b| !cell(*a) && !cell(*b)) {
         let first = run[0];
         if cell(first) {
-            let owner = first.owner(input);
-            cells.push(Cell {
-                owner: Some(owner),
-                parent: owner.style,
-                content: first.children(input),
-            });
+            cells.push(first.cell(input));
         } else if !run.iter().all(|e| e.space(input)) {
             cells.push(Cell {
                 owner: None,

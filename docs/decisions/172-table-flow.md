@@ -82,3 +82,9 @@ are independent of [geometry, exact replay and guest checks](../verification/ren
 Recheck [both paint pauses](071-paint-checkpoint.md) on integration.
 Rollback removes the grammar and grid path together, restores those
 16 known failures and rebuilds the guest. No migration is needed.
+
+## Later extension
+
+[ADR 178](178-table-roles.md) supersedes the earlier table exclusions
+for columns, captions, inline wrappers and run-in placement. The
+original scope and measurements above describe the earlier revision.

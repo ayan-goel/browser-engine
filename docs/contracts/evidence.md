@@ -81,6 +81,10 @@ and explicit grids as scenes and pixels. Check shared column edges,
 wrapping, visual grouping, source link ownership, hits and image
 arrival. Require matching native and guest scans and frames under
 each style mask and compare deep nesting with a single grid.
+For [additional table roles](../decisions/178-table-roles.md), check
+group constraints and layer pixels, caption reflow, ignored descendants,
+first row alignment, inline repair and run-in destination geometry.
+Require the same link edges through guest translation.
 For [run-ins](../decisions/166-run-in.md), compare all spellings to
 paragraphs with explicit inline or inline list-item prefixes. Check the
 marker width, spacing and link. Require identical display lists, link

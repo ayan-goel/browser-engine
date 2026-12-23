@@ -157,3 +157,6 @@ fn alternating_tables_and_inline_roots_keep_ruby_hit_ownership() {
         assert!(note && base);
     }
 }
+
+#[path = "table/roles.rs"]
+mod roles;

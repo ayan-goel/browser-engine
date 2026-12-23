@@ -8,6 +8,7 @@ pub(super) enum Visit<'a> {
     MeasureBox(NodeId),
     GridEnd,
     GridRow,
+    Captions(Box<table::Captions<'a>>),
     Table(Box<table::Cursor<'a>>),
     ResumeSequence,
     CloseAtomic,

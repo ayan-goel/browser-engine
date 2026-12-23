@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::mem;
 
 mod intrinsic;
-pub(super) use intrinsic::{Probe, Sizes};
+pub(super) use intrinsic::{Probe, Sizes, Widths};
 mod placement;
 pub(super) use placement::append;
 
@@ -25,9 +25,13 @@ pub(super) struct Metrics {
     pub descent: f64,
 }
 
+enum Kind<'a> {
+    Root(NodeId, InlineBox<'a>),
+    Table(f64),
+}
+
 pub(super) struct Suspended<'a> {
-    id: NodeId,
-    edge: InlineBox<'a>,
+    kind: Kind<'a>,
     outer: &'a Computed,
     wraps: bool,
     lines: Lines<'a>,
@@ -61,11 +65,29 @@ impl<'a> Suspended<'a> {
         let mut child = Flow::new(block, flow.measure);
         child.atomic.probe = sizing.then(Probe::default);
         Self {
-            id,
-            edge,
+            kind: Kind::Root(id, edge),
             outer,
             wraps,
             lines: mem::replace(lines, Lines::for_font(style.font)),
+            flow: mem::replace(flow, child),
+        }
+    }
+
+    pub fn table(
+        width: f64,
+        outer: &'a Computed,
+        wraps: bool,
+        lines: &mut Lines<'a>,
+        flow: &mut Flow<'a>,
+    ) -> Self {
+        // Grid placement owns its own margins, decoration and captions.
+        // Preserve the containing width for percentage and auto sizing.
+        let child = Flow::new(Block::viewport(flow.block.width), flow.measure);
+        Self {
+            kind: Kind::Table(width),
+            outer,
+            wraps,
+            lines: mem::take(lines),
             flow: mem::replace(flow, child),
         }
     }
@@ -79,9 +101,28 @@ impl<'a> Suspended<'a> {
         lines.finish(flow, None);
         let mut child = mem::replace(flow, self.flow);
         *lines = self.lines;
-        let edge = self.edge;
+        let (id, edge) = match self.kind {
+            Kind::Root(id, edge) => (id, edge),
+            Kind::Table(width) => {
+                child.block.gap();
+                let total = child.block.y;
+                let ascent = child.atomic.first_baseline.unwrap_or(total);
+                flow.atomic.ready.push_back(child.scene);
+                lines.atomic(
+                    Metrics {
+                        minimum: 0.,
+                        ascent,
+                        descent: total - ascent,
+                    },
+                    width,
+                    self.wraps,
+                    flow,
+                );
+                return self.outer;
+            }
+        };
         let (width, metrics) = if let Some(probe) = child.atomic.probe {
-            sizes.boxes.insert(self.id, probe.widths);
+            sizes.boxes.insert(id, probe.widths);
             let widths = probe.widths.outer(edge);
             (
                 widths.preferred,

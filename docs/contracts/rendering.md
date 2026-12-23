@@ -83,6 +83,15 @@ row and cell heights as minima. Do not resolve table or cell width
 as a definite query basis before layout. Keep image and break handling
 separate from structural roles.
 
+For [inline and run-in tables](../decisions/178-table-roles.md),
+use the receiving width, first row baseline and one indivisible
+margin box. Repair orphan roles under inline parents with inline
+tables. Definite column and group widths set minima. Empty groups
+supply a single track. Paint group and column backgrounds under
+rows. Exclude ignored descendants from image scans and placement.
+Wrap top captions at the table border width and include their minimum
+outer width when sizing the table.
+
 A [flow run-in](../decisions/166-run-in.md) accepts optional `flow` and
 `list-item` once each in any order. Assemble adjacent inline-content
 run-ins through hidden siblings, comments and contents wrappers.

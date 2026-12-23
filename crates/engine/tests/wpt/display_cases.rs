@@ -118,6 +118,14 @@ impl Case {
             (VALID, 23) | (COMPUTED, 26) => ("inline", "inline"),
             (VALID, 24) | (COMPUTED, 27) => ("block", "block"),
             (VALID, 27) | (COMPUTED, 30) => ("table", "table"),
+            (VALID, 28) | (COMPUTED, 31) => ("inline-table", "inline-table"),
+            (VALID, 33) | (COMPUTED, 36) => ("table-column-group", "table-column-group"),
+            (VALID, 34) | (COMPUTED, 37) => ("table-column", "table-column"),
+            (VALID, 36) | (COMPUTED, 39) => ("table-caption", "table-caption"),
+            (VALID, 93) | (COMPUTED, 95) => ("table inline", "inline-table"),
+            (VALID, 94) | (COMPUTED, 96) => ("inline table", "inline-table"),
+            (VALID, 120) | (COMPUTED, 122) => ("table run-in", "run-in table"),
+            (VALID, 121) | (COMPUTED, 123) => ("run-in table", "run-in table"),
             (VALID, 29) | (COMPUTED, 32) => ("table-row-group", "table-row-group"),
             (VALID, 30) | (COMPUTED, 33) => ("table-header-group", "table-header-group"),
             (VALID, 31) | (COMPUTED, 34) => ("table-footer-group", "table-footer-group"),
@@ -190,14 +198,8 @@ impl Case {
             (VALID, 92) | (COMPUTED, 94) => ("inline grid", "inline-grid"),
             (VALID, 118) | (COMPUTED, 120) => ("grid run-in", "run-in grid"),
             (VALID, 119) | (COMPUTED, 121) => ("run-in grid", "run-in grid"),
-            (
-                VALID,
-                28 | 33..=34 | 36 | 40..=41 | 62..=63 | 89..=90 | 93..=94 | 116..=117 | 120..=121,
-            )
-            | (
-                COMPUTED,
-                31 | 36..=37 | 39 | 43..=44 | 64..=65 | 91..=92 | 95..=96 | 118..=119 | 122..=123,
-            ) => {
+            (VALID, 40..=41 | 62..=63 | 89..=90 | 116..=117)
+            | (COMPUTED, 43..=44 | 64..=65 | 91..=92 | 118..=119) => {
                 return true;
             }
             _ => panic!("unreviewed display call {self:?}"),

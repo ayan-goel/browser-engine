@@ -123,6 +123,7 @@ impl BoxStart {
         let inner = declared_width.unwrap_or(available).max(0.);
         let spare = (available - inner).max(0.);
         let offset = match (m.left, m.right) {
+            (Length::Auto, _) if style.display.is_atomic() => 0.,
             (Length::Auto, Length::Auto) => spare / 2.,
             (Length::Auto, _) => spare,
             _ => length(m.left),
@@ -149,6 +150,16 @@ impl BoxStart {
             },
             child,
         )
+    }
+
+    pub fn after_captions(&mut self, child: &mut Block, y: f64, first: usize) {
+        // The table background and edges start below every top caption.
+        // Keep the original inset and exclude caption paint from rotation.
+        let delta = y - self.y;
+        self.y = y;
+        self.first = first;
+        self.top += delta;
+        child.y += delta;
     }
 
     pub fn close(

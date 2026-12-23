@@ -72,7 +72,14 @@ pub(super) fn walk<'a>(
                 if style.display.is_table()
                     && let Some(grid) = tables.get(id)
                 {
-                    contexts.table(grid, probe, &mut pending, &mut lines, &mut flow);
+                    contexts.table(
+                        grid,
+                        inherited.white_space().wraps(),
+                        &mut pending,
+                        &mut lines,
+                        &mut flow,
+                        probe,
+                    );
                     continue;
                 }
                 if style.display == Display::RubyBase
@@ -189,7 +196,7 @@ pub(super) fn walk<'a>(
                         );
                         continue;
                     }
-                    if style.display.is_atomic() {
+                    if style.display.is_atomic_flow() {
                         let wraps = inherited.white_space().wraps();
                         if let Some(probe) = probe {
                             sizes.cell_span(id, edge, probe, wraps, &mut lines, &mut flow);

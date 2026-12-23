@@ -30,7 +30,7 @@ fn pinned_display_declarations_before_cascade() {
         let count = declarations(&css).len();
         assert_eq!(count, expected, "{}:{} {css}", case.file, case.line);
     }
-    assert_eq!((accepted, invalid, known), (184, 55, 32));
+    assert_eq!((accepted, invalid, known), (200, 55, 16));
 }
 
 #[test]

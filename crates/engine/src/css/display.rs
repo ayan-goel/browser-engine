@@ -19,6 +19,11 @@ pub enum Display {
     InlineGrid,
     RunInGrid,
     Table,
+    InlineTable,
+    TableColumn,
+    TableColumnGroup,
+    TableCaption,
+    RunInTable,
     TableRow,
     TableCell,
     TableRowGroup,
@@ -49,6 +54,18 @@ impl Display {
             [Name(s)] if s.eq_ignore_ascii_case("none") => return Some(Self::None),
             [Name(s) | EscapedName(s)] if escaped::matches(s, "contents") => {
                 return Some(Self::Contents);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "inline-table") => {
+                return Some(Self::InlineTable);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "table-column") => {
+                return Some(Self::TableColumn);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "table-column-group") => {
+                return Some(Self::TableColumnGroup);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "table-caption") => {
+                return Some(Self::TableCaption);
             }
             [Name(s) | EscapedName(s)] if escaped::matches(s, "table-row") => {
                 return Some(Self::TableRow);
@@ -124,6 +141,8 @@ impl Display {
             (Some(Self::RunIn), Some(Inner::Grid), false) => Some(Self::RunInGrid),
             (_, Some(Inner::Grid), _) => None,
             (None | Some(Self::Block), Some(Inner::Table), false) => Some(Self::Table),
+            (Some(Self::Inline), Some(Inner::Table), false) => Some(Self::InlineTable),
+            (Some(Self::RunIn), Some(Inner::Table), false) => Some(Self::RunInTable),
             (_, Some(Inner::Table), _) => None,
             // Ruby alone defaults to inline. Internal roles never take an outer keyword.
             (None | Some(Self::Inline), Some(Inner::Ruby), false) => Some(Self::Ruby),

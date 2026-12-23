@@ -32,7 +32,7 @@ impl Band {
 }
 
 impl Owner<'_> {
-    fn locate(self, flow: &mut Flow<'_>) {
+    pub(super) fn locate(self, flow: &mut Flow<'_>) {
         if let Some(key) = self.anchor {
             flow.scene.anchors.insert(key.clone(), flow.block.y);
         }
@@ -52,6 +52,7 @@ pub(in crate::styled) struct Cursor<'a> {
     row: usize,
     next: usize,
     outer: Option<Block>,
+    grid_band: Band,
     group_band: Band,
     row_band: Band,
     x: f64,
@@ -60,27 +61,20 @@ pub(in crate::styled) struct Cursor<'a> {
 }
 
 impl<'a> Grid<'a> {
-    pub fn open(
+    pub(super) fn rows(
         &'a self,
         flow: &mut Flow<'_>,
-        outer: &'a Computed,
         pending: &mut Vec<Visit<'a>>,
-    ) -> &'a Computed {
-        let grid = self;
-        let owner = grid.owner;
-        let (width, widths) = grid.widths(flow.block.width);
-        let (start, child) = BoxStart::open(
-            &mut flow.block,
-            owner.style,
-            &flow.scene,
-            (Some(width), None),
-            true,
-        );
-        let parent = std::mem::replace(&mut flow.block, child);
-        pending.push(Visit::Close(start, parent, outer, owner.link));
-        owner.locate(flow);
+        widths: Vec<f64>,
+    ) {
+        // The first line of the first row supplies an inline table's
+        // baseline. Captions sit outside the grid and cannot supply it.
+        if self.inline {
+            flow.atomic.first_baseline = None;
+        }
         pending.push(Visit::Table(Box::new(Cursor {
-            grid,
+            grid: self,
+            grid_band: Band::start(flow, None),
             widths,
             group: 0,
             row: 0,
@@ -90,9 +84,8 @@ impl<'a> Grid<'a> {
             row_band: Band::start(flow, None),
             x: 0.,
             bottom: flow.block.y,
-            minimum: flow.block.y + owner.height(),
+            minimum: flow.block.y + self.owner.height(),
         })));
-        owner.style
     }
 }
 
@@ -145,12 +138,18 @@ impl<'a> Cursor<'a> {
             }
             flow.block.y = self.bottom;
             self.paint_row(row, flow);
+            if self.grid.inline {
+                flow.atomic.first_baseline.get_or_insert(self.bottom);
+            }
             self.row += 1;
             self.next = 0;
         }
         // A definite table height is a floor. Preserve surplus below
         // the last row in this subset, without compressing tall content.
         flow.block.y = flow.block.y.max(self.minimum);
+        self.grid
+            .declared
+            .paint(flow, &self.widths, self.grid_band.first, self.grid_band.top);
         self.grid.owner.style
     }
 

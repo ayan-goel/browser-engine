@@ -275,9 +275,9 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 239 matches, 32 known failures, four skips and zero
-unexpected results. Require exactly 184 parsed positive declarations,
-32 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 255 matches, 16 known failures, four skips and zero
+unexpected results. Require exactly 200 parsed positive declarations,
+16 rejected positives and 55 invalid rejections in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
@@ -308,6 +308,18 @@ as space grows. Compare full scenes and frames for repaired and
 explicit grids at 320 and 1024 px. Check cancellation and recovery,
 source links after group ordering, cell edges, image reflow and
 both sides of a nested block. Keep HTML display defaults unchanged.
+
+The same filter includes [additional table roles](../../crates/engine/src/styled/tests/table/roles.rs).
+Require the group to put the second track at 50 px and the third
+at 80 px. Check column, group, row and cell colors on both sides of
+the boundary. Verify the 34 px caption minimum, a border outside the
+caption content, inline repair, a first row baseline with a multiline
+cell, and no image or link from ignored descendants. Compare
+[replay](../../crates/engine/src/styled/tests/table/roles/replay.rs)
+for all five inline and run-in spellings at 320 and 1024 px. Include
+the image and implied ancestors at depths 255, 256 and 257. For a
+single inline table between ordinary text, require one outer text
+measurement and three for a single cell word (two probes and placement).
 
 For [horizontal ruby](../decisions/174-ruby-flow.md), run
 `cargo test --offline --locked -p engine --lib -- ruby` in both profiles.
@@ -429,7 +441,11 @@ between each native and guest scan and frame. With the sheet active
 the link ends at x = 88 and y = 38. Check blue and red with and
 without the attribute, and a white control with the sheet blocked.
 The hidden image must never enter discovery. Compare one and 200
-nested grids as entire replies. Use `--features cost-probe` and
+nested grids as entire replies. In [table wrapper cases](../../crates/isolator/tests/table/roles.rs),
+compare the caption image, source scans, column color and the link
+edge after movement under all masks. Verify one and 253 inline tables
+agree in height, pixels and hit edges. On v2 and v4, verify the same
+wrapped table pixels and link from (0, 20) through (47, 45). Use `--features cost-probe` and
 `--nocapture` to record fuel and linear memory per reply.
 
 Repeat in debug. The [atomic cases](../../crates/isolator/tests/run_in/atomic.rs)
@@ -466,7 +482,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 555 matches, 32 known failures and five skips across 592 observations.
+give 571 matches, 16 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

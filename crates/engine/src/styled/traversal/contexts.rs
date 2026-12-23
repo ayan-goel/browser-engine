@@ -59,23 +59,48 @@ impl<'a> Contexts<'a> {
     pub fn table(
         &mut self,
         grid: &'a table::Grid<'a>,
-        probe: Option<table::Probe>,
+        wraps: bool,
         pending: &mut Vec<Visit<'a>>,
         lines: &mut Lines<'a>,
         flow: &mut Flow<'a>,
+        probe: Option<table::Probe>,
     ) {
-        if flow.atomic.probe.is_some() {
+        if grid.inline {
+            if flow.atomic.probe.is_some() || probe.is_some() {
+                atomic::Widths {
+                    minimum: grid.nested_width(table::Probe::Min),
+                    preferred: grid.nested_width(table::Probe::Max),
+                }
+                .span(probe, wraps, lines, flow);
+                return;
+            }
+        } else if let Some(intrinsic_probe) = probe {
+            lines.finish(flow, None);
+            lines.widest = lines
+                .widest
+                .max(flow.block.x + grid.nested_width(intrinsic_probe));
+            return;
+        } else if flow.atomic.probe.is_some() {
             lines.finish(flow, None);
             flow.atomic.probe.as_mut().unwrap().table(grid);
-        } else if let Some(probe) = probe {
-            lines.finish(flow, None);
-            lines.widest = lines.widest.max(flow.block.x + grid.nested_width(probe));
-        } else {
-            self.suspended
-                .push(lines.finish_block(flow, Default::default()));
-            self.block_style = grid.open(flow, self.block_style, pending);
-            lines.block_font = self.block_style.font;
+            return;
         }
+        let (width, widths) = grid.widths(flow.block.width);
+        if grid.inline {
+            let total = width + grid.horizontal(flow.block.width);
+            self.atoms.push(atomic::Suspended::table(
+                total,
+                self.block_style,
+                wraps,
+                lines,
+                flow,
+            ));
+            pending.push(Visit::CloseAtomic);
+        }
+        self.suspended
+            .push(lines.finish_block(flow, Default::default()));
+        self.block_style = grid.open(flow, self.block_style, pending, width, widths);
+        lines.block_font = self.block_style.font;
     }
 
     pub fn resume(
@@ -96,6 +121,11 @@ impl<'a> Contexts<'a> {
                     .close(lines, flow, sizes);
             }
             Visit::Boundary(_) | Visit::ResumeSequence => unreachable!("source traversal only"),
+            Visit::Captions(captions) => {
+                lines.finish(flow, None);
+                self.block_style = captions.advance(flow, pending);
+                lines.block_font = self.block_style.font;
+            }
             Visit::Table(cursor) => {
                 lines.finish(flow, None);
                 self.block_style = cursor.advance(flow, pending);

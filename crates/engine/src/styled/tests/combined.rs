@@ -57,3 +57,23 @@ fn annotation_and_atomic_ascent_share_clearance() {
     assert_eq!(y("Y"), y("Z"));
     assert_eq!(scene.height, 40.);
 }
+
+#[test]
+fn grid_items_preserve_the_table_wrapper_and_caption_link_order() {
+    let page = format!(
+        "{STYLE}<style>z{{display:grid}}g{{display:inline-table}}k{{display:table-caption}}</style>\
+         <z><span style='display:contents'><g><r><c><a id=cell href=detail>C</a></c></r>\
+         <k><a id=cap href=caption>D</a></k></g></span><a href=next>E</a></z>"
+    );
+    for width in [60., 320.] {
+        let scene = render(&page, width);
+        // A visually reordered caption must not take the cell's focus index.
+        assert_eq!(scene.links, ["detail", "caption", "next"]);
+        assert_eq!(scene.anchors["cap"], 0.);
+        assert_eq!(scene.anchors["cell"], 20.);
+        for (y, index) in [(1., 1), (21., 0), (41., 2)] {
+            assert_eq!(scene.hit_test(1., y), Some(index));
+        }
+        assert_eq!(scene.height, 60.);
+    }
+}

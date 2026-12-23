@@ -140,16 +140,30 @@ impl Sizes {
         flow: &mut Flow<'_>,
     ) {
         let bounds = self.boxes[&id].outer(edge);
+        bounds.span(Some(probe), wraps, lines, flow);
+    }
+}
+
+impl Widths {
+    pub fn span(
+        self,
+        probe: Option<table::Probe>,
+        wraps: bool,
+        lines: &mut Lines<'_>,
+        flow: &mut Flow<'_>,
+    ) {
         let width = match probe {
-            table::Probe::Min => bounds.minimum,
-            table::Probe::Max => bounds.preferred,
+            Some(table::Probe::Min) => self.minimum,
+            _ => self.preferred,
         };
         // Measurement discards its scene. Preserve the one-span/one-scene
         // pairing without laying out the same descendants on every pass.
-        flow.atomic.ready.push_back(Scene::default());
+        if probe.is_some() {
+            flow.atomic.ready.push_back(Scene::default());
+        }
         lines.atomic(
             Metrics {
-                minimum: bounds.minimum,
+                minimum: self.minimum,
                 ascent: 0.,
                 descent: 0.,
             },

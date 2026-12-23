@@ -153,6 +153,7 @@
 | [174 · Horizontal ruby](174-ruby-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, paired text columns, line spacing and linked annotations |
 | [175 · Development XPC renderer](175-signed-xpc.md) | Opt-in offline | M4, A03, R08–R09, S01–S04, responsible team, signed caller and exact service preflight |
 | [177 · Implicit grid rows](177-grid-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, blockified items, one auto column, intrinsic sizing and row stretch |
+| [178 · Table wrappers and tracks](178-table-roles.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, columns, captions, anonymous repair and inline and run-in tables |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

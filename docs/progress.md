@@ -65,6 +65,70 @@ calibration unchanged and recheck both on the integrated build.
 No workspace-wide suite, Mac, signed checks, public loads, UI,
 scripting, release or permission changes.
 
+## Table wrappers and tracks
+
+**2026-12-23 · Revision 0.82-table-roles.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+[ADR 178](decisions/178-table-roles.md) extends sparse grid repair,
+column sizing and top captions. An atomic span carries the formatted
+table through ordinary wrapping and run-in movement. Using the shared
+visit stack keeps nested measurements local. The column ranges and
+suspended caption boxes cost extra storage only on table paths.
+
+On Linux from `67d91f5`, the declaration control and five new geometry
+checks failed before implementation. The first depth fixture counted
+wrappers alone and hit the parser limit at the image. Include the
+image in the 256-element boundary. No change to the limit. The first
+guest test build needed an explicit module path. The initial fixed
+paint observations failed for both protocols. Keep calibration unchanged.
+
+The first 57 focused checks and nine corpus tests passed in both
+profiles. A separate counter then measured the outer word twice and
+the cell word four times for a single inline table. Restrict the extra
+intrinsic pass to flow roots because the table already has both bounds.
+The regression now records one outer measurement and three inside.
+
+On x86-64 Linux with Rust 1.88.0 and one Cargo job, both debug and
+release passed 59 engine tests filtered by `table:: atomic combined
+run_in css::display_tests calculated_colors_fit`, nine WPT tests and
+six [guest checks](../crates/isolator/tests/table/roles.rs) with
+`--features cost-probe --test table -- --test-threads=1 --nocapture`.
+Computed and declaration sizes remained 232 and 176 bytes. The
+[592 observations](../tests/wpt/README.md#combined-observations) gained
+16 matches for a total of 555, with 32 known Flexbox and Grid failures
+and five skips. No unexpected result, crash or timeout.
+
+The rebuilt guest matched native scans and pixels under all four masks,
+including ignored images, caption placement and link edges. One and
+253 nested inline tables used 7,456,321 and 40,393,250 fuel and
+4,128,768 and 5,046,272 linear memory bytes respectively. All 30
+guest operations matched across profiles without fuel exhaustion.
+Compared with `67d91f5`, all six release `viewport-alloc` outputs and
+12 [scene and frame streams](../benchmarks/compact-edges.md#reproduction)
+matched exactly (312,483,160 stream bytes). Formatting, strict Clippy
+for engine library and tests, protocol library and isolator table test,
+fixture and WPT hashes, single-engine guard, documentation and staged
+diff checks passed.
+
+Both profiles passed five of seven isolator library tests with
+`paint-checkpoint`. The unchanged v2 and v4 pauses returned `Output`.
+The [diagnostics](decisions/071-paint-checkpoint.md) saw 16,640 then
+49,920 pixels at 6,056,000 fuel on v2 and 16,960 then 50,240 pixels
+at 6,061,000 on v4. These remain failures. Recheck both on the
+integrated guest. No workspace-wide suite, Mac or live loads. No
+change to HTML defaults, permissions or safety gates.
+
+### Grid and table integration
+
+Blockifying an inline table as a grid item retains its table wrapper.
+Treating it as an ordinary block would separate captions from their
+rows. The [mixed fixture](../crates/engine/src/styled/tests/combined.rs)
+checks the top caption, cell and next row at two widths through a
+boxless parent. Linux debug passed 384 engine tests and nine corpus
+checks, including 255 display matches, 16 known Flexbox failures and
+four skips. Scoped strict Clippy passed. Combined guest and paint
+verification follow after the remaining display work.
+
 ## Integrated display contexts
 
 **2026-12-23 · Revision 0.81 · M4, M6 · R04–R09, S01–S04**

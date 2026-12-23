@@ -3,6 +3,9 @@
 use super::*;
 use std::collections::HashSet;
 
+mod captions;
+pub(super) use captions::Captions;
+mod columns;
 mod place;
 mod repair;
 mod size;
@@ -79,6 +82,10 @@ struct Group<'a> {
 
 pub(super) struct Grid<'a> {
     owner: Owner<'a>,
+    pub inline: bool,
+    captions: Vec<Cell<'a>>,
+    caption_min: f64,
+    declared: columns::Columns<'a>,
     groups: Vec<Group<'a>>,
     columns: Vec<size::Track>,
 }

@@ -42,7 +42,7 @@ pub fn with_images(
     let has_atoms = plan.is_some()
         && styles
             .values()
-            .any(|s| s.display.is_atomic() || s.display.is_grid());
+            .any(|s| s.display.is_atomic_flow() || s.display.is_grid());
     let input = Input {
         has_atoms,
         doc,
@@ -57,11 +57,11 @@ pub fn with_images(
     let tables = table::Tables::prepare(&input, &mut sizes);
     let pending = || vec![Visit::Enter(doc.root(), &root, None, 0)];
     // Cells have already measured their descendants. Treat a nested grid
-    // as one block during the document's intrinsic pass.
+    // as one box during the document's intrinsic pass.
     if has_atoms
         && styles
             .values()
-            .any(|s| s.display.is_grid() || s.display.is_atomic() && s.width() == Length::Auto)
+            .any(|s| s.display.is_grid() || s.display.is_atomic_flow() && s.width() == Length::Auto)
     {
         let mut probe = Flow::new(Block::viewport(0.), measure);
         probe.atomic.probe = Some(Default::default());
