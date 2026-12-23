@@ -208,7 +208,15 @@ pub(super) fn walk<'a>(
                     }
                 }
                 if style.display.is_grid() && probe.is_none() {
-                    grid::Rows::begin(&mut contexts.grids, id, &mut pending, &mut flow, sizes);
+                    let heights = contexts.heights;
+                    grid::Rows::begin(
+                        &mut contexts.grids,
+                        id,
+                        &mut pending,
+                        &mut flow,
+                        sizes,
+                        heights,
+                    );
                 }
                 if name == "br" {
                     lines.finish(&mut flow, Some(style.line_height));
@@ -232,7 +240,7 @@ pub(super) fn walk<'a>(
                     inherited: style,
                     link,
                 };
-                pending.push(flex::row(parent, input, &mut flow, sizes));
+                pending.push(flex::row(parent, input, &mut flow, sizes, contexts.heights));
             }
             continue;
         }

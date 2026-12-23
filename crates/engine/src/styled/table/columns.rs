@@ -48,7 +48,9 @@ impl<'a> Columns<'a> {
         // the remaining deficit so wide cells keep their measured floor.
         for layer in self.tracks.iter().chain(&self.groups) {
             let columns = &mut tracks[layer.range.clone()];
-            let wanted = boxes::px(layer.owner.style.width(), 0.).unwrap_or_default();
+            let style = layer.owner.style;
+            let declared = boxes::px(style.width(), 0.).unwrap_or_default();
+            let wanted = style.width_range(None).fit(declared);
             let current: f64 = columns.iter().map(|c| c.min).sum();
             let extra = (wanted - current).max(0.) / columns.len() as f64;
             for column in columns {

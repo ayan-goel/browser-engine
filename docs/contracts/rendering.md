@@ -87,10 +87,24 @@ inherit, initial, unset, revert and revert-layer. Both rollback keywords
 select content-box in the unlayered fixture cascade. Preserve the prior
 winner and subsequent declarations on invalid input. Keep `width()` and
 `height()` unchanged. Apply border-box to definite CSS dimensions and
-image attribute fallbacks before deriving a missing image side. Preserve
+image attribute hints before deriving a missing image side. Preserve
 auto dimensions, margins and intrinsic pixels. Use the containing width
 for all percentage padding. Withhold a query width if required padding
 cannot yet resolve.
+
+**Box limits.** Read min-width, max-width, min-height and max-height under
+[ADR 230](../decisions/230-box-limits.md). Minimums start at auto and
+maximums at none. Accept one nonnegative px, em, rem or percentage, unitless
+zero or the 32-term additive calc. A calculated result clamps at zero
+after its percentage resolves. Apply inherit, initial, unset and custom
+properties to each side alone. Preserve the prior winner on invalid input.
+Convert border-box limits like dimensions, then clamp the used content
+size with the minimum winning. Keep `width()` and `height()` unchanged.
+Resolve width percentages against the containing width and height
+percentages only against a definite containing height. A positive
+minimum height separates margins as a definite height does. Scale an
+image with two auto sides together. Withhold a query width while either
+width limit is unknown.
 
 **Solid sRGB.** For [RGB literals](../decisions/125-modern-rgb.md),
 accept finite numbers or percentages with either function name. Separate

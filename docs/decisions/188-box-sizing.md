@@ -51,6 +51,8 @@ cache, allocation or callback.
 
 [ADR 210](210-form-paint.md) later adds fixture control edges and
 colors. It leaves the initial sizing mode and axis conversion intact.
+[ADR 230](230-box-limits.md) converts minimum and maximum sizes the same
+way and moves image attributes into the cascade as hints.
 
 ## Scope and rollback
 

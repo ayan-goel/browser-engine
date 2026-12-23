@@ -1,6 +1,7 @@
 //! Default horizontal flex layout. One cursor owns the row while the
 //! existing iterative formatter measures or places each item's contents.
 use super::*;
+use crate::css::Bounds;
 use atomic::Widths;
 use std::ops::Range;
 use visit::Entry;
@@ -17,6 +18,11 @@ struct ItemBox<'a> {
     x: f64,
     width: f64,
     height: Option<f64>,
+    // Used content limits against the container at placement.
+    wide: Bounds,
+    tall: Bounds,
+    // Controls and images can compress below their natural width.
+    replaced: bool,
     first: usize,
 }
 
@@ -27,6 +33,7 @@ pub(super) struct Cursor<'a> {
     items: Vec<ItemBox<'a>>,
     next: usize,
     outer: Option<Block>,
+    heights: Bounds,
     natural: f64,
     intrinsic: Widths,
     baseline: Option<f64>,
@@ -38,6 +45,7 @@ pub(super) fn row<'a>(
     input: &'a Input<'a>,
     flow: &mut Flow<'a>,
     sizes: &mut atomic::Sizes,
+    heights: Bounds,
 ) -> Visit<'a> {
     let mut children = parent.children(input);
     // A positioned child contributes neither a flex basis nor a text
@@ -67,6 +75,7 @@ pub(super) fn row<'a>(
         items,
         next: 0,
         outer: None,
+        heights,
         natural: 0.,
         intrinsic: Widths::default(),
         baseline: None,
@@ -126,6 +135,7 @@ impl<'a> Cursor<'a> {
         let input = self.input;
         let edge = item.edge;
         let image = item.image;
+        let heights = item.tall;
         if let Some(edge) = edge
             && let Some(face) = form::Face::read(input.doc, input.doc.get(entry.id).unwrap())
         {
@@ -138,7 +148,7 @@ impl<'a> Cursor<'a> {
                     preferred: width,
                 };
             } else {
-                let height = *item.height.get_or_insert(height);
+                let height = *item.height.get_or_insert(heights.fit(height));
                 flow.block.height = Some(height);
                 let bounds = Rect {
                     x: flow.block.x,
@@ -166,13 +176,14 @@ impl<'a> Cursor<'a> {
                 if let Some(probe) = flow.atomic.probe.as_mut() {
                     // A percentage basis is unresolved in this pass. Keep
                     // the intrinsic image floor until placement can cap it.
-                    let width = picture::declared(style, attributes, &flow.block).0;
+                    let phase = Phase::Intrinsic;
+                    let width = flow.block.dimensions(style, phase).0;
                     if let Some(pic) = image {
                         let natural = f64::from(pic.width);
                         let preferred = if matches!(style.width(), Length::Percent(_)) {
                             natural
                         } else {
-                            pic.size(style, attributes, &flow.block).0
+                            pic.size(style, &flow.block, phase).0
                         };
                         probe.widths = Widths {
                             minimum: natural.min(preferred),
@@ -205,10 +216,11 @@ impl<'a> Cursor<'a> {
                     input,
                     flow,
                     sizes,
+                    heights,
                 ));
             } else {
                 if style.display.is_grid() {
-                    grid::Rows::begin(grids, entry.id, pending, flow, sizes);
+                    grid::Rows::begin(grids, entry.id, pending, flow, sizes, heights);
                 }
                 Visit::children(pending, &node.children, style, entry.link);
                 plan.prepend(entry.id, style, pending);

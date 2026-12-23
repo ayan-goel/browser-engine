@@ -36,6 +36,7 @@ impl Lines<'_> {
             span.position_tabs(minimum, font, measure);
             minimum += match span.part {
                 Part::Atomic(metrics) => metrics.minimum,
+                Part::Image(image) => image.minimum(),
                 _ => span.width,
             };
         }

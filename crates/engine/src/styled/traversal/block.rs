@@ -37,14 +37,16 @@ impl<'a> Entry<'a> {
         if clipping || style.display.independent() {
             flow.contain_floats();
         }
+        let phase = Phase::new(flow, probe);
+        contexts.heights = style.height_range(flow.block.width, flow.block.height);
         if probe.is_some() {
-            contexts.widths.open(flow, style, lines);
+            contexts.widths.open(flow, style, lines, phase);
         }
         if let Some(intrinsic) = flow.atomic.probe.as_mut() {
             sizes.blocks.push(std::mem::take(intrinsic));
         }
         let fit = item && grid::fits_content(style);
-        let mut dimensions = flow.block.dimensions(style);
+        let mut dimensions = flow.block.dimensions(style, phase);
         dimensions.0 = used_width.or(dimensions.0);
         if fit && flow.atomic.probe.is_none() && probe.is_none() {
             dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
@@ -111,17 +113,15 @@ impl Entry<'_> {
         lines.marker = None;
         let style = self.style;
         let edge = InlineBox::new(flow, style, self.link, self.id_attr);
-        let (width, height) = face.size(style, flow);
+        let (width, height) = face.size(style, flow, Phase::new(flow, probe));
         // Intrinsic passes need the whole margin box but no display items.
         if let Some(intrinsic) = flow.atomic.probe.as_mut() {
-            let widths = atomic::Widths {
-                minimum: width,
-                preferred: width,
-            };
-            intrinsic.widths.include(widths.outer(edge));
+            let widths = atomic::Widths::replaced(width, edge);
+            intrinsic.widths.include(widths);
             return;
         }
         if probe.is_some() {
+            let width = Phase::new(flow, probe).replaced(style, width);
             lines.widest = lines
                 .widest
                 .max(flow.block.x + edge.left() + width + edge.right());
@@ -169,10 +169,9 @@ impl Entry<'_> {
         probe: Option<table::Probe>,
     ) {
         lines.finish(flow, None);
-        if probe.is_some() {
-            lines.widest = lines
-                .widest
-                .max(table::image_width(flow, self.style, attributes, image));
+        if let Some(probe) = probe {
+            let width = table::image_width(flow, self.style, attributes, image, probe);
+            lines.widest = lines.widest.max(width);
         }
         lines.marker = None;
         if let Some(intrinsic) = flow.atomic.probe.as_mut() {

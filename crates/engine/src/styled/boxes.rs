@@ -45,7 +45,7 @@ impl Block {
         }
     }
 
-    pub(super) fn dimensions(&self, style: &Computed) -> (Option<f64>, Option<f64>) {
+    pub(super) fn dimensions(&self, style: &Computed, phase: Phase) -> (Option<f64>, Option<f64>) {
         // With two auto axes there is no declaration to convert, even
         // under border-box. Placement still applies padding and borders.
         if style.auto_dimensions() {
@@ -56,7 +56,11 @@ impl Block {
             style.width().pixels(basis),
             style.height().pixels(self.height),
         );
-        style.content_size(basis, declared)
+        let (width, height) = style.content_size(basis, declared);
+        (
+            width.map(|w| phase.width_range(style, self.width).fit(w)),
+            height.map(|h| style.height_range(self.width, self.height).fit(h)),
+        )
     }
 
     pub fn next_y(&self) -> f64 {
@@ -102,7 +106,11 @@ impl BoxStart {
         let bottom = p.bottom + b.bottom;
         let available =
             width - m.left.unwrap_or_default() - m.right.unwrap_or_default() - left - right;
-        let inner = declared_width.unwrap_or(available).max(0.);
+        // INVARIANT: A supplied width has already met its limits. Tables
+        // can exceed them and intrinsic passes omit cyclic percentages.
+        let inner = declared_width
+            .unwrap_or_else(|| style.width_range(Some(width)).fit(available))
+            .max(0.);
         let spare = (available - inner).max(0.);
         let offset = match (m.left, m.right) {
             (None, _) if style.display.is_atomic() || style.positioned() => 0.,
@@ -112,7 +120,9 @@ impl BoxStart {
         };
         let x = parent.x + offset;
         let y = parent.next_y();
-        let separated = independent || top > 0. || bottom > 0. || height.is_some_and(|h| h > 0.);
+        let floor = style.height_range(width, parent.height).min;
+        let separated =
+            independent || top > 0. || bottom > 0. || height.is_some_and(|h| h > 0.) || floor > 0.;
         let child = Block {
             x: x + left,
             y: y + top,
@@ -189,7 +199,10 @@ impl BoxStart {
         if marked {
             child.y = child.y.max(self.top + style.line_height);
         }
-        let bottom = self.top + child.height.unwrap_or(child.y - self.top).max(0.) + self.bottom;
+        let height = child
+            .height
+            .unwrap_or_else(|| self.used_height(child.y - self.top, parent, style));
+        let bottom = self.top + height.max(0.) + self.bottom;
         parent.y = bottom;
         let mut next = Margins::default();
         next.include(margin);

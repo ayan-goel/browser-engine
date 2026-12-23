@@ -12,6 +12,9 @@ pub(super) struct Contexts<'a> {
     pub ports: Vec<overflow::Port>,
     pub offsets: Option<&'a HashMap<NodeId, ScrollOffset>>,
     pub sticky: sticky::Collector,
+    // Used limits of the latest opened box. A row or grid reads them
+    // before any child opens, while its containing block is known.
+    pub heights: crate::css::Bounds,
     measuring_cell: bool,
 }
 
@@ -31,6 +34,7 @@ impl<'a> Contexts<'a> {
             ports: Vec::new(),
             offsets,
             sticky: Default::default(),
+            heights: Default::default(),
             measuring_cell: probe.is_some(),
         }
     }
@@ -195,10 +199,12 @@ impl<'a> Contexts<'a> {
                     let rect = start
                         .finish(child, &mut flow.block, self.block_style, &mut flow.scene)
                         .expect("grid items own independent boxes");
-                    self.grids
-                        .last_mut()
-                        .expect("open grid")
-                        .item(rect, self.block_style, link);
+                    self.grids.last_mut().expect("open grid").item(
+                        rect,
+                        self.block_style,
+                        link,
+                        flow.block.width,
+                    );
                 } else {
                     if clipping {
                         self.ports.pop().unwrap().close(

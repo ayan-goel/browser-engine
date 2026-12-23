@@ -1,6 +1,7 @@
 //! One implicit column. Blockified boxes separate contiguous text in
 //! the normal line builder, so boxless wrappers need no second walk.
 use super::*;
+use crate::css::Bounds;
 use std::mem;
 
 pub(super) fn fits_content(style: &Computed) -> bool {
@@ -16,13 +17,16 @@ pub(super) fn fit(id: NodeId, style: &Computed, track: &Block, sizes: &atomic::S
         link: None,
         anchor: None,
     };
-    sizes.boxes[&id].fit(track.width - edge.left() - edge.right())
+    let content = sizes.boxes[&id].fit(track.width - edge.left() - edge.right());
+    style.width_range(Some(track.width)).fit(content)
 }
 
 struct ItemBox<'a> {
     rect: Rect,
     style: &'a Computed,
     link: Option<usize>,
+    // Largest border box that stretching may produce.
+    ceiling: f64,
 }
 
 struct Row<'a> {
@@ -34,6 +38,7 @@ struct Row<'a> {
 
 pub(super) struct Rows<'a> {
     container: Block,
+    heights: Bounds,
     origin_y: f64,
     scene: Scene,
     rows: Vec<Row<'a>>,
@@ -52,19 +57,21 @@ impl<'a> Rows<'a> {
         pending: &mut Vec<Visit<'a>>,
         flow: &mut Flow<'a>,
         sizes: &atomic::Sizes,
+        heights: Bounds,
     ) {
         if flow.atomic.probe.is_none() {
-            stack.push(Self::open(flow, sizes.boxes[&id].minimum));
+            stack.push(Self::open(flow, sizes.boxes[&id].minimum, heights));
             pending.push(Visit::GridEnd);
         }
     }
 
-    fn open(flow: &mut Flow<'_>, minimum: f64) -> Self {
+    fn open(flow: &mut Flow<'_>, minimum: f64, heights: Bounds) -> Self {
         // The track may overflow a definite container. Keep the original
         // content box for the container's own paint and following siblings.
         let mut track = Block::viewport(flow.block.width.max(minimum));
         track.line_height = flow.block.line_height;
         Self {
+            heights,
             origin_y: flow.block.y,
             container: mem::replace(&mut flow.block, track),
             scene: mem::take(&mut flow.scene),
@@ -84,8 +91,16 @@ impl<'a> Rows<'a> {
         position::capture(&mut self.scene, &point, id, link);
     }
 
-    pub fn item(&mut self, rect: Rect, style: &'a Computed, link: Option<usize>) {
-        self.item = Some(ItemBox { rect, style, link });
+    pub fn item(&mut self, rect: Rect, style: &'a Computed, link: Option<usize>, track: f64) {
+        let (_, padding) = style.block_edges(track);
+        let border = style.border_width;
+        let inset = padding.top + padding.bottom + border.top + border.bottom;
+        self.item = Some(ItemBox {
+            rect,
+            style,
+            link,
+            ceiling: style.height_range(track, None).max + inset,
+        });
     }
 
     pub fn collect(&mut self, flow: &mut Flow<'_>, anonymous: bool) {
@@ -104,9 +119,9 @@ impl<'a> Rows<'a> {
             height,
             item: self.item.take(),
         };
-        // Only a definite height can change earlier tracks. Stream auto
-        // rows directly so wide sibling lists do not retain scratch scenes.
-        if self.container.height.is_some() {
+        // Only a definite or minimum height can change earlier tracks. Stream
+        // other rows so wide sibling lists do not retain scratch scenes.
+        if self.container.height.is_some() || self.heights.min > 0. {
             self.rows.push(row);
         } else {
             self.place(row, 0.);
@@ -118,8 +133,11 @@ impl<'a> Rows<'a> {
         let natural: f64 = self.rows.iter().map(|r| r.height).sum();
         // Auto tracks share only positive free space. A short container
         // retains its declared height while later rows overflow visibly.
-        let extra = (self.container.height.unwrap_or(natural) - natural).max(0.)
-            / self.rows.len().max(1) as f64;
+        let target = self
+            .container
+            .height
+            .unwrap_or_else(|| self.heights.fit(natural));
+        let extra = (target - natural).max(0.) / self.rows.len().max(1) as f64;
         for row in mem::take(&mut self.rows) {
             self.place(row, extra);
         }
@@ -141,6 +159,7 @@ impl<'a> Rows<'a> {
             mut rect,
             style,
             link,
+            ceiling,
         }) = row.item
         {
             let margin = style.margin();
@@ -149,7 +168,7 @@ impl<'a> Rows<'a> {
             if auto_top {
                 offset = if auto_bottom { extra / 2. } else { extra };
             } else if !auto_bottom && style.height() == Length::Auto && !style.display.is_table() {
-                rect.height += extra;
+                rect.height = (rect.height + extra).min(ceiling);
             }
             // The entire stretched border box owns link hits, including
             // transparent space. Paint below descendants in source order.

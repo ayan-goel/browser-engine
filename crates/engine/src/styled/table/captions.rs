@@ -79,7 +79,7 @@ impl<'a> Captions<'a> {
             let owner = caption
                 .owner
                 .expect("captions always have an explicit style");
-            let dimensions = flow.block.dimensions(owner.style);
+            let dimensions = flow.block.dimensions(owner.style, Phase::Place);
             let (start, child) =
                 BoxStart::open(&mut flow.block, owner.style, &flow.scene, dimensions, true);
             let wrapper = std::mem::replace(&mut flow.block, child);

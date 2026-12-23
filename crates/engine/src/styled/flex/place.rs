@@ -24,9 +24,11 @@ impl ItemBox<'_> {
         self.first = flow.scene.items.len();
         // A definite single-line cross size can resolve percentage
         // children now. An auto line can only stretch decoration later.
-        block.height = self
-            .height
-            .or_else(|| flow.block.height.map(|h| (h - self.vertical()).max(0.)));
+        block.height = self.height.or_else(|| {
+            flow.block
+                .height
+                .map(|h| self.tall.fit((h - self.vertical()).max(0.)))
+        });
         if flow.atomic.probe.is_none() {
             flow.atomic.first_baseline = None;
             if let Some(edge) = self.edge {
@@ -44,7 +46,7 @@ impl ItemBox<'_> {
                 block.y - top - self.margin().top - self.inset().top
             }
         });
-        content.max(0.) + self.vertical()
+        self.tall.fit(content).max(0.) + self.vertical()
     }
 
     fn paint(&self, scene: &mut Scene, top: f64, line: f64) -> Option<f64> {
@@ -52,7 +54,7 @@ impl ItemBox<'_> {
         let inset = edge.inset();
         let height = self
             .height
-            .unwrap_or_else(|| (line - self.vertical()).max(0.));
+            .unwrap_or_else(|| self.tall.fit((line - self.vertical()).max(0.)));
         let rect = Rect {
             x: self.x - inset.left,
             y: top + edge.margin().top,
@@ -94,7 +96,10 @@ impl ItemBox<'_> {
 
 impl Cursor<'_> {
     pub(super) fn finish(&self, flow: &mut Flow<'_>) {
-        let line = flow.block.height.unwrap_or(self.natural);
+        let line = flow
+            .block
+            .height
+            .unwrap_or_else(|| self.heights.fit(self.natural));
         let top = flow.block.y;
         flow.block.y += line;
         let scene = &mut flow.scene;

@@ -47,6 +47,15 @@ impl Owner<'_> {
     }
 }
 
+impl Owner<'_> {
+    // A table height is a floor. Its maximum can lower a declared floor
+    // but never the rows, which CSS 2.2 leaves undefined.
+    fn table_height(self, basis: f64) -> f64 {
+        let declared = self.minimum_height(basis);
+        self.style.height_range(basis, None).fit(declared)
+    }
+}
+
 // One suspended cursor per open table. Resume after each cell's ordinary
 // block and inline visits, without recursive layout or a dense row matrix.
 pub(in crate::styled) struct Cursor<'a> {
@@ -89,7 +98,7 @@ impl<'a> Grid<'a> {
             row_band: Band::start(flow, None),
             x: 0.,
             bottom: flow.block.y,
-            minimum: flow.block.y + self.owner.minimum_height(basis),
+            minimum: flow.block.y + self.owner.table_height(basis),
         })));
     }
 }

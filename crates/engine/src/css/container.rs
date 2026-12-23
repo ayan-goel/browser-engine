@@ -76,7 +76,7 @@ impl Context {
                 } else {
                     parent_width
                 };
-                style.content_width(basis).filter(|width| width.is_finite())
+                style.query_width(basis).filter(|width| width.is_finite())
             }
         };
         // An unresolved nearer container must not expose an outer width.

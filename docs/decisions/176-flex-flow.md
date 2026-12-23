@@ -93,3 +93,5 @@ replay, guest and cost](../verification/rendering.md#offline-display-vectors)
 separately. Recheck both [fixed pauses](071-paint-checkpoint.md) on
 integration. Revert grammar, layout, styles and expectations together,
 restore the 16 known failures and rebuild the guest. No migration.
+
+[ADR 230](230-box-limits.md) adds item limits to the shrink calculation.

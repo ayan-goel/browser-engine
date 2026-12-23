@@ -81,9 +81,10 @@ impl<'a> Grid<'a> {
             .owner
             .style
             .content_width(Some(available))
-            .unwrap_or_else(|| (available - self.owner.horizontal(available)).min(max))
-            .max(min)
-            .max(self.floor(available));
+            .unwrap_or_else(|| (available - self.owner.horizontal(available)).min(max));
+        // The measured columns stay a floor under any maximum.
+        let limits = self.owner.style.width_range(Some(available));
+        let target = limits.fit(target).max(min).max(self.floor(available));
         // CSS 2.2 leaves surplus distribution to the UA. Interpolate
         // between measured bounds, then share explicit excess equally.
         let fraction = if max > min {
@@ -110,8 +111,10 @@ impl Grid<'_> {
             Probe::Min => limits.min,
             Probe::Max => limits.max,
         };
-        declared
-            .unwrap_or(natural)
+        grid.owner
+            .style
+            .width_range(None)
+            .fit(declared.unwrap_or(natural))
             .max(limits.min)
             .max(self.floor(0.))
             + grid.owner.horizontal(0.)
@@ -124,9 +127,11 @@ impl<'a> Cell<'a> {
         // measurement. Resolve real dimensions again at the used width.
         let mut minimum = 0.;
         let mut edges = 0.;
+        let mut limits = crate::css::Bounds::default();
         let caption = self.parent.display == Display::TableCaption && self.owner.is_some();
         if let Some(owner) = self.owner {
-            minimum = owner.style.content_width(Some(0.)).unwrap_or_default();
+            limits = owner.style.width_range(None);
+            minimum = limits.fit(owner.style.content_width(Some(0.)).unwrap_or_default());
             let p = owner.inset(0.);
             edges = if caption {
                 owner.horizontal(0.)
@@ -144,6 +149,12 @@ impl<'a> Cell<'a> {
                 flow.atomic.probe = Some(Default::default());
             }
             let (_, width, _) = walk(input, flow, tables, sizes, self.parent, pending, probe);
+            // A cell never clips its longest word. Its maximum only
+            // lowers the preferred width, unlike a caption's block box.
+            let width = match probe {
+                Some(Probe::Min) if !caption => width,
+                _ => limits.fit(width),
+            };
             width.max(minimum) + edges
         };
         if input.has_atoms {
@@ -166,14 +177,14 @@ impl<'a> Cell<'a> {
 pub(in crate::styled) struct Blocks(Vec<(f64, f64)>);
 
 impl Blocks {
-    pub fn open(&mut self, flow: &Flow<'_>, style: &Computed, lines: &mut Lines<'_>) {
+    pub fn open(&mut self, flow: &Flow<'_>, style: &Computed, lines: &mut Lines<'_>, phase: Phase) {
         let edge = InlineBox {
             style,
             link: None,
             anchor: None,
             basis: flow.block.width,
         };
-        let (width, _) = flow.block.dimensions(style);
+        let (width, _) = flow.block.dimensions(style, phase);
         let x = flow.block.x + edge.left();
         self.0.push((lines.widest, edge.right()));
         lines.widest = x + width.unwrap_or_default();
@@ -185,6 +196,8 @@ impl Blocks {
             Length::Px(_) => block.x + block.width,
             _ => lines.widest,
         };
+        let limits = style.width_range(None);
+        let width = width.min(block.x + limits.max).max(block.x + limits.min);
         lines.widest = previous.max(width + right);
     }
 }
@@ -194,6 +207,7 @@ pub(in crate::styled) fn image_width(
     style: &Computed,
     attributes: &std::collections::BTreeMap<String, String>,
     image: Option<Picture>,
+    probe: Probe,
 ) -> f64 {
     let edge = InlineBox {
         style,
@@ -201,13 +215,7 @@ pub(in crate::styled) fn image_width(
         anchor: None,
         basis: flow.block.width,
     };
-    let width = image
-        .map(|p| p.size(style, attributes, &flow.block).0)
-        .or_else(|| picture::declared(style, attributes, &flow.block).0)
-        .unwrap_or_else(|| {
-            attributes
-                .get("alt")
-                .map_or(0., |s| (flow.measure)(s, style.font))
-        });
+    let phase = Phase::new(flow, Some(probe));
+    let width = picture::width(style, attributes, image, &flow.block, phase, flow.measure);
     flow.block.x + width + edge.left() + edge.right()
 }

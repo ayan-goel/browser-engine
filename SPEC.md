@@ -543,6 +543,12 @@ owner and the ordinary service builds separate.
   In offline styled fixtures, cascade [box-sizing](docs/decisions/188-box-sizing.md)
   as content-box (initial) or border-box. Keep it non-inherited unless
   explicitly inherited. Reject malformed declarations as a unit.
+  Cascade non-inherited [box limits](docs/decisions/230-box-limits.md)
+  through min-width, max-width, min-height and max-height. Accept auto for
+  a minimum, none for a maximum, or a nonnegative length, percentage or
+  additive calc. Support CSS-wide inherit, initial and unset and custom
+  properties. Reject anything else as a unit. Treat image width and
+  height attributes as hints that any author declaration overrides.
   In styled fixtures, [font](docs/decisions/198-font-shorthand.md)
   sets size, family, weight, style and line height together at its own
   cascade priority. Accept optional style and weight in either order,
@@ -662,6 +668,13 @@ owner and the ordinary service builds separate.
   zero. Margins stay outside. Preserve computed lengths, auto sizing and
   intrinsic content dimensions. Use the resulting content sizes for child
   layout, image ratios, intrinsic contributions and known query widths.
+  Clamp used content sizes to the [box limits](docs/decisions/230-box-limits.md),
+  with the minimum winning. Cover blocks, floats, atomic and positioned
+  boxes, images, controls, flex and grid items and containers, and table
+  widths above their content floor. Drop percentage heights without a
+  definite containing height. Ignore cyclic percentage widths while
+  measuring and let fluid images compress to their minimum. Scale images
+  with two auto sides by ratio. Place links and hits on the used boxes.
   In [offline styled forms](docs/decisions/210-form-paint.md), paint
   single-line text and password inputs, checkbox and radio states,
   submit and button inputs and simple button labels as inert content.
@@ -1250,6 +1263,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-limits.1 | 2026-12-23 | [Box limits](docs/progress.md#box-limits) add minimum and maximum sizes to existing layout modes (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-document.1 | 2026-12-23 | [Offline document study](docs/progress.md#offline-document-study) checks a single runtime fixture and final frame in a disposable worker (M5, A03, J01–J03, S01–S03, R08, V01). |
 | 0.95-shape.1 | 2026-12-23 | [Pinned complex shaping](docs/progress.md#pinned-complex-shaping) compares Hebrew clusters, offsets and face resolution (M6, R05–R09, S03). |
 | 0.95-glyphs.1 | 2026-12-23 | [Positioned RTL glyphs](docs/progress.md#positioned-rtl-glyphs) bound supplied design units and use the Rust mask pipeline offline (M6, R07, S03, V01–V02). |

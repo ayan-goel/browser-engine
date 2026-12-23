@@ -53,3 +53,5 @@ Repeat the [matrix and frame checks](../verification/rendering.md#variable-box-v
 after changes to declaration recovery. Roll back the property admission
 and expanded edge sum support together. Rebuild the guest and rerun
 the earlier color and box controls. No stored state changes.
+
+[ADR 230](230-box-limits.md) admits the four minimum and maximum sizes.

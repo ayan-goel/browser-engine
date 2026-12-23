@@ -28,6 +28,10 @@ mod float;
 #[cfg(test)]
 mod float_tests;
 mod lengths;
+mod limits;
+pub(crate) use limits::Bounds;
+#[cfg(test)]
+mod limits_tests;
 mod line_calc;
 #[cfg(test)]
 mod line_tests;

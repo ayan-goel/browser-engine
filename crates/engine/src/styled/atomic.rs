@@ -51,13 +51,16 @@ impl<'a> Suspended<'a> {
         sizes: &Sizes,
     ) -> Self {
         let style = edge.style;
-        let (width, height) = flow.block.dimensions(style);
         let sizing = flow.atomic.probe.is_some();
+        let (width, height) = flow.block.dimensions(style, Phase::Place);
         let available = flow.block.width - edge.left() - edge.right();
         let width = if sizing {
             0.
         } else {
-            width.unwrap_or_else(|| sizes.boxes[&id].fit(available))
+            width.unwrap_or_else(|| {
+                let content = sizes.boxes[&id].fit(available);
+                style.width_range(Some(flow.block.width)).fit(content)
+            })
         };
         let mut block = Block::viewport(width);
         block.line_height = style.line_height;
@@ -148,7 +151,15 @@ impl<'a> Suspended<'a> {
             {
                 child.block.y = child.block.y.max(edge.style.line_height);
             }
-            let inner = child.block.height.unwrap_or(child.block.y).max(0.);
+            let inner = child
+                .block
+                .height
+                .unwrap_or_else(|| {
+                    edge.style
+                        .height_range(edge.basis, flow.block.height)
+                        .fit(child.block.y)
+                })
+                .max(0.);
             let inset = edge.inset();
             let margin = edge.margin();
             let rect = Rect {

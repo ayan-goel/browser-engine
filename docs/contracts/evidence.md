@@ -140,6 +140,10 @@ results in either direction fail the run.
 Report the [24 local text alignment cases](../../tests/compat/text_align.md)
 separately. Require all runs in each fragment and compare mask policy,
 cancellation, recovery and link surfaces outside that count.
+For [72 local box limits](../../tests/compat/box_limits.md) compare each
+complete scene with a control that states the used geometry. Keep the
+generated flex rows, measured containers, viewport edges, masks and
+depth checks outside that count.
 For [24 local overflow-wrap cases](../../tests/compat/overflow_wrap.md)
 compare the ordered lines and height. Keep additional table, mask,
 depth, work and whole-run checks outside that count.

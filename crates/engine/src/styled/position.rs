@@ -94,9 +94,10 @@ pub(super) fn place<'a>(
         let inner = if let Some(table) = tables.get(point.id) {
             table.widths(basis.width).0
         } else {
-            style
+            let width = style
                 .content_width(Some(basis.width))
-                .unwrap_or_else(|| sizes.boxes.get(&point.id).map_or(0., |w| w.fit(available)))
+                .unwrap_or_else(|| sizes.boxes.get(&point.id).map_or(0., |w| w.fit(available)));
+            style.width_range(Some(basis.width)).fit(width)
         };
         let mut child = format(block, false, Some(inner), sizes);
         let inset = edge.inset();

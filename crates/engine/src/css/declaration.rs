@@ -104,6 +104,9 @@ pub(super) fn defaults(
         background: Initial,
         visual: None,
     };
+    if name == "img" {
+        defaults.dimensions.hints(attributes);
+    }
     if let Some(kind) = control {
         defaults.control(kind, attributes.contains_key("disabled"));
     }
@@ -143,6 +146,7 @@ enum Property {
     Display(Choice<Display>),
     Position(Choice<Position>),
     Sticky(super::sticky::Property),
+    Limit(super::limits::Property),
     ListStyleType(Choice<ListStyleType>),
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
@@ -160,6 +164,9 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "transform" => Property::Transform(super::Transform::parse(values)?),
         "box-sizing" => Property::Sizing(BoxSizing::parse(values)?),
         "top" | "z-index" => Property::Sticky(super::sticky::Property::parse(name, values)?),
+        "min-width" | "max-width" | "min-height" | "max-height" => {
+            Property::Limit(super::limits::Property::parse(name, values)?)
+        }
         "position" => Property::Position(Position::parse(values)?),
         "overflow" => Property::Overflow(super::Overflow::parse(values)?),
         "overflow-wrap" | "word-wrap" => Property::Wrap(OverflowWrap::parse(values)?),
@@ -229,6 +236,7 @@ impl Property {
             Property::Text(ref value) => value.apply(&mut style.text, element),
             Property::InlineSize(value) => style.inline_size = value,
             Property::Sticky(value) => value.apply(style),
+            Property::Limit(value) => value.apply(style),
             Property::Position(value) => style.position = value,
             Property::Sizing(value) => style.sizing = value,
             Property::Overflow(value) => value.apply(style),

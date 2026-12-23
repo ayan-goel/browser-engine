@@ -19,9 +19,20 @@ impl Widths {
             },
             _ => self,
         };
+        let limits = edge.style.width_range(None);
         Self {
-            minimum: width.minimum + extra,
-            preferred: width.preferred + extra,
+            minimum: limits.fit(width.minimum) + extra,
+            preferred: limits.fit(width.preferred) + extra,
+        }
+    }
+
+    /// A replaced box already has its used size, including limits.
+    pub fn replaced(width: f64, edge: InlineBox<'_>) -> Self {
+        let edge = InlineBox { basis: 0., ..edge };
+        let extra = edge.left() + edge.right();
+        Self {
+            minimum: limits::replaced_minimum(edge.style, width) + extra,
+            preferred: width + extra,
         }
     }
 
@@ -97,26 +108,14 @@ impl Probe {
         measure: Measure<'_>,
     ) {
         let block = Block::viewport(0.);
-        let width = if let Some(pic) = image {
-            pic.size(style, attrs, &block).0
-        } else {
-            picture::declared(style, attrs, &block)
-                .0
-                .unwrap_or_else(|| attrs.get("alt").map_or(0., |alt| measure(alt, style.font)))
-        };
+        let width = picture::width(style, attrs, image, &block, Phase::Intrinsic, measure);
         let edge = InlineBox {
             style,
             link: None,
             anchor: None,
             basis: 0.,
         };
-        self.widths.include(
-            Widths {
-                minimum: width,
-                preferred: width,
-            }
-            .outer(edge),
-        );
+        self.widths.include(Widths::replaced(width, edge));
     }
 }
 

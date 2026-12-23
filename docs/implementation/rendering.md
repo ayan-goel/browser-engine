@@ -36,6 +36,11 @@ physical order. See [ADR 199](../decisions/199-logical-edges.md).
 dimensions to content dimensions for layout and known query widths.
 The [unit tags](../../crates/engine/src/css/lengths.rs) share one byte for
 the two axes so the mode fits alongside them. See [ADR 188](../decisions/188-box-sizing.md).
+[Box limits](../../crates/engine/src/css/limits.rs) live in the optional
+effects and yield one ordered content interval per axis. The
+[layout helper](../../crates/engine/src/styled/limits.rs) names the current
+pass, so cyclic percentages resolve only on placement. See
+[ADR 230](../decisions/230-box-limits.md).
 The [whitespace parser](../../crates/engine/src/css/space.rs) packs seven
 modes, three independent trim flags and a [float side](../../crates/engine/src/css/float.rs)
 in one byte after cascade. The [float formatter](../../crates/engine/src/styled/floats.rs)

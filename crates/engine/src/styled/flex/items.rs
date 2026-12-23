@@ -33,7 +33,10 @@ pub(super) fn collect<'a>(
         let mut image = None;
         let mut height = None;
         let mut edge = None;
-        if let NodeKind::Element { name, attributes } = &input.doc.get(entry.id).unwrap().kind {
+        let mut replaced = false;
+        let (mut wide, mut tall) = Default::default();
+        let node = input.doc.get(entry.id).unwrap();
+        if let NodeKind::Element { name, .. } = &node.kind {
             let style = &input.styles[&entry.id];
             // A table already owns its wrapper and decoration. Schedule
             // it intact inside its allocated slot.
@@ -44,12 +47,16 @@ pub(super) fn collect<'a>(
                     anchor: entry.anchor(input),
                     basis: if measuring { 0. } else { flow.block.width },
                 });
-                height = flow.block.dimensions(style).1;
+                height = flow.block.dimensions(style, Phase::Place).1;
+                if !measuring {
+                    wide = style.width_range(Some(flow.block.width));
+                    tall = style.height_range(flow.block.width, flow.block.height);
+                }
+                replaced = name == "img" || form::Face::read(input.doc, node).is_some();
                 if name == "img" {
                     image = sizes
                         .picture(entry.id, input.picture, measuring)
                         .filter(|p| p.width > 0 && p.height > 0);
-                    height = picture::declared(style, attributes, &flow.block).1;
                 }
             }
         }
@@ -61,6 +68,9 @@ pub(super) fn collect<'a>(
             x: 0.,
             width: 0.,
             height,
+            wide,
+            tall,
+            replaced,
             first: 0,
         };
         if !measuring {

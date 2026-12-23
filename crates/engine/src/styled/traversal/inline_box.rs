@@ -42,9 +42,12 @@ impl<'a> Item<'a> {
         let marker = ordinal
             .filter(|_| side == Float::None)
             .and_then(|n| marker::inside(edge, n));
+        let phase = Phase::new(flow, probe);
         let replacement = match image {
-            Some((attributes, picture)) => Replacement::resolve(edge, attributes, picture, flow),
-            None => control.map(|face| Replacement::control(edge, face, flow)),
+            Some((attributes, picture)) => {
+                Replacement::resolve(edge, attributes, picture, flow, phase)
+            }
+            None => control.map(|face| Replacement::control(edge, face, flow, phase)),
         };
         if let Some(replacement) = replacement {
             if side != Float::None && flow.atomic.probe.is_none() && probe.is_none() {
@@ -66,6 +69,7 @@ impl<'a> Item<'a> {
                 sizes.cell_span(id, edge, probe, wraps, lines, flow);
                 return true;
             }
+            contexts.heights = style.height_range(flow.block.width, flow.block.height);
             contexts.atoms.push(atomic::Suspended::open(
                 id,
                 edge,

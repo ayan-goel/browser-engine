@@ -30,6 +30,24 @@ pub(super) enum Size {
     Calc { sum: Sum, nonnegative: bool },
 }
 
+impl Size {
+    pub(super) fn resolve(self, em: f64, rem: f64) -> Length {
+        match self {
+            Self::Auto => Length::Auto,
+            Self::Revert => unreachable!("only box edges admit rollback"),
+            Self::Length(m) => length(m, em, rem),
+            Self::Calc { sum, nonnegative } => sum.resolve(em, rem, nonnegative),
+        }
+    }
+}
+
+fn length(m: Measure, em: f64, rem: f64) -> Length {
+    match m {
+        Measure::Percent(n) => Length::Percent(n),
+        _ => Length::Px(m.pixels(em, rem)),
+    }
+}
+
 fn size(tokens: &[Token<'_>]) -> Option<Option<Measure>> {
     match tokens {
         [Name(s)] if s.eq_ignore_ascii_case("auto") => Some(None),
@@ -37,7 +55,7 @@ fn size(tokens: &[Token<'_>]) -> Option<Option<Measure>> {
     }
 }
 
-fn edge(tokens: &[Token<'_>], padding: bool) -> Option<Size> {
+pub(super) fn edge(tokens: &[Token<'_>], padding: bool) -> Option<Size> {
     match tokens {
         [Function(name, args)] if name.eq_ignore_ascii_case("calc") => Some(Size::Calc {
             sum: Sum::parse(args)?,
@@ -122,6 +140,18 @@ impl Dimensions {
         }
     }
 
+    // Image attributes are presentational hints, so any author choice
+    // wins. A fallback after the cascade would survive height:auto and
+    // squash an image whose width was limited.
+    pub fn hints(&mut self, attributes: &std::collections::BTreeMap<String, String>) {
+        let hint = |name: &str| {
+            let n = attributes.get(name)?.trim().parse::<u32>().ok()?;
+            Some(Value(Some(Measure::Px(n.into()))))
+        };
+        self.width = hint("width").unwrap_or(self.width);
+        self.height = hint("height").unwrap_or(self.height);
+    }
+
     pub fn resolve(
         &self,
         name: &str,
@@ -131,16 +161,7 @@ impl Dimensions {
         output: &mut Computed,
     ) {
         let em = output.font.size;
-        let length = |m: Measure| match m {
-            Measure::Percent(n) => Length::Percent(n),
-            _ => Length::Px(m.pixels(em, rem)),
-        };
-        let size = |value| match value {
-            Size::Auto => Length::Auto,
-            Size::Revert => unreachable!("only box edges admit rollback"),
-            Size::Length(m) => length(m),
-            Size::Calc { sum, nonnegative } => sum.resolve(em, rem, nonnegative),
-        };
+        let size = |value: Size| value.resolve(em, rem);
         // This unlayered author cascade rolls back to the element's UA
         // choice, which may be font-relative. Rebuild it only on demand.
         let edges =
@@ -153,7 +174,7 @@ impl Dimensions {
                     choice.resolve(Length::Px(0.), inherited, size)
                 })
             };
-        let axis = |m: Option<Measure>| m.map_or(Length::Auto, length);
+        let axis = |m: Option<Measure>| m.map_or(Length::Auto, |m| length(m, em, rem));
         let model = output.geometry_mut();
         (model.lengths, model.units) = BoxLengths::split(
             sizing,

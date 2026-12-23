@@ -1335,6 +1335,27 @@ streams with `cmp`, including the three warm-ups and 100 measured cycles
 for each [workload](../../benchmarks/README.md#viewport-allocation-requests).
 These counts cover retained scroll, reflow and repaint only.
 
+## Box limits
+
+For [ADR 230](../decisions/230-box-limits.md), rebuild the guest and run
+the native checks in both profiles.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib --test box_limits -- --nocapture
+cargo test --offline --locked --release -p engine --lib --test box_limits -- --nocapture
+cargo test --offline --locked --release -p isolator --features embedded --test box_limits -- --test-threads=1
+```
+
+Require all [72 local cases](../../tests/compat/box_limits.md). Check the
+[generated flex rows](../../crates/engine/tests/box_limits/controls.rs)
+against repeated freezing and fluid images in six measured containers.
+Absent limits must produce the identical scene. The
+[guest checks](../../crates/isolator/tests/box_limits.rs) cover every
+pixel and hit under four masks and three widths, four layout modes, and
+refusal past the depth limit with recovery.
+
 ## Nested float replay
 
 For [ADR 186](../decisions/186-flow-replay.md), use one Linux Cargo job,

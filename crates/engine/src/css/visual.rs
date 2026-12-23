@@ -20,6 +20,7 @@ pub(super) struct Draft {
     pub transform: super::declaration::Choice<super::Transform>,
     pub radius: super::declaration::Choice<super::radius::Radius>,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
+    pub limits: super::limits::Draft,
 }
 
 impl Draft {
@@ -45,6 +46,7 @@ impl Draft {
             sticky: self.sticky.resolve(output, parent, rem),
             radius,
             colors: None,
+            limits: self.limits.resolve(output, parent, rem),
         }
     }
 }
@@ -57,6 +59,8 @@ pub(crate) struct Effects {
     pub radius: Option<[super::Length; 2]>,
     pub colors: Option<super::Edges<u32>>,
     pub gradient: Option<super::Linear>,
+    // Boxed so other decorated elements pay for one pointer.
+    pub limits: Option<Box<super::limits::Limits>>,
 }
 
 // Keep the original full-precision payload inline for ordinary boxes.

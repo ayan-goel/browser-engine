@@ -22,12 +22,13 @@ impl<'a> Replacement<'a> {
         attrs: &'a BTreeMap<String, String>,
         image: Option<Picture>,
         flow: &Flow<'_>,
+        phase: Phase,
     ) -> Option<Self> {
         let (width, height, content) = if let Some(image) = image {
-            let (w, h) = image.size(edge.style, attrs, &flow.block);
+            let (w, h) = image.size(edge.style, &flow.block, phase);
             (w, h, Content::Decoded(image.index))
         } else {
-            let declared = picture::declared(edge.style, attrs, &flow.block);
+            let declared = flow.block.dimensions(edge.style, phase);
             let text = attrs.get("alt").map_or("", String::as_str);
             let (w, h) = match declared {
                 // With no dimensions to reserve, alt text can wrap with the
@@ -35,8 +36,10 @@ impl<'a> Replacement<'a> {
                 (None, None) => return None,
                 (Some(w), Some(h)) => (w, h),
                 (w, h) => {
+                    let wide = phase.width_range(edge.style, flow.block.width);
+                    let room = flow.block.width.min(wide.max);
                     let mut local = Flow {
-                        block: Block::viewport(w.unwrap_or(flow.block.width)),
+                        block: Block::viewport(w.unwrap_or(room)),
                         scene: Scene::default(),
                         floats: None,
                         atomic: Default::default(),
@@ -45,21 +48,27 @@ impl<'a> Replacement<'a> {
                     // Reserve the unshifted width including tabs. Aligned run
                     // positions would feed the tentative width back into sizing.
                     let widest = alternative(&mut local, edge, text);
-                    (w.unwrap_or(widest), h.unwrap_or(local.block.y))
+                    let natural = (w.unwrap_or(widest), h.unwrap_or(local.block.y));
+                    phase.fit(edge.style, &flow.block, natural)
                 }
             };
             (w, h, Content::Alternative(text))
         };
         Some(Self {
             edge,
-            width,
+            width: phase.replaced(edge.style, width),
             height,
             content,
         })
     }
 
-    pub fn control(edge: InlineBox<'a>, face: form::Face<'a>, flow: &Flow<'_>) -> Self {
-        let (width, height) = face.size(edge.style, flow);
+    pub fn control(
+        edge: InlineBox<'a>,
+        face: form::Face<'a>,
+        flow: &Flow<'_>,
+        phase: Phase,
+    ) -> Self {
+        let (width, height) = face.size(edge.style, flow, phase);
         Self {
             edge,
             width,
@@ -70,6 +79,12 @@ impl<'a> Replacement<'a> {
 
     pub fn width(self) -> f64 {
         self.edge.left() + self.width + self.edge.right()
+    }
+
+    /// The unbreakable contribution to a measured line.
+    pub fn minimum(self) -> f64 {
+        let content = limits::replaced_minimum(self.edge.style, self.width);
+        self.edge.left() + content + self.edge.right()
     }
 
     pub fn atomic(self) -> bool {

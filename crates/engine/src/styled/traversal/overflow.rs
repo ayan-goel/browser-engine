@@ -76,9 +76,17 @@ impl Port {
         let first = start.first;
         let content_right = child.x + child.width;
         let bottom = scene.height.max(child.next_y());
-        let content_bottom = child
-            .height
-            .map_or_else(|| child.next_y().max(start.top), |h| start.top + h);
+        let natural = child.next_y().max(start.top);
+        let content_bottom = match child.height {
+            Some(height) => start.top + height,
+            // A limited auto height is the scrollport's actual extent.
+            None => {
+                let limits = style.height_range(flow.block.width, flow.block.height);
+                natural
+                    .min(start.top + limits.max)
+                    .max(start.top + limits.min)
+            }
+        };
         let rect = start
             .finish(child, &mut flow.block, style, scene)
             .expect("clipping blocks separate margins");

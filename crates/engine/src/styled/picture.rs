@@ -9,41 +9,40 @@ pub struct Picture {
 }
 
 impl Picture {
-    pub(super) fn size(
-        self,
-        style: &Computed,
-        attrs: &BTreeMap<String, String>,
-        block: &Block,
-    ) -> (f64, f64) {
-        let (width, height) = declared(style, attrs, block);
+    pub(super) fn size(self, style: &Computed, block: &Block, phase: Phase) -> (f64, f64) {
+        let (width, height) = block.dimensions(style, phase);
         // The decoder only publishes nonempty images. Keep fractional
         // dimensions here so zoom and reflow never compound rounding.
         let intrinsic = (f64::from(self.width), f64::from(self.height));
         let ratio = intrinsic.0 / intrinsic.1;
+        let wide = phase.width_range(style, block.width);
+        let tall = style.height_range(block.width, block.height);
         match (width, height) {
             (Some(w), Some(h)) => (w, h),
-            (Some(w), None) => (w, w / ratio),
-            (None, Some(h)) => (h * ratio, h),
-            (None, None) => intrinsic,
+            (Some(w), None) => (w, tall.fit(w / ratio)),
+            (None, Some(h)) => (wide.fit(h * ratio), h),
+            (None, None) => limits::ratio(intrinsic, wide, tall),
         }
     }
 }
 
-pub(super) fn declared(
+/// An image without pixels reserves its declared width or its alt text.
+pub(super) fn width(
     style: &Computed,
     attrs: &BTreeMap<String, String>,
+    image: Option<Picture>,
     block: &Block,
-) -> (Option<f64>, Option<f64>) {
-    let attribute = |name: &str| attrs.get(name)?.trim().parse::<u32>().ok().map(f64::from);
-    // HTML dimensions supply fallback declarations. Apply sizing to
-    // them before using the decoded ratio for a still-missing side.
-    let basis = Some(block.width);
-    let width = style.width().pixels(basis).or_else(|| attribute("width"));
-    let height = style
-        .height()
-        .pixels(block.height)
-        .or_else(|| attribute("height"));
-    style.content_size(basis, (width, height))
+    phase: Phase,
+    measure: Measure<'_>,
+) -> f64 {
+    let width = match image {
+        Some(picture) => picture.size(style, block, phase).0,
+        None => block.dimensions(style, phase).0.unwrap_or_else(|| {
+            let text = attrs.get("alt").map_or(0., |s| measure(s, style.font));
+            phase.width_range(style, block.width).fit(text)
+        }),
+    };
+    phase.replaced(style, width)
 }
 
 pub(super) fn block(
@@ -59,10 +58,10 @@ pub(super) fn block(
     // A missing intrinsic ratio leaves the undeclared sides available to alt text.
     let dimensions = match image {
         Some(picture) => {
-            let (w, h) = picture.size(style, attrs, &flow.block);
+            let (w, h) = picture.size(style, &flow.block, Phase::Place);
             (Some(w), Some(h))
         }
-        None => declared(style, attrs, &flow.block),
+        None => flow.block.dimensions(style, Phase::Place),
     };
     let (start, child) = BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, true);
     if let Some(anchor) = anchor {

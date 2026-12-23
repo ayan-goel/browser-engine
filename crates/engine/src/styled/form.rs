@@ -83,10 +83,11 @@ impl<'a> Face<'a> {
         (width, style.line_height.max(style.font.size) + 4.)
     }
 
-    pub fn size(self, style: &Computed, flow: &Flow<'_>) -> (f64, f64) {
-        let (width, height) = flow.block.dimensions(style);
+    pub fn size(self, style: &Computed, flow: &Flow<'_>, phase: Phase) -> (f64, f64) {
+        let (width, height) = flow.block.dimensions(style, phase);
         let natural = self.intrinsic(style, flow.measure);
-        (width.unwrap_or(natural.0), height.unwrap_or(natural.1))
+        let used = (width.unwrap_or(natural.0), height.unwrap_or(natural.1));
+        phase.fit(style, &flow.block, used)
     }
 
     pub fn paint(self, flow: &mut Flow<'_>, bounds: Rect, edge: InlineBox<'_>) {

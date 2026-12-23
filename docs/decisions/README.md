@@ -206,6 +206,7 @@
 | [227 · Positioned RTL glyphs](227-positioned-glyphs.md) | Offline | M6, R07, S03, V01–V02, validated design-unit positions and in-house mask coverage |
 | [228 · Offline document study](228-offline-document.md) | Offline study | M5, A03, J01–J03, S01–S03, R08, V01, one supplied synthetic page and one exact frame |
 | [229 · Pinned complex shaping](229-pinned-shaper.md) | Offline comparison | M6, R05–R09, S03, local HarfBuzz positions replayed through Rust masks |
+| [230 · Box limits](230-box-limits.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, minimum and maximum sizes across existing layout modes |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -8,6 +8,37 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Box limits
+
+**2026-12-23 · Revision 0.95-limits.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+[ADR 230](decisions/230-box-limits.md) adds min-width, max-width,
+min-height and max-height to the existing layout modes. On `40fff81`,
+the [72 authored pairs](../tests/compat/box_limits.md) gave 8 passes and
+64 failures on Linux debug.
+
+Image width and height attributes moved from a layout fallback into the
+cascade, because height:auto could not release them and a limited image
+lost its ratio. A percentage image height without a definite basis now
+stays auto instead of using the attribute. Limits sit in the optional
+effects allocation, since inline fields would widen every style entry.
+
+On x86-64 Linux with Rust 1.88.0, all 72 pairs and all 663 engine tests
+passed in debug and release. No existing expectation changed. All 57
+tests in 18 rebuilt guest suites passed, three of them
+[new](../crates/isolator/tests/box_limits.rs).
+
+Both fixed [paint checkpoints](decisions/071-paint-checkpoint.md) failed
+against the rebuilt guest, with five other library tests passing. Their
+diagnostic found partial frames at 6,305,000 fuel in both modes, with
+counts 21 then 7,360 on v2 and 37 then 8,640 on v4. The samples remain
+unchanged and need separate review.
+
+[Style allocations](../benchmarks/cascade.md) matched the base on seven
+of eight documents at both widths. The theme document declares a
+max-width and needed four more calls and 1,146 more bytes. Style timing,
+layout allocations, workspace suites and Mac checks were not run.
+
 ## Offline document study
 
 **2026-12-23 · Revision 0.95-document.1 · M5 · A03, J01–J03, S01–S03, R08, V01**

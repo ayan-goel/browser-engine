@@ -13,6 +13,7 @@ mod fragments;
 mod grid;
 mod inline;
 mod input;
+mod limits;
 mod lines;
 mod links;
 mod marker;
@@ -33,6 +34,7 @@ mod tests;
 
 use boxes::{Block, BoxStart};
 use inline::{Inline, InlineBox};
+use limits::Phase;
 use lines::Lines;
 use replacement::Replacement;
 
