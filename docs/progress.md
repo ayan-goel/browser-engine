@@ -8,6 +8,73 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline flow list items
+
+**2026-12-22 · Revision 0.80-inline-list.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+[ADR 164](decisions/164-inline-list.md) adds inline list items with
+a measured first-child marker. Its preserved space participates in
+line fitting and hits. A separate span keeps the item font and link
+when the first child changes style. An ordinary text prefix could lose
+the suffix or merge with the child. The extra run consumes existing
+paint and reply budgets. A replaced image keeps the marker with its
+atomic box. Block placement, fixture defaults and all gates stay intact.
+
+With the revised expectations on `59ba4df`, valid line 97 failed first,
+all 16 new calls retained both prior values and the two initial layout
+cases failed. On Linux x86-64 with Rust 1.88.0, one job and incremental
+builds off, `cargo test --offline --locked -p engine --lib --test wpt --no-fail-fast -- --test-threads=1 --nocapture`
+passed 296 debug unit tests and nine WPT tests before the additional
+alias replay. The release run with that replay passed 297 unit and
+nine integration tests. [Display](../tests/wpt/README.md#display-selection)
+matched 133 of 275 with 138 known failures and four skips. Valid lines
+97–104 and computed lines 99–106 improved. Across 592 observations,
+442 matched, 145 remained known failures and five were skipped. No
+unexpected results, crashes or timeouts in either WPT run. The focused
+debug rerun with `--lib -- inline_list --test-threads=1` passed all eight
+cases including the 320 and 1024 px scene and RGBA comparisons. Strict
+locked offline Clippy passed on engine `--lib --tests` in both profiles.
+
+A temporary probe against the debug engine measured 232 bytes per
+computed style. Empty decimal spans produced 253 and 254 nested labels
+and 99,993 and 99,994 sibling labels at 99,999 and 100,000 total nodes.
+The final ordinals and single 20 px line matched. One more in either
+case failed with the expected nesting or node limit. These long lines
+were laid out without paint. At 320 × 40, authored runs of 4,095 and
+4,096 characters beside an independent marker yielded 51,200 RGBA bytes
+each. A 4,097-character run failed replay with `InvalidGeometry`.
+
+All six release `viewport-alloc` cases matched both the base and the
+[retained rows](../benchmarks/results/viewport-alloc-931f4ff-a.txt)
+byte for byte over 618 cycles. All twelve [release probe streams](../benchmarks/compact-edges.md#reproduction)
+matched the base using the driver's compare calls alone. These cover the
+existing workload scenes and frames, without a speed or peak memory claim.
+
+`sh tests/module.sh` passed with zero imports on Node 24.22.1. The
+`sh tests/build-renderer.sh` guest was 3,267,123 bytes, SHA-256
+`e4bd17cf4578fe8e9ea0973ac072365c7c38f7c8843df5c170862549d61f5810`.
+With that guest as `BROWSER_RENDER_MODULE`, the [serial embedded checks](verification/rendering.md#offline-display-vectors)
+for `inline_list`, `flow_root` and `page_style` passed all seven tests in both profiles.
+All four style masks gave the expected image discovery, marker ink and
+hits, including a counted item with no label and a hidden sibling.
+The wrapped link agreed on v2 and v4 and replies matched native bytes.
+
+Strict Clippy passed for the embedded isolator `--test inline_list` in
+both profiles with `-D warnings`. Formatting, fixture and WPT checksums,
+`sh tests/single-engine.sh`, `python3 tests/documentation.py` and
+`git diff --cached --check` passed. No workspace-wide, signed, Mac,
+live browsing or distribution checks ran.
+
+**Checkpoint open.** In debug and release,
+`cargo test --offline --locked -p isolator --lib --features paint-checkpoint -- --nocapture --test-threads=1`
+passed four of six. The fixed 5,824,000 fuel v2 and 5,829,000 fuel v4
+pauses both returned `Output`. A temporary copy of the release host
+tests ran the same observation function in 4,000-fuel steps around
+each fixed point. It saw 65 then 11,520 pixels on v2 at 5,840,000 fuel
+and 68 then 11,520 on v4 at 5,845,000, both with the existing second
+slice of 5,000. No calibration or pass criteria changed. Repeat both
+checks on the combined guest before relying on the checkpoint.
+
 ## Combined controls and paint
 
 **2026-12-22 · Revision 0.79 · M4, M6 · F03, R05–R09, S01–S04**

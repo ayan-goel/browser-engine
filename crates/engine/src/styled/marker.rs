@@ -63,6 +63,27 @@ impl Counter {
     }
 }
 
+fn label(style: &Computed, ordinal: i64, suffix: &str) -> Option<String> {
+    match style.list_style_type {
+        ListStyleType::None => None,
+        ListStyleType::Disc => Some(format!("•{suffix}")),
+        ListStyleType::Decimal => Some(format!("{ordinal}.{suffix}")),
+    }
+}
+
+pub(super) fn inside(edge: InlineBox<'_>, ordinal: i64) -> Option<inline::Span<'static>> {
+    // CSS Lists gives the marker preformatted whitespace. Its suffix is
+    // measured and hittable even on an empty item. Keep the run separate
+    // so neither collapsing nor shaping can merge it into authored text.
+    let text = label(edge.style, ordinal, " ")?;
+    let mut style = Inline::new(edge.style, edge.link);
+    style.underline = false;
+    Some(inline::Span {
+        part: inline::Part::Marker(text, style),
+        width: 0.,
+    })
+}
+
 pub(super) fn emit(
     flow: &mut Flow<'_>,
     left: f64,
@@ -70,11 +91,7 @@ pub(super) fn emit(
     link: Option<usize>,
     ordinal: i64,
 ) -> Option<usize> {
-    let text = match style.list_style_type {
-        ListStyleType::None => return None,
-        ListStyleType::Disc => "•".to_owned(),
-        ListStyleType::Decimal => format!("{ordinal}."),
-    };
+    let text = label(style, ordinal, "")?;
     // The gap is outside the border. Keep it out of both the hit region
     // and line breaking so the content column survives multi-digit labels.
     let width = (flow.measure)(&text, style.font);

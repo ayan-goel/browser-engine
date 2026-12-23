@@ -153,6 +153,7 @@ mod calculations;
 mod display_contents;
 mod display_flow;
 mod flow_root;
+mod inline_list;
 mod list_flow;
 mod nowrap;
 mod pending;

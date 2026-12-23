@@ -64,6 +64,10 @@ with the canonical block and inline scenes and CPU frames on a local fixture.
 For [list items](../decisions/145-list-flow.md), check outside marker
 geometry, numbering, links and pixels separately from the 22 paired
 valid and computed observations. Require guest and native agreement.
+For [inline flow items](../decisions/164-inline-list.md), require all
+eight spellings to agree in geometry and pixels. Check marker-only links,
+suffix hits, line fitting and mixed numbering. Compare native and guest
+frames under all four masks and check wrapping on v2 and v4.
 For [block flow roots](../decisions/155-flow-root.md), check inner
 margins, sibling gaps, empty boxes, link edges and image arrival.
 Compare native and guest scans and frames under all four style masks.

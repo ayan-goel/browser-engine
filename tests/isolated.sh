@@ -10,7 +10,7 @@ export BROWSER_PROBE_MODULE="$CARGO_TARGET_DIR/probe.wasm"
 # test cases cannot change whether a case fits the worker memory budget.
 cargo test --locked --offline --release -p isolator --features embedded \
     --test image_admission --test page_style --test modern_rgb --test page \
-    --test flow_root --test space_trim -- --test-threads=1
+    --test flow_root --test inline_list --test space_trim -- --test-threads=1
 cargo test --locked --offline --release -p isolator --lib --features paint-checkpoint
 sh tests/build-probe.sh
 cargo build --offline --locked --release -p isolator --features denial-probe

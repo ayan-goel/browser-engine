@@ -69,17 +69,26 @@ edges, sizing, backgrounds, anchor coordinates and hit regions. Preserve
 child selectors, inherited text styles, link ownership and boxed targets.
 A declared inline-size container still needs a supported block box.
 
-**[Outside markers](../decisions/145-list-flow.md).** In styled fixtures,
+**[List items](../decisions/145-list-flow.md).** In styled fixtures,
 select items explicitly, for example `li { display: list-item }`.
-Use block flow or block flow-root for the principal box. Default
+Use block flow, block flow-root or inline flow for the principal box. Default
 `list-style-type` to disc, with decimal on `ol` and disc on `ul`. Inherit
 through ordinary and boxless ancestors. Accept none to omit the marker while counting the item.
 Boxed `ol` and `ul` restart numbering. Accept complete signed 32-bit
 integers for `ol start` and ordered `li value`, ignoring invalid values.
 Outside lists, an implicit counter covers the initiating item, its
-descendants and following siblings with their descendants. A marker
+descendants and following siblings with their descendants. A block marker
 uses the item font, color and link with a half-em gap before the left
 border. Keep the gap outside hit testing. Preserve the separate M1 reader.
+
+For [inline items](../decisions/164-inline-list.md), specify `inline`
+and `list-item`, optionally with `flow`, in any order. Share the counter
+with block items. On the root, compute the block list-item mode.
+Otherwise measure a separate marker with a preserved trailing space
+inside the first fragment. Include the suffix in line fitting and link
+hits. Keep an immediately following word with the marker and keep
+the marker with a directly marked atomic image. Preserve focus on
+marker-only links. Omit the run and its advance for marker type none.
 
 ## Calculated edges
 

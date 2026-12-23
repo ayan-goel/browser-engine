@@ -125,7 +125,7 @@ pub fn with_images(
                 // Contents passes style and link ownership to children without
                 // opening a box or reserving an anchor. Restore image wrapping
                 // on exit even when there was no inline fragment to close.
-                if matches!(style.display, Display::Inline | Display::Contents)
+                if (style.display.is_inline() || style.display == Display::Contents)
                     && style.white_space().wraps() != inherited.white_space().wraps()
                 {
                     pending.push(Visit::RestoreWrap(
@@ -138,16 +138,16 @@ pub fn with_images(
                     .then(|| picture(id))
                     .flatten()
                     .filter(|p| p.width > 0 && p.height > 0);
+                let ordinal = style.display.is_list_item().then(|| {
+                    marker::Counter::advance(
+                        &mut counter,
+                        name,
+                        attributes,
+                        &mut pending,
+                        siblings_end,
+                    )
+                });
                 if style.display.is_block() {
-                    let ordinal = style.display.is_list_item().then(|| {
-                        marker::Counter::advance(
-                            &mut counter,
-                            name,
-                            attributes,
-                            &mut pending,
-                            siblings_end,
-                        )
-                    });
                     if name == "img" {
                         lines.finish(&mut flow, None);
                         lines.marker = None;
@@ -177,7 +177,7 @@ pub fn with_images(
                             .entry(anchor.clone())
                             .or_insert(flow.block.y);
                     }
-                } else if style.display == Display::Inline {
+                } else if style.display.is_inline() {
                     // Reserve IDs in tree order. Only their first owner can
                     // replace the fallback coordinate after line breaking.
                     let anchor = id_attr.filter(|id| !flow.scene.anchors.contains_key(*id));
@@ -190,16 +190,25 @@ pub fn with_images(
                         anchor: anchor.map(String::as_str),
                         basis: flow.block.width,
                     };
+                    let marker = ordinal.and_then(|n| marker::inside(edge, n));
                     if name == "img"
                         && let Some(replacement) =
                             Replacement::resolve(edge, attributes, image, &flow)
                     {
-                        lines.image(replacement, inherited.white_space().wraps(), &mut flow);
+                        lines.image(
+                            replacement,
+                            marker,
+                            inherited.white_space().wraps(),
+                            &mut flow,
+                        );
                         continue;
                     }
                     if edge.needed() {
                         lines.start(edge);
                         pending.push(Visit::End(edge));
+                    }
+                    if let Some(span) = marker {
+                        lines.marker(span, style.white_space().wraps(), &mut flow);
                     }
                     if name == "img" {
                         if let Some(alt) = attributes.get("alt") {

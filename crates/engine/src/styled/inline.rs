@@ -80,6 +80,7 @@ pub(super) enum Part<'a> {
     End,
     Text(String, Inline),
     Tabs(String, Inline),
+    Marker(String, Inline),
     Image(Replacement<'a>),
 }
 
@@ -98,7 +99,7 @@ impl Span<'_> {
     }
 
     pub fn measure(&mut self, measure: Measure<'_>) {
-        if let Part::Text(text, style) = &self.part {
+        if let Part::Text(text, style) | Part::Marker(text, style) = &self.part {
             self.width = measure(text, style.font);
         }
     }
@@ -117,7 +118,9 @@ impl Span<'_> {
         match self.part {
             Part::Start(edge) => edge.style.line_height,
             Part::End => 0.,
-            Part::Text(_, style) | Part::Tabs(_, style) => style.line_height,
+            Part::Text(_, style) | Part::Tabs(_, style) | Part::Marker(_, style) => {
+                style.line_height
+            }
             Part::Image(image) => image.height(),
         }
     }

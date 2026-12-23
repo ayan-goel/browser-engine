@@ -47,8 +47,25 @@ impl<'a> Lines<'a> {
         }
     }
 
-    pub fn image(&mut self, image: Replacement<'a>, parent_wraps: bool, flow: &mut Flow<'_>) {
+    pub fn marker(&mut self, marker: Span<'a>, wraps: bool, flow: &mut Flow<'_>) {
+        self.prepare(flow, Next::Text);
+        self.word.push(marker);
+        self.record_content(wraps);
+    }
+
+    pub fn image(
+        &mut self,
+        image: Replacement<'a>,
+        marker: Option<Span<'a>>,
+        parent_wraps: bool,
+        flow: &mut Flow<'_>,
+    ) {
         self.prepare(flow, Next::Image);
+        // Keep a replaced item's label with its atomic box. An independent
+        // image break here could strand the marker on the preceding line.
+        if let Some(marker) = marker {
+            self.word.push(marker);
+        }
         self.word.push(Span {
             part: Part::Image(image),
             width: image.width(),

@@ -10,6 +10,7 @@ pub enum Display {
     None,
     Contents,
     ListItem,
+    InlineListItem,
     FlowRoot,
     FlowRootListItem,
 }
@@ -57,12 +58,17 @@ impl Display {
         match (outside, inner, list) {
             (None, None, false) => None,
             (Some(Self::Inline), None | Some(Inner::Flow), false) => Some(Self::Inline),
-            (Some(Self::Inline), _, _) => None,
+            (Some(Self::Inline), None | Some(Inner::Flow), true) => Some(Self::InlineListItem),
+            (Some(Self::Inline), Some(Inner::FlowRoot), _) => None,
             (_, Some(Inner::FlowRoot), true) => Some(Self::FlowRootListItem),
             (_, Some(Inner::FlowRoot), false) => Some(Self::FlowRoot),
             (_, _, true) => Some(Self::ListItem),
             (_, _, false) => Some(Self::Block),
         }
+    }
+
+    pub(crate) fn is_inline(self) -> bool {
+        matches!(self, Self::Inline | Self::InlineListItem)
     }
 
     pub(crate) fn is_block(self) -> bool {
@@ -74,12 +80,19 @@ impl Display {
     }
 
     pub(crate) fn is_list_item(self) -> bool {
-        matches!(self, Self::ListItem | Self::FlowRootListItem)
+        matches!(
+            self,
+            Self::ListItem | Self::InlineListItem | Self::FlowRootListItem
+        )
     }
 
     pub(super) fn adjusted(self, name: &str, root: bool) -> Self {
         // Resolve inheritance first. Image discovery and layout must see
         // the same suppression even when the parent supplied contents.
+        // Blockification changes only the outer role of a root list item.
+        if root && self == Self::InlineListItem {
+            return Self::ListItem;
+        }
         if self != Self::Contents {
             return self;
         }
