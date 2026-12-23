@@ -191,6 +191,36 @@ and 592 bytes. Record the [fixed pauses](../decisions/071-paint-checkpoint.md)
 separately, including failures and any diagnostic pair. Neither pause
 exercises the new API in this engine-only change.
 
+## Bundled faces
+
+Use the [48 authored bodies and controls](../../tests/compat/bundled_faces.md)
+for [ADR 221](../decisions/221-bundled-faces.md). Keep the pinned
+denominator separate. On Linux x86-64 with a fresh local target and
+cached dependencies run both profiles against one release guest.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
+sha256sum -c tests/fixtures/SHA256SUMS
+sha256sum -c tests/wpt/SHA256SUMS
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+for profile in dev release; do
+    nice -n 12 cargo test --profile "$profile" --locked --offline -p engine --lib -- css:: paint:: font:: scene_storage_fits inline_controls_fit --test-threads=1 --nocapture
+    nice -n 12 cargo test --profile "$profile" --locked --offline -p engine --test bundled_faces --test font_shorthand --test media_width --test wpt --example viewport-alloc --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --profile "$profile" --locked --offline -p engine --test rounded_borders ordinary_display_items_retain_their_storage -- --nocapture
+    nice -n 12 cargo test --profile "$profile" --locked --offline -p isolator --features embedded --test bundled_faces --test font_shorthand --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --profile "$profile" --locked --offline -p isolator --features paint-checkpoint --lib -- --test-threads=1 --nocapture
+    nice -n 12 cargo clippy --profile "$profile" --offline --locked -p engine --lib --test bundled_faces --test font_shorthand --test wpt --test media_width --test rounded_borders --example viewport-alloc -- -D warnings
+    nice -n 12 cargo clippy --profile "$profile" --offline --locked -p isolator --features paint-checkpoint --lib --test bundled_faces --test font_shorthand -- -D warnings
+done
+```
+
+Require 232 bytes or less per computed style, 176 per declaration,
+592 per specified style and 112 per item. Report any failure of the
+[original pauses](../decisions/071-paint-checkpoint.md) and both
+diagnostic observations separately. Keep the positions and limits
+unchanged and repeat even a failed check in the second profile.
+
 ## Font shorthand
 
 Run the [48 original cases](../../tests/compat/font_shorthand.md)

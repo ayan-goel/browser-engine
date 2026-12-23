@@ -1,6 +1,7 @@
 use super::{
-    declaration::{Declaration, Specified, declarations},
+    declaration::{Declaration, Specified, with_faces},
     selector::{Key, Selector, Specificity, child::Positions},
+    typography::Faces,
     variables::Environment,
 };
 use crate::html::{Document, NodeId, NodeKind};
@@ -20,6 +21,7 @@ struct Rule<'a> {
 /// dominated the cascade.
 #[derive(Default)]
 pub(super) struct Rules<'a> {
+    faces: Faces,
     has_custom: bool,
     pub(super) positions: Option<Positions>,
     list: Vec<Rule<'a>>,
@@ -35,8 +37,11 @@ pub(super) struct Rules<'a> {
 }
 
 impl<'a> Rules<'a> {
-    fn new(list: Vec<Rule<'a>>) -> Self {
-        let mut rules = Self::default();
+    fn new(list: Vec<Rule<'a>>, faces: Faces) -> Self {
+        let mut rules = Self {
+            faces,
+            ..Self::default()
+        };
         for (index, rule) in list.iter().enumerate() {
             rules.has_custom |= rule.declarations.iter().any(|d| d.custom().is_some());
             for selector in &rule.selectors {
@@ -141,7 +146,7 @@ impl<'a> Rules<'a> {
         let inline = if inline.is_empty() {
             Vec::new()
         } else {
-            declarations(inline)
+            with_faces(inline, &self.faces)
         };
         let ordered = || {
             [false, true].into_iter().flat_map(|important| {

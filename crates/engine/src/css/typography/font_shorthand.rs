@@ -7,11 +7,11 @@ pub(in crate::css) struct Shorthand {
     height: Choice<Height>,
     bold: Choice<bool>,
     italic: Choice<bool>,
-    mono: Choice<bool>,
+    family: Choice<Family>,
 }
 
 impl Shorthand {
-    pub(super) fn parse(tokens: &[Token<'_>]) -> Option<TextProperty> {
+    pub(super) fn parse(tokens: &[Token<'_>], faces: &Faces) -> Option<TextProperty> {
         if let [Name(word)] = tokens {
             // In the unlayered author cascade both rollback keywords expose
             // UA styles, including the heading multiplier and code face.
@@ -24,7 +24,7 @@ impl Shorthand {
                 height: Choice::parse(tokens, true, |_| None)?,
                 bold: flag,
                 italic: flag,
-                mono: flag,
+                family: Choice::parse(tokens, true, |_| None)?,
             }));
         }
 
@@ -74,7 +74,7 @@ impl Shorthand {
             height,
             bold: Value(bold.unwrap_or(false)),
             italic: Value(italic),
-            mono: Value(family(names)?),
+            family: Value(faces.family(names)?),
         }))
     }
 
@@ -85,7 +85,7 @@ impl Shorthand {
             text.height = self.height.clone();
             text.bold = self.bold;
             text.italic = self.italic;
-            text.mono = self.mono;
+            text.family = self.family;
         }
     }
 }
@@ -94,7 +94,7 @@ fn rollback(word: &str) -> bool {
     word.eq_ignore_ascii_case("revert") || word.eq_ignore_ascii_case("revert-layer")
 }
 
-fn reserved_family_name(token: &Token<'_>) -> bool {
+pub(super) fn reserved_family_name(token: &Token<'_>) -> bool {
     let Name(word) = token else { return false };
     word.eq_ignore_ascii_case("default")
         || rollback(word)
@@ -119,23 +119,4 @@ impl Height {
             _ => Measure::nonnegative(tokens).map(Self::Length),
         }
     }
-}
-
-pub(super) fn family(tokens: &[Token<'_>]) -> Option<bool> {
-    let mut selected = None;
-    for part in tokens.split(|t| *t == Delim(',')) {
-        let name = match trim(part) {
-            [Name(s) | Quoted(s)] => s,
-            [Name(_), rest @ ..] if rest.iter().all(|v| matches!(v, Name(_) | Space)) => continue,
-            _ => return None,
-        };
-        if selected.is_none() {
-            selected = match name.to_ascii_lowercase().as_str() {
-                "monospace" | "menlo" => Some(true),
-                "serif" | "georgia" => Some(false),
-                _ => None,
-            };
-        }
-    }
-    selected
 }

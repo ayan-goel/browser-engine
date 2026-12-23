@@ -51,8 +51,9 @@ accept optional style and weight in either order, size, optional
 `/ line-height`, then a comma-separated family list. Size accepts
 nonnegative px, em, rem, percent or unitless zero. Weight accepts
 normal, bold or 1 through 1000. Style accepts normal or italic. Use
-the first supported family, serif or Georgia for serif and monospace
-or Menlo for mono, with ASCII case-insensitive matching. Validate every
+the first supported family with ASCII case-insensitive matching.
+Recognize [bundled aliases](#bundled-faces), serif or Georgia for
+serif and monospace or Menlo for mono. Validate every
 fallback. Require a recognized face and reject unquoted global keywords
 or `default` in the list. Preserve [height calculations](#calculated-line-height)
 and typed inheritance. For example, `font: italic 700 20px/1.5 Georgia`
@@ -302,6 +303,40 @@ inside the first fragment. Include the suffix in line fitting and link
 hits. Keep an immediately following word with the marker and keep
 the marker with a directly marked atomic image. Preserve focus on
 marker-only links. Omit the run and its advance for marker type none.
+
+## Bundled faces
+
+In [eligible sheets](../decisions/221-bundled-faces.md), accept
+`@font-face` without a prelude, including inside matching media blocks.
+
+```css
+@font-face {
+  font-family: "Guide Code";
+  src: url("bundled/fonts/LiberationMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+code { font: bold 20px/24px Guide Code, serif }
+```
+
+Require one family and one source. Allow a nonblank quoted name
+without escapes or a sequence of unescaped identifiers joined with
+single spaces. Compare names ignoring ASCII case. Reserve built-in
+families and generic names. Exclude unquoted CSS-wide keywords and
+`default`. Limit normalized names to 128 UTF-8 bytes, rule bodies to
+1,024 bytes and distinct aliases to 64 per pass. Ignore excess names.
+Accept a single literal `url()`, optionally quoted, with the exact
+prefix `bundled/fonts/`, then `LiberationSerif-` or `LiberationMono-`,
+then `Regular.ttf`, `Bold.ttf`, `Italic.ttf` or `BoldItalic.ttf`.
+Allow a trailing `format(truetype)` with optional quotes. There is no
+path resolution, local font lookup or resource discovery.
+
+Allow one optional weight and one style, both initially normal. Apply
+the shorthand thresholds, with bold beginning at 600. Reject the
+rule for any other descriptor, duplicate, malformed or unsupported
+value. The last valid definition wins each slot. Match the first
+available family in either property, preferring matching style over
+matching weight. Inherit the requested family and traits, then measure
+and paint with the selected physical file.
 
 ## Static form controls
 

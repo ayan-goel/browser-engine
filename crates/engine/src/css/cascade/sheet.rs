@@ -1,4 +1,4 @@
-use super::{Rule, Rules, Selector, declarations, media};
+use super::{Faces, Rule, Rules, Selector, media, with_faces};
 use crate::css::{
     InlinePolicy,
     token::{Token::*, stylesheet, trim},
@@ -6,7 +6,8 @@ use crate::css::{
 use crate::html::{Document, NodeId, NodeKind};
 
 struct Sheets<'a> {
-    rules: Vec<Rule<'a>>,
+    rules: Vec<(Vec<Selector<'a>>, &'a str)>,
+    faces: Faces,
     width: Option<f64>,
     has_media: bool,
 }
@@ -22,7 +23,9 @@ impl<'a> Sheets<'a> {
                     let header = trim(&tokens[start..i]);
                     start = i + 1;
                     if let [AtKeyword(name), query @ ..] = header {
-                        if name.eq_ignore_ascii_case("media") {
+                        if name.eq_ignore_ascii_case("font-face") && trim(query).is_empty() {
+                            self.faces.register(body);
+                        } else if name.eq_ignore_ascii_case("media") {
                             // A miss today can match after resize. Descend in place
                             // so ties still follow the original source order.
                             self.has_media = true;
@@ -34,10 +37,7 @@ impl<'a> Sheets<'a> {
                             }
                         }
                     } else if let Some(selectors) = Selector::list(header) {
-                        self.rules.push(Rule {
-                            selectors,
-                            declarations: declarations(body),
-                        });
+                        self.rules.push((selectors, body));
                     }
                 }
                 Delim(';')
@@ -63,6 +63,7 @@ pub(in crate::css) fn stylesheets<'a>(
 ) -> (Rules<'a>, bool) {
     let mut sheets = Sheets {
         rules: Vec::new(),
+        faces: Faces::default(),
         width,
         has_media: false,
     };
@@ -111,5 +112,15 @@ pub(in crate::css) fn stylesheets<'a>(
             }
         }
     }
-    (Rules::new(sheets.rules), sheets.has_media)
+    // Even the last eligible sheet can supply the first rule's family.
+    // Hold borrowed bodies until all aliases are known, without repeating lookups.
+    let rules = sheets
+        .rules
+        .into_iter()
+        .map(|(selectors, body)| Rule {
+            selectors,
+            declarations: with_faces(body, &sheets.faces),
+        })
+        .collect();
+    (Rules::new(rules, sheets.faces), sheets.has_media)
 }

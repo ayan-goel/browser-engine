@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.93 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.94-faces.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -545,6 +545,18 @@ owner and the ordinary service builds separate.
   family list using the existing faces. Reset omitted fields to normal.
   Support standalone inherit, unset, initial, revert and revert-layer.
   Reject unsupported combinations or unavailable query widths as a unit.
+  In eligible offline sheets, [bundled faces](docs/decisions/221-bundled-faces.md)
+  bind a family alias to one pinned Liberation Serif or Mono face per
+  weight and style slot. Require an exact `url(bundled/fonts/FILE.ttf)`
+  from the eight embedded files. Allow quotes and an optional TrueType
+  format hint. Never resolve a path, consult host fonts, discover or
+  fetch a resource. Ignore unsupported or malformed rules. Limit each
+  body to 1,024 UTF-8 bytes, each alias to 128 and each style pass to
+  64 distinct aliases. Later valid definitions win a slot. Match style
+  before weight using the existing upright/italic and regular/bold
+  choices. Resolve the first available family in longhand or shorthand
+  lists, preserving the request for inheritance. Use the actual selected
+  file for Latin measurement and ink. Keep all style masks and budgets.
   In horizontal LTR fixtures, cascade [logical edges](docs/decisions/199-logical-edges.md)
   for `margin-inline`, `padding-inline`, `margin-block`, `padding-block`
   and each `-start` and `-end` longhand. Inline maps to left then right,
@@ -1176,6 +1188,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.94-faces.1 | 2026-12-23 | [Bundled font faces](docs/progress.md#bundled-font-faces) select embedded files for offline measurement and paint (M6, X1, R05–R09, F04, S03, V01–V02). |
 | 0.93 | 2026-12-23 | [Reader and image verification](docs/progress.md#reader-and-image-verification) covers offline history, Find, the compiled catalog and packed PNG decoding (M5, M6, B04–B09, J01–J03, R07–R09, S03). |
 | 0.93-travel.1 | 2026-12-23 | [Restored reader actions](docs/progress.md#restored-reader-actions) exercise stale geometry, Find and link actions across Back and Forward (B04–B09, N01–N02, V04). |
 | 0.93-text.1 | 2026-12-23 | [Reader text projection](docs/progress.md#reader-text-projection) keeps Find, selections and accessible links aligned with transformed and scrolling content (B04–B05, R08–R09, V04). |

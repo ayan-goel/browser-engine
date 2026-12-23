@@ -9,10 +9,12 @@ use super::{
     },
     units::Measure,
 };
-use crate::layout::Font;
 
+mod faces;
+use faces::Family;
+pub(super) use faces::{Faces, Request};
 mod font_shorthand;
-use font_shorthand::{Shorthand, family, weight};
+use font_shorthand::{Shorthand, weight};
 
 pub(super) const INITIAL_SIZE: f64 = 16.;
 
@@ -31,7 +33,7 @@ pub(super) struct Text {
     align: Choice<TextAlign>,
     bold: Choice<bool>,
     italic: Choice<bool>,
-    mono: Choice<bool>,
+    family: Choice<Family>,
     underline: Choice<bool>,
     white_space: Choice<WhiteSpace>,
     trim: Choice<WhiteSpaceTrim>,
@@ -56,7 +58,11 @@ impl Text {
             align: Inherit,
             bold: enabled(heading.is_some() || matches!(name, "b" | "strong")),
             italic: enabled(matches!(name, "i" | "em")),
-            mono: enabled(matches!(name, "pre" | "code" | "samp" | "kbd")),
+            family: if matches!(name, "pre" | "code" | "samp" | "kbd") {
+                Value(Family::Mono)
+            } else {
+                Inherit
+            },
             underline: enabled(link || name == "u"),
             trim: Initial,
             white_space: if name == "pre" {
@@ -75,20 +81,21 @@ impl Text {
     pub fn resolve(
         &self,
         parent: &Computed,
+        inherited: Request,
         rem: f64,
         root: bool,
         wrap: Choice<OverflowWrap>,
         output: &mut Computed,
-    ) {
+    ) -> Request {
         let size = self.size.resolve(INITIAL_SIZE, parent.font.size, |n| {
             n.pixels(parent.font.size, rem)
         });
-        output.font = Font {
-            size,
-            bold: self.bold.resolve(false, parent.font.bold, |v| v),
-            mono: self.mono.resolve(false, parent.font.mono, |v| v),
-            italic: self.italic.resolve(false, parent.font.italic, |v| v),
+        let request = Request {
+            family: self.family.resolve(Family::Serif, inherited.family, |v| v),
+            bold: self.bold.resolve(false, inherited.bold, |v| v),
+            italic: self.italic.resolve(false, inherited.italic, |v| v),
         };
+        output.font = request.select(size);
         output.underline = self.underline.resolve(false, parent.underline, |v| v);
         let mode = self
             .white_space
@@ -112,6 +119,7 @@ impl Text {
             .resolve(TextAlign::Start, parent.text_align(), |v| v);
         let wrap = wrap.resolve(OverflowWrap::Normal, parent.overflow_wrap(), |v| v);
         output.set_line(height, align, wrap);
+        request
     }
 }
 
@@ -123,7 +131,7 @@ pub(super) enum TextProperty {
     Align(Choice<TextAlign>),
     Bold(Choice<bool>),
     Italic(Choice<bool>),
-    Mono(Choice<bool>),
+    Family(Choice<Family>),
     Underline(Choice<bool>),
     WhiteSpace(Choice<WhiteSpace>, Choice<WhiteSpaceTrim>),
     Trim(Choice<WhiteSpaceTrim>),
@@ -139,7 +147,7 @@ impl TextProperty {
                 text.height = ua.height;
                 text.bold = ua.bold;
                 text.italic = ua.italic;
-                text.mono = ua.mono;
+                text.family = ua.family;
             }
             Self::Size(value) => text.size = value,
             Self::LineHeight(ref value) if !text.accepts_height(value) => {}
@@ -147,7 +155,7 @@ impl TextProperty {
             Self::Align(value) => text.align = value,
             Self::Bold(value) => text.bold = value,
             Self::Italic(value) => text.italic = value,
-            Self::Mono(value) => text.mono = value,
+            Self::Family(value) => text.family = value,
             Self::Underline(value) => text.underline = value,
             Self::WhiteSpace(mode, trim) => {
                 text.white_space = mode;
@@ -157,16 +165,16 @@ impl TextProperty {
         }
     }
 
-    pub fn parse(name: &str, tokens: &[Token<'_>]) -> Option<Self> {
+    pub fn parse(name: &str, tokens: &[Token<'_>], faces: &Faces) -> Option<Self> {
         let toggle = |on, off| Choice::parse(tokens, true, |v| keyword(v, on, off));
         Some(match name {
-            "font" => return Shorthand::parse(tokens),
+            "font" => return Shorthand::parse(tokens, faces),
             "font-size" => Self::Size(Choice::parse(tokens, true, Measure::nonnegative)?),
             "line-height" => Self::LineHeight(Choice::parse(tokens, true, Height::parse)?),
             "text-align" => Self::Align(TextAlign::parse(tokens)?),
             "font-weight" => Self::Bold(Choice::parse(tokens, true, weight)?),
             "font-style" => Self::Italic(toggle("italic", "normal")?),
-            "font-family" => Self::Mono(Choice::parse(tokens, true, family)?),
+            "font-family" => Self::Family(Choice::parse(tokens, true, |v| faces.family(v))?),
             "text-decoration" | "text-decoration-line" => {
                 Self::Underline(toggle("underline", "none")?)
             }

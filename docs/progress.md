@@ -8,6 +8,46 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Bundled font faces
+
+**2026-12-23 · Revision 0.94-faces.1 · M6 · X1, R05–R09, F04, S03, V01–V02**
+
+[ADR 221](decisions/221-bundled-faces.md) binds author aliases to the
+eight pinned files. Defer declaration parsing until all eligible sheets
+are known. This keeps forward references and a single lookup per link
+at the cost of temporary rule storage. Hold the requested traits during
+inheritance because the file supplying a parent's ink may differ from
+its requested weight or slant. No new lookup, dependency or gate.
+
+On Linux x86-64 with Rust 1.88.0 at `784d6a5` before implementation,
+all 16 positive [matrix cases](../tests/compat/bundled_faces.md) and
+the first five controls failed. The 32 rejections retained serif. An
+additional test caught an attempted override of sans-serif during
+development. Reserve generic names as well as the existing built-ins.
+All 48 cases and six controls passed in both profiles. With four 20 px
+digits in a 44 px column the serif run used 40 px and the mono alias
+wrapped after three digits. Its scene and ink matched direct mono.
+
+In debug and release the [scoped checks](verification/rendering.md#bundled-faces)
+passed 207 engine library tests, the separate item check, 48 shorthand
+and 48 width cases with their controls, 592 pinned observations and
+11 allocation example tests. The two guest tests passed in each profile.
+All four masks on the new page produced distinct pixels matching direct
+face references. Native and guest scans agreed on one linked sheet and
+no images. Computed styles, declarations, specified styles and items
+used 232, 176, 568 and 112 bytes respectively on this host. The temporary
+specified style grew from 552 bytes. Both profiles passed scoped strict
+Clippy. Both checksum manifests, formatting, documentation, the
+single-engine guard and staged whitespace checks passed.
+
+Both profiles failed the same two [paint checkpoints](decisions/071-paint-checkpoint.md)
+with `Output` at the unchanged 6,301,000 fuel. The other five isolator
+library tests passed. Diagnostics found v2 at 6,261,000 with 43,840
+then 76,480 pixels and v4 at 6,257,000 with 19,200 then 51,840.
+These observations leave the fixed checks open. Repeat on the combined
+guest before considering a calibration. No full suite, signed build,
+Mac verification or live loading.
+
 ## Reader and image verification
 
 **2026-12-23 · Revision 0.93 · M5, M6 · B04–B09, J01–J03, R07–R09, S03**
