@@ -8,6 +8,45 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Dependency self-audit
+
+**2026-12-22 · Revision 0.77-audit-review.1 · M4 · A03, F03, S04**
+
+At `f03f752` [two downstream assessment files](decisions/144-audit-review.md)
+identify a ring delta ending at 0.17.14 and a rustls-webpki sequence
+ending at 0.103.16. The latter leaves seven source paths added or changed
+in 0.103.17. All 24 Apple ring translation units match 0.17.11, but
+headers, build logic and bindings changed. Only two of 179 current Wasmi
+source and build paths match the Runtime Verification baseline in place.
+Exact paths avoid assigning credit across moves at the cost of counting
+renames twice. Published reviews supply historical context only.
+
+The self-audit traced entropy error propagation, record retirement,
+selected-path exclusions, missing issuer and CT evidence, portable
+dispatch and store limits. The reference server shares ring. Guest
+fuel does not cover module parsing, and linear memory omits host
+copies. Repeat target build, linkage, resource and isolation checks
+on the intended candidate.
+
+On Linux the [offline comparison](verification/network.md#review-deltas)
+repeated the five target trees, 20 archives, 1,642 unpacked files and two
+entitlement inputs. Normal and optimized Python runs produced identical
+output and passed all 27 audit-scope tests. A substituted Wasmi archive
+failed before parsing. The local TLS diff had 16 paths, four affecting
+the ordinary library. The lock and crates matched `fb22b50`.
+
+In debug and release, 41 TLS and three isolator library tests passed,
+along with seven TLS application and eleven handshake tests. Strict
+all-target Clippy passed for both packages. After normalizing relative
+includes, the six libraries' Linux inputs matched the checked packages
+and four generated IR files with Apple hashes. Both profiles included
+all seven changed or added webpki sources and the Wasmi loop backend.
+Formatting, the single-engine guard, 176 documents and the staged diff
+passed.
+
+No Apple build, signing, external engagement or workspace suite. This
+partial self-audit closes no activation gate.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**

@@ -295,6 +295,62 @@ These checks run separately from `make check`.
   [webpki](https://github.com/rustls/webpki/security/advisories) directly.
   Reassess even if the lock is unchanged.
 
+### Review deltas
+
+For [ADR 144](../decisions/144-audit-review.md), use the audit coverage
+prerequisites above. On Linux place three public archives in a fresh
+`target/audit-review/` under the repository root. Keep them outside
+Cargo's registry. Use the following exact local names.
+
+- [ring-0.17.11.crate](https://static.crates.io/crates/ring/ring-0.17.11.crate)
+- [rustls-webpki-0.103.16.crate](https://static.crates.io/crates/rustls-webpki/rustls-webpki-0.103.16.crate)
+- [wasmi.tar.gz](https://codeload.github.com/wasmi-labs/wasmi/tar.gz/02621ad7a7f769dc97524075a693cc96e2049cb5)
+
+```sh
+python3 -B tests/audit-scope/review.py > target/audit-review/paths.txt &&
+    sha256sum target/audit-review/paths.txt
+git diff --name-status 258b29d f03f752 -- crates/tls/src
+git diff --exit-code fb22b50 f03f752 -- Cargo.lock crates
+```
+
+The [offline comparison](../../tests/audit-scope/review.py) checks the
+inventory, Apple record and historical archive hashes before reporting
+counts and every unequal path. No extraction, builds or downloads. The
+first two archive pins matched the crates.io index. The third identifies
+the observed GitHub archive including its commit comment. Reassess any
+mismatch, even a repack. Require exit zero and output SHA-256
+`1f0b2c9885c3b664c792ab5941640e1c0b9fbda082fc7effb1a2e1b4ed38b7c7`.
+Use full Git history for the two local comparisons. Expect 16 TLS paths
+and an empty second diff. The script does not check workspace changes.
+
+Read the [two assessments](../decisions/144-audit-review.md#additional-published-evidence)
+at their pinned commits separately. Compare the raw `supply-chain/audits.toml`
+files, including comments, by SHA-256. Distinguish version, delta and
+publisher trust entries. No cargo-vet installation or policy import needed.
+
+| Repository | SHA-256 |
+| --- | --- |
+| [mozilla/cargo-vet](https://raw.githubusercontent.com/mozilla/cargo-vet/540fa98fcd22e9a4b5af77fc8be75ddaa4408145/supply-chain/audits.toml) | `d7129b43ece35764f96e8962eea99acdc590f0367139a7b9a6d295ba589d45b0` |
+| [bytecodealliance/wasmtime](https://raw.githubusercontent.com/bytecodealliance/wasmtime/02fda6edc6f58d9fbaeebe7f5711824af3da7781/supply-chain/audits.toml) | `25bcdfa9e6a41b7140d3a503a14f8530183f3affe677f7fb50fc3a19e1beaa49` |
+
+For the [Linux test inputs](../decisions/144-audit-review.md#linux-test-inputs),
+use a fresh private Cargo target with one job and incremental builds off.
+Run each test command again with `--release`.
+
+```sh
+cargo test --locked --offline --lib -p tls -p isolator
+cargo test --locked --offline -p tls --test application --test handshake
+```
+
+For each profile take the first rule of each library's
+`deps/<crate>-*.d` using [dependencies](../../tests/audit-scope/inputs.py).
+Use `webpki` for rustls-webpki. Normalize parent components before
+deduplicating paths under each verified package. Compare each set with
+the changed and added paths from `paths.txt`. The remainder must be equal.
+Exclude build script units and compare the four generated Wasmi IR files
+outside the packages against the Apple SHA-256 rows separately. Do not
+save raw compiler paths.
+
 ### Apple release replay
 
 Use a trusted checkout and a private, quiescent crates.io cache with
