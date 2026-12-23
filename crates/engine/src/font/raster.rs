@@ -2,8 +2,9 @@ use super::{
     Bounds, Font,
     FontError::*,
     Result,
-    shapes::{Shapes, Work},
+    shapes::{Shape, Shapes, Work},
 };
+use std::sync::Arc;
 
 #[derive(Debug, PartialEq)]
 pub struct Mask {
@@ -91,49 +92,64 @@ impl Font<'_> {
         }
         let run = self.shape(text, px)?;
         let scale = self.scale(px)?;
-        let mut work = Work::default();
-        let mut glyphs = Vec::new();
-        let mut bounds = None;
-        for glyph in run.glyphs {
-            if cancelled() {
-                return Err(Cancelled);
-            }
-            let shape = shapes.get(self, face, px, glyph.id, scale, &mut work)?;
-            if let Some(b) = &shape.bounds {
-                let rect = Rect::new(b, glyph.x, scale)?;
-                bounds = Some(match bounds {
-                    Some(previous) => rect.union(previous),
-                    None => rect,
-                });
-                glyphs.push((glyph.x, shape));
-            }
-        }
-        let rect = bounds.unwrap_or_default();
-        let (width, height, area) = rect.dimensions()?;
-        let mut samples = Vec::new();
-        samples.try_reserve_exact(area).map_err(|_| Limit)?;
-        samples.resize(area, 0u16);
-        for (x, shape) in glyphs {
-            if cancelled() {
-                return Err(Cancelled);
-            }
-            let origin = x - f64::from(rect.left);
-            let top = (shape.top - rect.top) as usize;
-            work.scan
-                .fill(&shape.spans, origin, top, &mut samples, width)?;
-        }
+        render(run.glyphs, run.advance, scale, cancelled, |glyph, work| {
+            let shape = shapes.get(self, face, px, glyph.id, scale, work)?;
+            Ok((glyph.x, shape))
+        })
+    }
+}
+
+// The caller chooses how to position and load each shape. Both paths
+// spend one set of outline and scan budgets, including overlapping ink.
+pub(super) fn render<G>(
+    run: impl IntoIterator<Item = G>,
+    advance: f64,
+    scale: f64,
+    mut cancelled: impl FnMut() -> bool,
+    mut load: impl FnMut(G, &mut Work) -> Result<(f64, Arc<Shape>)>,
+) -> Result<Mask> {
+    let mut work = Work::default();
+    let mut glyphs = Vec::new();
+    let mut bounds = None;
+    for glyph in run {
         if cancelled() {
             return Err(Cancelled);
         }
-        Ok(Mask {
-            left: rect.left,
-            top: rect.top,
-            width,
-            height,
-            alpha: coverage(&samples)?,
-            advance: run.advance,
-        })
+        let (x, shape) = load(glyph, &mut work)?;
+        if let Some(b) = &shape.bounds {
+            let rect = Rect::new(b, x, scale)?;
+            bounds = Some(match bounds {
+                Some(previous) => rect.union(previous),
+                None => rect,
+            });
+            glyphs.push((x, shape));
+        }
     }
+    let rect = bounds.unwrap_or_default();
+    let (width, height, area) = rect.dimensions()?;
+    let mut samples = Vec::new();
+    samples.try_reserve_exact(area).map_err(|_| Limit)?;
+    samples.resize(area, 0u16);
+    for (x, shape) in glyphs {
+        if cancelled() {
+            return Err(Cancelled);
+        }
+        let origin = x - f64::from(rect.left);
+        let top = (shape.top - rect.top) as usize;
+        work.scan
+            .fill(&shape.spans, origin, top, &mut samples, width)?;
+    }
+    if cancelled() {
+        return Err(Cancelled);
+    }
+    Ok(Mask {
+        left: rect.left,
+        top: rect.top,
+        width,
+        height,
+        alpha: coverage(&samples)?,
+        advance,
+    })
 }
 
 fn coverage(samples: &[u16]) -> Result<Vec<u8>> {

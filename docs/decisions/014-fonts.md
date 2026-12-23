@@ -20,6 +20,9 @@ Fallback tries U+FFFD, U+25A1, question mark and finally glyph zero. The pinned
 face has an empty glyph zero. No complex shaping, bidirectionality, GPOS,
 variable axis selection, CFF, font downloads or host calls.
 
+[ADR 227](227-positioned-glyphs.md) adds a separate offline entry point
+for already positioned RTL glyphs. The Latin path above remains unchanged.
+
 ## Run masks
 
 Derive a conservative box from scaled control points. Carry fractional

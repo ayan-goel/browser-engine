@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-font-cost.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-glyphs.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -820,6 +820,14 @@ owner and the ordinary service builds separate.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
   and test fallback. Only complex shaping may use a library such as rustybuzz.
+  For [offline positioned glyphs](docs/decisions/227-positioned-glyphs.md),
+  accept one horizontal RTL run from a trusted shaper for the same face.
+  Require nonempty source and output, nonzero in-face IDs and non-increasing
+  UTF-8 byte offsets at scalar starts. Preserve repeated mark clusters.
+  Apply signed horizontal advances and both offsets in design units.
+  Keep fractional placement, outline decoding, sample union and cancellation
+  in Rust. Leave Latin shaping, page layout, worker input and dependencies
+  unchanged.
   For repeated normal-flow measurements, allow a [layout callback](docs/decisions/165-line-speed.md)
   from `Painter::line_measure()` to initialize on demand and retain one
   exact prefix of at most 4,096 bytes for that operation. Match the same
@@ -1134,6 +1142,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Images | 16 million pixels each, 128 MiB live decoded buffers per document |
 | HTML | 100,000 nodes, depth 256, 256 attributes per tag, 1 MiB per token |
 | Font | 8 MiB per face, 4,096 Unicode scalars per run, 0 < size ≤ 512 px |
+| Supplied RTL positions | 4,096 glyphs per run, each offset and advance within ±4 em, pen and displaced origin within ±4,096 em |
 | Outlines | 12 glyph levels, 16,384 glyph visits and 262,144 points per run |
 | Fixture paint | 33,554,432 pixels per frame, 512 cached runs and 16 MiB of text and coverage per painter |
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
@@ -1221,6 +1230,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-glyphs.1 | 2026-12-23 | [Positioned RTL glyphs](docs/progress.md#positioned-rtl-glyphs) bound supplied design units and use the Rust mask pipeline offline (M6, R07, S03, V01–V02). |
 | 0.95-font-cost.1 | 2026-12-23 | [Font cascade storage](docs/progress.md#font-cascade-storage) checks temporary ancestry and rule allocations in fresh offline passes under unchanged limits (M6, X1, R05–R09, F04, S03, V01–V04). |
 | 0.94 | 2026-12-23 | [Media and bookmark verification](docs/progress.md#media-and-bookmark-verification) covers the combined renderer, shell and isolated controls (M2, M5, M6, B10, J02, R05–R09, S03, X1). |
 | 0.94-media.1 | 2026-12-23 | [Combined media controls](docs/progress.md#combined-media-controls) register 700 local observations and progressive JPEG replay (M6, X1, R05–R09, S03). |

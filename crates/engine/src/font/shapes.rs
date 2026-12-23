@@ -78,7 +78,7 @@ impl Shapes {
             work.charge(shape.cost)?;
             return Ok(shape.clone());
         }
-        let shape = Arc::new(Shape::new(font, id, scale, work)?);
+        let shape = Arc::new(Shape::new(font, id, scale, 0, work)?);
         // Start over when full. Eviction order would cost more to track
         // than the few shapes the next lines decode again.
         if self.entries.len() == MAX_SHAPES || self.spans + shape.spans.len() > MAX_SPANS {
@@ -92,9 +92,23 @@ impl Shapes {
 }
 
 impl Shape {
-    fn new(font: &Font<'_>, id: u16, scale: f64, work: &mut Work) -> Result<Self> {
+    pub(super) fn new(
+        font: &Font<'_>,
+        id: u16,
+        scale: f64,
+        y_offset: i32,
+        work: &mut Work,
+    ) -> Result<Self> {
         let before = work.left();
-        let outline = font.outlines.read(id, &mut work.budget)?;
+        let mut outline = font.outlines.read(id, &mut work.budget)?;
+        // Moving finished spans would round a mark to whole sample rows.
+        // Translate before measuring and flattening. Only the uncached
+        // path may supply an offset because the cache key omits it.
+        if y_offset != 0 {
+            for point in &mut outline.points {
+                point.y += f64::from(y_offset);
+            }
+        }
         let bounds = outline.bounds();
         let top = bounds
             .as_ref()

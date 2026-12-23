@@ -8,6 +8,45 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Positioned RTL glyphs
+
+**2026-12-23 · Revision 0.95-glyphs.1 · M6 · R07, S03, V01–V02**
+
+On Linux x86-64 with Rust 1.88.0 from `dda7541`, the first test build
+failed on the missing input type and method. [ADR 227](decisions/227-positioned-glyphs.md)
+accepts a supplied horizontal run separately from Latin shaping.
+Applying vertical offsets before scan conversion preserves fractional
+mark placement without adding a phase to the painter cache key. The
+cost is repeated decoding within this offline path. A bounded temporary
+vector lets the engine reject the last invalid position before decoding
+the first outline. The caller owns face matching and vertical advance
+refusal.
+
+The [focused checks](verification/rendering.md#positioned-rtl-glyphs)
+separate component limits from intermediate pen and origin limits.
+Ten positioned cases, 58 Latin font and paint tests and strict engine
+Clippy passed in both profiles. The Hebrew cases use authored glyphs
+on the pinned face. External shaper output is a separate check.
+
+Both profiles failed the same two [paint checkpoints](decisions/071-paint-checkpoint.md)
+with `Output` at the unchanged 6,301,000 fuel. The other two checkpoint
+tests passed. No growing pair appeared within 80,000 units. All four
+tests passed in both profiles on the unmodified `dda7541` guest. A disposable
+host then ran both guests at 3,000-unit steps over a wider range.
+
+| Guest | v2 fill, pixels | v4 fill, pixels | Whole request, v2 and v4 fuel |
+| --- | --- | --- | --- |
+| `dda7541` | 6,301,000: 34,880 then 67,520 | 6,301,000: 36,160 then 68,800 | 6,768,146 and 6,777,704 |
+| This change | 6,436,000: 28,160 then 60,800 | 6,436,000: 29,760 then 62,400 | 6,904,153 and 6,913,711 |
+
+Each request costs 136,007 more units, about 2%, and the fill moves
+later by a similar amount. The fixture draws no text, so rasterizing
+glyphs does not explain the difference. Its source was not isolated.
+The native and guest page windows and bundled font frames still matched.
+Leave the checkpoint constants and both failures open for the combined
+guest. No Apple Silicon run, dependency, runner, page behavior, public
+access, scripting, privacy or distribution change.
+
 ## Font cascade storage
 
 **2026-12-23 · Revision 0.95-font-cost.1 · M6 · X1, R05–R09, F04, S03, V01–V04**

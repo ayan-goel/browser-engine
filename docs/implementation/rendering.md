@@ -303,6 +303,14 @@ size, call `rasterize(text, px)?` and add `left` and `top` to the baseline
 origin. Composite `alpha` as coverage with a stride of `width` bytes. A blank
 mask still has an advance. Propagate errors without committing partial ink.
 
+For the offline [RTL study](../decisions/227-positioned-glyphs.md), call
+`font.rasterize_rtl(text, px, &glyphs, cancelled)?` with a slice of
+[`engine::font::PositionedGlyph`](../../crates/engine/src/font/positioned.rs).
+Keep the shaper's visual order and original cluster indices. The fields
+are `id`, `cluster`, `x_offset`, `y_offset` and `x_advance`. Use the same
+baseline and mask conventions as above. Keep this separate from layout
+measurement and the painter cache.
+
 For repeated measurements during one styled pass, supply
 `&painter.line_measure()` to `styled::with_images`. The [callback](../../crates/engine/src/paint/measurement.rs)
 borrows the faces and keeps [one exact prefix](../decisions/165-line-speed.md).

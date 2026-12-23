@@ -640,6 +640,39 @@ The synthetic quadratic arch covers 10 of 16 samples in each of two pixels.
 Check counters, fractional offsets, mask cancellation and independent work
 limits. Repeat with `--release` before the test filter.
 
+## Positioned RTL glyphs
+
+Use Rust 1.88.0, a fresh absolute `CARGO_TARGET_DIR`, cached dependencies
+and the wasm32-unknown-unknown target. Check the fixture manifest and
+use the same release guest for both native checkpoint runs.
+
+```sh
+export CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
+sha256sum -c tests/fixtures/SHA256SUMS
+for profile in dev release; do
+    nice -n 12 cargo test --locked --offline --profile "$profile" -p engine --test positioned_glyphs -- --test-threads=1
+    nice -n 12 cargo test --locked --offline --profile "$profile" -p engine --lib -- font:: paint:: --test-threads=1
+    nice -n 12 cargo clippy --locked --offline --profile "$profile" -p engine --lib --test positioned_glyphs -- -D warnings
+done
+nice -n 12 cargo rustc --locked --offline -p render-module --release --target wasm32-unknown-unknown -- -C link-arg=--max-memory=201326592
+export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/render_module.wasm"
+for profile in dev release; do
+    nice -n 12 cargo test --locked --offline --profile "$profile" -p isolator --lib --features paint-checkpoint checkpoint:: -- --test-threads=1 --nocapture
+done
+```
+
+The [authored runs](../../crates/engine/tests/positioned_glyphs.rs)
+exercise the Rust interface independently of any external shaper.
+Compare every byte of bet, patah and alef in visual order against
+separately placed glyph masks. At 32 px, the shifted patah alone
+must cover 21 × 7 samples in a 6 × 3 mask. Verify overlap, signed
+pen movement, the original AV pair and recovery after cancellation.
+Check the [refusals](../../crates/engine/tests/positioned_glyphs/limits.rs)
+for IDs, clusters, source and glyph counts, pen excursions, point
+work and mask area. Record both [paint observations](../decisions/071-paint-checkpoint.md)
+independently, including any failure and its diagnostic. No checkpoint
+adjustment or claim of RTL page support.
+
 ## Styled layout setup
 
 Run `cargo test --offline --locked -p engine --lib styled::` in debug

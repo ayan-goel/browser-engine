@@ -456,6 +456,8 @@ simple and compound outlines, Latin clusters, approximate combining marks
 and unhinted 4×4 coverage. Never execute font bytecode. A cancelled operation
 cannot publish a partial mask.
 
+For already positioned text see [supplied RTL runs](#supplied-rtl-runs).
+
 For [joined candidates](../decisions/165-line-speed.md), v2/v4 raster
 layout and the native M6 examples use one exact design-unit prefix per
 layout pass. [Positioned extensions](../decisions/173-metrics-speed.md)
@@ -600,6 +602,25 @@ Remaining entries are opaque. A grayscale tRNS is a two-byte big-endian
 value in the sample range. Compare before scaling to the full byte range.
 Publish straight RGBA8 only after all checks. Limit axes to 16,384
 pixels and stored images to 100,000 per document in addition to S03.
+
+## Supplied RTL runs
+
+The [offline Rust method](../decisions/227-positioned-glyphs.md) accepts
+one nonempty horizontal run in visual order. Each `PositionedGlyph`
+has a nonzero `u32` glyph ID within the face and a `u32` cluster byte
+offset strictly below the source length. Require an original UTF-8
+scalar boundary. Successive offsets may stay equal or decrease.
+Start the horizontal pen at zero. For each glyph, add the signed
+`i32` design-unit offsets to the current baseline position, positive
+right and up. Then move the pen by the signed `i32` horizontal advance.
+The caller must reject any nonzero vertical advance.
+
+Return a single [mask](../../crates/engine/src/font/raster.rs) with
+signed pixel offsets right and down and the scaled final pen as
+advance, including any blank glyphs. Empty input, invalid IDs or
+clusters give `Malformed`. Exceeding [S03](../../SPEC.md#security)
+gives `Limit`. Keep the face and size errors and `Cancelled` behavior.
+Never substitute another glyph or return a partial mask.
 
 ## GIF selection
 

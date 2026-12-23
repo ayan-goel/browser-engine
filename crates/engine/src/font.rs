@@ -1,9 +1,10 @@
-//! Horizontal Latin runs in pixels. Parse a face once and reuse it for layout and paint.
+//! Latin shaping and outline rasterization, including supplied offline RTL runs.
 mod ascii;
 mod cmap;
 mod compound;
 mod curve;
 mod outline;
+mod positioned;
 mod prefix;
 mod raster;
 mod scan;
@@ -22,6 +23,7 @@ mod raster_tests;
 use cmap::Cmap;
 pub use outline::{Bounds, Outline, Point};
 use outline::{Budget, Outlines};
+pub use positioned::PositionedGlyph;
 pub(crate) use prefix::Prefix;
 pub use raster::Mask;
 use sfnt::{Directory, signed, unsigned};
