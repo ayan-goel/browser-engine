@@ -206,6 +206,9 @@ The [offline Apple evaluation](decisions/148-offline-trust.md) confirmed
 the exact supplied Amazon chain, but returned no positive revocation
 or CT evidence. The caller's sandbox cannot account for trust daemon
 traffic or storage. The controlled refusal leaves production blocked.
+A [separate Mac harness](decisions/150-mac-crypto.md) verified three
+historical embedded signatures and two synthetic CRLs. No single public
+path has authenticated fresh evidence of both kinds.
 The [audit comparison](decisions/105-audit-scope.md) found no report
 covering the exact candidate build. Recheck webpki support before February 24,
 2027 even inside the root window. The [offline inventory](verification/network.md#audit-coverage)

@@ -23,7 +23,9 @@ On Linux, [broker process tests](verification/network.md#controlled-broker-descr
 require glibc 2.34 or later.
 Run the [historical CT reference](verification/network.md#historical-ct-reference)
 separately on Linux with OpenSSL 3. Run the [offline Apple trust study](verification/network.md#offline-apple-trust-study)
-separately on Apple Silicon. Neither make target runs these studies.
+separately on Apple Silicon. The separate
+[Mac signature checks](verification/network.md#offline-mac-signature-checks)
+use the pinned local libcrypto archive. Neither make target runs these studies.
 For `make verify`, use a logged-in Apple Silicon Mac and the
 [additional Rust target](verification/renderer.md#interpreted-worker).
 This also runs debug and optimized native checks, independent signed host

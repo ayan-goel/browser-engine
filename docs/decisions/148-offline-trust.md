@@ -26,6 +26,10 @@ values, hostname and Unix second directly into the disposable Swift
 client. Negative controls change only the hostname or the time after
 the good path has passed. They cannot supply trust.
 
+The separate [libcrypto experiment](150-mac-crypto.md) exercises
+signed fields directly on fixtures. It does not change the scope or
+result of this platform study.
+
 ## System boundary
 
 Check only the installed SDK's public Security.framework headers.

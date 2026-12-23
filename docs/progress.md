@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline Mac signature checks
+
+**2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**
+
+Following the [platform refusal](#offline-apple-trust-study), the owner
+approved a separate [libcrypto test](decisions/150-mac-crypto.md). The
+[replay](verification/network.md#offline-mac-signature-checks) at staged
+tree `11835f8cdff2084d26de186aedffaf1e66127096` used the existing
+Homebrew OpenSSL 3.6.2 archive and headers on arm64 macOS 27.2.1.
+Both debug and release passed the two private Rust tests, strict scoped
+Clippy, ad hoc signature and entitlement checks, and the direct dependency
+check. The initial sandbox run could not find relative paths. Resolving
+the sealed resource directory from the executable fixed this without
+granting external file access.
+
+Both runs verified the Amazon path at Unix second 1740304936 and the
+embedded Argon2025h1, Wyvern2025h1 and Yeti2025 signatures. All six
+path and twelve SCT refusals passed. Both issuer signatures on the
+synthetic chain matched, including the signed issue and expiry times.
+Webpki accepted the future and 24-hour-old controls. The additional
+test refused both, as well as expiry at equality, wrong key, swapped
+issuer and revoked leaf. No authenticated current public path follows.
+
+Linux x86-64 passed the same two private Rust tests and strict scoped
+Clippy in both profiles. A changed list in a temporary copy failed its
+hash check before compilation. The Mac experiment does not prove zero
+network syscalls. No public URL was loaded, no keychain access requested,
+and no browser code, dependencies or entitlements changed. The update
+feed, production use and M4 remain unapproved or blocked.
+
 ## Combined CSS and trust checks
 
 **2026-12-22 · Revision 0.77 · M4, M6 · F03, R05–R09, S01–S04**

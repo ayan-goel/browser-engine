@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.77 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.78-mac-crypto.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -487,6 +487,11 @@ before public loading. This approval does not open the gate.
   Keep the [Linux CT reference](docs/decisions/121-ct-reference.md)
   separate from the browser. Check only pinned historical fixtures
   offline under explicit trust. No result supplies broker evidence.
+  For the [isolated Mac test](docs/decisions/150-mac-crypto.md) only,
+  use the installed Homebrew OpenSSL 3.6.2 libcrypto to verify historical
+  embedded SCT signatures and signed synthetic CRL dates after mandatory
+  webpki checks. Pin every fixture. No installs, new permissions, browser
+  linkage, public requests, keychain use or change to production trust.
   The owner permits an offline, test-only Security.framework evaluation
   as an additional status and CT veto on synthetic or historical public
   certificates. Disable fetching before evaluation. No keychain changes,
@@ -656,6 +661,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |
 | 0.77-personal-audit.2 | 2026-12-22 | [Dependency comparison replay](docs/progress.md#dependency-comparison-replay) links source evidence and status review scope (M4, F03, S04). |

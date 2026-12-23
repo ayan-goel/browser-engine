@@ -765,6 +765,27 @@ sh tests/offline-trust/run.sh release
    Exit zero means the refusals reproduced. It grants no trust. See
    [ADR 148](../decisions/148-offline-trust.md) for system service limits.
 
+### Offline Mac signature checks
+
+Use the [isolated test](../decisions/150-mac-crypto.md) on the development
+Mac only, with an offline Rust 1.88 cache, Apple command line tools and
+the reviewed Homebrew OpenSSL 3.6.2 archive already present. Run from
+the repository root. Keep setup changes outside the test.
+
+```sh
+sh tests/mac-crypto/run.sh debug
+sh tests/mac-crypto/run.sh release
+```
+
+Both hosts require two passing private webpki tests and scoped Clippy.
+Linux then exits. On Apple Silicon require the single sandbox grant,
+strict signature verification and libSystem as the sole direct import.
+Expect three historical log verifications, four negative controls per
+log, six refused paths, both CRL signatures and the date controls.
+Check the exact issue second, one second before expiry and the instant
+of expiry. Check age 86,399 and 86,400 seconds separately. A different
+archive, changed input or failed control must stop the run.
+
 ## Controlled HTTPS
 
 Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)

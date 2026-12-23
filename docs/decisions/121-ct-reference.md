@@ -10,6 +10,9 @@ separate Linux toolchain and gives no runtime protection. Keep it outside
 Cargo, app recipes and the broker. Preserve [ADR 103](103-certificate-status.md)
 including path exclusions, the owner decision and all activation conditions.
 
+[ADR 150](150-mac-crypto.md) reuses these C sources in a separate
+Apple Silicon experiment. The Linux syscall trace applies here only.
+
 ## What authenticates the inputs
 
 1. Pin the [existing DER fixtures](../verification/network.md#retained-root-paths)

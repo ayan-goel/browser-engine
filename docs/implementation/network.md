@@ -120,6 +120,9 @@ The separate [Apple study](../decisions/148-offline-trust.md) passes
 the historical path from a private copy of the webpki tests to a
 [sandboxed evaluator](../../tests/offline-trust/Evaluation.swift).
 No result returns to the TLS library.
+The [Mac signature harness](../../tests/mac-crypto/run.sh) uses the
+Linux reference sources and an additional [CRL test](../../tests/mac-crypto/status.c)
+only after private webpki controls. No browser target links libcrypto.
 
 Send client Finished before using the returned [session](../../crates/tls/src/session.rs).
 Each send protects one fragment, each receive takes one complete record.
