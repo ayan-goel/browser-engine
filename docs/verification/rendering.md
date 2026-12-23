@@ -383,6 +383,61 @@ matching HTML, both scenes and both frames before accepting memory results.
 Run the calculation tests below for the 64-bit size ceiling and precision
 after inheritance, removal from the map and cloning.
 
+## HSL theme colors
+
+For [ADR 193](../decisions/193-hsl.md), check the original fixture and
+WPT hashes, then run from the project root on Linux. Repeat the tests
+and Clippy with `--release` using the same release guest.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+sha256sum -c tests/fixtures/SHA256SUMS
+sha256sum -c tests/wpt/SHA256SUMS
+nice -n 12 cargo test --offline --locked -p engine --lib css:: -- --nocapture
+nice -n 12 cargo test --offline --locked -p engine --test hsl --test modern_rgb --test wpt --example viewport-alloc --no-fail-fast -- --nocapture
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+nice -n 12 cargo test --offline --locked -p isolator --features paint-checkpoint,cost-probe --lib --test hsl --test modern_rgb --no-fail-fast -- --test-threads=1 --nocapture
+nice -n 12 cargo clippy --offline --locked -p engine --lib --tests --example viewport-alloc -- -D warnings
+nice -n 12 cargo clippy --offline --locked -p isolator --features paint-checkpoint,cost-probe --lib --test hsl --test modern_rgb -- -D warnings
+```
+
+Require all [48 HSL rows](../../tests/compat/hsl.md) separately from
+the 592 pinned observations. Check [argument bytes](../../crates/engine/src/css/hsl_tests.rs)
+at 1,023–1,025 and expanded components at 127–129. Only the excess
+case should fail at each boundary. With 50% saturation and 25% lightness,
+require red bytes 43, 43 and 42 at 109.999°, 110° and 110.001°
+respectively. Check foreground inheritance,
+transparent background and a reset border on invalid substitution.
+Cancel painting and replay all 64 pixels and hits. Verify the 64-bit
+computed, declaration and specified sizes against 232, 176 and 592
+bytes. Compare the six release [allocation streams](#box-sizing)
+before and after. Those stages exclude style computation.
+
+For a separate CSS allocation comparison, parse one and 1,024 copies of
+`<div style='color:hsl(210 50% 40%/50%)'></div>` with no separators.
+Repeat with `rgb(51 102 153/50%)`. In a temporary Rust program using
+the [same counter](../../crates/engine/examples/viewport-alloc/counter.rs),
+wrap only `css::compute(&doc, &|_| None)` in `counter::measure`.
+Require one #33669980 result per div. Compare calls and requested bytes
+for both spellings at each count. Exclude markup construction, HTML
+parsing and result checks from the interval.
+
+For the [guest](../../crates/isolator/tests/hsl.rs), require complete
+native reply equality and check every pixel and destination. On masks
+0–3 the top 12 × 4 link should be #00ff7f, #000080, #807f7f and black.
+Both links are [flow roots](../decisions/155-flow-root.md#margins-and-hits).
+The transparent link below retains a separate destination on the cyan
+or black backdrop. Compare transparent and opaque empty ordinary block
+links with their hex equivalents. Only the opaque one produces a hit
+in the absence of a border, padding or children. Check 252 and 253
+nested divs plus html, body and the leaf against the shallow #336699
+frame. Require document
+refusal at 254 divs and recovery with a fresh shallow document.
+Record fuel and memory for each request. Report missed [paint
+checkpoints](../decisions/071-paint-checkpoint.md) separately without
+moving the observations.
+
 ## Offline CSS color vectors
 
 For R05, V02 and X1, follow the [corpus instructions](../../tests/wpt/README.md).

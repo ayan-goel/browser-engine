@@ -115,9 +115,11 @@ same ordered declarations. Compute dependencies only on the current element.
 Pass inherited values down the traversal stack. [Substitution](../decisions/154-variable-color.md)
 keeps nested component lists intact and reuses the ordinary property parser.
 
-The [color parser](../../crates/engine/src/css/color.rs) uses the same
-escaped function names and RGBA8 conversion for [modern and legacy
-literals](../decisions/125-modern-rgb.md). The [channel evaluator](../../crates/engine/src/css/color/math.rs)
+The [color parser](../../crates/engine/src/css/color.rs) shares list separators
+and alpha handling between [RGB](../decisions/125-modern-rgb.md)
+and [HSL](../decisions/193-hsl.md). [HSL conversion](../../crates/engine/src/css/color/hsl.rs)
+wraps angles and produces RGBA8 before inheritance.
+The [channel evaluator](../../crates/engine/src/css/color/math.rs)
 folds constant math during parsing. Resolve [font-dependent signs](../decisions/146-rgb-calc.md)
 after typography, before inheritance by descendants. Resolve `currentcolor` on
 `color` from the parent, then use the winning foreground for backgrounds
