@@ -786,6 +786,23 @@ Check the exact issue second, one second before expiry and the instant
 of expiry. Check age 86,399 and 86,400 seconds separately. A different
 archive, changed input or failed control must stop the run.
 
+### CT publication bounds
+
+Run the [synthetic diagnostic tests](../../maintenance/trial/test_ct_evidence.py)
+from the repository root. Neither command runs a refresh.
+
+```sh
+python3 -IB -m unittest discover -s maintenance/trial -p test_ct_evidence.py
+python3 -IBO -m unittest discover -s maintenance/trial -p test_ct_evidence.py
+```
+
+Check changed list and statement bytes, both byte caps, digest syntax,
+exact and uncertain publication times, rollback and source reuse. At
+604,800 seconds the oldest possible publication still fits. One second
+earlier or a latest bound one second in the future must fail the age
+check. Even perfectly matching inputs must report missing authentication.
+See [ADR 162](../decisions/162-ct-age.md) for the missing publisher evidence.
+
 ### Manual trial evidence
 
 The [maintenance procedure](../decisions/160-trial-maintenance.md) is

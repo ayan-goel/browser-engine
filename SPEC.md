@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.79 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.80-ct-age.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -565,6 +565,12 @@ before public loading. This approval does not open the gate.
   provenance. Keep only current and previous verified snapshots and a
   rollback record in a private owner-only Mac directory outside profiles.
   Fail closed on gaps. Offline tests only. No browser grants or linkage.
+  In the [offline CT publication model](docs/decisions/162-ct-age.md),
+  bind the exact list and detached source bytes to one local claim.
+  Require the entire possible publication interval to lie between seven
+  days ago and the checked second, inclusive. Refuse ambiguous ordering
+  across revisions. This diagnostic cannot authenticate a claim, approve
+  reuse or supply the manual tool with a publication time.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
   On every [public TLS hop](docs/decisions/135-status-veto.md), including
@@ -728,6 +734,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.80-ct-age.1 | 2026-12-22 | [CT publication bounds](docs/progress.md#ct-publication-bounds) model list identity, age and ordering on synthetic inputs (M4, F03, S03–S04). No trust or gate change. |
 | 0.79 | 2026-12-22 | [Combined controls and paint](docs/progress.md#combined-controls-and-paint) verify both signed study positions with the combined guest and reconcile offline policy checks (M4, M6, F03, R05–R09, S01–S04). |
 | 0.79-apple-viewport.1 | 2026-12-22 | [Apple viewport comparisons](docs/progress.md#apple-viewport-comparisons) repeat the paired paint checks on arm64 (M6, R08, V03–V04). |
 | 0.79-link-audit.1 | 2026-12-22 | [Verifier linkage audit](docs/progress.md#verifier-linkage-audit) checks test-only trust APIs in the signed reader and synthetic composition (M4, F03, S04). |
