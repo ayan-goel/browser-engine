@@ -130,6 +130,8 @@ creation. Pass its `measure` callback to reader or styled layout. Supply
 physical width and height, zoom times backing scale, CSS scroll and optional
 focused link index. The [frame](../../crates/engine/src/paint/frame.rs) returns
 opaque top-down RGBA8, four bytes per pixel with no row padding.
+Its [physical clip](../decisions/157-paint-index.md) belongs to one
+render call, including when the caller requests a band.
 
 [Text](../../crates/engine/src/paint/text.rs) selects the face for both paths.
 The [cache](../../crates/engine/src/paint/masks.rs) retains uncolored coverage

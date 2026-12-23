@@ -1,6 +1,7 @@
 # Retained paint work
 
 [ADR 138](../docs/decisions/138-paint-work.md) isolates item clipping.
+For the next comparison see [frame viewport reuse](paint-index.md).
 Compare clean release archives of `debf688f22dd448d267fce28adaa2b102fa7686e`
 and revision 0.76-paint-work.1. The Git trees for `crates/engine/src` are
 `964105a017c95a6ec3d1ef41c1e8419d56bc4c14` and

@@ -103,7 +103,11 @@ is present in the built bundle. These tests do not exercise presentation.
 
 Run `python3 -B benchmarks/test_paint_work.py` to check the two
 [Apple Silicon paint reports](../../benchmarks/paint-work.md#apple-silicon-replay)
+and the [Linux viewport reports](../../benchmarks/paint-index.md)
 on either host. Keep the Darwin byte counters separate from Linux KiB.
+Repeat the [band and allocation checks](../../benchmarks/paint-index.md#reproduction)
+with the same probes on both builds. Require every band to match the
+corresponding rows of a full paint after reordering and changing clips.
 
 For [retained paint](../../benchmarks/paint-work.md#reproduction), compare
 the two serialized scenes and all three complete frames before timing.

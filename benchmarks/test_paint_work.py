@@ -1,4 +1,4 @@
-"""Verify paired summaries and Darwin counter extraction without a Mac."""
+"""Verify Linux and Apple paired summaries and Darwin counter extraction."""
 from pathlib import Path
 from statistics import median
 import runpy
@@ -10,15 +10,21 @@ runner = runpy.run_path(ROOT / "paint-work.py")
 
 class PaintRunner(unittest.TestCase):
     def test_recorded_apple_observations(self):
+        self.check_reports("apple-paint", "bytes", 184)
+
+    def test_frame_viewport_observations(self):
+        self.check_reports("paint-index", "KiB", 178)
+
+    def check_reports(self, prefix, unit, lines):
         # Match input and scene counts to the original Linux study before
-        # deriving any latency summary from these distinct target timings.
+        # deriving latency summaries for either platform.
         fixtures = (ROOT / "results/paint-work-a.txt").read_text().splitlines()
         reference = [line for line in fixtures if line.startswith(("# equal", "# workload"))]
-        for report in ("apple-paint-a.txt", "apple-paint-b.txt"):
+        for report in (f"{prefix}-a.txt", f"{prefix}-b.txt"):
             data = (ROOT / "results" / report).read_text().splitlines()
             self.assertEqual([s for s in data if s.startswith(("# equal", "# workload"))], reference)
             self.assertEqual(data[-1], "# complete")
-            self.assertEqual(len(data), 184)
+            self.assertEqual(len(data), lines)
             for name in runner["CASES"]:
                 start, = [i for i, s in enumerate(data) if s.startswith(f"# workload {name} ")]
                 measurements = []
@@ -30,7 +36,7 @@ class PaintRunner(unittest.TestCase):
                     self.assertGreater(min(intervals), 0)
                     if i >= 0:
                         measurements.append(intervals)
-                self.assertRegex(data[start + 24], r"^# peak_bytes [1-9]\d* [1-9]\d*$")
+                self.assertRegex(data[start + 24], rf"^# peak_{unit} [1-9]\d* [1-9]\d*$")
                 for column, stage in enumerate(("scroll", "repaint")):
                     summary = data[start + 25 + column].split()
                     self.assertEqual(summary[:3], ["#", "summary", stage])

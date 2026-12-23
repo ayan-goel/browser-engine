@@ -1,0 +1,23 @@
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 84.20      3.41     3.41                             engine::paint::Painter::draw
+ 10.86      3.85     0.44                             engine::paint::Painter::render
+  0.74      3.88     0.03                             engine::paint::frame::Frame::mask
+  0.49      3.90     0.02                             engine::paint::masks::Masks::get
+  0.49      3.92     0.02                             engine::styled::with_images
+  0.49      3.94     0.02                             <core::iter::adapters::rev::Rev<I> as core::iter::traits::iterator::Iterator>::fold
+  0.25      3.95     0.01                             __rustc::__rdl_alloc
+  0.25      3.96     0.01                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  0.25      3.97     0.01                             engine::css::compute_with_policy
+  0.25      3.98     0.01                             engine::font::Font::metrics
+  0.25      3.99     0.01                             engine::font::shape::<impl engine::font::Font>::measure
+  0.25      4.00     0.01                             engine::html::token::Tokens::next
+  0.25      4.01     0.01                             engine::paint::frame::Frame::fill
+  0.25      4.02     0.01                             engine::styled::fragments::emit
+  0.25      4.03     0.01                             hashbrown::map::HashMap<K,V,S,A>::insert
+  0.25      4.04     0.01                             ceil
+  0.12      4.05     0.01                             std::sys::pal::unix::stack_overflow::imp::make_handler
+  0.12      4.05     0.01                             std::sys::pal::unix::time::Timespec::now

@@ -8,6 +8,60 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Frame viewport reuse
+
+**2026-12-22 · Revision 0.79-paint-index.1 · M6 · R08–R09, S03, V01–V04**
+
+After [box exclusion](decisions/138-paint-work.md), a fresh
+[Linux profile and two paired runs](../benchmarks/paint-index.md)
+compared `6b17fe6` with this staged engine. Per-item drawing still
+accounted for 3.41 of 4.05 sampled seconds on the largest list.
+[ADR 157](decisions/157-paint-index.md) moves viewport setup into each
+frame and dispatch into the ordered loop. Indexing mutable scene vectors
+by address risks stale pixels and skipping cancellation or errors. The
+frame now holds four extra doubles, even for an empty list. No heap
+index or change to scene, layout, cache, budget, gate or calibration.
+
+In a temporary debug build, a one-viewport assertion first failed at
+99,994 constructions and then passed on the same distant fills. The
+[new clip cases](../crates/engine/src/paint/viewport_tests.rs) passed on
+the base before implementation. Both release comparisons matched all
+76,245,883 bytes of six workload scenes and frames. The [stress probe](../benchmarks/paint-bands.rs)
+matched 61,440 RGBA bytes and all cancellation counts across builds
+after reordering, changing clips and clearing the list. The raw allocation
+outputs matched through all 618 cycles per build. Scroll and repaint
+still visit every item. Paired timing changes varied on this shared VM,
+so no speed claim. Repeat the paired comparison on Apple Silicon.
+
+On x86-64 Linux with Rust 1.88.0, all 19 tests passed in both profiles
+with `cargo test --offline --locked -p engine --lib paint::` and its
+`--release` counterpart. Strict offline locked Clippy passed for engine
+`--lib --tests` in both profiles and release `render-module` on
+`wasm32-unknown-unknown`. The standalone stress probe passed strict
+Clippy and rustfmt with `--config skip_children=true` for the shared
+allocator module. Engine formatting, 16 fixture checksums, four
+`python3 -B benchmarks/test_paint_work.py` tests and
+`sh tests/single-engine.sh` passed.
+
+On Node 24.22.1, `sh tests/module.sh` passed with zero imports.
+`sh tests/build-renderer.sh` produced SHA-256
+`487748df0491d271374d30fec3595ae430595330d0d822763c7430808a3e43c1`.
+With `BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"`, both
+`cargo test --offline --locked --release -p isolator` runs passed.
+
+- `--features embedded --test page_style --test page --test modern_rgb -- --test-threads=1`
+  passed ten cases, including three native comparisons on the 64 KiB page.
+- `--lib --features paint-checkpoint -- --nocapture --test-threads=1`
+  passed five tests. At 5,753,000 fuel then 5,000 more, the
+  [unfinished fill](decisions/071-paint-checkpoint.md) advanced from
+  27,200 to 59,840 pixels. Both counts shifted by 9,600 relative to
+  [revision 0.77](#combined-css-and-trust-checks). Recheck the combined
+  module on both hosts before integration.
+
+`python3 tests/documentation.py` validated 188 documents and
+`git diff --cached --check` passed. No workspace-wide suite, Mac,
+signed launch or live browsing.
+
 ## Offline Mac signature checks
 
 **2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**
