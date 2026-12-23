@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.92-span.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.92.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1148,6 +1148,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.92.1 | 2026-12-23 | [Inline storage verification](docs/progress.md#inline-storage-verification) records the allocation and rendering controls for the compact layout data (M6, R06, R08, V01–V04). |
 | 0.92-span.1 | 2026-12-23 | [Inline storage](docs/progress.md#inline-storage) bounds the cost of retaining static controls in a line (M6, R06, R08, V01–V04). |
 | 0.92 | 2026-12-23 | [Visual and DOM verification](docs/progress.md#visual-and-dom-verification) records the combined fixture evidence and fixed paint samples (M5, M6, J01–J03, R05–R09, X1, S03). |
 | 0.92-mixed.1 | 2026-12-23 | [Mixed visual effects](docs/progress.md#mixed-visual-effects) compare transformed clips, scrolled links and sticky layers (M6, R05–R09, X1). |

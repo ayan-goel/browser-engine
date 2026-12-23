@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline storage verification
+
+**2026-12-23 · Revision 0.92.1 · M6 · R06, R08, V01–V04**
+
+At `34abf7c`, two fresh Apple Silicon builds produced the same
+[remapped guest](decisions/139-apple-inputs.md). The other 66 rows
+matched `666529f`. Both [signed windows](decisions/140-signed-evidence.md)
+matched the expected frames. The change retains document ownership
+of the ID during layout. No wire format, permission or gate changed.
+
+In debug and release the Apple M3 Pro matched the Linux storage
+and paint checks below, including the 492 engine tests, 61 integration
+tests, 11 allocation tests and 17 guest comparisons. Strict engine
+Clippy passed. The 6,338,000-unit pauses counted 29,760 then 62,400
+pixels on v2 and 31,040 then 63,680 on v4. Both Mac cascade captures
+matched 180,243,611 bytes against `666529f`. On each host the six
+allocation rows below were constant over all 100 measured resizes.
+The reduction concerns cumulative requested bytes during narrow layout.
+These checks do not establish a reduction in peak memory or wall time.
+
 ## Inline storage
 
 **2026-12-23 · Revision 0.92-span.1 · M6 · R06, R08, V01–V04**

@@ -225,6 +225,19 @@ and one omitted image. Both caller refusals passed. The signed session
 retained failures, rejected a stopped reply, enforced style policy
 and restored Back. The QuickJS fixtures run separately.
 
+## Inline storage build at `34abf7c`
+
+The [signed inventory](../../tests/composition/arm64-34abf7c.json)
+covers tree `3b547c0e312d602b40028739bfac380807f82b7a`. Its SHA-256
+including LF is
+`88f60145b9b9f7336a1d34a83bf945ae9ffa73f6aeccaab57d86145dbb6edd49`.
+Only Raster contained the 3,624,029-byte guest, 3,221 fewer bytes than
+at `5586e47`. All five direct import lists, tool versions and the lock
+digest matched. Both signed windows matched 2,097,152 RGBA bytes,
+the final URL, title and one omitted image. The signed session retained
+failures, rejected a stopped reply, enforced style policy and restored
+Back. The broker and launcher each refused a mismatched caller.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
