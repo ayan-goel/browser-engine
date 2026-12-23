@@ -33,6 +33,7 @@ impl Collector {
             };
             if !matches!(style.display, Display::Block | Display::FlowRoot)
                 || style.clips_block()
+                || style.block_transform().is_some()
                 || style.positioned()
                 || style.sticky()
                 || style.float() != Float::None
@@ -90,7 +91,7 @@ impl Layer {
                 if let Some(clip) = &mut item.clip {
                     clip.y += initial;
                 }
-                if let Paint::Text { run, .. } = item.paint {
+                if let Paint::Text { run, .. } | Paint::StretchedText { run, .. } = item.paint {
                     scene.runs[run].y += initial;
                 }
             }

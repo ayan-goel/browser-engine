@@ -109,7 +109,7 @@ impl Port {
         for item in items {
             item.bounds.x -= x;
             item.bounds.y -= y;
-            if let Paint::Text { run, .. } = item.paint {
+            if let Paint::Text { run, .. } | Paint::StretchedText { run, .. } = item.paint {
                 scene.runs[run].x -= x;
                 scene.runs[run].y -= y;
             }

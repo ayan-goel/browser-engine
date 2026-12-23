@@ -101,7 +101,8 @@ impl Metadata {
             .iter()
             .map(|item| Fragment {
                 visible: item.visible().into(),
-                run: if let Paint::Text { run, .. } = item.paint {
+                run: if let Paint::Text { run, .. } | Paint::StretchedText { run, .. } = item.paint
+                {
                     run + 1
                 } else {
                     0

@@ -23,6 +23,7 @@ mod ruby;
 mod run_in;
 mod sticky;
 mod table;
+mod transform;
 mod trim;
 use input::{Flow, Input, Measure};
 pub use input::{ScrollOffset, layout, with_images, with_scroll_offsets};

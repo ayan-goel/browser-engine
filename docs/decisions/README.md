@@ -189,6 +189,7 @@
 | [210 · Static form controls](210-form-paint.md) | Offline fixtures | M6, X1, R04–R09, S03, intrinsic dimensions, state marks, password masking and clipped text |
 | [211 · Directional gradients](211-gradients.md) | Offline fixtures | M6, R05–R09, S03, X1, bounded two-stop background images |
 | [212 · Block overflow](212-overflow.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, padding clips, bounded element offsets and nested hits |
+| [213 · Basic block transforms](213-basic-transforms.md) | Offline fixtures | M6, X1, R04–R09, S03, center scaling, ordered translation, clips, hits and text replay |
 | [214 · Sticky block flow](214-sticky-flow.md) | Offline fixtures | M6, R05–R06, R08–R09, S03, X1, page scroll, containing bounds and stacking order |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

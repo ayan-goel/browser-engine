@@ -41,7 +41,7 @@ pub(in crate::styled) fn append(scene: &mut Scene, mut child: Scene, x: f64, y: 
                 clip.x += x;
                 clip.y += y;
             }
-            if let Paint::Text { run, .. } = &mut item.paint {
+            if let Paint::Text { run, .. } | Paint::StretchedText { run, .. } = &mut item.paint {
                 *run += first;
             }
         }

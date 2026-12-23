@@ -565,6 +565,18 @@ owner and the ordinary service builds separate.
   pre-wrap standalone. Reject unsupported combinations as a unit.
   Read the computed mode and flags through `white_space()` and
   `white_space_trim()` respectively.
+  In [offline block transforms](docs/decisions/213-basic-transforms.md),
+  cascade non-inherited `transform` as none or up to 16 ordered functions.
+  Accept translate, translateX and translateY in px, percent or bare zero
+  and scale, scaleX and scaleY with positive unitless factors. Limit
+  each function body to 256 UTF-8 bytes and each cumulative axis scale
+  to 1/16 through 16. Reject an invalid list as a unit. Resolve percentages
+  and the default center origin against the final border box.
+  In ordinary in-flow blocks, move and scale completed paint, clips,
+  text, link hits and fragment targets together. Retain layout slots and
+  allow painted overflow to extend document height. Keep existing font,
+  geometry and frame limits. Defer other transform functions, custom
+  origins, stacking contexts and positioned descendants.
   In [offline backgrounds](docs/decisions/211-gradients.md), support
   a single two-color linear gradient along a cardinal axis. Keep the
   base color independent from background-image. A background shorthand
@@ -1128,6 +1140,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.92-overflow.1 | 2026-12-23 | [Block overflow](docs/progress.md#block-overflow) clips ordinary flow and bounds Rust fixture offsets (M6, R05–R06, R08–R09, S03, X1). |
 | 0.92-sticky.1 | 2026-12-23 | [Sticky block flow](docs/progress.md#sticky-block-flow) adds viewport offsets, containing bounds and ordered hit regions to offline fixtures. |
+| 0.92-transforms.1 | 2026-12-23 | [Basic block transforms](docs/progress.md#basic-block-transforms) preserve flow while moving paint, hits and targets (M6, R04–R09, S03, X1). |
 | 0.91-paint.1 | 2026-12-23 | [Forms and gradients](docs/progress.md#forms-and-gradients) combine inert controls with CSS layers and register 536 cases (M6, R04–R09, X1). |
 | 0.91-dom-integration.1 | 2026-12-23 | [Combined DOM checks](docs/progress.md#combined-dom-checks) register scoped queries and synthetic input dispatch in the signed checks (M5, J01–J03, S03). |
 | 0.91-key-events.1 | 2026-12-23 | [Synthetic keyboard and input events](docs/progress.md#synthetic-keyboard-and-input-events) check editing, prevention and job order across timer turns (M5, J01–J03, S03). |

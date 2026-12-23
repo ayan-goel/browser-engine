@@ -45,6 +45,13 @@ pub enum Paint {
     Fill {
         color: u32,
     },
+    /// Scale the raster columns by the remaining horizontal to vertical ratio.
+    StretchedText {
+        run: usize,
+        stretch: f64,
+        color: u32,
+        underline: bool,
+    },
     Text {
         run: usize,
         color: Option<u32>,

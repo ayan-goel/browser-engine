@@ -167,6 +167,7 @@ impl<'a> Contexts<'a> {
             Visit::End(edge) => {
                 lines.end(edge, flow);
             }
+            Visit::Transform(scope) => scope.finish(flow),
             Visit::Close(start, parent, outer, link) => {
                 let resume = self
                     .suspended

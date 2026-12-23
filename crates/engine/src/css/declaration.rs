@@ -143,6 +143,7 @@ enum Property {
     ListStyleType(Choice<ListStyleType>),
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
+    Transform(Choice<super::Transform>),
     Background(super::gradient::Background),
 }
 
@@ -153,6 +154,7 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(false),
             _ => None,
         })?),
+        "transform" => Property::Transform(super::Transform::parse(values)?),
         "box-sizing" => Property::Sizing(BoxSizing::parse(values)?),
         "top" | "z-index" => Property::Sticky(super::sticky::Property::parse(name, values)?),
         "position" => Property::Position(Position::parse(values)?),
@@ -230,6 +232,7 @@ impl Property {
             Property::Display(value) => style.display = value,
             Property::ListStyleType(value) => style.list_style_type = value,
             Property::Color(ref value) => style.color = value.clone(),
+            Property::Transform(value) => value.apply(style),
             Property::Background(ref value) => value.apply(style),
         }
     }

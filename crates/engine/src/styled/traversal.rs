@@ -175,7 +175,13 @@ pub(super) fn walk<'a>(
                         entry.image(&mut lines, &mut flow, attributes, image, probe);
                         continue;
                     }
-                    if style.sticky() && probe.is_none() && flow.atomic.probe.is_none() {
+                    // A transformed subtree must stay together until its
+                    // bounds, clips and runs have been mapped at block close.
+                    if style.sticky()
+                        && style.block_transform().is_none()
+                        && probe.is_none()
+                        && flow.atomic.probe.is_none()
+                    {
                         contexts.sticky.begin(input, id, contexts.suspended.len());
                     }
                     entry.open(
