@@ -7,6 +7,7 @@ pub(super) fn is_mark(ch: char) -> bool {
 }
 
 impl Font<'_> {
+    #[inline]
     pub fn measure(&self, text: &str, px: f64) -> Result<f64> {
         // Repeated wrap candidates share many glyphs. Sum cached design
         // units exactly and scale once, just like the shaping path.

@@ -1,6 +1,5 @@
 use super::{Font, Painter, text};
 use crate::font::Prefix;
-use std::cell::RefCell;
 
 impl Painter {
     pub fn measure(&self, text: &str, font: Font) -> f64 {
@@ -17,16 +16,12 @@ impl Painter {
     /// Use for one layout pass. Dropping the callback releases its copy of
     /// up to 4 KiB of document text even after an unsuccessful reflow.
     pub fn line_measure(&self) -> impl Fn(&str, Font) -> f64 + '_ {
-        // Even a text-free page pays for eager 4 KiB copies in the interpreter.
-        // Initialize the inline buffer only on the first nonzero measurement.
-        let prefix = RefCell::new(None);
+        let prefix = Prefix::new(&self.faces);
         move |text, font| {
             if font.size == 0. {
                 return 0.;
             }
             prefix
-                .borrow_mut()
-                .get_or_insert_with(|| Prefix::new(&self.faces))
                 .measure(text::index(font), text, font.size)
                 .unwrap_or(f64::INFINITY)
         }

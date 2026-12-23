@@ -137,3 +137,19 @@ fn every_way_to_measure_a_line_agrees() {
         assert_eq!(font.measure(&"A".repeat(4097), 16.), Err(FontError::Limit));
     }
 }
+
+#[test]
+fn standalone_table_misses_preserve_the_boundary_kern_and_full_fallback() {
+    let font = Font::bundled().unwrap();
+    // U+001F, DEL and multibyte leads all miss the printable table. A late
+    // mark may still recompose the last printable base, even at the limit.
+    for head in ["", "AV", &"A".repeat(4095)] {
+        for suffix in ["é", "éA", "\u{7f}", "\u{1f}", "\u{301}", "😀", "éAV"] {
+            let text = format!("{head}{suffix}");
+            assert_eq!(
+                font.measure(&text, 13.7),
+                font.shape(&text, 13.7).map(|run| run.advance)
+            );
+        }
+    }
+}

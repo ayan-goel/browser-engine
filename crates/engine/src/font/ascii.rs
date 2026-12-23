@@ -70,20 +70,31 @@ impl Ascii {
     /// Use the original shaping path for missing glyphs and combining
     /// marks. A single accented letter must not invalidate the cache for
     /// all other pairs in a paragraph.
+    #[inline]
     pub fn measure(&self, font: &Font<'_>, text: &str) -> Option<i64> {
-        if !text.is_ascii() {
-            return Some(self.extend(font, text, Pen::default())?.units);
-        }
         let mut units = 0i64;
-        let mut row = None;
-        for byte in text.bytes() {
-            let at = usize::from(byte.checked_sub(FIRST)?);
-            let entry = self.entries.get(at)?.as_ref()?;
+        let mut previous: Option<usize> = None;
+        for (i, byte) in text.bytes().enumerate() {
+            // The table bounds check also rejects UTF-8 leads and controls
+            // (bytes below space wrap beyond the last slot). Only printable
+            // ASCII preceded this miss, so i is a scalar boundary.
+            let at = usize::from(byte.wrapping_sub(FIRST));
+            let Some(entry) = self.entries.get(at) else {
+                let mut pen = Pen {
+                    units,
+                    previous: None,
+                };
+                if let Some(left) = previous {
+                    pen.previous = Some((self.entries[left]?.id, Some(left)));
+                }
+                return Some(self.extend(font, &text[i..], pen)?.units);
+            };
+            let entry = entry.as_ref()?;
             units += i64::from(entry.advance);
-            if let Some(start) = row {
-                units += i64::from(self.pairs.get(start + at).copied().unwrap_or(0));
+            if let Some(left) = previous {
+                units += i64::from(self.pairs.get(left * COUNT + at).copied().unwrap_or(0));
             }
-            row = Some(at * COUNT);
+            previous = Some(at);
         }
         Some(units)
     }

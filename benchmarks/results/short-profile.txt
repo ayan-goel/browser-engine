@@ -1,0 +1,120 @@
+# index 18000
+index 110 2201 0 1024 [34, 1031, 27854] [55, 1031, 13240]
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 17.09      0.61     0.61                             engine::styled::lines::fit::<impl engine::styled::lines::Lines>::commit_word
+ 13.45      1.09     0.48                             engine::font::ascii::Ascii::extend
+ 11.62      1.51     0.42                             engine::font::prefix::Prefix::measure
+  8.96      1.83     0.32                             engine::font::ascii::Ascii::measure
+  6.16      2.05     0.22                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  5.88      2.26     0.21                             frame_dummy
+  5.74      2.46     0.21                             engine::font::shape::<impl engine::font::Font>::measure
+  4.48      2.62     0.16                             engine::styled::traversal::walk
+  4.20      2.77     0.15                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  2.24      2.85     0.08                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare
+  2.10      2.93     0.08                             alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle
+  1.68      2.99     0.06                             alloc::raw_vec::finish_grow
+  1.12      3.03     0.04                             __rustc::__rdl_alloc
+  1.12      3.07     0.04                             core::ptr::drop_in_place<engine::styled::inline::Part>
+  1.12      3.11     0.04                             core::slice::memchr::memchr_aligned
+  1.12      3.15     0.04                             engine::styled::lines::blocks::<impl engine::styled::lines::Lines>::finish_block
+  0.84      3.18     0.03                             <alloc::string::String as core::clone::Clone>::clone
+# guide 30000
+guide 57 1040 0 1024 [14, 501, 12613] [24, 501, 6255]
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 21.35      0.60     0.60                             engine::styled::lines::fit::<impl engine::styled::lines::Lines>::commit_word
+ 13.17      0.97     0.37                             engine::font::prefix::Prefix::measure
+ 11.03      1.28     0.31                             engine::font::ascii::Ascii::extend
+  8.19      1.51     0.23                             engine::font::ascii::Ascii::measure
+  4.98      1.65     0.14                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  4.63      1.78     0.13                             frame_dummy
+  3.91      1.89     0.11                             engine::font::shape::<impl engine::font::Font>::measure
+  3.38      1.99     0.10                             alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle
+  3.20      2.08     0.09                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  2.49      2.15     0.07                             engine::styled::fragments::emit
+  2.14      2.21     0.06                             engine::styled::traversal::walk
+  1.78      2.26     0.05                             __rustc::__rdl_alloc
+  1.07      2.29     0.03                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare
+  1.07      2.32     0.03                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::into_row
+  1.07      2.35     0.03                             <core::hash::sip::Hasher<S> as core::hash::Hasher>::write
+  1.07      2.38     0.03                             alloc::raw_vec::finish_grow
+  0.71      2.40     0.02                             __rustc::__rdl_realloc
+# color 36000
+color 92 1734 2293 1024 [21, 568, 11702] [37, 568, 5462]
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 19.06      0.77     0.77                             engine::styled::lines::fit::<impl engine::styled::lines::Lines>::commit_word
+ 11.14      1.22     0.45                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  7.92      1.54     0.32                             engine::font::prefix::Prefix::measure
+  6.93      1.82     0.28                             engine::font::ascii::Ascii::extend
+  6.68      2.09     0.27                             engine::styled::traversal::walk
+  5.69      2.32     0.23                             engine::font::ascii::Ascii::measure
+  5.20      2.53     0.21                             frame_dummy
+  3.96      2.69     0.16                             engine::font::shape::<impl engine::font::Font>::measure
+  2.97      2.81     0.12                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  2.23      2.90     0.09                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare
+  1.98      2.98     0.08                             core::ptr::drop_in_place<engine::styled::inline::Part>
+  1.73      3.05     0.07                             alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle
+  1.49      3.11     0.06                             engine::styled::boxes::BoxStart::finish
+  1.24      3.16     0.05                             core::slice::memchr::memchr_aligned
+  1.24      3.21     0.05                             <alloc::string::String as core::clone::Clone>::clone
+  1.11      3.26     0.05                             alloc::raw_vec::finish_grow
+  0.99      3.30     0.04                             <alloc::vec::Vec<T,A> as alloc::vec::spec_extend::SpecExtend<&T,core::slice::iter::Iter<T>>>::spec_extend
+# 1000 3500
+1000 1000 6039 0 1024 [497, 497, 497] [497, 497, 497]
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 14.84      0.23     0.23                             engine::styled::traversal::walk
+  9.68      0.38     0.15                             engine::styled::boxes::decoration::paint_edges
+  9.03      0.52     0.14                             engine::styled::boxes::BoxStart::open
+  8.39      0.65     0.13                             engine::styled::fragments::paint
+  7.74      0.77     0.12                             engine::styled::traversal::contexts::Contexts::resume
+  7.10      0.88     0.11                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  4.52      0.95     0.07                             engine::styled::lines::fit::<impl engine::styled::lines::Lines>::commit_word
+  3.23      1.00     0.05                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  3.23      1.05     0.05                             engine::styled::fragments::emit
+  3.23      1.10     0.05                             <[A] as core::slice::cmp::SlicePartialEq<B>>::equal
+  2.58      1.14     0.04                             core::array::drain::drain_array_with
+  2.58      1.18     0.04                             engine::styled::links::compact_links
+  1.94      1.21     0.03                             __rustc::__rdl_alloc
+  1.94      1.24     0.03                             core::hash::BuildHasher::hash_one
+  1.94      1.27     0.03                             core::slice::<impl [T]>::rotate_left
+  1.94      1.30     0.03                             engine::font::ascii::Ascii::measure
+  1.94      1.33     0.03                             engine::styled::boxes::BoxStart::finish
+# latin 1000
+latin 8 14061 0 2048 [45, 12797, 1049334] [291, 12797, 192664]
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 29.63      0.48     0.48                             engine::styled::lines::fit::<impl engine::styled::lines::Lines>::commit_word
+ 11.73      0.67     0.19                             engine::font::prefix::Prefix::measure
+  9.26      0.82     0.15                             engine::font::ascii::Ascii::extend
+  6.17      0.92     0.10                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  5.56      1.01     0.09                             frame_dummy
+  4.63      1.09     0.08                             engine::font::shape::<impl engine::font::Font>::measure
+  4.32      1.16     0.07                             engine::font::ascii::Ascii::measure
+  3.09      1.21     0.05                             __rustc::__rdl_alloc
+  3.09      1.26     0.05                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  3.09      1.31     0.05                             alloc::raw_vec::finish_grow
+  2.47      1.35     0.04                             core::ptr::drop_in_place<engine::styled::inline::Part>
+  2.47      1.39     0.04                             alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle
+  1.85      1.42     0.03                             <alloc::vec::Vec<T,A> as alloc::vec::spec_extend::SpecExtend<&T,core::slice::iter::Iter<T>>>::spec_extend
+  1.85      1.45     0.03                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare
+  1.23      1.47     0.02                             __rustc::__rust_alloc
+  1.23      1.49     0.02                             line_speed::fixtures::nodes
+  1.23      1.51     0.02                             <alloc::string::String as core::clone::Clone>::clone

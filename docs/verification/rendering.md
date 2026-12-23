@@ -227,6 +227,51 @@ Compare [nine text packets](../../benchmarks/metrics-speed.md#guest-correctness-
 on Linux, including the typed refusal above the scalar limit.
 Recheck [partial paint](../decisions/071-paint-checkpoint.md) separately.
 
+## Short line measurement
+
+For [ADR 190](../decisions/190-short-layout.md) repeat the [paired
+comparison](../../benchmarks/short-layout.md#reproduction), with the
+same probe on both local trees. Check the Linux reports and both
+profiles of the native line and page tests. Run from the project root
+under Bash, Rust 1.88.0 and cached dependencies. Apply `nice -n 12`
+to the shell for every build.
+
+```sh
+source ~/.cargo/env
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+for flag in '' --release; do
+    cargo test --offline --locked $flag -p engine --lib -- font:: paint:: styled::
+    cargo test --offline --locked $flag -p protocol --test page_window
+    cargo clippy --offline --locked $flag -p engine --lib --tests -- -D warnings
+done
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked --release -p isolator --features embedded --test page -- --test-threads=1
+cargo build --offline --locked --release -p isolator --features embedded --bin isolated-renderer
+cargo build --offline --locked --release -p protocol --lib
+mkdir -p target/short
+rustc --edition=2024 -O -D warnings benchmarks/page-reference.rs -L dependency=target/release/deps \
+    --extern protocol=target/release/libprotocol.rlib -o target/short/reference
+python3 -B benchmarks/metrics-guest.py target/release/isolated-renderer target/short/reference
+for flag in '' --release; do
+    cargo test --offline --locked $flag -p isolator --features paint-checkpoint --lib -- --test-threads=1 --nocapture
+done
+rustfmt --edition 2024 --check --config skip_children=true benchmarks/{line-speed,short-replay}.rs \
+    crates/engine/src/{font/{ascii,metrics_tests,prefix,shape},paint/{line_tests,measurement}}.rs
+python3 -B benchmarks/test_paint_work.py
+python3 -B benchmarks/test_short_layout.py
+sh tests/single-engine.sh
+python3 tests/documentation.py
+git diff --cached --check
+```
+
+Check that ineligible spans never initialize the saved key. Compare
+late marks, controls and non-ASCII characters with full shaping at
+the scalar limit, and verify joining after fallback on all eight faces.
+Keep the exact [stress counts](#joined-text-measurement), typed refusal
+and both unchanged [paint observations](../decisions/071-paint-checkpoint.md)
+separate from complete frame parity.
+
 ## M3 CPU compositing
 
 With the [font implementation](../decisions/014-fonts.md) present, run

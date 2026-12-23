@@ -9,6 +9,9 @@ mod counter;
 mod fixtures;
 #[path = "nested-input.rs"]
 mod nested;
+#[cfg(replay)]
+#[path = "short-replay.rs"]
+mod replay;
 
 use engine::layout::Scene;
 use engine::paint::{PaintError, Painter, View};
@@ -25,6 +28,7 @@ fn input(name: &str) -> (Fixture, usize) {
     // Fixed repetitions keep every joined workload within a single 64 KiB document.
     // The 1 px stress case reaches the scalar cap before the right viewport edge.
     let (words, count, size) = match name {
+        "short" => ("A Very Tall wall. To AV Words fly. ", 4, 16),
         "latin" => ("A Very Tall wall. To AV Words fly. ", 400, 16),
         "mixed" => ("Déjà vu. À votre café — voilà. ", 400, 16),
         "marks" => ("e\u{301} AV □ 😀 ", 100, 16),
@@ -44,7 +48,7 @@ fn input(name: &str) -> (Fixture, usize) {
         rows: None,
         color: false,
     };
-    (fixture, 2048)
+    (fixture, if name == "short" { 1024 } else { 2048 })
 }
 
 fn main() {
@@ -155,14 +159,35 @@ fn main() {
         work(width, &wide),
         work(320, &narrow)
     );
-    // Use the two-interval protocol of the paint driver. Only reflow is timed.
+    #[cfg(replay)]
+    let traces = [(width, &wide), (320, &narrow)].map(|(width, expected)| {
+        let trace = replay::Trace::default();
+        let scene = styled::with_images(
+            &doc,
+            &styles,
+            width as f64,
+            &|s, f| trace.measure(&painter, s, f),
+            &|id| fixtures::picture(&doc, &images, id),
+        );
+        assert!(scene == *expected);
+        trace.check(&painter);
+        trace
+    });
+    // Use the two-interval protocol of the paint driver. The replay build times traces alone.
     for command in std::io::stdin().lock().lines() {
         assert_eq!(command.unwrap(), "layout");
         let start = Instant::now();
+        #[cfg(replay)]
+        traces[0].batch(&painter);
+        #[cfg(not(replay))]
         let current = layout(width);
         let middle = Instant::now();
+        #[cfg(replay)]
+        traces[1].batch(&painter);
+        #[cfg(not(replay))]
         let resized = layout(320);
         let end = Instant::now();
+        #[cfg(not(replay))]
         assert!(current == wide && resized == narrow);
         println!(
             "{} {}",

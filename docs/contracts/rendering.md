@@ -298,6 +298,10 @@ layout and the native M6 examples use one exact design-unit prefix per
 layout pass. [Positioned extensions](../decisions/173-metrics-speed.md)
 keep the last advancing glyph for kerning and restart the whole run on
 a leading mark. Keep custom measurement functions independent of this state.
+For [standalone words](../decisions/190-short-layout.md) defer the
+key borrow and initialization until admission. A printable prefix can
+continue into mixed text only at a scalar boundary. A combining mark
+still requires whole-run positioning.
 
 **Styled fixture.** `fixture://reader/color.html` adds a third document,
 with one linked stylesheet and three compiled images. Each resource class

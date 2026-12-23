@@ -191,6 +191,50 @@ guard, documentation and staged whitespace checks. No workspace-wide
 suite, Mac verification, live loads, new dependencies, permissions
 or gate changes. Keep public access, scripting and distribution disabled.
 
+## Short line measurement
+
+**2026-12-23 · Revision 0.86-short-layout.1 · M6 · R06–R09, S03, V01–V04**
+
+[ADR 190](decisions/190-short-layout.md) leaves the admission rules,
+font tables, layout order and scalar limits intact. Wait until a
+candidate qualifies before borrowing or initializing the prefix.
+Measure standalone printable bytes once, continuing into mixed text
+with the original glyph and pen at the first miss.
+
+The [profile and trials](../benchmarks/short-layout.md#profile) at
+`070da2c` put 39.77% of index samples in four font routines.
+Deferring the prefix alone passed eight focused debug tests but gave
+mixed layout results. A shared per-byte pen passed 39 focused tests
+yet increased index callback time 18–39%. Retain the separate advance
+loop and allow inlining at the cost of potential code growth. Starting
+mixed words again from zero would repeat work after a late accent.
+The continuation passed 39 focused tests including late misses.
+
+In [two Linux captures](../benchmarks/short-layout.md#linux-results)
+short Latin layout saved 3.0–7.5%. Index, guide and color callback
+replay saved 7.2–17.6%. Their layout medians fell too, with most
+changes inside paired dispersion. At 100,000 nodes all four paired
+medians rose within dispersion. Both captures matched
+85,527,647 scene and frame bytes, 22 allocation rows and 16 complete
+guest replies. Fuel fell 0.71–5.16% at unchanged linear memory.
+
+On Linux with Rust 1.88.0, the [scoped checks](verification/rendering.md#short-line-measurement)
+passed 271 engine and four protocol window tests plus strict engine
+Clippy in each profile. Release passed three embedded page tests and
+all nine text packets, including the 32-byte refusal for 4,097 scalars.
+The 17 historical and four new benchmark checks passed. Rustfmt, the
+single-engine guard, documentation and staged whitespace checks passed.
+
+**Open.** With the unchanged release guest build procedure, each host
+profile passed five of seven isolator library tests. Both
+[fixed paint observations](decisions/071-paint-checkpoint.md) returned
+`Output` at the revision 0.85 positions. The built-in failure diagnostic
+reported 32,000 then 64,640 pixels at 5,956,000 fuel on v2 and 27,840
+then 60,480 at 5,961,000 on v4. Neither is a pass. No calibration,
+budget, fixture or gate change. Repeat on the combined guest and
+[compare the same local trees on Apple Silicon](../benchmarks/short-layout.md#reproduction).
+No Mac, signed worker, full workspace or live run here.
+
 ## Placement verification
 
 **2026-12-23 · Revision 0.85 · M4, M6 · R04–R09, S01–S04, V01–V04**

@@ -105,18 +105,17 @@ fn a_long_join_only_revisits_the_prefix_to_check_equality() {
     let doc = html::parse([source.as_bytes()], None).unwrap();
     let styles = css::compute(&doc, &|_| None);
     let requested = Cell::new(0);
-    let prefix = std::cell::RefCell::new(crate::font::Prefix::new(&painter.faces));
+    let prefix = crate::font::Prefix::new(&painter.faces);
     let scene = styled::layout(&doc, &styles, 2048., &|s, font| {
         requested.set(requested.get() + s.len());
         prefix
-            .borrow_mut()
             .measure(text::index(font), s, font.size)
             .unwrap_or(f64::INFINITY)
     });
     assert_eq!(scene.runs.len(), 2);
     // Each accepted byte is one scalar. Count the arguments to the actual
     // font loops separately from comparisons and the rejected 4,097-byte join.
-    let reused = prefix.borrow().reused;
+    let reused = prefix.reused.get();
     // Both runs now reuse the extra prefixes of lengths 8 through 31.
     assert_eq!(reused, 16_768_033 + 2 * (8..32).sum::<usize>());
     assert_eq!(requested.get(), 16_789_502);
@@ -132,7 +131,7 @@ fn positioned_and_short_prefixes_skip_only_proven_bytes() {
         "\u{300}\u{301} 😀AV",
         "AV \t □😀A",
     ] {
-        let mut prefix = crate::font::Prefix::new(&painter.faces);
+        let prefix = crate::font::Prefix::new(&painter.faces);
         prefix.measure(0, head, 512.).unwrap();
         // Unrelated one-letter runs and invalid sizes must not evict a usable join.
         prefix.measure(1, "x", 12.).unwrap();
@@ -141,7 +140,7 @@ fn positioned_and_short_prefixes_skip_only_proven_bytes() {
         let joined = format!("{head}V e\u{301}😀");
         let expected = painter.faces[0].shape(&joined, 13.7).unwrap().advance;
         assert_eq!(prefix.measure(0, &joined, 13.7), Ok(expected));
-        assert_eq!(prefix.reused, head.len(), "{head:?}");
+        assert_eq!(prefix.reused.get(), head.len(), "{head:?}");
     }
 }
 
@@ -169,6 +168,47 @@ fn every_scalar_split_matches_full_shaping_even_after_an_in_place_edit() {
             buffer.replace_range(..1, "W");
             check(&buffer);
             buffer.replace_range(..1, "e");
+        }
+    }
+}
+
+#[test]
+fn short_words_and_printable_joins_keep_boundary_kerning() {
+    let painter = Painter::new().unwrap();
+    let measure = painter.line_measure();
+    for (index, face) in painter.faces.iter().enumerate() {
+        let font = Font {
+            size: 13.7,
+            bold: index & 1 != 0,
+            italic: index & 2 != 0,
+            mono: index & 4 != 0,
+        };
+        // Repeat a short join immediately after a positioned mark, a fallback,
+        // and a non-ASCII base. None guarantees a printable left slot.
+        for head in [
+            "A Very A",
+            "A Very é",
+            "A Very 😀",
+            "A Very A\u{304}",
+            "A Very \t",
+        ] {
+            for suffix in [
+                "",
+                "V",
+                "V ",
+                "V a",
+                "V a\u{301}",
+                "V a\u{301}T",
+                "V a\u{301}To",
+            ] {
+                let text = format!("{head}{suffix}");
+                for run in [" ", "To", text.as_str()] {
+                    assert_eq!(
+                        measure(run, font),
+                        face.shape(run, font.size).unwrap().advance
+                    );
+                }
+            }
         }
     }
 }
