@@ -64,6 +64,31 @@ in [cascade](../../crates/engine/src/css/tests.rs),
 map without font measurement, disk resources or network access. Geometry and
 pixel checks remain separate.
 
+## Font shorthand
+
+Run the [48 original cases](../../tests/compat/font_shorthand.md)
+and five native controls separately from the pinned corpus and earlier
+local cases. Check both profiles against the same release guest. Require
+the full response, content height, all pixels and all destinations for
+each of the four masks. Use Rust 1.88.0 and cached dependencies with a
+single build job. On Linux run the builds under `nice -n 12`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+for flag in '' --release; do
+    cargo test --offline --locked $flag -p engine --test font_shorthand -- --nocapture
+    cargo test --offline --locked $flag -p engine --lib -- css:: --nocapture
+    cargo test --offline --locked $flag -p engine --test wpt --example viewport-alloc -- --test-threads=1 --nocapture
+    cargo test --offline --locked $flag -p isolator --features embedded --test font_shorthand -- --test-threads=1
+    cargo test --offline --locked $flag -p isolator --features paint-checkpoint --lib -- --test-threads=1 --nocapture
+done
+```
+
+Record both [fixed paint observations](../decisions/071-paint-checkpoint.md)
+including any failed attempt and diagnostic pair. Keep the original
+positions and run the other profile even on failure.
+
 ## Local page patterns
 
 Run the [240 original cases](../../tests/compat/README.md) separately

@@ -17,6 +17,20 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Box percentages resolve during layout. Metadata stays hidden
 even with author display overrides.
 
+**Font shorthand.** In [offline styles](../decisions/198-font-shorthand.md),
+accept optional style and weight in either order, size, optional
+`/ line-height`, then a comma-separated family list. Size accepts
+nonnegative px, em, rem, percent or unitless zero. Weight accepts
+normal, bold or 1 through 1000. Style accepts normal or italic. Use
+the first supported family, serif or Georgia for serif and monospace
+or Menlo for mono, with ASCII case-insensitive matching. Validate every
+fallback. Require a recognized face and reject unquoted global keywords
+or `default` in the list. Preserve [height calculations](#calculated-line-height)
+and typed inheritance. For example, `font: italic 700 20px/1.5 Georgia`
+gives a 30 px line, then a 15 px line on a 10 px child. Omitting the
+slash and height resets the parent to normal and gives 24 and 12 px.
+Use the existing eight bundled faces only.
+
 **HTML attributes.** For the [offline subset](../decisions/187-attributes.md),
 match presence and the operators `=`, `~=`, `|=`, `^=` and `$=` inside
 ordinary compounds. Use an unescaped identifier or quoted string for

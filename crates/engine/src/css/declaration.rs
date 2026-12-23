@@ -156,10 +156,10 @@ impl<'a> Declaration<'a> {
         }
     }
 
-    pub(super) fn apply(&self, style: &mut Specified, env: &Environment<'a>) {
+    pub(super) fn apply(&self, style: &mut Specified, env: &Environment<'a>, element: &str) {
         match &self.value {
             Value::Custom(_) => {}
-            Value::Ready(property) => property.apply(style),
+            Value::Ready(property) => property.apply(style, element),
             Value::Pending(name, template) => {
                 // An invalid computed value still won the cascade. Apply unset
                 // at its own priority, including every border shorthand field.
@@ -167,18 +167,18 @@ impl<'a> Declaration<'a> {
                     .and_then(|parts| property(name, trim(&variables::tokens(&parts)?)))
                     .or_else(|| property(name, &[Name("unset")]))
                     .expect("deferred color properties support unset")
-                    .apply(style);
+                    .apply(style, element);
             }
         }
     }
 }
 
 impl Property {
-    fn apply(&self, style: &mut Specified) {
+    fn apply(&self, style: &mut Specified, element: &str) {
         match *self {
             Property::Dimension(ref value) => value.apply(&mut style.dimensions),
             Property::Border(ref value) => value.apply(&mut style.border),
-            Property::Text(ref value) => value.apply(&mut style.text),
+            Property::Text(ref value) => value.apply(&mut style.text, element),
             Property::InlineSize(value) => style.inline_size = value,
             Property::Position(value) => style.position = value,
             Property::Sizing(value) => style.sizing = value,

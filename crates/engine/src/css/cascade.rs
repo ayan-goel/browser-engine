@@ -174,6 +174,7 @@ pub(super) fn apply<'a>(
     doc: &Document,
     id: NodeId,
     rules: &Rules<'a>,
+    element: &str,
     inline: &'a str,
     style: &mut Specified,
     parent: &Environment<'a>,
@@ -217,7 +218,7 @@ pub(super) fn apply<'a>(
         parent.clone()
     };
     for declaration in ordered() {
-        declaration.apply(style, &env);
+        declaration.apply(style, &env, element);
     }
     env
 }
