@@ -118,6 +118,10 @@ checks them beside the address and document in a separate test build.
   fixture. Require a fresh AppKit control dispatch for each request and
   decision. Revoke on backgrounding, navigation, closure and privacy switches.
   Keep test input and in-memory effects outside the app and signed host.
+  Ayan approved one real grant on 2026-12-23, for a [local file](#local-file)
+  he picks himself. Only the Open File menu action may show the chooser.
+  No page, reply, address, shortcut from a page or restored state may
+  show it, and one choice grants one read of one file.
 
 ## Navigation
 
@@ -160,8 +164,9 @@ Rust owns navigation and document algorithms. One mutable document owner produce
 immutable snapshots. Keep blocking I/O and expensive decoding off the UI thread.
 Bound queues and coalesce obsolete resizes without reordering navigation or input.
 Trusted bundled fixtures may run in process. Public documents require a fresh
-sandboxed renderer per document and broker-only networking. Validate version,
-sender, authority, IDs, sizes, offsets and variants before allocation or mutation.
+sandboxed renderer per document and broker-only networking. A [local file](#local-file)
+requires a fresh sandboxed script worker per run and no networking at all.
+Validate version, sender, authority, IDs, sizes, offsets and variants before allocation or mutation.
 
 One pure [session](docs/decisions/095-page-session.md) per tab decides the
 order of broker and renderer work and performs no I/O. Issue document
@@ -1234,6 +1239,39 @@ output and kill and reap stalled children before replacement. Keep
 the ordinary builds, permissions and gates unchanged. No reader entry,
 paths, URLs, navigation, external handles or arbitrary page input.
 
+### Local file
+
+On 2026-12-23 Ayan approved a read-only grant for one local HTML file
+that he picks, so its scripts can run. Nothing else on disk. This is the
+whole authority. [ADR 235](docs/decisions/235-local-file.md) reviews the
+threats. Anything beyond it needs a new decision from him.
+
+- **Choice.** Only File, Open File shows an open panel for one regular
+  `.html` or `.htm` file. The host alone holds
+  `com.apple.security.files.user-selected.read-only`. Services, workers,
+  studies and the ordinary reader package never hold it.
+- **Read.** Open the chosen path once without following links. Check the
+  descriptor, read at most 256 KiB, require strict UTF-8 and close it.
+  Create no bookmark. Never reopen, list a directory or resolve a
+  sibling, relative or remote reference. Keep the text only in memory
+  while its window is open. Never record the path, name or text in
+  history, preferences, logs, saved tabs or diagnostics.
+- **Run.** Send the text over a private pipe to a disposable worker in a
+  sandbox of its own, with no file or network grant and no path. The
+  worker must prove file and socket denial before it accepts any text.
+  Build it only against the [reserved VM](docs/decisions/224-vm-queue.md).
+  Without the signed service, the matching worker and that proof, the
+  menu item is disabled or the open fails before delivery.
+- **Subset.** Run classic inline scripts in document order over the DOM
+  queries, edits and events already offered by the script crate. Deliver
+  clicks, typed text and timers. Report ordinary script errors and carry
+  on. Images, linked styles, external and module scripts, fetch,
+  submission, navigation and storage stay absent. Links do nothing.
+- **Control.** Label the page as an untrusted `file://` origin outside its
+  own pixels. Stop kills and reaps the worker. Exceeding a limit ends the
+  run with a visible reason. Recovery is manual, uses a fresh worker and
+  the text already in memory, and never repeats by itself.
+
 ## Data
 
 **P01–P04.** Separate normal local records from private in-memory state.
@@ -1257,6 +1295,9 @@ a damaged or newer profile. Do not migrate the retired host's data silently.
 Only trusted shell actions confer authority. Test denial of file, profile and
 network access on the target OS. Process separation alone is insufficient.
 Disabled capabilities stay disabled if isolation cannot be demonstrated.
+For a [local file](#local-file), test that another file, a sibling, the
+profile, loopback sockets and a second read are refused, and that hostile
+scripts and malformed messages end in a killed or exited, reaped worker.
 
 **S03.** Fail visibly at limits. Test below, at and above each boundary.
 
@@ -1278,6 +1319,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | macOS fixture worker (v1–v4) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
 | Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 64 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
+| Local file | one file of 1–262,144 UTF-8 bytes, 1–2,048 device px per axis and 16 MiB RGBA per frame, offset and content height up to 1,048,576 px, 64 bytes of typed text per event, 2 s wall per operation, 60 CPU s and 256 MiB peak resident memory per run, one run at a time, plus the script row |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
 In a disposable [VM queue study](docs/decisions/224-vm-queue.md)
@@ -1357,6 +1399,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-file.1 | 2026-12-23 | [Local file contract](docs/progress.md#local-file) records the owner's read-only grant for one picked HTML file and its threat review (M5, A03, B12, J01–J03, S01–S04). |
 | 0.98-m04.1 | 2026-12-24 | [M04 issuer and trial runbook](docs/progress.md#m04-issuer-and-trial-runbook) replaces M03 with Amazon ECDSA 256 M04 as the one approved leaf issuer and writes the stop-first steps for the trial (M4, F03, S03–S04). Nothing was fetched except one public certificate chain. |
 | 0.96-notes.6 | 2026-12-24 | [Signed checks for Field Notes](docs/progress.md#signed-checks-for-field-notes) record the page, host and packaged runs after correcting the tab diagnostic for the start page (M7, D01, S01). |
 | 0.99 | 2026-12-24 | [Flex, Field Notes and one-page evidence](docs/progress.md#flex-field-notes-and-one-page-evidence) registers 997 local observations and joins the chosen browser design (M4, M6, M7, X1, D01, B01–B05, F03, R05–R09, S03). |
