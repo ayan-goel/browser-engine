@@ -35,6 +35,7 @@ impl Preflight {
         let mut setup = Self::default();
         for style in styles {
             setup.trim |= style.white_space_trim() != crate::css::WhiteSpaceTrim::default();
+            setup.plan |= style.positioned();
             let display = style.display;
             // Both layout modes need item minima even for a definite container.
             let tracks = display.is_grid() || display.is_flex();
@@ -107,6 +108,9 @@ pub fn with_images(
     let (mut flow, _) = walk(&input, flow, &tables, &mut sizes, &root, pending(), None);
     flow.block.gap();
     flow.scene.height = flow.scene.height.max(flow.block.y);
+    if !flow.scene.origins.is_empty() {
+        position::place(&input, &tables, &mut sizes, &mut flow.scene, width);
+    }
     links::compact_links(&mut flow.scene);
     flow.scene
 }

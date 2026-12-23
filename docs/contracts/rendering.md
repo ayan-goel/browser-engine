@@ -48,6 +48,17 @@ Reset width and style too for an invalid border shorthand. Keep the
 [per-value bounds](../decisions/154-variable-color.md#bounds-and-rollback)
 separate from the channel math limits.
 
+**Position.** In [styled fixtures](../decisions/182-position-flow.md),
+accept one ASCII case-insensitive identifier, including escapes.
+The supported schemes are static, absolute and fixed. Resolve inherit
+explicitly. Initial, unset, revert and revert-layer select static in
+the single unlayered author cascade. Preserve the prior value on
+invalid input. Independent positioned boxes use automatic insets and
+shrink-to-fit auto widths. Apply the viewport offset to document ink
+and clips only. Keep fixed ink out of scrollable height and call
+`Scene::hit_test_scrolled(x, y, scroll)` with a clipped viewport point
+in CSS pixels. Document bands still slice one unscrolled painting.
+
 **Normal flow display.** Match [flow aliases](../decisions/118-display-flow.md)
 as ASCII case-insensitive identifiers. Comments can separate two keywords
 without spaces. A comment inside one keyword splits it into distinct tokens.

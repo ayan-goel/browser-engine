@@ -1,5 +1,5 @@
 use super::{
-    Display, ListStyleType,
+    Display, ListStyleType, Position,
     border::{Border, BorderProperty},
     color::Color,
     dimensions::{DimensionProperty, Dimensions},
@@ -47,6 +47,7 @@ impl<T> Choice<T> {
 
 pub(super) struct Specified {
     pub display: Choice<Display>,
+    pub position: Choice<Position>,
     pub list_style_type: Choice<ListStyleType>,
     pub inline_size: Choice<bool>,
     pub text: Text,
@@ -66,6 +67,7 @@ pub(super) fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Spec
     };
     Specified {
         display: Value(display),
+        position: Initial,
         list_style_type: match name {
             "ol" => Value(ListStyleType::Decimal),
             "ul" => Value(ListStyleType::Disc),
@@ -89,6 +91,7 @@ enum Property {
     Border(BorderProperty),
     Text(TextProperty),
     Display(Choice<Display>),
+    Position(Choice<Position>),
     ListStyleType(Choice<ListStyleType>),
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
@@ -102,6 +105,7 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(false),
             _ => None,
         })?),
+        "position" => Property::Position(Position::parse(values)?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
         "list-style-type" => {
             Property::ListStyleType(Choice::parse(values, true, ListStyleType::parse)?)
@@ -164,6 +168,7 @@ impl Property {
             Property::Border(ref value) => value.apply(&mut style.border),
             Property::Text(ref value) => value.apply(&mut style.text),
             Property::InlineSize(value) => style.inline_size = value,
+            Property::Position(value) => style.position = value,
             Property::Display(value) => style.display = value,
             Property::ListStyleType(value) => style.list_style_type = value,
             Property::Color(ref value) => style.color = value.clone(),

@@ -98,6 +98,18 @@ pub(super) fn paint<'a>(
                 first: flow.scene.items.len(),
                 continuation: false,
             }),
+            Part::Origin { id, link, inline } => {
+                flow.scene.origins.push(crate::layout::Origin {
+                    id,
+                    link,
+                    x: if inline { x } else { flow.block.x },
+                    y: if inline {
+                        flow.block.y
+                    } else {
+                        flow.block.y + height
+                    },
+                });
+            }
             Part::End => {
                 let fragment = active.pop().expect("inline visits are paired");
                 let right = x + span.width - fragment.edge.margin().right;

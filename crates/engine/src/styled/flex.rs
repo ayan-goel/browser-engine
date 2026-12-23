@@ -36,10 +36,26 @@ pub(super) struct Cursor<'a> {
 pub(super) fn row<'a>(
     parent: Entry<'a>,
     input: &'a Input<'a>,
-    flow: &Flow<'a>,
+    flow: &mut Flow<'a>,
     sizes: &mut atomic::Sizes,
 ) -> Visit<'a> {
-    let children = parent.children(input);
+    let mut children = parent.children(input);
+    // A positioned child contributes neither a flex basis nor a text
+    // boundary. Default alignment puts its static origin at content start.
+    children.retain(|entry| {
+        if input
+            .styles
+            .get(&entry.id)
+            .is_some_and(Computed::positioned)
+        {
+            if flow.atomic.probe.is_none() {
+                position::capture(&mut flow.scene, &flow.block, entry.id, entry.link);
+            }
+            false
+        } else {
+            true
+        }
+    });
     let mut items = items::collect(&children, input, flow, sizes);
     if flow.atomic.probe.is_none() {
         size::distribute(&mut items, &flow.block);

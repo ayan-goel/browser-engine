@@ -104,12 +104,15 @@ impl Display {
         name: &str,
         root: bool,
         context: super::super::container::Context,
+        positioned: bool,
     ) -> Self {
-        let in_run_in = context.in_run_in;
+        // Out-of-flow boxes never join a run-in prefix. Contents still passes
+        // the outer adjustment through to its in-flow children.
+        let in_run_in = context.in_run_in && !positioned;
         // A contents wrapper passes item adjustment to its children,
         // but only a root contents box itself becomes a block.
-        let blockify = root || context.flex_item || context.grid_item;
-        if (context.flex_item || context.grid_item) && self == Self::Inline {
+        let blockify = positioned || root || context.flex_item || context.grid_item;
+        if (positioned || context.flex_item || context.grid_item) && self == Self::Inline {
             return Self::Block;
         }
         if self.is_flex() {

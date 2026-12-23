@@ -2,6 +2,7 @@ use super::*;
 
 pub(super) enum Visit<'a> {
     Enter(NodeId, &'a Computed, Option<usize>, usize),
+    Positioned(NodeId, Option<usize>, Option<f64>),
     Prefix(NodeId, &'a Computed, Option<usize>),
     Boundary(Option<NodeId>),
     Finish,

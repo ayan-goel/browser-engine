@@ -125,14 +125,21 @@ impl Painter {
             return Err(PaintError::Cancelled);
         }
         let mut frame = Frame::new(view, top)?;
-        for item in &scene.items {
+        for (index, item) in scene.items.iter().enumerate() {
             if cancelled() {
                 return Err(PaintError::Cancelled);
             }
+            // Clips and ink must use the same coordinate space. The band
+            // offset still slices the projected surface after rounding.
+            frame.view.scroll = if view.scroll != 0. && scene.fixed_at(index) {
+                0.
+            } else {
+                view.scroll
+            };
             let Some(clip) = frame.clip(item.clip)? else {
                 continue;
             };
-            let bounds = view.project(item.bounds)?;
+            let bounds = frame.view.project(item.bounds)?;
             let focused = || item.link.is_some() && item.link == view.focus;
             match item.paint {
                 Paint::Text {

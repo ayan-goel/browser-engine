@@ -1,6 +1,24 @@
 use super::*;
 
 impl<'a> Lines<'a> {
+    pub fn position(&mut self, id: NodeId, link: Option<usize>, inline: bool, flow: &mut Flow<'_>) {
+        // Follow the preceding word to its final line. A stand-alone point
+        // must never open a line, consume a separator or create a break.
+        if self.word.is_empty() && self.line.is_empty() {
+            position::capture(&mut flow.scene, &flow.block, id, link);
+            return;
+        }
+        let target = if self.word.is_empty() {
+            &mut self.line
+        } else {
+            &mut self.word
+        };
+        target.push(Span {
+            part: Part::Origin { id, link, inline },
+            width: 0.,
+        });
+    }
+
     pub fn content_count(&self) -> usize {
         self.content_count
     }

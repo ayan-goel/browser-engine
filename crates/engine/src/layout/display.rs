@@ -71,12 +71,30 @@ impl Item {
 impl Scene {
     /// The caller has clipped and transformed the pointer into CSS pixels.
     pub fn hit_test(&self, x: f64, y: f64) -> Option<usize> {
+        self.hit_test_scrolled(x, y, 0.)
+    }
+
+    pub(crate) fn fixed_at(&self, index: usize) -> bool {
+        let at = self.fixed.partition_point(|range| range.end <= index);
+        self.fixed
+            .get(at)
+            .is_some_and(|range| range.contains(&index))
+    }
+
+    /// Accept a clipped viewport point and scroll offset in CSS pixels.
+    pub fn hit_test_scrolled(&self, x: f64, y: f64, scroll: f64) -> Option<usize> {
         // Stop at the first visible hit, even if a non-link covers a link.
-        self.items
-            .iter()
-            .rev()
-            .find(|item| item.visible().contains(x, y))
-            .and_then(|item| item.link)
+        for (index, item) in self.items.iter().enumerate().rev() {
+            let row = if scroll == 0. || self.fixed_at(index) {
+                y
+            } else {
+                y + scroll
+            };
+            if item.visible().contains(x, row) {
+                return item.link;
+            }
+        }
+        None
     }
 
     pub fn link_bounds(&self, link: usize) -> Option<Rect> {

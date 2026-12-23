@@ -44,3 +44,9 @@ failure exception. Check each of the 216 positive references directly
 against its pinned source line. Keep the 55 invalid rejections, following
 width, two prior values and four whole scripted skips. Removing the
 exception branch makes any future literal mismatch a failure.
+
+## Later extension
+
+[ADR 182](182-position-flow.md) replaces the two position skips with
+direct Rust equivalents of the complete assertion groups. The original
+call count and source hashes remain unchanged.

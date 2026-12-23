@@ -11,6 +11,16 @@ impl State {
 
 pub(in crate::styled) fn append(scene: &mut Scene, mut child: Scene, x: f64, y: f64) {
     let first = scene.runs.len();
+    // The outer line or grid now owns the final static coordinates.
+    // Only completed top-level layers acquire fixed ranges.
+    debug_assert!(child.fixed.is_empty());
+    if !child.origins.is_empty() {
+        for point in &mut child.origins {
+            point.x += x;
+            point.y += y;
+        }
+        join(&mut scene.origins, child.origins);
+    }
     scene.height = scene.height.max(y + child.height);
     // Preserve the inner-to-outer addition order for fractional offsets.
     // A shared origin needs no coordinate walk, even for a large subtree.

@@ -42,13 +42,42 @@ pub struct Run {
     pub link: Option<usize>,
 }
 
-#[derive(Default, Debug, PartialEq)]
+#[derive(Default, PartialEq)]
 pub struct Scene {
     pub items: Vec<Item>,
     pub runs: Vec<Run>,
     pub height: f64,
     pub anchors: BTreeMap<String, f64>,
     pub links: Vec<String>,
+    pub(crate) origins: Vec<Origin>,
+    pub(crate) fixed: Vec<std::ops::Range<usize>>,
+}
+
+// Static origins move with provisional child scenes. Only the fixed
+// item ranges survive placement, so a finished scene holds no DOM handles.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Origin {
+    pub id: crate::html::NodeId,
+    pub link: Option<usize>,
+    pub x: f64,
+    pub y: f64,
+}
+
+impl std::fmt::Debug for Scene {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Keep ordinary scene dumps comparable to existing replay evidence.
+        let mut scene = f.debug_struct("Scene");
+        scene
+            .field("items", &self.items)
+            .field("runs", &self.runs)
+            .field("height", &self.height)
+            .field("anchors", &self.anchors)
+            .field("links", &self.links);
+        if !self.fixed.is_empty() {
+            scene.field("fixed", &self.fixed);
+        }
+        scene.finish()
+    }
 }
 
 #[cfg(test)]
