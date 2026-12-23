@@ -149,3 +149,58 @@ fn list_marker_pixels_and_hits_obey_both_style_restrictions() {
         assert_eq!(ink, marked);
     }
 }
+
+#[test]
+fn calculated_marker_ink_follows_the_winning_font_and_style_mask() {
+    let window = Window {
+        width: 128,
+        height: 80,
+        offset: 0,
+    };
+    let id = Operation::new(1, 1, 8).unwrap();
+    let render = |bits, color: &str| {
+        let html = format!(
+            "<style>a{{display:list-item;color:{color};font-size:16px}}</style>\
+             <ol start=7><a href=next style='font-size:14px'>X</a></ol>"
+        );
+        let request = PageRequest {
+            window,
+            style_blocks: bits,
+            html: html.into_bytes(),
+            resources: Default::default(),
+        };
+        let mut bytes = Vec::new();
+        request.write(&mut bytes, id).unwrap();
+        let guest = isolator::serve(8, id.ids(), &bytes).unwrap();
+        let mut native = Vec::new();
+        protocol::render::serve(protocol::render::Mode::Page, id, &bytes[..], &mut native).unwrap();
+        assert!(guest == native, "native mismatch for mask {bits}");
+        guest
+    };
+
+    // The sheet supplies both the marker and its color. Blocking the
+    // attribute alone changes the sign by moving 1em across 15px.
+    for (bits, reference) in [(0, "blue"), (1, "red"), (2, "red"), (3, "blue")] {
+        let result = render(
+            bits,
+            "rgb(calc(255*sign(1em - 15px)) 0 calc(255*sign(15px - 1em)))",
+        );
+        assert!(
+            result == render(bits, reference),
+            "color mismatch for mask {bits}"
+        );
+        let frame = PageFrame::read(&result[..], id, window).unwrap();
+        let marked = bits & 1 == 0;
+        assert_eq!(frame.hit_test(39, 30), marked.then_some("next"));
+        let visible = frame.rgba.chunks_exact(4).enumerate().any(|(i, pixel)| {
+            i % 128 < 40
+                && pixel[1] < 200
+                && if bits == 0 {
+                    pixel[2] == 255
+                } else {
+                    pixel[0] == 255
+                }
+        });
+        assert_eq!(visible, marked);
+    }
+}

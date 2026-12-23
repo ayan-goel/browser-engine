@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Marker color integration
+
+**2026-12-22 · Revision 0.77-marker-color.1 · M6 · R05–R06, R08–R09, S03**
+
+On Linux the [combined mask test](verification/rendering.md#offline-display-vectors)
+compared the guest's marker color and link hit against native and literal
+controls. At the 15 px sign boundary, changing the winning font from
+14 px to 16 px switched blue ink to red. Blocking the stylesheet removed
+the marker. A syntax check alone would miss stale inherited colors.
+The integration also fixed the size test's module paths after the
+list defaults moved. Computed styles remained 232 bytes and declarations
+176 bytes on this host.
+
+The release guest passed four page-style and three RGB cases. All seven
+WPT tests and strict page-style Clippy passed. Before pre-wrap, 375 of
+592 observations matched, 212 were known failures and five skipped.
+Repeat the fixed paint and target checks on the combined guest.
+
 ## Dependency comparison replay
 
 **2026-12-22 · Revision 0.77-personal-audit.2 · M4 · F03, S04**

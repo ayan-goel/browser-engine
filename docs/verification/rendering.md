@@ -265,6 +265,13 @@ with native rendering. Only the mask blocking attributes while allowing
 style elements should expose the linked red decimal marker. The content
 link survives every mask.
 
+The separate [calculated marker test](../../crates/isolator/tests/page_style.rs)
+uses a 15 px threshold inside `sign()`. With both style sources allowed,
+expect a blue decimal marker from the 14 px attribute. With only the
+sheet allowed, expect red from its 16 px rule. With the sheet blocked,
+expect no marker or marker hit. Compare every guest reply against both
+the native renderer and a literal-color control.
+
 For [contents](../decisions/137-display-contents.md), run
 `cargo test --offline --locked -p engine --lib --test wpt -- display`
 in both profiles. The [computed checks](../../crates/engine/src/css/display_tests.rs)
