@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Fixed link input
+
+**2026-12-23 · Revision 0.84-fixed-input.1 · M6 · R09, V04**
+
+At 2× zoom and 100 CSS px scroll the first click test opened the link
+beneath the fixed link. Focusing the fixed link reset scroll to zero.
+The [reader](decisions/182-position-flow.md#reader-input) now clips and
+undoes zoom before the scene chooses which items move with scroll.
+The first visible link fragment determines whether scrolling can reveal
+the target. Existing document links still scroll into view.
+
+Linux debug and release each passed all 31 reader tests, the fixed
+scroll and clip replay, and strict engine and browser Clippy. These
+are offline event tests with a synthetic scene. No UI or permission
+change, application launch or public request.
+
 ## Managed service review
 
 **2026-12-23 · Revision 0.84-service-contract.1 · M4 · A03, S01–S04**

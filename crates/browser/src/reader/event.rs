@@ -69,8 +69,12 @@ impl Reader {
                 None
             }
             "click" => {
-                let (x, y) = self.viewport.point(a, b, self.history.current.scroll)?;
-                self.focus = self.scene.hit_test(x, y);
+                // The scene applies scroll per item. Adding it before hit
+                // testing would activate the document behind a fixed box.
+                let (x, y) = self.viewport.point(a, b)?;
+                self.focus = self
+                    .scene
+                    .hit_test_scrolled(x, y, self.history.current.scroll);
                 self.follow()
             }
             "activate" => self.follow(),

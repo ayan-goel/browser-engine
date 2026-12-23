@@ -335,6 +335,13 @@ and the corresponding link bounds.
 
 ## Automatic positioned boxes
 
+Run `cargo test --offline --locked -p browser --lib reader::` with
+and without `--release`. The [fixed link checks](../../crates/browser/src/reader/fixed_tests.rs)
+cover a 2× zoomed native viewport at 100 CSS px scroll. At (39, 39)
+activate the fixed link. At either 40-point edge activate the ordinary
+link beneath it. Tab focus on the fixed link preserves scroll. Moving
+to the offscreen document link still scrolls to reveal it.
+
 For [ADR 182](../decisions/182-position-flow.md) use Linux with
 Rust 1.88.0, one Cargo job and the cached locked dependencies. Run
 both host profiles on the same rebuilt release module.

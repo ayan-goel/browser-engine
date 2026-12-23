@@ -57,7 +57,9 @@ invalid input. Independent positioned boxes use automatic insets and
 shrink-to-fit auto widths. Apply the viewport offset to document ink
 and clips only. Keep fixed ink out of scrollable height and call
 `Scene::hit_test_scrolled(x, y, scroll)` with a clipped viewport point
-in CSS pixels. Document bands still slice one unscrolled painting.
+in CSS pixels. Use `Scene::link_scroll_target` for keyboard focus
+so a fixed link never scrolls unrelated document content. Document
+bands still slice one unscrolled painting.
 
 **Normal flow display.** Match [flow aliases](../decisions/118-display-flow.md)
 as ASCII case-insensitive identifiers. Comments can separate two keywords

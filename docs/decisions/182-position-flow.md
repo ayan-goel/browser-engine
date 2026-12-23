@@ -81,6 +81,16 @@ would duplicate fixed elements where adjacent bands join. Keep the
 existing wire contract and test viewport scroll separately on retained
 native scenes. No new reader input, system UI or service operations.
 
+### Reader input
+
+The [native event path](../../crates/browser/src/reader/event.rs)
+clips the point and undoes zoom before the scene considers scrolling.
+Adding scroll in the viewport would direct clicks on fixed boxes into
+the document beneath. For keyboard focus, ask the scene for a scroll
+target only when the first visible link fragment moves with the
+document. The existing link bounds accessor still reports unscrolled
+geometry, including fixed fragments. No navigation or URL rule changes.
+
 ## Limits and rollback
 
 Only horizontal left-to-right automatic insets and default stacking

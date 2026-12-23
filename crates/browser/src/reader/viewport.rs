@@ -47,13 +47,13 @@ impl Viewport {
         reflow
     }
 
-    pub fn point(&self, x: f64, y: f64, scroll: f64) -> Option<(f64, f64)> {
+    pub fn point(&self, x: f64, y: f64) -> Option<(f64, f64)> {
         // Clip in view points before adding the document scroll. Otherwise a
         // click in the toolbar could activate an offscreen link.
         if !(0.0..self.width).contains(&x) || !(0.0..self.height).contains(&y) {
             return None;
         }
-        Some((x / self.zoom(), y / self.zoom() + scroll))
+        Some((x / self.zoom(), y / self.zoom()))
     }
 }
 
@@ -70,8 +70,8 @@ mod tests {
         assert!(!view.adjust("zoom-in"));
         assert!(view.resize(1200., 600.));
         assert_eq!((view.width(), view.height()), (400., 200.));
-        assert_eq!(view.point(300., 150., 2.), Some((100., 52.)));
-        assert_eq!(view.point(1200., 0., 2.), None);
+        assert_eq!(view.point(300., 150.), Some((100., 50.)));
+        assert_eq!(view.point(1200., 0.), None);
         for _ in 0..40 {
             view.adjust("zoom-out");
         }

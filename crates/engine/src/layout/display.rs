@@ -98,11 +98,23 @@ impl Scene {
     }
 
     pub fn link_bounds(&self, link: usize) -> Option<Rect> {
+        self.first_link_fragment(link).map(|(_, bounds)| bounds)
+    }
+
+    /// Scrolling cannot reveal a viewport-fixed target. Keep the document
+    /// at its current offset when that fragment receives keyboard focus.
+    pub fn link_scroll_target(&self, link: usize) -> Option<Rect> {
+        let (index, bounds) = self.first_link_fragment(link)?;
+        (!self.fixed_at(index)).then_some(bounds)
+    }
+
+    fn first_link_fragment(&self, link: usize) -> Option<(usize, Rect)> {
         self.items
             .iter()
-            .filter(|item| item.link == Some(link))
-            .map(Item::visible)
-            .find(|rect| rect.width > 0. && rect.height > 0.)
+            .enumerate()
+            .filter(|(_, item)| item.link == Some(link))
+            .map(|(index, item)| (index, item.visible()))
+            .find(|(_, rect)| rect.width > 0. && rect.height > 0.)
     }
 
     pub(super) fn emit_reader_text(&mut self) {

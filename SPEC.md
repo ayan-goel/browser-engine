@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.84-service-contract.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.84-fixed-input.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -903,6 +903,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.84-fixed-input.1 | 2026-12-23 | [Fixed link input](docs/progress.md#fixed-link-input) keeps native reader clicks and focus on the painted viewport after scrolling (M6, R09, V04). |
 | 0.84-service-contract.1 | 2026-12-23 | [Managed service review](docs/progress.md#managed-service-review) checks documented guarantees for both roles (M4, A03, S01–S04). Keep production adoption blocked. |
 | 0.84-position-flow.1 | 2026-12-23 | [Automatic positioned boxes](docs/progress.md#automatic-positioned-boxes) in offline styled fixtures (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.83 | 2026-12-23 | [Nested layout verification](docs/progress.md#nested-layout-verification) combines computed line values, nested placement and Apple Silicon measurements (M4, M6, X1, R05–R09, S03, V01–V04). |
