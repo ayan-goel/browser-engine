@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.82-display.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.82 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -886,6 +886,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.82 | 2026-12-23 | [Display verification](docs/progress.md#display-verification) compares the merged renderer, fixed paint positions and compiler and package evidence (M4, M6, R04–R09, S01–S04, V01–V04). |
 | 0.82-display.1 | 2026-12-23 | [Mixed container layout](docs/progress.md#mixed-container-layout) covers every literal display case, nested contexts and updated paint study offsets (M6, X1, R04–R09, S03, V01–V04). |
 | 0.82-grid-flow.1 | 2026-12-23 | [Implicit grid rows](docs/progress.md#implicit-grid-rows) in styled fixtures (M6, X1, R04–R09, S03, V01–V04). |
 | 0.82-table-roles.1 | 2026-12-23 | [Table wrappers and tracks](docs/progress.md#table-wrappers-and-tracks) extend sparse tables and inline placement in offline fixtures (M6, X1, R04–R09, S03, V01–V04). |

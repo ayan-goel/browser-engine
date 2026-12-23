@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Display verification
+
+**2026-12-23 · Revision 0.82 · M4, M6 · R04–R09, S01–S04, V01–V04**
+
+Linux and Apple Silicon at `61ae755` each passed 399 release engine tests, three
+mixed-layout tests, nine corpus tests, the embedded integration tests
+and three broker preflight checks. The [592 observations](../tests/wpt/README.md#combined-observations)
+gave 587 matches and the same five skips. Both host profiles on each machine passed all
+seven isolator checks. The [paint study](decisions/071-paint-checkpoint.md)
+observed 20,480 then 53,760 filled pixels on v2 and 20,800 then 54,080
+on v4. Only the two fixed first positions changed. The second slice
+and ordinary guest limits stayed fixed.
+
+Both [clean compiler replays](decisions/139-apple-inputs.md#combined-renderer-replay)
+changed only the guest row. Linux reproduced the preceding dependency
+comparison byte for byte. All 27 evidence checks passed in ordinary
+and optimized Python. The separate [signed build](decisions/140-signed-evidence.md#combined-build-at-61ae755)
+matched 2,097,152 RGBA bytes across two windows and the original
+direct imports. Its two caller refusals provide fixture evidence only.
+Production launch binding, authenticated certificate publication dates
+and reuse permission remain open. No publisher access or gate change.
+
 ## Mixed container layout
 
 **2026-12-23 · Revision 0.82-display.1 · M6 · X1, R04–R09, S03, V01–V04**

@@ -104,6 +104,18 @@ Raster contained the 3,391,344-byte guest. Both caller refusals and
 the two-window session passed. The [embedded XPC study](169-xpc-raster.md)
 uses its own build and identity. This report does not cover that study.
 
+## Combined build at `61ae755`
+
+The [signed display record](../../tests/composition/arm64-61ae755.json)
+identifies tree `145ad970486a825e88369a7ed3f77ae079ca9a07`. Its
+SHA-256 including the newline was
+`ca69f5df2406e7a65e637e38e6862b709d8745033f0d01ee6d3eab38315e25da`.
+All five roles retained their direct imports, tool versions and lock
+from `cb13957`. Only Raster contained the 3,425,319-byte guest.
+Both signed windows matched their expected frames. The broker and
+launcher refused the mismatched callers before commit. A stopped reply
+could not replace the frame. Style policy and Back restoration passed.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
