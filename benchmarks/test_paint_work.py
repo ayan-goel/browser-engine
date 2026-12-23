@@ -32,6 +32,13 @@ class PaintRunner(unittest.TestCase):
         self.assertEqual((ROOT / "results/metrics-alloc.txt").read_bytes(),
                          (ROOT / "results/line-alloc.txt").read_bytes())
 
+    def test_apple_positioned_prefixes(self):
+        layout = runpy.run_path(ROOT / "line-speed.py")
+        self.check_reports("apple-metrics", "bytes", 300, layout["CASES"], layout["STAGES"],
+                           "line-speed-a.txt")
+        self.assertEqual((ROOT / "results/apple-metrics-alloc.txt").read_bytes(),
+                         (ROOT / "results/metrics-alloc.txt").read_bytes())
+
     def test_apple_line_observations(self):
         layout = runpy.run_path(ROOT / "line-speed.py")
         self.check_reports("apple-line", "bytes", 300, layout["CASES"], layout["STAGES"],

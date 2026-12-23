@@ -133,3 +133,35 @@ Latin paragraph at both widths and three unbreakable words at 320 px.
 The last group exercises 4,095–4,097 scalars before composition.
 Only the final case may return a 32-byte layout refusal. These controls
 check correctness, independently of the two-build timing study.
+
+## Apple Silicon comparison
+
+Use the candidate at `b268255` with the command above, comparing against
+`e06f0ca` and selecting `line_measure` for both. The [first](results/apple-metrics-a.txt)
+and [second](results/apple-metrics-b.txt) captures on an M3 Pro with
+macOS 27.2.1 contain six metadata lines before the runner output. Each
+matched 82,945,473 scene and frame bytes. The [20 allocation rows](results/apple-metrics-alloc.txt)
+matched both builds and the Linux record.
+
+Changes below are candidate minus baseline in microseconds, median
+of 20 alternating pairs after three warm-ups, with paired MAD in
+parentheses. Pairing reduces local drift. MAD shows how much the
+individual changes varied without assigning a pass threshold.
+
+| Case | Width | First change (MAD) | Second change (MAD) |
+| --- | --- | --- | --- |
+| Combining marks | 2,048 | −2,673 (17) | −2,708 (42) |
+| Combining marks | 320 | −458 (16) | −476 (9) |
+| Mixed | 2,048 | −35 (4) | −38 (11) |
+| Mixed | 320 | −295 (5) | −303 (12) |
+| Latin | 2,048 | +8 (9) | +12 (7) |
+| Latin | 320 | −8 (7) | −4 (5) |
+| 100,000 rows | 1,024 | +198 (797) | +671 (577) |
+| 100,000 rows | 320 | +38 (191) | +525 (319) |
+
+Combining text at 2,048 px fell from 2.80–2.83 ms to 0.12–0.13 ms.
+Short controls including index and guide generally slowed. On the
+100,000-row case the direction repeated but the first change was smaller
+than the paired MAD in each width. The optimization targets joined
+text. These two runs do not establish a general improvement on short
+rows or in the combined renderer. Keep those controls in future runs.

@@ -52,6 +52,16 @@ Revision 0.80 uses 5,901,000 for v2 and 5,906,000 for v4. Keep the
 same second slice, pixel checks, rejection controls and guest limit.
 See [the integration results](../progress.md#integrated-line-layout).
 
+At `cb13957` the integrated display modes shifted setup beyond the
+previous diagnostic range. Both hosts rejected both old observations.
+An offline Linux control centered 100,000 units later still failed.
+Its separate mode 2 and 8 diagnostics located growing fills at
+6,073,000 (23 to 7,680 pixels) and 6,078,000 (25 to 8,000). Those
+first counts are close to the required minimum. Move both observations
+7,000 units further into the fill, to 6,080,000 and 6,085,000. Keep
+the 5,000-unit second slice and every surface check. See the
+[integrated results](../progress.md#integrated-display-contexts).
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

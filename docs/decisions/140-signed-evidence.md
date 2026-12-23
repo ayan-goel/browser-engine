@@ -93,6 +93,17 @@ ordinary development-signed session passed with both caller controls.
 The [team constraint copy](168-team-seal.md) is a separate test.
 This capture preceded the change to the two test-only pauses.
 
+## Combined build at `cb13957`
+
+The [signed layout report](../../tests/composition/arm64-cb13957.json)
+identifies tree `4b12919356cfeabd18a8f05bc94a53424fc0f8af`. SHA-256
+including the newline was
+`257fc40df9c04d16aba516cc95d5254b3e1cfadb24fb1c2c2d7ad0466b614f95`.
+Direct imports, tool versions and the lock matched `4373216`. Only
+Raster contained the 3,391,344-byte guest. Both caller refusals and
+the two-window session passed. The [embedded XPC study](169-xpc-raster.md)
+uses its own build and identity. This report does not cover that study.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

@@ -99,6 +99,11 @@ after the line and display changes. All 66 other rows matched, including
 the native objects. The complete record now has SHA-256
 `417233e845b402bd9005eafcba5deb84d1efaff5e037c98cf253ed99fd6fd473`.
 
+Two fresh builds at `cb13957` matched on every row. The remapped
+guest changed to `481c23da63df24c92a1b7e4e73f3dc61d49d77558df4e50253484528ce052fb5`.
+All 66 other rows matched the earlier record. The full report now has
+SHA-256 `9fcba40ab9be10f6b1387ba47f31a6708cc70bf9b25ff3d0fb93af24dee2abd0`.
+
 This guest uses remapped compiler paths. The separately
 [signed package](140-signed-evidence.md) uses the ordinary build recipe.
 Compare the inputs of each recipe separately. Neither digest authenticates

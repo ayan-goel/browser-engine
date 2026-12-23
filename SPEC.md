@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.81-signed-xpc.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.81 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -848,6 +848,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.81 | 2026-12-23 | [Integrated display contexts](docs/progress.md#integrated-display-contexts) combine three display groups, Mac text measurements and isolated rendering checks (M4, M6, R04–R09, S01–S04). |
 | 0.81-signed-xpc.1 | 2026-12-22 | [Development XPC renderer](docs/progress.md#development-xpc-renderer) tests selection of the embedded service with paired signing checks (M4, A03, S01–S04). |
 | 0.81-restore-clock.1 | 2026-12-22 | [Snapshot return time](docs/progress.md#snapshot-return-time) checks complete CT and CRL windows across an offline read (M4, F03, S04). |
 | 0.81-paint-review.1 | 2026-12-22 | [Protocol-specific paint checks](docs/progress.md#protocol-specific-paint-checks) report v2 and v4 timing drift separately during offline verification (M4, M6, S03, V01–V04). |

@@ -8,6 +8,42 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Integrated display contexts
+
+**2026-12-23 · Revision 0.81 · M4, M6 · R04–R09, S01–S04**
+
+Linux debug passed 361 engine tests, nine corpus checks and strict
+engine Clippy. The mixed guest cases matched the native renderer. The
+[592 pinned observations](../tests/wpt/README.md#combined-observations)
+gained 34 atomic flow-root, 16 table and 18 ruby matches. The combined
+count is 539 matches, 48 known display failures and five skips.
+The remaining 48 calls cover 16 each for Flexbox, Grid and unsupported
+table roles. The corpus measures declaration and computed values.
+Separate tests cover representative layout and interaction behavior.
+
+The [Mac measurements](../benchmarks/metrics-speed.md#apple-silicon-comparison)
+isolate `b268255` from the layout changes. Both captures matched
+82,945,473 scene and frame bytes. The wide combining case saved 2.67
+and 2.71 ms within pairs. Wide Latin and several short controls slowed.
+All ten report tests passed on Linux in ordinary and optimized Python.
+
+At `cb13957` Linux and Apple Silicon matched the same CSS counts
+and passed 361 release engine tests, nine corpus tests, 26 embedded
+style tests and three preflight tests. Both [remapped builds](decisions/139-apple-inputs.md#combined-renderer-replay)
+matched. Only the guest digest changed, and the dependency comparison
+remained byte-identical. The [ordinary signed session](decisions/140-signed-evidence.md#combined-build-at-cb13957)
+matched 2,097,152 RGBA bytes with the original direct link sets.
+
+The old [paint observations](decisions/071-paint-checkpoint.md) failed
+on both hosts. After adjusting only the two fixed test positions,
+both debug and release observed 21,120 then 54,400 pixels on v2 and
+21,440 then 54,720 on v4. All seven isolator checks and scoped strict
+Clippy passed on both hosts. Both Mac signing modes in each host
+profile reproduced the same single-use 307,266-byte XPC frame and
+refused reuse. These fixture results do not prove timely exit or
+production launch safety. All 55 maintenance tests ran offline.
+No publisher refresh or browser permission change.
+
 ## Development XPC renderer
 
 **2026-12-22 · Revision 0.81-signed-xpc.1 · M4 · A03, R08–R09, S01–S04**
