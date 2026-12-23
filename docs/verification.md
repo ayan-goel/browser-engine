@@ -208,6 +208,32 @@ SIGKILL, respectively. All six require EOF. See
 [ADR 133](decisions/133-owned-launch.md) for the difference between
 withholding the parent's resume and enforcing a launch constraint.
 
+## Single-use owner study
+
+On Linux or Mac, check the synthetic import and receipt controls with
+`python3 -B tests/atomic-owner/test_evidence.py`. Separately, from the
+root on Apple Silicon macOS 14.4+ with a matching or newer SDK, run
+
+```sh
+sh tests/atomic-owner/run.sh debug
+sh tests/atomic-owner/run.sh release
+```
+
+Each [build](../tests/atomic-owner/run.sh) checks the worker object
+imports, signs a fresh offscreen driver and owner ad hoc and verifies
+their signatures and sandbox grants. Require two static pin refusals
+before three constrained launches. Each owner must exit zero after one
+terminal worker wait. Read the result as mode, verified row count, exit
+kind and code, whole milliseconds spent waiting after SIGTERM, CPU
+microseconds and peak resident bytes. Expect eight rows and exit zero,
+four rows and signal 15 within 250 ms, then four rows and signal 9
+after at least 250 ms pending. Require both output pipes to reach EOF
+and positive worker usage within S03 in each case.
+
+The [study](decisions/141-atomic-owner.md) exercises the checked owner
+and its copied image. It does not repeat the separate launch substitution
+or read diagnostic reports. No signing account or service is needed.
+
 ## D0 · Documentation
 
 Check local paths, anchors, tables, case IDs, decision index and status claims.

@@ -38,6 +38,50 @@ identity and verified Darwin RSS parsing. The two original controls
 passed on the Mac before capture. Both source trees and both transferred
 report digests matched. The ordinary benchmark and engine are unchanged.
 
+## Single-use owner study
+
+**2026-12-22 · Revision 0.77-atomic-owner.1 · M4 · A03, S01–S04**
+
+The [single-use owner](decisions/141-atomic-owner.md) combines a
+kernel-constrained launch with forced termination and individual
+wait4 accounting for fixed work in a fork of that image. This avoids
+a second pathname launch and the need for exclusive resume rights.
+It costs another process and limits the worker to async-signal-safe
+calls. The outer owner still has Foundation's termination limits.
+No service, dependency, permission or gate changed.
+
+Used `f03f752` plus this study. Copied only the study, the unchanged
+Identity and BoundHelper sources, the two existing sandbox entitlement
+files and tests/isolation_roles.py into private Mac scratch space.
+SHA-256 of the path-sorted SHA-256 manifest matched Linux and Mac at
+`6ee344b969164af6194eefca92eb5a7dbabdf1245d9cf1e9a33fae1bc6bfafee`.
+The portable checks initially failed on the missing evidence module
+and the Mac build on missing worker source. After the first debug pass,
+added a live lease check before reporting progress to exclude an
+already-closed pipe.
+
+Both final [builds](verification.md#single-use-owner-study) passed on
+arm64 macOS 27.2.1 (26B131), SDK 27.2, Apple Clang 21.0.0 and Swift
+6.4.2 with warnings as errors. Both rejected wrong static hashes and
+roles, checked the six worker imports and signed grants, and confirmed
+both EOFs and owner exit zero in each trial. Observations show worker
+CPU microseconds and peak resident bytes from the terminal wait.
+
+| Work | Debug status | Debug CPU / peak | Release status | Release CPU / peak |
+| --- | --- | --- | --- | --- |
+| Eight rows | Exit 0 | 188 / 1146880 | Exit 0 | 243 / 1146880 |
+| Four rows, cooperative | SIGTERM at 1 ms | 176 / 1146880 | SIGTERM at 1 ms | 236 / 1146880 |
+| Four rows, resistant | Pending at 250 ms then SIGKILL | 184 / 1146880 | Pending at 251 ms then SIGKILL | 173 / 1146880 |
+
+All four portable tests and shell syntax passed on Mac (Python 3.14.4)
+and Ubuntu 24.04.5 x86-64 (Python 3.12.3, also optimized). Linux
+Rust 1.88.0 formatting, single-engine guard, documentation and staged
+whitespace checks passed. No Rust target changed for Clippy. Removed
+the private Mac directory. No workspace suite, kernel substitution
+replay, other OS versions, XPC work, signing account or live loads.
+Keep both services blocked on a safe runtime boundary, live limits
+and cleanup after owner failure.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**
