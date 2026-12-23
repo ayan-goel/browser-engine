@@ -1,5 +1,11 @@
 use super::*;
-use crate::css::Content;
+use crate::css::{Basis, Content};
+
+impl AsMut<line::Flexible> for ItemBox<'_> {
+    fn as_mut(&mut self) -> &mut line::Flexible {
+        &mut self.main
+    }
+}
 
 impl ItemBox<'_> {
     fn auto_margins(&self) -> usize {
@@ -9,44 +15,72 @@ impl ItemBox<'_> {
         })
     }
 
-    pub(super) fn basis(&self, content: Widths, parent: &Block, measuring: bool) -> Widths {
+    // The automatic minimum is the content floor, capped by a definite
+    // size or maximum but never by the flex basis. An explicit minimum
+    // replaces it. Keep the base unlimited, since shrinking weighs by it.
+    pub(super) fn measure(&mut self, content: Widths, parent: &Block) {
+        let basis = Some(parent.width);
+        let natural = content.preferred.max(content.minimum);
+        let (base, cap) = self.edge.map_or((natural, None), |edge| {
+            let width = edge.style.content_width(basis);
+            let base = match edge.style.flex().basis {
+                Basis::Auto => width,
+                Basis::Content => None,
+                Basis::Size(length) => {
+                    let size = (length.pixels(basis), None);
+                    edge.style.content_size(basis, size).0
+                }
+            };
+            (base.unwrap_or(natural), width)
+        });
+        self.main.base = base;
+        self.main.maximum = self.wide.max;
+        self.main.minimum = if self.edge.is_none_or(|e| e.style.auto_min_width()) {
+            let cap = cap.unwrap_or(f64::INFINITY);
+            content.minimum.min(cap).min(self.wide.max)
+        } else {
+            self.wide.min
+        };
+    }
+
+    // A flex base size bounds the intrinsic contribution of an item that
+    // cannot grow, or cannot shrink. Percentages have no basis here.
+    pub(super) fn contribution(&self, content: Widths) -> Widths {
         let Some(edge) = self.edge else {
             return content;
         };
-        let width = if measuring {
-            edge.style.intrinsic_width()
+        let width = edge.style.intrinsic_width();
+        let mut preferred = width.unwrap_or(content.preferred.max(content.minimum));
+        let floor = content.minimum.min(preferred);
+        let mut minimum = if self.replaced {
+            limits::replaced_minimum(edge.style, floor)
         } else {
-            edge.style.content_width(Some(parent.width))
+            floor
         };
-        let preferred = width.unwrap_or(content.preferred.max(content.minimum));
-        let minimum = content.minimum.min(preferred);
-        if measuring {
-            // A container measures the limited contribution of each item.
-            let limits = edge.style.width_range(None);
-            let minimum = if self.replaced {
-                limits::replaced_minimum(edge.style, minimum)
-            } else {
-                minimum
-            };
-            return Widths {
-                preferred: limits.fit(preferred),
-                minimum: limits.fit(minimum),
-            };
+        let base = match edge.style.flex().basis {
+            Basis::Size(Length::Px(size)) => {
+                let size = (Some(size), None);
+                edge.style.content_size(Some(0.), size).0
+            }
+            _ => None,
         }
-        // Keep the unlimited basis, since shrink factors scale by it. An
-        // explicit minimum replaces the automatic content floor.
+        .unwrap_or(preferred);
+        if self.main.grow == 0. {
+            preferred = preferred.min(base);
+        }
+        if self.main.shrink == 0. {
+            preferred = preferred.max(base);
+            minimum = minimum.max(base);
+        }
+        if edge.style.auto_min_width() {
+            preferred = preferred.max(floor);
+        }
+        // The container measures what each item can finally occupy.
+        let limits = edge.style.width_range(None);
         Widths {
-            preferred,
-            minimum: if edge.style.auto_min_width() {
-                minimum.min(self.wide.max)
-            } else {
-                self.wide.min
-            },
+            preferred: limits.fit(preferred),
+            minimum: limits.fit(minimum),
         }
-    }
-
-    fn limit(&self, width: f64) -> f64 {
-        width.min(self.wide.max).max(self.widths.minimum)
     }
 
     pub(super) fn extra(&self) -> f64 {
@@ -57,21 +91,13 @@ impl ItemBox<'_> {
 pub(super) fn distribute(items: &mut [ItemBox<'_>], parent: &Block, gap: f64, content: Content) {
     let gaps = gap * items.len().saturating_sub(1) as f64;
     let space = parent.width - gaps - items.iter().map(ItemBox::extra).sum::<f64>();
-    let total = items
-        .iter()
-        .map(|i| i.limit(i.widths.preferred))
-        .sum::<f64>();
-    let factor = if total > space && total.is_finite() {
-        shrink(items, space)
-    } else {
-        1.
-    };
+    line::resolve(items, space);
     let mut free = space;
     for item in items.iter_mut() {
-        item.width = item.limit(item.widths.preferred * factor);
+        item.width = item.main.used;
         free -= item.width;
     }
-    // Rounding after a full shrink must not nudge aligned items.
+    // Rounding after a full distribution must not nudge aligned items.
     if free.abs() <= space.abs() * 1e-12 {
         free = 0.;
     }
@@ -99,65 +125,4 @@ pub(super) fn distribute(items: &mut [ItemBox<'_>], parent: &Block, gap: f64, co
         }
         x += item.width + gap + spacing.between;
     }
-}
-
-struct Event {
-    ratio: f64,
-    basis: f64,
-    limit: f64,
-    joins: bool,
-}
-
-// The default shrink factor is one. Lower a common factor from there and
-// handle each limit where it takes effect. A maximum holds its item until
-// the factor reaches it. A minimum then freezes that item for good. The
-// total is monotonic, so this reaches the same sizes as repeated freezing.
-// Sorting at most two events per item avoids rescanning a wide row.
-fn shrink(items: &[ItemBox<'_>], mut space: f64) -> f64 {
-    let mut total = 0.;
-    let mut events = Vec::with_capacity(items.len());
-    for item in items {
-        let basis = item.widths.preferred;
-        let minimum = item.widths.minimum;
-        let held = item.limit(basis);
-        if basis <= 0. || basis < minimum || held < basis && held <= minimum {
-            // No factor in range can move this item.
-            space -= held;
-            continue;
-        }
-        if held < basis {
-            space -= held;
-            events.push(Event {
-                ratio: held / basis,
-                basis,
-                limit: held,
-                joins: true,
-            });
-        } else {
-            total += basis;
-        }
-        events.push(Event {
-            ratio: minimum / basis,
-            basis,
-            limit: minimum,
-            joins: false,
-        });
-    }
-    events.sort_unstable_by(|a, b| b.ratio.total_cmp(&a.ratio));
-    for event in events {
-        if total > 0. && space > 0. {
-            let factor = (space / total).min(1.);
-            if factor >= event.ratio {
-                return factor;
-            }
-        }
-        if event.joins {
-            space += event.limit;
-            total += event.basis;
-        } else {
-            space -= event.limit;
-            total -= event.basis;
-        }
-    }
-    0.
 }

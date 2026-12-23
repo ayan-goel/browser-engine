@@ -3,7 +3,8 @@
 **Offline fixtures · 2026-12-23 · M6 · X1, R04–R09, S03, V01–V04**
 
 [ADR 232](232-flex-layout.md) later adds gaps, alignment and automatic
-cross margins on top of this row. Its default path is unchanged.
+cross margins on top of this row, and replaces the sorted shrink below
+with a [bounded general resolver](232-flex-layout.md#flexible-lengths).
 
 ## Box generation
 

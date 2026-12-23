@@ -9,6 +9,7 @@ use visit::Entry;
 mod align;
 mod items;
 mod justify;
+mod line;
 mod place;
 mod schedule;
 mod size;
@@ -17,7 +18,7 @@ struct ItemBox<'a> {
     range: Range<usize>,
     edge: Option<InlineBox<'a>>,
     image: Option<Picture>,
-    widths: Widths,
+    main: line::Flexible,
     x: f64,
     width: f64,
     height: Option<f64>,
@@ -122,7 +123,7 @@ impl<'a> Cursor<'a> {
                 sizes
                     .boxes
                     .insert(self.children[item.range.start].id, content);
-                let widths = item.basis(content, &parent, true);
+                let widths = item.contribution(content);
                 self.intrinsic.preferred += widths.preferred + item.extra();
                 self.intrinsic.minimum += widths.minimum + item.extra();
             } else {

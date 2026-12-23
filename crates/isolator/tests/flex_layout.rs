@@ -13,8 +13,8 @@ fn check(html: &str, sheet: &str, mask: u8, boxes: &[Box]) {
                 #one{background:red}#two{background:blue}#three{background:lime}";
     let request = PageRequest {
         window: Window {
-            width: WIDTH.into(),
-            height: HEIGHT.into(),
+            width: WIDTH,
+            height: HEIGHT,
             offset: 0,
         },
         html: format!("<link rel=stylesheet href=base>{html}").into_bytes(),
@@ -54,6 +54,20 @@ fn style_masks_move_aligned_pixels_and_links_together() {
         let boxes = [
             ("one", RED, [one, 0, 20, 20]),
             ("two", BLUE, [two, y, 20, 20]),
+        ];
+        check(html, sheet, mask, &boxes);
+    }
+}
+
+#[test]
+fn style_masks_resize_flexible_links() {
+    let html = "<style>#one{flex:3}</style>\
+        <main><a id=one href=one></a><a id=two href=two style='flex-grow:1'></a></main>";
+    let sheet = "main{display:flex;width:100px;height:20px}a{width:20px}";
+    for (mask, one, two) in [(0, 60, 40), (1, 20, 80), (2, 80, 20), (3, 20, 20)] {
+        let boxes = [
+            ("one", RED, [0, 0, one, 20]),
+            ("two", BLUE, [one, 0, two, 20]),
         ];
         check(html, sheet, mask, &boxes);
     }

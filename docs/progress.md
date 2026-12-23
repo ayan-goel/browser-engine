@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Flexible lengths
+
+**2026-12-23 · Revision 0.95-flex.2 · M6 · X1, R05–R09, S03, V01–V04**
+
+Add flex-grow, flex-shrink, flex-basis and the flex shorthand to the
+offline row. One [line function](decisions/232-flex-layout.md#flexible-lengths)
+takes a base, a minimum, a maximum and both factors. The maximum is
+infinite until size limits join it. It replaces the sorted default
+shrink with at most 64 linear passes.
+
+All 37 [authored fragments](../tests/compat/flex_layout.md) match. In debug
+and release, 533 engine library tests, 12 box sizing and mixed layout
+tests and 9 pinned vector tests passed, including every earlier shrink
+position. Guest replies, pixels and hits match under all style masks.
+
+Percentage heights inside a grown item and overflow on flex items stay
+open. No Mac run, signed build, live load or change to any gate.
+
 ## Flex gaps and alignment
 
 **2026-12-23 · Revision 0.95-flex.1 · M6 · X1, R05–R09, S03, V01–V04**

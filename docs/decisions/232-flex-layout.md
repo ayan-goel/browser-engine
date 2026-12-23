@@ -32,6 +32,29 @@ specified for the default overflow alignment. The space modes never
 overlap items and fall back to the start edge. Fixed gaps count toward both
 intrinsic widths. Percentage gaps count as zero until the width is known.
 
+## Flexible lengths
+
+Implement [§9.7](https://www.w3.org/TR/css-flexbox-1/#resolve-flexible-lengths)
+in one [line function](../../crates/engine/src/styled/flex/line.rs) that knows
+nothing about boxes or axes. It reads a base size, two limits and two
+factors and writes a used size. Placement currently supplies the
+automatic content minimum and an infinite maximum, so later size
+properties only fill in those two fields.
+
+This replaces the sorted shrink from [ADR 176](176-flex-flow.md#sizing). With
+growth, both limits and factors below one, sorting a single ratio no
+longer gives the specified result. Each pass scans the line and freezes
+every item on the violating side. A line of 4,096 mixed floors settles
+exactly. Stop after 64 passes, so crafted limits cannot make the work
+quadratic. The clamped sizes then stand and the line may miss its
+width. No temporary vector is needed.
+
+Cap the automatic minimum by a definite width, never by the flex basis,
+as specified. Thus `flex: 1` columns stay as wide as their longest word.
+In the intrinsic pass, bound a contribution from above by the base size
+if the item cannot grow and from below if it cannot shrink. Form controls
+keep their natural width as a floor.
+
 ## Cross axis
 
 A line's height and shared baseline are known only after its last item.

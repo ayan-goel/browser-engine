@@ -49,3 +49,31 @@ fn tables_and_controls_keep_their_box_while_aligned() {
     );
     assert_eq!(rows, [at("T", 0., 20.), at("I", 10., 20.)]);
 }
+
+#[test]
+fn intrinsic_contributions_follow_inflexible_bases() {
+    for (flex, width) in [
+        ("0 0 50px", 50.),
+        ("0 1 50px", 30.),
+        ("1 0 50px", 50.),
+        ("1", 30.),
+        ("0 1 0", 10.),
+    ] {
+        let html = format!("<i style='display:inline-flex'><b style='flex:{flex}'>A B</b></i>C");
+        let rows = texts(&html);
+        assert_eq!(rows.last().unwrap(), &at("C", width, 0.), "{flex}");
+    }
+}
+
+#[test]
+fn a_stretched_box_without_text_exposes_its_final_bottom_edge() {
+    let row = |align| {
+        texts(&format!(
+            "<i style='display:inline-flex'><b style='width:5px'></b>\
+             <b style='width:5px;height:40px;align-self:{align}'></b></i>X"
+        ))
+    };
+    // The aside path must agree with the ordinary stretched row.
+    assert_eq!(row("start"), row("stretch"));
+    assert!(row("start")[0].2 > 20.);
+}

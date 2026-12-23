@@ -6,8 +6,8 @@ use super::*;
 struct Layer {
     scene: Scene,
     height: f64,
-    // Distance from the outer top edge, synthesized for a lineless box.
-    baseline: f64,
+    // Distance from the outer top edge to the first line, if any.
+    first: Option<f64>,
 }
 
 #[derive(Default)]
@@ -48,6 +48,14 @@ impl ItemBox<'_> {
     }
 }
 
+impl Layer {
+    // A box without a line aligns by its bottom border edge.
+    fn baseline(&self, item: &ItemBox<'_>, height: f64) -> f64 {
+        self.first
+            .unwrap_or_else(|| height + item.vertical() - item.margin().bottom)
+    }
+}
+
 impl Aside {
     pub fn needed(items: &[ItemBox<'_>]) -> Option<Self> {
         (!items.iter().all(ItemBox::stretches)).then(Self::default)
@@ -59,11 +67,10 @@ impl Aside {
 
     pub fn collect(&mut self, item: &ItemBox<'_>, flow: &mut Flow<'_>) {
         let height = item.content_height(&flow.block, 0.);
-        let bottom = height + item.vertical() - item.margin().bottom;
         self.layers.push(Layer {
             scene: std::mem::replace(&mut flow.scene, std::mem::take(&mut self.outer)),
             height,
-            baseline: flow.atomic.first_baseline.unwrap_or(bottom),
+            first: flow.atomic.first_baseline,
         });
     }
 }
@@ -76,8 +83,9 @@ impl Cursor<'_> {
         for (item, layer) in self.items.iter().zip(&aside.layers) {
             let outer = layer.height + item.vertical();
             if item.on_baseline() {
-                above = above.max(layer.baseline);
-                below = below.max(outer - layer.baseline);
+                let ascent = layer.baseline(item, layer.height);
+                above = above.max(ascent);
+                below = below.max(outer - ascent);
             } else {
                 natural = natural.max(outer);
             }
@@ -96,10 +104,11 @@ impl Cursor<'_> {
                 layer.height
             };
             let free = line - height - item.vertical();
-            let y = top + item.offset(free, above - layer.baseline);
+            let ascent = layer.baseline(item, height);
+            let y = top + item.offset(free, above - ascent);
             // A baseline item represents the line. Otherwise use the first.
             if baseline.is_none_or(|(_, shared)| !shared && item.on_baseline()) {
-                baseline = Some((y + layer.baseline, item.on_baseline()));
+                baseline = Some((y + ascent, item.on_baseline()));
             }
             // Append in source order, so overlap, links and text order never
             // depend on where alignment moved a box.

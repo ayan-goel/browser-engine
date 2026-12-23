@@ -7,6 +7,8 @@ use std::collections::HashSet;
 mod align;
 #[path = "flex_layout/controls.rs"]
 mod controls;
+#[path = "flex_layout/sizes.rs"]
+mod sizes;
 
 /// Border box in CSS pixels relative to the container's content origin.
 type Rect = [f64; 4];
@@ -19,7 +21,7 @@ struct Case {
     items: &'static [(&'static str, &'static str, Rect)],
 }
 
-const COUNT: usize = 20;
+const COUNT: usize = 37;
 
 fn render(body: &str) -> Scene {
     let html = format!(
@@ -78,7 +80,7 @@ fn authored_flex_layout_matrix() {
     let mut sources = HashSet::new();
     let mut count = 0;
     let mut failed = 0;
-    for case in [align::CASES].into_iter().flatten() {
+    for case in [align::CASES, sizes::CASES].into_iter().flatten() {
         let source = fragment(case, false);
         assert!(names.insert(case.name) && sources.insert(source.clone()));
         let scene = render(&source);

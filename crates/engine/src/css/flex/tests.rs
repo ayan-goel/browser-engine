@@ -64,3 +64,56 @@ fn gaps_substitute_variables_and_unset_an_invalid_result() {
     );
     assert_eq!(style(page, "b").flex(), &INITIAL);
 }
+
+#[test]
+fn shorthand_sets_every_flexible_component() {
+    let px = |n| Basis::Size(Length::Px(n));
+    for (value, grow, shrink, basis) in [
+        ("none", 0., 0., Basis::Auto),
+        ("auto", 1., 1., Basis::Auto),
+        ("content", 1., 1., Basis::Content),
+        ("initial", 0., 1., Basis::Auto),
+        ("2", 2., 1., px(0.)),
+        ("0", 0., 1., px(0.)),
+        ("2 3", 2., 3., px(0.)),
+        ("10px", 1., 1., px(10.)),
+        ("2 1em", 2., 1., px(16.)),
+        ("5% 2 0", 2., 0., Basis::Size(Length::Percent(5.))),
+        (".5 0 0", 0.5, 0., px(0.)),
+        ("0px 4", 4., 1., px(0.)),
+    ] {
+        let page = format!("<p id=x style='flex:7 7 7px;flex:{value}'>");
+        let flex = style(&page, "x").flex().clone();
+        assert_eq!(
+            (flex.grow, flex.shrink, flex.basis),
+            (grow, shrink, basis),
+            "{value}"
+        );
+    }
+    for bad in [
+        "flex:",
+        "flex:1 1 1",
+        "flex:1 1 1 1",
+        "flex:1 auto 1",
+        "flex:-1",
+        "flex:1px 2px",
+        "flex:none 1",
+        "flex:1 -1",
+        "flex:1 inherit",
+        "flex:1/2",
+        "flex-grow:-1",
+        "flex-grow:1px",
+        "flex-shrink:1 1",
+        "flex-basis:-1px",
+        "flex-basis:1",
+        "flex-basis:min-content",
+        "flex-basis:calc(1px + 2px)",
+    ] {
+        assert!(declarations(bad).is_empty(), "{bad}");
+    }
+    let page = "<main style='flex:3 4 5px;--n:2'><p id=a style='flex:inherit;flex-shrink:unset'></p>\
+        <p id=b style='flex:var(--n)'></p></main>";
+    let a = style(page, "a").flex().clone();
+    assert_eq!((a.grow, a.shrink, a.basis), (3., 1., px(5.)));
+    assert_eq!(style(page, "b").flex().grow, 2.);
+}

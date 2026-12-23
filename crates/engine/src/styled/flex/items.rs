@@ -37,12 +37,15 @@ pub(super) fn collect<'a>(
         let mut align = default;
         let mut replaced = false;
         let (mut wide, mut tall) = Default::default();
+        let mut main = line::Flexible::new(0., 0., f64::INFINITY);
         let node = input.doc.get(entry.id).unwrap();
         if let NodeKind::Element { name, .. } = &node.kind {
             let style = &input.styles[&entry.id];
             if style.flex().own != Align::Auto {
                 align = style.flex().own;
             }
+            main.grow = style.flex().grow;
+            main.shrink = style.flex().shrink;
             // A table already owns its wrapper and decoration. Schedule
             // it intact inside its allocated slot.
             if !style.display.is_table() {
@@ -69,7 +72,7 @@ pub(super) fn collect<'a>(
             range,
             edge,
             image,
-            widths: Widths::default(),
+            main,
             x: 0.,
             width: 0.,
             height,
@@ -80,7 +83,7 @@ pub(super) fn collect<'a>(
             align,
         };
         if !measuring {
-            item.widths = item.basis(sizes.boxes[&entry.id], &flow.block, false);
+            item.measure(sizes.boxes[&entry.id], &flow.block);
         }
         items.push(item);
     }

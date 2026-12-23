@@ -241,6 +241,15 @@ flex-start, flex-end, center, baseline and first baseline. `align-self`
 adds auto. All are non-inherited, take the CSS-wide and rollback
 keywords and accept `var()`. Reject anything else as a whole declaration.
 
+`flex-grow` and `flex-shrink` accept one nonnegative number.
+`flex-basis` accepts auto, content or a nonnegative length or percentage.
+`flex` accepts none, or one or two adjacent factors and an optional basis
+on either side. Omitted parts are 1, 1 and zero. Two factors must
+precede a bare zero basis. The basis follows `box-sizing`. Auto reads
+the width. An unknown percentage uses the content. Growth and shrinking
+stop at the content minimum, capped by a definite width. Table items
+flex their slot, not their grid, and ignore the basis.
+
 End and center can overflow the start edge. The three space modes place
 overflowing items from the start. Automatic margins absorb positive free
 space on both axes before alignment. An item that is not stretched keeps
