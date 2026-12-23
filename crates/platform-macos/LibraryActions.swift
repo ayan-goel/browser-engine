@@ -26,11 +26,16 @@ extension LibrarySheet {
         case .bookmarks:
             message = "Use ⌘D to bookmark a bundled page."
             for (key, label) in state.bookmarks {
-                let rename = content.button("Rename") { [weak self] in self?.prompt(.rename(key, label)) }
-                let remove = content.button("Remove") { [weak self] in self?.prompt(.remove(key)) }
+                let rename = bookmarkButton("Rename", .rename(key, label))
+                let remove = bookmarkButton("Remove", .remove(key))
                 rename.describe("Rename " + key)
                 remove.describe("Remove " + key)
-                content.row([content.address(key, label: label), openButton(key), rename, remove])
+                let open = openButton(key)
+                if state.bookmarks.count == 1 {
+                    open.keyEquivalent = "\r"
+                    open.keyEquivalentModifierMask = .command
+                }
+                content.row([content.address(key, label: label), open, rename, remove])
             }
         case .history:
             message = state.recording ? "No visits yet." : "Turn on Record history to keep future visits."
@@ -58,6 +63,8 @@ extension LibrarySheet {
             : section == .history ? state.history.isEmpty : state.tabs.isEmpty
         if empty {
             content.note(content.search.stringValue.isEmpty ? message : "No matches.")
+        } else if section == .bookmarks && state.bookmarks.count == 1 {
+            content.note("Press ⌘Return to open this bookmark in a new tab.")
         } else if section == .history && state.history.count == 1 {
             content.note("Press ⇧⌘R to review this visit for removal.")
         } else {
@@ -66,8 +73,9 @@ extension LibrarySheet {
     }
 
     private func openButton(_ key: String) -> NSButton {
-        let open = content.button("Open") { [weak self] in
-            guard let self, let owner, owner.tabCount > 0 else { return }
+        let open = content.button("Open") { [weak self, rows = searchID, query = content.search.stringValue] in
+            guard let self, let owner, owner.library === store, owner.tabCount > 0,
+                  searchID == rows, content.search.stringValue == query, pending == nil else { return }
             guard !store.busy, revision == store.state?.revision else {
                 content.note("Library is updating. Review the list before opening a page.")
                 return
@@ -82,14 +90,24 @@ extension LibrarySheet {
         return open
     }
 
+    private func bookmarkButton(_ title: String, _ intent: LibraryPrompt) -> NSButton {
+        // Search can replace the list without advancing the profile revision.
+        // Neither a detached row nor an out-of-date search may start an edit.
+        content.button(title) { [weak self, rows = searchID, query = content.search.stringValue] in
+            guard let self, owner?.library === store, searchID == rows, pending == nil,
+                  query == content.search.stringValue, !store.busy, revision == store.state?.revision else { return }
+            prompt(intent)
+        }
+    }
+
     func requestBookmark() {
         guard let owner, let frame = try? owner.page.snapshot(), frame.error == nil,
               LibraryStore.canOffer(frame.url) else {
             content.note("Open a bundled page without a fragment before bookmarking.")
             return
         }
-        if store.state?.bookmarks.contains(where: { $0.key == frame.url }) == true {
-            content.note("This page is already bookmarked.")
+        if let existing = store.state?.bookmarks.first(where: { $0.key == frame.url }) {
+            prompt(.rename(existing.key, existing.label))
             return
         }
         prompt(.bookmark(frame.url))
@@ -157,6 +175,7 @@ extension LibrarySheet {
     }
 
     func confirm() {
+        guard owner?.library === store else { return }
         switch pending {
         case .bookmark(let key):
             guard let frame = try? owner?.page.snapshot(), frame.url == key, frame.error == nil else {

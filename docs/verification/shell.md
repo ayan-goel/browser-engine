@@ -522,6 +522,23 @@ Only the test executable should export `_reader_probe_counts` and
 These checks use one fixture origin and offscreen controls. They do not
 verify visible origin indicators, live certificate validation or search.
 
+## Bookmark actions
+
+Use the [offscreen controls](../../crates/platform-macos/BookmarkChecks.swift)
+on Apple Silicon with cached dependencies and an isolated test profile.
+Run `make native-test`, then `make release` and
+`target/release/Reader --self-test`. Require
+`Bookmark keyboard and stale-action checks passed.` in both.
+
+At widths 440 and 520, save home with explicit confirmation, edit
+its name via ⌘D, select Saved Tabs and return to Bookmarks. Require
+no opening on an ambiguous ⌘Return or a plain Return. Retain old
+Open, Rename and Remove buttons while changing the search. None can
+act on the new result. Open only the current result in a fresh tab.
+Dismiss an unconfirmed removal, then check the old button and a direct
+confirmation cannot write. Run the private, history and storage cases
+in the same test application.
+
 ## Native Library
 
 Run `make native-test`, then `make release && target/release/Reader --self-test`

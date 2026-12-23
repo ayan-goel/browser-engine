@@ -50,6 +50,11 @@ final class LibrarySheet: NSObject, NSSearchFieldDelegate {
     @objc func dismiss() {
         NotificationCenter.default.removeObserver(self)
         if let parent = panel.sheetParent { parent.endSheet(panel) }
+        // A retained AppKit button can send its action after the sheet
+        // disappears. Retire both the row set and the pending revision.
+        searchID = UUID()
+        revision = nil
+        pending = nil
         owner?.librarySheet = nil
         owner = nil
     }
@@ -65,7 +70,7 @@ final class LibrarySheet: NSObject, NSSearchFieldDelegate {
         if pending != nil, store.failure == nil {
             // An open confirmation belongs to the snapshot the user saw.
             // Keep typed names, but require a new review after another edit.
-            if case .removeVisit = pending { content.disableConfirmation() }
+            content.disableConfirmation()
             content.note("Library changed. Cancel and review the current list.")
             return
         }

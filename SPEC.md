@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.93 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.94-bookmarks.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -101,6 +101,11 @@ checks them beside the address and document in a separate test build.
   certificate bypasses or automatic retries.
 - **B10–B11** Search, rename and remove bookmarks. Search history, remove one confirmed
   fixture key by keyboard or pointer and retain a separate Clear History action.
+  In the ordinary bundled reader, ⌘D reviews a new bookmark or edits an
+  existing name. Use ⌘1, ⌘2 and ⌘3 inside Library to switch sections.
+  Open a sole current bookmark result with ⌘Return in a new tab.
+  Never open on plain Return or choose among multiple bookmarks.
+  Retire detached rows and confirmation actions on edit or dismissal.
   File transfers remain gated until isolated. Require explicit chooser, intent,
   safe names, quarantine, collision refusal, progress, cancellation, partial cleanup
   and reveal without automatic opening. Exercise these on synthetic inputs first.
@@ -1176,6 +1181,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.94-bookmarks.1 | 2026-12-23 | [Bookmark actions](docs/progress.md#bookmark-actions) cover editing, opening a single result and retiring old controls (M2, B10, P01–P04). |
 | 0.93 | 2026-12-23 | [Reader and image verification](docs/progress.md#reader-and-image-verification) covers offline history, Find, the compiled catalog and packed PNG decoding (M5, M6, B04–B09, J01–J03, R07–R09, S03). |
 | 0.93-travel.1 | 2026-12-23 | [Restored reader actions](docs/progress.md#restored-reader-actions) exercise stale geometry, Find and link actions across Back and Forward (B04–B09, N01–N02, V04). |
 | 0.93-text.1 | 2026-12-23 | [Reader text projection](docs/progress.md#reader-text-projection) keeps Find, selections and accessible links aligned with transformed and scrolling content (B04–B05, R08–R09, V04). |

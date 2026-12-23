@@ -19,6 +19,9 @@ not create visits. Only exact undecorated bundled pages can be saved. The
 sheet shows the full key and checks it again on confirmation. Names come
 only from Rename. Disable system search recents and editor substitutions.
 
+[ADR 223](223-bookmark-actions.md) adds keyboard opening of a sole
+bookmark result and binds row actions to the active search.
+
 ## Choosing what survives
 
 History and saving a window start off independently. Record history keeps

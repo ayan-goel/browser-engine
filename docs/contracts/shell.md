@@ -105,6 +105,9 @@ for lazy selection. Never open them automatically. Clearing preferences
 disables capture and drops the session. Reject stale writes even after a clear of empty history.
 The ordinary shell uses a [native Library](../decisions/044-native-library.md)
 sheet. Keep the application profile out of self-tests and private windows.
+[Bookmark shortcuts](../decisions/223-bookmark-actions.md) edit the
+name of an existing bookmark and open a single current match in a
+new tab. Disable the row after a different search, review or dismissal.
 Record eligible address changes after successful navigation when enabled.
 Never use a draft, failed navigation, tab switch or reflow as a visit.
 Opting into Saved Tabs allows an explicit save of the current window.

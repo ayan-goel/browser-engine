@@ -85,8 +85,9 @@ final class LibraryView: NSView {
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if !sections.isHidden, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-           event.charactersIgnoringModifiers == "2" {
-            sections.selectedSegment = LibrarySheet.Section.history.rawValue
+           let key = event.charactersIgnoringModifiers,
+           let index = ["1", "2", "3"].firstIndex(of: key) {
+            sections.selectedSegment = index
             return sections.sendAction(sections.action, to: sections.target)
         }
         return super.performKeyEquivalent(with: event)

@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Bookmark actions
+
+**2026-12-23 · Revision 0.94-bookmarks.1 · M2 · B10, P01–P04**
+
+The offscreen test first failed when ⌘D on an existing bookmark
+left the list open without an editor. [ADR 223](decisions/223-bookmark-actions.md)
+uses the existing rename review. The Library now selects sections
+with ⌘1 through ⌘3 and opens one unambiguous bookmark with ⌘Return.
+Detached rows lose authority even when the profile revision is unchanged.
+
+On Apple Silicon with Rust 1.88.0, both the development and release
+reader self-tests passed [bookmark controls](verification/shell.md#bookmark-actions)
+at widths 440 and 520. History controls, ordinary and private Library
+checks, shortcut dispatch and profile tests also passed. No live
+profile, physical input or public page was used.
+
 ## Reader and image verification
 
 **2026-12-23 · Revision 0.93 · M5, M6 · B04–B09, J01–J03, R07–R09, S03**

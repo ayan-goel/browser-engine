@@ -99,7 +99,7 @@ extension LibraryControlChecks {
         print("History controls passed.")
     }
 
-    private static func key(_ sheet: LibrarySheet, _ text: String, _ code: UInt16,
+    static func key(_ sheet: LibrarySheet, _ text: String, _ code: UInt16,
                             _ flags: NSEvent.ModifierFlags, required: Bool = true) throws {
         guard let event = NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
@@ -107,7 +107,7 @@ extension LibraryControlChecks {
             charactersIgnoringModifiers: text, isARepeat: false, keyCode: code
         ) else { throw Failure("Cannot form Library key event") }
         if !sheet.panel.performKeyEquivalent(with: event), required {
-            throw Failure("History shortcut rejected at key code \(code)")
+            throw Failure("Library shortcut rejected at key code \(code)")
         }
     }
 
