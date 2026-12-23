@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.92-mixed.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.92 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1148,6 +1148,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.92 | 2026-12-23 | [Visual and DOM verification](docs/progress.md#visual-and-dom-verification) records the combined fixture evidence and fixed paint samples (M5, M6, J01–J03, R05–R09, X1, S03). |
 | 0.92-mixed.1 | 2026-12-23 | [Mixed visual effects](docs/progress.md#mixed-visual-effects) compare transformed clips, scrolled links and sticky layers (M6, R05–R09, X1). |
 | 0.92-overflow.1 | 2026-12-23 | [Block overflow](docs/progress.md#block-overflow) clips ordinary flow and bounds Rust fixture offsets (M6, R05–R06, R08–R09, S03, X1). |
 | 0.92-sticky.1 | 2026-12-23 | [Sticky block flow](docs/progress.md#sticky-block-flow) adds viewport offsets, containing bounds and ordered hit regions to offline fixtures. |

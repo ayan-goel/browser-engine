@@ -8,6 +8,54 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Visual and DOM verification
+
+**2026-12-23 · Revision 0.92 · M5, M6 · J01–J03, R05–R09, S03, X1**
+
+At `5586e47`, Linux x86-64 and Apple Silicon with Rust 1.88.0 passed
+491 release engine tests, all [652 local observations](../tests/compat/README.md),
+[592 pinned observations](../tests/wpt/README.md#combined-observations)
+and the [five mixed checks](../crates/engine/tests/mixed_effects.rs).
+Release guest comparisons, 35 reader checks, three broker preflight
+checks and the compiled DOM, keyboard, timer and delegation cases
+also passed on both hosts. The two fixed paint studies failed at
+their original positions on both machines. Neither diagnostic found
+a partial pair within 80,000 units.
+
+Two clean Apple builds agreed on the [remapped guest](decisions/139-apple-inputs.md).
+All other 66 rows matched `87b1f41`. The [ordinary signed build](decisions/140-signed-evidence.md)
+matched both windows and rejected both mismatched callers.
+
+The [offline measurement](decisions/071-paint-checkpoint.md)
+located both fills around 6,338,000 fuel on independent fresh calls.
+Only the two first pauses in the study changed. Keep the 5,000-unit
+second slice and all runtime limits.
+
+On the Apple M3 Pro the [cascade comparison](../benchmarks/cascade.md)
+against `87b1f41` stopped on the generated theme. It now applies
+one-pixel bottom rules to 25 headings and four-pixel left rules to
+25 notes at both widths. Replacing only those two declarations
+with equal-length spaces in disposable inputs restored exact agreement
+between builds and with the old theme. The original theme required
+104 additional allocation requests and 19,214 more requested bytes
+per width. No timing comparison is claimed for that changed input.
+
+For unchanged index, guide and color, outputs and allocations matched.
+Across two captures at both widths, median paired style time ranged
+from 1.22% lower to 1.04% higher. The direction varied between runs.
+This measures fresh styling on parsed documents, excluding layout
+and painting. The checked-in benchmark and inputs remain unchanged.
+
+Both debug and release on both hosts matched the new single-attempt
+observations. V2 counted 21,760 then 54,400 body pixels. V4 counted
+23,360 then 56,000. The debug runs repeated the 491 engine tests,
+both observation groups and the local guest suites. Both profiles
+passed 35 reader checks, 20 protocol checks, all four QuickJS test
+binaries and direct execution of both MDN examples and the five
+compiled interaction cases. Fixture checksums, scoped Clippy and
+the single-engine check passed. Ordinary page scripts, public
+access and distribution remain disabled.
+
 ## Mixed visual effects
 
 **2026-12-23 · Revision 0.92-mixed.1 · M6 · R05–R09, X1**

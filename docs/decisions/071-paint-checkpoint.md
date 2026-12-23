@@ -116,6 +116,22 @@ units into each measured interval to leave the first partial row
 behind and keep headroom for the second sample. Use 6,097,000 and
 6,102,000. Keep the 5,000-unit slice and all acceptance checks.
 
+At `5586e47` both hosts reported Output for each old observation.
+Neither diagnostic found a pair within 80,000 fuel. An offline Linux
+study tried resuming from before heap growth but exhausted fuel during
+growth. Instead, a disposable host used fresh calls to observe on
+the same guest and packets. From each prior position it tested offsets
+of 84,000 and up in 4,000-unit steps in both directions. V2 first
+showed 191 then 21,760 pixels at 6,333,000 and v4 showed 284 then
+29,760 at 6,334,000. Both first samples were still on row one.
+
+Independent 1,000-unit steps near each result found a shared interior
+point at 6,338,000. V2 counted 21,760 then 54,400 and v4 counted
+23,360 then 56,000. Keep separate constants because future parsing
+changes can affect just one protocol. The second slice, diagnostic
+range, signed single attempt, pixel checks and guest limits stay fixed.
+See [the combined results](../progress.md#visual-and-dom-verification).
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

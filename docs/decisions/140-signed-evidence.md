@@ -212,6 +212,19 @@ windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
 Stop, style policy, failure retention, Back and both caller refusals
 passed. The compiled QuickJS worker is tested separately.
 
+## Visual and DOM build at `5586e47`
+
+The [signed composition record](../../tests/composition/arm64-5586e47.json)
+covers tree `8b46e5e4c55e6f1e3ed82c7832d8c3527c9017cb`.
+Its SHA-256 including LF is
+`c0c1d852a812ebff9f4aadca675a8109eed3e5933d42dcf5731858ee742579a2`.
+All five lists of direct imports, tool versions and the lock digest
+match `203aea0`. Only Raster contained the 3,627,250-byte guest.
+Two signed windows matched 2,097,152 RGBA bytes, the final URL, title
+and one omitted image. Both caller refusals passed. The signed session
+retained failures, rejected a stopped reply, enforced style policy
+and restored Back. The QuickJS fixtures run separately.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
