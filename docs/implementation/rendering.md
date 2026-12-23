@@ -10,6 +10,10 @@ within each importance level. Only the fixture caller supplies linked CSS.
 share the [compound matcher](../../crates/engine/src/css/selector.rs).
 When needed, the cascade indexes an arm by a required subject attribute
 and checks actual values against the DOM after candidate selection.
+[Child predicates](../../crates/engine/src/css/selector/child.rs) read
+an optional stack of sibling ordinals and totals. The style traversal
+updates it once per element. Ancestor matching reads that same stack
+at the depth of the candidate.
 The M1 layout path remains separate. See [ADR 009](../decisions/009-styles.md).
 
 Each `Computed` entry contains display and position, font and line height, a whitespace

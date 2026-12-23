@@ -23,6 +23,12 @@ ordinary compounds. Use an unescaped identifier or quoted string for
 each value. Read content attributes even if inline declarations are
 blocked. No reflected properties, URL resolution or new lookup path.
 
+**Structural selectors.** Use [element order](../decisions/192-structural.md)
+for first, last, only and nth child tests. Accept ASCII case variants
+and signed integer formulas with whitespace around the offset sign.
+Reject filters and comments inside arguments. Recompute from the
+attached DOM before layout, including elements without boxes.
+
 **Box sizing.** Read the non-inherited [box-sizing](../decisions/188-box-sizing.md)
 mode through `Computed::box_sizing()`. Accept one ASCII case-insensitive
 identifier including escapes. Support content-box (initial), border-box,

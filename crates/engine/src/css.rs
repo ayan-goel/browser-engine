@@ -132,7 +132,7 @@ pub fn compute_with_policy<'a>(
     policy: InlinePolicy,
 ) -> HashMap<NodeId, Computed> {
     let ids = elements(doc);
-    let sheets = cascade::stylesheets(doc, &ids, linked, policy);
+    let mut sheets = cascade::stylesheets(doc, &ids, linked, policy);
     let initial = Computed::default();
     let mut styles = HashMap::with_capacity(ids.len());
     let mut rem = INITIAL_SIZE;
@@ -157,6 +157,9 @@ pub fn compute_with_policy<'a>(
         }
         let &(_, parent_solid, context, ref inherited) =
             ancestors.last().expect("preorder includes every parent");
+        if let Some(positions) = &mut sheets.positions {
+            positions.advance(doc, node.parent.unwrap(), ancestors.len());
+        }
         let root = node.parent == Some(doc.root());
         let parent = node
             .parent

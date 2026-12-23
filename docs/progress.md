@@ -8,6 +8,59 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Structural selectors
+
+**2026-12-23 · Revision 0.87-structural.1 · M6 · X1, R03, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 192](decisions/192-structural.md) adds child positions to the
+existing compound matcher. Count each sibling group once on descent
+and retain the ordinal and total only along the open path. This avoids
+both repeated searches and a document-wide index. The extra traversal
+applies even when an admitted child predicate never matches. Parse
+the raw bounded function body once to preserve signed integer syntax.
+Reject unsupported forms as a list, including filtered nth-child.
+
+On `df839db` with the new tests, all 32 valid rows failed and all 16
+rejections passed. Four of five new CSS tests failed. The first edit
+fixture lost empty transparent links. Giving them a white background
+made the missing first-link hit observable at 19 px before implementation.
+The initial allocation comparison underflowed because the unsupported
+rule was dropped. Signed differences exposed the unequal candidate costs.
+
+On x86-64 Linux 6.8.0-147-generic, Rust 1.88.0, one offline job,
+the first debug pass matched all [48 local cases](../tests/compat/structural.md),
+both native tests, 468 engine library tests and eight allocation tests.
+The ordinary rule requested 31 allocations and 7,706 bytes at eight
+siblings and 8,225 allocations and 4,999,946 bytes at 8,192, unchanged
+from the baseline. The structural rule added two requests and 224 bytes
+at either width. These counters exclude HTML parsing and give no peak
+or timing estimate. Computed, declaration and specified sizes stayed
+at 232, 176 and 592 bytes.
+
+[Scoped checks](verification/rendering.md#structural-selectors) in
+debug and release passed 126 CSS units, two structural and two attribute
+tests, nine WPT tests and eight allocation tests. Both profiles matched
+the same sizes and allocation counts, 48 structural cases, 48 attribute
+cases and 592 independent pinned observations. No skips, crashes or
+timeouts. All 24 WPT and 16 fixture checksums matched.
+
+Both profiles passed both structural guest tests, including byte equality,
+four masks, table stripes and exact pixel and hit checks. They used
+the same release guest with SHA-256
+`a3c96d08745d281974cf8acc327a4fb5436b44b22d4f3a254dc269d28d5bf4b7`.
+Each passed five of seven isolator library checks. Both fixed paint
+observations failed with `Output` at 5,991,000 fuel for v2 and 5,996,000
+for v4. In both runs the diagnostic reported v2 at 5,971,000 with
+26,240 then 58,880 pixels and v4 at 5,976,000 with 22,080 then 54,720.
+Keep both failures open for integration. No checkpoint or limit change.
+
+Scoped rustfmt, strict debug Clippy for engine library, tests and
+allocation example and isolator library and structural test, the
+single-engine guard, validation of 239 documents and staged whitespace
+checks passed. Suite registration and aggregate counts remain with
+integration. No Mac or workspace-wide suite, live pages, external
+reference results, new permissions or gate change.
+
 ## Local compatibility verification
 
 **2026-12-23 · Revision 0.86 · M6, M7 · D01, X1, R05–R09, S03**

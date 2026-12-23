@@ -169,3 +169,6 @@ fn attribute_word_matching_never_copies_the_dom_value() {
     };
     assert_eq!(sample(1), sample(8192));
 }
+
+#[cfg(test)]
+mod structural;

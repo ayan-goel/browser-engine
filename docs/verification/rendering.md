@@ -84,6 +84,45 @@ Repeat engine tests with `--release` and guest tests without it. The
 [serial isolation run](../../tests/isolated.sh) includes the four new
 guest groups on the same release module as the other document tests.
 
+## Structural selectors
+
+Use the [48 local inputs](../../tests/compat/structural.md) with
+Rust 1.88.0 on Linux. Keep the WPT and attribute observations separate.
+Run the three test commands again with `--release` on the same guest.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+sha256sum -c tests/wpt/SHA256SUMS
+sha256sum -c tests/fixtures/SHA256SUMS
+nice -n 12 cargo test --offline --locked -p engine --lib css:: -- --nocapture
+nice -n 12 cargo test --offline --locked -p engine --test structural --test attributes --test wpt --example viewport-alloc --no-fail-fast -- --nocapture
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+nice -n 12 cargo test --offline --locked -p isolator --features paint-checkpoint --test structural --lib --no-fail-fast -- --test-threads=1 --nocapture
+nice -n 12 cargo clippy --offline --locked -p engine --lib --tests --example viewport-alloc -- -D warnings
+nice -n 12 cargo clippy --offline --locked -p isolator --features paint-checkpoint --lib --test structural -- -D warnings
+```
+
+Check 15–17 tests per arm, 63–65 argument bytes, magnitudes 999,999
+through 1,000,001, both list orders and 240 nested child steps.
+Move the first link across parents. Expect widths 20, 30, 40 px to
+become 40, 20, 30 in the new order. Check cancellation, repaint,
+hit boundaries and the remaining only child after removal.
+
+Compare [allocation requests](../../crates/engine/examples/viewport-alloc/structural.rs)
+for two nonmatching rules with the same candidates. At fixed depth,
+the extra calls and bytes for `li:only-child` over `li:root` must agree
+for eight and 8,192 siblings. Check the reported computed style,
+declaration and specified sizes against 232, 176 and 592 bytes on x86-64.
+
+Require [guest and native frames](../../crates/isolator/tests/structural.rs)
+to agree byte for byte, then check all pixels and hits. Each link is
+four pixels high. The outer links are red under masks 0 and 2, blue
+otherwise. The blue middle link spans 24 px under masks 0 and 1, 12 px
+otherwise. A separate linked table under mask 3 must paint three
+16 × 4 rows in red, blue, red order without hits. Record any fixed
+paint observation failures separately and keep their constants unchanged.
+
 ## HTML attribute selectors
 
 On Linux use Rust 1.88.0 and one Cargo job. From the root, check the

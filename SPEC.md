@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.86 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.87-structural.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -406,6 +406,14 @@ owner and the ordinary service builds separate.
   attribute tests in one arm or over 512 UTF-8 bytes inside one bracket
   pair. Read DOM strings only. Preserve inline style restrictions and
   never use selector text as a resource reference.
+  In [structural selectors](docs/decisions/192-structural.md), count
+  element siblings in current DOM order starting at one, including hidden
+  elements. Support `:first-child`, `:last-child`, `:only-child` and
+  `:nth-child()` with odd, even, integers and signed An+B for nonnegative
+  n. Each contributes one class. Reject the entire list for unsupported
+  syntax, more than 16 such tests per arm, more than 64 UTF-8 bytes per
+  argument or a coefficient magnitude above 1,000,000. Recompute positions
+  after edits without repeated sibling scans or retained style fields.
   For [normal flow](docs/decisions/118-display-flow.md), compute `display:flow`
   as `block`. Combine `flow` with either `block` or `inline` in either order
   to select that existing display mode. Reject the whole declaration for
@@ -953,6 +961,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.87-structural.1 | 2026-12-23 | [Structural selectors](docs/progress.md#structural-selectors) add bounded child positions and local list and table checks (M6, X1, R03, R05–R06, R08–R09, S03, V01–V04). |
 | 0.86 | 2026-12-23 | [Local compatibility verification](docs/progress.md#local-compatibility-verification) joins the 108 authored observations, short-page measurements and offscreen chrome study (M6, M7, D01, X1, R05–R09, S03). |
 | 0.86-page-patterns.1 | 2026-12-23 | [Local page patterns](docs/progress.md#local-page-patterns) exercise combined selectors, sizing and alignment at two widths (M6, X1, R05–R09, V01–V04). |
 | 0.86-attribute.1 | 2026-12-23 | [HTML attribute selectors](docs/progress.md#html-attribute-selectors) for offline fixtures and separate local observations (M6, X1, R05–R06, R08–R09, S03, V01–V02). |
