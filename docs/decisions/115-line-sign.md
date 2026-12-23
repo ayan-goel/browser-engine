@@ -65,3 +65,5 @@ factor of 5, a percentage of 5 and a length of 5 px respectively.
 At 40 px these require 200, 2 and 5 px. Any mismatch fails.
 To roll back, restore ADR 110's parser, inheritance and three exact
 failure checks together. No persistent data or gate changes.
+
+[ADR 180](180-line-normal.md) replaces the keyword skip and stores the computed factor or length on the element itself.

@@ -101,8 +101,10 @@ The [line parser](../../crates/engine/src/css/line_calc/parser.rs) checks
 types and precedence with bounded nesting. [Container state](../../crates/engine/src/css/container.rs)
 travels with the inheritance stack. [Typography](../../crates/engine/src/css/typography.rs)
 resolves [line height](../decisions/115-line-sign.md) with the final font
-size and the ancestor query width. Only a numeric result passes a factor
-to descendants. Expression trees expire with the cascade.
+size and the ancestor query width. Read the inherited keyword, factor
+or pixel length from [computed_line_height()](../../crates/engine/src/css/computed.rs).
+Layout still reads used pixels from `line_height`. The [line tag](../decisions/180-line-normal.md)
+shares storage with compact box tags. Expression trees expire with the cascade.
 
 For edges, [dimensions](../../crates/engine/src/css/dimensions.rs)
 resolve font units before inheritance. When a percentage contribution remains,

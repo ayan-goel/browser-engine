@@ -1,17 +1,21 @@
 use super::{Computed, Edges, Length};
 
-// Group the ten tags so each f64 payload doesn't need its own alignment
-// padding. Every style owns all coefficients, including on dense calc pages.
+// Keep the aligned coefficients separate so the box and line-height tags
+// can share the same eight bytes on 64-bit hosts.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct BoxLengths {
     width: f64,
     height: f64,
     margin: Edges<Components>,
     padding: Edges<Components>,
-    width_unit: Unit,
-    height_unit: Unit,
-    margin_units: Edges<Unit>,
-    padding_units: Edges<Unit>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct BoxUnits {
+    width: Unit,
+    height: Unit,
+    margin: EdgeUnits,
+    padding: EdgeUnits,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -25,7 +29,8 @@ enum Unit {
     Auto,
     Px,
     Percent,
-    Calc { nonnegative: bool },
+    Calc,
+    NonnegativeCalc,
 }
 
 impl Unit {
@@ -38,7 +43,14 @@ impl Unit {
                 px,
                 percent,
                 nonnegative,
-            } => (Self::Calc { nonnegative }, px, percent),
+            } => {
+                let unit = if nonnegative {
+                    Self::NonnegativeCalc
+                } else {
+                    Self::Calc
+                };
+                (unit, px, percent)
+            }
         };
         (unit, Components { px, percent })
     }
@@ -56,22 +68,46 @@ impl Unit {
             Self::Auto => Length::Auto,
             Self::Px => Length::Px(px),
             Self::Percent => Length::Percent(percent),
-            Self::Calc { nonnegative } => Length::Calc {
+            Self::Calc | Self::NonnegativeCalc => Length::Calc {
                 px,
                 percent,
-                nonnegative,
+                nonnegative: self == Self::NonnegativeCalc,
             },
         }
     }
 }
 
+// Four nibbles preserve all five unit tags, even for zero coefficients.
+// The private constructor and the table use the same Unit discriminants.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct EdgeUnits(u16);
+
+impl EdgeUnits {
+    fn new(edges: Edges<Unit>) -> Self {
+        let Edges {
+            top,
+            right,
+            bottom,
+            left,
+        } = edges.map(|unit| unit as u16);
+        Self(top | (right << 4) | (bottom << 8) | (left << 12))
+    }
+
+    fn expand(self, values: Edges<Components>) -> Edges<Length> {
+        use Unit::*;
+        let units = [Auto, Px, Percent, Calc, NonnegativeCalc];
+        let tags = [0, 4, 8, 12].map(|shift| units[usize::from((self.0 >> shift) & 15)]);
+        Edges::from(tags).resolve(values, Unit::expand)
+    }
+}
+
 impl BoxLengths {
-    pub(super) fn new(
+    pub(super) fn split(
         width: Length,
         height: Length,
         margin: Edges<Length>,
         padding: Edges<Length>,
-    ) -> Self {
+    ) -> (Self, BoxUnits) {
         // Width and height have a single coefficient. Reject any future
         // expansion of their grammar here before it can silently lose one.
         let axis = |value| match value {
@@ -84,37 +120,68 @@ impl BoxLengths {
         let (height_unit, height) = axis(height);
         let margin = margin.map(Unit::split);
         let padding = padding.map(Unit::split);
-        Self {
+        let units = BoxUnits {
+            width: width_unit,
+            height: height_unit,
+            margin: EdgeUnits::new(margin.map(|(unit, _)| unit)),
+            padding: EdgeUnits::new(padding.map(|(unit, _)| unit)),
+        };
+        let lengths = Self {
             width,
             height,
-            width_unit,
-            height_unit,
             margin: margin.map(|(_, pair)| pair),
             padding: padding.map(|(_, pair)| pair),
-            margin_units: margin.map(|(unit, _)| unit),
-            padding_units: padding.map(|(unit, _)| unit),
-        }
+        };
+        (lengths, units)
     }
 }
 
 impl Computed {
     pub fn width(&self) -> Length {
-        self.lengths.width_unit.axis(self.lengths.width)
+        self.units.width.axis(self.lengths.width)
     }
 
     pub fn height(&self) -> Length {
-        self.lengths.height_unit.axis(self.lengths.height)
+        self.units.height.axis(self.lengths.height)
     }
 
     pub fn margin(&self) -> Edges<Length> {
-        self.lengths
-            .margin_units
-            .resolve(self.lengths.margin, Unit::expand)
+        self.units.margin.expand(self.lengths.margin)
     }
 
     pub fn padding(&self) -> Edges<Length> {
-        self.lengths
-            .padding_units
-            .resolve(self.lengths.padding, Unit::expand)
+        self.units.padding.expand(self.lengths.padding)
+    }
+}
+
+#[test]
+fn every_edge_unit_round_trips_independently_at_zero() {
+    use Length::*;
+    let units = [
+        Auto,
+        Px(0.),
+        Percent(0.),
+        Calc {
+            px: 0.,
+            percent: 0.,
+            nonnegative: false,
+        },
+        Calc {
+            px: 0.,
+            percent: 0.,
+            nonnegative: true,
+        },
+    ];
+    // Equal coefficients expose a swapped tag or a lost range restriction.
+    for top in units {
+        for right in units {
+            for bottom in units {
+                for left in units {
+                    let edges = Edges::from([top, right, bottom, left]);
+                    let tags = EdgeUnits::new(edges.map(|edge| Unit::split(edge).0));
+                    assert_eq!(tags.expand(edges.map(|edge| Unit::split(edge).1)), edges);
+                }
+            }
+        }
     }
 }

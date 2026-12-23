@@ -156,6 +156,7 @@
 | [177 · Implicit grid rows](177-grid-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, blockified items, one auto column, intrinsic sizing and row stretch |
 | [178 · Table wrappers and tracks](178-table-roles.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, columns, captions, anonymous repair and inline and run-in tables |
 | [179 · Styled layout setup](179-flow-cost.md) | Offline | M6, R05–R09, S03, V01–V04, one computed style scan for trim, source order, table and atomic sizing |
+| [180 · Computed normal line height](180-line-normal.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, typed inheritance, used pixels and pinned keyword controls |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

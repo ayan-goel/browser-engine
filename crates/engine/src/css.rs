@@ -13,6 +13,7 @@ mod cascade;
 mod color;
 #[cfg(test)]
 mod color_tests;
+mod computed;
 mod container;
 mod declaration;
 mod dimensions;
@@ -24,6 +25,8 @@ mod lengths;
 mod line_calc;
 #[cfg(test)]
 mod line_tests;
+#[cfg(test)]
+mod line_value_tests;
 #[cfg(test)]
 mod list_tests;
 #[cfg(test)]
@@ -41,13 +44,13 @@ mod typography_tests;
 mod units;
 mod variables;
 
-use crate::layout::Font;
+pub use computed::{Computed, LineHeight};
 pub use dimensions::Length;
 pub use display::{Display, ListStyleType};
 pub use edges::Edges;
-use lengths::BoxLengths;
+
 pub use space::WhiteSpaceTrim;
-use typography::{INITIAL_SIZE, NORMAL};
+use typography::INITIAL_SIZE;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WhiteSpace {
@@ -74,48 +77,6 @@ impl WhiteSpace {
 
     pub(crate) fn preserves_breaks(self) -> bool {
         !matches!(self, Self::Normal | Self::NoWrap)
-    }
-}
-
-/// Colors use 0xRRGGBBAA, including the alpha byte for transparent backgrounds.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Computed {
-    pub display: Display,
-    pub list_style_type: ListStyleType,
-    lengths: BoxLengths,
-    pub border_width: Edges<f64>,
-    pub border_color: u32,
-    pub font: Font,
-    pub line_height: f64,
-    pub underline: bool,
-    spacing: space::Spacing,
-    pub color: u32,
-    pub background: u32,
-}
-
-impl Default for Computed {
-    fn default() -> Self {
-        Self {
-            display: Display::Inline,
-            list_style_type: ListStyleType::Disc,
-            lengths: BoxLengths::new(
-                Length::Auto,
-                Length::Auto,
-                Edges::all(Length::Px(0.)),
-                Edges::all(Length::Px(0.)),
-            ),
-            border_width: Edges::all(0.),
-            border_color: 0x000000ff,
-            font: Font {
-                size: INITIAL_SIZE,
-                ..Font::default()
-            },
-            line_height: INITIAL_SIZE * NORMAL,
-            underline: false,
-            spacing: space::Spacing::new(WhiteSpace::Normal, WhiteSpaceTrim::default()),
-            color: 0x000000ff,
-            background: 0,
-        }
     }
 }
 
@@ -163,7 +124,6 @@ pub fn compute_with_policy<'a>(
     // Keep only metadata that cannot be recovered from the public values.
     let mut ancestors = vec![(
         doc.root(),
-        Some(NORMAL),
         Edges::all(false),
         container::Context::default(),
         variables::Environment::default(),
@@ -179,7 +139,7 @@ pub fn compute_with_policy<'a>(
         {
             ancestors.pop();
         }
-        let &(_, parent_factor, parent_solid, context, ref inherited) =
+        let &(_, parent_solid, context, ref inherited) =
             ancestors.last().expect("preorder includes every parent");
         let root = node.parent == Some(doc.root());
         let parent = node
@@ -219,9 +179,7 @@ pub fn compute_with_policy<'a>(
             ),
             ..initial.clone()
         };
-        let factor = specified
-            .text
-            .resolve(parent, parent_factor, rem, root, &mut result);
+        specified.text.resolve(parent, rem, root, &mut result);
         if root {
             rem = result.font.size;
         }
@@ -239,7 +197,7 @@ pub fn compute_with_policy<'a>(
             .border
             .resolve(parent, parent_solid, rem, &mut result);
         let child_context = context.descend(specified.inline_size, &result);
-        ancestors.push((id, factor, solid, child_context, variables));
+        ancestors.push((id, solid, child_context, variables));
         styles.insert(id, result);
     }
     styles

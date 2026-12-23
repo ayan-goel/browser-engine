@@ -1,8 +1,9 @@
 use super::{
-    BoxLengths, Computed,
+    Computed,
     calc::Sum,
     declaration::Choice::{self, *},
     edges::{Edges, Sides, side},
+    lengths::BoxLengths,
     token::Token::{self, Function, Name},
     units::Measure,
 };
@@ -106,7 +107,7 @@ impl Dimensions {
             Size::Calc { sum, nonnegative } => sum.resolve(em, rem, nonnegative),
         };
         let edge = |v: Choice<Size>, parent| v.resolve(Length::Px(0.), parent, size);
-        output.lengths = BoxLengths::new(
+        (output.lengths, output.units) = BoxLengths::split(
             self.width.resolve(Length::Auto, parent.width(), size),
             self.height.resolve(Length::Auto, parent.height(), size),
             Edges::from(self.margin).resolve(parent.margin(), edge),

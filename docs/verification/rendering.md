@@ -263,10 +263,34 @@ padding crossing zero. Verify inline wrap and hit boundaries separately.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in debug and release. Compare the [31 calls](../../tests/wpt/README.md#line-height-selection)
-separately from the Cargo test count. Require 30 matches, one skipped
-computed keyword and zero failures. The CSS unit test must find 23
+separately from the Cargo test count. Require 31 matches, zero skips
+and zero failures. The CSS unit test must find 23
 accepted declarations and eight invalid rejections. Apply the color
 reporting rules and [review each changed result](../decisions/108-line-height.md#limits-and-review).
+
+For [computed normal](../decisions/180-line-normal.md), require the
+literal line 24 and its typed result with the original container rule.
+In separate controls, override a 1.2 factor and 48 px length on a
+non-keyword parent. Require 48 used pixels throughout. Run the
+[typed cases](../../crates/engine/src/css/line_value_tests.rs) under the
+CSS filter and the [geometry cases](../../crates/engine/src/styled/tests/calculations.rs)
+under `styled::`. At 320 and 1024 px, check 24 px advances after a
+change from 40 to 20 px for normal and a calculated factor, and 48 px
+for the inherited percentage. With the linked baseline rule and all
+four masks, verify the child inherits normal, normal, a 1.2 factor or
+48 px while its used height remains 48 px. Compare masked frames with explicit
+lengths and the complete native replies in [page_style](../../crates/isolator/tests/page_style.rs).
+Use one rebuilt release guest and both host profiles.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --locked --offline -p isolator --features paint-checkpoint --lib --test page_style --no-fail-fast -- --test-threads=1 --nocapture
+cargo test --release --locked --offline -p isolator --features paint-checkpoint --lib --test page_style --no-fail-fast -- --test-threads=1 --nocapture
+```
+
+Require both fixed [paint observations](../decisions/071-paint-checkpoint.md).
+Report drift separately. A diagnostic pair cannot pass a failed test.
 
 For [calculated line height](../decisions/110-line-calc.md), repeat the
 CSS and styled tests above. Verify signed sums, overflow, invalid inputs,
@@ -524,7 +548,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 587 matches, zero failures and five skips across 592 observations.
+give 588 matches, zero failures and four skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

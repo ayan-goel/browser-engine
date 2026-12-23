@@ -8,7 +8,10 @@ Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
 
 **CSS subset.** [Fixture styles](../decisions/009-styles.md) resolve
-per element, with a 16 px serif initial font and normal line height of 1.2.
+per element, with a 16 px serif initial font and `normal` line height.
+The [computed line height](../decisions/180-line-normal.md) keeps that
+keyword distinct from an explicit factor of 1.2. Both use 19.2 px
+at the initial size.
 Linked sheets use a document-scoped lookup. Ignore missing sheets, imports,
 at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Box percentages resolve during layout. Metadata stays hidden

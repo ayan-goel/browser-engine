@@ -1,5 +1,5 @@
 use super::{
-    Computed, WhiteSpace, WhiteSpaceTrim,
+    Computed, LineHeight, WhiteSpace, WhiteSpaceTrim,
     declaration::Choice::{self, *},
     line_calc::Calculation,
     space,
@@ -7,15 +7,15 @@ use super::{
         Token::{self, *},
         trim,
     },
-    units::{Measure, scale},
+    units::Measure,
 };
 use crate::layout::Font;
 
 pub(super) const INITIAL_SIZE: f64 = 16.;
-pub(super) const NORMAL: f64 = 1.2;
 
 #[derive(Clone)]
 pub(super) enum Height {
+    Normal,
     Factor(f64),
     Length(Measure),
     Calc(Calculation),
@@ -62,14 +62,7 @@ impl Text {
         }
     }
 
-    pub fn resolve(
-        &self,
-        parent: &Computed,
-        factor: Option<f64>,
-        rem: f64,
-        root: bool,
-        output: &mut Computed,
-    ) -> Option<f64> {
+    pub fn resolve(&self, parent: &Computed, rem: f64, root: bool, output: &mut Computed) {
         let size = self.size.resolve(INITIAL_SIZE, parent.font.size, |n| {
             n.pixels(parent.font.size, rem)
         });
@@ -90,18 +83,14 @@ impl Text {
         // Unitless line-height is inherited as a multiplier. Lengths and
         // percentages freeze at this element's size before inheritance.
         let rem = if root { size } else { rem };
-        let (pixels, factor) = match &self.height {
-            Value(Height::Length(n)) => (n.pixels(size, rem), None),
+        let height = match &self.height {
+            Value(Height::Length(n)) => LineHeight::Px(n.pixels(size, rem)),
             Value(Height::Calc(calc)) => calc.resolve(size, rem, self.query_width),
-            Value(Height::Factor(n)) => (scale(*n, size), Some(*n)),
-            Initial => (scale(NORMAL, size), Some(NORMAL)),
-            Inherit => (
-                factor.map_or(parent.line_height, |n| scale(n, size)),
-                factor,
-            ),
+            Value(Height::Factor(n)) => LineHeight::Factor(*n),
+            Value(Height::Normal) | Initial => LineHeight::Normal,
+            Inherit => parent.computed_line_height(),
         };
-        output.line_height = pixels;
-        factor
+        output.set_line_height(height);
     }
 }
 
@@ -142,7 +131,7 @@ impl TextProperty {
         Some(match name {
             "font-size" => Self::Size(Choice::parse(tokens, true, Measure::nonnegative)?),
             "line-height" => Self::LineHeight(Choice::parse(tokens, true, |v| match v {
-                [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(Height::Factor(NORMAL)),
+                [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(Height::Normal),
                 [Number(n, "")] if *n >= 0. => Some(Height::Factor(*n)),
                 [Function(name, args)] if name.eq_ignore_ascii_case("calc") => {
                     Calculation::parse(args).map(Height::Calc)

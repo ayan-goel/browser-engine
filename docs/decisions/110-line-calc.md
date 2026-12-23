@@ -39,3 +39,5 @@ no migration.
 [ADR 115](115-line-sign.md) extends this grammar to numeric calculations,
 products, groups and sign with a known ancestor width for cqw. It revises
 the three remaining calculation expectations and preserves the keyword skip.
+
+[ADR 180](180-line-normal.md) preserves the calculated result type in the style map and observes the keyword separately.

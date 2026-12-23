@@ -8,6 +8,59 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Computed normal line height
+
+**2026-12-23 · Revision 0.83-line-normal.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+At `0428ff9` the new equality regression failed because `normal`
+and `1.2` produced identical computed styles. [ADR 180](decisions/180-line-normal.md)
+retains a keyword, full factor or resolved length through inheritance
+and keeps used pixels for layout. A pixel comparison cannot identify
+the keyword, especially with zero-size fonts or saturated products.
+The style owns the value after the parent is gone. Moving the type
+and coefficient into the map removes the temporary ancestor factor.
+Packing each existing edge tag into four bits costs unpacking on
+access and preserves the coefficient precision and range flags.
+
+The initial 35 focused debug tests passed, including changes of font,
+cascade priority and inherited line advances. Compared with the base,
+all 12 [native comparisons](../benchmarks/compact-edges.md#reproduction)
+matched 312,483,160 bytes. Direct release `viewport-alloc` output matched
+byte for byte on index, guide, color and the 1,000, 10,000 and 100,000
+node fixtures, with three warm-ups and 100 samples each. The counters
+cover scrolling, reflow and repaint after style computation. No timing
+or allocator claim outside those stages.
+
+On x86-64 Linux with Rust 1.88.0, one job, locked and offline, debug
+and release each passed 281 engine library tests filtered to `css::`
+and `styled::` (125 filtered out), plus nine WPT tests. Computed styles
+and declarations remained 232 and 176 bytes. All 625 edge tag combinations
+round-tripped. The [31 line-height calls](../tests/wpt/README.md#line-height-selection)
+matched, including computed line 24 over 17 px and both controls
+with equal used pixels. The 592 original observations gave 588 matches,
+four scripted display skips and zero known or unexpected failures,
+crashes or timeouts. Both checksum lists passed (24 WPT and 16 fixture files).
+
+Both host profiles passed all five [page style tests](../crates/isolator/tests/page_style.rs)
+using the same release guest. All four masks agreed with native and
+explicit-length frames, including link boundaries. The separate typed
+style checks distinguished normal, normal, factor 1.2 and 48 px in
+mask order while every used height was 48 px.
+
+Both [fixed paint checks](decisions/071-paint-checkpoint.md) failed with
+`Output` in both profiles. Five other isolator library checks passed.
+The unchanged v2 diagnostic at 5,986,000 fuel observed 28,160 then
+61,440 pixels. The v4 diagnostic at 5,991,000 observed 28,480 then
+61,760. These readings do not pass the fixed observations at 6,050,000
+and 6,055,000. Keep calibration unchanged and repeat on the integrated
+guest. No changes to runtime limits, permissions or gates.
+
+Strict Clippy passed in both profiles for engine library and tests and
+isolator library and `page_style` with `paint-checkpoint`. Formatting,
+the single-engine guard, documentation and staged whitespace passed.
+No workspace-wide suite, Mac or signed runs, public loads, script
+execution, CSSOM or UI work.
+
 ## Display verification
 
 **2026-12-23 · Revision 0.82 · M4, M6 · R04–R09, S01–S04, V01–V04**

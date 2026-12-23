@@ -72,3 +72,24 @@ fn container_line_height_tracks_restyle_and_survives_viewport_reflow() {
         }
     }
 }
+
+#[test]
+fn normal_line_height_reflows_like_a_factor_while_percentages_stay_fixed() {
+    let source = "<link rel=stylesheet href=theme><body style='margin:0;font-size:40px'>
+        <div style='font-size:20px'><a href=x>one two</a></div>";
+    let doc = parse([source.as_bytes()], None).unwrap();
+    for (value, height) in [("normal", 24.), ("calc(1.2)", 24.), ("120%", 48.)] {
+        let sheet = format!("body{{line-height:{value}}}");
+        let styles = crate::css::compute(&doc, &|_| Some(&sheet));
+        // One map must serve both widths without recomputing inherited lengths.
+        for (width, lines) in [(320., 2.), (1024., 1.)] {
+            let scene = layout(&doc, &styles, width, &|text, _| text.len() as f64 * 50.);
+            let last = scene.runs.last().unwrap();
+            assert_eq!(last.height, height);
+            assert_eq!(last.y, (lines - 1.) * height);
+            assert_eq!(scene.height, lines * height);
+            assert_eq!(scene.hit_test(last.x, scene.height - 1.), Some(0));
+            assert_eq!(scene.hit_test(last.x, scene.height), None);
+        }
+    }
+}

@@ -1,6 +1,6 @@
 use super::{
+    LineHeight,
     calc::{Sum, percentage},
-    units::scale,
 };
 use std::rc::Rc;
 
@@ -23,12 +23,12 @@ impl Calculation {
         !self.needs_width || width.is_some()
     }
 
-    pub fn resolve(&self, em: f64, rem: f64, width: Option<f64>) -> (f64, Option<f64>) {
+    pub fn resolve(&self, em: f64, rem: f64, width: Option<f64>) -> LineHeight {
         let value = self.expression.evaluate(em, rem, width).max(0.);
         if self.expression.number() {
-            (scale(value, em), Some(value))
+            LineHeight::Factor(value)
         } else {
-            (value, None)
+            LineHeight::Px(value)
         }
     }
 }

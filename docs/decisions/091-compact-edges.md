@@ -36,3 +36,5 @@ See the [paired Linux comparison](../../benchmarks/compact-edges.md).
 Keep [target worker checks](089-style-memory.md#options-before-expansion) open.
 Rollback restores the four fields and their readers together. Styles are
 in-memory only and need no migration.
+
+[ADR 180](180-line-normal.md) packs the edge tags to retain a full line-height coefficient within the same computed style budget.

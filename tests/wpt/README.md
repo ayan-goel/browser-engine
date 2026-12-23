@@ -16,17 +16,16 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | --- | --- | --- | --- | --- |
 | Color | 142 | 142 | 0 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
-| Line height | 31 | 30 | 0 | 1 |
+| Line height | 31 | 31 | 0 | 0 |
 | Display | 275 | 271 | 0 | 4 |
 | White-space | 72 | 72 | 0 | 0 |
-| All | 592 | 587 | 0 | 5 |
+| All | 592 | 588 | 0 | 4 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
 only. Invalid display calls preserve both prior values. Invalid white-space inputs
 preserve all eight controls.
-Four scripted display cases and one computed line-height keyword remain
-unobserved.
+Only the four scripted display cases remain unobserved.
 
 ## Color selection
 
@@ -112,10 +111,10 @@ and computed style checks, including repeated inputs from different files.
 
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| [line-height-computed.html](line-height-computed.html) | 24, 26–34, 36–37, 39–41 | 15 | 14 | 0 | 1 |
+| [line-height-computed.html](line-height-computed.html) | 24, 26–34, 36–37, 39–41 | 15 | 15 | 0 | 0 |
 | [line-height-invalid.html](line-height-invalid.html) | 14, 16–18, 20–23 | 8 | 8 | 0 | 0 |
 | [line-height-valid.html](line-height-valid.html) | 14, 16–22 | 8 | 8 | 0 | 0 |
-| Total | | 31 | 30 | 0 | 1 |
+| Total | | 31 | 31 | 0 | 0 |
 
 The [unit test](../../crates/engine/src/css/typography_tests.rs) checks
 each declaration before the cascade. The [runner](../../crates/engine/tests/wpt/line_height.rs)
@@ -123,13 +122,16 @@ inserts a target declaration in a fresh copy of the computed fixture.
 Keep its inline-size container, 100 px content width and 40 px inherited
 font. Script elements remain inert.
 For computed calls, take the third argument or the input itself and compare
-exact pixel values. For validity calls, also check the local pixel conversion
+the keyword or exact pixels. For validity calls, check the local conversion
 at 40 px. Require invalid calls to preserve 17 px and all calls to preserve
 a following 73 px width.
 
-- Computed line 24 expects the keyword `normal`. Skip the keyword comparison
-  because only pixels are exposed. Valid line 14 checks acceptance and the
-  local 48 px result.
+- Computed line 24 must return [the keyword](../../docs/decisions/180-line-normal.md)
+  `normal` over the prior 17 px value. In two controls set the
+  parent's line height to 1.2. Verify the target's prior 1.2 factor
+  and 48 px length respectively, then require the keyword over each.
+  All four control readings use 48 px. Valid line 14 checks acceptance
+  and the local 48 px result.
 - [Flat sums](../../docs/decisions/110-line-calc.md) on computed lines 34,
   36 and 37 match 90, 0 and 30 px respectively. Valid line 22 is accepted
   and matches the local 90 px reference.
@@ -138,8 +140,8 @@ a following 73 px width.
   a number, a percentage and a length.
 
 [ADR 108](../../docs/decisions/108-line-height.md) requires review on any
-change to those results. Across the color, box and line-height selections, 244 of 245 calls
-or array rows match, with one skip.
+change to those results. Across the color, box and line-height selections, all 245 calls
+or array rows match.
 
 ## Display selection
 

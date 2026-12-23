@@ -204,3 +204,44 @@ fn calculated_marker_ink_follows_the_winning_font_and_style_mask() {
         assert_eq!(visible, marked);
     }
 }
+
+#[test]
+fn normal_line_height_respects_style_masks_and_matches_native_frames() {
+    let window = Window {
+        width: 100,
+        height: 112,
+        offset: 0,
+    };
+    let id = Operation::new(1, 1, 8).unwrap();
+    let draw = |html: &str, style_blocks| {
+        let request = PageRequest {
+            window,
+            style_blocks,
+            html: html.as_bytes().to_vec(),
+            resources: Default::default(),
+        };
+        let mut bytes = Vec::new();
+        request.write(&mut bytes, id).unwrap();
+        let guest = isolator::serve(8, id.ids(), &bytes).unwrap();
+        let mut native = Vec::new();
+        protocol::render::serve(protocol::render::Mode::Page, id, &bytes[..], &mut native).unwrap();
+        assert!(guest == native, "mask {style_blocks}");
+        PageFrame::read(&guest[..], id, window).unwrap()
+    };
+    let links = "<a href=a>X</a><br><a href=b>Y</a>";
+    let html = format!(
+        "<style>body{{font-size:40px;line-height:120%}}div{{font-size:20px}}</style>\
+        <div style='line-height:normal;font-size:30px'>{links}</div>"
+    );
+    // The sheet alone freezes 48px on the parent. The attribute restores
+    // normal spacing on the child, even when the sheet is blocked.
+    for (mask, size, height) in [(0, 30, 36.), (1, 30, 36.), (2, 20, 48.), (3, 16, 19.2_f64)] {
+        let reference =
+            format!("<div style='font-size:{size}px;line-height:{height}px'>{links}</div>");
+        let frame = draw(&html, mask);
+        assert!(frame == draw(&reference, 0), "mask {mask}");
+        let boundary = (8. + height).round() as u16;
+        assert_eq!(frame.hit_test(9, boundary - 1), Some("a"));
+        assert_eq!(frame.hit_test(9, boundary), Some("b"));
+    }
+}

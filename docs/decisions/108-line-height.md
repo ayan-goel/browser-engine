@@ -38,3 +38,5 @@ adding flat sums. The three remaining failures and keyword skip stay pinned.
 
 [ADR 115](115-line-sign.md) closes the three calculation gaps in the
 pinned container context. The computed keyword comparison remains skipped.
+
+[ADR 180](180-line-normal.md) replaces the keyword skip with a typed comparison and equal-pixel controls at the original pin.

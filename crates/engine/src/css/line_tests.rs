@@ -146,3 +146,25 @@ fn container_queries_use_the_winning_display_alias() {
         assert_eq!(style(&html, "x").line_height, expected, "{alias}");
     }
 }
+
+#[test]
+fn equal_used_heights_do_not_erase_the_computed_value() {
+    let at = |height: &str, size: u8| {
+        style(
+            &format!("<div id=x style='font-size:{size}px;line-height:{height}'>"),
+            "x",
+        )
+    };
+    let normal = at("normal", 40);
+    let factor = at("1.2", 40);
+    let length = at("48px", 40);
+    assert_eq!(
+        [normal.line_height, factor.line_height, length.line_height],
+        [48.; 3]
+    );
+    assert_ne!(normal, factor);
+    assert_ne!(factor, length);
+    assert_ne!(length, normal);
+    // Both products are zero. The original factor still has to survive.
+    assert_ne!(at("1.2", 0), at("2", 0));
+}

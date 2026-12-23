@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.82 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.83-line-normal.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -495,8 +495,11 @@ owner and the ordinary service builds separate.
   including an atomic block container. Treat a percentage width that
   depends on a run-in destination as unresolved during the cascade.
   Preserve the prior cascade choice when that context is unavailable.
-  Clamp the final result at zero. Inherit numbers as multipliers and
-  length-percentage results as pixels. For edges, resolve font units during
+  Clamp the final result at zero. Preserve the [computed line height](docs/decisions/180-line-normal.md)
+  as the initial keyword `normal`, a unitless factor or a pixel length.
+  Inherit the computed value unchanged. For layout, use 1.2 times the
+  current font size for `normal` and scale factors by that size. Keep
+  length-percentage results fixed in pixels. For edges, resolve font units during
   style computation and percentage terms against
   the containing width on each layout. Clamp calculated padding to zero
   only after resolving the sum. Collapse ordinary sibling margins. Verify empty
@@ -886,6 +889,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.83-line-normal.1 | 2026-12-23 | [Computed normal line height](docs/progress.md#computed-normal-line-height) distinguishes the keyword from equal numeric heights in offline fixtures (M6, X1, R05–R06, R08–R09, S03, V01–V04). Both fixed paint checks remain open. |
 | 0.82 | 2026-12-23 | [Display verification](docs/progress.md#display-verification) compares the merged renderer, fixed paint positions and compiler and package evidence (M4, M6, R04–R09, S01–S04, V01–V04). |
 | 0.82-display.1 | 2026-12-23 | [Mixed container layout](docs/progress.md#mixed-container-layout) covers every literal display case, nested contexts and updated paint study offsets (M6, X1, R04–R09, S03, V01–V04). |
 | 0.82-grid-flow.1 | 2026-12-23 | [Implicit grid rows](docs/progress.md#implicit-grid-rows) in styled fixtures (M6, X1, R04–R09, S03, V01–V04). |

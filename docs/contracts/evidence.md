@@ -58,8 +58,9 @@ compare all sides using normal flow with the pinned containing width and
 font size. For [line height](../decisions/108-line-height.md), check declaration
 acceptance and resolved pixels separately. Preserve the computed file's
 [container context](../decisions/115-line-sign.md) and compare the number,
-percentage and length results exactly. Report the computed keyword
-as skipped while only pixels are observable. For [display](../decisions/116-display-vectors.md),
+percentage and length results exactly. Require the [computed keyword](../decisions/180-line-normal.md)
+on line 24 and verify it also replaces a factor and a length with the
+same used pixels. For [display](../decisions/116-display-vectors.md),
 check declaration counts and computed keywords against two prior values.
 Count each scripted position or float group as one skip.
 For [white-space](../decisions/122-white-space-vectors.md), compare parser
