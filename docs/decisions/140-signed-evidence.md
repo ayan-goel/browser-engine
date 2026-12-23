@@ -46,6 +46,18 @@ The 3,192,893-byte guest appeared once in Raster alone.
 The record covers only this synthetic build. A later revision must
 capture its own package and library inputs.
 
+## Combined build at `fb22b50`
+
+The [second cold record](../../tests/composition/arm64-fb22b50.json)
+identifies tree `b20bf7c77717d0d92d039589c049f645d9511f5b` at
+`fb22b5093d5c28562b5ba2196e015c718439f15d`. The JSON with LF had
+SHA-256 `9e6a8428022b9fa90a2d522567367d5b73b57ee34009a7bc20ec5992c38fa66a`.
+The five direct link sets and Cargo lock digest matched the earlier
+record. The new 3,192,003-byte module appeared once in Raster.
+Its digest differs from the [independent compiler replay](139-apple-inputs.md#combined-renderer-replay)
+which explicitly remaps paths. The signed run used the ordinary release
+recipe. The client and both service controls passed on the same Mac.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

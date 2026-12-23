@@ -73,6 +73,26 @@ unresolved. Their [archive identifiers](126-issuer-review.md#locating-the-certif
 and the original negative results stand. No inference about availability
 elsewhere, key reuse or path validity.
 
+## Further offline comparison
+
+A second December 22 review compared 5,328 distinct DER fingerprints
+across the four snapshots below. Decode original PEMs using Python
+`ssl.PEM_cert_to_DER_cert` and compare SHA-256 with the exact six
+outstanding entries. None matched. The counts before deduplication
+overlap and do not measure coverage of the issuer population.
+
+| Archive | Certificates | Response SHA-256 |
+| --- | --- | --- |
+| [Helme, 2017](https://github.com/ScottHelme/Fetch-CCADB-Intermediates/blob/59f55f34ac9e3fcdfe57935ef1d9e8b7b37fea3c/intermediate-bundle.crt) | 2,582 | `b05f06e34aa5d7889e3e98104adc67e498eed3c6208aec3f989366a75a379494` |
+| [Compact TLS snapshot](https://github.com/dimisik/compact_pq_tls1.3/blob/e65693fd3306796b75ab0dddc8eaeb57a04452b1/data/ccadb_intermediate_certs.csv) | 2,567 | `580b17d59784f4e46c0e5f2c819bdb67b2d5112793d1690653d27a477f243d69` |
+| [Microsoft store research snapshot, 2016](https://github.com/pki-xs-analysis/cross-signing-analysis/blob/130c2b5144f79d77bb969a7336b3a3d866b2043e/data-import/stores/ms-ca/2016-11-17/1.ca) | 314 | `f313adfdb7e856166b2e4c304e1412a37021024db733bb7c4ef60c83d2b69c7f` |
+| [Mozilla CRLite enrollment example](https://github.com/mozilla/crlite/blob/eb3b488875466f47d57dce10bc7a5fe1cce297e3/moz_kinto_publisher/example_enrolled.json) | 1,707 | `aa105bbc4c75f75bec097fd8f41b5536805b07b4f150365a4df6f6dec9f12a24` |
+
+[Fides](https://github.com/zzma/ca-transparency) listed the fingerprints
+without DER in its CA table. Retain the prior 9 of 15 exact matches and
+all 15 exclusions. The missing entries are reported expired and revoked.
+These snapshots cannot establish current revocation status.
+
 Retain [CCADB attribution and terms](https://www.ccadb.org/rootstores/usage#ccadb-data-usage-terms)
 and [CDLA-Permissive-2.0](../../crates/tls/CDLA-Permissive-2.0.txt).
 Record hashes and observations only. No archive bodies are redistributed.

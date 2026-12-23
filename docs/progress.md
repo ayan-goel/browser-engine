@@ -8,6 +8,35 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Combined ownership and evidence checks
+
+**2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**
+
+At `fb22b50` the combined release guest passed all five isolated
+checkpoint tests on arm64 macOS 27.2.1 and Linux x86-64. The existing
+fixed pauses observed 22 then 7,360 pixels on both platforms. The first
+count is only six above the minimum. Recheck after any guest change.
+Both hosts also passed the RGB and display policy tests, all three
+broker preflight checks and all seven WPT checks. Of 592 observations,
+319 matched, 268 remained known failures and five were skipped. No
+unexpected results. The source suite now includes signed artifact
+metadata tests and synthetic child wait receipts.
+
+Two [Apple release input builds](decisions/139-apple-inputs.md#combined-renderer-replay)
+agreed. Only the renderer row changed from the earlier 67-row record.
+The [development-signed composition](decisions/140-signed-evidence.md#combined-build-at-fb22b50)
+matched two page bands and refused both wrong callers. Its five file
+hashes were stable across the run. The compiler recipe remaps paths and
+the signing recipe does not. Their different guest hashes cannot establish
+binary identity across those recipes. No independent audit or public trust
+approval follows from this work.
+
+The [four further archive checks](decisions/127-issuer-seven.md#further-offline-comparison)
+yielded no exact matches for the six remaining records. Keep all 15
+denials. The public handshake cannot accept the current empty status
+source. The owned-child study still lacks atomic launch binding. All
+public loading and distribution gates remain closed.
+
 ## Redirect admission
 
 **2026-12-22 · Revision 0.76-fresh-hop.1 · M4 · F02–F03, N02**

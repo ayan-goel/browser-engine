@@ -68,6 +68,21 @@ locations otherwise retain checkout names. Reject residual private
 prefixes before hashing. This costs a separate clean build and yields
 identities for this instrumented recipe only.
 
+## Combined renderer replay
+
+The original record at `6dbcae3` used the renderer from `debf688`,
+SHA-256 `609cad6060e5f5c58263d40a6a924a61a6e6405422cdd117a215de1fb1970aa4` after path remapping.
+At `fb22b50` two fresh Apple builds with the new box and paint code
+agreed on SHA-256 `beaca278864843bc7df4f93971c2c04db46dbd2b7ef037ec591e98443ce385ad` for that row. The other 66 rows,
+including all 24 native objects and four generated IR hashes, matched
+the earlier report exactly. The updated [record](../../tests/audit-scope/apple.txt)
+has SHA-256 `d6a84d27a15ae8a1e7b92f7beedc57561bb510ff0d04d174356a9ab3d52bf489`.
+
+This guest uses remapped compiler paths. The separately
+[signed package](140-signed-evidence.md) uses the ordinary build recipe.
+Compare the inputs of each recipe separately. Neither digest authenticates
+the other binary.
+
 ## Limits
 
 Assume trusted tools, SDK, local checkout, Cargo configuration and
