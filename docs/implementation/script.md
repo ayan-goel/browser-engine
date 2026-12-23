@@ -5,9 +5,12 @@
 The [supervisor](../../crates/script/tests/supervisor/mod.rs) launches only
 [compiled cases](../../crates/script/src/main.rs). A [VM](../../crates/script/src/runtime.rs)
 drains native jobs after each task and advances [virtual timers](../../crates/script/src/tasks.js).
-The queue appends nondecreasing deadlines, removes a dispatched callback
-at the head and counts only the live suffix. Earlier deadlines still need
-ordered insertion. Cancellation searches only live timers.
+The queue appends nondecreasing deadlines and inserts earlier ones after
+their peers. Remove timeouts before calling them. Keep a running interval
+at the head until cancellation or reinsertion so both guards still count
+it. The [compiled checks](../../crates/script/src/runtime/timer_turns.rs)
+exercise argument lifetime, shared cancellation and turn limits under
+[ADR 205](../decisions/205-timer-turns.md).
 A [single-use child](../../crates/script/tests/supervisor/child.rs) checks
 output and retires a [running timer](../../crates/script/src/navigation.rs)
 before starting its replacement. See [ADR 023](../decisions/023-script.md) and the

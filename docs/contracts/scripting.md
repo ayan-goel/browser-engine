@@ -41,6 +41,12 @@ with InvalidCharacterError before writing any part of a batch.
 Use one checked class write for a changed serialization. Throw TypeError
 on a refused edit and preserve the old attribute and rendering state.
 
+**Virtual timers.** Follow the [compiled timer contract](../decisions/205-timer-turns.md).
+Both setters forward arguments and share handles. Either clear function
+can remove an interval during its own callback. Rearm surviving intervals
+after the callback and before jobs. A zero interval uses a separate turn
+for every firing. Refuse unsafe deadlines and stop before turn 1,001.
+
 **Fixture submissions.** In the compiled case only, support text input
 values, cancelable requestSubmit and UTF-8 URL-encoded GET and POST to
 `fixture://reader/submit`. Resolve GET fetch only to `fixture://reader/data`.

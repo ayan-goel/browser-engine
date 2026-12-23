@@ -181,6 +181,7 @@
 | [202 · Reader media widths](202-reader-width.md) | Offline fixtures | M6, X1, B04–B05, N01–N02, R05–R09, S03, logical width during preparation and reflow, image reuse and focus |
 | [203 · Width-aware packets](203-width-packets.md) | Offline fixtures | M6, X1, R05–R09, S03, discovery and raster width agreement |
 | [204 · Offline DOM actions](204-dom-actions.md) | Compiled fixtures only | M5, J01–J02, R03, R05, R08, S03, listener removal, nested dispatch and live class edits |
+| [205 · Virtual timer turns](205-timer-turns.md) | Compiled fixtures | M5, J01–J02, S03, callback arguments, interval cancellation, tie order and shared budgets |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -28,6 +28,9 @@ a Rust callback per hook event and may reject valid programs early.
 
 ## Timer dispatch
 
+[ADR 205](205-timer-turns.md) retains this dispatch rule for timeouts
+and keeps repeating timers charged during their callbacks.
+
 A shift on each tick moves every remaining timer, even in a queue of
 equal deadlines. Advance an index instead. Delete each reference before
 calling the function and reuse the existing turn limit to bound the

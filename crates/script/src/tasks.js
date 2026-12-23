@@ -43,17 +43,11 @@
     globalThis.queueMicrotask = callback => {
         enqueue(callback);
     };
-    globalThis.setTimeout = (callback, delay = 0) => {
-        if (typeof callback !== "function" || !safeInteger(delay)) {
-            throw new TypeError("timer");
-        }
-        reserve(true);
-        const due = now + max(0, delay);
+    function insert(entry) {
+        const due = entry.due;
         // Timer bursts often share one deadline. Appending preserves
         // registration order without scanning or shifting earlier entries.
         const tail = timers.length;
-        resizeTimers(tail - head + 1);
-        const entry = { id: ++serial, callback, due };
         if (tail === head || timers[tail - 1].due <= due) {
             timers[tail] = entry;
             timers.length++;
@@ -67,9 +61,27 @@
             }
             splice(start, 0, entry);
         }
-        return serial;
-    };
-    globalThis.clearTimeout = id => {
+    }
+    function register(callback, delay, args, repeat) {
+        if (typeof callback !== "function" || !safeInteger(delay)) {
+            throw new TypeError("timer");
+        }
+        const period = max(0, delay);
+        const due = now + period;
+        // Reject inexact deadlines before charging either budget. Rounding
+        // could merge distinct turns or leave a positive interval stuck.
+        if (!safeInteger(due)) throw new RangeError("timer deadline");
+        reserve(true);
+        resizeTimers(timers.length - head + 1);
+        const id = ++serial;
+        insert({ id, callback, args, due, period: repeat ? period : null });
+        return id;
+    }
+    globalThis.setTimeout = (callback, delay = 0, ...args) =>
+        register(callback, delay, args, false);
+    globalThis.setInterval = (callback, delay = 0, ...args) =>
+        register(callback, delay, args, true);
+    globalThis.clearTimeout = globalThis.clearInterval = id => {
         for (let i = head; i < timers.length; i++) {
             if (timers[i].id !== id) continue;
             splice(i, 1);
@@ -85,14 +97,27 @@
             reject(true);
             throw new RangeError("timer turns");
         }
-        // Release the callback before invoking it. Consumed indices are
-        // bounded by the turn limit, and draining never moves the suffix.
         const next = timers[head];
-        delete timers[head++];
-        resizeTimers(timers.length - head);
-        pending--;
         now = next.due;
-        apply(next.callback, globalThis, []);
+        if (next.period === null) {
+            // A one-shot frees its slot before the callback can enqueue work.
+            delete timers[head++];
+            resizeTimers(timers.length - head);
+            pending--;
+        }
+        apply(next.callback, globalThis, next.args);
+        // INVARIANT: new deadlines cannot precede now. An interval stays
+        // charged at the head unless cleared, even if the callback adds a
+        // timer for the same instant. Reinsert it behind those peers.
+        if (timers[head] === next) {
+            next.due = now + next.period;
+            if (!safeInteger(next.due)) {
+                reject(true);
+                throw new RangeError("interval deadline");
+            }
+            delete timers[head++];
+            insert(next);
+        }
         return true;
     };
 })

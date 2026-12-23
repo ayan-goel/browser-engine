@@ -932,6 +932,15 @@ A [test session](docs/decisions/098-script-session.md) sends one compiled input
 or one timer turn and paints after each task. Only the current document and
 operation may publish a frame.
 
+In [compiled timer cases](docs/decisions/205-timer-turns.md), pass trailing
+arguments to function callbacks for both setTimeout and setInterval. Use one
+virtual queue and handle space. Either clear function cancels either kind,
+including a running interval. Keep intervals charged until cleared. Reinsert
+after the callback behind equal deadlines, then drain jobs before another
+turn. Require safe integer delays and deadlines, clamp negative delays to
+zero and count every firing toward the existing 1,000 turns per VM.
+No real-time scheduling or runtime input.
+
 ## Data
 
 **P01–P04.** Separate normal local records from private in-memory state.
@@ -1046,6 +1055,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.90-dom.1 | 2026-12-23 | [Offline DOM actions](docs/progress.md#offline-dom-actions) cover listener lifetime and class-driven rendering (M5, J01–J02, R03, R05, R08, S03). |
+| 0.90-timers.1 | 2026-12-23 | [Virtual timer turns](docs/progress.md#virtual-timer-turns) cover callback arguments, intervals, cancellation and shared queue limits (M5, J01–J02, S03). |
 | 0.89 | 2026-12-23 | [Responsive verification](docs/progress.md#responsive-verification) covers 432 local cases, reader resize and width-aware packet rendering (M6, X1, B04–B05, R05–R09, S03). |
 | 0.89-width-packets.1 | 2026-12-23 | [Responsive packets](docs/progress.md#responsive-packets) use the same CSS viewport width during discovery and layout (M6, X1, R05–R09, S03, V01–V04). |
 | 0.89-media.1 | 2026-12-23 | [Screen width queries](docs/progress.md#screen-width-queries) in the offline cascade (M6, X1, R05–R06, R08–R09, F04, S03, V01–V04). |
