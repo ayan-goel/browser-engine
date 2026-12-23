@@ -1,6 +1,7 @@
 mod blocks;
 pub(super) use blocks::Continuation;
 mod content;
+mod emergency;
 mod fit;
 mod intrinsic;
 mod preserved;
@@ -29,7 +30,7 @@ struct Space {
 pub(super) struct Lines<'a> {
     // Intrinsic table probes reuse ordinary joining and forced breaks.
     // Maximum content disables soft wrapping without changing percentages.
-    pub(super) max_content: bool,
+    pub(super) table_probe: Option<table::Probe>,
     pub(super) widest: f64,
     pub(super) marker: Option<marker::Outside>,
     pub(super) block_style: Option<&'a Computed>,

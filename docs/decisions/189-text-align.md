@@ -5,7 +5,7 @@
 ## Cascade
 
 Keep start, left, center, right and end as distinct computed values.
-The [parser](../../crates/engine/src/css/text_align.rs) consumes one
+The [parser](../../crates/engine/src/css/line_keywords.rs) consumes one
 case-insensitive identifier, including escapes. Initial selects start.
 Inherit and unset copy the parent. With no layers or UA alignment,
 revert and revert-layer also expose inheritance. Revisit rollback

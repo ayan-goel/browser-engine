@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.86 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.87-wrap.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -477,6 +477,9 @@ owner and the ordinary service builds separate.
   Inherit [text-align](docs/decisions/189-text-align.md) in styled fixtures.
   Retain start (initial), left, center, right and end as distinct values
   through `Computed::text_align()`. Ignore unsupported declarations as a unit.
+  Inherit [overflow-wrap](docs/decisions/194-overflow-wrap.md) as normal
+  (initial), anywhere or break-word. Cascade word-wrap as the same property.
+  Reject unsupported values as a unit. Expose `Computed::overflow_wrap()`.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -553,6 +556,12 @@ owner and the ordinary service builds separate.
   breaks from alignment but retain their painted and linked advances.
   Count fitting whitespace on forced and final lines and keep overflowing
   lines at the leading edge. Defer justification and other directions.
+  In styled horizontal lines, keep ordinary break opportunities first.
+  With anywhere or break-word, split a still overflowing identifier or link
+  between complete Latin clusters on a fresh line. Preserve combining marks,
+  inline edges, decoration and hits. Suppress emergency breaks when white-space
+  forbids wrapping. Only anywhere reduces minimum intrinsic width. Keep
+  preferred widths and validate whole runs before fitting any prefix.
   Collapse whitespace as in normal flow for nowrap, but allow overflow
   instead of soft wrapping.
   Preserve forced breaks and preformatted newlines. In pre-line, wrap as
@@ -953,6 +962,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.87-wrap.1 | 2026-12-23 | [Emergency text wrapping](docs/progress.md#emergency-text-wrapping) in offline styled lines and intrinsic sizing (M6, X1, R05–R09, S03, V01–V04). |
 | 0.86 | 2026-12-23 | [Local compatibility verification](docs/progress.md#local-compatibility-verification) joins the 108 authored observations, short-page measurements and offscreen chrome study (M6, M7, D01, X1, R05–R09, S03). |
 | 0.86-page-patterns.1 | 2026-12-23 | [Local page patterns](docs/progress.md#local-page-patterns) exercise combined selectors, sizing and alignment at two widths (M6, X1, R05–R09, V01–V04). |
 | 0.86-attribute.1 | 2026-12-23 | [HTML attribute selectors](docs/progress.md#html-attribute-selectors) for offline fixtures and separate local observations (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

@@ -2,6 +2,16 @@ use super::*;
 
 impl<'a> Lines<'a> {
     fn start_line(&mut self, flow: &mut Flow<'_>, mut width: f64, hanging: usize) {
+        // The ordinary separator already won. Only an overflow on the
+        // fresh line can use emergency breaks. Preserve nonfinite geometry
+        // so an invalid whole run still fails replay, even offscreen.
+        if width.is_finite()
+            && width > flow.line_width()
+            && !matches!(self.table_probe, Some(table::Probe::Max))
+            && self.wrap_overflow(flow, width, hanging)
+        {
+            return;
+        }
         if flow.floats.is_some() {
             // Tabs use the containing block origin, even when an exclusion
             // displaces the first word or the group moves to another band.
@@ -108,7 +118,8 @@ impl<'a> Lines<'a> {
         // Measurement can return infinity for over-budget runs. Preserve the
         // invalid run for replay refusal without merging the next word into it.
         let available = flow.line_width();
-        let fit = if !self.max_content && hanging > 0 && candidate > available {
+        let max_content = matches!(self.table_probe, Some(table::Probe::Max));
+        let fit = if !max_content && hanging > 0 && candidate > available {
             // Joined runs can span two modes. A pre-wrap suffix cannot
             // hang a break-spaces advance already committed to this line
             // or remove padding that came after it.
@@ -123,7 +134,7 @@ impl<'a> Lines<'a> {
         } else {
             candidate
         };
-        if !candidate.is_finite() || !self.max_content && fit > available {
+        if !candidate.is_finite() || !max_content && fit > available {
             self.flush(flow, None, self.line_hang);
             self.start_line(flow, standalone, hanging);
         } else {

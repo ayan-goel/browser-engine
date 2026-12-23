@@ -39,8 +39,8 @@ impl Lines<'_> {
                 _ => span.width,
             };
         }
-        if hanging > 0 {
-            minimum = preserved::fit_width(minimum, &self.word, measure, hanging);
+        if minimum.is_finite() {
+            minimum = emergency::minimum(&self.word, measure, font, hanging, minimum);
         }
         probe.widths.minimum = probe.widths.minimum.max(minimum);
         for mut span in self.word.drain(..) {

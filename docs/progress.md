@@ -8,6 +8,67 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Emergency text wrapping
+
+**2026-12-23 · Revision 0.87-wrap.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+[ADR 194](decisions/194-overflow-wrap.md) adds an inherited choice for
+overflow-wrap and its word-wrap alias. Take natural breaks first. Search
+complete clusters on an overflowing fresh line using growing steps
+and refinement. Scanning every prefix repeats the longest measurements.
+Splitting up front would lose both kerning and the original run check.
+Only anywhere affects the minimum width. Break-word can still split at
+a definite used width. General Unicode segmentation remains open.
+
+On `df839db` with the [authored tests](../tests/compat/overflow_wrap.md),
+7 of 24 matched, all five initial native controls failed and the guest
+returned unsplit heights of 24, 48 and 24 px in its depth, mask and
+run controls. The first temporary typography field raised specified
+storage to 600 bytes. Grouping the choice beside the other properties
+restored 592. Computed, declaration and suspended flow sizes stayed at
+232, 176 and 712 bytes. A malformed-value test initially closed its
+own HTML attribute with a CSS quote. A separate float regression exposed
+a stranded cluster at x = 30 in a fully excluded 30 px column. Clearing
+the first cluster before choosing the slice restored the 30 px line
+below the float.
+
+[Scoped verification](verification/rendering.md#emergency-text-wrapping)
+used Rust 1.88.0 on Linux x86-64 6.8.0-147-generic, one Cargo job and
+locked offline inputs. In debug and release, 364 selected CSS, styled and paint
+checks passed (102 filtered), along with 11 overflow-wrap, six alignment,
+five mixed context, nine WPT and seven allocation tests. All 24 new
+local rows and the independent 592 pinned observations matched. All
+16 fixture and 24 WPT checksums passed. The 4,096-letter measurement
+control counted 16,382, 20,477, 38,942, 58,364 and 55,295 bytes at
+capacities 1, 3, 127, 2,049 and 4,095. This counts callback input,
+without a timing claim. All six ordinary release allocation streams
+matched the base with three warm-ups and 100 measured cycles apiece.
+Combined stdout SHA-256 was
+`1941b024bb2fb197e2dd3507d9ce9793d5994cc364089807015db82bf2435dcb`.
+
+The first run control expected 64 lines. The pinned serif kern table
+subtracts 76 design units for each pair of ones. At 20 px, 69 fit
+in 640 px, giving 60 lines and the observed height of 1,440 px.
+The three [guest tests](../crates/isolator/tests/overflow_wrap.rs)
+passed on both host profiles with the same release guest. Complete
+native v4 replies matched under all four masks and at both offsets.
+At 4,096 scalars the guest used 25,329,362 fuel and 4,194,304 bytes of
+linear memory. At depth 256 it used 18,230,859 fuel and 4,456,448 bytes.
+The next scalar failed Layout and the next depth failed Document.
+Both recovered on new requests. Guest SHA-256 was
+`83a11dc17acbace0b6dbad97389ffe7cd086d6e5aa20b15f9e1ef90c136958f8`.
+
+Both host profiles passed five of seven isolator library checks.
+The unchanged [fixed paint checks](decisions/071-paint-checkpoint.md)
+failed with Trap at 5,991,000 fuel on v2 and 5,996,000 on v4.
+Diagnostics found v2 at 6,011,000 with 36 then 8,640 pixels and
+v4 at 6,020,000 with 296 then 30,720. Keep both open for integration.
+Scoped strict Clippy passed in both profiles. Rust formatting,
+the single-engine guard, 239-document validation and staged
+whitespace checks passed. No Mac, signed build, workspace suite or
+live page. No permission,
+dependency, checkpoint, budget, scripting, public access or gate change.
+
 ## Local compatibility verification
 
 **2026-12-23 · Revision 0.86 · M6, M7 · D01, X1, R05–R09, S03**

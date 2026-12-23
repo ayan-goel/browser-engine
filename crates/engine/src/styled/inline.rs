@@ -1,5 +1,5 @@
 use super::*;
-use crate::css::Edges;
+use crate::css::{Edges, OverflowWrap};
 
 #[derive(Clone, Copy)]
 pub(super) struct InlineBox<'a> {
@@ -79,6 +79,7 @@ pub(super) struct Inline {
     pub line_height: f64,
     pub color: u32,
     pub underline: bool,
+    pub wrap: OverflowWrap,
     pub link: Option<usize>,
 }
 
@@ -89,6 +90,11 @@ impl Inline {
             line_height: style.line_height,
             color: style.color,
             underline: style.underline,
+            wrap: if style.white_space().wraps() {
+                style.overflow_wrap()
+            } else {
+                OverflowWrap::Normal
+            },
             link,
         }
     }

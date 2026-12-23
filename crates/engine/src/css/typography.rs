@@ -1,5 +1,5 @@
 use super::{
-    Computed, LineHeight, TextAlign, WhiteSpace, WhiteSpaceTrim,
+    Computed, LineHeight, OverflowWrap, TextAlign, WhiteSpace, WhiteSpaceTrim,
     declaration::Choice::{self, *},
     line_calc::Calculation,
     space,
@@ -64,7 +64,14 @@ impl Text {
         }
     }
 
-    pub fn resolve(&self, parent: &Computed, rem: f64, root: bool, output: &mut Computed) {
+    pub fn resolve(
+        &self,
+        parent: &Computed,
+        rem: f64,
+        root: bool,
+        wrap: Choice<OverflowWrap>,
+        output: &mut Computed,
+    ) {
         let size = self.size.resolve(INITIAL_SIZE, parent.font.size, |n| {
             n.pixels(parent.font.size, rem)
         });
@@ -95,7 +102,8 @@ impl Text {
         let align = self
             .align
             .resolve(TextAlign::Start, parent.text_align(), |v| v);
-        output.set_line(height, align);
+        let wrap = wrap.resolve(OverflowWrap::Normal, parent.overflow_wrap(), |v| v);
+        output.set_line(height, align, wrap);
     }
 }
 

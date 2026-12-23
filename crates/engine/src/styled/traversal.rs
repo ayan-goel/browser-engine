@@ -16,7 +16,7 @@ pub(super) fn walk<'a>(
 ) -> (Flow<'a>, f64) {
     let mut contexts = Contexts::new(block_style, probe);
     let mut lines = Lines::for_block(block_style);
-    lines.max_content = matches!(probe, Some(table::Probe::Max));
+    lines.table_probe = probe;
     let plan = &input.plan;
     let ruby = ruby::Context::new(input.doc, input.styles, &input.trimmed, plan.as_ref());
     // Keep formatting contexts off the native call stack even at the

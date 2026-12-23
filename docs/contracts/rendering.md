@@ -1,7 +1,7 @@
 # Rendering and fixture formats
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
-RGBA function names, `text-align` and `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
+RGBA function names, `text-align`, `overflow-wrap`, `word-wrap` and `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
 keywords `flex`, `inline-flex`, `grid`, `inline-grid`, `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
 `ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
@@ -362,8 +362,14 @@ Unsupported combinations leave the prior mode and flags intact. Trim collapsed
 spaces at line edges. Keep the first space's style and any soft break
 in a collapsed sequence. Use the nearest common ancestor's wrapping
 mode at inline image boundaries. Keep visible `br` breaks in every mode.
-An unbreakable group can overflow its container. The font run limits
-still apply to the resulting spans.
+Normal overflow-wrap allows the group to overflow its container.
+Under [ADR 194](../decisions/194-overflow-wrap.md), anywhere and
+break-word can split an overflowing group between Latin clusters
+after taking available ordinary breaks. Preserve U+0300–036F marks
+with their base. Honor nowrap, pre and preserve-breaks nowrap.
+Only anywhere contributes emergency breaks to minimum widths.
+Validate complete font runs before splitting. Keep the last fragment
+available to subsequent content.
 
 No clipping at a fixed-height block unless a separate clip applies.
 Include horizontal inline margins, padding and borders when choosing breaks.

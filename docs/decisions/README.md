@@ -168,6 +168,7 @@
 | [189 · Horizontal text alignment](189-text-align.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, inherited LTR alignment, hanging whitespace, line geometry and hits |
 | [190 · Short line measurement](190-short-layout.md) | Offline | M6, R06–R09, S03, V01–V04, standalone advances, lazy key admission and paired callback replay |
 | [191 · Reader chrome](191-reader-chrome.md) | Design study only | M7, D01, B01–B05, B08–B10, sidebar and ribbon comparison in offline fixtures |
+| [194 · Emergency text wrapping](194-overflow-wrap.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, inherited overflow-wrap, bounded cluster fitting and intrinsic minima |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
