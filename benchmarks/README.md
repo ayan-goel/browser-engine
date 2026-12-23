@@ -3,6 +3,10 @@
 The [M4 page cost study](page-cost.md) measures fresh interpreter
 processes independently of this native M6 baseline.
 
+The [cascade comparison](cascade.md) times style computation on the
+three reader pages, themed documentation and repeated rows. It checks
+resource callbacks and complete output before collecting paired samples.
+
 The [joined line study](line-speed.md) compares layout separately,
 including long paragraphs that the single-character rows cannot model.
 From revision 0.80-line-speed.1 these native examples use one fresh

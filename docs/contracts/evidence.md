@@ -7,6 +7,12 @@ Verify output before accepting samples. Retain the environment, raw timings,
 warm-up policy, medians, dispersion and process peak memory. This single-build
 [baseline](../../benchmarks/README.md) is partial M6 evidence.
 
+For the [paired cascade study](../../benchmarks/cascade.md), time
+width-aware style computation on a parsed tree, including sheet lookup
+and parsing. Compare computed maps in DOM order, media flags, resource
+callbacks, scenes and complete frames before sampling. Count requests
+separately from timings.
+
 The [retained viewport study](../../benchmarks/README.md#retained-viewport)
 separates repaint after scrolling from the reflow and repaint on resize.
 Timing begins with an available scene, after any input handling.

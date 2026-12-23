@@ -64,6 +64,41 @@ in [cascade](../../crates/engine/src/css/tests.rs),
 map without font measurement, disk resources or network access. Geometry and
 pixel checks remain separate.
 
+## Cascade costs
+
+For [ADR 206](../decisions/206-cascade.md), run the [two-tree
+comparison](../../benchmarks/cascade.md#reproduction) and the controls
+below from the checkout supplying the probe. Use cached dependencies
+and Rust 1.88.0. Keep one job at nice level 12 and run both host
+profiles with the same optimized guest.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+sha256sum -c tests/wpt/SHA256SUMS
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+sha256sum "$BROWSER_RENDER_MODULE"
+for flag in '' --release; do
+    nice -n 12 cargo test --offline --locked $flag -p engine --lib css:: -- --nocapture
+    nice -n 12 cargo test --offline --locked $flag -p engine --test media_width --test attributes --test structural --test selector_lists --test wpt --example viewport-alloc --no-fail-fast -- --nocapture
+    nice -n 12 cargo clippy --offline --locked $flag -p engine --lib --tests --example viewport-alloc -- -D warnings
+    nice -n 12 cargo test --offline --locked $flag -p isolator --features paint-checkpoint --test media_width --test attributes --test structural --test selector_lists --lib --no-fail-fast -- --nocapture
+done
+python3 -B benchmarks/test_paint_work.py
+python3 -B benchmarks/test_cascade.py
+nice -n 12 sh tests/single-engine.sh
+python3 tests/documentation.py
+git diff --cached --check
+```
+
+Check no stale matches across siblings, maximum matching specificity,
+repeated classes, inline variables and both importance levels. Require
+the same extra allocation requests and bytes above an empty sheet for
+8 and 8,192 identical single-class matches. Check the [media controls](#screen-width-queries),
+all four guest masks, discovery names, hit edges and frames separately
+from the [pinned observations](../../tests/wpt/README.md#combined-observations).
+Report both original paint samples even on failure. Preserve all limits.
+
 ## Screen width queries
 
 Run both native profiles and use one rebuilt release guest for the

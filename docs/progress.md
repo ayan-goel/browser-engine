@@ -8,6 +8,54 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Cascade costs
+
+**2026-12-23 · Revision 0.90-cascade.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+The [baseline profile](../benchmarks/results/cascade-profile.txt) at
+`51a8ca1` showed selector work on repeated rows and the theme. The new
+allocation control failed before implementation. Over the empty sheet,
+eight siblings added 81 requests for 9,938 bytes and 8,192 added 32,817
+for 2,530,610 bytes. [ADR 206](decisions/206-cascade.md) keeps two
+vectors for one style pass and the first matching class outside the
+set. Retaining both capacities costs space until the pass ends but
+avoids allocating on each sibling without caching matching decisions.
+Preserve the full selector and declaration order. With one matching
+class, the same test now adds 52 calls and 7,698 bytes at both sizes.
+
+The [paired comparison](../benchmarks/cascade.md#linux-results) used
+two release captures on Linux x86-64 with Rust 1.88.0, one offline
+job and nice 12. Both matched styles, media flags, sheet lookups,
+picture callbacks, scenes and recovered RGBA at 1,024 and 320 px on
+all eight pages. Median paired time on the wide theme fell by 166
+and 185 µs. Index and guide kept identical allocation requests. Color
+fell from 330 to 272 calls. Timing was noisy on all three ordinary
+pages and the largest repeated tree. No general latency claim.
+
+The [focused controls](verification/rendering.md#cascade-costs) in
+debug and release each passed 146 CSS tests, 11 allocation tests and
+17 native integration tests. All 192 selected local observations and
+592 pinned observations passed, with zero skips. Computed, Declaration
+and Specified measured 232, 176 and 592 bytes. Matching nested media
+blocks added nine requests for 526 bytes at both sibling counts.
+
+The optimized guest SHA-256 was
+`3fa5eef468935dd7af7b3f045ec37914c115656b16f80b4038b4db3394be1e44`.
+Both profiles passed all seven guest comparisons, including discovery,
+media breakpoints and each style mask. Five of seven isolator library
+tests passed in each profile. Both original [paint observations](decisions/071-paint-checkpoint.md)
+failed with Output at 6,097,000 fuel for v2 and 6,102,000 for v4.
+The diagnostics found 37,440 then 70,080 pixels at 6,033,000 and
+32,960 then 65,600 at 6,038,000 respectively. Leave the positions,
+5,000-unit second slice, acceptance checks and budgets unchanged.
+Recheck on the integrated guest before reviewing either position.
+
+Strict engine Clippy in both profiles, Rust formatting, shell syntax,
+16 fixture and 24 WPT checksums, 19 benchmark report tests, the
+single-engine guard, documentation and staged whitespace checks passed.
+No Mac, full workspace or live page checks here. No dependency, gate
+or permission change.
+
 ## Responsive verification
 
 **2026-12-23 · Revision 0.89 · M6 · X1, B04–B05, R05–R09, S03**
