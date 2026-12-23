@@ -2,7 +2,12 @@
 set -eu
 umask 077
 test "$(uname -s -m)" = "Darwin arm64"
-test "$#" = 1
+test "$#" = 1 || test "$#" = 2
+case "${2:-}" in
+    "") development=0 ;;
+    --development) development=1 ;;
+    *) exit 2 ;;
+esac
 case "$1" in
     debug) profile=dev; opt=-Onone ;;
     release) profile=release; opt=-O ;;
@@ -28,7 +33,9 @@ build=$(uuidgen)
 case "$build" in *[!0-9A-F-]*) exit 1 ;; esac
 test "${#build}" = 36
 client="local.browser-engine.xpc-raster-$build"
-sed "s/\"local.browser-engine.rust\"/\"$client\"/" crates/platform-macos/Renderer/Identity.swift \
+original=local.browser-engine.rust
+if test "$development" = 1; then original=$original.signedcheck; fi
+sed "s/\"$original\"/\"$client\"/" crates/platform-macos/Renderer/Identity.swift \
     > "$work/Identity.swift"
 grep -qF "static let client = \"$client\"" "$work/Identity.swift"
 
@@ -36,6 +43,7 @@ sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/renderer.wasm"
 cargo build --offline --locked -p isolator --lib --features host-probe --profile "$profile"
 compile() {
+    if test "$development" = 1; then set -- -D LOCAL_DEVELOPMENT "$@"; fi
     swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 "$opt" \
         -module-cache-path "$work/swift" -D PACKAGED_RENDERER -Xlinker -dead_strip \
         "$work/Identity.swift" tests/macos/FixtureFrame.swift "$study/Study.swift" "$@"
@@ -51,7 +59,15 @@ sign() {
 info="$service/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$client.renderer" "$info"
 plutil -insert ClientBuild -string "$build" "$info"
-sign "$service" "$client.renderer"
+if test "$development" = 1; then
+    # The temporary service signature determines the actual selected team.
+    # Never choose credentials from the service plist.
+    . crates/platform-macos/Pages/signing.sh
+    select_signer --signed-composition
+    seal "$service" "$client.renderer" crates/platform-macos/Bundle/Browser.entitlements
+else
+    sign "$service" "$client.renderer"
+fi
 codesign -dvvv "$service" 2>"$work/signature"
 digest=$(sed -n 's/^CDHash=//p' "$work/signature")
 test "${#digest}" = 40
@@ -64,7 +80,11 @@ plutil -replace CFBundleExecutable -string Study "$info"
 plutil -replace CFBundleName -string Study "$info"
 plutil -insert StudyBuild -string "$build" "$info"
 plutil -insert NestedCDHash -string "$digest" "$info"
-sign "$app" "$client"
+if test "$development" = 1; then
+    printf '%s\n%s\n' "$identity" "$team" | python3 -B "$study/development.py" "$app" "$build"
+else
+    sign "$app" "$client"
+    python3 -B "$study/evidence.py" "$app" "$build"
+fi
 sh tests/network-child.sh "$app"
-python3 -B "$study/evidence.py" "$app" "$build"
 (cd / && env -i "$app/Contents/MacOS/Study" </dev/null)

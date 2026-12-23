@@ -32,7 +32,20 @@ def check_embedding(guest, client, service):
     artifact("Raster", "arm64", service, guest)
 
 
-def observe(bundle, executable):
+def check_signer(service, selection):
+    fields = {key: service[key] for key in ("DevelopmentLeaf", "DevelopmentTeam") if key in service}
+    expected = {}
+    if selection is not None:
+        leaf, team = selection
+        if (not re.fullmatch("[0-9A-F]{40}", leaf) or leaf == "0" * 40
+                or not re.fullmatch("[A-Z0-9]{10}", team)):
+            raise ValueError("Invalid development selection")
+        expected = {"DevelopmentLeaf": leaf, "DevelopmentTeam": team}
+    if fields != expected:
+        raise ValueError("Unexpected service caller pins")
+
+
+def observe(bundle, executable, selection):
     info = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
     folder = bundle / "Contents/MacOS"
     binary = folder / executable
@@ -42,8 +55,13 @@ def observe(bundle, executable):
     digest = signature(bundle, info["CFBundleIdentifier"], {SANDBOX})
     display = subprocess.run(["codesign", "-dvvv", bundle], check=True,
                              text=True, capture_output=True)
-    if "Signature=adhoc" not in display.stderr.splitlines():
-        raise ValueError("Expected ad hoc signing")
+    fields = display.stderr.splitlines()
+    if selection is None:
+        if "Signature=adhoc" not in fields:
+            raise ValueError("Expected ad hoc signing")
+    elif (f"TeamIdentifier={selection[1]}" not in fields
+          or not any(line.startswith("Authority=Apple Development:") for line in fields)):
+        raise ValueError("Expected local development signing")
     return info, digest, binary.read_bytes()
 
 
@@ -51,7 +69,7 @@ def verify(bundle, rule):
     subprocess.run(["codesign", "--verify", "--strict", "-R=" + rule, bundle], check=True)
 
 
-def audit(app, build):
+def audit(app, build, selection=None):
     workspace = json.loads(cargo("metadata", "--no-deps", "--format-version", "1"))
     check_graph({p["name"] for p in workspace["packages"]}, "isolator",
                 "isolator:embedded,host-probe", features="host-probe", allowed={"wasmi"})
@@ -59,9 +77,10 @@ def audit(app, build):
     renderer = services / "Renderer.xpc"
     if list(services.iterdir()) != [renderer]:
         raise ValueError("Unexpected service layout")
-    host, outer, client = observe(app, "Study")
-    service, inner, binary = observe(renderer, "Renderer")
+    host, outer, client = observe(app, "Study", selection)
+    service, inner, binary = observe(renderer, "Renderer", selection)
     check_pair(build, host, service, inner)
+    check_signer(service, selection)
     if service["CFBundlePackageType"] != "XPC!" or service["XPCService"] != {
             "ServiceType": "Application", "RunLoopType": "NSRunLoop"}:
         raise ValueError("Unexpected service configuration")
@@ -69,7 +88,10 @@ def audit(app, build):
     verify(renderer, f'identifier "{service["CFBundleIdentifier"]}" and cdhash H"{inner}"')
     guest = Path("target/renderer.wasm").read_bytes()
     check_embedding(guest, client, binary)
-    print(f"build={build} client={outer} service={inner} guest={sha256(guest).hexdigest()}")
+    if selection is None:
+        print(f"build={build} client={outer} service={inner} guest={sha256(guest).hexdigest()}")
+    else:
+        print("Verified development pair, sealed service identity and guest placement")
 
 
 if __name__ == "__main__":

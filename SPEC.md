@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.81-restore-clock.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.81-signed-xpc.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -176,6 +176,12 @@ role and sealed CDHash at the client. Check the full trusted reference and
 an explicit empty refusal on repeat within the same activation. This fixture grants
 no authority and cannot establish pre-entry selection, fresh worker
 exit, cancellation or process resource enforcement.
+
+In the separate [local development XPC test](docs/decisions/175-signed-xpc.md),
+verify the sealed service on disk before connection. Require the same
+role and CDHash for messages, a responsible app constraint with team
+and identifier, and the signed caller leaf, team, role and build UUID.
+Keep ad hoc and development runs explicit. No production switch.
 
 In the opt-in [packaged renderer build](docs/decisions/083-packaged-renderer.md),
 run only the sealed styled document through a signed launcher and the ordinary
@@ -798,6 +804,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.81-signed-xpc.1 | 2026-12-22 | [Development XPC renderer](docs/progress.md#development-xpc-renderer) tests selection of the embedded service with paired signing checks (M4, A03, S01–S04). |
 | 0.81-restore-clock.1 | 2026-12-22 | [Snapshot return time](docs/progress.md#snapshot-return-time) checks complete CT and CRL windows across an offline read (M4, F03, S04). |
 | 0.81-paint-review.1 | 2026-12-22 | [Protocol-specific paint checks](docs/progress.md#protocol-specific-paint-checks) report v2 and v4 timing drift separately during offline verification (M4, M6, S03, V01–V04). |
 | 0.81-ct-window.1 | 2026-12-22 | [CT snapshot intervals](docs/progress.md#ct-snapshot-intervals) retain publication bounds and recheck offline history (M4, F03, S03–S04). No gate change. |

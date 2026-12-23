@@ -8,6 +8,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Development XPC renderer
+
+**2026-12-22 · Revision 0.81-signed-xpc.1 · M4 · A03, R08–R09, S01–S04**
+
+At staged tree `2ea092c091a07fe15f4d62d3aaacac13c6e8ba3a`, the
+[development pair](decisions/175-signed-xpc.md) verified the service
+signature, embedded responsible rule, caller requirements and exact
+guest placement. The service contained the interpreter and guest, so
+no second executable lookup was needed. The client also checked the
+signed bundle against its sealed service role and hash before connection.
+This still assumes a trusted bundle through activation.
+
+Both debug and release on Apple Silicon matched all 307,266 bytes and
+received the empty spent receipt for the same activation. The ad hoc
+reference passed in both profiles too. All five evidence checks passed
+on Linux and Mac in ordinary and optimized Python. No live page,
+credential change, grant, production adoption or distribution. Fresh
+exit, cancellation and terminal accounting remain open.
+
 ## Snapshot return time
 
 **2026-12-22 · Revision 0.81-restore-clock.1 · M4 · F03, S04**

@@ -184,6 +184,13 @@ activation. A timeout, error, changed activation or guest failure fails
 the run. Keep build UUIDs, CDHashes and the guest SHA-256 with the
 [results](../progress.md#embedded-xpc-raster).
 
+Only with the existing local development signing approval, append
+`--development` to each of the two build commands. This separate
+[development pair](../decisions/175-signed-xpc.md) requires the same
+reference and spent response. It must also verify the signed team
+and leaf, the responsible constraint and the final service pin. Keep
+identity data inside the private build. Do not retry as ad hoc on failure.
+
 For the underlying bridge, run the `host-probe` library test above
 in both debug and release. Use the same environment and features for
 `cargo clippy --offline --locked -p isolator --features host-probe --lib -- -D warnings`.

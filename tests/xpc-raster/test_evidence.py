@@ -1,7 +1,7 @@
 """Synthetic signing and embedding checks. Never launch an altered package."""
 import unittest
 
-from evidence import check_embedding, check_pair
+from evidence import check_embedding, check_pair, check_signer
 
 
 class EvidenceTests(unittest.TestCase):
@@ -16,6 +16,19 @@ class EvidenceTests(unittest.TestCase):
 
     def pair(self):
         check_pair(self.build, self.app, self.service, self.digest)
+
+    def test_development_requires_complete_independent_pair(self):
+        expected = ("A" * 40, "A1B2C3D4E5")
+        signed = dict(DevelopmentLeaf=expected[0], DevelopmentTeam=expected[1])
+        check_signer(signed, expected)
+        check_signer({}, None)
+        for fields, pair in [(signed, None), ({}, expected), (signed, ("B" * 40, expected[1])),
+                             (signed, (expected[0], "Z1B2C3D4E5")),
+                             (dict(DevelopmentLeaf=expected[0]), None),
+                             (dict(DevelopmentTeam=expected[1]), expected),
+                             (dict(signed, DevelopmentLeaf="0" * 40), ("0" * 40, expected[1]))]:
+            with self.assertRaises(ValueError):
+                check_signer(fields, pair)
 
     def test_exact_pair(self):
         self.pair()

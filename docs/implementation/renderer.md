@@ -84,6 +84,8 @@ The separate [XPC fixture](../decisions/169-xpc-raster.md) links the
 static isolator into a [test service](../../tests/xpc-raster/service/main.swift).
 The [client](../../tests/xpc-raster/client/main.swift) checks the fixed
 frame and a second, empty refusal. Neither role links the native engine.
+[Local development signing](../../tests/xpc-raster/development.py)
+is a separate explicit option for the same synthetic operation.
 
 ## Page packets
 

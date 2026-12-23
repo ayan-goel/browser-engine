@@ -118,6 +118,8 @@ same fixed drawing without any caller-supplied packet. Bind both peers
 before resume and require the full reference plus a spent response with
 no frame on the same activation. This study leaves exit to macOS. It
 cannot replace the lifecycle experiment or any required fresh worker.
+The [development mode](../decisions/175-signed-xpc.md) adds a signed
+caller, responsible app rule and strict preflight under the same deadline.
 
 **Packaged diagnostic.** In the [opt-in signed build](../decisions/083-packaged-renderer.md)
 the client sends only the next operation number. Require exact agreement

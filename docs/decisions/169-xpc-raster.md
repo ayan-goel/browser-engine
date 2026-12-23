@@ -55,6 +55,9 @@ monotonic client deadline covers both replies. Foundation decodes the
 reply before the client checks its length. Fixed inputs and trusted
 peers are essential here.
 
+The separate [development variant](175-signed-xpc.md) adds a
+responsible constraint, signed caller check and client preflight.
+
 ## Lifecycle limits
 
 The SDK's xpc_main(3), Runtime Management, describes system-managed

@@ -28,6 +28,13 @@ private func verifyFixture() -> Bool {
     // XPC validates incoming messages against the exact service hash
     // sealed in this client. Never accept a hash supplied by the peer.
     let deadline = DispatchTime.now() + .seconds(5)
+    #if LOCAL_DEVELOPMENT
+    // Bind preflight and message admission to the same client-sealed rule.
+    // A successful static check cannot identify a later service by itself.
+    let service = Bundle.main.bundleURL.appendingPathComponent("Contents/XPCServices/Renderer.xpc")
+    guard Identity.verify(service, against: required) == 0,
+          DispatchTime.now() < deadline else { return false }
+    #endif
     let connection = NSXPCConnection(serviceName: serviceRole)
     connection.setCodeSigningRequirement(required)
     connection.remoteObjectInterface = NSXPCInterface(with: RasterStudy.self)
