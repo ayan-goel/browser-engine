@@ -412,6 +412,28 @@ session assertions, six reviewed inputs and signed transfer observation.
 The measured queue excludes running jobs and includes all live timers
 in the shared ceiling. Do not treat this test binary as the reader.
 
+Three further cases stay below both older counters or drop an enqueue
+error. Require the VM to stop within two poll intervals of the refusal,
+status Jobs for capacity and Heap for a lost reaction, and no marker
+from code after the refusal.
+
+## Offline document study
+
+Stage the complete tree and use `sh tests/offline-document/run.sh` with
+the same cached tools. It builds a disposable worker in both profiles on
+Linux and removes it at exit. Record the printed input tree.
+
+[Peer checks](../../tests/offline-document/peers.py) need only Python.
+Scripted children send stale, short, malformed, surplus and late replies,
+write to stderr, fail after output, die by signal, never read or never
+exit. Require refusal, no remaining child and a working next exchange.
+
+[Worker checks](../../tests/offline-document/check.py) compare 128,000
+bytes with a separately painted literal page at 16,383 and 16,384 input
+bytes. Require status 2 for framing, tickets and vocabulary before any
+script runs, the typed status for each exhausted limit, zero output from
+every failure and SIGKILL for a request without EOF.
+
 ## Script limits in bytes and time
 
 The same suites print [measured limits](../../crates/script/src/runtime/measure.rs)

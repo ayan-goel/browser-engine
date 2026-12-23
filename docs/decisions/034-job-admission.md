@@ -50,6 +50,12 @@ without running any of them. QuickJS polls every 10,000 calls or loop turns.
 before allocation in a disposable dependency copy. The ordinary
 worker keeps this observer and its published limitations.
 
+A [later review](224-vm-queue.md#refusal-review) queued 1,998 jobs by
+combining both counters and 5,500 after forging refunds. Neither guard
+refused. The checkpoint still stops after 1,000 dispatches, so up to
+1,000 of those jobs can run before the task fails. Compiled fixtures use
+neither pattern.
+
 **Open gate.** Creation is neither an enqueue event nor a veto. A running
 task may enqueue work before the next check. Internal jobs need not create
 a promise. A universal pre-enqueue bound requires a separately reviewed VM

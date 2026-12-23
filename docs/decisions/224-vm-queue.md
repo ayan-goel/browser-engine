@@ -45,6 +45,27 @@ path also refuses before unlinking the next entry. No native caller
 may infer success from a caught exception. The existing task deadline
 and independent process watchdog remain mandatory.
 
+## Refusal review
+
+A review for [ADR 228](228-offline-document.md) found no route past
+1,000 linked entries. It found two ways to run past a refusal. Some C
+callers drop the enqueue error, so a script kept running after entry
+1,001 until its body ended or the deadline fired. Fulfillment also drops
+a reaction when its entry cannot be allocated. A script that then freed
+the heap finished with success and one job missing.
+
+Record the first reason, capacity or heap, and force the next VM poll to
+raise an uncatchable interruption. Straight-line code before that poll
+can still run, and its task can never succeed. An interruption costs any
+partial diagnostic the script might have written. Letting the body finish
+would keep that at the cost of up to 100 ms of refused work.
+
+The older counters are not a substitute. Species results plus awaits, or
+a counter refunded through a function taken from `CallSite`, reach
+1,998 and 5,500 queued jobs in the ordinary worker without a refusal at
+enqueue. [Three cases](../../tests/job-admission/cases.rs) cover both
+routes and the lost reaction.
+
 ## Limits
 
 The [study](../verification/script.md#native-job-reservation) runs

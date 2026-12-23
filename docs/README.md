@@ -30,6 +30,7 @@ evolved and what has been demonstrated.
 | Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |
 | Which ring sources produced which Apple Silicon objects? | [Release compiler evidence](decisions/139-apple-inputs.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
+| Can a disposable worker run one supplied page? | [Offline document study](decisions/228-offline-document.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
 | Can one parent check and forcibly stop its own suspended child? | [Dynamic signing checks and the limits of suspension](decisions/133-owned-launch.md) |
 | Can a worker keep a checked image without a second executable lookup? | [Single-use owner and the limits of fork](decisions/141-atomic-owner.md) |

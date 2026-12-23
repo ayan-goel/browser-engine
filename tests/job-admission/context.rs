@@ -23,6 +23,11 @@ impl Ctx<'_> {
         self.be_queue(2, 0) != 0
     }
 
+    /// The first refusal dropped a job because its allocation failed.
+    pub fn be_heap_refused(&self) -> bool {
+        self.be_queue(2, 0) == 2
+    }
+
     pub fn be_list_length(&self) -> u32 {
         self.be_queue(3, 0)
     }

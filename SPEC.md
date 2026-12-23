@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-shape.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-document.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1114,6 +1114,19 @@ reference. Reject retired actions and frames after replacement. Require
 zero reads and submissions and no transfers beyond the session replies.
 Keep source, titles and action targets compiled. No reader integration.
 
+Only in a second disposable [VM reservation study](docs/decisions/228-offline-document.md),
+accept one synthetic HTML document from the test supervisor on a private
+pipe. Check version, current document, operation one, exact length,
+strict UTF-8 and EOF before execution. Limit HTML to 16 KiB and admit
+only the study's paragraph and classic inline script subset. Refuse
+unsupported input, external or module scripts and I/O. Run in document
+order with job checkpoints, then drain bounded virtual turns. Require
+one complete, opaque 320×100 RGBA frame after success and clean exit
+under one independent two-second deadline. Reject stale or excess
+output and kill and reap stalled children before replacement. Keep
+the ordinary builds, permissions and gates unchanged. No reader entry,
+paths, URLs, navigation, external handles or arbitrary page input.
+
 ## Data
 
 **P01–P04.** Separate normal local records from private in-memory state.
@@ -1163,7 +1176,9 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 In a disposable [VM queue study](docs/decisions/224-vm-queue.md)
 enforce one 1,000-slot bound before native job insertion and host
 timer registration. Refuse the first excess before allocation, keep
-refusal terminal and verify the native list independently. Compare the
+refusal terminal and verify the native list independently. Interrupt
+the running script at its next poll after a refusal. Treat a job lost
+to a failed allocation as a terminal heap refusal. Compare the
 same reviewed scripts and signed worker controls. The ordinary build
 keeps its pinned dependencies and accepts no additional input.
 
@@ -1235,6 +1250,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-document.1 | 2026-12-23 | [Offline document study](docs/progress.md#offline-document-study) checks a single runtime fixture and final frame in a disposable worker (M5, A03, J01–J03, S01–S03, R08, V01). |
 | 0.95-shape.1 | 2026-12-23 | [Pinned complex shaping](docs/progress.md#pinned-complex-shaping) compares Hebrew clusters, offsets and face resolution (M6, R05–R09, S03). |
 | 0.95-glyphs.1 | 2026-12-23 | [Positioned RTL glyphs](docs/progress.md#positioned-rtl-glyphs) bound supplied design units and use the Rust mask pipeline offline (M6, R07, S03, V01–V02). |
 | 0.95-font-cost.1 | 2026-12-23 | [Font cascade storage](docs/progress.md#font-cascade-storage) checks temporary ancestry and rule allocations in fresh offline passes under unchanged limits (M6, X1, R05–R09, F04, S03, V01–V04). |

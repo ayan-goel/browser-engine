@@ -58,22 +58,38 @@ def install_vm():
            """    struct list_head job_list; /* list of JSJobEntry.link */
     /* JS_NewRuntime2 zeroes these fields before initializing job_list. */
     uint32_t be_jobs, be_timers;
-    bool be_refused;""")
+    uint8_t be_refused; /* BE_OPEN until the first terminal refusal */""")
+    # The runtime and poll precede the queue code in this translation unit.
+    change(path, "struct JSRuntime {", """enum { BE_OPEN, BE_FULL, BE_HEAP };
+
+struct JSRuntime {""")
+    change(path, """    ctx->interrupt_counter = JS_INTERRUPT_COUNTER_INIT;
+    if (rt->interrupt_handler) {""", """    if (rt->be_refused != BE_OPEN) {
+        /* Rearm on every poll. No later callback in this job may run on. */
+        ctx->interrupt_counter = 1;
+        JS_ThrowInterrupted(ctx);
+        return -1;
+    }
+    ctx->interrupt_counter = JS_INTERRUPT_COUNTER_INIT;
+    if (rt->interrupt_handler) {""")
     start = "int JS_EnqueueJob(JSContext *ctx,"
     change(path, start, (HERE / "queue.c").read_text() + "\n" + start)
     change(path, """    e = js_malloc(ctx, sizeof(*e) + argc * sizeof(JSValue));
     if (!e)
         return -1;""", """    /* Reserve before allocation. A reentrant allocation must see
        the outstanding reservation. Never publish a failed entry. */
-    if (rt->be_refused || rt->be_jobs >= BE_SLOTS - rt->be_timers) {
-        rt->be_refused = true;
+    if (rt->be_refused != BE_OPEN || rt->be_jobs >= BE_SLOTS - rt->be_timers) {
+        be_refuse(ctx, BE_FULL);
         JS_Throw(ctx, JS_NULL);
         return -1;
     }
     rt->be_jobs++;
     e = js_malloc(ctx, sizeof(*e) + argc * sizeof(JSValue));
     if (!e) {
+        /* Fulfillment drops its reaction on this path and still returns
+           success. Losing a job is as terminal as refusing its slot. */
         rt->be_jobs--;
+        be_refuse(ctx, BE_HEAP);
         return -1;
     }""")
     change(path, """    list_del(&e->link);
@@ -81,8 +97,8 @@ def install_vm():
     res = e->job_func""", """    ctx = e->ctx;
     /* Some internal callers do not propagate enqueue errors. A caught
        exception cannot authorize draining this terminal runtime. */
-    if (rt->be_refused || rt->be_jobs == 0) {
-        rt->be_refused = true;
+    if (rt->be_refused != BE_OPEN || rt->be_jobs == 0) {
+        be_refuse(ctx, BE_FULL);
         *pctx = ctx;
         JS_Throw(ctx, JS_NULL);
         return -1;
@@ -91,7 +107,7 @@ def install_vm():
     rt->be_jobs--;
     res = e->job_func""")
     change(path, """    e->ctx = ctx;
-    e->job_func = job_func;""", """    if (rt->be_refused) {
+    e->job_func = job_func;""", """    if (rt->be_refused != BE_OPEN) {
         rt->be_jobs--;
         js_free(ctx, e);
         JS_Throw(ctx, JS_NULL);
@@ -104,7 +120,9 @@ def install_vm():
 
 
 if __name__ == "__main__":
-    if Path.cwd() == HERE.parents[1] or not Path(".queue-study").is_file():
+    # A checkout always has .git. An archived copy may patch itself, as the
+    # offline document study does, but no working tree can be edited here.
+    if Path(".git").exists() or not Path(".queue-study").is_file():
         raise SystemExit("use run.sh with its private scratch tree")
     dependencies()
     install_vm()

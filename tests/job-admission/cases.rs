@@ -35,7 +35,86 @@ fn sample(source: &str, timers: u32, jobs: u32, refused: bool) -> Result<(), Fai
     Ok(())
 }
 
+// These two sources reach the native guard while both older counters still
+// have room. A refused enqueue whose C caller ignores the result must also
+// stop the script and invalidate the task.
+fn stopped(vm: &Vm, source: &str, expected: Failure) -> Result<(), Failure> {
+    vm.eval("var passed = false, ran = false; const ready = Promise.resolve(); async function step() { await ready; }")?;
+    let result = vm.eval(source);
+    assert!(
+        matches!(result, Err(reason) if reason as u8 == expected as u8),
+        "expected {expected:?}, got {result:?}"
+    );
+    vm.context.with(|ctx| {
+        for flag in ["passed", "ran"] {
+            assert!(!ctx.globals().get::<_, bool>(flag).unwrap(), "{flag}");
+        }
+        assert!(ctx.be_job_count() <= 1000);
+        assert_eq!(ctx.be_list_length(), ctx.be_job_count());
+    });
+    Ok(())
+}
+
+fn ignored_refusals() -> Result<(), Failure> {
+    let vm = Vm::new()?;
+    // Species results create no observed promise, while await skips the JS
+    // counter. Only their sum exceeds the queue. Two poll intervals follow.
+    stopped(
+        &vm,
+        "const plain = Promise.resolve();
+        plain.constructor = { [Symbol.species]: function(run) { run(() => {}, () => {}); } };
+        for (let i=0; i<600; i++) plain.then(() => {});
+        for (let i=0; i<600; i++) step();
+        for (let i=0; i<20000; i++);
+        passed = true;",
+        Failure::Jobs,
+    )?;
+    let vm = Vm::new()?;
+    // A CallSite exposes the counter's wrapper. Repeated calls forge room
+    // in the JS counter, so the native ceiling must hold without it.
+    stopped(
+        &vm,
+        "const plain = Promise.resolve();
+        plain.constructor = { [Symbol.species]: function(run) { run(() => {}, () => {}); } };
+        let refund = null;
+        plain.then(() => {
+            if (refund) return;
+            Error.prepareStackTrace = (_, sites) => sites[1].getFunction();
+            refund = Error().stack;
+            for (let i=0; i<1000; i++) refund();
+            for (let i=0; i<1500; i++) plain.then(() => {});
+            for (let i=0; i<20000; i++);
+            passed = true;
+        });",
+        Failure::Jobs,
+    )?;
+    // Fill most of the heap across tasks. Zeroing it in the measured task
+    // could reach the clock first on a busy host and hide the heap refusal.
+    let vm = Vm::new()?;
+    vm.eval("const large = []")?;
+    for _ in 0..8 {
+        vm.eval("large.push(new ArrayBuffer(8250000))")?;
+    }
+    // Fulfillment ignores an allocation failure for its reaction. Freeing
+    // the heap afterward must not turn the lost reaction into success.
+    stopped(
+        &vm,
+        "let settle, i = 0, list = null;
+        const slots = Array(1000).fill(0);
+        new Promise(resolve => { settle = resolve; }).then(() => { ran = true; });
+        try { for (;;) list = { list }; } catch {}
+        // Strings are smaller than a queue entry and close the last gap.
+        try { for (; i<1000; i++) slots[i] = 'x' + i; } catch {}
+        settle();
+        list = null;
+        for (let i=0; i<20000; i++);
+        passed = true;",
+        Failure::Heap,
+    )
+}
+
 pub fn run() -> Result<(), Failure> {
+    ignored_refusals()?;
     for count in [998, 999, 1000] {
         let source = format!("setTimeout(() => {{}}); for (let i=0; i<{count}; ++i) step()");
         sample(&source, 1, count.min(999), count > 999)?;

@@ -98,3 +98,8 @@ explicitly and return a fixed mismatch status without printing form data.
 The [admission guard](../../crates/script/src/admission.rs) counts timers
 and outstanding promise creations separately from exposed JS reservations.
 See [ADR 034](../decisions/034-job-admission.md) for the limits of this estimate.
+
+The [document study](../../tests/offline-document/install.py) patches an
+archived copy of this worker that already has the [native reservation](../decisions/224-vm-queue.md).
+It adds a private pipe reader and one reply. The ordinary worker has no
+such mode. See [ADR 228](../decisions/228-offline-document.md).

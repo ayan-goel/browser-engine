@@ -8,6 +8,41 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline document study
+
+**2026-12-23 · Revision 0.95-document.1 · M5 · A03, J01–J03, S01–S03, R08, V01**
+
+[ADR 228](decisions/228-offline-document.md) sends one synthetic page
+to a disposable worker and requires one exact frame. The app, ordinary
+worker and renderer sources are unchanged.
+
+Reviewing [ADR 224](decisions/224-vm-queue.md#refusal-review) first
+found two defects in the overlay. All three new cases failed on the
+original at `dda7541`. Two set a marker 20,000 loop turns after entry
+1,001 was refused. The third lost a promise reaction to a full heap and
+returned success. The queue itself never passed 1,000. The overlay now
+interrupts the script and reports Jobs or Heap. In the ordinary worker
+two patterns queued 1,998 and 5,500 jobs without a guard refusal. That
+remains an open limitation of [ADR 034](decisions/034-job-admission.md).
+
+On Linux x86-64 with Rust 1.88.0, input tree `ef0943a8` passed the
+[document study](verification/script.md#offline-document-study) in debug
+and release. That is five supervisor tests once and seven worker tests
+per profile, with strict scoped Clippy. The reservation study passed its
+four script test binaries and strict Clippy in both profiles, with all
+six queue samples at 1,000. An unpatched worker at `dda7541` exits 2
+without output for a valid document packet.
+
+An earlier concurrent run failed `queue-study` with the 100 ms task
+deadline on a loaded host. The unasserted task is unidentified. Heap
+filling now spans several tasks so it cannot consume the measured one,
+and the runs above were serial. No limit or assertion was relaxed. The
+study's first run also stopped at a path guard that rejected its own
+archive. The guard now refuses any tree with `.git`.
+
+The Mac path, signed sandbox checks and resident memory were not run or
+measured. The workspace-wide suites were not run here. S1–S3 stay open.
+
 ## Pinned complex shaping
 
 **2026-12-23 · Revision 0.95-shape.1 · M6 · R05–R09, S03**

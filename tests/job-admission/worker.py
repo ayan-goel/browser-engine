@@ -14,14 +14,16 @@ def install(change):
             }
             state.timers.set(count);""")
     runtime = src / "runtime.rs"
-    change(runtime, "pub mod boundaries;", "pub mod boundaries;\npub mod queue_study;")
+    change(runtime, "pub mod measure;", "pub mod measure;\npub mod queue_study;")
     change(runtime, "        let result = self.context.with(|ctx| {", """        self.check()?;
         let result = self.context.with(|ctx| {""")
     change(runtime, "        self.admission.failure().map_or(Ok(()), Err)", """        self.admission.failure().map_or(Ok(()), Err)?;
-        if self.context.with(|ctx| ctx.be_refused()) {
-            return Err(Failure::Jobs);
-        }
-        Ok(())""")
+        self.context
+            .with(|ctx| match (ctx.be_refused(), ctx.be_heap_refused()) {
+                (false, _) => Ok(()),
+                (true, true) => Err(Failure::Heap),
+                (true, false) => Err(Failure::Jobs),
+            })""")
     (src / "runtime/queue_study.rs").write_bytes(Path(__file__).with_name("cases.rs").read_bytes())
     change(src / "main.rs", '        "task-time" =>', '''        "queue-study" => runtime::queue_study::run(),
         "task-time" =>''')
