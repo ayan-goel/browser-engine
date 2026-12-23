@@ -30,7 +30,19 @@ by numbers. Keep percentages separate from numbers. Permit px, em and
 rem in length arguments to `sign()`. Each channel allows 32 operands
 and 32 nested groups or functions inside its outer calculation. Resolve
 signed zero and nonfinite arithmetic before final clamping. Treat a
-final NaN as zero. Variables and missing channels remain unsupported.
+final NaN as zero. Missing channels remain unsupported.
+
+For [custom properties](../decisions/154-variable-color.md), match
+`:root` with class specificity and preserve the case of decoded names.
+Compute definitions per element before using them in `color`, `background`,
+`background-color`, `border-color` and `border`. Inherit computed tokens.
+Accept a comma fallback, including an empty one, for missing or invalid
+variables. Treat cycles as invalid even through an unused fallback.
+Reject malformed references before cascade. Invalid computed foreground
+inherits, background becomes transparent and border color uses currentcolor.
+Reset width and style too for an invalid border shorthand. Keep the
+[per-value bounds](../decisions/154-variable-color.md#bounds-and-rollback)
+separate from the channel math limits.
 
 **Normal flow display.** Match [flow aliases](../decisions/118-display-flow.md)
 as ASCII case-insensitive identifiers. Comments can separate two keywords

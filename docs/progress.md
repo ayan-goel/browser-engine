@@ -342,6 +342,64 @@ the single-engine guard, 187-document validation and the staged whitespace
 check passed on Linux. No broker, entitlement, public access or release
 change. No workspace or composition run.
 
+## RGB custom properties
+
+**2026-12-22 · Revision 0.79-variable-color.1 · Offline M6 · X1, R05–R06, R08, S03, V01–V04**
+
+[ADR 154](decisions/154-variable-color.md) adds `:root` and case-sensitive
+variables for solid colors. The original [pinned rows](../tests/wpt/README.md#color-selection)
+113–114 at `6b17fe6` retained both prior colors. Requiring the references
+before implementation produced exactly those two color mismatches.
+A separate copy with different root numbers also failed. This control
+distinguishes correct substitution from inheriting the expected red
+on computed failure. No fixture or upstream script changed.
+
+The ordinary cascade supplies both passes. Local dependency closure
+counts unused fallbacks and excludes only cycle members. Reusing
+component lists prevents token fusion and keeps the RGB and math
+grammars in one place. A bounded linear table avoids per-style maps
+on pages without definitions at the cost of scanning up to 32 entries.
+The first boundary run exposed an unbounded borrowed name token.
+The template parser now checks text fields before retaining them.
+
+On Linux x86-64 with Rust 1.88.0, all 24 WPT checksums and the fixture
+manifest matched. The [focused checks](verification/rendering.md#offline-css-color-vectors)
+passed in debug and release with 79 CSS unit tests, three native frame
+tests and eight WPT tests. All 102 positive and 40 negative color
+declarations matched. Both original values and both varied roots gave
+exact RGBA8. Of 592 observations, 382 matched (+2), 205 were known
+failures (−2) and five skipped (unchanged). No unexpected results.
+The earlier `var(--r)` rejection in math now has computed failure
+coverage. The malformed `var(r)` still fails during parsing.
+
+The before and after x86-64 sizes in bytes were identical for `Color`
+(16), `Declaration` (176), temporary `Specified` (592) and `Computed` (232).
+These exclude heap storage and the added optional ancestry pointer.
+The release offline example grew from 3,713,848 to 3,767,544 bytes.
+The release guest grew from 3,224,756 to 3,247,233 bytes, SHA-256
+`35bd25addbd21c88c99b4f80cd974de10198b4d11303040485a00e7d0d427d4b`.
+`sh tests/module.sh` passed, including the zero-import check.
+
+Both [paired runs](decisions/154-variable-color.md#no-variable-control)
+of six no-variable workloads passed the frame and resize controls.
+At 100,000 nodes the paired median CSS change was +1.53 ms then
+−3.05 ms, with median absolute deviations 4.03 and 46.88 ms.
+The shared host was noisy. No speed or regression conclusion.
+
+The release embedded guest passed five RGB and four page-style tests.
+All four style masks matched native replies, including exact 32 × 32
+variable frames and fallback after repeated doubling. The fixed
+[partial paint](decisions/071-paint-checkpoint.md) suite passed four
+of five. At 5,753,000 fuel the pending fixture failed with `Output`.
+The test-only diagnostic at 5,773,000 saw 152 then 18,560 pixels.
+Leave calibration and production unchanged. Repeat on the combined
+guest on both hosts before accepting a new point.
+
+Formatting, strict engine all-target and embedded RGB and page-style
+Clippy, the single-engine guard, documentation and staged whitespace
+checks passed. No workspace suite, Mac build or live page. Public access,
+script, privacy and distribution gates are unchanged.
+
 ## Offline Mac signature checks
 
 **2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**

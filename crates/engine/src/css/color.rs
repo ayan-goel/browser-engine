@@ -31,7 +31,16 @@ impl Color {
             [Function(name, args)]
                 if escaped::matches(name, "rgb") || escaped::matches(name, "rgba") =>
             {
-                return rgb(args);
+                // Bound the secondary token buffer even for comment-heavy lists.
+                if args.len() > super::calc::MAX_BYTES {
+                    return None;
+                }
+                return rgb(&tokenize(args));
+            }
+            [Expanded(name, args)]
+                if escaped::matches(name, "rgb") || escaped::matches(name, "rgba") =>
+            {
+                return rgb(&super::variables::tokens(args)?);
             }
             [Name(name)] => match name.to_ascii_lowercase().as_str() {
                 "currentcolor" => return Some(Self::Current),
@@ -75,14 +84,8 @@ fn expand(short: u32) -> u32 {
     })
 }
 
-fn rgb(args: &str) -> Option<Color> {
-    // Bound the secondary token buffer even for malformed or comment-heavy
-    // arguments. Refuse the declaration before allocating for either syntax.
-    if args.len() > super::calc::MAX_BYTES {
-        return None;
-    }
-    let tokens = tokenize(args);
-    let mut rest = trim(&tokens);
+fn rgb(tokens: &[Token<'_>]) -> Option<Color> {
+    let mut rest = trim(tokens);
     // A top-level comma commits the whole function to legacy syntax.
     // Mixing separators or channel units there must never partially apply.
     let legacy = rest.contains(&Delim(','));

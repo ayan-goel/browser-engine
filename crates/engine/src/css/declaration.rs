@@ -8,6 +8,7 @@ use super::{
         tokenize, trim,
     },
     typography::{Text, TextProperty},
+    variables::{self, Custom, Environment, Template},
 };
 
 #[derive(Clone, Copy)]
@@ -120,17 +121,45 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
     })
 }
 
-pub(super) struct Declaration {
-    important: bool,
-    property: Property,
+enum Value<'a> {
+    Ready(Property),
+    Custom(Custom<'a>),
+    Pending(String, Template<'a>),
 }
 
-impl Declaration {
-    pub(super) fn apply(&self, style: &mut Specified, important: bool) {
-        if important != self.important {
-            return;
+pub(super) struct Declaration<'a> {
+    pub(super) important: bool,
+    value: Value<'a>,
+}
+
+impl<'a> Declaration<'a> {
+    pub(super) fn custom(&self) -> Option<&Custom<'a>> {
+        match &self.value {
+            Value::Custom(value) => Some(value),
+            _ => None,
         }
-        match self.property {
+    }
+
+    pub(super) fn apply(&self, style: &mut Specified, env: &Environment<'a>) {
+        match &self.value {
+            Value::Custom(_) => {}
+            Value::Ready(property) => property.apply(style),
+            Value::Pending(name, template) => {
+                // An invalid computed value still won the cascade. Apply unset
+                // at its own priority, including every border shorthand field.
+                env.expand(template)
+                    .and_then(|parts| property(name, trim(&variables::tokens(&parts)?)))
+                    .or_else(|| property(name, &[Name("unset")]))
+                    .expect("deferred color properties support unset")
+                    .apply(style);
+            }
+        }
+    }
+}
+
+impl Property {
+    fn apply(&self, style: &mut Specified) {
+        match *self {
             Property::Dimension(ref value) => value.apply(&mut style.dimensions),
             Property::Border(ref value) => value.apply(&mut style.border),
             Property::Text(ref value) => value.apply(&mut style.text),
@@ -143,7 +172,7 @@ impl Declaration {
     }
 }
 
-pub(super) fn declarations(css: &str) -> Vec<Declaration> {
+pub(super) fn declarations(css: &str) -> Vec<Declaration<'_>> {
     tokenize(css)
         .split(|t| *t == Delim(';'))
         .filter_map(|part| {
@@ -153,7 +182,7 @@ pub(super) fn declarations(css: &str) -> Vec<Declaration> {
                 let end = part.iter().position(|t| matches!(t, Block(_)))?;
                 part = trim(&part[end + 1..]);
             }
-            let [Name(name), tail @ ..] = part else {
+            let [Name(name) | EscapedName(name), tail @ ..] = part else {
                 return None;
             };
             let [Delim(':'), tail @ ..] = trim(tail) else {
@@ -161,21 +190,33 @@ pub(super) fn declarations(css: &str) -> Vec<Declaration> {
             };
             let mut values = trim(tail);
             let mut important = false;
-            if let [before @ .., Name(word)] = values {
-                if word.eq_ignore_ascii_case("important") {
-                    let [rest @ .., Delim('!')] = trim(before) else {
-                        return None;
-                    };
-                    values = trim(rest);
-                    important = true;
-                }
+            if let [before @ .., Name(word)] = values
+                && word.eq_ignore_ascii_case("important")
+                && let [rest @ .., Delim('!')] = trim(before)
+            {
+                values = trim(rest);
+                important = true;
             }
-            // A malformed declaration cannot displace a lower-priority valid one.
-            let property = property(&name.to_ascii_lowercase(), values)?;
-            Some(Declaration {
-                important,
-                property,
-            })
+            let value = if name.starts_with("--") || name.contains('\\') {
+                Value::Custom(Custom::parse(name, values)?)
+            } else {
+                let key = name.to_ascii_lowercase();
+                if let Some(parsed) = property(&key, values) {
+                    Value::Ready(parsed)
+                } else if matches!(
+                    key.as_str(),
+                    "color" | "background" | "background-color" | "border" | "border-color"
+                ) {
+                    let template = Template::parse(values)?;
+                    if !template.has_variables() {
+                        return None;
+                    }
+                    Value::Pending(key, template)
+                } else {
+                    return None;
+                }
+            };
+            Some(Declaration { important, value })
         })
         .collect()
 }

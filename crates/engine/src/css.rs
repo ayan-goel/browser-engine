@@ -37,6 +37,7 @@ mod typography;
 #[cfg(test)]
 mod typography_tests;
 mod units;
+mod variables;
 
 use crate::layout::Font;
 pub use dimensions::Length;
@@ -154,6 +155,7 @@ pub fn compute_with_policy<'a>(
         Some(NORMAL),
         Edges::all(false),
         container::Context::default(),
+        variables::Environment::default(),
     )];
     for id in ids {
         let node = doc.get(id).unwrap();
@@ -166,7 +168,7 @@ pub fn compute_with_policy<'a>(
         {
             ancestors.pop();
         }
-        let &(_, parent_factor, parent_solid, context) =
+        let &(_, parent_factor, parent_solid, context, ref inherited) =
             ancestors.last().expect("preorder includes every parent");
         let root = node.parent == Some(doc.root());
         let parent = node
@@ -183,7 +185,7 @@ pub fn compute_with_policy<'a>(
         } else {
             attributes.get("style").map_or("", String::as_str)
         };
-        cascade::apply(doc, id, &sheets, inline, &mut specified);
+        let variables = cascade::apply(doc, id, &sheets, inline, &mut specified, inherited);
         // Source text must remain hidden even under a universal display rule.
         let display = if attributes.contains_key("hidden")
             || matches!(
@@ -226,7 +228,7 @@ pub fn compute_with_policy<'a>(
             .border
             .resolve(parent, parent_solid, rem, &mut result);
         let child_context = context.descend(specified.inline_size, &result);
-        ancestors.push((id, factor, solid, child_context));
+        ancestors.push((id, factor, solid, child_context, variables));
         styles.insert(id, result);
     }
     styles

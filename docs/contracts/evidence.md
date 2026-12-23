@@ -37,8 +37,9 @@ against computed RGBA8, margin and padding edges and invalid declaration
 fallback in Rust. For [colors](../decisions/125-modern-rgb.md), check
 declaration counts and both inherited red and a prior explicit color.
 For [calculated colors](../decisions/146-rgb-calc.md), require exact
-RGBA8 after math and count unsupported variables as failures even if
-a prior color matches.
+RGBA8 after math. Require the original root definitions for both
+[variable rows](../decisions/154-variable-color.md) and repeat with
+changed root numbers in a separate control to exclude inherited red.
 Check box declaration acceptance separately before the
 cascade. Preserve units and compare all sides before layout for literal,
 validity and shorthand references. For explicit resolved pixel references,

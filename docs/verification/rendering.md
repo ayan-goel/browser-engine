@@ -166,12 +166,17 @@ Check the hashes first and repeat the Cargo command with `--release` before
 
 Report all selected rows, mismatches, unexpected passes and skips. Record any
 crash or external timeout as an incomplete run. There is no per-row watchdog.
-See [ADR 027](../decisions/027-offline-wpt.md), [ADR 125](../decisions/125-modern-rgb.md)
-and [ADR 146](../decisions/146-rgb-calc.md) for the limits of this evidence.
-Require 140 matches, two known failures,
+See [ADR 027](../decisions/027-offline-wpt.md), [ADR 125](../decisions/125-modern-rgb.md),
+[ADR 146](../decisions/146-rgb-calc.md) and [ADR 154](../decisions/154-variable-color.md)
+for the limits of this evidence. Require 142 matches, zero known failures,
 zero unexpected results and no skips in [142 observations](../../tests/wpt/README.md#color-selection).
-Verify 100 accepted positives, 40 invalid rejections and two rejected
-positives in the CSS tests. Check both prior colors and the next width.
+Verify 102 accepted positives and 40 invalid rejections. Check both
+prior colors and the next width. Require the original root numbers
+500 and −100 to give `#ff0000` and `#004080`. A separate copy with
+31 and 47 must give `#1f0000` and `#2f4080`. Check [variables](../../crates/engine/src/css/variable_tests.rs)
+below, at and above 32 names, 128 name bytes, 128 source and expanded
+components, 34 nested lists and 1,024 bytes per text field. Verify
+cycles through fallbacks and invalid computed values on links and borders.
 Include the 1,023, 1,024 and 1,025 byte controls for both syntaxes.
 Check [math](../../crates/engine/src/css/color_math_tests.rs) at 31,
 32 and 33 operands and nesting levels. Cover signed zeros, nonfinite
@@ -182,7 +187,8 @@ Run `cargo test --offline --locked -p engine --test modern_rgb` and repeat
 with `--release` for R08. The [paint fixture](../../crates/engine/tests/modern_rgb.rs)
 compares the scene and 6 × 4 frame against hex literals. Check all 16 blue
 border pixels and eight interior pixels of half-opaque red on white.
-Repeat with calculated foreground and border. Require opaque RGB
+Repeat with inherited channels and variable alpha. Then use calculated
+foreground and border. Require opaque RGB
 (167, 178, 204) inside and (51, 100, 128) on all four edges.
 For the [guest check](../../crates/isolator/tests/modern_rgb.rs), run
 `sh tests/build-renderer.sh` followed by
@@ -191,7 +197,12 @@ Run both literal and calculated fixtures. At (10, 10) expect
 half-opaque blue over white with masks 0 and 1,
 half-opaque red over white with mask 2 and white with mask 3.
 Require the same results when blue uses 32 nested signs and a later
-green declaration uses 33. Repeat [partial paint](renderer.md#disposable-renderer-launcher) on
+green declaration uses 33. Repeat the blue check with the custom
+property doubling chain and 32 substituted signs. Compare every native
+and guest reply.
+For the variable page require every pixel in the 32 × 32 frame to be
+opaque magenta, blue, red and white respectively for masks 0–3.
+Repeat [partial paint](renderer.md#disposable-renderer-launcher) on
 the rebuilt guest with the existing pauses.
 
 ## Offline margin and padding vectors
@@ -325,7 +336,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 424 matches, 163 known failures and five skips across 592 observations.
+give 426 matches, 161 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

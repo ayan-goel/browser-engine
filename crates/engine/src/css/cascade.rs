@@ -2,13 +2,14 @@ use super::{
     declaration::{Declaration, Specified, declarations},
     selector::{Key, Selector},
     token::{Token::*, tokenize, trim},
+    variables::Environment,
 };
 use crate::html::{Document, NodeId, NodeKind};
 use std::collections::HashMap;
 
 pub(super) struct Rule<'a> {
     selectors: Vec<Selector<'a>>,
-    declarations: Vec<Declaration>,
+    declarations: Vec<Declaration<'a>>,
 }
 
 /// Author rules reachable from the subject of each selector. A theme has
@@ -16,6 +17,7 @@ pub(super) struct Rule<'a> {
 /// dominated the cascade.
 #[derive(Default)]
 pub(super) struct Rules<'a> {
+    has_custom: bool,
     list: Vec<Rule<'a>>,
     ids: HashMap<&'a str, Vec<usize>>,
     classes: HashMap<&'a str, Vec<usize>>,
@@ -27,6 +29,7 @@ impl<'a> Rules<'a> {
     fn new(list: Vec<Rule<'a>>) -> Self {
         let mut rules = Self::default();
         for (index, rule) in list.iter().enumerate() {
+            rules.has_custom |= rule.declarations.iter().any(|d| d.custom().is_some());
             for selector in &rule.selectors {
                 // File each arm once under its most selective name. The full
                 // match still runs, so a bucket only has to be a superset.
@@ -156,13 +159,14 @@ pub(super) fn stylesheets<'a>(
     Rules::new(rules)
 }
 
-pub(super) fn apply(
+pub(super) fn apply<'a>(
     doc: &Document,
     id: NodeId,
-    rules: &Rules<'_>,
-    inline: &str,
+    rules: &Rules<'a>,
+    inline: &'a str,
     style: &mut Specified,
-) {
+    parent: &Environment<'a>,
+) -> Environment<'a> {
     let mut matches: Vec<_> = rules
         .candidates(doc, id)
         .into_iter()
@@ -185,15 +189,26 @@ pub(super) fn apply(
     } else {
         declarations(inline)
     };
-    for important in [false, true] {
-        for declaration in matches
-            .iter()
-            .flat_map(|(_, list)| list.iter())
-            .chain(&inline)
-        {
-            declaration.apply(style, important);
-        }
+    let ordered = || {
+        [false, true].into_iter().flat_map(|important| {
+            matches
+                .iter()
+                .flat_map(|(_, list)| list.iter())
+                .chain(&inline)
+                .filter(move |d| d.important == important)
+        })
+    };
+    // A reference can precede its definition. Only run the custom pass
+    // where a sheet or attribute can contribute definitions.
+    let env = if rules.has_custom || inline.iter().any(|d| d.custom().is_some()) {
+        parent.cascade(ordered().filter_map(Declaration::custom))
+    } else {
+        parent.clone()
+    };
+    for declaration in ordered() {
+        declaration.apply(style, &env);
     }
+    env
 }
 
 #[cfg(test)]

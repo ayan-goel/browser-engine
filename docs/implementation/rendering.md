@@ -36,6 +36,11 @@ aligns marker ink and hits before the block decoration takes its place.
 [Link compaction](../../crates/engine/src/styled/links.rs) includes marker
 regions in the same pass as other visible text.
 
+[Custom properties](../../crates/engine/src/css/variables.rs) use the
+same ordered declarations. Compute dependencies only on the current element.
+Pass inherited values down the traversal stack. [Substitution](../decisions/154-variable-color.md)
+keeps nested component lists intact and reuses the ordinary property parser.
+
 The [color parser](../../crates/engine/src/css/color.rs) uses the same
 escaped function names and RGBA8 conversion for [modern and legacy
 literals](../decisions/125-modern-rgb.md). The [channel evaluator](../../crates/engine/src/css/color/math.rs)

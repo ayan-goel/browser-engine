@@ -8,12 +8,6 @@ pub(super) struct Case {
 const RGB: &str = "color-computed-rgb.html";
 const VALID: &str = "color-valid-rgb.html";
 
-impl Case {
-    pub(super) fn known_gap(&self) -> bool {
-        self.file == RGB && matches!(self.line, 113..=114)
-    }
-}
-
 pub(super) fn cases() -> Vec<Case> {
     let mut cases = Vec::new();
     // The reviewed line spans are inclusive. Missing or malformed rows must

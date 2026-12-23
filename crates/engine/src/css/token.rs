@@ -9,6 +9,8 @@ pub(super) enum Token<'a> {
     Block(&'a str),
     Group(&'a str),
     Function(&'a str, &'a str),
+    // Substitution preserves function boundaries. An empty name denotes a group.
+    Expanded(&'a str, &'a [super::variables::Component<'a>]),
     Space,
     Delim(char),
     Invalid,

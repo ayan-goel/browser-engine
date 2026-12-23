@@ -23,6 +23,7 @@ pub(super) enum Key<'a> {
 
 #[derive(Default)]
 struct Compound<'a> {
+    root: bool,
     tag: Option<&'a str>,
     ids: Vec<&'a str>,
     classes: Vec<&'a str>,
@@ -43,6 +44,11 @@ impl<'a> Compound<'a> {
         }
         loop {
             match tokens {
+                [Delim(':'), Name(pseudo), tail @ ..] if pseudo.eq_ignore_ascii_case("root") => {
+                    part.root = true;
+                    *tokens = tail;
+                    score.1 += 1;
+                }
                 [Delim('.'), Name(class), tail @ ..] => {
                     part.classes.push(class);
                     *tokens = tail;
@@ -60,9 +66,15 @@ impl<'a> Compound<'a> {
     }
 
     fn matches(&self, doc: &Document, id: NodeId) -> bool {
-        let Some(NodeKind::Element { name, attributes }) = doc.get(id).map(|n| &n.kind) else {
+        let Some(node) = doc.get(id) else {
             return false;
         };
+        let NodeKind::Element { name, attributes } = &node.kind else {
+            return false;
+        };
+        if self.root && node.parent != Some(doc.root()) {
+            return false;
+        }
         self.tag.is_none_or(|tag| tag.eq_ignore_ascii_case(name))
             && self
                 .ids

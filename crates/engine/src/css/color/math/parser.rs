@@ -14,7 +14,8 @@ use crate::css::{
 
 pub(super) fn component(token: Token<'_>) -> Option<Channel> {
     match token {
-        Number(_, "" | "%") | Function(..) => Parser {
+        Expanded("", _) => None,
+        Number(_, "" | "%") | Function(..) | Expanded(..) => Parser {
             remaining: MAX_TERMS,
         }
         .atom(token, 0),
@@ -27,13 +28,17 @@ struct Parser {
 }
 
 impl Parser {
-    fn sum(&mut self, args: &str, depth: usize) -> Option<Channel> {
+    fn sum(&mut self, token: Token<'_>, depth: usize) -> Option<Channel> {
         // Bound repeated tokenization and parser stack use independently
         // of the leaf count. Only the outer function is at depth zero.
         if depth > 32 {
             return None;
         }
-        let tokens = tokenize(args);
+        let tokens = match token {
+            Function(_, args) | Group(args) => tokenize(args),
+            Expanded(_, args) => crate::css::variables::tokens(args)?,
+            _ => return None,
+        };
         let mut rest = trim(&tokens);
         let mut left = self.product(&mut rest, depth)?;
         while !rest.is_empty() {
@@ -62,10 +67,12 @@ impl Parser {
 
     fn atom(&mut self, token: Token<'_>, depth: usize) -> Option<Channel> {
         match token {
-            Group(args) => return self.sum(args, depth),
-            Function(name, args) if escaped::matches(name, "calc") => return self.sum(args, depth),
-            Function(name, args) if escaped::matches(name, "sign") => {
-                let value = match self.sum(args, depth)?.value {
+            Group(_) | Expanded("", _) => return self.sum(token, depth),
+            Function(name, _) | Expanded(name, _) if escaped::matches(name, "calc") => {
+                return self.sum(token, depth);
+            }
+            Function(name, _) | Expanded(name, _) if escaped::matches(name, "sign") => {
+                let value = match self.sum(token, depth)?.value {
                     Constant(n) => Constant(sign(n)),
                     v => Sign(Box::new(v)),
                 };

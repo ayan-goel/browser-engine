@@ -136,7 +136,7 @@ fn invalid_math_never_displaces_a_valid_declaration() {
         "infinitypx",
         "1e999",
         "1e999%",
-        "var(--r)",
+        "var(r)",
         "url(x)",
         r"\69  nfinity",
     ] {
