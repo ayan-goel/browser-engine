@@ -85,4 +85,5 @@ fn strict_crls_require_coverage_authenticity_and_unexpired_status() {
 
 mod admission;
 mod fixtures;
+mod historical;
 mod issuer;

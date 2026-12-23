@@ -118,6 +118,7 @@
 | [138 · Retained paint work](138-paint-work.md) | Offline | M6, R08–R09, S03, V01–V04, validated box exclusion and paired CPU replay |
 | [139 · Apple compiler inputs](139-apple-inputs.md) | Offline evidence | M4, A03, F03, S04, release libraries, Wasmi IR, guest and arm64 ring objects |
 | [140 · Signed executable evidence](140-signed-evidence.md) | Opt-in offline | M4, A03, S01–S04, arm64 files, module placement and direct dependencies |
+| [143 · Revocation evidence for fixed paths](143-status-bundle.md) | Test only | M4, F03, S03–S04, historical issuer refusals and exact path binding for the synthetic review |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

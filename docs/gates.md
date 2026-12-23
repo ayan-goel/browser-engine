@@ -185,7 +185,8 @@ and the [DHL archive](decisions/127-issuer-seven.md) leave six DER gaps.
 Fresh status, CT, audit coverage and signed
 integration remain open. Repeat on the trial date. The clock did not move.
 [Synthetic issuer status](decisions/112-issuer-status.md) covers one
-fixture path only. No real CRLs or durable rollback protection.
+exact fixture path per review. Both [retained public paths](decisions/143-status-bundle.md)
+expired before the clock window. No real CRLs or durable rollback protection.
 
 [Embedded CT counts](verification/network.md#embedded-ct-counts) exercise
 policy arithmetic only. A [separate Linux test](verification/network.md#historical-ct-reference)

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.76 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77-status-bundle.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -438,8 +438,10 @@ before public loading. This approval does not open the gate.
   In the [synthetic issuer check](docs/decisions/112-issuer-status.md)
   only, require one reviewed, signed full CRL for each of two distinct
   issuers. Reject substitutions, clock rollback, unknown or revoked status
-  and any list outside its issue, age or expiry window. Keep these inputs
-  outside the handshake. No issuer or status requests.
+  and any list outside its issue, age or expiry window. Bind that
+  [fixture review](docs/decisions/143-status-bundle.md) to the exact
+  leaf, intermediate and root, even on reissuance with the same key.
+  Keep these inputs outside the handshake. No issuer or status requests.
   In [CT tests only](docs/decisions/113-ct-model.md), model Apple's embedded
   timestamp counts, log eligibility, operator diversity and a separate
   freshness cutoff. Neither metadata nor a hypothetical count establishes
@@ -603,6 +605,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-status-bundle.1 | 2026-12-22 | [Revocation evidence for fixed paths](docs/progress.md#revocation-evidence-for-fixed-paths) checks historical issuer refusals and restricts synthetic review reuse (M4, F03, S03–S04). No update feed or production change. |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |

@@ -116,7 +116,9 @@ review bytes in order. Require distinct issuers, no scoped lists and
 strict chain coverage at one checked second. Reject any decrease in
 observed Unix seconds within the review. Each list must already have
 been issued, be less than 24 hours old and precede its signed expiry.
-Keep generated lists outside the handshake.
+Bind the [review](../decisions/143-status-bundle.md) to the full DER
+of all three fixture certificates. Retain the latest observed second
+even after a path mismatch. Keep generated lists outside the handshake.
 
 Keep the [embedded CT model](../decisions/113-ct-model.md) confined to
 integration tests. No model output, SCT identifier or timestamp may

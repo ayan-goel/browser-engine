@@ -8,6 +8,43 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Revocation evidence for fixed paths
+
+**2026-12-22 · Revision 0.77-status-bundle.1 · M4 · F03, S03–S04 · Test only**
+
+Neither retained public chain includes a matching issuer CRL. With
+the unchanged root set, both server paths and names verified at their
+historical instants. Strict checking rejected an ephemeral test list
+with the Amazon root name for a bad signature on Amazon and unknown
+status on TÜBİTAK. Both instants failed the public clock check. At
+the first permitted second both leaves had expired. No positive public
+evidence, trust change or activation.
+
+At `f03f752` the new regression first returned success for a replacement
+leaf with the original signed lists. [ADR 143](decisions/143-status-bundle.md)
+now binds the generated review to three copies of the approved DER.
+This costs memory and requires a new review even for same-key reissuance.
+Strict checks alone accepted separate leaf, intermediate and root
+replacements. The review rejected all three and refused an earlier
+clock after restoring the original leaf.
+
+The [focused checks](verification/network.md#revocation-evidence-for-fixed-paths)
+ran on Ubuntu 24.04.5 x86-64 with Rust 1.88.0, one job and incremental
+builds disabled. All 13 fixture hashes matched. The normal TLS tree
+excluded rcgen and rustls. All 71 locked offline TLS tests passed in
+debug and release with none ignored. All five binaries per mode and
+the 12 CRL cases separately passed under `strace -f -qq -e trace=%network`
+with zero network calls. TLS formatting, strict all-target TLS Clippy,
+`sh tests/single-engine.sh`, `python3 tests/documentation.py` (176 documents)
+and `git diff --cached --check` passed.
+
+No broker, workspace suite, Mac or public network run.
+Current issuer coverage, independent issue times, rollback
+protection across review changes and restarts, and authenticated CT
+remain open. No generated list enters the handshake. Separate approval
+for test-only Security.framework evaluation leaves the update feed and
+production use unapproved.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**
