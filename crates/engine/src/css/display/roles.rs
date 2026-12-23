@@ -10,6 +10,7 @@ impl Display {
             self,
             Self::RunIn
                 | Self::RunInListItem
+                | Self::RunInTable
                 | Self::RunInRuby
                 | Self::RunInFlowRoot
                 | Self::RunInFlowRootListItem
@@ -24,25 +25,35 @@ impl Display {
             || self.is_atomic()
     }
 
+    pub(crate) fn is_table_wrapper(self) -> bool {
+        matches!(self, Self::Table | Self::InlineTable | Self::RunInTable)
+    }
+
     pub(crate) fn is_table(self) -> bool {
         matches!(
             self,
-            Self::Table
+            Self::TableCaption
+                | Self::TableColumn
+                | Self::TableColumnGroup
                 | Self::TableRow
                 | Self::TableCell
                 | Self::TableRowGroup
                 | Self::TableHeaderGroup
                 | Self::TableFooterGroup
-        )
+        ) || self.is_table_wrapper()
     }
 
     pub(crate) fn is_block(self) -> bool {
         matches!(self, Self::Block | Self::ListItem | Self::BlockRuby)
             || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
-            || self.is_table()
+            || self.is_table() && !self.is_atomic()
     }
 
     pub(crate) fn is_atomic(self) -> bool {
+        self.is_atomic_flow() || matches!(self, Self::InlineTable | Self::RunInTable)
+    }
+
+    pub(crate) fn is_atomic_flow(self) -> bool {
         matches!(
             self,
             Self::InlineBlock
@@ -53,7 +64,7 @@ impl Display {
     }
 
     pub(crate) fn is_flow_root(self) -> bool {
-        self.is_atomic() || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
+        self.is_atomic_flow() || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
     }
 
     pub(crate) fn is_list_item(self) -> bool {
@@ -71,8 +82,15 @@ impl Display {
     pub(in crate::css) fn adjusted(self, name: &str, root: bool, in_run_in: bool) -> Self {
         // Internal roles require a table parent. At the document root
         // blockification replaces the internal role before inheritance.
-        if root && self.is_table() && self != Self::Table {
-            return Self::Block;
+        if root && self.is_table() {
+            return if self.is_table_wrapper() {
+                Self::Table
+            } else {
+                Self::Block
+            };
+        }
+        if in_run_in && self.is_table_wrapper() {
+            return Self::InlineTable;
         }
         if root {
             match self {

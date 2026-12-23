@@ -124,3 +124,9 @@ after integration. No dependency, permission, public loading, UI, script
 or distribution change. Revert the display roles, traversal, line
 placement and expectations together to restore the previous fallback
 and 34 known failures. Rebuild the guest before repeating verification.
+
+## Later extension
+
+[ADR 178](178-table-roles.md) supersedes the earlier table exclusions
+for columns, captions, inline wrappers and run-in placement. The
+original scope and measurements above describe the earlier revision.

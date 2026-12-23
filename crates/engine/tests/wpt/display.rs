@@ -43,6 +43,11 @@ fn pinned_display() {
                 Display::FlowRootListItem => "flow-root list-item",
                 Display::RunIn => "run-in",
                 Display::RunInListItem => "run-in list-item",
+                Display::InlineTable => "inline-table",
+                Display::TableColumn => "table-column",
+                Display::TableColumnGroup => "table-column-group",
+                Display::TableCaption => "table-caption",
+                Display::RunInTable => "run-in table",
                 Display::Table => "table",
                 Display::TableCell => "table-cell",
                 Display::TableRow => "table-row",
@@ -94,5 +99,5 @@ fn pinned_display() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known, skipped), (223, 48, 4));
+    assert_eq!((passed, known, skipped), (239, 32, 4));
 }

@@ -18,6 +18,11 @@ impl Context {
             // width is unavailable until layout has measured every row.
             Display::None
             | Display::Table
+            | Display::InlineTable
+            | Display::TableColumn
+            | Display::TableColumnGroup
+            | Display::TableCaption
+            | Display::RunInTable
             | Display::TableRow
             | Display::TableCell
             | Display::TableRowGroup

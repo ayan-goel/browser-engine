@@ -39,7 +39,9 @@ pub fn with_images(
     let root = Computed::default();
     let trimmed = trim::TextRanges::collect(doc, styles);
     let plan = run_in::Plan::collect(doc, styles, &root, &trimmed, &mut flow.scene);
-    let has_atoms = plan.is_some() && styles.values().any(|s| s.display.is_atomic());
+    // Tables already own both width probes. Only flow roots need an
+    // additional intrinsic pass over the document and each cell.
+    let has_atoms = plan.is_some() && styles.values().any(|s| s.display.is_atomic_flow());
     let input = Input {
         has_atoms,
         doc,
@@ -54,11 +56,11 @@ pub fn with_images(
     let tables = table::Tables::prepare(&input, &mut sizes);
     let pending = || vec![Visit::Enter(doc.root(), &root, None, 0)];
     // Cells have already measured their descendants. Treat a nested grid
-    // as one block during the document's intrinsic pass.
+    // as one box during the document's intrinsic pass.
     if has_atoms
         && styles
             .values()
-            .any(|s| s.display.is_atomic() && s.width() == Length::Auto)
+            .any(|s| s.display.is_atomic_flow() && s.width() == Length::Auto)
     {
         let mut probe = Flow::new(Block::viewport(0.), measure);
         probe.atomic.probe = Some(Default::default());

@@ -89,6 +89,14 @@ fn references(
                 record(src)?;
             }
         }
+        // Columns admit no content. A column group's only boxes are columns,
+        // so no descendant image can contribute to this styled frame.
+        if styles
+            .get(&id)
+            .is_some_and(|s| matches!(s.display, Display::TableColumn | Display::TableColumnGroup))
+        {
+            continue;
+        }
         stack.extend(node.children.iter().rev().map(|child| (*child, visible)));
     }
     Ok(names.into_inner())

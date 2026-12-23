@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.81 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.82-table-roles.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -422,7 +422,11 @@ owner and the ordinary service builds separate.
   plain run-ins as independent inline flow roots. Stop this adjustment
   at independent contexts.
   In [offline tables](docs/decisions/172-table-flow.md), accept `table`
-  alone or with one `block` in either order. Accept `table-row`,
+  alone or with one `block`, `inline` or `run-in` in either order.
+  Accept [`inline-table`](docs/decisions/178-table-roles.md) alone as
+  `inline table`. Blockify inline and run-in tables to `table` at the
+  root and inlinify table wrappers inside plain run-ins. Accept
+  `table-column`, `table-column-group`, `table-caption`, `table-row`,
   `table-cell`, `table-row-group`, `table-header-group` and
   `table-footer-group` individually. Preserve distinct computed roles
   through inheritance and blockify internal roles on the document root.
@@ -544,7 +548,7 @@ owner and the ordinary service builds separate.
   hits. Wrap at ordinary separators between columns, never inside a pair.
   Use the same columns inside block ruby and moved run-ins. Leave complex
   structures to ordinary flow as described in ADR 174.
-  In styled fixtures, lay out horizontal block tables with separate
+  In styled fixtures, lay out horizontal tables with separate
   cell borders and zero spacing. Repair missing tables, rows and cells
   without mutating the DOM. Share content-sized columns, reflow cells
   at used widths and place each row below the tallest preceding cell.
@@ -552,7 +556,14 @@ owner and the ordinary service builds separate.
   while retaining source link order. Preserve suppression, discovery,
   anchors, background layers and link hits. Bound work on nested tables
   with iterative traversal and reusable intrinsic sizes.
-  Defer inline and run-in tables, columns, captions, spans, general
+  Apply non-spanning column and group width constraints and paint their
+  backgrounds behind row groups. Ignore column children and non-column
+  boxes inside column groups. Stack top captions outside the grid border,
+  include their minimum width and wrap them at the used wrapper width.
+  Fit inline and moved run-in tables as indivisible margin boxes using
+  the first row baseline. Repair orphan roles inside inlines with an
+  inline table. Preserve image reflow, suppression and source link order.
+  Defer spans, caption-side, general
   table sizing and alignment, border collapse, floats,
   positioning, complex collapse, Flexbox, Grid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
@@ -848,6 +859,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.82-table-roles.1 | 2026-12-23 | [Table wrappers and tracks](docs/progress.md#table-wrappers-and-tracks) extend sparse tables and inline placement in offline fixtures (M6, X1, R04–R09, S03, V01–V04). |
 | 0.81 | 2026-12-23 | [Integrated display contexts](docs/progress.md#integrated-display-contexts) combine three display groups, Mac text measurements and isolated rendering checks (M4, M6, R04–R09, S01–S04). |
 | 0.81-signed-xpc.1 | 2026-12-22 | [Development XPC renderer](docs/progress.md#development-xpc-renderer) tests selection of the embedded service with paired signing checks (M4, A03, S01–S04). |
 | 0.81-restore-clock.1 | 2026-12-22 | [Snapshot return time](docs/progress.md#snapshot-return-time) checks complete CT and CRL windows across an offline read (M4, F03, S04). |

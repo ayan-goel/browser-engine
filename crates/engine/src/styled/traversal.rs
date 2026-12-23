@@ -68,20 +68,14 @@ pub(super) fn walk<'a>(
                 if style.display.is_table()
                     && let Some(grid) = tables.get(id)
                 {
-                    if flow.atomic.probe.is_some() {
-                        lines.finish(&mut flow, None);
-                        flow.atomic.probe.as_mut().unwrap().table(grid);
-                    } else if let Some(probe) = probe {
-                        lines.finish(&mut flow, None);
-                        lines.widest = lines.widest.max(flow.block.x + grid.nested_width(probe));
-                    } else {
-                        contexts
-                            .suspended
-                            .push(lines.finish_block(&mut flow, Default::default()));
-                        contexts.block_style =
-                            grid.open(&mut flow, contexts.block_style, &mut pending);
-                        lines.block_font = contexts.block_style.font;
-                    }
+                    contexts.table(
+                        grid,
+                        inherited.white_space().wraps(),
+                        &mut pending,
+                        &mut lines,
+                        &mut flow,
+                        probe,
+                    );
                     continue;
                 }
                 if style.display == Display::RubyBase
@@ -188,7 +182,7 @@ pub(super) fn walk<'a>(
                         );
                         continue;
                     }
-                    if style.display.is_atomic() {
+                    if style.display.is_atomic_flow() {
                         let wraps = inherited.white_space().wraps();
                         if let Some(probe) = probe {
                             sizes.cell_span(id, edge, probe, wraps, &mut lines, &mut flow);

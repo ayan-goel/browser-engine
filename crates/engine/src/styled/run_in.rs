@@ -90,7 +90,12 @@ impl<'a> Plan<'a> {
                         continue;
                     };
                     let display = style.display;
-                    if display == Display::None {
+                    // Column boxes cannot contain ordinary descendants.
+                    // Ignore them before they can claim IDs or list numbers.
+                    let columns = inherited.display == Display::TableColumnGroup;
+                    if display == Display::None
+                        || columns && !matches!(display, Display::TableColumn | Display::Contents)
+                    {
                         continue;
                     }
                     let entry = Entry {
@@ -137,7 +142,11 @@ impl<'a> Plan<'a> {
                             stack.push(Visit::ResumeSequence);
                         }
                     }
-                    style
+                    if display == Display::TableColumn {
+                        continue;
+                    }
+                    // A boxless wrapper still leaves the group as the parent.
+                    if columns { inherited } else { style }
                 }
                 _ => continue,
             };

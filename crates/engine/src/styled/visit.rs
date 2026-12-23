@@ -5,6 +5,7 @@ pub(super) enum Visit<'a> {
     Prefix(NodeId, &'a Computed, Option<usize>),
     Boundary(Option<NodeId>),
     Finish,
+    Captions(Box<table::Captions<'a>>),
     Table(Box<table::Cursor<'a>>),
     ResumeSequence,
     CloseAtomic,
