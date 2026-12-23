@@ -117,7 +117,58 @@ fn a_long_join_only_revisits_the_prefix_to_check_equality() {
     // Each accepted byte is one scalar. Count the arguments to the actual
     // font loops separately from comparisons and the rejected 4,097-byte join.
     let reused = prefix.borrow().reused;
-    assert_eq!(reused, 16_768_033);
+    // Both runs now reuse the extra prefixes of lengths 8 through 31.
+    assert_eq!(reused, 16_768_033 + 2 * (8..32).sum::<usize>());
     assert_eq!(requested.get(), 16_789_502);
-    assert_eq!(requested.get() - reused - 4097, 17_372);
+    assert_eq!(requested.get() - reused - 4097, 16_436);
+}
+
+#[test]
+fn positioned_and_short_prefixes_skip_only_proven_bytes() {
+    let painter = Painter::new().unwrap();
+    for head in [
+        "A To AVA",
+        "e\u{301} 😀q\u{304}A",
+        "\u{300}\u{301} 😀AV",
+        "AV \t □😀A",
+    ] {
+        let mut prefix = crate::font::Prefix::new(&painter.faces);
+        prefix.measure(0, head, 512.).unwrap();
+        // Unrelated one-letter runs and invalid sizes must not evict a usable join.
+        prefix.measure(1, "x", 12.).unwrap();
+        prefix.measure(1, "uninterrupted", 12.).unwrap();
+        assert!(prefix.measure(0, "some other text", f64::NAN).is_err());
+        let joined = format!("{head}V e\u{301}😀");
+        let expected = painter.faces[0].shape(&joined, 13.7).unwrap().advance;
+        assert_eq!(prefix.measure(0, &joined, 13.7), Ok(expected));
+        assert_eq!(prefix.reused, head.len(), "{head:?}");
+    }
+}
+
+#[test]
+fn every_scalar_split_matches_full_shaping_even_after_an_in_place_edit() {
+    let painter = Painter::new().unwrap();
+    let measure = painter.line_measure();
+    let sample = "e\u{301}😀 AVA\u{308}\u{301}To q\u{300}\u{304} 😀\u{36f}AV";
+    for face in 0..8 {
+        let font = Font {
+            size: 17.3,
+            bold: face & 1 != 0,
+            italic: face & 2 != 0,
+            mono: face & 4 != 0,
+        };
+        let check = |text: &str| {
+            let expected = painter.faces[face].shape(text, font.size).unwrap().advance;
+            assert_eq!(measure(text, font).to_bits(), expected.to_bits());
+        };
+        let mut buffer = sample.to_owned();
+        for end in sample.char_indices().map(|(i, _)| i).chain([sample.len()]) {
+            check(&buffer[..end]);
+            check(&buffer);
+            // Reuse the allocation and length but change the initial cluster.
+            buffer.replace_range(..1, "W");
+            check(&buffer);
+            buffer.replace_range(..1, "e");
+        }
+    }
 }

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.80 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.81-metrics-speed.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -504,7 +504,9 @@ owner and the ordinary service builds separate.
   from `Painter::line_measure()` to initialize on demand and retain one
   exact prefix of at most 4,096 bytes for that operation. Match the same
   face and bytes, preserve pair kerning and scale once. Keep whole-run
-  scalar checks and use full positioning for composition or fallback.
+  scalar checks. For [short lines and positioned text](docs/decisions/173-metrics-speed.md),
+  apply the full positioning rules to composition and fallback in the
+  extension. Restart from the beginning if a mark could change the join.
   Implement PNG, GIF and JPEG decoding here. WebP and AVIF may use libraries.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
@@ -779,6 +781,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.81-metrics-speed.1 | 2026-12-22 | [Positioned line prefixes](docs/progress.md#positioned-line-prefixes) in M6 normal flow, paired against the ADR 165 callback (R06–R09, S03, V01–V04). |
 | 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |
 | 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |

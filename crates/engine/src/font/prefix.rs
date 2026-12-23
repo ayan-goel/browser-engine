@@ -1,8 +1,14 @@
-use super::{Font, Result, ascii::Pen, shape::MAX_SCALARS};
+use super::{
+    Font, Result,
+    ascii::Pen,
+    shape::{MAX_SCALARS, is_mark},
+};
 
-// Long normal-flow lines are interleaved with isolated words and spaces.
-// Leave short measurements on their original path to avoid evicting the line.
-const MIN_BYTES: usize = 32;
+// Reuse short lines after a few letters. Scan at most 31 bytes for a
+// separator so ordinary standalone words do not evict a growing line.
+// Longer candidates keep the original admission rule without an extra scan.
+const MIN_BYTES: usize = 8;
+const MIN_WORD_BYTES: usize = 32;
 
 pub(crate) struct Prefix<'a> {
     faces: &'a [Font<'static>],
@@ -31,22 +37,30 @@ impl<'a> Prefix<'a> {
         let font = &self.faces[face];
         // INVARIANT: The byte bound implies the scalar bound for the whole
         // candidate. Longer UTF-8 strings require the ordinary scalar check.
-        if !(MIN_BYTES..=MAX_SCALARS).contains(&text.len()) {
+        if !(MIN_BYTES..=MAX_SCALARS).contains(&text.len())
+            || (text.len() < MIN_WORD_BYTES && !text.as_bytes().contains(&b' '))
+        {
             return font.measure(text, px);
         }
         let scale = font.scale(px)?;
         // Compare actual bytes even after reallocations, edits and rejected
         // joins. A matching stored string always ends on a scalar boundary.
-        let (start, initial) =
+        let (mut start, initial) =
             if face == self.face && text.as_bytes().starts_with(&self.bytes[..self.len]) {
                 (self.len, self.pen)
             } else {
                 (0, Pen::default())
             };
-        let Some(pen) = font.ascii.extend(font, &text[start..], initial) else {
-            // A leading combining mark can replace the last prefix glyph.
-            // Let full positioning handle composition, fallback and errors.
-            return font.position(text, px, |_| {});
+        let suffix = &text[start..];
+        let pen = if let Some(pen) = font.ascii.extend(font, suffix, initial) {
+            pen
+        } else if start != 0 && suffix.starts_with(is_mark) {
+            // A mark may replace or attach to the previous base. Restart
+            // rather than assuming the old glyph or its incoming kern survives.
+            start = 0;
+            font.position_from(text, scale, Pen::default(), |_| {})?
+        } else {
+            font.position_from(suffix, scale, initial, |_| {})?
         };
         #[cfg(test)]
         {

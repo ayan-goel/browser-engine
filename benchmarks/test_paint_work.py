@@ -24,6 +24,14 @@ class PaintRunner(unittest.TestCase):
             self.check_reports(prefix, "KiB", 294, layout["CASES"], layout["STAGES"],
                                "line-speed-a.txt")
 
+    def test_positioned_prefix_observations(self):
+        layout = runpy.run_path(ROOT / "line-speed.py")
+        for prefix in ("metrics-speed", "metrics-pinned"):
+            self.check_reports(prefix, "KiB", 294, layout["CASES"], layout["STAGES"],
+                               "line-speed-a.txt")
+        self.assertEqual((ROOT / "results/metrics-alloc.txt").read_bytes(),
+                         (ROOT / "results/line-alloc.txt").read_bytes())
+
     def test_apple_line_observations(self):
         layout = runpy.run_path(ROOT / "line-speed.py")
         self.check_reports("apple-line", "bytes", 300, layout["CASES"], layout["STAGES"],

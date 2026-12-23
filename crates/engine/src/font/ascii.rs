@@ -15,7 +15,7 @@ struct Entry {
 #[derive(Clone, Copy, Default)]
 pub(super) struct Pen {
     pub units: i64,
-    previous: Option<(u16, Option<usize>)>,
+    pub previous: Option<(u16, Option<usize>)>,
 }
 
 #[derive(Default)]
@@ -90,7 +90,7 @@ impl Ascii {
 
     pub(super) fn extend(&self, font: &Font<'_>, text: &str, mut pen: Pen) -> Option<Pen> {
         for ch in text.chars() {
-            if ('\u{300}'..='\u{36f}').contains(&ch) {
+            if super::shape::is_mark(ch) {
                 return None;
             }
             let (id, advance, slot) = if ch.is_ascii() {

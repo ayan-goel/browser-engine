@@ -23,9 +23,12 @@ and candidate/alloc.txt. On Apple Silicon set RUSTUP_TOOLCHAIN to
 
 ```sh
 export RUSTUP_TOOLCHAIN=1.88.0
-sh benchmarks/line-speed.sh 59ba4df HEAD
+sh benchmarks/line-speed.sh 59ba4df 616df28
 python3 -B benchmarks/test_paint_work.py
 ```
+
+The [later study](metrics-speed.md) changes the default base to
+`e06f0ca`. Only an explicit `59ba4df` selects the pre-165 closure.
 
 To profile the original build separately on Linux, set dir to the
 runner's base directory, then run these commands in the repository root.

@@ -174,7 +174,9 @@ cannot publish a partial mask.
 
 For [joined candidates](../decisions/165-line-speed.md), v2/v4 raster
 layout and the native M6 examples use one exact design-unit prefix per
-layout pass. Keep custom measurement functions independent of this state.
+layout pass. [Positioned extensions](../decisions/173-metrics-speed.md)
+keep the last advancing glyph for kerning and restart the whole run on
+a leading mark. Keep custom measurement functions independent of this state.
 
 **Styled fixture.** `fixture://reader/color.html` adds a third document,
 with one linked stylesheet and three compiled images. Each resource class
