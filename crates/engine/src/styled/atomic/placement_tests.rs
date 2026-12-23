@@ -82,3 +82,19 @@ fn nested_offsets_keep_clips_run_indices_and_final_anchor_coordinates() {
         assert_eq!(outer.hit_test(110.25, 31.), Some(1));
     }
 }
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn scene_storage_fits_one_placement_vector_and_tag() {
+    // A suspended nested layout embeds Scene by value. Allow four words
+    // beyond the 104-byte ordinary fields on the 64-bit fixture hosts.
+    let bytes = size_of::<Scene>();
+    eprintln!(
+        "Scene {bytes}, Flow {}, Suspended {}, Item {}, Origin {}",
+        size_of::<Flow>(),
+        size_of::<Suspended>(),
+        size_of::<Item>(),
+        size_of::<crate::layout::Origin>()
+    );
+    assert!(bytes <= 136, "scene uses {bytes} bytes");
+}

@@ -8,6 +8,50 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Scene storage
+
+**2026-12-23 · Revision 0.85-scene-storage.1 · M6 · R06, R08–R09, S03, V01–V04**
+
+At `475d31b` the new 64-bit ceiling failed with a 152-byte scene.
+[ADR 185](decisions/185-scene-storage.md) shares the slot for temporary
+origins and final fixed ranges. A box would add a request to populated
+scenes. The tag keeps empty placement allocation-free at the cost
+of a phase check. Float exclusions remain independent. On Linux the
+scene fell to 136 bytes, a flow from 344 to 328 and a suspended atomic
+layout from 728 to 712. Items remained 112 bytes and origins 48.
+The shifted clip regression passed before and after the change.
+
+Two [release comparisons](../benchmarks/scene-storage.md#linux-results)
+matched exactly. All three engines matched 105,451,827 bytes across
+19 complete scene and frame streams. All 38 allocation counts and
+ordinary requests matched. Compared with `475d31b`, each nested
+layout saved 64–16,256 bytes, leaving 160–36,544 above `4acc212`.
+The separate 32-float case matched 1,971,392 scene, frame and hit
+bytes and saved 4,160 bytes at each width with 964 calls. All 15
+original guest replies and four mixed masks matched native. Guest
+memory was unchanged. Fuel rose in 12 of 19 requests, by at most
+0.108%. No timing or live heap measurement.
+
+The [fixed paint checks](decisions/071-paint-checkpoint.md) failed
+with `Output` in both host profiles at the original 5,975,000 and
+5,980,000 fuel. The diagnostic for v2 saw 38,400 then 71,040 pixels
+at 5,971,000. For v4 it saw 34,560 then 67,200 at 5,976,000.
+Two [complete paints](../benchmarks/scene-storage.md#complete-paint-control)
+per build matched 307,266 bytes per wire. Neither the final frames
+nor the diagnostics pass the failed observations. Calibration, limits
+and gates remain unchanged. Recheck after integration.
+
+In [debug and release](verification/rendering.md#scene-storage)
+on x86-64 Linux with Rust 1.88.0, each host passed 251 library tests
+for styled layout, layout and paint (194 filtered), five mixed tests
+and nine corpus tests. All 592 observations matched with zero skips.
+The same release guest passed nine integration tests for floats,
+positioning and mixed contexts plus five other isolator library
+checks per profile. Strict scoped engine and isolator Clippy passed
+in both profiles. Formatting, 16 rendering and 24 WPT checksums,
+the single-engine guard, documentation and staged whitespace checks
+passed. No workspace suite, Mac, signed build or public load.
+
 ## Full display sample
 
 **2026-12-23 · Revision 0.84 · M4, M6 · X1, R04–R09, S01–S04**

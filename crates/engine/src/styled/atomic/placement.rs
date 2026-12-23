@@ -13,13 +13,13 @@ pub(in crate::styled) fn append(scene: &mut Scene, mut child: Scene, x: f64, y: 
     let first = scene.runs.len();
     // The outer line or grid now owns the final static coordinates.
     // Only completed top-level layers acquire fixed ranges.
-    debug_assert!(child.fixed.is_empty());
-    if !child.origins.is_empty() {
-        for point in &mut child.origins {
+    let mut points = child.placement.into_origins();
+    if !points.is_empty() {
+        for point in &mut points {
             point.x += x;
             point.y += y;
         }
-        join(&mut scene.origins, child.origins);
+        join(scene.placement.origins_mut(), points);
     }
     scene.height = scene.height.max(y + child.height);
     // Preserve the inner-to-outer addition order for fractional offsets.

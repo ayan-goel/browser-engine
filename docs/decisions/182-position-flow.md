@@ -54,8 +54,10 @@ Do not invoke layout recursively or measure positioned descendants in
 each ancestor's probe. Sorting sibling points costs at most O(n log n)
 for n positions. The work list, points and source ranks are linear in
 the visible positions. Temporary child scenes carry two extra vector
-headers. Ordinary scenes allocate neither vector. Existing document,
-font, image, geometry, paint, hit, worker and guest limits remain in force.
+headers. Ordinary scenes allocate neither vector. [ADR 185](185-scene-storage.md)
+replaces those two headers with one tagged slot after integration.
+Existing document, font, image, geometry, paint, hit, worker and guest
+limits remain in force.
 A rejected frame or cancelled replay publishes no partial output.
 
 ## Paint and hits

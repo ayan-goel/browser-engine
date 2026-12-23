@@ -113,7 +113,7 @@ pub fn with_images(
     let (mut flow, _) = walk(&input, flow, &tables, &mut sizes, &root, pending(), None);
     flow.block.gap();
     flow.scene.height = flow.scene.height.max(flow.block.y);
-    if !flow.scene.origins.is_empty() {
+    if matches!(flow.scene.placement, crate::layout::Placement::Pending(_)) {
         position::place(&input, &tables, &mut sizes, &mut flow.scene, width);
     }
     links::compact_links(&mut flow.scene);

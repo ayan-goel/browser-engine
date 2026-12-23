@@ -62,6 +62,8 @@ For [positioned boxes](../decisions/182-position-flow.md), record
 static points in the parent scene. [Independent placement](../../crates/engine/src/styled/position.rs)
 consumes those points in source order after normal flow. A fixed range
 selects viewport coordinates for both paint and reverse hit testing.
+[One slot](../decisions/185-scene-storage.md) holds pending origins
+during layout or the retained ranges after the work list drains.
 The scheme stays internal. Construct scratch scenes with `Scene::default()`.
 
 For [implicit grids](../decisions/177-grid-flow.md) the cascade

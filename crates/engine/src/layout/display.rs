@@ -75,10 +75,9 @@ impl Scene {
     }
 
     pub(crate) fn fixed_at(&self, index: usize) -> bool {
-        let at = self.fixed.partition_point(|range| range.end <= index);
-        self.fixed
-            .get(at)
-            .is_some_and(|range| range.contains(&index))
+        let fixed = self.placement.fixed();
+        let at = fixed.partition_point(|range| range.end <= index);
+        fixed.get(at).is_some_and(|range| range.contains(&index))
     }
 
     /// Accept a clipped viewport point and scroll offset in CSS pixels.

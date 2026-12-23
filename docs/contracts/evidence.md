@@ -38,6 +38,11 @@ row count, offsets and preceding text. Compare complete scenes, painted
 frames and callback counts before measuring layout. Report exhausted
 guest requests separately from full reply comparisons.
 
+For [scene storage](../../benchmarks/scene-storage.md), compare the
+same control streams and allocation counts across all three revisions.
+Use only positioning-capable builds for mixed layers and masked guest
+requests. Require complete replies in every guest comparison.
+
 The [target replay](../../benchmarks/apple.md) records Darwin process
 peaks separately from synchronous Rust allocation requests.
 

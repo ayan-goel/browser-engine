@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.84 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.85-scene-storage.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -922,6 +922,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.85-scene-storage.1 | 2026-12-23 | [Scene storage](docs/progress.md#scene-storage) compares temporary positioning data and retained fixed ranges in offline layouts (M6, R06, R08–R09, S03, V01–V04). No behavior or gate change. |
 | 0.84 | 2026-12-23 | [Full display sample](docs/progress.md#full-display-sample) verifies 592 CSS observations, fixed input and controlled tile events (M4, M6, X1, R04–R09, S01–S04). |
 | 0.84-position-float.1 | 2026-12-23 | [Position and float integration](docs/progress.md#position-and-float-integration) combines all four caller groups and checks native and guest layout (M6, X1, R05–R09, S03, V01–V04). |
 | 0.84-fixed-input.1 | 2026-12-23 | [Fixed link input](docs/progress.md#fixed-link-input) keeps native reader clicks and focus on the painted viewport after scrolling (M6, R09, V04). |

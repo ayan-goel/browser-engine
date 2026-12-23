@@ -105,16 +105,19 @@ pub(super) fn paint<'a>(
                 continuation: false,
             }),
             Part::Origin { id, link, inline } => {
-                flow.scene.origins.push(crate::layout::Origin {
-                    id,
-                    link,
-                    x: if inline { x } else { flow.block.x },
-                    y: if inline {
-                        flow.block.y
-                    } else {
-                        flow.block.y + height
-                    },
-                });
+                flow.scene
+                    .placement
+                    .origins_mut()
+                    .push(crate::layout::Origin {
+                        id,
+                        link,
+                        x: if inline { x } else { flow.block.x },
+                        y: if inline {
+                            flow.block.y
+                        } else {
+                            flow.block.y + height
+                        },
+                    });
             }
             Part::End => {
                 let fragment = active.pop().expect("inline visits are paired");

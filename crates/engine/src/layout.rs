@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 mod display;
 pub use display::{Item, Paint, Rect};
@@ -49,8 +50,44 @@ pub struct Scene {
     pub height: f64,
     pub anchors: BTreeMap<String, f64>,
     pub links: Vec<String>,
-    pub(crate) origins: Vec<Origin>,
-    pub(crate) fixed: Vec<std::ops::Range<usize>>,
+    pub(crate) placement: Placement,
+}
+
+// A suspended flow embeds its scene by value. Share the vector slot
+// between phases so ordinary nesting pays for only one header and tag.
+#[derive(Default, PartialEq)]
+pub(crate) enum Placement {
+    #[default]
+    Empty,
+    Pending(Vec<Origin>),
+    Fixed(Vec<Range<usize>>),
+}
+
+impl Placement {
+    pub(crate) fn origins_mut(&mut self) -> &mut Vec<Origin> {
+        if matches!(self, Self::Empty) {
+            *self = Self::Pending(Vec::new());
+        }
+        let Self::Pending(points) = self else {
+            unreachable!("fixed item ranges require final paint order");
+        };
+        points
+    }
+
+    pub(crate) fn into_origins(self) -> Vec<Origin> {
+        match self {
+            Self::Empty => Vec::new(),
+            Self::Pending(points) => points,
+            Self::Fixed(_) => unreachable!("only provisional scenes can move"),
+        }
+    }
+
+    fn fixed(&self) -> &[Range<usize>] {
+        match self {
+            Self::Fixed(ranges) => ranges,
+            _ => &[],
+        }
+    }
 }
 
 // Static origins move with provisional child scenes. Only the fixed
@@ -73,8 +110,8 @@ impl std::fmt::Debug for Scene {
             .field("height", &self.height)
             .field("anchors", &self.anchors)
             .field("links", &self.links);
-        if !self.fixed.is_empty() {
-            scene.field("fixed", &self.fixed);
+        if let Placement::Fixed(ranges) = &self.placement {
+            scene.field("fixed", ranges);
         }
         scene.finish()
     }
