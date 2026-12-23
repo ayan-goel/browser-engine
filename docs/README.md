@@ -20,7 +20,7 @@ evolved and what has been demonstrated.
 | Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
-| Which isolation checks ran on the two-service build? | [Five-role evidence matrix](decisions/109-isolation-matrix.md) |
+| Which isolation checks ran on the two-service build? | [Five-role evidence matrix](decisions/109-isolation-matrix.md) and [instrumented composition](decisions/129-composition-access.md) |
 | Which M2 shell and profile results apply to the app? | [Shell evidence and storage audit](m2-readiness.md) |
 | Why was this design chosen? | [Decision index](decisions/README.md) |
 | How do we reproduce a result? | [Verification guide](verification.md) |

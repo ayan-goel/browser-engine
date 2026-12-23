@@ -2,13 +2,13 @@ import Foundation
 
 // This driver accepts no external text, paths or URLs. Test diagnostics
 // identify only the failed check, never a reply or its data.
-func expect(_ result: Bool, line: Int = #line) throws {
+@Sendable func expect(_ result: Bool, line: Int = #line) throws {
     if !result { throw Failure(line: line) }
 }
 
 struct Failure: Error { let line: Int }
 
-func one(_ items: [PageEffect], _ kind: Int, line: Int = #line) throws -> PageEffect {
+@Sendable func one(_ items: [PageEffect], _ kind: Int, line: Int = #line) throws -> PageEffect {
     let matches = items.filter { $0.record.kind == kind }
     try expect(matches.count == 1, line: line)
     return matches[0]
@@ -17,13 +17,29 @@ func one(_ items: [PageEffect], _ kind: Int, line: Int = #line) throws -> PageEf
 func verify() throws {
     let runtime = try PageDriver(tab: 17, width: 1024, height: 256)
     let session = runtime.session
+    #if COMPOSITION_ACCESS
+    try runtime.rejectScan()
+    var rejectedGap = false
+    #endif
     func collect(_ input: [PageEffect]) throws -> [PageEffect] {
         var output = [PageEffect]()
-        try runtime.drive(input) { output.append($0) }
+        try runtime.drive(input) { effect in
+            #if COMPOSITION_ACCESS
+            if !rejectedGap && effect.record.kind == EffectFetch {
+                try runtime.rejectGap(before: effect)
+                rejectedGap = true
+            }
+            #endif
+            output.append(effect)
+        }
         return output
     }
     let base = "https://fixture.test/"
     let first = try collect(session.navigate(base + "old/start#sample"))
+    #if COMPOSITION_ACCESS
+    try expect(rejectedGap)
+    print("Rejected a mismatched scan and a skipped broker operation")
+    #endif
     let page = try one(first, EffectCommit)
     try expect(page.text == Data((base + "color.html#sample").utf8))
     try expect(page.title == Data("The color of a pixel".utf8))

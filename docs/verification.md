@@ -88,6 +88,41 @@ with the actual signed artifacts. The separate [Linux replay](decisions/114-audi
 checks registry and generated sources. Keep [signing evidence](decisions/105-audit-scope.md#signed-build-and-closure)
 specific to the target build.
 
+### Composed access checks
+
+On Apple Silicon with the same prerequisites, run the ordinary
+`sh tests/composition/run.sh` and separately
+`python3 -B tests/composition/access/run.py`. The latter builds a private
+ad hoc signed test app without a signing account, profile or AppKit
+activation. Do not reuse its compiled endpoints. Both packages must pass
+the five signature, entitlement, pairing and pin checks. The ordinary
+one must lack the Swift access guard key and signed test fields. Require
+no probe socket imports in the ordinary Launcher and both ordinary tools.
+See [ADR 129](decisions/129-composition-access.md#controls-and-failure-conditions)
+for why imports alone cannot identify instrumentation in Browser or Broker.
+
+In the [instrumented build](decisions/129-composition-access.md) require
+both unsandboxed controls before and after the signed run, six denials in
+each role, no additional connection and unchanged external fixtures.
+Require a mismatched scan and skipped broker operation to yield empty
+failures, followed by the original page, Stop and Back checks. These
+receipts describe only the test entry points. A failed launch, timeout
+or absent receipt fails verification.
+
+On either platform run `python3 -B tests/composition/access/test_controls.py`
+for the portable evidence checks. On Linux, with `STUDY_ROOT` and
+`STUDY_PORT` unset, also run the test entry parser and missing-control
+checks in both profiles from the root.
+
+```sh
+mkdir -p target/access-tests
+for level in 0 3; do
+    rustc --edition=2024 -D warnings --test -C opt-level=$level \
+        tests/composition/access/raster.rs -o target/access-tests/cases &&
+        target/access-tests/cases || exit 1
+done
+```
+
 ## Launch binding check
 
 On Apple Silicon with macOS 14.4+ and a matching or newer SDK, run

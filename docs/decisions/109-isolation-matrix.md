@@ -40,6 +40,8 @@ target run whenever the launch path changes.
 The middle column describes source controls. The last column identifies
 recorded Apple Silicon macOS 27.2.1 runs. **Separate** means a different
 executable or harness. Neither composition ran access probes.
+[ADR 129](129-composition-access.md) adds a later, instrumented build
+for the five roles and two receiver checks. Keep its evidence separate.
 
 | Process | Responsibility and limits | Observations and limits of evidence |
 | --- | --- | --- |
