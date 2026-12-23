@@ -108,6 +108,9 @@ platforms. See [ADR 106](../docs/decisions/106-native.md).
 
 ## Retained viewport
 
+The separate [paired paint study](paint-work.md) holds both scenes
+fixed and measures CPU replay on the same six workloads.
+
 On Linux with the dependencies above, use a clean checkout and run
 
 ```sh

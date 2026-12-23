@@ -610,6 +610,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.76-status-veto.1 | 2026-12-22 | M4, F03, S04 [Public certificate admission](docs/progress.md#public-certificate-admission) refuses a valid path and name without authenticated status. No activation. |
 | 0.76-broker-reap.1 | 2026-12-22 | [Broker terminal usage](docs/progress.md#broker-terminal-usage) checks per-child accounting and forced Stop in the Rust owner (M4, A03, N01–N02, S02–S03). No gate change. |
 | 0.76-display-contents.1 | 2026-12-22 | [Boxless normal flow](docs/progress.md#boxless-normal-flow) for offline styled fixtures and two pinned display calls (M6, X1, R04–R09, S03, V01–V02). |
+| 0.76-paint-work.1 | 2026-12-22 | [Retained paint work](docs/progress.md#retained-paint-work) profiles CPU replay with exact scene and frame comparisons (M6, R08–R09, S03, V01–V04). No gate change. |
 | 0.75 | 2026-12-22 | [Pre-line guest calibration](docs/progress.md#pre-line-guest-calibration) requires the same two distinct partial surfaces on the combined renderer (R06, R08–R09, S03). |
 | 0.75-signed-access.1 | 2026-12-22 | [Development-signed access checks](docs/progress.md#development-signed-access-checks) combine the five-role fixture with a bound Raster launch (A03, S01–S03). |
 | 0.75-issuer-seven.1 | 2026-12-22 | M4, F03, S04 [DHL issuer archive](docs/progress.md#dhl-issuer-archive) matches the ninth missing DER and checks its historical CA path offline. Six gaps remain. No trust or gate change. |

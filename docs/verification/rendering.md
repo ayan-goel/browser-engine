@@ -101,6 +101,13 @@ bearings, scroll across zero, focus, alpha, cancellation and resource limits.
 Before distribution, verify the [license](../../crates/engine/src/font/fixture/OFL.txt)
 is present in the built bundle. These tests do not exercise presentation.
 
+For [retained paint](../../benchmarks/paint-work.md#reproduction), compare
+the two serialized scenes and all three complete frames before timing.
+Require offscreen invalid geometry and missing runs to fail, cancellation
+at every item and both bands to retain ink from the adjacent line.
+After changing replay, rebuild the [guest](renderer.md#import-free-build-experiment)
+and verify the [partial paint checkpoint](../decisions/071-paint-checkpoint.md).
+
 ## Offline rendering baseline
 
 For partial G4 and V03 evidence, run the [Linux baseline](../../benchmarks/README.md)
