@@ -1,10 +1,12 @@
-use engine::html::{Document, NodeId, NodeKind};
-use rquickjs::{Ctx, Function, Object, Result};
+use engine::html::{Document, EditError, NodeId, NodeKind};
+use rquickjs::{Ctx, Exception, Function, Object, Result};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+mod attributes;
 mod elements;
+pub mod lists;
 
 pub type Shared = Rc<RefCell<Dom>>;
 
@@ -86,13 +88,14 @@ pub fn install(ctx: Ctx<'_>, shared: Shared) -> Result<()> {
     let api = Object::new(ctx.clone())?;
     crate::offline::bind(&ctx, &api, shared.clone())?;
     elements::bind(&ctx, &api, shared.clone())?;
+    attributes::bind(&ctx, &api, shared.clone())?;
     let state = shared.clone();
     api.set(
         "create",
-        Function::new(ctx.clone(), move |name: String| {
-            let mut dom = state.borrow_mut();
-            let id = dom.document.create_element(&name).ok()?;
-            Some(dom.register(id))
+        Function::new(ctx.clone(), move |ctx: Ctx<'_>, name: String| {
+            let result = state.borrow_mut().document.create_element(&name);
+            let id = edited(&ctx, result)?;
+            Ok::<_, rquickjs::Error>(state.borrow_mut().register(id))
         })?,
     )?;
     let state = shared.clone();
@@ -115,32 +118,6 @@ pub fn install(ctx: Ctx<'_>, shared: Shared) -> Result<()> {
     )?;
     let state = shared.clone();
     api.set(
-        "get",
-        Function::new(ctx.clone(), move |index: usize, name: String| {
-            let dom = state.borrow();
-            Some(
-                dom.attr(dom.resolve(index)?, &name.to_ascii_lowercase())?
-                    .to_owned(),
-            )
-        })?,
-    )?;
-    let state = shared.clone();
-    api.set(
-        "set",
-        Function::new(
-            ctx.clone(),
-            move |index: usize, name: String, value: String| {
-                let mut dom = state.borrow_mut();
-                let id = dom.resolve(index)?;
-                dom.document
-                    .set_attribute(id, &name, &value)
-                    .ok()
-                    .map(|_| true)
-            },
-        )?,
-    )?;
-    let state = shared.clone();
-    api.set(
         "replace",
         Function::new(ctx.clone(), move |index: usize, text: String| {
             let mut dom = state.borrow_mut();
@@ -151,11 +128,21 @@ pub fn install(ctx: Ctx<'_>, shared: Shared) -> Result<()> {
     let state = shared.clone();
     api.set(
         "append",
-        Function::new(ctx.clone(), move |index: usize, child: usize| {
-            let mut dom = state.borrow_mut();
-            let (parent, child) = (dom.resolve(index)?, dom.resolve(child)?);
-            dom.document.append_child(parent, child).ok().map(|_| true)
-        })?,
+        Function::new(
+            ctx.clone(),
+            move |ctx: Ctx<'_>, index: usize, children: Vec<usize>| {
+                let mut dom = state.borrow_mut();
+                let invalid = || Exception::throw_type(&ctx, "invalid element");
+                let parent = dom.resolve(index).ok_or_else(invalid)?;
+                let ids = children
+                    .into_iter()
+                    .map(|i| dom.resolve(i).ok_or_else(invalid))
+                    .collect::<Result<Vec<_>>>()?;
+                let result = dom.document.append_children(parent, &ids);
+                drop(dom);
+                edited(&ctx, result)
+            },
+        )?,
     )?;
     api.set(
         "remove",
@@ -167,5 +154,23 @@ pub fn install(ctx: Ctx<'_>, shared: Shared) -> Result<()> {
     )?;
     let setup: Function = ctx.eval(include_str!("dom.js"))?;
     let classes: Function = ctx.eval(include_str!("dom/classes.js"))?;
-    setup.call((api, classes))
+    let dataset: Function = ctx.eval(include_str!("dom/dataset.js"))?;
+    setup.call::<_, ()>((api, classes, dataset))?;
+    // The synthetic event subclasses share the dispatcher installed above.
+    // No page script runs between these two bootstrap steps.
+    ctx.eval(include_str!("dom/events.js"))
+}
+
+// Release the document borrow before constructing a named error. Setting
+// its name could invoke a setter installed by fixture code.
+fn edited<T>(ctx: &Ctx<'_>, result: std::result::Result<T, EditError>) -> Result<T> {
+    let name = match result {
+        Ok(value) => return Ok(value),
+        Err(EditError::Cycle) => "HierarchyRequestError",
+        Err(EditError::InvalidName) => "InvalidCharacterError",
+        Err(_) => return Err(Exception::throw_type(ctx, "invalid DOM edit")),
+    };
+    let error = Exception::from_message(ctx.clone(), "invalid DOM edit")?;
+    error.as_object().set("name", name)?;
+    Err(error.throw())
 }

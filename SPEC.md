@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.91-key-events.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.91-dom-integration.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -921,11 +921,26 @@ an independent watchdog and retire old callbacks and roots on navigation.
 
 For J1 only, compile the reviewed MDN [form](docs/decisions/080-offline-page.md)
 and [event delegation](docs/decisions/084-mdn-delegation.md) examples unchanged
-alongside the authored cases. Permit one tag or ID made of ASCII letters in
-fixture document queries, first and last element child lookup and a single
-inline RGB background color. Check submit cancellation, delegated clicks,
-propagation stops independent of default prevention, text and exact pixels,
-including replacement with a fresh copy. Accept no runtime page input.
+alongside the authored cases. Permit first and last element child lookup
+and a single inline RGB background color. Check submit cancellation,
+delegated clicks, propagation stops independent of default prevention,
+text and exact pixels, including replacement with a fresh copy. Accept
+no runtime page input.
+
+In the [compiled DOM subset](docs/decisions/208-dom-lists.md), support
+querySelector and querySelectorAll on documents and elements. Accept one
+ASCII tag, ID or class, or one HTML attribute test within a total of
+514 UTF-8 bytes. Reject unsupported selectors in full with SyntaxError.
+Match only descendants in tree order, including within detached elements.
+Return the first wrapper or null and a static indexed list respectively.
+Reuse wrappers across moves. Reflect dataset reads, writes and deletion
+through checked `data-*` attributes.
+Keep createElement, appendChild, element-only append and remove within the
+same document. Preflight the entire batch before moving any child.
+Use the VM's built-in Proxy only inside the dataset binding.
+Retire wrappers and callbacks on replacement. Accept no source or session
+input for the new case.
+
 In [compiled DOM actions](docs/decisions/204-dom-actions.md), match listeners
 by element, type, callback and capture. Honor removal within a dispatch,
 remove one-shot listeners before calling them and stop remaining listeners
@@ -1075,7 +1090,9 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.91-dom-integration.1 | 2026-12-23 | [Combined DOM checks](docs/progress.md#combined-dom-checks) register scoped queries and synthetic input dispatch in the signed checks (M5, J01–J03, S03). |
 | 0.91-key-events.1 | 2026-12-23 | [Synthetic keyboard and input events](docs/progress.md#synthetic-keyboard-and-input-events) check editing, prevention and job order across timer turns (M5, J01–J03, S03). |
+| 0.91-dom-lists.1 | 2026-12-23 | [Scoped DOM lists](docs/progress.md#scoped-dom-lists) cover static queries, dataset and checked element moves (M5, J01–J02, R03, R05, R08, S03). |
 | 0.90 | 2026-12-23 | [Interaction and style verification](docs/progress.md#interaction-and-style-verification) covers 480 local cases, compiled QuickJS interactions and paired CSS work (M5, M6, J01–J02, X1, R05–R09, S03). |
 | 0.90-reading-queue.1 | 2026-12-23 | [Reading queue controls](docs/progress.md#reading-queue-controls) check QuickJS class changes and timer-driven paint (M5, J01–J02, S03, R05–R09). |
 | 0.90-dom.1 | 2026-12-23 | [Offline DOM actions](docs/progress.md#offline-dom-actions) cover listener lifetime and class-driven rendering (M5, J01–J02, R03, R05, R08, S03). |

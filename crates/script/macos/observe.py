@@ -87,7 +87,8 @@ with tempfile.TemporaryDirectory(prefix="be-observe.") as scratch:
 for case, status in (("form-reopen", 0), ("forms", 0), ("form-mismatch", 15), ("form-bounds", 0),
                      ("form-lines", 0), ("fetch", 0), ("denied", 0), ("timer-control", 0),
                      ("replacement", 0), ("mdn-prevent-default", 0), ("mdn-delegation", 0),
-                     ("dom-actions", 0), ("timer-turns", 0), ("reading-queue", 0)):
+                     ("dom-actions", 0), ("dom-lists", 0), ("key-events", 0),
+                     ("timer-turns", 0), ("reading-queue", 0)):
     seen, output = observe([worker, case], inside, expected=status)
     if output or any(seen[name] for name in (*ZERO, "writes", "bytes")):
         raise SystemExit(f"{case} transferred data: {seen}")

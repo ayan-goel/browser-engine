@@ -40,3 +40,6 @@ Use synthetic event dispatch for the non-cancelling control so a valid
 form cannot initiate navigation or submission. Compare against authored,
 script-free HTML in the same painter. This can catch missed mutations
 and stale frames but cannot establish independent renderer accuracy.
+
+[ADR 208](208-dom-lists.md) supersedes the selector limit for compiled
+fixtures. The original driver and pinned page remain unchanged.

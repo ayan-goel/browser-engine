@@ -66,6 +66,8 @@ pub fn exercise(worker: &Path) {
         ("no-io", Code(0)),
         ("recovered", Code(0)),
         ("interaction", Code(0)),
+        ("dom-lists", Code(0)),
+        ("key-events", Code(0)),
         ("timer-turns", Code(0)),
         ("reading-queue", Code(0)),
         ("mdn-prevent-default", Code(0)),

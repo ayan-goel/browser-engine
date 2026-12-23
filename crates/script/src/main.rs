@@ -66,6 +66,7 @@ fn exercise(case: &str) -> Result<(), Failure> {
         "interaction" => page::interaction(),
         "dom-actions" => page::actions::check(),
         "key-events" => page::key_events::check(),
+        "dom-lists" => dom::lists::check(),
         "reading-queue" => page::reading_queue::check(),
         "mdn-prevent-default" => page::mdn::check(),
         "mdn-delegation" => page::delegation::check(),

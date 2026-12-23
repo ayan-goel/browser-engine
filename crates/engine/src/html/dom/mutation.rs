@@ -1,5 +1,6 @@
 use super::{BTreeMap, Document, Node, NodeId, NodeKind};
 use crate::html::{MAX_ATTRIBUTES, MAX_DEPTH};
+use std::collections::HashSet;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum EditError {
@@ -74,6 +75,21 @@ impl Document {
         Ok(())
     }
 
+    pub fn remove_attribute(&mut self, id: NodeId, name: &str) -> Result<(), EditError> {
+        self.get(id).ok_or(EditError::Stale)?;
+        if !name_allowed(name) {
+            return Err(EditError::InvalidName);
+        }
+        let NodeKind::Element { attributes, .. } = &mut self.nodes[id.index].kind else {
+            return Err(EditError::NotElement);
+        };
+        // Deletion frees an attribute slot but never refunds cumulative writes.
+        if attributes.remove(&name.to_ascii_lowercase()).is_some() {
+            self.dirty = true;
+        }
+        Ok(())
+    }
+
     pub fn set_text_content(&mut self, id: NodeId, text: &str) -> Result<(), EditError> {
         self.element(id)?;
         self.check_bytes(text.len())?;
@@ -109,33 +125,72 @@ impl Document {
     }
 
     pub fn append_child(&mut self, parent: NodeId, child: NodeId) -> Result<(), EditError> {
+        self.append_children(parent, &[child])
+    }
+
+    pub fn append_children(
+        &mut self,
+        parent: NodeId,
+        children: &[NodeId],
+    ) -> Result<(), EditError> {
         self.element(parent)?;
-        self.element(child)?;
-        // INVARIANT: check the entire proposed path before detaching anything.
+        let mut moving = HashSet::new();
+        for &child in children {
+            self.element(child)?;
+            moving.insert(child);
+        }
+        // INVARIANT: check every proposed path before detaching anything.
         // Match parser depth by excluding the document and non-element leaves.
         let mut depth = 0;
         let mut ancestor = Some(parent);
         while let Some(id) = ancestor {
-            if id == child {
+            if moving.contains(&id) {
                 return Err(EditError::Cycle);
             }
             let node = &self.nodes[id.index];
             depth += usize::from(matches!(node.kind, NodeKind::Element { .. }));
             ancestor = node.parent;
         }
-        let mut stack = vec![(child, depth + 1)];
+        // A selected descendant becomes a sibling of its former ancestor.
+        // Count its depth once, from the destination.
+        let mut stack: Vec<_> = moving.iter().map(|&id| (id, depth + 1)).collect();
         while let Some((id, depth)) = stack.pop() {
             let node = &self.nodes[id.index];
             if matches!(node.kind, NodeKind::Element { .. }) {
                 if depth > MAX_DEPTH {
                     return Err(EditError::Limit);
                 }
-                stack.extend(node.children.iter().map(|id| (*id, depth + 1)));
+                for &child in &node.children {
+                    if !moving.contains(&child) {
+                        stack.push((child, depth + 1));
+                    }
+                }
             }
         }
-        self.remove(child)?;
-        self.attach(parent, child);
-        self.dirty = true;
+        // Detach the whole set before attachment to avoid transient excess
+        // depth. Repeated arguments take their final position in the batch.
+        let mut parents = HashSet::new();
+        for &id in &moving {
+            if let Some(old) = self.nodes[id.index].parent.take() {
+                parents.insert(old);
+            }
+        }
+        // A batch may include many siblings. Spend one set entry per old
+        // parent to avoid rescanning its remaining children for each move.
+        for old in parents {
+            self.nodes[old.index]
+                .children
+                .retain(|id| !moving.contains(id));
+        }
+        let mut order: Vec<_> = children
+            .iter()
+            .rev()
+            .filter(|id| moving.remove(id))
+            .collect();
+        while let Some(&id) = order.pop() {
+            self.attach(parent, id);
+            self.dirty = true;
+        }
         Ok(())
     }
 }

@@ -50,3 +50,6 @@ geometry. Four 76 px tiles fit exactly in the 304 px content box.
 Keep the entire 320×1616 frame check and the unchanged event trace.
 [Inert replay](../../crates/engine/src/styled/tests/floats/replay.rs)
 can verify the geometry independently of the worker.
+
+[ADR 208](208-dom-lists.md) supersedes the selector limit for compiled
+fixtures. The original driver and pinned page remain unchanged.

@@ -50,15 +50,30 @@ pub struct Vm {
 
 impl Vm {
     pub fn new() -> Result<Self, Failure> {
+        Self::build(false)
+    }
+
+    pub fn for_page() -> Result<Self, Failure> {
+        Self::build(true)
+    }
+
+    fn build(page: bool) -> Result<Self, Failure> {
         let runtime = Runtime::new().map_err(|_| Failure::Script)?;
         runtime.set_memory_limit(HEAP);
         runtime.set_max_stack_size(STACK);
-        let context = Context::custom::<(
+        type Builtins = (
             intrinsic::Eval,
             intrinsic::MapSet,
             intrinsic::TypedArrays,
             intrinsic::Promise,
-        )>(&runtime)
+        );
+        // Only the compiled DOM bootstrap needs Proxy. It captures and removes
+        // the constructor before evaluating any page source.
+        let context = if page {
+            Context::custom::<(Builtins, intrinsic::Proxy)>(&runtime)
+        } else {
+            Context::custom::<Builtins>(&runtime)
+        }
         .map_err(|_| Failure::Script)?;
         let admission = Rc::new(Admission::default());
         admission.observe(&runtime);

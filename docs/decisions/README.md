@@ -184,6 +184,7 @@
 | [205 · Virtual timer turns](205-timer-turns.md) | Compiled fixtures | M5, J01–J02, S03, callback arguments, interval cancellation, tie order and shared budgets |
 | [206 · Cascade matching storage](206-cascade.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, pass-local vectors and paired style costs |
 | [207 · Variable box values](207-variable-edges.md) | Offline fixtures | M6, X1, R05–R09, S03, computed spacing, sizing and borders |
+| [208 · Scoped DOM lists](208-dom-lists.md) | Compiled fixtures only | M5, J01–J02, R03, R05, R08, S03, static queries, live dataset and element moves |
 | [209 · Synthetic keyboard and input events](209-key-events.md) | Compiled fixtures only | M5, J01–J03, S03, checked edits, event prevention and job order across nested timeouts |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

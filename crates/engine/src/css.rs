@@ -67,6 +67,7 @@ pub use dimensions::Length;
 pub use display::{Display, ListStyleType};
 pub use edges::Edges;
 pub use float::Float;
+pub use selector::SimpleSelector;
 
 pub use line_keywords::{OverflowWrap, TextAlign};
 pub use space::{WhiteSpace, WhiteSpaceTrim};

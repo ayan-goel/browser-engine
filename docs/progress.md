@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Combined DOM checks
+
+**2026-12-23 · Revision 0.91-dom-integration.1 · M5 · J01–J03, S03**
+
+Move the event subclasses into a separate bootstrap after the shared
+Event dispatcher. This keeps both input and dataset support in the
+same page context without growing the binding into one large file.
+Register both fixed cases in the shared supervisor and signed transfer
+observer. No change to accepted runtime input or privileges.
+
+Linux debug and release each passed key-events, dom-lists, both MDN
+controls, the earlier DOM, timer and reading queue cases, and the
+combined four script integration tests. Scoped script Clippy, formatting,
+five fixture checksums and documentation passed. The Mac observer and
+integrated form rendering checks remain separate.
+
 ## Synthetic keyboard and input events
 
 **2026-12-23 · Revision 0.91-key-events.1 · M5 · J01–J03, S03**
@@ -41,6 +57,45 @@ and staged whitespace checks passed.
 No Mac, signed observer, workspace-wide suite or public loads here.
 Repeat on the combined worker. The reader, network policy, scripting
 gates and task limits are unchanged. M5 still needs S1–S3.
+
+## Scoped DOM lists
+
+**2026-12-23 · Revision 0.91-dom-lists.1 · M5 · J01–J02, R03, R05, R08, S03**
+
+[ADR 208](decisions/208-dom-lists.md) uses the engine's compound matcher
+behind a strict single-test grammar. A frozen sequence preserves membership
+without a live index. A page-only Proxy captures additions and deletions
+that fixed accessors would miss. Hide its constructor before fixture code
+runs. Preflight all proposed moves before changing a parent. The sets
+cost temporary memory but avoid rescanning every sibling for each move.
+
+Against `87b1f41`, the [dedicated test](../crates/script/tests/dom_lists.rs)
+first returned 2 for the unregistered case. A compiled probe requiring
+Proxy returned 3 in the original VM. The new case also returned 3 with
+the previous bindings. A receiver check caught document queries ignoring
+an unrelated receiver. Both query methods now reject it with TypeError.
+
+[Reproduction](verification/script.md#scoped-dom-lists) on Linux x86-64
+6.8.0-147-generic with Rust 1.88.0, offline and locked, one build job,
+incremental compilation disabled. The five fixture pins matched.
+The new case returned 0 and both refused forms returned 2, all silent.
+Five frames matched, including the restored X A B after replacement.
+A nine-byte edit with eight bytes left failed cleanly. Eight bytes then
+succeeded and deletion restored no credit. The debug [strace filter](verification/script.md#offline-request-observation)
+recorded one execve and no other selected call. This samples only the
+listed operations.
+
+Debug and release each passed all three script tests, including the
+existing worker suite and both unchanged MDN cases. Both profiles passed
+36 engine library tests selected by `html::` and `css::selector::` with
+455 filtered out, zero failures and zero ignored. Strict Clippy passed
+for script and engine in both profiles with all targets and features.
+Changed-file rustfmt, the single-engine guard, validation of 265
+documents and staged whitespace passed.
+
+No workspace suite, Mac sandbox, signed supervisor or observer run here.
+Repeat the shared supervisor and signed checks on integration. No session,
+reader, network privilege or gate change.
 
 ## Interaction and style verification
 
