@@ -1,27 +1,13 @@
 //! Test the pinned verifier's offline CRL capabilities without installing
 //! synthetic revocation material in the handshake.
+use crate::certificate::admission::strict;
 use rcgen::{
     BasicConstraints, CertificateParams, CertificateRevocationListParams, DnType, IsCa,
     KeyIdMethod, KeyPair, RevokedCertParams, date_time_ymd,
 };
 use rustls_pki_types::UnixTime;
 use std::time::Duration;
-use webpki::{
-    BorrowedCertRevocationList, CertRevocationList, EndEntityCert, Error, ExpirationPolicy,
-    KeyUsage, RevocationCheckDepth, RevocationOptions, RevocationOptionsBuilder,
-    UnknownStatusPolicy, ring,
-};
-
-fn strict<'a>(lists: &'a [&'a CertRevocationList<'a>]) -> Result<RevocationOptions<'a>, Error> {
-    // Verification defaults to ignoring expiry. Never fall back to a
-    // certificate-only check when the caller supplied no status.
-    Ok(RevocationOptionsBuilder::new(lists)
-        .map_err(|_| Error::UnknownRevocationStatus)?
-        .with_depth(RevocationCheckDepth::Chain)
-        .with_status_policy(UnknownStatusPolicy::Deny)
-        .with_expiration_policy(ExpirationPolicy::Enforce)
-        .build())
-}
+use webpki::{BorrowedCertRevocationList, EndEntityCert, Error, KeyUsage, ring};
 
 #[test]
 fn strict_crls_require_coverage_authenticity_and_unexpired_status() {
@@ -97,5 +83,6 @@ fn strict_crls_require_coverage_authenticity_and_unexpired_status() {
     );
 }
 
+mod admission;
 mod fixtures;
 mod issuer;

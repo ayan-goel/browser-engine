@@ -1,0 +1,91 @@
+use super::*;
+use crate::{Moment, record_len};
+use rcgen::{BasicConstraints, CertificateParams, CertifiedKey, DnType, IsCa, KeyPair};
+use rustls::{ServerConfig, ServerConnection, pki_types::PrivatePkcs8KeyDer};
+use std::time::{Duration, UNIX_EPOCH};
+
+const NAME: &str = "fixture.test";
+
+fn peer(creds: &CertifiedKey, mut hello: &[u8]) -> Vec<u8> {
+    #[expect(deprecated, reason = "Match the offline client's P-256 profile.")]
+    let mut config =
+        ServerConfig::builder_with_provider(rustls::crypto::ring::default_provider().into())
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![creds.cert.der().clone()],
+                PrivatePkcs8KeyDer::from(creds.key_pair.serialize_der()).into(),
+            )
+            .unwrap();
+    config.alpn_protocols.push(b"http/1.1".to_vec());
+    let mut server = ServerConnection::new(config.into()).unwrap();
+    server.read_tls(&mut hello).unwrap();
+    server.process_new_packets().unwrap();
+    let mut reply = vec![];
+    while server.wants_write() {
+        server.write_tls(&mut reply).unwrap();
+    }
+    reply
+}
+
+fn exchange(
+    name: &str,
+    creds: &CertifiedKey,
+    root: &[u8],
+    trust: Trust<'_>,
+) -> Result<Authenticated> {
+    let substitute = !matches!(trust, Trust::Explicit(_));
+    let (mut client, hello) = Handshake::begin(name, trust)?;
+    // Isolate the status veto from unknown-root failure. Only this test
+    // can substitute the ephemeral anchor inside a fresh client flight.
+    if substitute {
+        let flight = client.0.as_mut().unwrap();
+        flight.identity.use_fixture_root(root);
+    }
+    let bytes = peer(creds, &hello);
+    let mut rest = bytes.as_slice();
+    while !rest.is_empty() {
+        let (record, next) = rest.split_at(record_len(rest).unwrap());
+        match client.receive(record) {
+            Ok(None) => rest = next,
+            Ok(Some(session)) => return Ok(session),
+            Err(error) => {
+                assert_eq!(client.receive(record).err(), Some(Error::Closed));
+                return Err(error);
+            }
+        }
+    }
+    panic!("server flight ended without a decision");
+}
+
+#[test]
+fn public_hops_never_release_a_session_for_path_and_name_alone() {
+    // Each new hop has the same DNS name and a fresh peer key. Pin the
+    // trusted clock inside the root window without changing its bounds.
+    let at = Moment::check(UNIX_EPOCH + Duration::from_secs(1_798_000_000)).unwrap();
+    let signer = KeyPair::generate().unwrap();
+    let mut ca = CertificateParams::default();
+    ca.distinguished_name.push(DnType::CommonName, "Fixture CA");
+    ca.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+    let ca = ca.self_signed(&signer).unwrap();
+    let root = ca.der();
+    for _ in 0..2 {
+        let key_pair = KeyPair::generate().unwrap();
+        let cert = CertificateParams::new(vec![NAME.into()])
+            .unwrap()
+            .signed_by(&key_pair, &ca, &signer)
+            .unwrap();
+        let creds = CertifiedKey { cert, key_pair };
+        exchange(NAME, &creds, root, Trust::Explicit(root)).unwrap();
+        exchange(NAME, &creds, root, Trust::Mozilla).unwrap();
+        assert_eq!(
+            exchange("other.test", &creds, root, Trust::Public(at)).err(),
+            Some(Error::Name)
+        );
+        assert_eq!(
+            exchange(NAME, &creds, root, Trust::Public(at)).err(),
+            Some(Error::Certificate)
+        );
+    }
+}

@@ -1,7 +1,8 @@
 use super::*;
-use crate::certificate::{Identity, Trust};
+use crate::certificate::{Identity, Moment, Trust, admission::Refusal};
 use crate::wire::{message, vector};
 use rustls_pki_types::{CertificateDer, pem::PemObject};
+use std::time::{Duration, UNIX_EPOCH};
 use webpki::EndEntityCert;
 
 #[test]
@@ -20,6 +21,23 @@ fn a_listed_leaf_fails_the_real_certificate_message() {
     static DENIED: LazyLock<[[u8; 32]; 1]> = LazyLock::new(|| [fingerprint(LEAF)]);
     identity.status.certificates = DENIED.as_slice();
     assert_eq!(identity.validate(&body), Err(Error::Certificate));
+
+    // A generic public failure could hide a skipped exclusion. Compare
+    // the internal reasons on the same RSA path at a fixed reviewed time.
+    let at = Moment::check(UNIX_EPOCH + Duration::from_secs(1_798_000_000)).unwrap();
+    let mut public = Identity::new("fixture.test", Trust::Public(at)).unwrap();
+    public.use_fixture_root(root);
+    let der = CertificateDer::from(LEAF);
+    let leaf = EndEntityCert::try_from(&der).unwrap();
+    assert_eq!(
+        public.admit(&leaf, &[]),
+        Err(Refusal::Certificate(webpki::Error::UnknownRevocationStatus))
+    );
+    public.status.certificates = DENIED.as_slice();
+    assert_eq!(
+        public.admit(&leaf, &[]),
+        Err(Refusal::Certificate(webpki::Error::CertDistrusted))
+    );
 }
 
 #[test]

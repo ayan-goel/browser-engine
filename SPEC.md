@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.75 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.76-status-veto.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -427,6 +427,12 @@ before public loading. This approval does not open the gate.
   offline under explicit trust. No result supplies broker evidence.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
+  On every [public TLS hop](docs/decisions/135-status-veto.md), including
+  redirects, require fresh authenticated revocation status for every
+  non-anchor and authenticated CT for the same verified path at that
+  checked moment. Missing evidence must end the handshake without a
+  session or GET. Neither source is available in this build. Preserve
+  the separate controlled Mozilla and explicit fixture policies.
   Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
   In controlled broker IPC, distinguish an exhausted HTTP budget from
@@ -575,6 +581,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.76-status-veto.1 | 2026-12-22 | M4, F03, S04 [Public certificate admission](docs/progress.md#public-certificate-admission) refuses a valid path and name without authenticated status. No activation. |
 | 0.75 | 2026-12-22 | [Pre-line guest calibration](docs/progress.md#pre-line-guest-calibration) requires the same two distinct partial surfaces on the combined renderer (R06, R08–R09, S03). |
 | 0.75-signed-access.1 | 2026-12-22 | [Development-signed access checks](docs/progress.md#development-signed-access-checks) combine the five-role fixture with a bound Raster launch (A03, S01–S03). |
 | 0.75-issuer-seven.1 | 2026-12-22 | M4, F03, S04 [DHL issuer archive](docs/progress.md#dhl-issuer-archive) matches the ninth missing DER and checks its historical CA path offline. Six gaps remain. No trust or gate change. |

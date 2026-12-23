@@ -1,10 +1,10 @@
 use crate::{Error, Result, wire::Reader};
 use ring::digest;
-use rustls_pki_types::{CertificateDer, DnsName, ServerName, TrustAnchor, UnixTime};
+use rustls_pki_types::{CertificateDer, DnsName, ServerName, TrustAnchor};
 use std::borrow::Cow;
-use std::time::{SystemTime, UNIX_EPOCH};
-use webpki::{EndEntityCert, KeyUsage, ring as algorithms};
+use webpki::{EndEntityCert, ring as algorithms};
 
+mod admission;
 mod clock;
 mod roots;
 mod status;
@@ -31,14 +31,15 @@ pub const SCHEMES: [u16; 6] = [
 pub enum Trust<'a> {
     Explicit(&'a [u8]),
     Mozilla,
-    /// The same reviewed roots, judged only at an already checked moment.
+    /// Require fresh revocation and CT evidence at this checked moment.
+    /// The reviewed roots alone cannot authorize a public session.
     Public(Moment),
 }
 
 pub struct Identity {
     host: ServerName<'static>,
     roots: Cow<'static, [TrustAnchor<'static>]>,
-    at: Option<Moment>,
+    public_at: Option<Moment>,
     status: status::Policy<'static>,
 }
 
@@ -50,23 +51,20 @@ impl Identity {
         }
         // INVARIANT: The caller selects one trust source. Peer certificates
         // can supply intermediates only, even when the selected path fails.
-        let at = match trust {
-            Trust::Public(moment) => Some(moment),
-            _ => None,
-        };
-        let roots = match trust {
+        let (roots, public_at) = match trust {
             Trust::Explicit(bytes) => {
                 let der = CertificateDer::from(bytes);
                 let root =
                     webpki::anchor_from_trusted_cert(&der).map_err(|_| Error::Certificate)?;
-                Cow::Owned(vec![root.to_owned()])
+                (Cow::Owned(vec![root.to_owned()]), None)
             }
-            Trust::Mozilla | Trust::Public(_) => Cow::Borrowed(roots::mozilla()?),
+            Trust::Mozilla => (Cow::Borrowed(roots::mozilla()?), None),
+            Trust::Public(at) => (Cow::Borrowed(roots::mozilla()?), Some(at)),
         };
         Ok(Self {
             host: ServerName::DnsName(dns.to_owned()),
             roots,
-            at,
+            public_at,
             status: status::reviewed()?,
         })
     }
@@ -92,35 +90,7 @@ impl Identity {
         }
         let (leaf, intermediates) = certs.split_first().ok_or(Error::Certificate)?;
         let cert = EndEntityCert::try_from(leaf).map_err(|_| Error::Certificate)?;
-        // INVARIANT: A public exchange judges validity at the instant that
-        // passed the clock policy. Reading again could accept a later step.
-        let now = match self.at {
-            Some(moment) => moment.unix(),
-            None => UnixTime::since_unix_epoch(
-                SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .map_err(|_| Error::Certificate)?,
-            ),
-        };
-        cert.verify_for_usage(
-            &[
-                algorithms::ECDSA_P256_SHA256,
-                algorithms::ECDSA_P384_SHA384,
-                algorithms::RSA_PSS_2048_8192_SHA256_LEGACY_KEY,
-                algorithms::RSA_PSS_2048_8192_SHA384_LEGACY_KEY,
-                algorithms::RSA_PKCS1_2048_8192_SHA256,
-                algorithms::RSA_PKCS1_2048_8192_SHA384,
-            ],
-            &self.roots,
-            intermediates,
-            now,
-            KeyUsage::server_auth(),
-            None,
-            Some(&|path| self.status.check(path)),
-        )
-        .map_err(|_| Error::Certificate)?;
-        cert.verify_is_valid_for_subject_name(&self.host)
-            .map_err(|_| Error::Name)?;
+        self.admit(&cert, intermediates)?;
         Ok(leaf.clone().into_owned())
     }
 }
@@ -172,3 +142,13 @@ fn invalid_proof_and_certificate_count_are_distinct_failures() {
 
 #[cfg(test)]
 mod rsa;
+
+#[cfg(test)]
+impl Identity {
+    pub(crate) fn use_fixture_root(&mut self, der: &[u8]) {
+        let anchor = webpki::anchor_from_trusted_cert(&CertificateDer::from(der))
+            .unwrap()
+            .to_owned();
+        self.roots = Cow::Owned(vec![anchor]);
+    }
+}

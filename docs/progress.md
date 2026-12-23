@@ -8,6 +8,43 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Public certificate admission
+
+**2026-12-22 · Revision 0.76-status-veto.1 · M4 · F03, S04 · Public use blocked**
+
+At `debf688` the new in-memory regression returned a public TLS session
+for a valid name and path with a test-only anchor. [ADR 135](decisions/135-status-veto.md)
+now requires additional evidence at Certificate. This preserves path
+and name failures at the cost of running verification before refusal.
+A broker-only check would leave a usable public TLS session. A refusal
+before ClientHello would hide which server checks failed.
+
+The [controls](verification/network.md#public-certificate-admission)
+use two same-name leaves under one ephemeral CA. With that anchor,
+explicit and controlled Mozilla modes succeeded. Each public flight
+returned a certificate error and further input found the handshake
+closed. The wrong name still failed separately. The RSA exclusion
+changed the internal reason from missing status to distrust. With both
+synthetic CRLs valid, the private admission check still refused missing
+CT. No synthetic evidence entered the handshake.
+
+Ubuntu 24.04.5 x86-64, Rust 1.88.0, one job and no incremental builds.
+All 13 status, chain and RSA fixture hashes matched. The locked offline
+normal TLS dependency tree excluded rustls and rcgen.
+The [locked TLS suite](verification/network.md#certificate-exclusions)
+passed all 69 tests in debug and release with none ignored. All five
+binaries in each mode passed again under `strace -f -qq -e trace=%network`
+with zero network calls. TLS formatting, all-target Clippy with warnings
+denied, `sh tests/single-engine.sh`, `python3 tests/documentation.py`
+(168 documents) and `git diff --cached --check` passed.
+
+The [transport](../crates/transport/src/lib.rs) requires a session to
+serialize a GET. These tests stop at TLS. No broker, HTTP redirect,
+public traffic, platform service, Mac or full workspace run. Require
+authenticated offline issuer coverage, an approved CT verifier and
+end-to-end refusal and cancellation checks before a trial. All gates
+remain closed to public use.
+
 ## Shared launch controls
 
 **2026-12-22 · M4 · A03, S01–S04**

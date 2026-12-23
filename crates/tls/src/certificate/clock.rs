@@ -33,7 +33,7 @@ impl Moment {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Identity, Trust};
+    use super::super::{Identity, Trust, admission::Refusal};
     use super::*;
 
     // Fixed instants keep these checks valid after the trust window closes.
@@ -71,13 +71,35 @@ mod tests {
         body.extend(der.as_ref());
         body.extend([0, 0]);
         let day = Duration::from_secs(24 * 60 * 60);
+        let identity = Identity::new("fixture.test", Trust::Explicit(der)).unwrap();
+        let leaf = webpki::EndEntityCert::try_from(der).unwrap();
         for (days, valid) in [(0, false), (15, true), (40, false)] {
             let moment = Moment::check(at(REVIEWED + day * days)).unwrap();
-            let mut identity = Identity::new("fixture.test", Trust::Explicit(der)).unwrap();
-            identity.at = Some(moment);
-            assert_eq!(identity.validate(&body).is_ok(), valid);
-            let public = Identity::new("fixture.test", Trust::Public(moment)).unwrap();
+            assert_eq!(
+                identity
+                    .verify_server(&leaf, &[], moment.unix(), None)
+                    .is_ok(),
+                valid
+            );
+            let mut public = Identity::new("fixture.test", Trust::Public(moment)).unwrap();
             assert_eq!(public.validate(&body).err(), Some(Error::Certificate));
+            if valid {
+                assert_eq!(
+                    public.admit(&leaf, &[]),
+                    Err(Refusal::Certificate(webpki::Error::UnknownIssuer))
+                );
+            }
+            // Missing status and invalid dates have the same wire error.
+            // Check their causes with the sole fixture anchor installed.
+            public.use_fixture_root(der);
+            let Err(Refusal::Certificate(error)) = public.admit(&leaf, &[]) else {
+                panic!("expected a certificate refusal");
+            };
+            match days {
+                0 => assert!(matches!(error, webpki::Error::CertNotValidYet { .. })),
+                15 => assert_eq!(error, webpki::Error::UnknownRevocationStatus),
+                _ => assert!(matches!(error, webpki::Error::CertExpired { .. })),
+            }
         }
     }
 }

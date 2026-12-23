@@ -503,7 +503,8 @@ cargo test --locked --offline -p tls --lib certificate::
 strace -f -qq -e trace=%network "$tls_unit" certificate::status::crls::
 ```
 
-Require nine CRL tests and no network calls. Both non-anchor certificates
+Require ten CRL tests including [public admission](#public-certificate-admission)
+and no network calls. Both non-anchor certificates
 in the [two-issuer fixture](../../crates/tls/src/certificate/status/crls/fixtures.rs)
 advertise a synthetic status URI. The raw controls must reproduce early
 acceptance and order dependence on the pinned library. Reassess these
@@ -519,6 +520,29 @@ At and below the byte limit the padding must still fail exact matching.
 Recheck a replacement intermediate under the same root. Only its own
 reviewed list can complete the new path. This trace covers the test
 executable only. No broker, platform service or live TLS runs here.
+
+### Public certificate admission
+
+Run the [full TLS checks](#certificate-exclusions) in debug and release.
+To isolate [ADR 135](../decisions/135-status-veto.md), run the following
+in both modes. Trace the corresponding unit binary on Linux.
+
+```sh
+cargo test --locked --offline -p tls --lib -- admission certificate::clock a_listed_leaf
+strace -f -qq -e trace=%network "$tls_unit" admission certificate::clock a_listed_leaf
+```
+
+Require zero network calls. The [in-memory server](../../crates/tls/src/handshake/admission.rs)
+uses two same-name leaves under one CA. Only the unit build can
+substitute that anchor in Mozilla and public mode. Require sessions for the
+controlled policies, a distinct public name mismatch and a terminal
+public certificate failure with the right name. Check the internal
+causes for early, valid, expired, excluded and untrusted certificates. In the
+[CRL controls](../../crates/tls/src/certificate/status/crls/admission.rs),
+require unknown status on either missing list, rejection on revocation,
+wrong signer and signed expiry, and missing CT with both lists valid.
+No public session can reach GET serialization. The two flights do not
+exercise an HTTP redirect or a broker process.
 
 ### Embedded CT counts
 
