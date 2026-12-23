@@ -30,6 +30,8 @@ charges if stream validation or allocation later fails. Only completed
 images consume store slots and retained bytes. Follow the existing
 [exact-name cache](025-raster-ipc.md) in layout order, including misses.
 Aliases cost separate attempts. Use ordinary alt text and sizing on refusal.
+For [packed PNG](216-packed-png.md) count the final partial byte of each row
+and keep the full output pixel charge.
 
 ## Scale and limits
 

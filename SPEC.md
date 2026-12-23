@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.92.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.93-png.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -798,6 +798,12 @@ owner and the ordinary service builds separate.
   apply the full positioning rules to composition and fallback in the
   extension. Restart from the beginning if a mark could change the join.
   Implement PNG, GIF and JPEG decoding here. WebP and AVIF may use libraries.
+  For [noninterlaced PNG](docs/decisions/216-packed-png.md), accept
+  1-, 2- and 4-bit grayscale and indexed samples alongside the 8-bit
+  formats. Reverse filters on packed bytes before expanding each row
+  to exactly its declared width. Charge complete pixels independently
+  of the exact filtered stream length. Reject invalid palettes and
+  transparency keys before publishing any frame.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
   In the controlled interpreted v2 renderer only, [preflight image work](docs/decisions/068-image-admission.md)
@@ -1148,6 +1154,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.93-png.1 | 2026-12-23 | [Packed PNG](docs/progress.md#packed-png) adds grayscale and palette fixtures at three sub-byte depths with native and interpreted replay (M6, X1, R07–R08, S03, V01–V02). Both fixed paint pauses failed. |
 | 0.92.1 | 2026-12-23 | [Inline storage verification](docs/progress.md#inline-storage-verification) records the allocation and rendering controls for the compact layout data (M6, R06, R08, V01–V04). |
 | 0.92-span.1 | 2026-12-23 | [Inline storage](docs/progress.md#inline-storage) bounds the cost of retaining static controls in a line (M6, R06, R08, V01–V04). |
 | 0.92 | 2026-12-23 | [Visual and DOM verification](docs/progress.md#visual-and-dom-verification) records the combined fixture evidence and fixed paint samples (M5, M6, J01–J03, R05–R09, X1, S03). |

@@ -13,7 +13,7 @@ pub(super) fn decode(
 
     // The validated dimensions bound both rows and the exact output count.
     // Filters need the previous unfiltered row, independent of DEFLATE history.
-    let stride = width * format.channels;
+    let stride = format.row_bytes(width);
     let mut previous = vec![0; stride];
     let mut row = Vec::with_capacity(stride);
     let mut filter = None;
@@ -26,6 +26,8 @@ pub(super) fn decode(
             return Ok(());
         };
         let index = row.len();
+        // The only packed formats have one channel. Their predictors use
+        // the preceding byte, including any padding in the previous row.
         let left = index.checked_sub(format.channels);
         let a = left.map_or(0, |i| row[i]);
         let b = previous[index];
@@ -39,9 +41,7 @@ pub(super) fn decode(
         };
         row.push(byte.wrapping_add(predictor));
         if row.len() == stride {
-            for pixel in row.chunks_exact(format.channels) {
-                rgba.extend_from_slice(&format.expand(pixel)?);
-            }
+            format.expand_row(&row, width, &mut rgba)?;
             std::mem::swap(&mut previous, &mut row);
             row.clear();
             filter = None;
@@ -66,6 +66,24 @@ fn paeth(a: u8, b: u8, c: u8) -> u8 {
 }
 
 impl Format<'_> {
+    fn expand_row(&self, row: &[u8], width: usize, rgba: &mut Vec<u8>) -> Result<()> {
+        if self.depth == 8 {
+            for pixel in row.chunks_exact(self.channels) {
+                rgba.extend_from_slice(&self.expand(pixel)?);
+            }
+        } else {
+            // Samples are MSB first. Stop at the declared width so padding
+            // can never consume an output pixel or trigger a palette lookup.
+            let depth = usize::from(self.depth);
+            for x in 0..width {
+                let bit = x * depth;
+                let value = (row[bit / 8] >> (8 - depth - bit % 8)) & self.sample_max();
+                rgba.extend_from_slice(&self.expand(&[value])?);
+            }
+        }
+        Ok(())
+    }
+
     fn expand(&self, sample: &[u8]) -> Result<[u8; 4]> {
         let alpha = |key: &[u8]| if key == self.transparency { 0 } else { 255 };
         match *sample {
@@ -76,7 +94,11 @@ impl Format<'_> {
                 let a = self.transparency.get(index).copied().unwrap_or(255);
                 Ok([r, g, b, a])
             }
-            [v] => Ok([v, v, v, alpha(&[0, v])]),
+            [v] => {
+                // Match tRNS in the source range before scaling to RGBA8.
+                let gray = v * (255 / self.sample_max());
+                Ok([gray, gray, gray, alpha(&[0, v])])
+            }
             [v, a] => Ok([v, v, v, a]),
             [r, g, b] => Ok([r, g, b, alpha(&[0, r, 0, g, 0, b])]),
             [r, g, b, a] => Ok([r, g, b, a]),

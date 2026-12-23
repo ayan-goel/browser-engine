@@ -531,8 +531,19 @@ palette selection, offsets and transparency. Require exact LZW output and
 a terminated stream. Later frames and animation remain unsupported.
 
 **PNG subset.** The [document store](../decisions/010-image-decoding.md)
-accepts noninterlaced 8-bit PNG with validated chunks, CRC, zlib and bounded
-DEFLATE. Use one dependency-free Rust decoder with bounded history and a
-fallible streaming sink. Require the exact filtered byte count for PNG.
+accepts noninterlaced grayscale and indexed PNG at depths 1, 2, 4 and 8.
+RGB, grayscale with alpha and RGBA require depth 8. Validate chunks, CRC,
+zlib and DEFLATE in one dependency-free Rust decoder with bounded history
+and a fallible streaming sink. For [packed samples](../decisions/216-packed-png.md)
+require one filter byte plus the ceiling of width times depth divided by
+eight per row. Filter at a byte distance of one, retain the low padding bits
+for prediction and expand only the declared samples, most significant first.
+
+Forbid PLTE on grayscale. Require a nonempty indexed palette before IDAT.
+Limit RGB triples to 2, 4, 16 or 256 at the respective depths. Each
+visible index must exist. An optional indexed tRNS follows PLTE before
+IDAT. It supplies at least one alpha byte and at most one per entry.
+Remaining entries are opaque. A grayscale tRNS is a two-byte big-endian
+value in the sample range. Compare before scaling to the full byte range.
 Publish straight RGBA8 only after all checks. Limit axes to 16,384
 pixels and stored images to 100,000 per document in addition to S03.

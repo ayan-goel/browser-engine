@@ -241,6 +241,8 @@ pass measures the alternative text before placing the fragment.
 stores complete frames. [PNG](../../crates/engine/src/image/png.rs) validates
 the container and dimensions. [DEFLATE](../../crates/inflate/src/lib.rs)
 streams into [row reconstruction](../../crates/engine/src/image/png/rows.rs).
+[Packed PNG](../decisions/216-packed-png.md) uses the same filter and
+checksum path. Only a complete row is unpacked into the RGBA output.
 The [asset table](../../crates/browser/src/reader/resources.rs) retains images
 across reflow and binds them to the owning document. It uses
 `compute_for_width` with the default inline policy for the styled reader.
