@@ -8,6 +8,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Protocol-specific paint checks
+
+**2026-12-22 · Revision 0.81-paint-review.1 · M4, M6 · S03, V01–V04**
+
+A page-packet change can move one fill without moving the other.
+Reuse the [bounded diagnostic](decisions/071-paint-checkpoint.md)
+on each failed unit test with its own packet, mode and pause.
+The diagnostic always fails the test. The signed workers still make
+one fixed attempt each. No guest, time budget or acceptance change.
+
+On Linux, all seven checks and strict scoped Clippy passed in debug
+and release. On Apple Silicon all seven release checks passed. Both
+protocols on both hosts observed 15,680 then 48,960 painted pixels.
+In a disposable Mac copy, moving both pauses 12,000 units later
+failed just the two fixture tests. The v2 diagnostic reported 42,240
+and 75,520 pixels at 5,905,000 fuel, and v4 reported 42,560 and
+75,840 at 5,910,000. The other five checks passed. The original fixed
+values remain unchanged. Recheck after merging new layout code.
+
 ## Integrated line layout
 
 **2026-12-22 · Revision 0.80 · M4, M6 · F03, R05–R09, S01–S04**

@@ -52,7 +52,11 @@ Revision 0.80 uses 5,901,000 for v2 and 5,906,000 for v4. Keep the
 same second slice, pixel checks, rejection controls and guest limit.
 See [the integration results](../progress.md#integrated-line-layout).
 
-Calibrate offline on any change. Only after a failed unit test, try
+Calibrate offline on any change. Revision 0.81 applies the same
+diagnostic independently to each protocol. A change to the page packet
+parser can move just one fill. Keep the original bytes and entry point
+for the failed request, mode 2 for v2 or mode 8 for v4. Never infer a
+successful v4 sample from a v2 offset. Only after a failed unit test, try
 up to 40 independent observations within 80,000 fuel of the expected
 point and report the first growing pair. The test still fails and a
 reviewer must verify the new point on both hosts. This trades extra

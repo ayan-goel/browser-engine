@@ -345,6 +345,18 @@ replies under their own pins. This tests the owner's response only.
 Use the separate [diagnostic check](../verification.md#launch-binding-check)
 to attribute a signature termination. See [ADR 128](../decisions/128-bound-raster.md).
 
+## Paint timing diagnostics
+
+Use the scoped host checks in [Raster wait ownership](#raster-wait-ownership).
+Both fixed observations must pass in both profiles. The diagnostic tests
+the nearest lower and higher points first, in 4,000-unit steps on either
+side of each failed pause. A mode 2 or mode 8 review message reports a
+failing test. It cannot change the signed worker or permit a merge.
+For a negative control, use a disposable checkout with the same guest.
+Move both initial pauses 12,000 units later in that copy only. Require
+both fixture tests to fail, a separate message for each mode, and all
+other tests to pass. Repeat the unchanged controls after any calibration.
+
 ## Raster wait ownership
 
 Use Rust 1.88 and the existing wasm32 target. On Linux and Apple

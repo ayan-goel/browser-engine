@@ -5,6 +5,7 @@ use wasmi::{TypedResumableCall, TypedResumableCallOutOfFuel};
 const HTML: &[u8] = b"<body style='margin:0;background:#112233;height:240px'>\
                    <a href='guide.html' style='display:block;background:#174e56;width:64px;height:32px'></a>";
 const FIRST_PAUSE: u64 = 5_901_000;
+const PAGE_PAUSE: u64 = 5_906_000;
 const SECOND_SLICE: u64 = 5_000;
 const PIXELS: usize = 320 * 240;
 const FILL: [u8; 4] = [17, 34, 51, 255];
@@ -64,7 +65,7 @@ pub fn pause_page(bytes: &[u8]) -> Result<PausedPaint, Reject> {
         return Err(Reject::Request);
     }
     // The v4 prefix and page layout shift both observations later than v2.
-    observe(bytes, 5_906_000, 8)
+    observe(bytes, PAGE_PAUSE, 8)
 }
 
 fn observe(bytes: &[u8], fuel: u64, mode: u32) -> Result<PausedPaint, Reject> {
@@ -96,9 +97,44 @@ fn observe(bytes: &[u8], fuel: u64, mode: u32) -> Result<PausedPaint, Reject> {
 }
 
 #[cfg(test)]
+fn review_window(first: u64) -> impl Iterator<Item = u64> {
+    // Bound offline diagnostic cost and check the closest points first.
+    (4_000..=80_000)
+        .step_by(4_000)
+        .flat_map(move |delta| [first - delta, first + delta])
+}
+
+#[cfg(test)]
+fn report_drift(bytes: &[u8], first: u64, mode: u32, error: Reject) -> ! {
+    // Never pass a failed observation. Each protocol needs its own fixture
+    // and entry point, as a parser change can move just one of the fills.
+    for fuel in review_window(first) {
+        if let Ok(sample) = observe(bytes, fuel, mode) {
+            panic!(
+                "mode {mode} checkpoint {error:?}, review {fuel} fuel at {:?}",
+                sample.counts
+            );
+        }
+    }
+    panic!("mode {mode} checkpoint {error:?}, no adjacent partial frames in range")
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use protocol::{Operation, RasterRequest};
+
+    #[test]
+    fn review_offsets_are_symmetric_bounded_and_exclude_the_failed_attempt() {
+        for first in [FIRST_PAUSE, PAGE_PAUSE] {
+            let window: Vec<_> = review_window(first).collect();
+            assert_eq!(window.len(), 40);
+            for (index, pair) in window.chunks_exact(2).enumerate() {
+                let delta = (index as u64 + 1) * 4_000;
+                assert_eq!(pair, [first - delta, first + delta]);
+            }
+        }
+    }
 
     #[test]
     fn blank_finished_short_and_corrupt_surfaces_do_not_prove_progress() {
@@ -123,22 +159,8 @@ mod tests {
         };
         let mut bytes = Vec::new();
         request.write(&mut bytes, id).unwrap();
-        let paused = pause_paint(&bytes).unwrap_or_else(|error| {
-            // A changed guest can shift this brief fill. Report nearby pairs
-            // only in the failing unit test. No diagnostic can pass the test
-            // or change the single fixed attempt made by the signed worker.
-            for delta in (4_000..=80_000).step_by(4_000) {
-                for fuel in [FIRST_PAUSE - delta, FIRST_PAUSE + delta] {
-                    if let Ok(sample) = observe(&bytes, fuel, 2) {
-                        panic!(
-                            "checkpoint {error:?}, review {fuel} fuel at {:?}",
-                            sample.counts
-                        );
-                    }
-                }
-            }
-            panic!("checkpoint {error:?}, no adjacent partial frames in range")
-        });
+        let paused =
+            pause_paint(&bytes).unwrap_or_else(|error| report_drift(&bytes, FIRST_PAUSE, 2, error));
         let [before, after] = paused.counts;
         assert!(before > 0 && before < after && after < PIXELS as u32);
         eprintln!("Painted pixels {:?}", paused.counts);

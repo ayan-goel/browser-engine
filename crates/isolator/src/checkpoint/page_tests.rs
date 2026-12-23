@@ -17,7 +17,8 @@ fn page_paint_requires_the_exact_v4_fixture_and_two_partial_samples() {
     request
         .write(&mut bytes, Operation::new(1, 32, 32).unwrap())
         .unwrap();
-    let paused = pause_page(&bytes).unwrap();
+    let paused =
+        pause_page(&bytes).unwrap_or_else(|error| report_drift(&bytes, PAGE_PAUSE, 8, error));
     let [before, after] = paused.counts;
     eprintln!("v4 painted pixels {before}, {after}");
     assert!(before >= 16 && before < after && after < PIXELS as u32);
