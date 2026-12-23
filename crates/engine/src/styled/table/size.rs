@@ -143,7 +143,7 @@ impl<'a> Cell<'a> {
             if probe.is_none() {
                 flow.atomic.probe = Some(Default::default());
             }
-            let (_, width) = walk(input, flow, tables, sizes, self.parent, pending, probe);
+            let (_, width, _) = walk(input, flow, tables, sizes, self.parent, pending, probe);
             width.max(minimum) + edges
         };
         if input.has_atoms {

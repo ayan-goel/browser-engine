@@ -11,6 +11,7 @@ pub(super) struct Contexts<'a> {
     pub grids: Vec<grid::Rows<'a>>,
     pub ports: Vec<overflow::Port>,
     pub offsets: Option<&'a HashMap<NodeId, ScrollOffset>>,
+    pub sticky: sticky::Collector,
     measuring_cell: bool,
 }
 
@@ -29,6 +30,7 @@ impl<'a> Contexts<'a> {
             grids: Vec::new(),
             ports: Vec::new(),
             offsets,
+            sticky: Default::default(),
             measuring_cell: probe.is_some(),
         }
     }
@@ -196,19 +198,26 @@ impl<'a> Contexts<'a> {
                         .last_mut()
                         .expect("open grid")
                         .item(rect, self.block_style, link);
-                } else if clipping {
-                    self.ports
-                        .pop()
-                        .unwrap()
-                        .close(start, child, flow, self.block_style, link);
                 } else {
-                    start.close(
-                        child,
-                        &mut flow.block,
-                        self.block_style,
-                        &mut flow.scene,
-                        link,
-                    );
+                    if clipping {
+                        self.ports.pop().unwrap().close(
+                            &start,
+                            child,
+                            flow,
+                            self.block_style,
+                            link,
+                        );
+                    } else {
+                        start.close(
+                            child,
+                            &mut flow.block,
+                            self.block_style,
+                            &mut flow.scene,
+                            link,
+                        );
+                    }
+                    self.sticky
+                        .close(self.suspended.len(), &start, self.block_style, flow);
                 }
                 self.block_style = outer;
                 lines.block_style = Some(outer);

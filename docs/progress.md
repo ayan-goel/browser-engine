@@ -62,6 +62,48 @@ Repeat the fixed studies on the integrated guest. Aggregate registration
 is separate. No Mac or workspace-wide run, new dependency, guest packet,
 script API, user access or gate change.
 
+## Sticky block flow
+
+**2026-12-23 · Revision 0.92-sticky.1 · M6 · R05–R06, R08–R09, S03, X1**
+
+[ADR 214](decisions/214-sticky-flow.md) keeps sticky headers in normal
+block layout. Moving the completed item group avoids a second formatting
+pass and leaves the next sibling in place. This costs temporary storage
+for header items and final range lookups on scroll. Apply the initial
+shift before v4 hit collection so a new document band cannot repeat a
+header. The existing position grammar test now accepts sticky without
+blockifying an inline and rejects a repeated keyword. Earlier fixtures
+remain unchanged.
+
+On Linux x86-64 6.8.0-147-generic with Rust 1.88.0 at base `2d54691`,
+the [matrix](../tests/compat/sticky_flow.md) first matched 11 of 32.
+The stacking and clipped focus controls also failed before the change.
+The [offline checks](verification/rendering.md#sticky-block-flow)
+used one job at nice 12 with incremental compilation disabled. In debug
+and release all 32 sticky inputs, 32 gradient inputs and 592 pinned
+observations matched with zero failures or skips. Each profile passed
+387 selected library tests (104 filtered out), six sticky, six gradient,
+five mixed-context and nine WPT integration tests. Computed, declaration
+and specified sizes were 232, 176 and 552 bytes. Both profiles passed
+strict scoped Clippy. Both checksum lists, rustfmt, the single-engine
+guard, 272 documents and staged whitespace checks passed.
+
+Release guest SHA-256
+`5b761e7d1fa6fd8f30199cd62dbb10cc48c325f39bef228749a2c4d386c9aab7`.
+Both Linux host profiles passed five position and two sticky
+integration tests. All four masks matched native v4 replies and expected
+band hits. A 1,025th region failed with Layout after 1,023 and 1,024
+succeeded. The fresh request succeeded.
+
+**Open** — In each profile the isolator library passed five tests and
+failed two. Both [unchanged checkpoints](decisions/071-paint-checkpoint.md)
+returned `Output` at 6,097,000 fuel (v2 mode 2) and 6,102,000 (v4 mode 8).
+Each diagnostic reported `no adjacent partial frames in range` across
+40 probes within 80,000 fuel. No new calibration or limits. Repeat
+on integration. No workspace-wide, Mac, signed or live checks. Separate
+scroll containers, nested sticky constraints and keyboard reveal changes
+remain outside this slice. No permission, network or publication change.
+
 ## Forms and gradients
 
 **2026-12-23 · Revision 0.91-paint.1 · M6 · R04–R09, X1, S03**

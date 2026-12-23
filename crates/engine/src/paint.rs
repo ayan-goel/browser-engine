@@ -131,11 +131,7 @@ impl Painter {
             }
             // Clips and ink must use the same coordinate space. The band
             // offset still slices the projected surface after rounding.
-            frame.view.scroll = if view.scroll != 0. && scene.fixed_at(index) {
-                0.
-            } else {
-                view.scroll
-            };
+            frame.view.scroll = scene.item_scroll(index, view.scroll);
             let Some(clip) = frame.clip(item.clip)? else {
                 continue;
             };

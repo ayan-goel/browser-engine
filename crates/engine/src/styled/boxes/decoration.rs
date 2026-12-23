@@ -25,7 +25,7 @@ pub(in crate::styled) fn background(
 ) {
     // A transparent scrollport or positioned box still covers earlier
     // links. Keep that surface stationary under its own descendants.
-    if style.positioned() || style.clips_block() {
+    if style.sticky() || style.positioned() || style.clips_block() {
         surface(scene, rect, style.background, link);
     } else {
         fill(scene, rect, style.background, link);
@@ -54,6 +54,7 @@ pub(in crate::styled) fn decorate(
     // A linked table or independent box owns gaps around
     // its children. Plain inline links can rely on the text hits alone.
     if !style.positioned()
+        && !style.sticky()
         && style.background & 255 == 0
         && style.gradient().is_none()
         && b == crate::css::Edges::all(0.)

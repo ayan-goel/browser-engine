@@ -509,8 +509,11 @@ owner and the ordinary service builds separate.
   item, including through contents wrappers.
   Reject competing roles as a unit. Keep HTML defaults unchanged.
   In offline fixtures accept [position](docs/decisions/182-position-flow.md)
-  as static (initial), absolute or fixed. Resolve it before display
-  adjustment. Blockify positioned boxes before run-in adjustment and
+  as static (initial), absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
+  Cascade top independently as auto, zero or a signed px, em or rem
+  length. For positioned siblings support auto or a nonnegative integral
+  z-index in the signed 32-bit range. Resolve position before display
+  adjustment. Blockify absolute and fixed boxes before run-in adjustment and
   preserve box suppression, contents and independent inner roles.
   In [horizontal fixtures](docs/decisions/183-float-flow.md), cascade
   non-inherited `float` as none, left or right. Blockify a floated
@@ -755,11 +758,16 @@ owner and the ordinary service builds separate.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
-  above ordinary flow in source order. Include absolute overflow in
-  scrollable height and exclude viewport-fixed overflow.
+  above ordinary flow in ascending stack level, breaking ties in source
+  order. Include absolute overflow in scrollable height and exclude
+  viewport-fixed overflow.
+  Keep ordinary sticky blocks in horizontal LTR flow. Move the border
+  box and its in-flow contents down only as far as the containing
+  block's content bottom allows. With auto top, keep the flow position.
   Defer spans, caption-side, general
   table sizing and alignment, border collapse, general float placement,
-  explicit insets, relative and sticky positioning, complex collapse, other Flexbox modes and properties, explicit Grid tracks, placement
+  other explicit insets, relative positioning, nested sticky contexts,
+  complex collapse, other Flexbox modes and properties, explicit Grid tracks, placement
   controls, general Grid sizing and alignment, and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -789,8 +797,9 @@ owner and the ordinary service builds separate.
   hidden, auto and scroll. Clamp each axis to the laid-out content.
   Use zero for missing, negative or nonfinite requests and for clip.
   No scrollbars, script access, input routing or packet changes.
-  Apply viewport scroll to document items only. Use the same fixed
-  ranges for clips, painting and reverse hits. Keep document raster
+  Subtract the same effective scroll for clips, ink, focus paint and
+  reverse hits. Exempt fixed ranges and hold a sticky header at its top
+  inset until the containing block pushes it offscreen. Keep document raster
   windows as slices of one unscrolled painting.
   Reader zoom is 50–300% in 10 point steps. Store scroll in CSS pixels, reflow
   at logical width divided by zoom and transform pointer input once. macOS owns
@@ -1118,6 +1127,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.92-overflow.1 | 2026-12-23 | [Block overflow](docs/progress.md#block-overflow) clips ordinary flow and bounds Rust fixture offsets (M6, R05–R06, R08–R09, S03, X1). |
+| 0.92-sticky.1 | 2026-12-23 | [Sticky block flow](docs/progress.md#sticky-block-flow) adds viewport offsets, containing bounds and ordered hit regions to offline fixtures. |
 | 0.91-paint.1 | 2026-12-23 | [Forms and gradients](docs/progress.md#forms-and-gradients) combine inert controls with CSS layers and register 536 cases (M6, R04–R09, X1). |
 | 0.91-dom-integration.1 | 2026-12-23 | [Combined DOM checks](docs/progress.md#combined-dom-checks) register scoped queries and synthetic input dispatch in the signed checks (M5, J01–J03, S03). |
 | 0.91-key-events.1 | 2026-12-23 | [Synthetic keyboard and input events](docs/progress.md#synthetic-keyboard-and-input-events) check editing, prevention and job order across timer turns (M5, J01–J03, S03). |

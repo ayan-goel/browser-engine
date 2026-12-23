@@ -16,6 +16,7 @@ pub(super) struct Geometry {
 #[derive(Default)]
 pub(super) struct Draft {
     pub overflow: super::declaration::Choice<super::Overflow>,
+    pub sticky: super::sticky::Draft,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
 }
 
@@ -27,13 +28,18 @@ impl Draft {
         let overflow = self
             .overflow
             .resolve(super::Overflow::Visible, parent.overflow(), |v| v);
-        Effects { gradient, overflow }
+        Effects {
+            gradient,
+            overflow,
+            sticky: self.sticky.resolve(output, parent, rem),
+        }
     }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Effects {
     pub overflow: super::Overflow,
+    pub sticky: super::sticky::Offsets,
     pub gradient: Option<super::Linear>,
 }
 

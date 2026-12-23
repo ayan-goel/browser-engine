@@ -57,7 +57,7 @@ pub(super) fn resolve<'a>(
             .for_display(declared);
         // CSS 2.2 §9.7 resolves out-of-flow positioning before float.
         // An explicit inherit must also see none on a positioned parent.
-        let float = if position == Position::Static {
+        let float = if !position.out_of_flow() {
             specified.float.resolve(Float::None, parent.float(), |v| v)
         } else {
             Float::None
@@ -75,7 +75,7 @@ pub(super) fn resolve<'a>(
                 name,
                 root,
                 context,
-                position != Position::Static || float != Float::None,
+                position.out_of_flow() || float != Float::None,
             )
         };
         let mut result = Computed {

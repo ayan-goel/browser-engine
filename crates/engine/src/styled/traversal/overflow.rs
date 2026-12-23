@@ -66,7 +66,7 @@ impl Port {
 
     pub fn close(
         self,
-        start: BoxStart,
+        start: &BoxStart,
         child: Block,
         flow: &mut Flow<'_>,
         style: &Computed,

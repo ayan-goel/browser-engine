@@ -121,7 +121,7 @@ separate from the channel math limits.
 
 **Position.** In [styled fixtures](../decisions/182-position-flow.md),
 accept one ASCII case-insensitive identifier, including escapes.
-The supported schemes are static, absolute and fixed. Resolve inherit
+The supported schemes are static, absolute, fixed and sticky. Resolve inherit
 explicitly. Initial, unset, revert and revert-layer select static in
 the single unlayered author cascade. Preserve the prior value on
 invalid input. Independent positioned boxes use automatic insets and
@@ -131,6 +131,18 @@ and clips only. Keep fixed ink out of scrollable height and call
 in CSS pixels. Use `Scene::link_scroll_target` for keyboard focus
 so a fixed link never scrolls unrelated document content. Document
 bands still slice one unscrolled painting.
+
+In [sticky block flow](../decisions/214-sticky-flow.md), retain the
+normal size and following sibling position. Apply top to ordinary
+non-root blocks under block or flow-root ancestors in page coordinates.
+Allow signed px, em and rem, unitless zero or auto. Reserve a positive
+bottom margin inside the parent's content edge. Keep the header in front
+of ordinary content even at auto. Order positioned siblings by z-index
+then source rank, with auto at zero and integral values from zero
+through 2,147,483,647. Top and z-index default to auto and require
+explicit inheritance. Invalid declarations leave earlier choices intact.
+Nested stickiness and separate scrolling containers remain outside
+the page constraint.
 
 **Text alignment.** [ADR 189](../decisions/189-text-align.md) accepts
 one of start, left, center, right and end. Read the exact inherited

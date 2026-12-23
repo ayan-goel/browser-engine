@@ -14,7 +14,7 @@ pub(super) fn walk<'a>(
     block_style: &'a Computed,
     mut pending: Vec<Visit<'a>>,
     probe: Option<table::Probe>,
-) -> (Flow<'a>, f64) {
+) -> (Flow<'a>, f64, Vec<sticky::Layer>) {
     let mut contexts = Contexts::new(block_style, probe, input.offsets);
     let mut lines = Lines::for_block(block_style);
     lines.table_probe = probe;
@@ -175,6 +175,9 @@ pub(super) fn walk<'a>(
                         entry.image(&mut lines, &mut flow, attributes, image, probe);
                         continue;
                     }
+                    if style.sticky() && probe.is_none() && flow.atomic.probe.is_none() {
+                        contexts.sticky.begin(input, id, contexts.suspended.len());
+                    }
                     entry.open(
                         &mut contexts,
                         &mut pending,
@@ -238,5 +241,5 @@ pub(super) fn walk<'a>(
     }
     lines.finish(&mut flow, None);
     flow.contain_floats();
-    (flow, lines.widest)
+    (flow, lines.widest, contexts.sticky.ready)
 }

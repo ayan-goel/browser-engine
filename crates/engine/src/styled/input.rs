@@ -37,7 +37,7 @@ impl Preflight {
         let mut setup = Self::default();
         for style in styles {
             setup.trim |= style.white_space_trim() != crate::css::WhiteSpaceTrim::default();
-            setup.plan |= style.positioned();
+            setup.plan |= style.positioned() || style.sticky();
             let display = style.display;
             // Both layout modes need item minima even for a definite container.
             let tracks = display.is_grid() || display.is_flex();
@@ -143,11 +143,11 @@ fn compose(
         probe.atomic.probe = Some(Default::default());
         walk(&input, probe, &tables, &mut sizes, &root, pending(), None);
     }
-    let (mut flow, _) = walk(&input, flow, &tables, &mut sizes, &root, pending(), None);
+    let (mut flow, _, layers) = walk(&input, flow, &tables, &mut sizes, &root, pending(), None);
     flow.block.gap();
     flow.scene.height = flow.scene.height.max(flow.block.y);
-    if matches!(flow.scene.placement, crate::layout::Placement::Pending(_)) {
-        position::place(&input, &tables, &mut sizes, &mut flow.scene, width);
+    if !layers.is_empty() || matches!(flow.scene.placement, crate::layout::Placement::Pending(_)) {
+        position::place(&input, &tables, &mut sizes, &mut flow.scene, width, layers);
     }
     links::compact_links(&mut flow.scene);
     flow.scene
