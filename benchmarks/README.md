@@ -110,6 +110,8 @@ platforms. See [ADR 106](../docs/decisions/106-native.md).
 
 The [paired paint study](paint-work.md) includes an [Apple Silicon comparison](paint-work.md#apple-silicon-replay). It holds both scenes
 fixed and measures CPU replay on the same six workloads.
+The [frame viewport follow-up](paint-index.md) checks repeated setup,
+allocation requests and overlapping layers on Linux.
 
 On Linux with the dependencies above, use a clean checkout and run
 

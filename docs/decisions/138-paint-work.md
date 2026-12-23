@@ -45,3 +45,5 @@ Check the [item sequence](../../crates/engine/src/paint/tests.rs) and
 [band boundaries](../../crates/engine/src/paint/text_tests.rs) separately.
 Repeat the [guest checkpoint](071-paint-checkpoint.md) on any combined
 build. This measurement says nothing about target input latency.
+[ADR 157](157-paint-index.md) keeps these exclusions and moves repeated
+viewport setup out of the item loop.

@@ -8,6 +8,7 @@ pub(super) struct Frame {
     /// First document row stored in the buffer. Geometry stays in document
     /// rows until a pixel is addressed, so every window rounds alike.
     top: usize,
+    viewport: Rect,
     pub pixels: Vec<u8>,
 }
 
@@ -48,19 +49,6 @@ impl View {
         }
         Ok(rect)
     }
-
-    fn clip(self, top: usize, clip: Option<Rect>) -> Result<Rect, PaintError> {
-        let viewport = Rect {
-            y: top as f64,
-            width: self.width as f64,
-            height: self.height as f64,
-            ..Rect::default()
-        };
-        match clip {
-            Some(rect) => Ok(viewport.intersect(self.project(rect)?)),
-            None => Ok(viewport),
-        }
-    }
 }
 
 impl Frame {
@@ -71,11 +59,30 @@ impl Frame {
             .try_reserve_exact(size)
             .map_err(|_| PaintError::Limit)?;
         pixels.resize(size, 255);
-        Ok(Self { view, top, pixels })
+        // Long lists share the same physical window even as item clips vary.
+        // Keep one rectangle per frame so a new scroll or band starts fresh.
+        let viewport = Rect {
+            y: top as f64,
+            width: view.width as f64,
+            height: view.height as f64,
+            ..Rect::default()
+        };
+        Ok(Self {
+            view,
+            top,
+            viewport,
+            pixels,
+        })
     }
 
-    pub fn clip(&self, clip: Option<Rect>) -> Result<Rect, PaintError> {
-        self.view.clip(self.top, clip)
+    pub fn clip(&self, clip: Option<Rect>) -> Result<Option<Rect>, PaintError> {
+        // A validated view is nonempty. Only explicit clips can suppress
+        // item validation, and the clip itself must be valid first.
+        let Some(rect) = clip else {
+            return Ok(Some(self.viewport));
+        };
+        let visible = self.viewport.intersect(self.view.project(rect)?);
+        Ok((visible.width > 0. && visible.height > 0.).then_some(visible))
     }
 
     /// Pixel columns and buffer rows whose centers a rectangle covers.

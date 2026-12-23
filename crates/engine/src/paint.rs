@@ -11,10 +11,12 @@ mod replay_tests;
 mod tests;
 #[cfg(test)]
 mod text_tests;
+#[cfg(test)]
+mod viewport_tests;
 
 use crate::font::{Font as Face, FontError, Shapes};
 use crate::image::Images;
-use crate::layout::{Font, Item, Paint, Rect, Scene};
+use crate::layout::{Font, Paint, Rect, Scene};
 use frame::Frame;
 use masks::Masks;
 
@@ -135,65 +137,51 @@ impl Painter {
             if cancelled() {
                 return Err(PaintError::Cancelled);
             }
-            self.draw(&mut frame, scene, images, item, &mut cancelled)?;
+            let Some(clip) = frame.clip(item.clip)? else {
+                continue;
+            };
+            let bounds = view.project(item.bounds)?;
+            let focused = || item.link.is_some() && item.link == view.focus;
+            match item.paint {
+                Paint::Text {
+                    run,
+                    color,
+                    underline,
+                } => {
+                    let run = scene.runs.get(run).ok_or(PaintError::MissingRun)?;
+                    let default = if item.link.is_some() {
+                        0x0000eeff
+                    } else {
+                        0x202124ff
+                    };
+                    let style = text::Style {
+                        color: color.unwrap_or(default),
+                        underline,
+                        focused: focused(),
+                    };
+                    self.draw_text(&mut frame, run, bounds, clip, style, &mut cancelled)?;
+                }
+                Paint::Fill { color } => {
+                    if let Some(visible) = visible_box(clip, bounds) {
+                        frame.fill(visible, color);
+                    }
+                }
+                Paint::Image { index } => {
+                    let Some(visible) = visible_box(clip, bounds) else {
+                        continue;
+                    };
+                    let image = images.get(index).ok_or(PaintError::MissingImage)?;
+                    frame.image(visible, bounds, image);
+                    if focused() {
+                        frame.ring(visible, bounds);
+                    }
+                }
+            }
         }
         if cancelled() {
             return Err(PaintError::Cancelled);
         }
         Ok(frame.pixels)
-    }
-
-    fn draw(
-        &mut self,
-        frame: &mut Frame,
-        scene: &Scene,
-        images: &Images,
-        item: &Item,
-        cancelled: &mut dyn FnMut() -> bool,
-    ) -> Result<(), PaintError> {
-        let view = frame.view;
-        let clip = frame.clip(item.clip)?;
-        if clip.width <= 0. || clip.height <= 0. {
-            return Ok(());
-        }
-        let bounds = view.project(item.bounds)?;
-        let focused = item.link.is_some() && item.link == view.focus;
-        match item.paint {
-            Paint::Text {
-                run,
-                color,
-                underline,
-            } => {
-                let run = scene.runs.get(run).ok_or(PaintError::MissingRun)?;
-                let default = if item.link.is_some() {
-                    0x0000eeff
-                } else {
-                    0x202124ff
-                };
-                let style = text::Style {
-                    color: color.unwrap_or(default),
-                    underline,
-                    focused,
-                };
-                self.draw_text(frame, run, bounds, clip, style, cancelled)?;
-            }
-            Paint::Fill { color } => {
-                if let Some(visible) = visible_box(clip, bounds) {
-                    frame.fill(visible, color);
-                }
-            }
-            Paint::Image { index } => {
-                let Some(visible) = visible_box(clip, bounds) else {
-                    return Ok(());
-                };
-                let image = images.get(index).ok_or(PaintError::MissingImage)?;
-                frame.image(visible, bounds, image);
-                if focused {
-                    frame.ring(visible, bounds);
-                }
-            }
-        }
-        Ok(())
     }
 }
 

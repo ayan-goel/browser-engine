@@ -110,6 +110,8 @@ positions to the 4×4 sample grid.
 [Skip box intersection](../decisions/138-paint-work.md) only after
 projection checks. Clip text by its ink and decorations independently
 of the fill and image visibility test.
+Reuse the [physical viewport](../decisions/157-paint-index.md) for one
+frame only. Project and intersect explicit item clips in display order.
 
 **Frame transfer.** The offline bridge copies a versioned, owned metadata
 snapshot and presents an opaque RGBA viewport produced in Rust. The native
