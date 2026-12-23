@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-// The Rust owner polls synchronously on its document queue. Only the
+// The document owner polls synchronously on its document queue. Only the
 // client's writer can signal Stop, independently of XPC dispatch order.
 final class BrokerLease {
     enum State: Int32 {
@@ -47,25 +47,5 @@ final class BrokerLease {
             onPartial()
         }
         return state
-    }
-
-    func exchange(_ handle: OpaquePointer, operation: UInt64, role: UInt8,
-                  name: Data, output: inout Data) -> BrokerResult {
-        let context = Unmanaged.passUnretained(self).toOpaque()
-        // Both buffers and the callback context stay borrowed through the
-        // synchronous Rust exchange on this document's only owner queue.
-        return withExtendedLifetime(self) {
-            name.withUnsafeBytes { input in
-                output.withUnsafeMutableBytes { bytes in
-                    broker_exchange(handle, operation, role,
-                                    input.bindMemory(to: UInt8.self).baseAddress, input.count,
-                                    bytes.bindMemory(to: UInt8.self).baseAddress, { pointer, partial in
-                        guard let pointer else { return State.invalid.rawValue }
-                        let lease = Unmanaged<BrokerLease>.fromOpaque(pointer).takeUnretainedValue()
-                        return lease.check(partial: partial).rawValue
-                    }, context)
-                }
-            }
-        }
     }
 }

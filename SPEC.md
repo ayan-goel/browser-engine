@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.74.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.75-bound-broker.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -262,6 +262,14 @@ synthetic child before launch. Bind operations to the tab and document,
 bound both directions and use one monotonic deadline and caller lease.
 Require checked cleanup on release, expiry or caller loss. Retire a failed
 owner before another load. Grant no network access and keep probes separate.
+
+In the separate [broker owner study](docs/decisions/131-bound-broker.md)
+on macOS 14.4+, launch only the pinned synthetic tool under the same
+preflight and OS requirement. Limit the signed service to fixed wire 3
+fixtures. Check stream inheritance, exact delivery, terminal status,
+partial Stop and explicit recovery. A tool ignoring SIGTERM must fail
+checked release even if it exits later. Never signal a numeric PID or
+share Foundation's wait rights. Keep the packaged Rust owner unchanged.
 
 The [signed composition](docs/decisions/096-signed-pages.md) connects
 the Rust coordinator to both XPC services in a profile-free offline
@@ -542,6 +550,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.75-bound-broker.1 | 2026-12-22 | [Bound broker study](docs/progress.md#bound-broker-study) checks a separate XPC owner and the limits of SIGTERM (M4, A03, S01–S04). No gate change. |
 | 0.74.1 | 2026-12-22 | [Cross-platform controls](docs/progress.md#cross-platform-controls) replay retained Apple measurements in the source suite (V03–V04, S03). |
 | 0.74 | 2026-12-22 | [Combined guest controls](docs/progress.md#combined-guest-controls) check RGB policy and partial paint after the whitespace and color changes (R05–R09, S02–S03, X1). |
 | 0.74-nowrap.1 | 2026-12-22 | [Collapsed text without wrapping](docs/progress.md#collapsed-text-without-wrapping) adds nowrap and both collapse aliases in styled fixture flow (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

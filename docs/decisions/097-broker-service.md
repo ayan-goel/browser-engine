@@ -105,7 +105,7 @@ enforces the same mask, including redraws.
 
 ## Packaged service
 
-Use one [XPC service](../../crates/platform-macos/Broker/Service/main.swift)
+Use one [XPC service](../../crates/platform-macos/Broker/Service/BrokerService.swift)
 per app with one pinned caller. A second connection cannot acquire an
 existing document. Send opens in increasing document order across windows.
 The service accepts at most 32 document owners, including queued work and

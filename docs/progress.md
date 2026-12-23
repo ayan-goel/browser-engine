@@ -8,6 +8,54 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Bound broker study
+
+**2026-12-22 · Revision 0.75-bound-broker.1 · M4 · A03, S01–S04 · Production blocked**
+
+[ADR 131](decisions/131-bound-broker.md) keeps the packaged Rust owner.
+Foundation has a supported launch constraint but no public SIGKILL
+operation. Signalling a numeric PID after an independent reap can hit an
+unrelated process. The [study](verification/network.md#bound-broker-study)
+compiles the existing listener and lease with a separate one-slot owner.
+Moving the Rust callback to the document file keeps the bridge out of
+this build. The first build compiled the client and then failed at the missing
+listener and study sources. The listener, ordinary entry body, document logic
+and Rust callback matched the original source after extraction.
+
+On base `1f9d279` with Rust 1.88.0, Swift 6.4.2 and arm64 macOS 27.2.1
+(26B131), `sh tests/broker-binding/run.sh` passed both optimized ad hoc
+builds. Both refused wrong roles and hashes at preflight. Five launches
+excluded the marker writer and delivered exact wire 3 HTML. The second
+build also checked cwd, empty environment, FIFO streams and write-only
+null stderr. On both builds Stop followed the partial image prefix. The
+ordinary child terminated by SIGTERM with EOF inside 250 ms. Release
+succeeded and document 3 recovered on the same service. The resistant
+child was still running at the deadline and later exited 1 with EOF
+at the fixture fallback. Release failed and document 3 was refused.
+Both services rejected the retired document. No response bytes escaped
+the stopped operation.
+
+The ordinary probe-free portion of `tests/packaged-broker/run.sh`
+through the first client execution and both tests in
+`sh tests/packaged-broker/bridge.sh "$PWD/target/release"` passed.
+An early shared target reused 14.4 Rust objects at link time for 14.0.
+The study now keeps its own temporary Cargo and Swift caches. A clean
+rebuild of both targets passed without that warning. The service
+(`ff7fd0f`) and study (`1020a13`) Git trees matched across machines.
+
+On x86_64 Linux with Rust 1.88.0, both profiles passed
+`cargo test --locked --offline -p broker --lib -- ipc:: pool::`
+(41 passed, 23 filtered, none ignored), `cargo test --locked --offline
+-p broker --example public-broker` and strict Clippy for the library and
+that example. Broker formatting, standalone bridge rustfmt, shell syntax,
+the single-engine guard, 162 documents and staged whitespace passed.
+
+Keep production launch integrity, descriptor provenance and forced
+termination open. No full workspace or Mac suite, post-preflight swap,
+abrupt loss, concurrent pool test in the study, access probes, memory
+accounting, signing account, public load or distribution check. Repeat
+with a supported owner before activation.
+
 ## Cross-platform controls
 
 **2026-12-22 · Revision 0.74.1 · M4, M6 · S03, V03–V04**
