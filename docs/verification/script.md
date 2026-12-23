@@ -183,6 +183,34 @@ This case has no session message. The Mac observer checks for zero transfers.
   attribute name. The first two must paint. With six bytes left,
   refuse both list and direct writes without a frame, then accept x.
 
+## Synthetic keyboard and input events
+
+Run `cargo test --offline --locked -p script --test key_events` in
+debug and again with `--release`. The [test](../../crates/script/tests/key_events.rs)
+requires silent status 0 for `key-events` and silent status 2 for
+`key-events extra` and `session key-events` under the existing watchdog.
+
+Check the [compiled fixture](../../crates/script/src/page/key_events.js)
+for inherited event types, defaults, read-only values, modifier names,
+repeat and composition. Every dispatch must visit form capture, field
+target and form bubble, then clear current target and phase. Require the
+original value attribute throughout. K, B, I and U represent keydown,
+beforeinput, input and keyup in the [rendered trace](../../crates/script/src/page/key_events.rs).
+
+| Task | Expected result |
+| --- | --- |
+| Open | Ready, initial value s and no timers |
+| Refusals | KUKBUB and value s. Cancel Enter at K and x at B. Refuse an 8,193-byte value after the last B with TypeError. |
+| Accepted A | Start over with KBIU and value sA. Preventing the noncancelable input has no effect. Append mqp for a microtask, promise and nested promise. |
+| Time 0 | Append Z from the keydown timer. |
+| Time 2 | Append Tab in one turn. Promise a cancels X and queues microtask b. Append P then N in separate turns, with the earlier registration first. |
+| Time 9 | Append L, D and E in separate turns, registered initially, in T and in a respectively. |
+
+First retire the VM immediately after Tab. Require the old owner to
+expire and a fresh copy to repeat the sequence to KBIUmqpZTabPNLDE.
+Require one text frame per checkpoint, zero reads and submissions
+and an idle final queue. The hidden form supplies no pixel reference.
+
 ## Reading queue controls
 
 The [compiled queue](../../crates/script/src/page/reading_queue.rs)
@@ -212,7 +240,7 @@ copy paints. No request or script bytes may enter through the CLI.
 ## Offline request observation
 
 For additional Linux x86_64 evidence after the script tests, run each of
-dom-actions, timer-turns, reading-queue, mdn-prevent-default,
+dom-actions, timer-turns, key-events, reading-queue, mdn-prevent-default,
 mdn-delegation, forms, form-mismatch, form-reopen,
 form-bounds, fetch, denied, timer-control and replacement as `$name` below.
 Use strace 6.8 summary mode only, with an empty environment. Never log arguments, buffers or worker output.

@@ -59,6 +59,12 @@ each target's live registration set. The [token list](../../crates/script/src/do
 reads the current attribute for every operation. Writes share the native
 attribute budget and dirty flag. See [ADR 204](../decisions/204-dom-actions.md).
 
+The [keyboard case](../../crates/script/src/page/key_events.rs) checks
+the [synthetic edit sequence](../../crates/script/src/page/key_events.js)
+through the same dispatcher and bounded value setter. It reads rendered
+trace text after each turn and checks the local request counters.
+See [ADR 209](../decisions/209-key-events.md).
+
 The [reading queue](../../crates/script/src/page/reading_queue.rs)
 checks the [interaction across turns](../verification/script.md#reading-queue-controls)
 using literal script-free page references and discarded VMs.

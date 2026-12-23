@@ -8,6 +8,40 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Synthetic keyboard and input events
+
+**2026-12-23 · Revision 0.91-key-events.1 · M5 · J01–J03, S03**
+
+[ADR 209](decisions/209-key-events.md) reuses the compiled worker's
+dispatcher and checked value setter. The fixture explicitly edits
+after two cancellation checks. An automatic edit in dispatch could
+apply the same change twice. A hidden form keeps the rendered trace
+independent of control painting. The test covers synthetic behavior
+only, with no keyboard access, session action or new worker privilege.
+
+On Linux x86_64 6.8.0-147-generic, Rust 1.88.0, base `87b1f41`, the
+new integration test first saw unknown case status 2, then status 3
+against the original bindings after registration. With the constructors
+installed, the [compiled case](verification/script.md#synthetic-keyboard-and-input-events)
+kept s after both cancellations and the rejected 8,193-byte edit.
+The accepted edit produced sA. The first VM expired after KBIUmqpZTab.
+Its replacement started idle and reached KBIUmqpZTabPNLDE over seven
+timers with zero reads and submissions. The debug strace 6.8 summary
+counted one execve and no other [monitored call](verification/script.md#offline-request-observation).
+
+With one build job at nice 12 and incremental compilation disabled,
+`cargo test --offline --locked -p script -- --nocapture --test-threads=1`
+passed all three integration tests in debug and release with no skips.
+Both workers returned silent status 0 for the case and silent status 2
+for each refused invocation. Both profiles passed
+`cargo clippy --offline --locked -p script --all-targets --all-features -- -D warnings`.
+The five fixture pins, script rustfmt, single-engine guard, 265 documents
+and staged whitespace checks passed.
+
+No Mac, signed observer, workspace-wide suite or public loads here.
+Repeat on the combined worker. The reader, network policy, scripting
+gates and task limits are unchanged. M5 still needs S1–S3.
+
 ## Interaction and style verification
 
 **2026-12-23 · Revision 0.90 · M5, M6 · J01–J02, X1, R05–R09, S03**

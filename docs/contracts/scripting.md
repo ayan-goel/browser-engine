@@ -41,6 +41,17 @@ with InvalidCharacterError before writing any part of a batch.
 Use one checked class write for a changed serialization. Throw TypeError
 on a refused edit and preserve the old attribute and rendering state.
 
+**[Synthetic editing](../decisions/209-key-events.md).** UIEvent inherits
+Event with integer detail (default zero) and null view. KeyboardEvent
+and InputEvent inherit UIEvent. Both expose isComposing. KeyboardEvent
+copies key, code, unsigned location, repeat, altKey, ctrlKey, metaKey
+and shiftKey. Match Alt, Control, Meta and Shift exactly in getModifierState.
+Return false for other names. InputEvent copies inputType and nullable
+data. Default strings to empty except for null data, flags to false and
+location to zero. Keep these fields read-only and isTrusted false.
+The fixture controls edits and checks both cancellation points. Dispatch
+has no implicit default action.
+
 **Virtual timers.** Follow the [compiled timer contract](../decisions/205-timer-turns.md).
 Both setters forward arguments and share handles. Either clear function
 can remove an interval during its own callback. Rearm surviving intervals

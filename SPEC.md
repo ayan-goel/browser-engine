@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.90 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.91-key-events.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -947,6 +947,16 @@ turn. Require safe integer delays and deadlines, clamp negative delays to
 zero and count every firing toward the existing 1,000 turns per VM.
 No real-time scheduling or runtime input.
 
+For [synthetic editing](docs/decisions/209-key-events.md) in the compiled
+worker, derive KeyboardEvent and InputEvent from UIEvent and Event.
+Keep events untrusted. Preserve key, code, location, modifier, repeat,
+composition, input type and nullable data through dispatch. The fixture
+checks cancellation of keydown and beforeinput before writing value
+through the existing bounded setter and dispatching input. Dispatch
+alone never edits, submits or requests data. Check keyup and job order
+across nested virtual timeouts and discard pending work on replacement.
+No native input, session action or reader integration.
+
 In a compiled [reading queue](docs/progress.md#reading-queue-controls)
 compare every event and interval frame with an independent static
 page. Include cancellation, retirement and a fresh copy. The worker
@@ -1065,6 +1075,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.91-key-events.1 | 2026-12-23 | [Synthetic keyboard and input events](docs/progress.md#synthetic-keyboard-and-input-events) check editing, prevention and job order across timer turns (M5, J01–J03, S03). |
 | 0.90 | 2026-12-23 | [Interaction and style verification](docs/progress.md#interaction-and-style-verification) covers 480 local cases, compiled QuickJS interactions and paired CSS work (M5, M6, J01–J02, X1, R05–R09, S03). |
 | 0.90-reading-queue.1 | 2026-12-23 | [Reading queue controls](docs/progress.md#reading-queue-controls) check QuickJS class changes and timer-driven paint (M5, J01–J02, S03, R05–R09). |
 | 0.90-dom.1 | 2026-12-23 | [Offline DOM actions](docs/progress.md#offline-dom-actions) cover listener lifetime and class-driven rendering (M5, J01–J02, R03, R05, R08, S03). |

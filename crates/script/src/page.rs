@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 pub mod actions;
 pub mod delegation;
+pub mod key_events;
 pub mod mdn;
 pub mod reading_queue;
 
