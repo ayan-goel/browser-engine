@@ -33,7 +33,8 @@ reference. For navigation, require the old document owner to expire with
 a pending callback and a fresh timer queue to leave only new visible.
 
 For J2 also run the [active timer](../../crates/script/src/navigation.rs).
-The control must paint leavingJob then leavingJobTimer. Require exactly
+The control must paint leavingJob then leavingJobTimer. The second
+run in each frame must remain the static input value “old”. Require exactly
 the byte T from inside the active callback and no stderr. The supervisor
 must kill and reap that worker within the watchdog path, then launch a
 fresh worker. An ordinary deadline exit fails this check. Reuse the same
@@ -98,7 +99,9 @@ checksum step. The [driver](../../crates/script/src/page/mdn.rs) requires
 a silent exit with status zero. Check first-match identity across case
 and ID lookups, a missing tag and five rejected selector strings.
 
-1. Start with only “First name:” and “Last name:” visible. Set both
+1. Start with “First name:” and “Last name:” each followed by one
+   collapsed space and an empty field, then the “Submit” caption.
+   Check all three runs in both [references](../decisions/210-form-paint.md). Set both
    fields to synthetic letters. Dispatch a cancelable submit event.
    Require no cancellation and no dirty frame.
 2. Empty the last field and dispatch again. Require cancellation and

@@ -64,6 +64,33 @@ in [cascade](../../crates/engine/src/css/tests.rs),
 map without font measurement, disk resources or network access. Geometry and
 pixel checks remain separate.
 
+## Offline form paint
+
+Follow [ADR 210](../decisions/210-form-paint.md) and the
+[authored controls](../../tests/compat/form_paint.md). Use one job
+and the same optimized guest on both host profiles.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
+shasum -a 256 -c crates/script/fixtures/SHA256SUMS
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+for flag in '' --release; do
+    nice -n 12 cargo test --offline --locked $flag -p engine --lib -- styled:: css:: --test-threads=1 --quiet
+    nice -n 12 cargo test --offline --locked $flag -p engine --test form_paint --test box_sizing --test wpt --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --offline --locked $flag -p isolator --features paint-checkpoint --test form_paint --test box_sizing --lib --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --offline --locked $flag -p script --test worker --test timer_turns --no-fail-fast -- --test-threads=1 --nocapture
+done
+nice -n 12 cargo clippy --offline --locked -p engine --lib --test form_paint --test box_sizing --test wpt -- -D warnings
+nice -n 12 cargo clippy --offline --locked -p isolator --features paint-checkpoint --lib --test form_paint --test box_sizing -- -D warnings
+nice -n 12 cargo clippy --offline --locked -p script --bin script-worker --test worker --test timer_turns -- -D warnings
+```
+
+Require the unchanged [MDN fixtures](script.md#mdn-prevent-default),
+timer and session checks. Record both [checkpoint](../decisions/071-paint-checkpoint.md)
+results, including any diagnostic on failure. Do not adjust either
+observation in this slice. The separate signed supervisor needs a Mac.
+
 ## Cascade costs
 
 For [ADR 206](../decisions/206-cascade.md), run the [two-tree

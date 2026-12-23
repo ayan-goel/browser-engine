@@ -97,6 +97,46 @@ No workspace suite, Mac sandbox, signed supervisor or observer run here.
 Repeat the shared supervisor and signed checks on integration. No session,
 reader, network privilege or gate change.
 
+## Offline form paint
+
+**2026-12-23 · Revision 0.91-form-paint.1 · M6 · X1, R04–R09, S03**
+
+[ADR 210](decisions/210-form-paint.md) uses replacement boxes for
+static fields, toggles and simple buttons. The cascade supplies
+overridable fixture colors and borders. Retaining only a bounded
+password length keeps raw values out of measurement and display
+items. Synthetic marks cost multiple fills but need no new primitive
+or image handle. The controls add no action, script API or authority.
+
+At `87b1f41` all five initial native tests failed, including missing
+intrinsic boxes and a styled hidden field that could still claim a
+link. After paint landed, the prior MDN reference returned status 15
+and the timer control failed its first text assertion. The reference
+now retains one collapsed space before each field and the “Submit”
+caption. Both timer frames include the unchanged input run. The
+five fixture checksums matched. Both MDN examples and timer-control
+returned zero silently in debug. No pinned input changed.
+
+Linux x86-64 6.8.0-147-generic, Rust 1.88.0, one offline job with
+incremental compilation disabled. [Debug and release](verification/rendering.md#offline-form-paint)
+passed all 24 [control cases](../tests/compat/form_paint.md), 24 box
+sizing cases and 592 pinned WPT observations with zero skips. Each
+profile passed 360 CSS and styled layout unit tests, eight native
+form tests, seven box sizing tests, nine WPT tests, three guest form
+tests and two guest box sizing tests. The portable script supervisor
+including both MDN cases and the timer turns test passed on both.
+All seven isolator library tests passed. Without recalibration, v2
+counted 269 then 28,480 pixels and v4 counted 221 then 24,320 on
+both profiles. Each first pause is within the first row. Recheck
+both after integration. The local guest SHA-256 was
+`a3ce972e3d84f1b15e6b6da4e931b16cdbbcbe4a32c1d780e6a40130cad3b126`.
+The [scoped Clippy checks](verification/rendering.md#offline-form-paint)
+passed with warnings denied. Scoped formatting, the single-engine guard,
+documentation links and staged whitespace passed.
+
+The separate Mac signing, sandbox and observer checks remain unrun.
+No aggregate registration, workspace-wide suite or gate change.
+
 ## Interaction and style verification
 
 **2026-12-23 · Revision 0.90 · M5, M6 · J01–J02, X1, R05–R09, S03**

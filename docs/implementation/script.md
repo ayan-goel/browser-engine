@@ -46,6 +46,11 @@ preflight in [ADR 208](../decisions/208-dom-lists.md). Child lookup
 skips text and reuses the document's wrappers. Both drivers check ownership
 and a generation-bound handle across replacement.
 
+The [form reference](../decisions/210-form-paint.md) includes the
+visible submit caption and collapsed spaces before the two controls.
+Painting reads content attributes. The separate fixture value map does
+not dirty the document or alter a field's displayed content.
+
 The [tile driver](../../crates/script/src/page/delegation.js) fixes the
 random samples after page setup. The page listener writes
 `event.target.style.backgroundColor`. The setter accepts three unsigned

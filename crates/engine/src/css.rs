@@ -164,11 +164,8 @@ fn resolve<'a>(
             .parent
             .and_then(|id| styles.get(&id))
             .unwrap_or(&initial);
-        let mut specified = declaration::defaults(
-            name,
-            name == "a" && attributes.contains_key("href"),
-            context.query_width,
-        );
+        let control = crate::html::Control::read(name, attributes);
+        let mut specified = declaration::defaults(name, attributes, control, context.query_width);
         let inline = if policy.block_attributes {
             ""
         } else {
@@ -190,7 +187,8 @@ fn resolve<'a>(
             Float::None
         };
         // Source text must remain hidden even under a universal display rule.
-        let display = if attributes.contains_key("hidden")
+        let display = if control == Some(crate::html::Control::Hidden)
+            || attributes.contains_key("hidden")
             || matches!(
                 name.as_str(),
                 "head" | "style" | "script" | "title" | "meta" | "link" | "base" | "template"

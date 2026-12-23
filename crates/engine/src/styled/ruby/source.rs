@@ -32,7 +32,10 @@ impl<'a> Source<'a> {
                     }
                     if (id != root
                         && !matches!(current.display, Display::Inline | Display::Contents))
-                        || matches!(name.as_str(), "br" | "img" | "ol" | "ul")
+                        || matches!(
+                            name.as_str(),
+                            "br" | "img" | "ol" | "ul" | "input" | "button"
+                        )
                         || current.white_space().preserves_breaks()
                     {
                         return None;

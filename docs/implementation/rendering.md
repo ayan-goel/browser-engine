@@ -189,6 +189,14 @@ the formatter finishes the line and swaps the pending and active edges.
 The next context can reuse the two drained span buffers within the
 [capacity bound](../decisions/120-layout-storage.md).
 
+The [form formatter](../../crates/engine/src/styled/form.rs) shares
+[HTML roles](../../crates/engine/src/html/control.rs) with CSS defaults.
+It keeps password lengths separate from borrowed field strings. The
+[inline replacement](../../crates/engine/src/styled/replacement.rs),
+block entry and flex cursor supply final content rectangles. Existing
+text clips and [mark fills](../../crates/engine/src/styled/form/marks.rs)
+use the same link owner. See [ADR 210](../decisions/210-form-paint.md).
+
 The [image formatter](../../crates/engine/src/styled/picture.rs) resolves CSS
 and HTML dimensions against the containing block before applying intrinsic
 ratio. A block image uses the ordinary box formatter, with alt text laid

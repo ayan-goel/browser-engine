@@ -63,7 +63,13 @@ pub(super) struct Specified {
     pub background: Choice<Color>,
 }
 
-pub(super) fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Specified {
+pub(super) fn defaults(
+    name: &str,
+    attributes: &std::collections::BTreeMap<String, String>,
+    control: Option<crate::html::Control>,
+    query_width: Option<f64>,
+) -> Specified {
+    let link = name == "a" && attributes.contains_key("href");
     use Choice::*;
     let display = match name {
         "html" | "body" | "div" | "main" | "section" | "header" | "footer" | "aside"
@@ -71,7 +77,7 @@ pub(super) fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Spec
         | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Display::Block,
         _ => Display::Inline,
     };
-    Specified {
+    let mut defaults = Specified {
         sizing: Initial,
         float: Initial,
         wrap: Inherit,
@@ -92,6 +98,31 @@ pub(super) fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Spec
             Inherit
         },
         background: Initial,
+    };
+    if let Some(kind) = control {
+        defaults.control(kind, attributes.contains_key("disabled"));
+    }
+    defaults
+}
+
+impl Specified {
+    fn control(&mut self, kind: crate::html::Control, disabled: bool) {
+        use crate::html::Control::*;
+        // Set defaults before author matching so transparent backgrounds,
+        // absent borders and disabled-state colors remain overridable.
+        if disabled {
+            self.color = Choice::Value(Color::Rgba(0x646e78ff));
+        }
+        if matches!(kind, Radio | Hidden) {
+            return;
+        }
+        self.border = Border::control(disabled);
+        let paper = match kind {
+            _ if disabled => 0xe6eaeeff,
+            Submit | Button => 0xeff2f5ff,
+            _ => 0xffffffff,
+        };
+        self.background = Choice::Value(Color::Rgba(paper));
     }
 }
 

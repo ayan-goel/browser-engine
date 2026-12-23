@@ -1,3 +1,4 @@
+mod control;
 mod decode;
 mod dom;
 mod references;
@@ -6,6 +7,7 @@ mod tests;
 mod token;
 mod tree;
 
+pub(crate) use control::Control;
 pub use dom::{Document, EditError, Node, NodeId, NodeKind};
 
 const MAX_DEPTH: usize = 256;

@@ -1,0 +1,145 @@
+//! Inert replacements for the supported static HTML controls.
+use super::*;
+use crate::font::MAX_SCALARS;
+use crate::html::{Control, Node};
+
+mod marks;
+
+#[derive(Clone, Copy)]
+pub(super) enum Face<'a> {
+    Field(&'a str, u16),
+    Password(usize, u16),
+    Button(&'a str),
+    Checkbox(bool),
+    Radio(bool),
+}
+
+// Keep one excess scalar so the ordinary font limit still rejects a
+// long run. Never allocate a token-sized string of replacement glyphs.
+fn single_line(text: &str) -> impl Iterator<Item = char> + '_ {
+    text.chars()
+        .filter(|c| !matches!(c, '\r' | '\n'))
+        .take(MAX_SCALARS + 1)
+}
+
+fn caption(text: &str) -> String {
+    text.split_ascii_whitespace()
+        .flat_map(|word| std::iter::once(' ').chain(word.chars()))
+        .skip(1)
+        .take(MAX_SCALARS + 1)
+        .collect()
+}
+
+impl<'a> Face<'a> {
+    pub fn read(doc: &'a Document, node: &'a Node) -> Option<Self> {
+        let NodeKind::Element { name, attributes } = &node.kind else {
+            return None;
+        };
+        let value = |fallback| attributes.get("value").map_or(fallback, String::as_str);
+        let size = || {
+            attributes
+                .get("size")?
+                .parse::<u16>()
+                .ok()
+                .filter(|n| (1..=256).contains(n))
+        };
+        let checked = || attributes.contains_key("checked");
+        Some(match Control::read(name, attributes)? {
+            Control::Hidden => return None,
+            Control::Field => Self::Field(value(""), size().unwrap_or(20)),
+            // INVARIANT: No password bytes enter a span, measure callback,
+            // painter cache or scene. Retain only the bounded scalar count.
+            Control::Password => {
+                Self::Password(single_line(value("")).count(), size().unwrap_or(20))
+            }
+            Control::Checkbox => Self::Checkbox(checked()),
+            Control::Radio => Self::Radio(checked()),
+            Control::Submit => Self::Button(value("Submit")),
+            Control::Button if name == "input" => Self::Button(value("")),
+            // Preserve normal traversal for rich labels. Flattening arbitrary
+            // descendants could expose hidden text or discard their links.
+            Control::Button => match node.children.as_slice() {
+                [] => Self::Button(""),
+                [id] => {
+                    let NodeKind::Text(text) = &doc.get(*id)?.kind else {
+                        return None;
+                    };
+                    Self::Button(text)
+                }
+                _ => return None,
+            },
+        })
+    }
+
+    pub fn intrinsic(self, style: &Computed, measure: Measure<'_>) -> (f64, f64) {
+        let width = match self {
+            Self::Field(_, size) | Self::Password(_, size) => {
+                f64::from(size) * measure("0", style.font) + 8.
+            }
+            Self::Button(text) => measure(&caption(text), style.font) + 16.,
+            Self::Checkbox(_) => return (14., 14.),
+            Self::Radio(_) => return (16., 16.),
+        };
+        (width, style.line_height.max(style.font.size) + 4.)
+    }
+
+    pub fn size(self, style: &Computed, flow: &Flow<'_>) -> (f64, f64) {
+        let (width, height) = flow.block.dimensions(style);
+        let natural = self.intrinsic(style, flow.measure);
+        (width.unwrap_or(natural.0), height.unwrap_or(natural.1))
+    }
+
+    pub fn paint(self, flow: &mut Flow<'_>, bounds: Rect, edge: InlineBox<'_>) {
+        if bounds.width <= 0. || bounds.height <= 0. {
+            return;
+        }
+        let text = match self {
+            Self::Field(text, _) => single_line(text).collect(),
+            Self::Password(n, _) => "•".repeat(n),
+            Self::Button(text) => caption(text),
+            Self::Checkbox(checked) => return marks::checkbox(flow, bounds, edge, checked),
+            Self::Radio(checked) => return marks::radio(flow, bounds, edge, checked),
+        };
+        if text.is_empty() {
+            return;
+        }
+        let style = edge.style;
+        let width = (flow.measure)(&text, style.font);
+        // A small internal gutter protects italic ink from the frame. Clip
+        // both painting and hits, even when the full advance exceeds the box.
+        let gap = 4_f64.min(bounds.width / 4.);
+        let clip = Rect {
+            x: bounds.x + gap,
+            width: bounds.width - 2. * gap,
+            ..bounds
+        };
+        let spare = (clip.width - width).max(0.);
+        use crate::css::TextAlign::*;
+        let offset = match style.text_align() {
+            Right | End => spare,
+            Center => spare / 2.,
+            Start if matches!(self, Self::Button(_)) => spare / 2.,
+            _ => 0.,
+        };
+        let run = Run {
+            text,
+            x: clip.x + offset,
+            y: bounds.y + (bounds.height - style.line_height) / 2.,
+            width,
+            height: style.line_height,
+            font: style.font,
+            link: edge.link,
+        };
+        flow.scene.items.push(Item {
+            bounds: run.bounds(),
+            clip: Some(clip),
+            link: edge.link,
+            paint: Paint::Text {
+                run: flow.scene.runs.len(),
+                color: Some(style.color),
+                underline: style.underline,
+            },
+        });
+        flow.scene.runs.push(run);
+    }
+}

@@ -14,6 +14,14 @@ pub(super) struct Border {
 }
 
 impl Border {
+    pub fn control(disabled: bool) -> Self {
+        Self {
+            width: [Value(Measure::Px(1.)); 4],
+            solid: [Value(true); 4],
+            color: Value(Color::Rgba(if disabled { 0xa0abb5ff } else { 0x5a646eff })),
+        }
+    }
+
     pub fn initial() -> Self {
         Self {
             width: [Initial; 4],

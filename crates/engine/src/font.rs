@@ -25,7 +25,7 @@ use outline::{Budget, Outlines};
 pub(crate) use prefix::Prefix;
 pub use raster::Mask;
 use sfnt::{Directory, signed, unsigned};
-pub(crate) use shape::is_mark;
+pub(crate) use shape::{MAX_SCALARS, is_mark};
 pub(crate) use shapes::Shapes;
 
 const SERIF: &[u8] = include_bytes!("font/fixture/LiberationSerif-Regular.ttf");

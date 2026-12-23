@@ -49,6 +49,9 @@ by normal layout depend on the current container on each pass. This adds
 bounded arithmetic and can repeat edge resolution, with no new pass,
 cache, allocation or callback.
 
+[ADR 210](210-form-paint.md) later adds fixture control edges and
+colors. It leaves the initial sizing mode and axis conversion intact.
+
 ## Scope and rollback
 
 Retain existing intrinsic estimates, indefinite height handling, grid

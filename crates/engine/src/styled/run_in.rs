@@ -121,7 +121,7 @@ impl<'a> Plan<'a> {
                             } else if !sequence.entries.is_empty()
                                 && !sequence.preserved
                                 && matches!(display, Display::Block | Display::ListItem)
-                                && !matches!(name.as_str(), "img" | "br")
+                                && !matches!(name.as_str(), "img" | "br" | "input" | "button")
                             {
                                 // Descend without copying a prefix at each
                                 // level. Only its final destination consumes it.

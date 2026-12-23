@@ -186,6 +186,7 @@
 | [207 · Variable box values](207-variable-edges.md) | Offline fixtures | M6, X1, R05–R09, S03, computed spacing, sizing and borders |
 | [208 · Scoped DOM lists](208-dom-lists.md) | Compiled fixtures only | M5, J01–J02, R03, R05, R08, S03, static queries, live dataset and element moves |
 | [209 · Synthetic keyboard and input events](209-key-events.md) | Compiled fixtures only | M5, J01–J03, S03, checked edits, event prevention and job order across nested timeouts |
+| [210 · Static form controls](210-form-paint.md) | Offline fixtures | M6, X1, R04–R09, S03, intrinsic dimensions, state marks, password masking and clipped text |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -164,7 +164,12 @@ pub(super) fn walk<'a>(
                     used_width,
                     root,
                 };
+                let control = form::Face::read(input.doc, node);
                 if block && side == Float::None {
+                    if let Some(face) = control {
+                        entry.control(&mut lines, &mut flow, face, probe);
+                        continue;
+                    }
                     if name == "img" {
                         entry.image(&mut lines, &mut flow, attributes, image, probe);
                         continue;
@@ -181,6 +186,7 @@ pub(super) fn walk<'a>(
                     let item = inline_box::Item {
                         entry,
                         side,
+                        control,
                         wraps: inherited.white_space().wraps(),
                         image: (name == "img").then_some((attributes, image)),
                     };
