@@ -39,6 +39,8 @@ struct Fragment {
     visible: Bounds,
     run: usize,
     link: usize,
+    shift_y: f64,
+    stretch: f64,
 }
 
 #[repr(C)]
@@ -99,7 +101,15 @@ impl Metadata {
             .scene
             .items
             .iter()
-            .map(|item| Fragment {
+            .enumerate()
+            .map(|(position, item)| Fragment {
+                // Preserve document bounds for reading order. The overlay
+                // adds only the displacement exempted from normal scroll.
+                shift_y: frame.scroll - frame.scene.item_scroll(position, frame.scroll),
+                stretch: match item.paint {
+                    Paint::StretchedText { stretch, .. } => stretch,
+                    _ => 1.,
+                },
                 visible: item.visible().into(),
                 run: if let Paint::Text { run, .. } | Paint::StretchedText { run, .. } = item.paint
                 {
@@ -117,7 +127,7 @@ impl Metadata {
             .map(|link| string(link))
             .collect::<Option<Vec<_>>>()?;
         let header = Header {
-            version: 3,
+            version: 4,
             generation,
             url: string(frame.url)?,
             title: string(frame.title)?,
@@ -159,3 +169,6 @@ impl Metadata {
         )
     }
 }
+
+#[cfg(test)]
+mod projection;

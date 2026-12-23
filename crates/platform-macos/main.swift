@@ -18,6 +18,7 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                     try await ReaderChecks.run(host)
                     try await ShellChecks.run()
                     try await TextChecks.run()
+                    try TextProjectionChecks.run()
                     try ShortcutChecks.run()
                     try await FocusChecks { window in
                         (NSApp as? ShellTestApplication)?.testWindow = window

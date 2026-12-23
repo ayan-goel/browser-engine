@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.92.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.93-text.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -80,7 +80,14 @@ checks them beside the address and document in a separate test build.
   Esc and submission discard the draft.
 - **B04–B05** Expose ordered accessible text and link actions, keyboard focus,
   selection, copy, paste, ⌘F find in both directions and ⌘+/−/0 zoom. Browser
-  shortcuts take priority. Clear matches on navigation.
+  shortcuts take priority. Clear matches on navigation. Retain find
+  results during ordinary scroll and recompute the selected match by
+  ordinal on resize or zoom. Double-click a word to select it
+  without following a link on release. Use each painted item's effective
+  scroll displacement and horizontal text scale for selection, find
+  highlights and accessibility frames in the bundled reader. Expose
+  one action for a visible linked image without text. Reject stale
+  accessibility actions after navigation, reflow or tab detachment.
 - **B06–B09** Parse addresses locally. Bare hosts use HTTPS. Reject unsupported
   schemes, credentials and malformed URLs without searching. Only submit a search
   on Enter with an opted-in HTTPS provider. In the [offline classifier](docs/decisions/072-entry-policy.md),
@@ -1148,6 +1155,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.93-text.1 | 2026-12-23 | [Reader text projection](docs/progress.md#reader-text-projection) keeps Find, selections and accessible links aligned with transformed and scrolling content (B04–B05, R08–R09, V04). |
 | 0.92.1 | 2026-12-23 | [Inline storage verification](docs/progress.md#inline-storage-verification) records the allocation and rendering controls for the compact layout data (M6, R06, R08, V01–V04). |
 | 0.92-span.1 | 2026-12-23 | [Inline storage](docs/progress.md#inline-storage) bounds the cost of retaining static controls in a line (M6, R06, R08, V01–V04). |
 | 0.92 | 2026-12-23 | [Visual and DOM verification](docs/progress.md#visual-and-dom-verification) records the combined fixture evidence and fixed paint samples (M5, M6, J01–J03, R05–R09, X1, S03). |

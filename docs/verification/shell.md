@@ -83,6 +83,31 @@ must remain in the field with the pending destination on its own line.
 Check the pending label after a redirect while preserving the active draft
 and after stop, denial and replacement.
 
+## Reader text projection
+
+Use [ADR 219](../decisions/219-reader-projection.md). Check the Rust
+bridge on both hosts. On Apple Silicon rebuild Swift with its Rust
+archive. Use the offscreen self-test, with no profile and only the
+test pasteboard.
+
+```sh
+cargo test --offline --locked -p browser --lib -- reader:: bridge::
+cargo test --offline --locked --release -p browser --lib -- reader:: bridge::
+make native-test
+make release
+target/release/Reader --self-test
+```
+
+Require [the bridge check](../../crates/browser/src/bridge/metadata/projection.rs)
+to distinguish fixed, sticky, ordinary and stretched runs at three
+scroll positions. Require [text projection checks](../../crates/platform-macos/TextProjectionChecks.swift)
+to cover fractional scroll at 2× zoom, an indivisible flag grapheme,
+a non-text action, a fully clipped action and a retained element.
+Check word selection, Find ordinal preservation through zoom, reverse
+navigation, dismissal, replacement and stale accessibility actions in
+[the interaction checks](../../crates/platform-macos/TextChecks.swift).
+Keep live VoiceOver and physical desktop evidence separate.
+
 ## Focus and accessibility
 
 `make native-test` runs the [focus cases](../../crates/platform-macos/FocusChecks.swift)

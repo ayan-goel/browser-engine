@@ -142,7 +142,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         // Retire those actions on commit even when the URL is unchanged.
         if snapshot.replacedDocument { text.invalidateDocument() }
         if text.address != snapshot.url { resetFind() }
-        text.present(snapshot)
+        if let result = text.present(snapshot) { find.result.stringValue = result }
         let title = snapshot.title.isEmpty ? "Offline Reader" : snapshot.title
         window.title = privateMode ? "Private · " + title : title
         if location.currentEditor() == nil { location.stringValue = snapshot.url }

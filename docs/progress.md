@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reader text projection
+
+**2026-12-23 · Revision 0.93-text.1 · B04–B05, R08–R09, V04**
+
+[ADR 219](decisions/219-reader-projection.md) uses the same scroll
+amount as CPU paint for each display item. The new Rust test first
+failed because neither displacement nor stretch crossed the reader
+bridge. Each profile on Linux then passed 43 bridge and reader tests,
+23 transform, sticky and interaction tests, and strict scoped Clippy.
+
+On Apple Silicon both profiles passed the 43 focused Rust tests
+and [offscreen self-tests](verification/shell.md#reader-text-projection).
+They exercised double-click selection, match retention through zoom,
+drag and release, stale action and frame rejection, wrapped links,
+fractional scroll at 2× and grapheme boundaries under horizontal
+stretch. The development binary is in the debug directory but Cargo
+uses the dev profile. Repeating with the correct profile completed
+the first interrupted Rust run. The chrome study stayed offscreen.
+Physical VoiceOver and multi-display behavior remain unverified.
+
 ## Inline storage verification
 
 **2026-12-23 · Revision 0.92.1 · M6 · R06, R08, V01–V04**

@@ -26,6 +26,9 @@ struct ReaderSnapshot {
         let visible: NSRect
         let link: Int?
         let paint: Paint
+        let shiftY, stretch: Double
+
+        var projected: NSRect { visible.offsetBy(dx: 0, dy: shiftY) }
     }
 
     let generation: UInt64
@@ -92,7 +95,7 @@ final class ReaderBridge {
         // Copy text and geometry before releasing it, including on error.
         defer { reader_release(pointer) }
         let frame = pointer.pointee
-        guard frame.version == 3 else { throw Failure.unavailable }
+        guard frame.version == 4 else { throw Failure.unavailable }
         let generation = frame.generation
         func index(_ value: Int) -> Int? { value == 0 ? nil : value - 1 }
         let runs = (0..<frame.run_count).map { i in
@@ -107,7 +110,8 @@ final class ReaderBridge {
         let items = (0..<frame.item_count).map { i in
             let item = frame.items[i]
             return ReaderSnapshot.Item(visible: item.visible.rect, link: index(item.link),
-                                       paint: .init(run: index(item.run)))
+                                       paint: .init(run: index(item.run)),
+                                       shiftY: item.shift_y, stretch: item.stretch)
         }
         let links = (0..<frame.link_count).map { String(cString: frame.links[$0]!) }
         return ReaderSnapshot(

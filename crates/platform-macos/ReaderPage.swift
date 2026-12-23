@@ -186,7 +186,7 @@ final class ReaderPage: NSView {
     override func resetCursorRects() {
         guard let current else { return }
         for item in current.scene.items where item.link != nil && !item.visible.isEmpty {
-            let box = current.viewRect(item.visible).intersection(visibleRect)
+            let box = current.viewRect(item.projected).intersection(visibleRect)
             if !box.isEmpty { addCursorRect(box, cursor: .pointingHand) }
         }
     }

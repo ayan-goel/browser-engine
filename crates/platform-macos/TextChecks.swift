@@ -22,6 +22,13 @@ enum TextChecks {
         }
         host.findNext()
         guard text.selection != first else { throw Failure("Find did not advance") }
+        let ordinal = host.find.result.stringValue
+        host.larger()
+        guard text.selectedText?.lowercased() == "navigation",
+              host.find.result.stringValue == ordinal else {
+            throw Failure("Zoom lost the active Find result")
+        }
+        host.actualSize()
         host.findPrevious()
         guard text.selection == first else { throw Failure("Reverse find did not return") }
         host.find.field.stringValue = "absent-123"
@@ -70,17 +77,23 @@ enum TextChecks {
             throw Failure("Missing drag target")
         }
         let rect = frame.viewRect(run.bounds)
-        func mouse(_ kind: NSEvent.EventType, _ x: CGFloat) throws -> NSEvent {
+        func mouse(_ kind: NSEvent.EventType, _ x: CGFloat, count: Int = 1) throws -> NSEvent {
             let point = text.convert(NSPoint(x: x, y: rect.midY), to: nil)
             guard let event = NSEvent.mouseEvent(
                 with: kind, location: point, modifierFlags: [], timestamp: 0,
                 windowNumber: host.window.windowNumber, context: nil, eventNumber: 1,
-                clickCount: 1, pressure: 1
+                clickCount: count, pressure: 1
             ) else { throw Failure("Could not create pointer event") }
             return event
         }
         let center = page.convert(NSPoint(x: rect.midX, y: rect.midY), to: page.superview)
         guard page.hitTest(center) === text else { throw Failure("Selection missed the page") }
+        let word = rect.minX + 2
+        text.mouseDown(with: try mouse(.leftMouseDown, word, count: 2))
+        text.mouseUp(with: try mouse(.leftMouseUp, word, count: 2))
+        guard text.selectedText == "Turn", try page.snapshot().pending == nil else {
+            throw Failure("Word selection followed a link or selected the wrong text")
+        }
         text.mouseDown(with: try mouse(.leftMouseDown, rect.minX))
         text.mouseDragged(with: try mouse(.leftMouseDragged, rect.maxX))
         text.mouseUp(with: try mouse(.leftMouseUp, rect.maxX))
@@ -97,7 +110,8 @@ enum TextChecks {
         text.mouseDown(with: try mouse(.leftMouseDown, rect.midX))
         await page.settle()
         text.mouseUp(with: try mouse(.leftMouseUp, rect.midX))
-        guard try page.snapshot().pending == nil, !prior.accessibilityPerformPress() else {
+        guard try page.snapshot().pending == nil, !prior.accessibilityPerformPress(),
+              prior.accessibilityFrame() == .zero else {
             throw Failure("An old action crossed the reload commit")
         }
         text.mouseDown(with: try mouse(.leftMouseDown, rect.midX))

@@ -5,11 +5,13 @@ import AppKit
 struct TextMap {
     struct Span {
         let run: ReaderSnapshot.Run
-        let visible: NSRect
+        let item: ReaderSnapshot.Item
+        var visible: NSRect { item.projected }
         let range: NSRange
 
         func x(at offset: Int) -> CGFloat {
-            return run.x + run.width(ofPrefix: offset - range.location)
+            if offset == NSMaxRange(range) { return run.x + run.width }
+            return run.x + run.width(ofPrefix: offset - range.location) * item.stretch
         }
 
         func offset(at x: CGFloat) -> Int {
@@ -46,7 +48,7 @@ struct TextMap {
             }
             let range = NSRange(location: result.length, length: run.text.utf16.count)
             result.append(run.text)
-            parts.append(Span(run: run, visible: item.visible, range: range))
+            parts.append(Span(run: run, item: item, range: range))
         }
         spans = parts
         content = result
@@ -59,8 +61,45 @@ struct TextMap {
             var rect = part.run.bounds
             rect.origin.x = part.x(at: overlap.location)
             rect.size.width = part.x(at: NSMaxRange(overlap)) - rect.minX
-            return rect.intersection(part.visible)
+            let clipped = rect.offsetBy(dx: 0, dy: part.item.shiftY).intersection(part.visible)
+            return clipped.isEmpty ? nil : clipped
         }
+    }
+
+    func offset(at point: NSPoint) -> Int? {
+        // Resolve ties from the last painted run. A held header can cover
+        // body text after scrolling even if their document rows are disjoint.
+        var nearest: Span?
+        var distance = CGFloat.infinity
+        for span in spans.reversed() {
+            let box = span.visible
+            if box.contains(point) { return span.offset(at: point.x) }
+            let dx = max(box.minX - point.x, point.x - box.maxX, 0)
+            let dy = max(box.minY - point.y, point.y - box.maxY, 0)
+            let candidate = hypot(dx, dy)
+            if candidate < distance {
+                distance = candidate
+                nearest = span
+            }
+        }
+        return nearest?.offset(at: point.x)
+    }
+
+    func word(at point: NSPoint) -> NSRange? {
+        // Dragging may snap to a nearby run. A word gesture requires
+        // actual text under the pointer and may cross an inline style edge.
+        guard let span = spans.last(where: { $0.visible.contains(point) }) else { return nil }
+        let offset = span.offset(at: point.x)
+        var word: NSRange?
+        content.enumerateSubstrings(
+            in: NSRange(location: 0, length: content.length),
+            options: [.byWords, .substringNotRequired]
+        ) { _, range, _, stop in
+            if NSMaxRange(range) < offset { return }
+            if range.location <= offset { word = range }
+            stop.pointee = true
+        }
+        return word
     }
 
     func matches(_ query: String) -> [NSRange] {
@@ -75,5 +114,53 @@ struct TextMap {
             cursor = NSMaxRange(found)
         }
         return hits
+    }
+}
+
+extension TextMap {
+    struct Entry {
+        var label: String
+        let link: Int?
+        var fragments: [Int]
+
+        // The tree survives scroll. Look up each fragment by its stable
+        // display index until the next layout replaces the tree.
+        func bounds(in frame: ReaderSnapshot) -> NSRect? {
+            var box = NSRect.null
+            for index in fragments {
+                guard frame.scene.items.indices.contains(index) else { return nil }
+                let item = frame.scene.items[index]
+                guard item.link == link else { return nil }
+                box = box.union(item.projected)
+            }
+            return box.isNull ? nil : box
+        }
+    }
+
+    func readingOrder(in frame: ReaderSnapshot) -> [Entry] {
+        // A filled or decorated link can own many non-text items.
+        // Prefer its actual text, falling back to its destination only
+        // when the visible action has no text at all.
+        let labeled = Set(spans.compactMap { $0.run.link })
+        var result: [Entry] = []
+        var owners: [Int: Int] = [:]
+        for (index, item) in frame.scene.items.enumerated() where !item.visible.isEmpty {
+            let text = item.paint.run.flatMap { run in
+                frame.scene.runs.indices.contains(run) ? frame.scene.runs[run].text : nil
+            }
+            if let link = item.link, frame.scene.links.indices.contains(link) {
+                if text == nil && labeled.contains(link) { continue }
+                if let owner = owners[link] {
+                    if let text { result[owner].label += " " + text }
+                    result[owner].fragments.append(index)
+                } else {
+                    owners[link] = result.count
+                    result.append(Entry(label: text ?? frame.scene.links[link], link: link, fragments: [index]))
+                }
+            } else if let text {
+                result.append(Entry(label: text, link: nil, fragments: [index]))
+            }
+        }
+        return result
     }
 }

@@ -13,6 +13,9 @@ typedef struct {
 typedef struct {
     ReaderBounds visible;
     size_t run, link;
+    // ABI 4 preserves document geometry and corrects the ordinary scroll
+    // and measured glyph advance for each individual display item.
+    double shift_y, stretch;
 } ReaderFragment;
 
 // All optional indices in a snapshot are one-based. Zero denotes absence.

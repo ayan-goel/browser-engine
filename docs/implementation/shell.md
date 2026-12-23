@@ -135,6 +135,13 @@ retry number enables a single `retry:<number>` job. Dispatch and deliver it
 with the same ownership rules as an ordinary navigation. The failed key
 never replaces the committed URL.
 
+[Reader ABI v4](../decisions/219-reader-projection.md) adds per-item
+vertical displacement and horizontal stretch to the copied fragment
+list. The client must check the version before reading any entries.
+Use the current display indices to project an accessible link across
+scroll updates. Keep text offsets in UTF-16 and discard them on
+document replacement. This change is independent of raster packet v4.
+
 ## Page session
 
 [`Tab::handle`](../../crates/session/src/tab.rs) maps one

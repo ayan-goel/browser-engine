@@ -101,7 +101,9 @@ impl Scene {
         fixed.get(at).is_some_and(|range| range.contains(&index))
     }
 
-    pub(crate) fn item_scroll(&self, index: usize, scroll: f64) -> f64 {
+    /// CSS scroll applied to this display item by both replay and input.
+    /// Use the index from this scene, before filtering invisible items.
+    pub fn item_scroll(&self, index: usize, scroll: f64) -> f64 {
         if scroll == 0. || self.fixed_at(index) {
             return 0.;
         }

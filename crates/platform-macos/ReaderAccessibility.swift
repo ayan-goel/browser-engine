@@ -2,11 +2,12 @@ import AppKit
 
 private class ReaderElement: NSAccessibilityElement {
     weak var page: ReaderPage?
-    var documentRect = NSRect.zero
+    var entry: TextMap.Entry?
 
     override func accessibilityFrame() -> NSRect {
         // The same accessible node moves with scrolling and window movement.
-        guard let page, let window = page.window, let frame = try? page.snapshot() else {
+        guard let page, let window = page.window, let frame = try? page.snapshot(),
+              let documentRect = entry?.bounds(in: frame) else {
             return .zero
         }
         let rect = page.convert(frame.viewRect(documentRect), to: nil)
@@ -39,38 +40,37 @@ extension NSControl {
 }
 
 extension ReaderPage {
+    func retireElements() {
+        // A retained element must never project a new document's item at
+        // the same index. Revoke its page before publishing a replacement.
+        for case let element as ReaderElement in accessibilityChildren() ?? [] {
+            element.page = nil
+        }
+        setAccessibilityChildren([])
+    }
+
     func expose(_ map: TextMap) {
+        retireElements()
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         var children: [NSAccessibilityElement] = []
-        var offset = 0
-        while offset < map.spans.count {
-            let span = map.spans[offset]
-            var label = span.run.text
-            var bounds = span.visible
-            offset += 1
+        guard let frame = try? snapshot() else { return }
+        for entry in map.readingOrder(in: frame) {
             let element: ReaderElement
-            if let index = span.run.link, let links = try? snapshot().scene.links,
-               links.indices.contains(index) {
-                // A wrapped link offers a single action in reading order.
-                while offset < map.spans.count, map.spans[offset].run.link == index {
-                    label += " " + map.spans[offset].run.text
-                    bounds = bounds.union(map.spans[offset].visible)
-                    offset += 1
-                }
+            if let index = entry.link {
                 let link = ReaderLink()
-                link.target = links[index]
+                link.target = frame.scene.links[index]
                 link.setAccessibilityRole(.link)
                 element = link
             } else {
                 element = ReaderElement()
                 element.setAccessibilityRole(.staticText)
-                element.setAccessibilityValue(label)
+                element.setAccessibilityValue(entry.label)
             }
             element.setAccessibilityParent(self)
-            element.setAccessibilityLabel(label)
+            element.setAccessibilityLabel(entry.label)
             element.page = self
-            element.documentRect = bounds
+            element.entry = entry
             children.append(element)
         }
         setAccessibilityChildren(children)

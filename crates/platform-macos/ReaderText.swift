@@ -7,6 +7,7 @@ final class ReaderText: NSView {
     private var width: CGFloat?
     private var map: TextMap?
     private var anchor: Int?
+    private var search: FindCursor?
     private var dragged = false
     private(set) var selection: NSRange? { didSet { needsDisplay = true } }
     var selectedText: String? {
@@ -25,7 +26,7 @@ final class ReaderText: NSView {
     }
 
     func detach() {
-        page?.setAccessibilityChildren([])
+        page?.retireElements()
         removeFromSuperview()
         page = nil
         map = nil
@@ -36,33 +37,43 @@ final class ReaderText: NSView {
     func invalidateDocument() {
         clear()
         address = nil
-        page?.setAccessibilityChildren([])
+        page?.retireElements()
     }
 
     func clear() {
         selection = nil
         anchor = nil
+        search = nil
     }
 
-    func present(_ snapshot: ReaderSnapshot) {
-        guard let page else { return }
+    func present(_ snapshot: ReaderSnapshot) -> String? {
+        guard let page else { return nil }
         needsDisplay = true
         // Prefix measurements are scoped to one frame. Refresh the run
         // references on scroll, preserving selection until geometry changes.
         let updated = TextMap(snapshot)
         map = updated
         guard address != snapshot.url || scale != snapshot.zoom || width != page.bounds.width else {
-            return
+            return nil
         }
+        // Responsive reflow can change line breaks and hide matches.
+        // Preserve the ordinal, never an offset into the previous string.
+        let previous = address == snapshot.url ? search : nil
         clear()
         address = snapshot.url
         width = page.bounds.width
         scale = snapshot.zoom
         page.expose(updated)
+        guard let previous else { return nil }
+        let cursor = FindCursor(query: previous.query, map: updated, ordinal: previous.index)
+        search = cursor
+        selection = cursor.range
+        return cursor.status
     }
 
     func selectDocument() {
         if let length = map?.content.length, length > 0 {
+            search = nil
             selection = NSRange(location: 0, length: length)
         }
     }
@@ -75,20 +86,24 @@ final class ReaderText: NSView {
 
     func find(_ query: String, backwards: Bool) -> String {
         guard let map, let page, let frame = try? page.snapshot() else { return "" }
-        let hits = map.matches(query)
-        guard !hits.isEmpty else {
+        if query.isEmpty {
             clear()
-            return query.isEmpty ? "" : "No matches"
+            return ""
         }
-        let initial = backwards ? hits.count - 1 : 0
-        let index = selection.flatMap { hits.firstIndex(of: $0) }.map {
-            ($0 + hits.count + (backwards ? -1 : 1)) % hits.count
-        } ?? initial
-        selection = hits[index]
-        if let rect = map.rectangles(hits[index]).first.map(frame.viewRect), !bounds.contains(rect) {
+        var cursor: FindCursor
+        if let current = search, current.query == query {
+            cursor = current
+            cursor.advance(backwards: backwards)
+        } else {
+            cursor = FindCursor(query: query, map: map, ordinal: backwards ? Int.max : 0)
+        }
+        search = cursor
+        selection = cursor.range
+        if let selection, let rect = map.rectangles(selection).first.map(frame.viewRect),
+           !bounds.contains(rect) {
             page.send("scroll", rect.midY - bounds.midY)
         }
-        return "\(index + 1) of \(hits.count)"
+        return cursor.status
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -104,7 +119,11 @@ final class ReaderText: NSView {
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(page)
         clear()
-        dragged = false
+        dragged = event.clickCount > 1
+        if dragged, let point = location(event) {
+            selection = map?.word(at: point)
+            return
+        }
         anchor = offset(event)
     }
 
@@ -125,14 +144,37 @@ final class ReaderText: NSView {
     }
 
     private func offset(_ event: NSEvent) -> Int? {
-        guard let frame = try? page?.snapshot(), let map else { return nil }
+        guard let point = location(event) else { return nil }
+        return map?.offset(at: point)
+    }
+
+    private func location(_ event: NSEvent) -> NSPoint? {
+        guard let frame = try? page?.snapshot() else { return nil }
         let point = convert(event.locationInWindow, from: nil)
         let x = point.x / frame.zoom
         let y = point.y / frame.zoom + frame.scroll
-        func distance(_ span: TextMap.Span) -> CGFloat {
-            let rect = span.visible
-            return hypot(max(rect.minX - x, x - rect.maxX, 0), max(rect.minY - y, y - rect.maxY, 0))
-        }
-        return map.spans.min { distance($0) < distance($1) }?.offset(at: x)
+        return NSPoint(x: x, y: y)
+    }
+}
+
+// Only UTF-16 offsets survive ordinary scrolling. Never keep the old
+// frame's prefix callbacks while advancing through a long list of hits.
+private struct FindCursor {
+    let query: String
+    let hits: [NSRange]
+    private(set) var index: Int
+
+    init(query: String, map: TextMap, ordinal: Int) {
+        self.query = query
+        hits = map.matches(query)
+        index = min(ordinal, max(0, hits.count - 1))
+    }
+
+    var range: NSRange? { hits.isEmpty ? nil : hits[index] }
+    var status: String { hits.isEmpty ? "No matches" : "\(index + 1) of \(hits.count)" }
+
+    mutating func advance(backwards: Bool) {
+        guard !hits.isEmpty else { return }
+        index = (index + hits.count + (backwards ? -1 : 1)) % hits.count
     }
 }
