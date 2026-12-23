@@ -60,6 +60,9 @@ with the canonical block and inline scenes and CPU frames on a local fixture.
 For [list items](../decisions/145-list-flow.md), check outside marker
 geometry, numbering, links and pixels separately from the 22 paired
 valid and computed observations. Require guest and native agreement.
+For [block flow roots](../decisions/155-flow-root.md), check inner
+margins, sibling gaps, empty boxes, link edges and image arrival.
+Compare native and guest scans and frames under all four style masks.
 For [contents](../decisions/137-display-contents.md), compare the resulting
 scene and frame to an independent fixture without the wrapper decorations.
 Check discovery and linked image regions under each inline policy mask.

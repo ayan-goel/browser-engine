@@ -39,6 +39,8 @@ fn pinned_display() {
             assert_eq!(style.width(), Length::Px(73.), "{id}");
             match style.display {
                 Display::ListItem => "list-item",
+                Display::FlowRoot => "flow-root",
+                Display::FlowRootListItem => "flow-root list-item",
                 Display::Block => "block",
                 Display::Inline => "inline",
                 Display::None => "none",
@@ -74,5 +76,5 @@ fn pinned_display() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known, skipped), (95, 176, 4));
+    assert_eq!((passed, known, skipped), (117, 154, 4));
 }

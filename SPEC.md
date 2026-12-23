@@ -360,6 +360,10 @@ owner and the ordinary service builds separate.
   block-flow list item. Inherit `list-style-type` independently of
   display, supporting disc, decimal and none. Keep styled fixture
   `li` elements as ordinary blocks unless selected by CSS.
+  Accept [flow-root](docs/decisions/155-flow-root.md) alone or with
+  one `block`, one `list-item` or both in any order. Preserve the
+  independent inner mode and optional marker through explicit inheritance.
+  Reject inline flow roots, run-in and competing inner modes.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -394,8 +398,14 @@ owner and the ordinary service builds separate.
   style computation and percentage terms against
   the containing width on each layout. Clamp calculated padding to zero
   only after resolving the sum. Collapse ordinary sibling margins. Verify empty
-  blocks, overflow, long words and fragmented inlines. Collapse whitespace
-  as in normal flow for nowrap, but allow overflow instead of soft wrapping.
+  blocks, overflow, long words and fragmented inlines. A block flow
+  root contains its children's margins, including the last margin in
+  auto height. Collapse its outer margins with adjoining siblings,
+  never through the root itself. Allow margins to collapse through
+  empty ordinary leaf blocks without a separating edge, height or line.
+  Keep the entire principal box of a linked flow root hittable.
+  Collapse whitespace as in normal flow for nowrap, but allow overflow
+  instead of soft wrapping.
   Preserve forced breaks and preformatted newlines. In pre-line, wrap as
   in normal flow but force a break at each normalized newline. Discard
   adjacent collapsible spaces and tabs across inline boundaries. Respect
@@ -668,6 +678,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.79-apple-viewport.1 | 2026-12-22 | [Apple viewport comparisons](docs/progress.md#apple-viewport-comparisons) repeat the paired paint checks on arm64 (M6, R08, V03–V04). |
 | 0.79-link-audit.1 | 2026-12-22 | [Verifier linkage audit](docs/progress.md#verifier-linkage-audit) checks test-only trust APIs in the signed reader and synthetic composition (M4, F03, S04). |
 | 0.79-paint-index.1 | 2026-12-22 | [Frame viewport reuse](docs/progress.md#frame-viewport-reuse) measures repeated clip setup during retained CPU paint (M6, R08–R09, S03, V01–V04). No contract or gate change. |
+| 0.79-flow-root.1 | 2026-12-22 | [Block flow roots](docs/progress.md#block-flow-roots) in normal flow, including list markers, margin boundaries and links (M6, X1, R04–R09, S03, V01–V04). |
 | 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |

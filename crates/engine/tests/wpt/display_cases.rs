@@ -135,33 +135,26 @@ impl Case {
             (VALID, 75) | (COMPUTED, 77) => ("block list-item flow", "list-item"),
             (VALID, 76) | (COMPUTED, 78) => ("list-item block flow", "list-item"),
             (VALID, 77) | (COMPUTED, 79) => ("list-item flow block", "list-item"),
+            (VALID, 48) | (COMPUTED, 50) => ("flow-root", "flow-root"),
+            (VALID, 55) | (COMPUTED, 57) => ("flow-root list-item", "flow-root list-item"),
+            (VALID, 56) | (COMPUTED, 58) => ("list-item flow-root", "flow-root list-item"),
+            (VALID, 60) | (COMPUTED, 62) => ("flow-root block", "flow-root"),
+            (VALID, 61) | (COMPUTED, 63) => ("block flow-root", "flow-root"),
+            (VALID, 78) | (COMPUTED, 80) => ("flow-root block list-item", "flow-root list-item"),
+            (VALID, 79) | (COMPUTED, 81) => ("block flow-root list-item", "flow-root list-item"),
+            (VALID, 80) | (COMPUTED, 82) => ("flow-root list-item block", "flow-root list-item"),
+            (VALID, 81) | (COMPUTED, 83) => ("block list-item flow-root", "flow-root list-item"),
+            (VALID, 82) | (COMPUTED, 84) => ("list-item block flow-root", "flow-root list-item"),
+            (VALID, 83) | (COMPUTED, 85) => ("list-item flow-root block", "flow-root list-item"),
             (VALID, 85) | (COMPUTED, 87) => ("inline flow", "inline"),
             (VALID, 86) | (COMPUTED, 88) => ("flow inline", "inline"),
             (
                 VALID,
-                19..=20
-                | 26..=36
-                | 40..=41
-                | 46
-                | 48..=51
-                | 55..=56
-                | 60..=69
-                | 78..=83
-                | 87..=110
-                | 112..=137,
+                19..=20 | 26..=36 | 40..=41 | 46 | 49..=51 | 62..=69 | 87..=110 | 112..=137,
             )
             | (
                 COMPUTED,
-                22..=23
-                | 29..=39
-                | 43..=44
-                | 48
-                | 50..=53
-                | 57..=58
-                | 62..=71
-                | 80..=85
-                | 89..=112
-                | 114..=139,
+                22..=23 | 29..=39 | 43..=44 | 48 | 51..=53 | 64..=71 | 89..=112 | 114..=139,
             ) => return true,
             _ => panic!("unreviewed display call {self:?}"),
         };

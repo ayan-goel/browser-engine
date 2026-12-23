@@ -10,6 +10,13 @@ pub enum Display {
     None,
     Contents,
     ListItem,
+    FlowRoot,
+    FlowRootListItem,
+}
+
+enum Inner {
+    Flow,
+    FlowRoot,
 }
 
 impl Display {
@@ -24,12 +31,17 @@ impl Display {
         // Only one identifier per role is valid. Dropping a duplicate or an
         // unknown mode here would let a partial value win the cascade.
         let mut outside = None;
-        let mut flow = false;
+        let mut inner = None;
         let mut list = false;
         for token in values {
             match token {
                 Space => continue,
-                Name(s) | EscapedName(s) if !flow && escaped::matches(s, "flow") => flow = true,
+                Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "flow") => {
+                    inner = Some(Inner::Flow)
+                }
+                Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "flow-root") => {
+                    inner = Some(Inner::FlowRoot)
+                }
                 Name(s) | EscapedName(s) if !list && escaped::matches(s, "list-item") => {
                     list = true
                 }
@@ -42,14 +54,27 @@ impl Display {
                 _ => return None,
             }
         }
-        if list {
-            return (outside != Some(Self::Inline)).then_some(Self::ListItem);
+        match (outside, inner, list) {
+            (None, None, false) => None,
+            (Some(Self::Inline), None | Some(Inner::Flow), false) => Some(Self::Inline),
+            (Some(Self::Inline), _, _) => None,
+            (_, Some(Inner::FlowRoot), true) => Some(Self::FlowRootListItem),
+            (_, Some(Inner::FlowRoot), false) => Some(Self::FlowRoot),
+            (_, _, true) => Some(Self::ListItem),
+            (_, _, false) => Some(Self::Block),
         }
-        outside.or(flow.then_some(Self::Block))
     }
 
     pub(crate) fn is_block(self) -> bool {
-        matches!(self, Self::Block | Self::ListItem)
+        matches!(self, Self::Block | Self::ListItem) || self.is_flow_root()
+    }
+
+    pub(crate) fn is_flow_root(self) -> bool {
+        matches!(self, Self::FlowRoot | Self::FlowRootListItem)
+    }
+
+    pub(crate) fn is_list_item(self) -> bool {
+        matches!(self, Self::ListItem | Self::FlowRootListItem)
     }
 
     pub(super) fn adjusted(self, name: &str, root: bool) -> Self {
