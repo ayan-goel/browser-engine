@@ -40,17 +40,25 @@ impl<'a> Grid<'a> {
         tables: &Tables<'a>,
         sizes: &mut atomic::Sizes,
     ) {
-        for row in self.groups.iter().flat_map(|group| &group.rows) {
-            if row.cells.len() > self.columns.len() {
-                self.columns.resize(row.cells.len(), Track::default());
+        let mut wide = Vec::new();
+        for cell in self
+            .groups
+            .iter()
+            .flat_map(|g| &g.rows)
+            .flat_map(|r| &r.cells)
+        {
+            let bounds = cell.measure(input, tables, sizes);
+            if cell.span.columns > 1 {
+                wide.push((cell.span, bounds));
+                continue;
             }
-            for (cell, column) in row.cells.iter().zip(&mut self.columns) {
-                let bounds = cell.measure(input, tables, sizes);
-                column.min = column.min.max(bounds.min);
-                column.max = column.max.max(bounds.max);
-            }
+            let column = &mut self.columns[cell.span.column];
+            column.min = column.min.max(bounds.min);
+            column.max = column.max.max(bounds.max);
         }
         self.declared.constrain(&mut self.columns);
+        span::widen(&mut self.columns, wide);
+        self.declared.constrain_groups(&mut self.columns);
         for caption in &self.captions {
             let min = caption.measure(input, tables, sizes).min;
             self.caption_min = self.caption_min.max(min);

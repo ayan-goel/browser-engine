@@ -1,17 +1,24 @@
-//! Sparse non-spanning tables. The source walk fixes link and anchor
+//! Sparse tables. The source walk fixes link and anchor
 //! ownership before visual ordering can move a header or footer.
 use super::*;
 use std::collections::HashSet;
 
 mod captions;
 pub(super) use captions::Captions;
+mod cells;
 mod columns;
+mod layers;
 mod place;
 mod repair;
+mod settle;
 mod size;
+mod span;
+mod tracks;
 pub(super) use place::Cursor;
 pub(super) use size::{Blocks, Probe, image_width};
 
+use cells::Placed;
+use span::Span;
 use visit::Entry;
 
 impl<'a> Entry<'a> {
@@ -44,6 +51,7 @@ struct Owner<'a> {
 struct Cell<'a> {
     owner: Option<Owner<'a>>,
     parent: &'a Computed,
+    span: Span,
     content: Vec<Entry<'a>>,
 }
 
@@ -76,6 +84,9 @@ pub(super) struct Grid<'a> {
     declared: columns::Columns<'a>,
     groups: Vec<Group<'a>>,
     columns: Vec<size::Track>,
+    // Row spans make earlier geometry depend on later rows. Other grids
+    // finish and paint each row as it closes, with no retained cells.
+    settles: bool,
 }
 
 #[derive(Default)]

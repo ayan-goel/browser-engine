@@ -77,3 +77,7 @@ access, scripting or distribution change. Check the [16 observations](../../test
 separately from [geometry and guest replay](../verification/rendering.md#offline-display-vectors).
 Rollback restores the previous grammar, known failures, scan and
 layout together and rebuilds the guest. No persisted state changes.
+
+## Later extension
+
+[ADR 233](233-table-spans.md) adds cell spans.

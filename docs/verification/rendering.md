@@ -1780,3 +1780,21 @@ column against 60 lines of 24 px, Layout rejection at 4,097, depth
 Record fuel and linear memory separately from the [paint
 diagnostics](../decisions/071-paint-checkpoint.md). Never substitute a
 diagnostic offset for a fixed observation.
+
+## Table spans
+
+Run the host commands in debug and again with `--release`.
+
+```sh
+cargo test --offline --locked -p engine --test table_spans
+cargo test --offline --locked -p engine --lib -- styled:: css::
+cargo clippy --offline --locked -p engine --lib --tests -- -D warnings
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked --release -p isolator --features embedded --test table_spans -- --test-threads=1
+```
+
+Require the [24 authored cases](../../tests/compat/table_spans.md), pixel
+equality with explicit blocks, hits on both sides of each boundary, the
+column clamp at 999, 1,000 and 1,001 and the slot budget below and above
+its limit followed by a clean replay. The guest must match native bytes.

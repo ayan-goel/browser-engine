@@ -88,3 +88,5 @@ Rollback removes the grammar and grid path together, restores those
 [ADR 178](178-table-roles.md) supersedes the earlier table exclusions
 for columns, captions, inline wrappers and run-in placement. The
 original scope and measurements above describe the earlier revision.
+
+[ADR 233](233-table-spans.md) adds cell spans.

@@ -1,0 +1,65 @@
+# 233 · Table spans and cell geometry
+
+**Offline fixtures · 2026-12-23 · M6 · X1, R05–R09, S03, V01–V02**
+
+Extends [ADR 172](172-table-flow.md) and [ADR 178](178-table-roles.md).
+
+## Span placement
+
+Read `colspan` and `rowspan` from HTML `td` and `th` elements with the
+HTML rules for non-negative integers. Clamp columns to 1–1,000 and rows
+to 0–65,534. Zero rows means the rest of the row group. Any other
+malformed value is one. Place each cell in the first free column of its
+row, as in the HTML table model. A wide cell may overlap a span from an
+earlier row, and both keep their slots. A span never leaves its row group.
+
+[Placement](../../crates/engine/src/styled/table/span.rs) keeps a sorted
+list of open row spans instead of a matrix. An author can declare 65
+million slots in one tag, so charge every slot beyond the first against
+one budget of 65,536 per document before any storage depends on it. A
+cell that does not fit becomes 1 × 1 and later cells may still use the
+remainder. Failing the whole document would let one attribute hide it.
+Ordinary cells cost nothing here because the DOM already bounds them.
+
+Create a column only where a cell starts or a column box defines it.
+Browsers keep an empty track for the unused part of `colspan=100` above
+two cells. Dropping it avoids storage and spacing for nothing, at the
+cost of a small difference where such a track would show.
+
+## Widths and heights
+
+After single cells and column boxes, visit spanning cells from narrow to
+wide and share any deficit equally among their columns. CSS 2.2
+§17.5.2.2 asks for about the same amount per column. Browsers weight by
+content instead, so uneven columns under a long heading can differ.
+Column groups still apply last.
+
+CSS 2.2 §17.5.3 requires only that spanned rows contain their cell.
+Share that deficit equally among rows without a definite height, or
+among all rows if every one is definite. Growing only the last row would
+need no second pass but leaves one tall row under a sidebar cell.
+
+A table with a row span [settles](../../crates/engine/src/styled/table/settle.rs)
+once at its end. Each [finished cell](../../crates/engine/src/styled/table/cells.rs)
+remembers its contiguous scene ranges and moves once. No cell is laid
+out twice for this and nesting does not multiply the work. All other tables
+still paint each row as it closes and retain nothing.
+
+## Paint, links and order
+
+A settled table emits its [layers](../../crates/engine/src/styled/table/layers.rs)
+in CSS 2.2 §17.5.1 order below all contents. A row's background covers
+every cell that starts in it, including the part in later rows, and
+stays out from behind cells carried from an earlier row. A gradient is
+sized to the row box, or to the spanned height behind a tall cell.
+Column backgrounds stay within their declared tracks. Text runs keep
+row-major order by starting cell and links keep source order, so reading
+order does not depend on a span.
+
+## Limits and rollback
+
+`span` on column elements, `rowspan` across groups, percentage column
+widths and fixed table layout are not implemented. No HTML default,
+image lookup, dependency, permission, UI or gate change. Rollback
+removes the attribute reader and settling together and rebuilds the
+guest. No persisted state changes.

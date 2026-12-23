@@ -8,6 +8,7 @@ impl<'a> Entry<'a> {
         Cell {
             owner: Some(owner),
             parent: owner.style,
+            span: Span::read(self, input),
             content: self.children(input),
         }
     }
@@ -35,6 +36,7 @@ pub(super) fn collect<'a>(
     skip: &mut HashSet<NodeId>,
 ) -> Vec<(NodeId, Grid<'a>)> {
     let mut grids = Vec::new();
+    let mut slots = span::Slots::default();
     let root = Entry {
         id: input.doc.root(),
         inherited: input.root,
@@ -85,13 +87,19 @@ pub(super) fn collect<'a>(
             };
             let mut declared = columns::Columns::default();
             let mut captions = Vec::new();
-            let groups = groups(input, &content, &mut declared, &mut captions);
+            let mut groups = groups(input, &content, &mut declared, &mut captions);
+            let columns = slots.assign(&mut groups, declared.count());
             let cells = groups.iter().flat_map(|g| &g.rows).flat_map(|r| &r.cells);
             for cell in cells.chain(&captions) {
                 if !cell.content.is_empty() {
                     work.push((false, cell.content.clone()));
                 }
             }
+            let settles = groups
+                .iter()
+                .flat_map(|g| &g.rows)
+                .flat_map(|r| &r.cells)
+                .any(|c| c.span.rows > 1);
             grids.push((
                 entry.id,
                 Grid {
@@ -101,7 +109,8 @@ pub(super) fn collect<'a>(
                     caption_min: 0.,
                     declared,
                     groups,
-                    columns: Vec::new(),
+                    columns: vec![size::Track::default(); columns],
+                    settles,
                 },
             ));
         }
@@ -196,6 +205,7 @@ fn cells<'a>(input: &Input<'a>, entries: &[Entry<'a>]) -> Vec<Cell<'a>> {
             cells.push(Cell {
                 owner: None,
                 parent: first.inherited,
+                span: Span::ONE,
                 content: run.to_vec(),
             });
         }

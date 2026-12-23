@@ -1,0 +1,32 @@
+# Authored table spans
+
+The [matrix](../../crates/engine/tests/table_spans.rs) fixes **24**
+distinct local HTML tables. Each has a unique name and source. One
+observation is every text run with its position in reading order, plus
+the document height. Expected values are literals worked out by hand from
+10 px advances and 20 px lines in a 320 px viewport. No filtering or
+skips. A mismatch, crash or timeout fails the run.
+
+| Group | Cases | Distinction |
+| --- | ---: | --- |
+| Column spans | 7 | Fit, widening, equal deficit, narrow spans first, definite columns and wrapping |
+| Row spans | 6 | Carried columns, tall contents, definite rows, zero rows and group ends |
+| Both axes | 3 | A square span and two overlaps |
+| Values | 6 | Zero, negative, trailing text, malformed and huge numbers |
+| Structure | 2 | Reordered footer and an attribute on a non-cell element |
+
+## Separate controls
+
+[Native controls](../../crates/engine/tests/table_spans/controls.rs)
+compare pixels with ordinary blocks at written-out coordinates, then
+check layers, links, targets, reading order and nested tables.
+[Limits](../../crates/engine/tests/table_spans/limits.rs) cover the
+column clamp and the shared slot budget. [Guest controls](../../crates/isolator/tests/table_spans.rs)
+require byte equality with native replies under each style mask. None of
+these adds rows here. See [ADR 233](../../docs/decisions/233-table-spans.md).
+
+## Results
+
+At `099e3ef` 7 cases passed and 17 failed on Linux debug. No crashes or
+skips. [Revision 0.95-table.1](../../docs/progress.md#table-spans) passed
+24 of 24 in debug and release.

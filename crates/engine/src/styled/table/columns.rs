@@ -42,11 +42,23 @@ impl<'a> Columns<'a> {
         self.count += 1;
     }
 
-    pub fn constrain(&self, tracks: &mut Vec<size::Track>) {
-        tracks.resize(tracks.len().max(self.count), Default::default());
-        // Explicit column minima precede group constraints. Spread only
-        // the remaining deficit so wide cells keep their measured floor.
-        for layer in self.tracks.iter().chain(&self.groups) {
+    pub fn count(&self) -> usize {
+        self.count
+    }
+
+    // Explicit column minima precede spanning cells and group constraints.
+    pub fn constrain(&self, tracks: &mut [size::Track]) {
+        Self::apply(&self.tracks, tracks);
+    }
+
+    pub fn constrain_groups(&self, tracks: &mut [size::Track]) {
+        Self::apply(&self.groups, tracks);
+    }
+
+    fn apply(layers: &[Layer<'_>], tracks: &mut [size::Track]) {
+        // Spread only the remaining deficit so wide cells keep their
+        // measured floor.
+        for layer in layers {
             let columns = &mut tracks[layer.range.clone()];
             let style = layer.owner.style;
             let declared = boxes::px(style.width(), 0.).unwrap_or_default();
@@ -60,13 +72,10 @@ impl<'a> Columns<'a> {
         }
     }
 
-    pub fn paint(&self, flow: &mut Flow<'_>, widths: &[f64], first: usize, top: f64) {
-        if self.count == 0 {
-            return;
-        }
-        let end = flow.scene.items.len();
+    // Emit group bands before track bands. The caller moves the combined
+    // layer behind the row groups just once.
+    pub fn paint(&self, flow: &mut Flow<'_>, widths: &[f64], top: f64) {
         // Both sets of ranges are ordered and disjoint within their layer.
-        // Move the combined background behind the row groups just once.
         for layer in [&self.groups, &self.tracks] {
             let mut next = 0;
             let mut x = flow.block.x;
@@ -87,6 +96,5 @@ impl<'a> Columns<'a> {
                 next = band.range.end;
             }
         }
-        flow.scene.items[first..].rotate_left(end - first);
     }
 }

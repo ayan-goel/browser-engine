@@ -208,6 +208,7 @@
 | [229 · Pinned complex shaping](229-pinned-shaper.md) | Offline comparison | M6, R05–R09, S03, local HarfBuzz positions replayed through Rust masks |
 | [230 · Box limits](230-box-limits.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, minimum and maximum sizes across existing layout modes |
 | [231 · Text spacing and case](231-text-spacing.md) | Offline fixtures | M6, X1, R05–R09, B04–B05, S03, V01–V04, source-preserving runs, tracking after kerning and first-line indentation |
+| [233 · Table spans](233-table-spans.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V02, bounded cell spans and shared track growth |
 | [236 · Worker launch contract](236-worker-contract.md) | **Proposed** | M4, M5, A03, S01–S04, parent confirmation of a held worker, forced stop and per-worker accounting |
 | [237 · CT publication statement search](237-ct-statement.md) | No qualifying source | M4, F03, S03–S04, candidate Apple statements, what each binds and the closest alternative |
 | [238 · CT list freshness](238-ct-freshness.md) | Owner decision, offline code | M4, F03, S03–S04, seven days from our own verified fetch, version rollback refusal and the reviewer record |

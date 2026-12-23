@@ -1,4 +1,7 @@
 use super::*;
+use cells::{Baselines, Open};
+use settle::RowBox;
+use tracks::Tracks;
 
 struct Band {
     first: usize,
@@ -33,12 +36,16 @@ impl Band {
 
 impl Owner<'_> {
     pub(super) fn locate(self, flow: &mut Flow<'_>) {
+        self.locate_at(&mut flow.scene, flow.block.y);
+    }
+
+    pub(super) fn locate_at(self, scene: &mut Scene, y: f64) {
         if let Some(key) = self.anchor {
-            flow.scene.anchors.insert(key.clone(), flow.block.y);
+            scene.anchors.insert(key.clone(), y);
         }
     }
 
-    fn minimum_height(self, basis: f64) -> f64 {
+    pub(super) fn minimum_height(self, basis: f64) -> f64 {
         let declared = self.style.height().pixels(None);
         self.style
             .content_size(Some(basis), (None, declared))
@@ -59,18 +66,22 @@ impl Owner<'_> {
 // One suspended cursor per open table. Resume after each cell's ordinary
 // block and inline visits, without recursive layout or a dense row matrix.
 pub(in crate::styled) struct Cursor<'a> {
-    grid: &'a Grid<'a>,
-    widths: Vec<f64>,
+    pub(super) grid: &'a Grid<'a>,
+    pub(super) tracks: Tracks,
     group: usize,
     row: usize,
     next: usize,
-    outer: Option<Block>,
-    grid_band: Band,
+    outer: Option<(Open<'a>, Block)>,
+    pub(super) first: usize,
+    pub(super) top: f64,
     group_band: Band,
     row_band: Band,
-    x: f64,
     bottom: f64,
     minimum: f64,
+    pub(super) baselines: Baselines,
+    // One row at a time, or every row of a grid that settles at its end.
+    pub(super) cells: Vec<Placed<'a>>,
+    pub(super) rows: Vec<RowBox>,
 }
 
 impl<'a> Grid<'a> {
@@ -88,17 +99,23 @@ impl<'a> Grid<'a> {
         }
         pending.push(Visit::Table(Box::new(Cursor {
             grid: self,
-            grid_band: Band::start(flow, None),
-            widths,
+            tracks: Tracks::new(widths, flow.block.x),
             group: 0,
             row: 0,
             next: 0,
             outer: None,
+            first: flow.scene.items.len(),
+            top: flow.block.y,
             group_band: Band::start(flow, None),
             row_band: Band::start(flow, None),
-            x: 0.,
             bottom: flow.block.y,
             minimum: flow.block.y + self.owner.table_height(basis),
+            baselines: Baselines {
+                first: flow.atomic.first_baseline,
+                last: flow.atomic.baseline,
+            },
+            cells: Vec::new(),
+            rows: Vec::new(),
         })));
     }
 }
@@ -109,67 +126,82 @@ impl<'a> Cursor<'a> {
         flow: &mut Flow<'_>,
         pending: &mut Vec<Visit<'a>>,
     ) -> &'a Computed {
+        let settles = self.grid.settles;
         while let Some(group) = self.grid.groups.get(self.group) {
             if self.row == 0 && self.next == 0 {
-                self.group_band = Band::start(flow, group.owner);
+                self.group_band = Band::start(flow, group.owner.filter(|_| !settles));
             }
             let Some(row) = group.rows.get(self.row) else {
-                self.group_band.paint(flow, group.owner);
+                if !settles {
+                    self.group_band.paint(flow, group.owner);
+                }
                 self.row = 0;
                 self.group += 1;
                 continue;
             };
-            if let Some(table) = self.outer.take() {
-                flow.block.gap();
-                let owner = row.cells[self.next - 1].owner;
-                let inset = owner.map_or(0., |o| o.inset(table.width).bottom);
-                self.bottom = self.bottom.max(flow.block.y + inset);
-                flow.block = table;
+            if let Some((open, table)) = self.outer.take() {
+                let cell = open.finish(flow, table);
+                if cell.cell.span.rows == 1 {
+                    self.bottom = self.bottom.max(cell.bottom);
+                }
+                self.cells.push(cell);
             } else {
-                self.row_band = Band::start(flow, row.owner);
-                self.bottom = flow.block.y
-                    + row
-                        .owner
-                        .and_then(|o| o.style.height().pixels(None))
-                        .unwrap_or_default();
-                self.x = flow.block.x;
+                self.row_band = Band::start(flow, row.owner.filter(|_| !settles));
+                self.bottom = flow.block.y + row.height().unwrap_or_default();
             }
             if let Some(cell) = row.cells.get(self.next) {
-                let mut block = Block::viewport(self.widths[self.next]);
-                block.line_height = cell.parent.line_height;
-                block.x = self.x;
-                block.y = flow.block.y;
-                self.x += block.width;
-                if let Some(owner) = cell.owner {
+                if let Some(owner) = cell.owner.filter(|_| !settles) {
                     owner.locate(flow);
-                    let p = owner.inset(flow.block.width);
-                    block.x += p.left;
-                    block.y += p.top;
-                    block.width = (block.width - p.left - p.right).max(0.);
-                    self.bottom = self
-                        .bottom
-                        .max(block.y + owner.minimum_height(flow.block.width) + p.bottom);
                 }
+                let (x, width) = self.tracks.span(cell.span);
+                self.outer = Some(Open::begin(
+                    cell,
+                    flow,
+                    (self.rows.len(), x, width),
+                    settles,
+                ));
                 self.next += 1;
-                self.outer = Some(std::mem::replace(&mut flow.block, block));
                 pending.push(Visit::Table(self));
                 cell.schedule(pending);
                 return cell.parent;
             }
+            if settles {
+                self.rows
+                    .push(RowBox::new(self.row_band.top, self.bottom, row.height()));
+            } else {
+                for mut cell in self.cells.drain(..) {
+                    cell.shift(&mut flow.scene, 0., &mut self.baselines);
+                }
+            }
             flow.block.y = self.bottom;
-            self.paint_row(row, flow);
-            if self.grid.inline {
-                flow.atomic.first_baseline.get_or_insert(self.bottom);
+            if !settles {
+                self.paint_row(row, flow);
+                if self.grid.inline {
+                    self.baselines.first.get_or_insert(self.bottom);
+                }
             }
             self.row += 1;
             self.next = 0;
         }
+        if settles {
+            self.settle(flow);
+        }
         // A definite table height is a floor. Preserve surplus below
         // the last row in this subset, without compressing tall content.
         flow.block.y = flow.block.y.max(self.minimum);
-        self.grid
-            .declared
-            .paint(flow, &self.widths, self.grid_band.first, self.grid_band.top);
+        if settles {
+            self.paint_layers(flow);
+        } else {
+            let end = flow.scene.items.len();
+            self.grid
+                .declared
+                .paint(flow, &self.tracks.widths, self.top);
+            if flow.scene.items.len() > end {
+                flow.scene.items[self.first..].rotate_left(end - self.first);
+            }
+        }
+        flow.atomic.first_baseline = self.baselines.first;
+        flow.atomic.baseline = self.baselines.last;
         self.grid.owner.style
     }
 
@@ -178,25 +210,15 @@ impl<'a> Cursor<'a> {
         // Rotate the whole layer once to avoid moving a wide row per cell.
         let scene = &mut flow.scene;
         let end = scene.items.len();
-        let mut x = flow.block.x;
-        for (cell, &width) in row.cells.iter().zip(&self.widths) {
-            if let Some(o) = cell.owner {
-                let rect = Rect {
-                    x,
-                    y: self.row_band.top,
-                    width,
-                    height: self.bottom - self.row_band.top,
-                };
-                boxes::decorate(
-                    scene,
-                    scene.items.len(),
-                    rect,
-                    o.style,
-                    o.style.border_width,
-                    o.link,
-                );
-            }
-            x += width;
+        for cell in &row.cells {
+            let (x, width) = self.tracks.span(cell.span);
+            let rect = Rect {
+                x,
+                y: self.row_band.top,
+                width,
+                height: self.bottom - self.row_band.top,
+            };
+            cell.decorate(scene, rect);
         }
         scene.items[self.row_band.first..].rotate_left(end - self.row_band.first);
         self.row_band.paint(flow, row.owner);

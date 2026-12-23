@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Table spans
+
+**2026-12-23 · Revision 0.95-table.1 · M6 · X1, R05–R09, S03, V01–V02**
+
+On Linux x86-64 with Rust 1.88.0 from `099e3ef`, 7 of 24 authored cases
+matched before the change and all ten controls failed. [ADR 233](decisions/233-table-spans.md)
+adds sparse placement, the shared slot budget, column and row growth and
+layered paint for tables with a row span. All 24 cases and ten controls
+then passed, along with the 225 existing styled layout tests. Tables without a row span keep
+their previous item order, and pages without tables do no new work.
+
+The [guest controls](../crates/isolator/tests/table_spans.rs) matched
+native bytes, including 40 tables that together ask for six times the
+slot budget. No limit, dependency, permission, UI or gate change. The
+workspace suites and an Apple Silicon run remain with the integration.
+
 ## Embedded timestamp verification
 
 **2026-12-23 · Revision 0.96-sct.1 · M4 · F03, S03–S04**

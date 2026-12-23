@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.96-sct.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-table.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -819,6 +819,13 @@ owner and the ordinary service builds separate.
   while retaining source link order. Preserve suppression, discovery,
   anchors, background layers and link hits. Bound work on nested tables
   with iterative traversal and reusable intrinsic sizes.
+  For [table spans](docs/decisions/233-table-spans.md) read `colspan`
+  and `rowspan` on `td` and `th`, clamped to 1–1,000 and 0–65,534, where
+  zero rows means the rest of the row group. Charge each extra slot to
+  one document budget of 65,536 before use and treat a cell that does
+  not fit as 1 × 1. Share width deficits equally among spanned columns
+  and height deficits among rows without a definite height. Keep links,
+  targets and row-major reading order.
   Apply non-spanning column and group width constraints and paint their
   backgrounds behind row groups. Ignore column children and non-column
   boxes inside column groups. Stack top captions outside the grid border,
@@ -850,7 +857,7 @@ owner and the ordinary service builds separate.
   Keep ordinary sticky blocks in horizontal LTR flow. Move the border
   box and its in-flow contents down only as far as the containing
   block's content bottom allows. With auto top, keep the flow position.
-  Defer spans, caption-side, general
+  Defer column element spans, caption-side, general
   table sizing and alignment, border collapse, general float placement,
   other explicit insets, relative positioning, nested sticky contexts,
   complex collapse, other Flexbox modes and properties, explicit Grid tracks, placement
@@ -1302,6 +1309,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-table.1 | 2026-12-23 | [Table spans](docs/progress.md#table-spans) place bounded column and row spans and grow shared tracks offline (M6, X1, R05–R09, S03, V01–V02). |
 | 0.96-sct.1 | 2026-12-23 | [Embedded timestamp verification](docs/progress.md#embedded-timestamp-verification) checks SCT signatures and counts offline, and the [first load list](docs/first-load.md) orders what remains (M4, F03, S03–S04). Public admission stays closed. |
 | 0.96-ct.2 | 2026-12-23 | [CT list check time](docs/progress.md#ct-list-check-time) counts freshness from our own verified fetch, with version rollback refusal (M4, F03, S03–S04). Owner decision. Public admission stays closed. |
 | 0.96-contract.1 | 2026-12-23 | [Worker contract study](docs/progress.md#worker-contract-study) evaluates a proposed launch and shutdown contract and closes broker admission on failed exchange cleanup (M4, M5, A03, N01–N02, S01–S04). |

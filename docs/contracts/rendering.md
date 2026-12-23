@@ -475,6 +475,22 @@ require a new style pass on resize. Recompute them with the rest of
 the cascade when the screen width flag requires a fresh pass.
 Negative literals remain invalid.
 
+## Table spans
+
+Under [ADR 233](../decisions/233-table-spans.md) parse `colspan` and
+`rowspan` as HTML non-negative integers on `td` and `th` only. Allow
+leading ASCII whitespace, one sign and trailing text.
+
+| Attribute | Range | Zero | Invalid |
+| --- | --- | --- | --- |
+| colspan | 1–1,000 | 1 | 1 |
+| rowspan | 0–65,534 | Rest of the row group | 1 |
+
+Clip rows to the group, then charge columns × rows − 1 to a budget of
+65,536 per document in box repair order. A refused cell is
+1 × 1 and leaves the budget unchanged. Drop columns where no cell starts
+and no column box exists. Overlapping cells both keep their slots.
+
 ## Fixture rendering
 
 **Fixture compositor.** [ADR 021](../decisions/021-cpu-paint.md) defines the
