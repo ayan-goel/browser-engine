@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.78-mac-crypto.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.79-variable-color.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -377,6 +377,14 @@ owner and the ordinary service builds separate.
   inside `sign()` with the winning font sizes. Map final NaN to zero,
   clamp infinities and finite values, then round once to RGBA8.
   Reject missing components and unsupported expressions as a unit.
+  Match `:root` on the document element. Cascade case-sensitive
+  [custom properties](docs/decisions/154-variable-color.md) and inherit
+  their computed tokens. Substitute `var()` in solid foreground, background
+  and border colors, including RGB math, without joining tokens. Count
+  fallback references in cycles. Missing or invalid variables may use
+  a fallback. A winning declaration invalid after substitution computes
+  as unset, including all affected border shorthand fields. Bound names,
+  dependencies, nesting and expansion independently of the RGB byte cap.
 - **R06** Normal block, inline, hidden and anonymous line boxes. Content width,
   auto sizing, explicit height, margins, borders, padding, background, color,
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
@@ -661,6 +669,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.79-variable-color.1 | 2026-12-22 | [RGB custom properties](docs/progress.md#rgb-custom-properties) resolve the pinned root variables in the offline cascade (M6, X1, R05–R06, R08, S03, V01–V04). |
 | 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |

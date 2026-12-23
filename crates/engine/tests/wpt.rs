@@ -36,7 +36,6 @@ fn pinned_css_colors() {
     assert_eq!(cases.len(), 142);
     let mut selected = std::collections::HashSet::new();
     let mut passed = 0;
-    let mut known = 0;
     let mut unexpected = 0;
     for case in &cases {
         assert!(selected.insert((case.file, case.line)), "duplicate vector");
@@ -45,10 +44,7 @@ fn pinned_css_colors() {
         // and 113. A distinct prior value exposes a dropped red declaration.
         let actual = [computed(case, ""), computed(case, "color:#123456;")];
         let expected = case.expected.map_or(PRIOR, |rgba| [rgba; 2]);
-        if case.known_gap() && actual == PRIOR {
-            known += 1;
-            println!("{id} known failure: expected {expected:08x?}, retained {actual:08x?}");
-        } else if !case.known_gap() && actual == expected {
+        if actual == expected {
             passed += 1;
         } else {
             unexpected += 1;
@@ -56,11 +52,34 @@ fn pinned_css_colors() {
         }
     }
     println!(
-        "CSS color vectors: selected={}, passed={passed}, known failures={known}, \
+        "CSS color vectors: selected={}, passed={passed}, known failures=0, \
          unexpected results={unexpected}, skipped=0",
         cases.len()
     );
-    assert_eq!((passed, known, unexpected), (140, 2, 0));
+    assert_eq!((passed, unexpected), (142, 0));
+}
+
+#[test]
+fn pinned_variables_follow_the_root_values_even_when_the_reference_is_inherited_red() {
+    // A computed-invalid color inherits red even over an explicit prior color.
+    // Mutate only the two root numbers in a separate copy to expose that path.
+    let source = include_str!("../../../tests/wpt/color-computed-rgb.html");
+    let changed = source
+        .replace(": 500;", ": 31;")
+        .replace(": -100;", ": 47;");
+    let rows = corpus::cases();
+    let variables: Vec<_> = rows
+        .iter()
+        .filter(|c| c.file == "color-computed-rgb.html" && matches!(c.line, 113 | 114))
+        .collect();
+    assert_eq!(variables.len(), 2);
+    for (case, expected) in variables.into_iter().zip([0x1f0000ff, 0x2f4080ff]) {
+        let page = changed.replace(
+            r#"<div id="target">"#,
+            &format!(r#"<div id="target" style="color:{}">"#, case.input),
+        );
+        assert_eq!(target_style(&page).color, expected);
+    }
 }
 
 fn computed(case: &Case, fallback: &str) -> u32 {

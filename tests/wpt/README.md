@@ -14,16 +14,16 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 
 | Selection | Total | Matched | Known failures | Skips |
 | --- | --- | --- | --- | --- |
-| Color | 142 | 140 | 2 | 0 |
+| Color | 142 | 142 | 0 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
 | Display | 275 | 95 | 176 | 4 |
 | White-space | 72 | 43 | 29 | 0 |
-| All | 592 | 380 | 207 | 5 |
+| All | 592 | 382 | 205 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
-only. Color and display failures preserve both prior values. White-space failures
+only. Display failures preserve both prior values. White-space failures
 preserve all five.
 Four scripted display cases and one computed line-height keyword remain
 unobserved.
@@ -38,18 +38,19 @@ Keep every [original observation](../../docs/progress/2026-12-21-acceptance.md#e
 | --- | --- | --- | --- | --- |
 | [color-computed-hex-color.html](color-computed-hex-color.html) | 25–30 | 6 | 6 | 0 |
 | [color-computed-rgb.html](color-computed-rgb.html) | 48–91 | 44 | 44 | 0 |
-| [color-computed-rgb.html](color-computed-rgb.html) | 96–111, 113–114, 117–124, 126–133, 135–136 | 36 | 34 | 2 |
+| [color-computed-rgb.html](color-computed-rgb.html) | 96–111, 113–114, 117–124, 126–133, 135–136 | 36 | 36 | 0 |
 | [color-invalid-hex-color.html](color-invalid-hex-color.html) | 17–26 | 10 | 10 | 0 |
 | [color-invalid-rgb.html](color-invalid-rgb.html) | 17–20, 22–47 | 30 | 30 | 0 |
 | [color-valid-rgb.html](color-valid-rgb.html) | 34–45, 48–49, 53–54 | 16 | 16 | 0 |
-| Total | | 142 | 140 | 2 |
+| Total | | 142 | 142 | 0 |
 
 Use every hex and invalid RGB row. Of 96 computed RGB array rows,
 take all 80 from the first complete literal to the end. Require exact
 [calculated colors](../../docs/decisions/146-rgb-calc.md) for nonfinite
 math on lines 96–111 and the final 18 font-relative calculations in
-comma, space and mixed-unit forms. Only lines 113–114, both using
-variables, remain known failures. Keep the original parent and style rules.
+comma, space and mixed-unit forms. For [variables](../../docs/decisions/154-variable-color.md)
+on lines 113–114 keep the original parent and root declarations.
+Check changed root values separately without increasing the denominator.
 For validity, take all 16 consecutive complete literal rows, including
 12 modern clamping cases, two mixed-unit inputs and two comma controls.
 Use the second field as a local RGBA8 reference for these validity rows.
@@ -243,8 +244,8 @@ at build-fixed paths. The [runner](../../crates/engine/tests/wpt.rs) constructs
 two fresh documents for each row. It compares the engine's computed
 color with the reference channels, rounding fractional alpha to the nearest
 byte. The [declaration check](../../crates/engine/src/css/color_tests.rs)
-requires one declaration for each of 100 accepted positives. The 40
-invalid rows and two known gaps must parse zero declarations and preserve
+requires one declaration for each of 102 accepted positives. The 40
+invalid rows must parse zero declarations and preserve
 both inherited red and a prior `color:#123456` in separate documents.
 Check a following 73 px width for every row in both documents. Any
 change in a known result, including a new match, fails the run.

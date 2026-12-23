@@ -8,9 +8,9 @@ use engine::{
 #[test]
 fn mixed_rgb_and_currentcolor_match_hex_at_every_pixel() {
     compare(
-        "rgb(100% 0 0 / 50%)",
+        "color:rgb(100% 0 0 / 50%)",
         "rgba(0 0% 255)",
-        "#ff000080",
+        "color:#ff000080",
         "#00f",
         [255, 127, 127, 255],
         [0, 0, 255, 255],
@@ -20,12 +20,24 @@ fn mixed_rgb_and_currentcolor_match_hex_at_every_pixel() {
 #[test]
 fn calculated_foreground_and_border_match_every_hex_pixel() {
     compare(
-        "rgba(calc(70 + sign(1em - 15px)*10) calc(20%*2) calc(306/2)/calc(.25 + .25))",
+        "color:rgba(calc(70 + sign(1em - 15px)*10) calc(20%*2) calc(306/2)/calc(.25 + .25))",
         "rgb(calc(17*3),calc(101 - sign(1em)),calc(255/2))",
-        "#50669980",
+        "color:#50669980",
         "#336480",
         [167, 178, 204, 255],
         [51, 100, 128, 255],
+    );
+}
+
+#[test]
+fn inherited_custom_channels_and_alpha_match_every_hex_pixel() {
+    compare(
+        "--primary:400 0 0;--alpha:50%;--edge:255;color:rgb(var(--primary) / var(--alpha))",
+        "rgba(0 0 var(--edge))",
+        "color:#ff000080",
+        "#00f",
+        [255, 127, 127, 255],
+        [0, 0, 255, 255],
     );
 }
 
@@ -46,7 +58,7 @@ fn compare(
     };
     let draw = |color: &str, border: &str| {
         let page = format!(
-            "<body style='margin:0;color:{color}'>\
+            "<body style='margin:0;{color}'>\
              <div style='height:2px;background:currentcolor;border:1px solid {border}'></div>"
         );
         let doc = html::parse([page.as_bytes()], None).unwrap();

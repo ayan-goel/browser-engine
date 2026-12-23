@@ -52,3 +52,11 @@ pub(in crate::css) fn matches(mut raw: &str, expected: &str) -> bool {
         .all(|c| next(&mut raw).is_some_and(|v| v.eq_ignore_ascii_case(&c)))
         && raw.is_empty()
 }
+
+pub(in crate::css) fn decode(mut raw: &str) -> Option<String> {
+    let mut decoded = String::new();
+    while !raw.is_empty() {
+        decoded.push(next(&mut raw)?);
+    }
+    Some(decoded)
+}

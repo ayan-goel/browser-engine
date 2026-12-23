@@ -5,13 +5,10 @@ use super::{Length, declaration::declarations, tests::style};
 
 #[test]
 fn pinned_color_declarations_before_cascade() {
-    let mut counts = (0, 0, 0);
+    let mut counts = (0, 0);
     for case in corpus::cases() {
         let expected = if case.expected.is_none() {
             counts.1 += 1;
-            0
-        } else if case.known_gap() {
-            counts.2 += 1;
             0
         } else {
             counts.0 += 1;
@@ -26,7 +23,7 @@ fn pinned_color_declarations_before_cascade() {
             case.line
         );
     }
-    assert_eq!(counts, (100, 40, 2));
+    assert_eq!(counts, (102, 40));
 }
 
 #[test]
@@ -139,3 +136,6 @@ fn calculated_colors_fit_the_existing_declaration_budget() {
 
 #[path = "color_math_tests.rs"]
 mod math;
+
+#[path = "variable_tests.rs"]
+mod variables;

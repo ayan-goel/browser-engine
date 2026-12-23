@@ -59,7 +59,8 @@ here. Keep a separate grammar with the same byte and operand constants.
 Keep the [142 pinned rows](../../tests/wpt/README.md#color-selection)
 and both prior colors. Require exact matches for the 16 nonfinite
 and 18 font-dependent rows. Only the two variable cases remain known
-failures. [Verification](../verification/rendering.md#offline-css-color-vectors)
+failures at this revision. [ADR 154](154-variable-color.md) later adds
+bounded substitution for those rows. [Verification](../verification/rendering.md#offline-css-color-vectors)
 also covers declaration recovery, per-element fonts, pixels and policy.
 This measures static computed colors, without CSSOM or script execution.
 
