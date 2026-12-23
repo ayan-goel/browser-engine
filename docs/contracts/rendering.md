@@ -17,6 +17,18 @@ at-rules and unsupported selector lists. Support solid edges with one shared
 border color. Box percentages resolve during layout. Metadata stays hidden
 even with author display overrides.
 
+**Box sizing.** Read the non-inherited [box-sizing](../decisions/188-box-sizing.md)
+mode through `Computed::box_sizing()`. Accept one ASCII case-insensitive
+identifier including escapes. Support content-box (initial), border-box,
+inherit, initial, unset, revert and revert-layer. Both rollback keywords
+select content-box in the unlayered fixture cascade. Preserve the prior
+winner and subsequent declarations on invalid input. Keep `width()` and
+`height()` unchanged. Apply border-box to definite CSS dimensions and
+image attribute fallbacks before deriving a missing image side. Preserve
+auto dimensions, margins and intrinsic pixels. Use the containing width
+for all percentage padding. Withhold a query width if required padding
+cannot yet resolve.
+
 **Solid sRGB.** For [RGB literals](../decisions/125-modern-rgb.md),
 accept finite numbers or percentages with either function name. Separate
 the three channels with CSS whitespace and allow optional whitespace

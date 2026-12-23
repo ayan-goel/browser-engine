@@ -1,5 +1,5 @@
 use super::{
-    Display, Float, ListStyleType, Position,
+    BoxSizing, Display, Float, ListStyleType, Position,
     border::{Border, BorderProperty},
     color::Color,
     dimensions::{DimensionProperty, Dimensions},
@@ -46,6 +46,7 @@ impl<T> Choice<T> {
 }
 
 pub(super) struct Specified {
+    pub sizing: Choice<BoxSizing>,
     pub float: Choice<Float>,
     pub display: Choice<Display>,
     pub position: Choice<Position>,
@@ -67,6 +68,7 @@ pub(super) fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Spec
         _ => Display::Inline,
     };
     Specified {
+        sizing: Initial,
         float: Initial,
         display: Value(display),
         position: Initial,
@@ -92,6 +94,7 @@ enum Property {
     Dimension(DimensionProperty),
     Border(BorderProperty),
     Text(TextProperty),
+    Sizing(Choice<BoxSizing>),
     Float(Choice<Float>),
     Display(Choice<Display>),
     Position(Choice<Position>),
@@ -108,6 +111,7 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(false),
             _ => None,
         })?),
+        "box-sizing" => Property::Sizing(BoxSizing::parse(values)?),
         "position" => Property::Position(Position::parse(values)?),
         "float" => Property::Float(Float::parse(values)?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
@@ -173,6 +177,7 @@ impl Property {
             Property::Text(ref value) => value.apply(&mut style.text),
             Property::InlineSize(value) => style.inline_size = value,
             Property::Position(value) => style.position = value,
+            Property::Sizing(value) => style.sizing = value,
             Property::Float(value) => style.float = value,
             Property::Display(value) => style.display = value,
             Property::ListStyleType(value) => style.list_style_type = value,

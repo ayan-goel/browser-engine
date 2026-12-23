@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.85 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.86-box-sizing.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -460,6 +460,9 @@ owner and the ordinary service builds separate.
   and ruby roles become blocks. Keep the root and grid and flex items
   in their existing layout contexts. Absolute and fixed elements
   compute float to none, independent of declaration order.
+  In offline styled fixtures, cascade [box-sizing](docs/decisions/188-box-sizing.md)
+  as content-box (initial) or border-box. Keep it non-inherited unless
+  explicitly inherited. Reject malformed declarations as a unit.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -500,6 +503,11 @@ owner and the ordinary service builds separate.
   rem and percentage widths. For margin, padding and line height, support
   [bounded additive calculations](docs/contracts/rendering.md#calculated-edges).
   Expose dimensions and edges as owned lengths through computed style accessors.
+  For border-box, subtract used padding and solid borders from each
+  definite dimension after resolving percentages, flooring the content at
+  zero. Margins stay outside. Preserve computed lengths, auto sizing and
+  intrinsic content dimensions. Use the resulting content sizes for child
+  layout, image ratios, intrinsic contributions and known query widths.
   Resolve [calculated line height](docs/decisions/110-line-calc.md) with the
   element’s computed font size as the percentage basis. Support bounded
   [line-height arithmetic](docs/decisions/115-line-sign.md) with groups,
@@ -922,6 +930,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.86-box-sizing.1 | 2026-12-23 | [Box sizing](docs/progress.md#box-sizing) for offline styled dimensions and separate authored observations (M6, X1, R05–R09, S03, V01–V04). |
 | 0.85 | 2026-12-23 | [Placement verification](docs/progress.md#placement-verification) compares scene storage and mixed contexts and distinguishes service fixture failures (M4, M6, S01–S04, R05–R09, V01–V04). |
 | 0.85-flow-replay.1 | 2026-12-23 | [Nested float replay](docs/progress.md#nested-float-replay) checks shifted static origins, viewport attachment and document bands on mixed fixtures (M6, R04–R09, S03, V01–V02). |
 | 0.85-scene-storage.1 | 2026-12-23 | [Scene storage](docs/progress.md#scene-storage) compares temporary positioning data and retained fixed ranges in offline layouts (M6, R06, R08–R09, S03, V01–V04). No behavior or gate change. |

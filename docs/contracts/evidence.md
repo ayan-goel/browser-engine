@@ -53,6 +53,11 @@ pressure for this change remain open. The [follow-up Linux comparison](../../ben
 isolates computed storage and layout on synthetic literal, sparse and dense
 trees with fixed visibility. It does not measure worker headroom.
 
+**Authored sizing cases (V01–V02, X1).** Keep the [24 local border
+rectangles](../../tests/compat/box_sizing.md) separate from WPT.
+Count each unique fragment once. Check resize, cancellation, guest
+policy masks and allocation requests independently.
+
 **Offline CSS evidence (V01–V02, X1).** Compare the [pinned WPT subset](../../tests/wpt/README.md)
 against computed RGBA8, margin and padding edges and invalid declaration
 fallback in Rust. For [colors](../decisions/125-modern-rgb.md), check

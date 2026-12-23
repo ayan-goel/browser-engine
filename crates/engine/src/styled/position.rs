@@ -69,7 +69,8 @@ pub(super) fn place<'a>(
         let inner = if let Some(table) = tables.get(point.id) {
             table.widths(basis.width).0
         } else {
-            boxes::px(style.width(), basis.width)
+            style
+                .content_width(Some(basis.width))
                 .unwrap_or_else(|| sizes.boxes.get(&point.id).map_or(0., |w| w.fit(available)))
         };
         let mut child = format(block, false, Some(inner), sizes);

@@ -1,21 +1,7 @@
 use super::*;
 
 pub(super) fn px(value: Length, basis: f64) -> Option<f64> {
-    match value {
-        Length::Px(n) => Some(n),
-        Length::Percent(n) => Some(basis * (n / 100.)),
-        Length::Calc {
-            px,
-            percent,
-            nonnegative,
-        } => {
-            // A negative offset may become positive on resize. Clamp only
-            // the used padding, preserving signed margins at every width.
-            let value = (px + basis * (percent / 100.)).clamp(f64::MIN, f64::MAX);
-            Some(if nonnegative { value.max(0.) } else { value })
-        }
-        Length::Auto => None,
-    }
+    value.pixels(Some(basis))
 }
 
 mod decoration;
@@ -60,12 +46,12 @@ impl Block {
     }
 
     pub(super) fn dimensions(&self, style: &Computed) -> (Option<f64>, Option<f64>) {
-        // An indefinite parent height cannot resolve a percentage height.
-        let height = match style.height() {
-            percent @ Length::Percent(_) => self.height.and_then(|h| px(percent, h)),
-            value => px(value, 0.),
-        };
-        (px(style.width(), self.width), height)
+        let basis = Some(self.width);
+        let declared = (
+            style.width().pixels(basis),
+            style.height().pixels(self.height),
+        );
+        style.content_size(basis, declared)
     }
 
     pub fn next_y(&self) -> f64 {

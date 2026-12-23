@@ -31,6 +31,7 @@ pub struct Computed {
 impl Default for Computed {
     fn default() -> Self {
         let (lengths, units) = BoxLengths::split(
+            super::BoxSizing::ContentBox,
             Length::Auto,
             Length::Auto,
             Edges::all(Length::Px(0.)),

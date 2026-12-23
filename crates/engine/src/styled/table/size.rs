@@ -77,7 +77,10 @@ impl<'a> Grid<'a> {
 
     pub fn widths(&self, available: f64) -> (f64, Vec<f64>) {
         let Track { min, max } = self.limits();
-        let target = boxes::px(self.owner.style.width(), available)
+        let target = self
+            .owner
+            .style
+            .content_width(Some(available))
             .unwrap_or_else(|| (available - self.owner.horizontal(available)).min(max))
             .max(min)
             .max(self.floor(available));
@@ -102,7 +105,7 @@ impl Grid<'_> {
     pub fn nested_width(&self, probe: Probe) -> f64 {
         let grid = self;
         let limits = grid.limits();
-        let declared = boxes::px(grid.owner.style.width(), 0.);
+        let declared = grid.owner.style.content_width(Some(0.));
         let natural = match probe {
             Probe::Min => limits.min,
             Probe::Max => limits.max,
@@ -123,7 +126,7 @@ impl<'a> Cell<'a> {
         let mut edges = 0.;
         let caption = self.parent.display == Display::TableCaption && self.owner.is_some();
         if let Some(owner) = self.owner {
-            minimum = boxes::px(owner.style.width(), 0.).unwrap_or_default();
+            minimum = owner.style.content_width(Some(0.)).unwrap_or_default();
             let p = owner.inset(0.);
             edges = if caption {
                 owner.horizontal(0.)
@@ -179,7 +182,7 @@ impl Blocks {
     pub fn close(&mut self, block: &Block, lines: &mut Lines<'_>, style: &Computed) {
         let (previous, right) = self.0.pop().expect("every measured block was opened");
         let width = match style.width() {
-            Length::Px(w) => block.x + w,
+            Length::Px(_) => block.x + block.width,
             _ => lines.widest,
         };
         lines.widest = previous.max(width + right);

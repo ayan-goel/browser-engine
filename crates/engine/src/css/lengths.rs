@@ -1,4 +1,4 @@
-use super::{Computed, Edges, Length};
+use super::{BoxSizing, Computed, Edges, Length};
 
 // Keep the aligned coefficients separate so the box and line-height tags
 // can share the same eight bytes on 64-bit hosts.
@@ -12,8 +12,10 @@ pub(super) struct BoxLengths {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct BoxUnits {
-    width: Unit,
-    height: Unit,
+    // Two nibbles keep both axis tags and the sizing mode within the
+    // original six bytes alongside the margin and padding tags.
+    axes: u8,
+    pub(super) sizing: BoxSizing,
     margin: EdgeUnits,
     padding: EdgeUnits,
 }
@@ -55,9 +57,10 @@ impl Unit {
         (unit, Components { px, percent })
     }
 
-    fn axis(self, value: f64) -> Length {
+    fn axis(tag: u8, value: f64) -> Length {
+        let unit = [Self::Auto, Self::Px, Self::Percent][usize::from(tag & 15)];
         // Only the tagged component is read for a single-unit dimension.
-        self.expand(Components {
+        unit.expand(Components {
             px: value,
             percent: value,
         })
@@ -103,6 +106,7 @@ impl EdgeUnits {
 
 impl BoxLengths {
     pub(super) fn split(
+        sizing: BoxSizing,
         width: Length,
         height: Length,
         margin: Edges<Length>,
@@ -121,8 +125,8 @@ impl BoxLengths {
         let margin = margin.map(Unit::split);
         let padding = padding.map(Unit::split);
         let units = BoxUnits {
-            width: width_unit,
-            height: height_unit,
+            axes: width_unit as u8 | ((height_unit as u8) << 4),
+            sizing,
             margin: EdgeUnits::new(margin.map(|(unit, _)| unit)),
             padding: EdgeUnits::new(padding.map(|(unit, _)| unit)),
         };
@@ -138,11 +142,11 @@ impl BoxLengths {
 
 impl Computed {
     pub fn width(&self) -> Length {
-        self.units.width.axis(self.lengths.width)
+        Unit::axis(self.units.axes, self.lengths.width)
     }
 
     pub fn height(&self) -> Length {
-        self.units.height.axis(self.lengths.height)
+        Unit::axis(self.units.axes >> 4, self.lengths.height)
     }
 
     pub fn margin(&self) -> Edges<Length> {

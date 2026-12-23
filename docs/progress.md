@@ -8,6 +8,51 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Box sizing
+
+**2026-12-23 · Revision 0.86-box-sizing.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+[ADR 188](decisions/188-box-sizing.md) keeps computed lengths and applies
+one content conversion to definite axes before layout and image ratio
+transfer. Converting earlier would bake percentage padding into reusable
+styles. Pairing axis tags costs a lookup and holds the 64-bit computed
+style at 232 bytes. Declarations stayed at 176. Keeping the choice inside
+the dimensions aggregate initially grew temporary specified state from
+592 to 600 bytes. Grouping it with the other choices restored 592.
+
+At `070da2c`, 20 of [24 local rectangles](../tests/compat/box_sizing.md)
+differed. A full-width form reached 332 px at 320 px. In a separate
+control a 60 px image painted 60 by 30 px inside its edges. With
+border-box those results are now 320 px and 50 by 25 px respectively.
+
+The [focused Linux checks](verification/rendering.md#box-sizing) used
+Rust 1.88.0 on x86-64, one job and locked offline builds. Both debug
+and release passed
+349 selected engine tests, seven sizing tests, five mixed layouts, one
+nested replay and nine WPT tests. The 24 authored rows and 592 pinned
+observations all passed separately. The four masks matched native replies.
+The depth test reached 256, rejected 257 and recovered. The two guest
+tests and five other interpreter tests passed. Strict scoped Clippy
+passed in both profiles. Rust formatting, 16 fixture and 24 WPT checksums,
+the single-engine guard, documentation and staged whitespace passed.
+
+All six release allocation streams matched the base byte for byte
+(three warm-ups and 100 measured cycles each). Their concatenated SHA-256
+was `1941b024bb2fb197e2dd3507d9ce9793d5994cc364089807015db82bf2435dcb`.
+This measures retained viewport requests, excluding style construction,
+timing and peak memory. On the release guest, the mask runs consumed
+5,844,085–6,671,841 fuel and 4,194,304 bytes of linear memory. At depth
+256 the guest consumed 17,253,951 fuel and 4,325,376 bytes. No ordinary
+request exhausted fuel.
+
+Both host profiles used the same 3,491,813-byte release guest with SHA-256
+`73951b558ac45363cfc4f7a89b6f43c8b09c5cb25b46c75e9e74b33dbd9b980c`.
+Both existing partial paint positions failed with `Output` in each profile.
+The v2 diagnostic at 5,976,000 fuel saw 30 then 8,320 pixels. The v4
+diagnostic at 5,985,000 saw 290 then 30,400. Leave both original checks
+open for integration. No checkpoint, budget, dependency or gate changes.
+No workspace suite, Mac, signed build, external rendering or public load.
+
 ## Placement verification
 
 **2026-12-23 · Revision 0.85 · M4, M6 · R04–R09, S01–S04, V01–V04**

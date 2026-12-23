@@ -36,7 +36,7 @@ impl<'a> Grid<'a> {
             let parent = std::mem::replace(&mut flow.block, child);
             pending.push(Visit::Close(start, parent, outer, owner.link));
             owner.locate(flow);
-            self.rows(flow, pending, widths);
+            self.rows(flow, pending, widths, basis);
         } else {
             let inset = owner.inset(basis);
             let mut wrapper = Block::viewport(width + inset.left + inset.right);
@@ -94,13 +94,14 @@ impl<'a> Captions<'a> {
         self.start
             .after_captions(&mut self.child, flow.block.next_y(), flow.scene.items.len());
         flow.block = self.child;
+        let basis = self.parent.width;
         pending.push(Visit::Close(
             self.start,
             self.parent,
             self.outer,
             owner.link,
         ));
-        self.grid.rows(flow, pending, self.widths);
+        self.grid.rows(flow, pending, self.widths, basis);
         owner.style
     }
 }

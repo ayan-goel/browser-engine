@@ -38,8 +38,12 @@ impl Owner<'_> {
         }
     }
 
-    fn height(self) -> f64 {
-        boxes::px(self.style.height(), 0.).unwrap_or_default()
+    fn minimum_height(self, basis: f64) -> f64 {
+        let declared = self.style.height().pixels(None);
+        self.style
+            .content_size(Some(basis), (None, declared))
+            .1
+            .unwrap_or_default()
     }
 }
 
@@ -66,6 +70,7 @@ impl<'a> Grid<'a> {
         flow: &mut Flow<'_>,
         pending: &mut Vec<Visit<'a>>,
         widths: Vec<f64>,
+        basis: f64,
     ) {
         // The first line of the first row supplies an inline table's
         // baseline. Captions sit outside the grid and cannot supply it.
@@ -84,7 +89,7 @@ impl<'a> Grid<'a> {
             row_band: Band::start(flow, None),
             x: 0.,
             bottom: flow.block.y,
-            minimum: flow.block.y + self.owner.height(),
+            minimum: flow.block.y + self.owner.minimum_height(basis),
         })));
     }
 }
@@ -113,7 +118,11 @@ impl<'a> Cursor<'a> {
                 flow.block = table;
             } else {
                 self.row_band = Band::start(flow, row.owner);
-                self.bottom = flow.block.y + row.owner.map_or(0., Owner::height);
+                self.bottom = flow.block.y
+                    + row
+                        .owner
+                        .and_then(|o| o.style.height().pixels(None))
+                        .unwrap_or_default();
                 self.x = flow.block.x;
             }
             if let Some(cell) = row.cells.get(self.next) {
@@ -128,7 +137,9 @@ impl<'a> Cursor<'a> {
                     block.x += p.left;
                     block.y += p.top;
                     block.width = (block.width - p.left - p.right).max(0.);
-                    self.bottom = self.bottom.max(block.y + owner.height() + p.bottom);
+                    self.bottom = self
+                        .bottom
+                        .max(block.y + owner.minimum_height(flow.block.width) + p.bottom);
                 }
                 self.next += 1;
                 self.outer = Some(std::mem::replace(&mut flow.block, block));

@@ -4,6 +4,9 @@ use crate::html::{Document, NodeId, NodeKind};
 use std::collections::HashMap;
 
 mod border;
+mod box_sizing;
+#[cfg(test)]
+mod box_sizing_tests;
 #[cfg(test)]
 mod box_tests;
 mod calc;
@@ -51,6 +54,7 @@ mod typography_tests;
 mod units;
 mod variables;
 
+pub use box_sizing::BoxSizing;
 pub use computed::{Computed, LineHeight};
 pub use dimensions::Length;
 pub use display::{Display, ListStyleType};
@@ -218,7 +222,12 @@ pub fn compute_with_policy<'a>(
         result.background = specified
             .background
             .resolve(0, parent.background, |c| c.resolve(result.color, em, rem));
-        specified.dimensions.resolve(parent, rem, &mut result);
+        let sizing = specified
+            .sizing
+            .resolve(initial.box_sizing(), parent.box_sizing(), |v| v);
+        specified
+            .dimensions
+            .resolve(parent, rem, sizing, &mut result);
         let solid = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);

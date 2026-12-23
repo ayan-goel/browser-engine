@@ -1,4 +1,4 @@
-use super::{Computed, Display, Length, declaration::Choice};
+use super::{Computed, Display, declaration::Choice};
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Context {
@@ -55,24 +55,20 @@ impl Context {
             | Display::InlineBlock
             | Display::InlineFlowRootListItem
             | Display::RunInFlowRoot
-            | Display::RunInFlowRootListItem => match style.width() {
-                Length::Px(px) => Some(px),
-                // A prefix can move into a narrower paragraph after the
-                // cascade. Its DOM parent's width cannot resolve that basis.
-                Length::Percent(_)
-                    if style.positioned()
-                        || style.display.is_run_in()
-                        || self.in_run_in
-                        || self.grid_item =>
+            | Display::RunInFlowRootListItem => {
+                // Moved boxes and grid items may have a different percentage
+                // basis for their padding even when their width is fixed.
+                let basis = if style.positioned()
+                    || style.display.is_run_in()
+                    || self.in_run_in
+                    || self.grid_item
                 {
                     None
-                }
-                Length::Percent(percent) => self
-                    .block_width
-                    .map(|width| width * (percent / 100.))
-                    .filter(|width| width.is_finite()),
-                Length::Auto | Length::Calc { .. } => None,
-            },
+                } else {
+                    self.block_width
+                };
+                style.content_width(basis).filter(|width| width.is_finite())
+            }
         };
         // An unresolved nearer container must not expose an outer width.
         let query_width = if !inline_size {

@@ -436,6 +436,42 @@ Compare the [12 scene and pixel streams](../../benchmarks/compact-edges.md#repro
 and [six allocation cases](../../benchmarks/README.md#viewport-allocation-requests)
 to `4acc212`. Keep the same compiler and callbacks on both builds.
 
+## Box sizing
+
+For [ADR 188](../decisions/188-box-sizing.md), use Rust 1.88.0 and one
+Cargo job on Linux. Check the original rendering and WPT files. Rebuild
+one release guest, then repeat the host tests and Clippy with `--release`.
+
+```sh
+sha256sum -c tests/fixtures/SHA256SUMS
+sha256sum -c tests/wpt/SHA256SUMS
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib -- css:: styled:: paint:: --nocapture
+cargo test --offline --locked -p engine --test box_sizing --test wpt --test mixed_contexts --test flow_replay --no-fail-fast -- --nocapture
+cargo test --offline --locked -p isolator --features paint-checkpoint,cost-probe --test box_sizing --lib --no-fail-fast -- --test-threads=1 --nocapture
+cargo clippy --offline --locked -p engine --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features paint-checkpoint,cost-probe --lib --test box_sizing -- -D warnings
+```
+
+Require all [24 local rectangles](../../tests/compat/box_sizing.md) and
+[592 pinned observations](../../tests/wpt/README.md#combined-observations)
+separately. Check malformed recovery, the two storage ceilings, query
+widths and axis tags. Check [image content and resized pixels](../../crates/engine/tests/box_sizing/replay.rs)
+after cancellation. The [v4 checks](../../crates/isolator/tests/box_sizing.rs)
+compare complete guest and native replies. In mask order 0–3 the first
+link has height 20, 0, 20, 0 and the second has width 40, 40, 70, 0.
+Expect success through element depth 256, document refusal at 257 and
+recovery on a new request. Record both [fixed paint checks](../decisions/071-paint-checkpoint.md)
+independently. Diagnostic offsets never count as successful checks.
+
+For allocation controls build `cargo build --offline --locked --release -p engine --example viewport-alloc`
+before and after the change. Run each binary once per argument in the
+order `index guide color 1000 10000 100000`. Compare the complete stdout
+streams with `cmp`, including the three warm-ups and 100 measured cycles
+for each [workload](../../benchmarks/README.md#viewport-allocation-requests).
+These counts cover retained scroll, reflow and repaint only.
+
 ## Nested float replay
 
 For [ADR 186](../decisions/186-flow-replay.md), use one Linux Cargo job,
