@@ -786,6 +786,27 @@ Check the exact issue second, one second before expiry and the instant
 of expiry. Check age 86,399 and 86,400 seconds separately. A different
 archive, changed input or failed control must stop the run.
 
+### Offline CRL staging
+
+Run from the repository root using Python 3.9+ on the development Mac
+with Homebrew OpenSSL 3.6.2 already installed. For a Linux comparison
+the [test module](../../maintenance/trial/test_issuers.py) alone selects
+`/usr/bin/openssl` 3.x. Both runs verify the nine synthetic fixture pins.
+
+```sh
+python3 -B -s -E -m unittest -v maintenance.trial.test_issuers
+python3 -B -s -E -O -m unittest -v maintenance.trial.test_issuers
+```
+
+Require both synthetic issuer signatures at Unix second 1798761600.
+Check the returned JSON fields, one second before each cutoff and refusal
+at equality. Require refusal for the wrong key, swapped lists, extra
+bytes, a changed pin, unsupported scope, invalid times, tool failure
+and a zero exit with a negative signature report. Inspect the command
+environment and private CA descriptor. The [decision](../decisions/159-issuer-check.md)
+distinguishes real signature controls from simulated report changes.
+Neither command supplies a CRL for the Amazon path or tests a public load.
+
 ## Controlled HTTPS
 
 Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)

@@ -19,6 +19,7 @@ evolved and what has been demonstrated.
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md), [synthetic issuer status](decisions/112-issuer-status.md) and [revocation evidence for fixed paths](decisions/143-status-bundle.md) |
 | What did the dependency self-audit cover? | [Downstream assessments and source differences](decisions/144-audit-review.md) |
 | Can a Mac harness verify the pinned SCTs and CRL dates? | [Offline signature checks](decisions/150-mac-crypto.md) |
+| Which supplied CRLs can the manual tool check? | [Offline CRL staging](decisions/159-issuer-check.md) |
 | What can macOS report about a historical path? | [Offline Apple trust study](decisions/148-offline-trust.md) |
 | Can a verified path and name authorize a public GET? | [Public certificate admission](decisions/135-status-veto.md) |
 | What do the offline CT tests establish? | [Embedded counts](decisions/113-ct-model.md) and [historical signature verification](decisions/121-ct-reference.md) |
