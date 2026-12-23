@@ -53,6 +53,13 @@ for all five fields. It reads the current element name on rollback to
 recover UA choices. A line calculation requiring an unavailable width
 leaves the entire prior font in place. See [ADR 198](../decisions/198-font-shorthand.md).
 
+The [bundled face registry](../../crates/engine/src/css/typography/faces.rs)
+collects author aliases before declaration parsing. Its [source parser](../../crates/engine/src/css/typography/faces/descriptors.rs)
+maps only eight exact identifiers to existing face traits. The
+[inheritance stack](../../crates/engine/src/css/resolve.rs) carries
+requested traits independently of the actual file used by layout.
+See [ADR 221](../decisions/221-bundled-faces.md).
+
 The [display parser](../../crates/engine/src/css/display.rs)
 maps [flow aliases](../decisions/118-display-flow.md) directly to
 `Display::Block` or `Display::Inline`. The tokenizer retains escaped

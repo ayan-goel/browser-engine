@@ -1,5 +1,7 @@
 mod parse;
+#[cfg(test)]
 pub(super) use parse::declarations;
+pub(super) use parse::with_faces;
 
 use super::{
     BoxSizing, Display, Float, ListStyleType, OverflowWrap, Position,
@@ -178,7 +180,7 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         {
             Property::Dimension(DimensionProperty::parse(name, values)?)
         }
-        _ => Property::Text(TextProperty::parse(name, values)?),
+        _ => return None,
     })
 }
 

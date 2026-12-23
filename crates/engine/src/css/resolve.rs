@@ -18,6 +18,7 @@ pub(super) fn resolve<'a>(
         Edges::all(false),
         container::Context::default(),
         variables::Environment::default(),
+        typography::Request::default(),
     )];
     for id in ids {
         let node = doc.get(id).unwrap();
@@ -30,7 +31,7 @@ pub(super) fn resolve<'a>(
         {
             ancestors.pop();
         }
-        let &(_, parent_solid, context, ref inherited) =
+        let &(_, parent_solid, context, ref inherited, parent_request) =
             ancestors.last().expect("preorder includes every parent");
         if let Some(positions) = &mut sheets.positions {
             positions.advance(doc, node.parent.unwrap(), ancestors.len());
@@ -88,9 +89,14 @@ pub(super) fn resolve<'a>(
             ),
             ..initial.clone()
         };
-        specified
-            .text
-            .resolve(parent, rem, root, specified.wrap, &mut result);
+        let request = specified.text.resolve(
+            parent,
+            parent_request,
+            rem,
+            root,
+            specified.wrap,
+            &mut result,
+        );
         result.set_float(float);
         if root {
             rem = result.font.size;
@@ -123,7 +129,7 @@ pub(super) fn resolve<'a>(
             result.set_effects(effects);
         }
         let child_context = context.descend(specified.inline_size, &result);
-        ancestors.push((id, solid, child_context, variables));
+        ancestors.push((id, solid, child_context, variables, request));
         styles.insert(id, result);
     }
     (styles, has_media)

@@ -3,13 +3,16 @@ use crate::css::token::{
     Token::{self, *},
     tokenize, trim,
 };
+use crate::css::typography::{Faces, TextProperty};
 
-fn value<'a>(name: &'a str, values: &[Token<'a>]) -> Option<Value<'a>> {
+fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value<'a>> {
     if name.starts_with("--") || name.contains('\\') {
         return Custom::parse(name, values).map(Value::Custom);
     }
     let key = name.to_ascii_lowercase();
-    if let Some(parsed) = property(&key, values) {
+    if let Some(parsed) = property(&key, values)
+        .or_else(|| TextProperty::parse(&key, values, faces).map(Property::Text))
+    {
         return Some(Value::Ready(parsed));
     }
     // Validate the actual property name, including its side. A prefix
@@ -33,7 +36,12 @@ fn value<'a>(name: &'a str, values: &[Token<'a>]) -> Option<Value<'a>> {
         .then_some(Value::Pending(key, template))
 }
 
+#[cfg(test)]
 pub(in crate::css) fn declarations(css: &str) -> Vec<Declaration<'_>> {
+    with_faces(css, &Faces::default())
+}
+
+pub(in crate::css) fn with_faces<'a>(css: &'a str, faces: &Faces) -> Vec<Declaration<'a>> {
     tokenize(css)
         .split(|t| *t == Delim(';'))
         .filter_map(|part| {
@@ -58,7 +66,7 @@ pub(in crate::css) fn declarations(css: &str) -> Vec<Declaration<'_>> {
                 values = trim(rest);
                 important = true;
             }
-            let value = value(name, values)?;
+            let value = value(name, values, faces)?;
             Some(Declaration { important, value })
         })
         .collect()
