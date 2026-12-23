@@ -33,6 +33,47 @@ missing, duplicated and foreign module cases. The three signing input
 tests and shell syntax passed on Linux. An actual record requires a
 clean source revision and the separate signed run. No product change.
 
+## Suspended child study
+
+**2026-12-22 · Revision 0.76-owned-launch.1 · M4 · A03, S01–S04**
+
+[ADR 133](decisions/133-owned-launch.md) keeps the experiment separate
+from the app and services. A C owner can dynamically validate and reap
+its own suspended fixture under the existing sandbox grants. It can force
+termination where Foundation offers SIGTERM. Waiting exclusively does
+not reserve SIGCONT. Keep atomic launch binding, public input, scripting
+and distribution blocked. No change to owners, grants or dependencies.
+
+Used `debf688` plus this change. Copied only the study and unchanged
+entitlement inputs to a private Mac directory. SHA-256 of the sorted
+SHA-256 manifest on both hosts was
+`cd319afc08af1867f643e03ee02c955e4914945c19d34b9a299caf81f43823bb`.
+The controls first failed on missing receipt code and child source.
+The first entitlement read needed explicit XML for plistlib. Both
+[debug and release commands](verification.md#suspended-child-study)
+then passed with Apple Clang 21.0.0, SDK 27.2, arm64 macOS 27.2.1
+(26B131), Python 3.14.4, ad hoc hardened signatures and warnings as
+errors. Final observations below show CPU microseconds and peak bytes
+from each terminal wait. Every case reached EOF.
+
+| Case | Dynamic result and output | Terminal result in both builds | Debug CPU / peak | Release CPU / peak |
+| --- | --- | --- | --- | --- |
+| A | 0, AR | exit 0 | 1865 / 1884160 | 1698 / 1867776 |
+| B | 0, BR | exit 0 | 1835 / 1884160 | 1522 / 1884160 |
+| B with A hash | −67050, empty | SIGKILL without resume | 58 / 32768 | 45 / 32768 |
+| A with wrong ID | −67050, empty | SIGKILL without resume | 47 / 32768 | 38 / 32768 |
+| Cooperative | 0, AR | SIGTERM observed at 1 ms | 1724 / 1884160 | 1600 / 1867776 |
+| Resistant | 0, AR | pending at 251 ms then SIGKILL | 1566 / 1884160 | 1510 / 1867776 |
+
+The four receipt tests passed on Mac and on Ubuntu 24.04.5 x86-64
+with Python 3.12.3, including optimized Python on Linux. Linux shell
+syntax, single-engine guard, Rust 1.88.0 formatting, documentation
+and staged whitespace checks passed. No Rust target changed for
+Clippy. No workspace suite, XPC integration, live loads, other OS
+versions, signer accounts or third-party process tests. The remaining
+design needs an OS-enforced launch binding compatible with exclusive
+cleanup and resource evidence in each real service.
+
 ## Shared launch controls
 
 **2026-12-22 · M4 · A03, S01–S04**

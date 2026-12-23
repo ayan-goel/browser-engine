@@ -208,6 +208,15 @@ at the validated path before launch must yield no helper output and no
 unconstrained retry. Keep the app, both services and their existing launch
 and cleanup requirements unchanged.
 
+In a separate [suspended child study](docs/decisions/133-owned-launch.md),
+inspect only a fresh, unreaped, sandbox-inheriting synthetic child.
+Require dynamic validity against both parent-sealed pins before the
+owner resumes it or writes input. Reject changed identity with no
+entry marker. Confirm terminal status and per-child usage under one
+wait owner, including forced termination after ignored SIGTERM.
+Do not treat suspension as an atomic launch constraint or replace
+any existing launch or wait owner.
+
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
 before processing messages. Verify the nested raster executable against
@@ -577,6 +586,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |
 | 0.76-signed-evidence.1 | 2026-12-22 | [Signed artifact observations](docs/progress.md#signed-artifact-observations) associate the five local executables with a checked source tree and embedded module (M4, A03, S01–S04). |
+| 0.76-owned-launch.1 | 2026-12-22 | [Suspended child study](docs/progress.md#suspended-child-study) tests dynamic validation and sole wait ownership on local fixtures (M4, A03, S01–S04). No gate change. |
 | 0.75 | 2026-12-22 | [Pre-line guest calibration](docs/progress.md#pre-line-guest-calibration) requires the same two distinct partial surfaces on the combined renderer (R06, R08–R09, S03). |
 | 0.75-signed-access.1 | 2026-12-22 | [Development-signed access checks](docs/progress.md#development-signed-access-checks) combine the five-role fixture with a bound Raster launch (A03, S01–S03). |
 | 0.75-issuer-seven.1 | 2026-12-22 | M4, F03, S04 [DHL issuer archive](docs/progress.md#dhl-issuer-archive) matches the ninth missing DER and checks its historical CA path offline. Six gaps remain. No trust or gate change. |

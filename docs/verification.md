@@ -178,6 +178,31 @@ The separate [bound broker study](verification/network.md#bound-broker-study)
 uses the same launch constraint in Broker.xpc. Run it independently to
 check the limits of cooperative termination.
 
+## Suspended child study
+
+On Linux or Mac, run `python3 -B tests/owned-launch/test_receipts.py`
+to check synthetic transcripts. On Apple Silicon with macOS 14+ and
+the command line tools, separately run these from the repository root.
+
+```sh
+sh tests/owned-launch/run.sh debug
+sh tests/owned-launch/run.sh release
+```
+
+Each [run](../tests/owned-launch/run.sh) builds a fresh offscreen app
+and two ad hoc signed, sandbox-inheriting helpers. No signing account
+or running browser is required. Verify six ordered receipts per build.
+Fields are case, dynamic OSStatus, entry and ready bytes (`-` for none),
+terminal kind and code, whole milliseconds spent waiting after SIGTERM
+before decision, CPU microseconds and peak resident bytes from wait4.
+
+Require AR and BR with exit zero. Both wrong-pin cases require −67050,
+no bytes and confirmed SIGKILL. The two Stop cases require AR, then
+SIGTERM within 250 ms or a pending wait through 250 ms followed by
+SIGKILL, respectively. All six require EOF. See
+[ADR 133](decisions/133-owned-launch.md) for the difference between
+withholding the parent's resume and enforcing a launch constraint.
+
 ## D0 · Documentation
 
 Check local paths, anchors, tables, case IDs, decision index and status claims.

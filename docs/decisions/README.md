@@ -111,6 +111,7 @@
 | [130 · Preserve line breaks in collapsed text](130-text-breaks.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, pre-line, three shorthand aliases and inline boundaries |
 | [131 · Bound broker study](131-bound-broker.md) | Isolated study | M4, A03, S01–S04, signed wire 3 controls, exclusive Foundation wait and ignored termination |
 | [132 · Signed access and launch](132-signed-access.md) | Opt-in offline | M4, A03, S01–S03, five instrumented roles and a development-signed bound renderer |
+| [133 · Suspended child study](133-owned-launch.md) | Isolated study | M4, A03, S01–S04, dynamic guest identity, sole wait owner and limits of suspension |
 | [140 · Signed executable evidence](140-signed-evidence.md) | Opt-in offline | M4, A03, S01–S04, arm64 files, module placement and direct dependencies |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
