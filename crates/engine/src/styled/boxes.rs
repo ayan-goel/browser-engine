@@ -18,16 +18,8 @@ pub(super) fn px(value: Length, basis: f64) -> Option<f64> {
     }
 }
 
-pub(super) fn fill(scene: &mut Scene, bounds: Rect, color: u32, link: Option<usize>) {
-    if (color & 255 != 0 || link.is_some()) && bounds.width > 0. && bounds.height > 0. {
-        scene.items.push(Item {
-            bounds,
-            clip: None,
-            link,
-            paint: Paint::Fill { color },
-        });
-    }
-}
+mod decoration;
+pub(super) use decoration::{decorate, fill, paint_edges};
 
 // A sum loses information when another signed margin joins an empty
 // sibling chain. Keep both extremes until a box or line separates them.
@@ -214,6 +206,3 @@ impl BoxStart {
         })
     }
 }
-
-mod decoration;
-pub(super) use decoration::{decorate, paint};

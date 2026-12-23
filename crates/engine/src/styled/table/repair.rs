@@ -3,49 +3,6 @@
 use super::*;
 
 impl<'a> Entry<'a> {
-    pub(super) fn children(self, input: &Input<'a>) -> Vec<Self> {
-        let mut out = Vec::new();
-        let mut stack = vec![self];
-        while let Some(parent) = stack.pop() {
-            if parent.id != self.id {
-                match &input.doc.get(parent.id).unwrap().kind {
-                    NodeKind::Element { .. } => {
-                        match input.styles.get(&parent.id).map(|s| s.display) {
-                            None | Some(Display::None) => continue,
-                            Some(Display::Contents) => {}
-                            _ => {
-                                out.push(parent);
-                                continue;
-                            }
-                        }
-                    }
-                    NodeKind::Text(_) => {
-                        out.push(parent);
-                        continue;
-                    }
-                    _ => continue,
-                }
-            }
-            let inherited = input.styles.get(&parent.id).unwrap_or(parent.inherited);
-            for &id in input.doc.get(parent.id).unwrap().children.iter().rev() {
-                let link = input
-                    .plan
-                    .as_ref()
-                    .unwrap()
-                    .links
-                    .get(&id)
-                    .copied()
-                    .or(parent.link);
-                stack.push(Self {
-                    id,
-                    inherited,
-                    link,
-                });
-            }
-        }
-        out
-    }
-
     fn cell(self, input: &Input<'a>) -> Cell<'a> {
         let owner = self.owner(input);
         Cell {

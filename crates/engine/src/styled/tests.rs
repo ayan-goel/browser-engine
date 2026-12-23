@@ -226,4 +226,5 @@ fn white_space_aliases_match_line_breaks_and_pixels() {
     }
 }
 mod atomic;
+mod flex;
 mod grid;

@@ -74,8 +74,8 @@ pub(super) fn emit<'a>(
         marker::align(&mut flow.scene, index, height, above);
     }
     paint(flow, line, active, x, height, Some(baseline));
-    flow.atomic.baseline = Some(baseline);
     flow.atomic.first_baseline.get_or_insert(baseline);
+    flow.atomic.baseline = Some(baseline);
     flow.block.y += height + below;
 }
 

@@ -62,6 +62,14 @@ first counts are close to the required minimum. Move both observations
 the 5,000-unit second slice and every surface check. See the
 [integrated results](../progress.md#integrated-display-contexts).
 
+On the combined display guest the old positions returned Output.
+The Linux v2 diagnostic at 6,052,000 measured 33,920 and 67,200
+pixels. The independent v4 diagnostic at 6,057,000 measured 34,240
+and 67,520. Both end close to the 76,800-pixel boundary. Move
+each first observation 2,000 units earlier to leave more room for
+the unchanged second slice. Verify 6,050,000 and 6,055,000 on both
+hosts. Keep these observations exclusive to the paint study.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

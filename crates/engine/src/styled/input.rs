@@ -36,18 +36,15 @@ impl Preflight {
         for style in styles {
             setup.trim |= style.white_space_trim() != crate::css::WhiteSpaceTrim::default();
             let display = style.display;
-            if display.is_run_in()
-                || display.is_table()
-                || display.is_atomic_flow()
-                || display.is_grid()
-            {
+            // Both layout modes need item minima even for a definite container.
+            let tracks = display.is_grid() || display.is_flex();
+            if display.is_run_in() || display.is_table() || display.is_atomic_flow() || tracks {
                 setup.plan = true;
                 setup.tables |= display.is_table();
-                // A fixed grid may still overflow its track minimum. Tables
-                // already have both widths from the cell sizing pass.
-                if display.is_atomic_flow() || display.is_grid() {
+                // Tables already have both widths from the cell sizing pass.
+                if display.is_atomic_flow() || tracks {
                     setup.atoms = true;
-                    setup.document_probe |= display.is_grid() || style.width() == Length::Auto;
+                    setup.document_probe |= tracks || style.width() == Length::Auto;
                 }
             }
         }

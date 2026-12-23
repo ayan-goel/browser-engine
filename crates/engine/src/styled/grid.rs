@@ -43,7 +43,22 @@ pub(super) struct Rows<'a> {
 }
 
 impl<'a> Rows<'a> {
-    pub fn open(flow: &mut Flow<'_>, minimum: f64) -> Self {
+    // A flex item receives its block directly from the row cursor.
+    // Both entry paths need a matching grid exit below all child visits.
+    pub fn begin(
+        stack: &mut Vec<Self>,
+        id: NodeId,
+        pending: &mut Vec<Visit<'a>>,
+        flow: &mut Flow<'a>,
+        sizes: &atomic::Sizes,
+    ) {
+        if flow.atomic.probe.is_none() {
+            stack.push(Self::open(flow, sizes.boxes[&id].minimum));
+            pending.push(Visit::GridEnd);
+        }
+    }
+
+    fn open(flow: &mut Flow<'_>, minimum: f64) -> Self {
         // The track may overflow a definite container. Keep the original
         // content box for the container's own paint and following siblings.
         let mut track = Block::viewport(flow.block.width.max(minimum));
@@ -129,7 +144,7 @@ impl<'a> Rows<'a> {
             // The entire stretched border box owns link hits, including
             // transparent space. Paint below descendants in source order.
             fallback = rect.y + rect.height;
-            boxes::paint(&mut row.scene, 0, rect, style, style.border_width, link);
+            boxes::paint_edges(&mut row.scene, 0, rect, style, style.border_width, link);
         }
         let y = self.container.y + offset;
         // Inline grids align to the first row, even when later rows have

@@ -2,7 +2,7 @@
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
 RGBA function names, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
-keywords `grid`, `inline-grid`, `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
+keywords `flex`, `inline-flex`, `grid`, `inline-grid`, `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
 `ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
@@ -71,6 +71,17 @@ and align to the first row. Resolve item widths against the used track.
 Include both margins in each row without adjoining its neighbors.
 Share surplus height equally, stretching auto boxes with fixed margins.
 Leave explicit track and placement properties unsupported.
+
+For [single-line flex](../decisions/176-flex-flow.md), accept `flex`
+alone or with one outer role in either order. Accept `inline-flex`
+alone. Blockify direct box children through contents wrappers. Keep
+anonymous text runs together and omit all-whitespace runs. Use the
+declared or preferred width as the basis and shrink in proportion
+to that width down to the capped content minimum. Share positive
+free space among automatic horizontal margins. Stretch auto heights
+and keep fixed-height overflow visible. Inline and run-in variants
+fit as a unit and align on the first item. A flex item's final width
+is unavailable as a query basis during cascade.
 
 For [block tables](../decisions/172-table-flow.md), retain explicit
 CSS roles independently of tag names. Group orphan rows and cells,

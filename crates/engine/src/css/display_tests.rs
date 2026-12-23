@@ -8,16 +8,11 @@ use display_cases::Reference;
 fn pinned_display_declarations_before_cascade() {
     let mut accepted = 0;
     let mut invalid = 0;
-    let mut known = 0;
     for case in display_cases::cases() {
         let expected = match case.reference {
             Reference::AffectedBy(_) => continue,
             Reference::Invalid => {
                 invalid += 1;
-                0
-            }
-            Reference::Keyword(_) if case.known_gap() => {
-                known += 1;
                 0
             }
             Reference::Keyword(_) => {
@@ -30,7 +25,7 @@ fn pinned_display_declarations_before_cascade() {
         let count = declarations(&css).len();
         assert_eq!(count, expected, "{}:{} {css}", case.file, case.line);
     }
-    assert_eq!((accepted, invalid, known), (200, 55, 16));
+    assert_eq!((accepted, invalid), (216, 55));
 }
 
 #[test]
@@ -223,5 +218,7 @@ fn contents_adjustments_follow_the_cascade_including_inherit() {
 #[path = "display_tests_table.rs"]
 mod table;
 
+#[path = "flex_tests.rs"]
+mod flex;
 #[path = "display_tests_grid.rs"]
 mod grid;

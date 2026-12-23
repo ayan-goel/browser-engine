@@ -38,10 +38,14 @@ pub enum Display {
     InlineFlowRootListItem,
     RunInFlowRoot,
     RunInFlowRootListItem,
+    Flex,
+    InlineFlex,
+    RunInFlex,
 }
 
 enum Inner {
     Grid,
+    Flex,
     Flow,
     Ruby,
     FlowRoot,
@@ -94,6 +98,9 @@ impl Display {
             [Name(s) | EscapedName(s)] if escaped::matches(s, "inline-grid") => {
                 return Some(Self::InlineGrid);
             }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "inline-flex") => {
+                return Some(Self::InlineFlex);
+            }
             _ => {}
         }
         // Only one identifier per role is valid. Dropping a duplicate or an
@@ -106,6 +113,9 @@ impl Display {
                 Space => continue,
                 Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "grid") => {
                     inner = Some(Inner::Grid)
+                }
+                Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "flex") => {
+                    inner = Some(Inner::Flex)
                 }
                 Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "table") => {
                     inner = Some(Inner::Table)
@@ -140,6 +150,10 @@ impl Display {
             (Some(Self::Inline), Some(Inner::Grid), false) => Some(Self::InlineGrid),
             (Some(Self::RunIn), Some(Inner::Grid), false) => Some(Self::RunInGrid),
             (_, Some(Inner::Grid), _) => None,
+            (None | Some(Self::Block), Some(Inner::Flex), false) => Some(Self::Flex),
+            (Some(Self::Inline), Some(Inner::Flex), false) => Some(Self::InlineFlex),
+            (Some(Self::RunIn), Some(Inner::Flex), false) => Some(Self::RunInFlex),
+            (_, Some(Inner::Flex), _) => None,
             (None | Some(Self::Block), Some(Inner::Table), false) => Some(Self::Table),
             (Some(Self::Inline), Some(Inner::Table), false) => Some(Self::InlineTable),
             (Some(Self::RunIn), Some(Inner::Table), false) => Some(Self::RunInTable),

@@ -8,7 +8,7 @@ pub(super) struct Contexts<'a> {
     pub atoms: Vec<atomic::Suspended<'a>>,
     pub counter: Option<marker::Counter>,
     pub widths: table::Blocks,
-    grids: Vec<grid::Rows<'a>>,
+    pub grids: Vec<grid::Rows<'a>>,
     measuring_cell: bool,
 }
 
@@ -39,20 +39,6 @@ impl<'a> Contexts<'a> {
                 .expect("open grid")
                 .collect(flow, true);
             pending.push(Visit::GridRow);
-        }
-    }
-
-    pub fn begin_grid(
-        &mut self,
-        id: NodeId,
-        pending: &mut Vec<Visit<'a>>,
-        flow: &mut Flow<'a>,
-        sizes: &atomic::Sizes,
-    ) {
-        if !self.measuring_cell && flow.atomic.probe.is_none() {
-            self.grids
-                .push(grid::Rows::open(flow, sizes.boxes[&id].minimum));
-            pending.push(Visit::GridEnd);
         }
     }
 
@@ -124,6 +110,10 @@ impl<'a> Contexts<'a> {
             Visit::Captions(captions) => {
                 lines.finish(flow, None);
                 self.block_style = captions.advance(flow, pending);
+                lines.block_font = self.block_style.font;
+            }
+            Visit::Flex(cursor) => {
+                self.block_style = cursor.advance(flow, lines, pending, sizes, &mut self.grids);
                 lines.block_font = self.block_style.font;
             }
             Visit::Table(cursor) => {

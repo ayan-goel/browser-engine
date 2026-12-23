@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.82-grid-flow.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.82-display.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -425,7 +425,7 @@ owner and the ordinary service builds separate.
   alone or with one `block`, `inline` or `run-in` in either order.
   Accept [`inline-table`](docs/decisions/178-table-roles.md) alone as
   `inline table`. Blockify inline and run-in tables to `table` at the
-  root and on grid items. Inlinify table wrappers inside plain run-ins. Accept
+  root and on grid or flex items. Inlinify table wrappers inside plain run-ins. Accept
   `table-column`, `table-column-group`, `table-caption`, `table-row`,
   `table-cell`, `table-row-group`, `table-header-group` and
   `table-footer-group` individually. Preserve distinct computed roles
@@ -441,6 +441,12 @@ owner and the ordinary service builds separate.
   Accept `inline-grid` alone. Default to block. Preserve the inner
   mode at the root and through inheritance. Blockify grid items through
   boxless wrappers. Leave HTML defaults and the reader unchanged.
+  Accept [flex](docs/decisions/176-flex-flow.md) alone or with one
+  block, inline or run-in outer role in either order. Accept standalone
+  inline-flex. Compute inline and run-in flex at the document root
+  as block flex. Apply CSS Display blockification to each flex
+  item, including through contents wrappers.
+  Reject competing roles as a unit. Keep HTML defaults unchanged.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -576,9 +582,16 @@ owner and the ordinary service builds separate.
   preserve definite and intrinsic image sizes and carry linked areas,
   decoration and targets with each row. Fit inline and run-in grids as
   atomic boxes at their destination. Reuse iterative measurements.
+  In styled fixtures, lay out one horizontal flex line in source order.
+  Group contiguous text into anonymous items and omit whitespace-only
+  groups. Measure preferred and minimum widths, shrink proportionally
+  down to content floors and allow overflow. Stretch automatic heights
+  to the line and keep fixed heights. Preserve independent child flow,
+  image discovery, targets and hit areas. Place inline and run-in flex
+  containers as atomic boxes with a first-item baseline.
   Defer spans, caption-side, general
   table sizing and alignment, border collapse, floats,
-  positioning, complex collapse, Flexbox, explicit Grid tracks, placement
+  positioning, complex collapse, other Flexbox modes and properties, explicit Grid tracks, placement
   controls, general Grid sizing and alignment, and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -873,9 +886,11 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.82-display.1 | 2026-12-23 | [Mixed container layout](docs/progress.md#mixed-container-layout) covers every literal display case, nested contexts and updated paint study offsets (M6, X1, R04–R09, S03, V01–V04). |
 | 0.82-grid-flow.1 | 2026-12-23 | [Implicit grid rows](docs/progress.md#implicit-grid-rows) in styled fixtures (M6, X1, R04–R09, S03, V01–V04). |
 | 0.82-table-roles.1 | 2026-12-23 | [Table wrappers and tracks](docs/progress.md#table-wrappers-and-tracks) extend sparse tables and inline placement in offline fixtures (M6, X1, R04–R09, S03, V01–V04). |
 | 0.82-flow-cost.1 | 2026-12-23 | [Styled layout setup](docs/progress.md#styled-layout-setup) combines repeated style scans and measures ordinary pages on Linux and Apple Silicon (M6, R05–R09, S03, V01–V04). No contract or gate change. |
+| 0.82-flex-flow.1 | 2026-12-23 | [Single-line flex](docs/progress.md#single-line-flex) in offline styled fixtures (M6, X1, R04–R09, S03, V01–V04). |
 | 0.81 | 2026-12-23 | [Integrated display contexts](docs/progress.md#integrated-display-contexts) combine three display groups, Mac text measurements and isolated rendering checks (M4, M6, R04–R09, S01–S04). |
 | 0.81-signed-xpc.1 | 2026-12-22 | [Development XPC renderer](docs/progress.md#development-xpc-renderer) tests selection of the embedded service with paired signing checks (M4, A03, S01–S04). |
 | 0.81-restore-clock.1 | 2026-12-22 | [Snapshot return time](docs/progress.md#snapshot-return-time) checks complete CT and CRL windows across an offline read (M4, F03, S04). |

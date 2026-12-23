@@ -17,13 +17,13 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Color | 142 | 142 | 0 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
-| Display | 275 | 255 | 16 | 4 |
+| Display | 275 | 271 | 0 | 4 |
 | White-space | 72 | 72 | 0 | 0 |
-| All | 592 | 571 | 16 | 5 |
+| All | 592 | 587 | 0 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
-only. Display failures preserve both prior values. Invalid white-space inputs
+only. Invalid display calls preserve both prior values. Invalid white-space inputs
 preserve all eight controls.
 Four scripted display cases and one computed line-height keyword remain
 unobserved.
@@ -138,8 +138,8 @@ a following 73 px width.
   a number, a percentage and a length.
 
 [ADR 108](../../docs/decisions/108-line-height.md) requires review on any
-change to those results. Across the color, box and line-height selections, 242 of 245 calls
-or array rows match, with two known failures and one skip.
+change to those results. Across the color, box and line-height selections, 244 of 245 calls
+or array rows match, with one skip.
 
 ## Display selection
 
@@ -150,10 +150,10 @@ Two prior styles and a declaration check still count as one observation.
 
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 100 | 8 | 0 |
-| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 100 | 8 | 4 |
+| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 108 | 0 | 0 |
+| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 108 | 0 | 4 |
 | [display-invalid.html](display-invalid.html) | 17–71 | 55 | 55 | 0 | 0 |
-| Total | | 275 | 255 | 16 | 4 |
+| Total | | 275 | 271 | 0 | 4 |
 
 The [parser check](../../crates/engine/src/css/display_tests.rs) requires
 one declaration for each matched positive call below. The [runner](../../crates/engine/tests/wpt/display.rs)
@@ -185,6 +185,9 @@ to checking acceptance.
 | 120–121 | 122–123 | `table run-in`, `run-in table` | `run-in table` |
 | 29–32, 35 | 32–35, 38 | `table-row-group`, `table-header-group`, `table-footer-group`, `table-row`, `table-cell` | Same as input |
 | 37 | 40 | `none` | `none` |
+| 40, 62–63 | 43, 64–65 | `flex`, `flex block`, `block flex` | `flex` |
+| 41, 89–90 | 44, 91–92 | `inline-flex`, `flex inline`, `inline flex` | `inline-flex` |
+| 116–117 | 118–119 | `flex run-in`, `run-in flex` | `run-in flex` |
 | 43 | 46 | `contents` | `contents` |
 | 49, 95–96 | 51, 97–98 | `ruby`, `inline ruby`, `ruby inline` | `ruby` |
 | 50 | 52 | `ruby-base` | `ruby-base` |
@@ -207,10 +210,11 @@ add 16 matches for inline and run-in tables, columns, groups and
 captions. [Horizontal ruby](../../docs/decisions/174-ruby-flow.md)
 adds 18 matches. [Atomic flow roots](../../docs/decisions/171-atomic-flow.md)
 add 34 matches including 24 marked calls. [Implicit grids](../../docs/decisions/177-grid-flow.md)
-add 16 matches. The 16 Flexbox calls remain known failures.
+add 16 matches. [Single-line flex](../../docs/decisions/176-flex-flow.md)
+adds 16 matches.
 Require zero declarations and exact preservation of both prior styles
-(`none` and `inline` in separate documents) for each failure and each
-invalid call. A following 73 px width must survive every literal input.
+(`none` and `inline` in separate documents) for each invalid call.
+A following 73 px width must survive every literal input.
 
 Computed lines 187–190 each register a scripted test of display changes
 under absolute or fixed positioning or a left or right float. Skip each

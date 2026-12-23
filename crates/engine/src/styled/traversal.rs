@@ -1,5 +1,6 @@
 use super::*;
 
+mod block;
 mod contexts;
 use contexts::Contexts;
 
@@ -139,48 +140,22 @@ pub(super) fn walk<'a>(
                         }
                         continue;
                     }
-                    contexts
-                        .suspended
-                        .push(lines.finish_block(&mut flow, Default::default()));
-                    if probe.is_some() {
-                        contexts.widths.open(&flow, style, &mut lines);
-                    }
-                    if let Some(intrinsic) = flow.atomic.probe.as_mut() {
-                        sizes.blocks.push(std::mem::take(intrinsic));
-                    }
-                    let item = contexts.block_style.display.is_grid();
-                    let fit = item && grid::fits_content(style);
-                    let mut dimensions = flow.block.dimensions(style);
-                    if fit && flow.atomic.probe.is_none() && probe.is_none() {
-                        dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
-                    }
-                    let (start, child) = BoxStart::open(
-                        &mut flow.block,
+                    block::Entry {
+                        id,
                         style,
-                        &flow.scene,
-                        dimensions,
-                        node.parent == Some(input.doc.root())
-                            || style.display.is_flow_root()
-                            || style.display.is_grid()
-                            || item,
+                        link,
+                        ordinal,
+                        id_attr,
+                        root: node.parent == Some(input.doc.root()),
+                    }
+                    .open(
+                        &mut contexts,
+                        &mut pending,
+                        &mut lines,
+                        &mut flow,
+                        sizes,
+                        probe,
                     );
-                    let parent = std::mem::replace(&mut flow.block, child);
-                    if let Some(number) = ordinal {
-                        lines.marker = marker::emit(&mut flow, start.left, style, link, number);
-                    }
-                    // Tab stops use the enclosing block's font even inside styled spans.
-                    pending.push(Visit::Close(start, parent, contexts.block_style, link));
-                    if flow.atomic.probe.is_some() && (style.display.is_grid() || fit) {
-                        pending.push(Visit::MeasureBox(id));
-                    }
-                    contexts.block_style = style;
-                    lines.block_font = style.font;
-                    if let Some(anchor) = id_attr {
-                        flow.scene
-                            .anchors
-                            .entry(anchor.clone())
-                            .or_insert(flow.block.y);
-                    }
                 } else if style.display.is_inline() {
                     let edge = InlineBox::new(&mut flow, style, link, id_attr);
                     let marker = ordinal.and_then(|n| marker::inside(edge, n));
@@ -232,8 +207,8 @@ pub(super) fn walk<'a>(
                         continue;
                     }
                 }
-                if style.display.is_grid() {
-                    contexts.begin_grid(id, &mut pending, &mut flow, sizes);
+                if style.display.is_grid() && probe.is_none() {
+                    grid::Rows::begin(&mut contexts.grids, id, &mut pending, &mut flow, sizes);
                 }
                 if name == "br" {
                     lines.finish(&mut flow, Some(style.line_height));
@@ -242,6 +217,25 @@ pub(super) fn walk<'a>(
             }
             _ => continue,
         };
+        if style.display.is_flex() {
+            if let Some(probe) = probe {
+                // Atomic variants already took the cell-span path above.
+                let bounds = sizes.boxes[&id];
+                let width = match probe {
+                    table::Probe::Min => bounds.minimum,
+                    table::Probe::Max => bounds.preferred,
+                };
+                lines.widest = lines.widest.max(flow.block.x + width);
+            } else {
+                let parent = visit::Entry {
+                    id,
+                    inherited: style,
+                    link,
+                };
+                pending.push(flex::row(parent, input, &flow, sizes));
+            }
+            continue;
+        }
         Visit::children(&mut pending, &node.children, style, link);
         if let Some(plan) = plan {
             plan.prepend(id, style, &mut pending);

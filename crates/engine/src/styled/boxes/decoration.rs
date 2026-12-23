@@ -1,5 +1,16 @@
 use super::*;
 
+pub(in crate::styled) fn fill(scene: &mut Scene, bounds: Rect, color: u32, link: Option<usize>) {
+    if (color & 255 != 0 || link.is_some()) && bounds.width > 0. && bounds.height > 0. {
+        scene.items.push(Item {
+            bounds,
+            clip: None,
+            link,
+            paint: Paint::Fill { color },
+        });
+    }
+}
+
 pub(in crate::styled) fn decorate(
     scene: &mut Scene,
     first: usize,
@@ -8,22 +19,23 @@ pub(in crate::styled) fn decorate(
     b: crate::css::Edges<f64>,
     link: Option<usize>,
 ) {
-    // The principal box of a linked table or flow root owns gaps around
+    // A linked table or independent box owns gaps around
     // its children. Plain inline links can rely on the text hits alone.
     if style.background & 255 == 0
         && b == crate::css::Edges::all(0.)
         && (link.is_none()
-            || (!style.display.is_flow_root()
-                && !style.display.is_grid()
+            || (!style.display.independent()
                 && !style.display.is_table()
                 && style.padding() == crate::css::Edges::all(Length::Px(0.))))
     {
         return;
     }
-    paint(scene, first, rect, style, b, link);
+    paint_edges(scene, first, rect, style, b, link);
 }
 
-pub(in crate::styled) fn paint(
+// Independent items can require a hit surface even when an ordinary
+// block with the same style would paint only its descendants.
+pub(in crate::styled) fn paint_edges(
     scene: &mut Scene,
     first: usize,
     rect: Rect,

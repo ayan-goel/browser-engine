@@ -12,6 +12,7 @@ pub(super) enum Visit<'a> {
     Table(Box<table::Cursor<'a>>),
     ResumeSequence,
     CloseAtomic,
+    Flex(Box<flex::Cursor<'a>>),
     RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),
@@ -33,5 +34,72 @@ impl<'a> Visit<'a> {
                 .rev()
                 .map(|&id| Self::Enter(id, style, link, end)),
         );
+    }
+}
+
+// Tables and flex rows use box children. Flatten only boxless wrappers,
+// preserving each text node’s inherited style and source link.
+#[derive(Clone, Copy)]
+pub(super) struct Entry<'a> {
+    pub id: NodeId,
+    pub inherited: &'a Computed,
+    pub link: Option<usize>,
+}
+
+impl<'a> Entry<'a> {
+    pub fn anchor(self, input: &Input<'a>) -> Option<&'a String> {
+        let plan = input
+            .plan
+            .as_ref()
+            .expect("box children bind source owners");
+        match &input.doc.get(self.id).unwrap().kind {
+            NodeKind::Element { attributes, .. } => attributes
+                .get("id")
+                .filter(|key| plan.anchors.get(key.as_str()) == Some(&self.id)),
+            _ => None,
+        }
+    }
+
+    pub fn children(self, input: &Input<'a>) -> Vec<Self> {
+        let mut out = Vec::new();
+        let mut stack = vec![self];
+        while let Some(parent) = stack.pop() {
+            if parent.id != self.id {
+                match &input.doc.get(parent.id).unwrap().kind {
+                    NodeKind::Element { .. } => {
+                        match input.styles.get(&parent.id).map(|s| s.display) {
+                            None | Some(Display::None) => continue,
+                            Some(Display::Contents) => {}
+                            _ => {
+                                out.push(parent);
+                                continue;
+                            }
+                        }
+                    }
+                    NodeKind::Text(_) => {
+                        out.push(parent);
+                        continue;
+                    }
+                    _ => continue,
+                }
+            }
+            let inherited = input.styles.get(&parent.id).unwrap_or(parent.inherited);
+            for &id in input.doc.get(parent.id).unwrap().children.iter().rev() {
+                let link = input
+                    .plan
+                    .as_ref()
+                    .unwrap()
+                    .links
+                    .get(&id)
+                    .copied()
+                    .or(parent.link);
+                stack.push(Self {
+                    id,
+                    inherited,
+                    link,
+                });
+            }
+        }
+        out
     }
 }

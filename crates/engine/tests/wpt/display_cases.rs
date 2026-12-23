@@ -39,7 +39,8 @@ pub(super) fn cases() -> Vec<Case> {
     assert_eq!(valid.len(), 108);
     assert_eq!(computed.len(), 112);
     for (a, b) in valid.iter().zip(&computed) {
-        assert_eq!(a.known_gap(), b.known_gap());
+        a.check_literal();
+        b.check_literal();
         assert_eq!((a.input, &a.reference), (b.input, &b.reference));
     }
     assert_eq!(invalid.len(), 55);
@@ -67,9 +68,9 @@ mod display_calls;
 use display_calls::calls;
 
 impl Case {
-    pub fn known_gap(&self) -> bool {
+    fn check_literal(&self) {
         let Reference::Keyword(expected) = self.reference else {
-            return false;
+            panic!("missing positive reference");
         };
         // Pin input and reference separately because aliases compute to a
         // different spelling. All other positive calls still require review.
@@ -198,13 +199,16 @@ impl Case {
             (VALID, 92) | (COMPUTED, 94) => ("inline grid", "inline-grid"),
             (VALID, 118) | (COMPUTED, 120) => ("grid run-in", "run-in grid"),
             (VALID, 119) | (COMPUTED, 121) => ("run-in grid", "run-in grid"),
-            (VALID, 40..=41 | 62..=63 | 89..=90 | 116..=117)
-            | (COMPUTED, 43..=44 | 64..=65 | 91..=92 | 118..=119) => {
-                return true;
-            }
+            (VALID, 40) | (COMPUTED, 43) => ("flex", "flex"),
+            (VALID, 41) | (COMPUTED, 44) => ("inline-flex", "inline-flex"),
+            (VALID, 62) | (COMPUTED, 64) => ("flex block", "flex"),
+            (VALID, 63) | (COMPUTED, 65) => ("block flex", "flex"),
+            (VALID, 89) | (COMPUTED, 91) => ("flex inline", "inline-flex"),
+            (VALID, 90) | (COMPUTED, 92) => ("inline flex", "inline-flex"),
+            (VALID, 116) | (COMPUTED, 118) => ("flex run-in", "run-in flex"),
+            (VALID, 117) | (COMPUTED, 119) => ("run-in flex", "run-in flex"),
             _ => panic!("unreviewed display call {self:?}"),
         };
         assert_eq!((self.input, expected), supported);
-        false
     }
 }

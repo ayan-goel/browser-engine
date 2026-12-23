@@ -35,3 +35,12 @@ This checks the engine's declaration and computed style interfaces.
 The valid calls use the canonical spelling as a local style control.
 No CSSOM serialization, layout of these display types, script or public
 loading is exercised. The fixture renderer and all gates stay unchanged.
+
+## All literal display calls
+
+After [flex](176-flex-flow.md), [implicit grid](177-grid-flow.md) and
+[table wrappers](178-table-roles.md), no display call needs a known
+failure exception. Check each of the 216 positive references directly
+against its pinned source line. Keep the 55 invalid rejections, following
+width, two prior values and four whole scripted skips. Removing the
+exception branch makes any future literal mismatch a failure.

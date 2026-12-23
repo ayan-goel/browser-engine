@@ -60,6 +60,15 @@ pass measures the column. [Row placement](../../crates/engine/src/styled/grid.rs
 collects boxes and rendered text from the ordinary line builder, then
 translates the row scenes and paints stretched item boxes behind them.
 
+The [flex cursor](../../crates/engine/src/styled/flex.rs) shares
+[box child discovery](../../crates/engine/src/styled/visit.rs) with tables
+and intrinsic widths with atomic boxes. It [groups text](../../crates/engine/src/styled/flex/items.rs),
+[distributes negative space](../../crates/engine/src/styled/flex/size.rs)
+and [paints stretched boxes](../../crates/engine/src/styled/flex/place.rs)
+in source order. [Box decoration](../../crates/engine/src/styled/boxes/decoration.rs)
+keeps transparent flex item hits over the whole border box while
+ordinary inline links retain their fragment policy. See [ADR 176](../decisions/176-flex-flow.md).
+
 For [run-in flow](../decisions/166-run-in.md), a
 [source traversal](../../crates/engine/src/styled/run_in.rs) binds
 anchor, link and counter ownership. Its [sequence](../../crates/engine/src/styled/run_in/sequence.rs)

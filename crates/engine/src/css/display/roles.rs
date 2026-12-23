@@ -5,6 +5,10 @@ impl Display {
         matches!(self, Self::Grid | Self::InlineGrid | Self::RunInGrid)
     }
 
+    pub(crate) fn is_flex(self) -> bool {
+        matches!(self, Self::Flex | Self::InlineFlex | Self::RunInFlex)
+    }
+
     pub(crate) fn is_ruby(self) -> bool {
         matches!(self, Self::Ruby | Self::BlockRuby | Self::RunInRuby)
     }
@@ -14,6 +18,7 @@ impl Display {
             self,
             Self::RunIn
                 | Self::RunInGrid
+                | Self::RunInFlex
                 | Self::RunInListItem
                 | Self::RunInTable
                 | Self::RunInRuby
@@ -51,7 +56,7 @@ impl Display {
     pub(crate) fn is_block(self) -> bool {
         matches!(
             self,
-            Self::Grid | Self::Block | Self::ListItem | Self::BlockRuby
+            Self::Flex | Self::Grid | Self::Block | Self::ListItem | Self::BlockRuby
         ) || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
             || self.is_table() && !self.is_atomic()
     }
@@ -66,14 +71,20 @@ impl Display {
             Self::InlineBlock
                 | Self::InlineGrid
                 | Self::RunInGrid
+                | Self::InlineFlex
+                | Self::RunInFlex
                 | Self::InlineFlowRootListItem
                 | Self::RunInFlowRoot
                 | Self::RunInFlowRootListItem
         )
     }
 
-    pub(crate) fn is_flow_root(self) -> bool {
-        self.is_atomic_flow() || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
+    pub(crate) fn independent(self) -> bool {
+        self.is_atomic_flow()
+            || matches!(
+                self,
+                Self::Grid | Self::Flex | Self::FlowRoot | Self::FlowRootListItem
+            )
     }
 
     pub(crate) fn is_list_item(self) -> bool {
@@ -92,21 +103,32 @@ impl Display {
         self,
         name: &str,
         root: bool,
-        in_run_in: bool,
-        grid_item: bool,
+        context: super::super::container::Context,
     ) -> Self {
+        let in_run_in = context.in_run_in;
+        // A contents wrapper passes item adjustment to its children,
+        // but only a root contents box itself becomes a block.
+        let blockify = root || context.flex_item || context.grid_item;
+        if (context.flex_item || context.grid_item) && self == Self::Inline {
+            return Self::Block;
+        }
+        if self.is_flex() {
+            return if blockify {
+                Self::Flex
+            } else if in_run_in {
+                Self::InlineFlex
+            } else {
+                self
+            };
+        }
         if self.is_grid() {
-            return if root || grid_item {
+            return if blockify {
                 Self::Grid
             } else if in_run_in {
                 Self::InlineGrid
             } else {
                 self
             };
-        }
-        let blockify = root || grid_item;
-        if grid_item && self == Self::Inline {
-            return Self::Block;
         }
         // Blockification keeps the table formatting context for a wrapper.
         // Internal roles have no table parent here and become ordinary blocks.

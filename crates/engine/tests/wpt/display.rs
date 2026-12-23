@@ -8,10 +8,8 @@ use engine::css::{Display, Length};
 fn pinned_display() {
     let cases = display_cases::cases();
     let mut passed = 0;
-    let mut known = 0;
     let mut skipped = 0;
     let mut failures = 0;
-    let mut improvements = 0;
     for case in &cases {
         let id = format!("{}:{}", case.file, case.line);
         let fallback = ["none", "inline"];
@@ -51,6 +49,9 @@ fn pinned_display() {
                 Display::TableColumnGroup => "table-column-group",
                 Display::TableCaption => "table-caption",
                 Display::RunInTable => "run-in table",
+                Display::Flex => "flex",
+                Display::InlineFlex => "inline-flex",
+                Display::RunInFlex => "run-in flex",
                 Display::Table => "table",
                 Display::TableCell => "table-cell",
                 Display::TableRow => "table-row",
@@ -73,34 +74,21 @@ fn pinned_display() {
                 Display::Contents => "contents",
             }
         });
-        let gap = case.known_gap();
-        if gap && actual == fallback {
-            println!(
-                "{id} display:{} known failure: expected {}, retained both controls",
-                case.input, expected[0]
-            );
-            known += 1;
-        } else if actual != expected {
+        if actual != expected {
             println!(
                 "{id} display:{} expected {expected:?}, got {actual:?}",
                 case.input
             );
             failures += 1;
-        } else if gap {
-            println!(
-                "{id} unexpected pass: display:{} got {actual:?}",
-                case.input
-            );
-            improvements += 1;
         } else {
             passed += 1;
         }
     }
     println!(
-        "CSS display vectors: selected={}, passed={passed}, known failures={known}, \
-         unexpected failures={failures}, unexpected passes={improvements}, skipped={skipped}",
+        "CSS display vectors: selected={}, passed={passed}, \
+         unexpected failures={failures}, skipped={skipped}",
         cases.len()
     );
-    assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known, skipped), (255, 16, 4));
+    assert_eq!(failures, 0);
+    assert_eq!((passed, skipped), (271, 4));
 }

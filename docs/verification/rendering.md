@@ -287,9 +287,9 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 255 matches, 16 known failures, four skips and zero
-unexpected results. Require exactly 200 parsed positive declarations,
-16 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 271 matches, four skips and zero failures. Require
+exactly 216 parsed positive declarations and 55 invalid rejections
+in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
@@ -302,6 +302,12 @@ checks a 20 px inline box and 170 and 522 px block boxes at viewport widths
 of 320 and 1024 px. Check both sides of the hit boundary and a red padding
 pixel. Require equal scenes and byte-identical 1× frames for every alias.
 
+Run `cargo test --offline --locked -p engine --test mixed_contexts`.
+The [mixed checks](../../crates/engine/tests/mixed_contexts.rs) place
+an implicit grid inside a flex row and a flex row inside a grid. Check
+wrapping, source link order, reordered captions and one image lookup
+through 32 nested flex, grid and table groups. Repeat in release.
+
 For [implicit grids](../decisions/177-grid-flow.md), run
 `cargo test --offline --locked -p engine --lib -- grid` in both profiles.
 Check [row geometry](../../crates/engine/src/styled/tests/grid.rs),
@@ -311,6 +317,16 @@ links, empty boxes and separate margins. Verify all eight forms against
 at 320 and 1024 px, including cancellation and exact recovery. Count
 one image lookup through 40 mixed tables and grids. Keep computed
 and declaration sizes at 232 and 176 bytes on x86-64.
+
+For [single-line flex](../decisions/176-flex-flow.md), run
+`cargo test --offline --locked -p engine --lib -- ::flex::` in both
+profiles. Check [anonymous text, overlap and shrink floors](../../crates/engine/src/styled/tests/flex.rs),
+including 253–255 nested containers and exactly two measurements of
+the innermost word for each accepted depth. Check 2,048 measurements
+for 1,024 items in one row. [Replay all eight forms](../../crates/engine/src/styled/tests/flex/replay.rs)
+at 320 and 1024 px. Check the first baseline, cancellation, exact
+scene and frame equality within each outer role, run-in destination,
+table sizing and a single image lookup per layout.
 
 For [block tables](../decisions/172-table-flow.md), run
 `cargo test --offline --locked -p engine --lib -- ::table::` in both
@@ -438,9 +454,13 @@ and adjacent margins, wrapping after image fallback and cancellation.
 
 Rebuild with `sh tests/module.sh` and `sh tests/build-renderer.sh`.
 Set `export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"` and run
-`cargo test --offline --locked --release -p isolator --features embedded --test page_style --test flow_root --test inline_list --test run_in --test table --test ruby --test grid -- --test-threads=1`.
+`cargo test --offline --locked --release -p isolator --features embedded --test page_style --test flow_root --test inline_list --test run_in --test table --test ruby --test grid --test flex --test mixed_contexts -- --test-threads=1`.
 The serial `sh tests/isolated.sh` suite includes the flow-root, inline-list, run-in,
-table, grid and space-trim tests on the same release guest as the RGB checks.
+table, grid, flex and space-trim tests on the same release guest as the RGB checks.
+For [mixed contexts](../../crates/isolator/tests/mixed_contexts.rs), compare
+the complete guest reply with native output. Require the pixels and
+the destination at every position to match ordinary lines at offsets
+0 and 20 under all four masks. Check nested grids inside flex items.
 For [implicit grids](../../crates/isolator/tests/grid.rs), check native
 and guest equality for scans and frames with all four style masks.
 Under the sheet the empty link extends from (8, 48) through (87, 71).
@@ -448,6 +468,16 @@ Check both wires and a 20 px band for the moved run-in. Require document
 rejection at depth 257 and layout rejection at 4,097 scalars, including
 the two preceding accepted sizes in each case. Repeat with
 `--features cost-probe` and `--nocapture` for fuel and linear memory.
+
+For [flex](../../crates/isolator/tests/flex.rs), repeat `--test flex`
+in both profiles. Require complete native and guest byte agreement
+for image discovery and rendering under every v4 mask. The second
+link starts at x = 68, 28, 48 and 28 in mask order. Compare v2 and v4
+pixels and hits with both style sources present. Require identical
+frames at one, 253 and 254 nested containers and document refusal
+at 255. Exercise 4,095–4,097 scalars and require a layout refusal only
+on the last case. Repeat with `--features cost-probe` and `--nocapture` to record
+fuel, linear memory and exhaustion separately from geometry.
 For [tables](../../crates/isolator/tests/table.rs), require byte equality
 between each native and guest scan and frame. With the sheet active
 the link ends at x = 88 and y = 38. Check blue and red with and
@@ -494,7 +524,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 571 matches, 16 known failures and five skips across 592 observations.
+give 587 matches, zero failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run
