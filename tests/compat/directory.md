@@ -42,3 +42,29 @@ the style element gives one red line from 10 through 69. The
 overfull line has no spare width regardless of the style attribute.
 Require byte equality with native before comparing the independent
 regions. These four masks add no new corpus observations.
+
+## Reading list
+
+A second [guest check](../../crates/isolator/tests/directory.rs) puts
+six digits in the current link and two in an archived link. A linked
+sheet sets 64 px border boxes, 4 px of padding on each side and an
+8 px advance. The style element selects a direct child with either
+the entry or note class and excludes archived notes. It supplies a
+20 px serif shorthand with 24 px lines, 8 and 16 px inline padding
+and 2 and 4 px block padding. Only the attribute changes the start
+inset to 18 px. The active digits advance 10 px when the element
+rule applies. A final partial line stays at the start edge.
+
+| Blocked inline sources | Start x | Top y | Line height | Red widths | Archive y |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Neither | 18 | 2 | 24 | 30, 30 | 54 |
+| Element | 18 | 0 | 20 | 40, 8 | 40 |
+| Attribute | 8 | 2 | 24 | 40, 20 | 54 |
+| Both | 4 | 0 | 20 | 48 | 20 |
+
+Require a blue archive exactly 16 px wide from x = 4 and 20 px high.
+For both offsets, 0 and 13 px, compare the native and guest replies,
+then check every color and destination against the table. The attribute
+and element may each move the archive by changing the preceding
+line count. Neither may restyle the archive. These runs are additional
+integration checks and add no local or pinned observations.

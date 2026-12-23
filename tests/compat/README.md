@@ -16,7 +16,10 @@ Nothing here represents measurements of a live site.
 | [Theme colors](hsl.md) | 48 | Check foreground, currentcolor background and recovery width together. |
 | [Emergency breaks](overflow_wrap.md) | 24 | Match the ordered lines and total height in a narrow column. |
 | [Directory rows](directory.md) | 12 | Match the selected sibling, color, wrapping and link geometry at two widths. |
-| Total | 240 | Count each input once. |
+| [Selector lists](selector_lists.md) | 48 | Match the exact subjects, including invalid and excluded arms. |
+| [Font shorthand](font_shorthand.md) | 48 | Match the resolved face, metrics and inheritance as a unit. |
+| [Logical edges](logical_edges.md) | 48 | Check both sets of physical edges after the horizontal LTR cascade. |
+| Total | 384 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

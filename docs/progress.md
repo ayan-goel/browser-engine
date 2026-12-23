@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reading list checks
+
+**2026-12-23 · Revision 0.88-reading-list.1 · M6 · X1, R05–R09, V01–V04**
+
+The [reading list](../tests/compat/directory.md#reading-list) joins
+functional selectors, logical padding and font shorthand. Render the
+same two links with both inline sources permitted, each permitted
+alone and both blocked. A matching native and guest reply can conceal
+the same layout error in both. Check every pixel and destination
+against independent rectangles for offsets 0 and 13. The two offsets
+and four source policies add no corpus rows.
+
+The previous engine at `d52b878` returned 40 px for the first case
+instead of 74. With the three candidate CSS changes applied together
+in a separate Linux build, both directory tests and strict scoped
+Clippy passed in debug and release. The integrated engine source
+matched that test tree. Register the three new groups for the serial
+guest run. Together they add 144 local observations for a total of
+384, with the upstream 592 unchanged.
+
 ## Offscreen tab selection
 
 **2026-12-23 · Revision 0.88-study-tabs.1 · M7 · D01, B01–B05**

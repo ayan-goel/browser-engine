@@ -91,10 +91,11 @@ positions and run the other profile even on failure.
 
 ## Local page patterns
 
-Run the [240 original cases](../../tests/compat/README.md) separately
+Run the [384 original cases](../../tests/compat/README.md) separately
 from the pinned observations. Require 48 attribute, 24 box sizing,
 24 text alignment, 12 page pattern, 48 structural, 48 HSL, 24 emergency
-break and 12 directory matches with no omissions. For the directory,
+break, 12 directory, 48 selector list, 48 font shorthand and 48 logical
+edge matches with no omissions. For the directory,
 check the [literal suffix and both hit edges](../../tests/compat/directory.md)
 and the guest's six-digit link under every style policy. Check
 the two-width geometry and all four mask boundaries against that
@@ -102,14 +103,14 @@ matrix. The link starts at its first visible pixel and stops before
 the right edge. Check the one half-pixel negative control too.
 
 ```sh
-cargo test --locked --offline -p engine --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory -- --nocapture
+cargo test --locked --offline -p engine --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges -- --nocapture
 sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
-cargo test --locked --offline -p isolator --release --features embedded --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory -- --test-threads=1
+cargo test --locked --offline -p isolator --release --features embedded --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges -- --test-threads=1
 ```
 
 Repeat engine tests with `--release` and guest tests without it. The
-[serial isolation run](../../tests/isolated.sh) includes all eight local
+[serial isolation run](../../tests/isolated.sh) includes all eleven local
 guest groups on the same release module as the other document tests.
 
 ## Functional selector lists
