@@ -15,9 +15,11 @@ impl Context {
         // independent of the viewport, following normal flow's percentage basis.
         let block_width = match style.display {
             Display::None => None,
-            Display::Inline | Display::Contents | Display::RunIn | Display::RunInListItem => {
-                self.block_width
-            }
+            Display::Inline
+            | Display::InlineListItem
+            | Display::Contents
+            | Display::RunIn
+            | Display::RunInListItem => self.block_width,
             Display::Block | Display::ListItem | Display::FlowRoot | Display::FlowRootListItem => {
                 match style.width() {
                     Length::Px(px) => Some(px),

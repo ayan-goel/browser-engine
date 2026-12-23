@@ -137,13 +137,7 @@ impl<'a> Plan<'a> {
                 }
                 _ => continue,
             };
-            let end = stack.len();
-            stack.extend(
-                node.children
-                    .iter()
-                    .rev()
-                    .map(|&id| Visit::Enter(id, style, link, end)),
-            );
+            Visit::children(&mut stack, &node.children, style, link);
         }
         sequence.finish(&mut plan);
         Some(plan)

@@ -31,16 +31,8 @@ struct Flow<'a> {
     measure: Measure<'a>,
 }
 
-enum Visit<'a> {
-    Enter(NodeId, &'a Computed, Option<usize>, usize),
-    Prefix(NodeId, &'a Computed, Option<usize>),
-    Boundary(Option<NodeId>),
-    Finish,
-    RestoreCounter(Option<marker::Counter>),
-    RestoreWrap(usize, bool),
-    End(InlineBox<'a>),
-    Close(BoxStart, Block, &'a Computed, Option<usize>),
-}
+mod visit;
+use visit::Visit;
 
 pub fn layout(
     doc: &Document,
@@ -191,23 +183,27 @@ pub fn with_images(
                             .entry(anchor.clone())
                             .or_insert(flow.block.y);
                     }
-                } else if style.display != Display::Contents {
+                } else if style.display.is_inline() {
                     let edge = InlineBox::new(&mut flow, style, link, id_attr);
-                    let replacement = if name == "img" {
-                        Replacement::resolve(edge, attributes, image, &flow)
-                    } else {
-                        None
-                    };
-                    if replacement.is_none() && edge.needed() {
+                    let marker = ordinal.and_then(|n| marker::inside(edge, n));
+                    if name == "img"
+                        && let Some(replacement) =
+                            Replacement::resolve(edge, attributes, image, &flow)
+                    {
+                        lines.image(
+                            replacement,
+                            marker,
+                            inherited.white_space().wraps(),
+                            &mut flow,
+                        );
+                        continue;
+                    }
+                    if edge.needed() {
                         lines.start(edge);
                         pending.push(Visit::End(edge));
                     }
-                    if let Some(number) = ordinal {
-                        marker::inside(&mut lines, &mut flow, style, link, number);
-                    }
-                    if let Some(replacement) = replacement {
-                        lines.image(replacement, inherited.white_space().wraps(), &mut flow);
-                        continue;
+                    if let Some(span) = marker {
+                        lines.marker(span, style.white_space().wraps(), &mut flow);
                     }
                     if name == "img" {
                         if let Some(alt) = attributes.get("alt") {
@@ -228,13 +224,7 @@ pub fn with_images(
             }
             _ => continue,
         };
-        let end = pending.len();
-        pending.extend(
-            node.children
-                .iter()
-                .rev()
-                .map(|&id| Visit::Enter(id, style, link, end)),
-        );
+        Visit::children(&mut pending, &node.children, style, link);
         if let Some(plan) = &mut plan {
             plan.prepend(id, style, &mut pending);
         }

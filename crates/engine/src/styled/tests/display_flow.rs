@@ -68,3 +68,29 @@ fn aliases_match_block_and_inline_scenes_and_frames() {
         }
     }
 }
+
+#[test]
+fn inline_list_spellings_share_the_same_decorated_fragment_and_frame() {
+    for width in [320, 1024] {
+        let expected = scene_for("inline list-item", width);
+        let frame = pixels(&expected, width);
+        // The marker adds two advances between the padding and the X.
+        assert_eq!(expected.height, 20.);
+        assert_eq!(expected.link_bounds(0).unwrap().width, 40.);
+        assert_eq!(expected.runs[1].text, "• ");
+        assert_eq!((expected.runs[1].x, expected.runs[2].x), (15., 35.));
+        for alias in [
+            "list-item inline",
+            "flow inline list-item",
+            "inline flow list-item",
+            "flow list-item inline",
+            "inline list-item flow",
+            "list-item inline flow",
+            "list-item flow inline",
+        ] {
+            let actual = scene_for(alias, width);
+            assert_eq!(actual, expected, "{alias} at {width}");
+            assert!(pixels(&actual, width) == frame, "{alias} at {width}");
+        }
+    }
+}

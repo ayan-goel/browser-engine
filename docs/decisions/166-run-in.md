@@ -67,8 +67,10 @@ label precedes the replacement.
 
 [Inlinification](https://www.w3.org/TR/css-display-3/#transformations)
 makes nested plain run-ins inline through inline and boxless ancestors.
-Nested marked run-ins participate inline but retain their marked run-in
-computed variant here. Full inlinification of block children would need
+With [inline item support](164-inline-list.md), nested marked run-ins
+compute to inline list items. Use the same separate inside marker span
+for both kinds, with normal trimming barriers and source numbering.
+Full inlinification of block children would need
 inline flow roots. If any visible descendant is block-level, retain the
 whole heading as a separate block with its children and any outside
 marker. This is a fixture fallback. No general inlinification, generated

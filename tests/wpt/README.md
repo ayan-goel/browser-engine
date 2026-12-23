@@ -17,9 +17,9 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Color | 142 | 142 | 0 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
-| Display | 275 | 139 | 132 | 4 |
+| Display | 275 | 155 | 116 | 4 |
 | White-space | 72 | 72 | 0 | 0 |
-| All | 592 | 455 | 132 | 5 |
+| All | 592 | 471 | 116 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
@@ -150,10 +150,10 @@ Two prior styles and a declaration check still count as one observation.
 
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 42 | 66 | 0 |
-| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 42 | 66 | 4 |
+| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 50 | 58 | 0 |
+| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 50 | 58 | 4 |
 | [display-invalid.html](display-invalid.html) | 17–71 | 55 | 55 | 0 | 0 |
-| Total | | 275 | 139 | 132 | 4 |
+| Total | | 275 | 155 | 116 | 4 |
 
 The [parser check](../../crates/engine/src/css/display_tests.rs) requires
 one declaration for each matched positive call below. The [runner](../../crates/engine/tests/wpt/display.rs)
@@ -170,6 +170,8 @@ to checking acceptance.
 | 48, 60–61 | 50, 62–63 | `flow-root`, `flow-root block`, `block flow-root` | `flow-root` |
 | 55–56 | 57–58 | `flow-root list-item`, `list-item flow-root` | `flow-root list-item` |
 | 78–83 | 80–85 | `flow-root block list-item`, `block flow-root list-item`, `flow-root list-item block`, `block list-item flow-root`, `list-item block flow-root`, `list-item flow-root block` | `flow-root list-item` |
+| 97–98 | 99–100 | `inline list-item`, `list-item inline` | `inline list-item` |
+| 99–104 | 101–106 | `flow inline list-item`, `inline flow list-item`, `flow list-item inline`, `inline list-item flow`, `list-item inline flow`, `list-item flow inline` | `inline list-item` |
 | 37 | 40 | `none` | `none` |
 | 43 | 46 | `contents` | `contents` |
 | 46, 112–113 | 48, 114–115 | `run-in`, `run-in flow`, `flow run-in` | `run-in` |
@@ -181,9 +183,9 @@ matches across the two files. [Contents](../../docs/decisions/137-display-conten
 accounts for two separate keyword matches on a div. [Block flow list items](../../docs/decisions/145-list-flow.md)
 account for 22 matches. [Block flow roots](../../docs/decisions/155-flow-root.md)
 add 22 matches including 16 with markers. [Run-in flow](../../docs/decisions/166-run-in.md)
-adds six plain and 16 marked matches. The 132 remaining positive
-calls are known failures, including inline flow roots, `inline-block`
-and inline list items.
+adds six plain and 16 marked matches. [Inline flow list items](../../docs/decisions/164-inline-list.md)
+add 16 matches. The remaining 116 positive calls are known failures,
+including inline flow roots, `inline-block` and run-in flow roots.
 Require zero declarations and exact preservation of both prior styles
 (`none` and `inline` in separate documents) for each failure and each
 invalid call. A following 73 px width must survive every literal input.

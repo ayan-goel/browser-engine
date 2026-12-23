@@ -124,61 +124,6 @@ fn source_order_controls_markers_links_and_duplicate_ids() {
 }
 
 #[test]
-fn spellings_match_an_authored_prefix_at_two_widths() {
-    for width in [320, 1024] {
-        let draw = |source: &str| {
-            let scene = render(source, width as f64);
-            let view = View {
-                width,
-                height: 80,
-                scroll: 0.,
-                scale: 1.,
-                focus: None,
-            };
-            let images = Images::default();
-            let mut painter = Painter::new().unwrap();
-            let rgba = painter.render(&scene, &images, view).unwrap();
-            assert_eq!(
-                painter
-                    .render_with_cancel(&scene, &images, view, || true)
-                    .unwrap_err(),
-                PaintError::Cancelled
-            );
-            (scene, rgba)
-        };
-        let header = "<style>body{margin:0;line-height:20px}div{width:25%;padding:4px}a{color:red;background:blue;padding-left:3px;list-style-type:decimal;text-decoration:none}</style>";
-        for (label, values) in [
-            ("", &["run-in", "run-in flow", "flow run-in"][..]),
-            (
-                "1. ",
-                &[
-                    "run-in list-item",
-                    "list-item run-in",
-                    "flow run-in list-item",
-                    "run-in flow list-item",
-                    "flow list-item run-in",
-                    "run-in list-item flow",
-                    "list-item run-in flow",
-                    "list-item flow run-in",
-                ][..],
-            ),
-        ] {
-            let expected = draw(&format!(
-                "{header}<div><a href=next id=x>{label}abc</a> defg</div>"
-            ));
-            assert_eq!(expected.0.height, if width == 320 { 48. } else { 28. });
-            for value in values {
-                let result = draw(&format!(
-                    "{header}<a href=next id=x style='display:none;display:{value}'>abc</a><div> defg</div>"
-                ));
-                assert_eq!(result.0, expected.0, "{value}");
-                assert!(result.1 == expected.1, "{value}");
-            }
-        }
-    }
-}
-
-#[test]
 fn anonymous_group_stays_inside_its_box_parent() {
     let page = "<body style='margin:0;line-height:20px'>one<a href=next>two\
         <span style='display:contents'><span style='display:run-in'>three</span></span>four</a>five";

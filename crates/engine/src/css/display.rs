@@ -10,6 +10,7 @@ pub enum Display {
     None,
     Contents,
     ListItem,
+    InlineListItem,
     FlowRoot,
     FlowRootListItem,
     RunIn,
@@ -62,7 +63,8 @@ impl Display {
         match (outside, inner, list) {
             (None, None, false) => None,
             (Some(Self::Inline), None | Some(Inner::Flow), false) => Some(Self::Inline),
-            (Some(Self::Inline), _, _) => None,
+            (Some(Self::Inline), None | Some(Inner::Flow), true) => Some(Self::InlineListItem),
+            (Some(Self::Inline), Some(Inner::FlowRoot), _) => None,
             (Some(Self::RunIn), Some(Inner::FlowRoot), _) => None,
             (Some(Self::RunIn), _, true) => Some(Self::RunInListItem),
             (Some(Self::RunIn), _, false) => Some(Self::RunIn),
@@ -77,6 +79,10 @@ impl Display {
         matches!(self, Self::RunIn | Self::RunInListItem)
     }
 
+    pub(crate) fn is_inline(self) -> bool {
+        matches!(self, Self::Inline | Self::InlineListItem) || self.is_run_in()
+    }
+
     pub(crate) fn is_block(self) -> bool {
         matches!(self, Self::Block | Self::ListItem) || self.is_flow_root()
     }
@@ -88,7 +94,7 @@ impl Display {
     pub(crate) fn is_list_item(self) -> bool {
         matches!(
             self,
-            Self::ListItem | Self::FlowRootListItem | Self::RunInListItem
+            Self::ListItem | Self::InlineListItem | Self::FlowRootListItem | Self::RunInListItem
         )
     }
 
@@ -101,11 +107,19 @@ impl Display {
             };
         }
         // Nested flow run-ins participate in their ancestor's inline group.
-        if in_run_in && self == Self::RunIn {
-            return Self::Inline;
+        if in_run_in && self.is_run_in() {
+            return if self.is_list_item() {
+                Self::InlineListItem
+            } else {
+                Self::Inline
+            };
         }
         // Resolve inheritance first. Image discovery and layout must see
         // the same suppression even when the parent supplied contents.
+        // Blockification changes only the outer role of a root list item.
+        if root && self == Self::InlineListItem {
+            return Self::ListItem;
+        }
         if self != Self::Contents {
             return self;
         }

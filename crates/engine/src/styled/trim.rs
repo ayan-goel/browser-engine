@@ -38,7 +38,7 @@ impl TextRanges {
 enum Visit {
     Enter(NodeId, WhiteSpace),
     Leave {
-        block: bool,
+        barrier: bool,
         end_inner: bool,
         outer: bool,
     },
@@ -65,11 +65,11 @@ impl Sweep {
             let (id, mut mode) = match visit {
                 Visit::Enter(id, mode) => (id, mode),
                 Visit::Leave {
-                    block,
+                    barrier,
                     end_inner,
                     outer,
                 } => {
-                    if block {
+                    if barrier {
                         self.barrier();
                     }
                     if end_inner {
@@ -107,6 +107,15 @@ impl Sweep {
                             continue;
                         }
                         let block = style.display.is_block();
+                        // A generated marker precedes the item's document text.
+                        // Stop neighboring cuts there in either sweep, while
+                        // retaining the item's own trimming of its text.
+                        let marker = !block
+                            && style.display.is_list_item()
+                            && style.list_style_type != crate::css::ListStyleType::None;
+                        if marker && !self.from_end {
+                            self.barrier();
+                        }
                         // Nested inner rules share the same leading run until
                         // content ends it. Only its outermost owner can close it.
                         let end_inner = trim.inner() && !self.inline_inner;
@@ -117,7 +126,7 @@ impl Sweep {
                             self.inline_inner |= trim.inner();
                         }
                         stack.push(Visit::Leave {
-                            block,
+                            barrier: block || (marker && self.from_end),
                             end_inner,
                             outer,
                         });

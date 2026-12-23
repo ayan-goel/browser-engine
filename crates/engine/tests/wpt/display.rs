@@ -45,6 +45,7 @@ fn pinned_display() {
                 Display::RunInListItem => "run-in list-item",
                 Display::Block => "block",
                 Display::Inline => "inline",
+                Display::InlineListItem => "inline list-item",
                 Display::None => "none",
                 Display::Contents => "contents",
             }
@@ -78,5 +79,5 @@ fn pinned_display() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known, skipped), (139, 132, 4));
+    assert_eq!((passed, known, skipped), (155, 116, 4));
 }

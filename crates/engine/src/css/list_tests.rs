@@ -11,7 +11,11 @@ fn only_complete_block_flow_list_identifiers_override_prior_values() {
         assert_eq!(style(&html, "x").display, Display::ListItem, "{value}");
     }
     for value in [
-        "list-item inline",
+        "list-item inline inline",
+        "list-item inline list-item",
+        "inline flow list-item flow",
+        "inline list-item run-in",
+        "inline list-item !important junk",
         "list-item run-in flow-root",
         "list-item flow-root flow",
         "list-item flow-root list-item",
@@ -98,15 +102,37 @@ fn run_in_adjustments_keep_display_roles_distinct() {
         #inner{display:inherit}
         #marked{display:list-item/**/run-in}
         </style><body><div id=outer style='display:none'>
-        <i><span id=inner style='display:run-in'></span></i></div>
+        <i><span id=inner style='display:run-in'></span><span id=nested style='display:run-in list-item'></span></i></div>
         <div id=marked></div>
         <div hidden id=gone style='display:run-in!important'></div>
         <script id=s style='display:run-in'>hidden</script></body>";
     assert_eq!(style(html, "root").display, Display::ListItem);
     assert_eq!(style(html, "outer").display, Display::RunIn);
     assert_eq!(style(html, "inner").display, Display::Inline);
+    assert_eq!(style(html, "nested").display, Display::InlineListItem);
     assert_eq!(style(html, "marked").display, Display::RunInListItem);
     for id in ["gone", "s"] {
         assert_eq!(style(html, id).display, Display::None);
     }
+}
+
+#[test]
+fn inline_list_inherits_only_on_request_and_uses_the_containing_block() {
+    let page = r"<html id=root style='display:inline list-item'>
+        <style>#item{display:L\69 st-item/**/FLOW/**/INLine!important;width:100px}
+        b{line-height:17px;line-height:calc(10cqw)}</style>
+        <main style='width:400px;list-style-type:decimal'>
+        <span id=item style='display:none'><i id=child style='display:inherit'></i>
+        <span id=ordinary></span><div style='width:50%;container-type:inline-size'><b id=half></b></div>
+        <span style='display:inherit;width:90px;container-type:inline-size'><b id=missing></b></span>
+        <span hidden id=hidden style='display:inherit'></span></span></main>";
+    assert_eq!(style(page, "root").display, Display::ListItem);
+    for id in ["item", "child"] {
+        assert_eq!(style(page, id).display, Display::InlineListItem);
+        assert_eq!(style(page, id).list_style_type, ListStyleType::Decimal);
+    }
+    assert_eq!(style(page, "ordinary").display, Display::Inline);
+    assert_eq!(style(page, "half").line_height, 20.);
+    assert_eq!(style(page, "missing").line_height, 17.);
+    assert_eq!(style(page, "hidden").display, Display::None);
 }

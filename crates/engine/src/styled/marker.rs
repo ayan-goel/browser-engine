@@ -80,35 +80,25 @@ pub(super) fn number(
         .then(|| Counter::advance(current, name, attributes, pending, siblings_end))
 }
 
-fn label(style: &Computed, ordinal: i64) -> Option<String> {
+fn label(style: &Computed, ordinal: i64, suffix: &str) -> Option<String> {
     match style.list_style_type {
         ListStyleType::None => None,
-        ListStyleType::Disc => Some("•".to_owned()),
-        ListStyleType::Decimal => Some(format!("{ordinal}.")),
+        ListStyleType::Disc => Some(format!("•{suffix}")),
+        ListStyleType::Decimal => Some(format!("{ordinal}.{suffix}")),
     }
 }
 
-pub(super) fn inside(
-    lines: &mut Lines<'_>,
-    flow: &mut Flow<'_>,
-    style: &Computed,
-    link: Option<usize>,
-    ordinal: i64,
-) {
-    let Some(mut text) = label(style, ordinal) else {
-        return;
-    };
-    // CSS Lists §3.5 puts the marker inside an inline principal box.
-    // Preserve the suffix even if its item is empty or the next word wraps.
-    text.push(' ');
-    let mode = if style.white_space().wraps() {
-        WhiteSpace::PreWrap
-    } else {
-        WhiteSpace::Pre
-    };
-    let mut marker = Inline::new(style, link);
-    marker.underline = false;
-    lines.text(&text, marker, mode, flow);
+pub(super) fn inside(edge: InlineBox<'_>, ordinal: i64) -> Option<inline::Span<'static>> {
+    // CSS Lists gives the marker preformatted whitespace. Its suffix is
+    // measured and hittable even on an empty item. Keep the run separate
+    // so neither collapsing nor shaping can merge it into authored text.
+    let text = label(edge.style, ordinal, " ")?;
+    let mut style = Inline::new(edge.style, edge.link);
+    style.underline = false;
+    Some(inline::Span {
+        part: inline::Part::Marker(text, style),
+        width: 0.,
+    })
 }
 
 pub(super) fn emit(
@@ -118,7 +108,7 @@ pub(super) fn emit(
     link: Option<usize>,
     ordinal: i64,
 ) -> Option<usize> {
-    let text = label(style, ordinal)?;
+    let text = label(style, ordinal, "")?;
     // The gap is outside the border. Keep it out of both the hit region
     // and line breaking so the content column survives multi-digit labels.
     let width = (flow.measure)(&text, style.font);

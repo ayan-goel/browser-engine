@@ -130,7 +130,7 @@ pub(super) fn fit_width(mut width: f64, spans: &[Span<'_>], measure: Measure<'_>
     for span in spans.iter().rev() {
         match &span.part {
             Part::Start(_) | Part::End => continue,
-            Part::Image(_) => break,
+            Part::Image(_) | Part::Marker(..) => break,
             Part::Tabs(..) => width -= span.width,
             Part::Text(text, style) => {
                 let prefix = text.trim_end_matches(' ');
