@@ -40,7 +40,7 @@ pub fn measure(
     let mut painter = Painter::new()?;
     let ready = Instant::now();
     let layout = |width, painter: &Painter| {
-        styled::with_images(&doc, &styles, width, &|s, f| painter.measure(s, f), &|id| {
+        styled::with_images(&doc, &styles, width, &painter.line_measure(), &|id| {
             fixtures::picture(&doc, &images, id)
         })
     };

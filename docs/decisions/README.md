@@ -141,6 +141,7 @@
 | [162 · CT publication bounds](162-ct-age.md) | Synthetic diagnostic | M4, F03, S03–S04, exact list and source identity, seven-day intervals and ordering, no authentication |
 | [163 · Breaks in preserved whitespace](163-space-finish.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, break-spaces and preserve-breaks with nowrap |
 | [164 · Inline flow list items](164-inline-list.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, measured inside markers, shared ordinals, wrapping and linked fragments |
+| [165 · Joined text measurement](165-line-speed.md) | Offline | M6, R06–R09, S03, V01–V04, one exact prefix per layout, pair kerning and bounded fallback |
 | [166 · Run-in flow](166-run-in.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, nested box fixup, anonymous groups and source-ordered markers |
 | [167 · Signed CRL timing](167-crl-time.md) | Manual maintenance | M4, F03, S04, issuer dates, refusal categories and a final clock check |
 | [168 · Development launch rules](168-team-seal.md) | Opt-in offline | M4, A03, S01–S04, team and role checks in a separate signed composition |

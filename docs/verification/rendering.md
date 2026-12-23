@@ -85,6 +85,22 @@ The synthetic quadratic arch covers 10 of 16 samples in each of two pixels.
 Check counters, fractional offsets, mask cancellation and independent work
 limits. Repeat with `--release` before the test filter.
 
+## Joined text measurement
+
+Run the [line tests](../../crates/engine/src/paint/line_tests.rs) with
+`cargo test --locked --offline -p engine --lib -- font:: paint:: styled::`
+and repeat with `--release`. Require identical advances against full
+positioning across all eight faces, mixed text, invalid sizes, scalar
+boundaries, failed joins, cancellation and cold replay. Require the exact
+stress-case work count. Then repeat the [two-build procedure](../../benchmarks/line-speed.md#reproduction)
+and `python3 -B benchmarks/test_paint_work.py` for the retained reports.
+
+Run `cargo test --offline --locked -p protocol --test page_window` in
+debug and release. Rebuild with `sh tests/build-renderer.sh`, export
+`BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"` and run
+`cargo test --offline --locked --release -p isolator --features embedded --test page -- --test-threads=1`.
+Recheck [partial paint](../decisions/071-paint-checkpoint.md) separately.
+
 ## M3 CPU compositing
 
 With the [font implementation](../decisions/014-fonts.md) present, run

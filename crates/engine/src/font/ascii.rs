@@ -12,6 +12,12 @@ struct Entry {
     slot: u8,
 }
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct Pen {
+    pub units: i64,
+    previous: Option<(u16, Option<usize>)>,
+}
+
 #[derive(Default)]
 pub(super) struct Ascii {
     /// Absent characters keep the ordinary lookup, including its errors
@@ -66,7 +72,7 @@ impl Ascii {
     /// all other pairs in a paragraph.
     pub fn measure(&self, font: &Font<'_>, text: &str) -> Option<i64> {
         if !text.is_ascii() {
-            return self.mixed(font, text);
+            return Some(self.extend(font, text, Pen::default())?.units);
         }
         let mut units = 0i64;
         let mut row = None;
@@ -82,9 +88,7 @@ impl Ascii {
         Some(units)
     }
 
-    fn mixed(&self, font: &Font<'_>, text: &str) -> Option<i64> {
-        let mut units = 0i64;
-        let mut previous: Option<(u16, Option<usize>)> = None;
+    pub(super) fn extend(&self, font: &Font<'_>, text: &str, mut pen: Pen) -> Option<Pen> {
         for ch in text.chars() {
             if ('\u{300}'..='\u{36f}').contains(&ch) {
                 return None;
@@ -97,15 +101,15 @@ impl Ascii {
                 let id = font.glyph(ch).ok().filter(|&id| id != 0)?;
                 (id, font.advance(id).ok()?, None)
             };
-            if let Some((left, start)) = previous {
-                units += i64::from(match (start, slot) {
+            if let Some((left, start)) = pen.previous {
+                pen.units += i64::from(match (start, slot) {
                     (Some(a), Some(b)) => self.pairs.get(a * COUNT + b).copied().unwrap_or(0),
                     _ => font.kern(left, id),
                 });
             }
-            units += i64::from(advance);
-            previous = Some((id, slot));
+            pen.units += i64::from(advance);
+            pen.previous = Some((id, slot));
         }
-        Some(units)
+        Some(pen)
     }
 }

@@ -50,7 +50,7 @@ def darwin_peak(report):
     return int(peaks[0])
 
 
-def capture(probes, case):
+def capture(probes, case, action="paint"):
     darwin = sys.platform == "darwin"
     with ExitStack() as stack:
         children = []
@@ -71,17 +71,17 @@ def capture(probes, case):
         print("# workload", header)
         rows = []
         for index in range(-WARM, PAIRS):
-            # Alternate which build paints first to balance local clock drift.
+            # Alternate which build runs first to balance local clock drift.
             order = (0, 1) if index % 2 == 0 else (1, 0)
             result = {}
             for slot in order:
                 child = children[slot]
-                child.stdin.write("paint\n")
+                child.stdin.write(action + "\n")
                 child.stdin.flush()
-                scroll, repaint = map(int, read(child).split())
-                if min(scroll, repaint) <= 0:
+                first, second = map(int, read(child).split())
+                if min(first, second) <= 0:
                     raise ValueError("invalid interval")
-                result[slot] = scroll, repaint
+                result[slot] = first, second
             row = result[0] + result[1]
             print(case, index, order[0], *row)
             if index >= 0:
@@ -103,15 +103,16 @@ def summary(values):
     return mid, median(abs(value - mid) for value in values)
 
 
-def main(base, candidate):
+def main(base, candidate, cases=CASES, stages=("scroll", "repaint"), action="paint"):
     probes = base, candidate
-    print("# case index first_slot scroll0_ns repaint0_ns scroll1_ns repaint1_ns")
+    fields = [f"{stage}{i}_ns" for i in (0, 1) for stage in stages]
+    print("# case index first_slot", *fields)
     print("# summary stage base_med_mad candidate_med_mad paired_delta_med_mad_ns")
-    for case in CASES:
+    for case in cases:
         print("# load", *getloadavg())
         compare(probes, case)
-        rows = capture(probes, case)
-        for i, stage in enumerate(("scroll", "repaint")):
+        rows = capture(probes, case, action)
+        for i, stage in enumerate(stages):
             left = [row[i] for row in rows]
             right = [row[i + 2] for row in rows]
             changes = [b - a for a, b in zip(left, right, strict=True)]
