@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 pub mod boundaries;
 pub mod measure;
+pub mod timer_turns;
 
 const HEAP: usize = 64 * 1024 * 1024;
 // The VM checks its stack on entry to a script frame. A native callback below

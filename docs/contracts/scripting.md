@@ -24,6 +24,12 @@ callback. The supervisor must kill and reap its own worker before opening the
 replacement, reject any other output and check fresh pixels and empty queues.
 The signal carries no page data or authority.
 
+**Virtual timers.** Follow the [compiled timer contract](../decisions/205-timer-turns.md).
+Both setters forward arguments and share handles. Either clear function
+can remove an interval during its own callback. Rearm surviving intervals
+after the callback and before jobs. A zero interval uses a separate turn
+for every firing. Refuse unsafe deadlines and stop before turn 1,001.
+
 **Fixture submissions.** In the compiled case only, support text input
 values, cancelable requestSubmit and UTF-8 URL-encoded GET and POST to
 `fixture://reader/submit`. Resolve GET fetch only to `fixture://reader/data`.

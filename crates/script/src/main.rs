@@ -54,6 +54,7 @@ fn exercise(case: &str) -> Result<(), Failure> {
             Ok(())
         }
         "task-time" => runtime::boundaries::task_time(),
+        "timer-turns" => runtime::timer_turns::check(),
         "heap-below" => runtime::boundaries::heap_below(),
         "bounds" => runtime::measure::bounds(),
         "late-loop" => runtime::measure::latency("for (;;) {}"),

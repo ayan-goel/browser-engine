@@ -55,6 +55,40 @@ Reopening the fixture immediately, after a different page and in a fresh
 worker must restore default values with no submissions. In form-mismatch,
 change only the observed POST copy. Require status 15 with both streams empty.
 
+## Virtual timer turns
+
+Run the [dedicated test](../../crates/script/tests/timer_turns.rs) alongside
+the original worker suite in both profiles.
+
+```sh
+cargo test --offline --locked -p script --test timer_turns --test worker -- --nocapture
+cargo test --offline --locked -p script --release --test timer_turns --test worker -- --nocapture
+```
+
+Require silent status zero from `timer-turns` within the same two-second
+watchdog. This portable case is separate from the signed suite. Check the
+[trace](../../crates/script/src/runtime/timer_turns.js) one turn at a time.
+
+| Virtual instant | Additions in successive turns |
+| --- | --- |
+| 0 | ZJ, T0, K, ZJ |
+| 2 | A1M, B1 |
+| 4 | C1, D1, A2P, E2 |
+
+J cancels the zero interval on its second firing. K cancels another
+due interval. C was queued first, D by the callback and E by its
+microtask. The second A clears itself. Require the same object across
+firings, exact argument counts, the global receiver and no eleventh turn.
+
+The [driver](../../crates/script/src/runtime/timer_turns.rs) checks invalid
+registrations, exact and overflowing deadlines, 999 and 1,000 live timers
+and turns, and timer failure at 1,001. A running interval plus 1,000
+jobs or unresolved promises must fail. Clearing it after 999 jobs
+must let job 1,000 run. A thrown callback leaves its job undrained.
+Retire a page showing oldTick with a pending interval and a retained
+node argument. Require the old owner to expire and a fresh page to show
+only new with no timer.
+
 ## MDN prevent default
 
 Both suites must report `mdn-prevent-default passed` for the

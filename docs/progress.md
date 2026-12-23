@@ -8,6 +8,37 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Virtual timer turns
+
+**2026-12-23 · Revision 0.90-timers.1 · M5 · J01–J02, S03**
+
+[ADR 205](decisions/205-timer-turns.md) keeps the running interval in
+the virtual queue. Chaining timeouts would temporarily refund its slot
+and lose the original handle. Reinsertion costs an ordered insert for
+earlier deadlines but preserves the order of callbacks, rearming and
+jobs. A zero interval can hold virtual time still. The existing turn
+ceiling stops it. Neither the 100 ms task budget nor the two-second
+watchdog changes.
+
+On Linux x86_64 with Rust 1.88.0 and base `51a8ca1`, the new test
+first saw unknown case status 2, then script failure 3 with the case
+registered against the old queue. The [portable checks](verification/script.md#virtual-timer-turns)
+passed in debug and release with one Cargo job at nice 12. The ten
+turns produced `ZJT0KZJA1MB1C1D1A2PE2`. Both timer functions rejected unsafe inputs,
+the interval stayed charged through the callback, and the retired
+page released its DOM owner. The original worker suite also passed.
+
+Both profiles passed two integration tests with no skips. Both reported
+queue counts of 1,000, 1,000, 1,000, 1,001, 2,497 and 3,327 in the
+[original probes](verification/script.md#script-limits-in-bytes-and-time).
+The release loop interrupt maximum was 13,749 µs over the deadline.
+Its eleven-sample median was 48 µs, below the 10 ms median limit.
+Strict Clippy for the worker and both tests passed in each profile.
+All five fixture hashes, rustfmt, the single-engine guard, 259 documents
+and staged whitespace passed. Mac, signed probes and the full workspace
+are separate checks. M5 still needs S1–S3. No change to reader scripting,
+public access, IPC or permissions.
+
 ## Responsive verification
 
 **2026-12-23 · Revision 0.89 · M6 · X1, B04–B05, R05–R09, S03**
