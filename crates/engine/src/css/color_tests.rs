@@ -26,12 +26,13 @@ fn pinned_color_declarations_before_cascade() {
             case.line
         );
     }
-    assert_eq!(counts, (66, 40, 36));
+    assert_eq!(counts, (100, 40, 2));
 }
 
 #[test]
 fn literals_mix_units_and_round_each_clamped_channel_once() {
     for (value, expected) in [
+        ("rgb(1 2 3 / calc(.5))", 0x01020380),
         ("rgb(2.5, 3.4, 4.6)", 0x030305ff),
         ("rgb(2.5 3.4 4.6)", 0x030305ff),
         ("RGBA( 10% 50% 90% / 30% )", 0x1a80e64d),
@@ -80,7 +81,7 @@ fn unsupported_or_malformed_components_never_win_the_cascade() {
         "rgb(1 2 3 / 1deg)",
         "rgb(1 2 3 / none)",
         "rgb(1 none 3)",
-        "rgb(1 2 3 / calc(.5))",
+        "rgb(1 2 3 / calc(.5 + 0%))",
         "rgb(from red r g b)",
         "rgb(1e999 2 3)",
         "rgb(1 2 3/1e999%)",
@@ -96,7 +97,7 @@ fn unsupported_or_malformed_components_never_win_the_cascade() {
 
 #[test]
 fn rgb_argument_budget_includes_raw_comment_bytes() {
-    for channels in ["1 2 3", "1,2,3"] {
+    for channels in ["1 2 3", "1,2,3", "calc(1),2,3", "1 2 3/calc(1)"] {
         for bytes in [1023, 1024, 1025] {
             let padding = "x".repeat(bytes - channels.len() - 4);
             let value = format!("rgb({channels}/*{padding}*/)");
@@ -120,3 +121,21 @@ fn currentcolor_uses_the_winning_value_including_inherited_alpha() {
     assert_eq!(x.background, x.color);
     assert_eq!(x.border_color, x.color);
 }
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn calculated_colors_fit_the_existing_declaration_budget() {
+    // Sheets hold one Declaration per property. Keep the pre-math size
+    // ceiling so ordinary declarations pay no additional storage cost.
+    assert!(size_of::<super::declaration::Declaration>() <= 176);
+    println!(
+        "Color {} Declaration {} Specified {} Computed {}",
+        size_of::<super::Color>(),
+        size_of::<super::declaration::Declaration>(),
+        size_of::<super::Specified>(),
+        size_of::<super::Computed>()
+    );
+}
+
+#[path = "color_math_tests.rs"]
+mod math;

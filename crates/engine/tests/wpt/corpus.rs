@@ -10,8 +10,7 @@ const VALID: &str = "color-valid-rgb.html";
 
 impl Case {
     pub(super) fn known_gap(&self) -> bool {
-        self.file == RGB
-            && matches!(self.line, 96..=111 | 113..=114 | 117..=124 | 126..=133 | 135..=136)
+        self.file == RGB && matches!(self.line, 113..=114)
     }
 }
 

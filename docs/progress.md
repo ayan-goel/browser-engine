@@ -209,6 +209,55 @@ passed.
 No Apple build, signing, external engagement or workspace suite. This
 partial self-audit closes no activation gate.
 
+## Calculated RGB channels
+
+**2026-12-22 · Revision 0.77-rgb-calc.1 · Offline M6 · X1, R05–R06, R08, S03, V01–V02**
+
+[ADR 146](decisions/146-rgb-calc.md) adds bounded math to RGB and alpha
+in both syntaxes. Constant math folds during parsing. Font-dependent signs
+share a tree only during cascade so each match sees its own winning sizes.
+The line-height evaluator would give percentages a font basis and clamp
+intermediate arithmetic. A separate parser costs code but keeps those
+rules out of color calculations. No new dependencies or gate changes.
+
+On Linux x86-64 with Rust 1.88.0, the original `f03f752` matched 106 of
+142 [pinned colors](../tests/wpt/README.md#color-selection). Before the
+implementation, requiring the new results exposed exactly 34 mismatches.
+The native paint control lost its border and the guest returned white
+instead of blue. The old rejection of `calc(.5)` alpha is now an exact
+acceptance check. Mixing a number with a percentage still fails.
+
+All 24 checksums matched. The [targeted tests](verification/rendering.md#offline-css-color-vectors)
+passed in debug and release with 67 CSS unit tests, two native scene
+and pixel tests and seven WPT tests. The 100 accepted declarations and
+40 invalid rejections matched in both prior-color documents. Only the
+two variable rows failed as expected. Across 592 observations, 353
+matched, 234 were known failures and five were skipped. No unexpected
+results, crashes or timeouts in those runs. The bundled reader reflow
+check (`cargo test --offline --locked -p browser --lib color_page`)
+also passed in both profiles.
+
+Measured native sizes in bytes with `size_of` before and after. `Color`
+grew from 8 to 16 and temporary `Specified` from 568 to 592. `Declaration`
+stayed at 176 and `Computed` at 232. These sizes exclude expression
+allocations. The locked release guest grew from 3,191,209 to 3,204,832
+bytes under `sh tests/build-renderer.sh`. No peak memory or timing claim.
+
+The rebuilt Wasm guest passed three `modern_rgb` and two `page_style`
+tests in release. All four policy masks gave the expected pixels for
+ordinary and calculated colors, including acceptance at 32 nested
+signs and fallback at 33. Formatting, strict Clippy for engine all
+targets and both embedded isolator test targets, the single-engine
+guard, documentation and staged whitespace checks passed.
+
+The release `isolator` library with `paint-checkpoint` passed four of
+five tests. The fixed 5,698,000 fuel pause failed with `Output` on
+this guest. The diagnostic at 5,694,000 observed 33,600 then 66,240
+pixels. It cannot satisfy the fixed check. Recheck the combined guest
+on both hosts before integration. Calibration is unchanged. No workspace
+suite, Mac, signed, live load or scripting checks. Public access and
+distribution remain disabled.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**

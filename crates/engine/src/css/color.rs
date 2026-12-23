@@ -3,10 +3,16 @@ use super::token::{
     escaped, tokenize, trim,
 };
 
-#[derive(Clone, Copy, Debug)]
+use math::Channel;
+use std::rc::Rc;
+
+mod math;
+
+#[derive(Clone)]
 pub(super) enum Color {
     Current,
     Rgba(u32),
+    Calculated(Rc<[Channel; 4]>),
 }
 
 impl Color {
@@ -25,7 +31,7 @@ impl Color {
             [Function(name, args)]
                 if escaped::matches(name, "rgb") || escaped::matches(name, "rgba") =>
             {
-                rgb(args)?
+                return rgb(args);
             }
             [Name(name)] => match name.to_ascii_lowercase().as_str() {
                 "currentcolor" => return Some(Self::Current),
@@ -54,10 +60,11 @@ impl Color {
         Some(Self::Rgba(rgba))
     }
 
-    pub(super) fn resolve(self, current: u32) -> u32 {
+    pub(super) fn resolve(self, current: u32, em: f64, rem: f64) -> u32 {
         match self {
             Self::Current => current,
             Self::Rgba(value) => value,
+            Self::Calculated(channels) => rgba(&channels, em, rem),
         }
     }
 }
@@ -68,20 +75,19 @@ fn expand(short: u32) -> u32 {
     })
 }
 
-fn rgb(args: &str) -> Option<u32> {
+fn rgb(args: &str) -> Option<Color> {
     // Bound the secondary token buffer even for malformed or comment-heavy
     // arguments. Refuse the declaration before allocating for either syntax.
-    if args.len() > 1024 {
+    if args.len() > super::calc::MAX_BYTES {
         return None;
     }
     let tokens = tokenize(args);
     let mut rest = trim(&tokens);
-    // A comma anywhere commits the whole function to legacy syntax.
+    // A top-level comma commits the whole function to legacy syntax.
     // Mixing separators or channel units there must never partially apply.
     let legacy = rest.contains(&Delim(','));
-    let mut unit = None;
-    let mut rgb = 0;
-    for i in 0..3 {
+    let mut channels = std::array::from_fn(|_| Channel::number(1.));
+    for (i, channel) in channels[..3].iter_mut().enumerate() {
         if i > 0 {
             rest = if legacy {
                 trim(trim(rest).strip_prefix(&[Delim(',')])?)
@@ -89,36 +95,36 @@ fn rgb(args: &str) -> Option<u32> {
                 trim(rest.strip_prefix(&[Space])?)
             };
         }
-        let [Number(n, u @ ("" | "%")), tail @ ..] = rest else {
-            return None;
-        };
-        if legacy && unit.replace(u).is_some_and(|prev| prev != u) {
-            return None;
-        }
-        let byte = if *u == "%" {
-            percentage(*n)
-        } else {
-            n.clamp(0., 255.)
-        };
-        rgb = rgb << 8 | byte.round() as u32;
+        let (token, tail) = rest.split_first()?;
+        *channel = Channel::parse(*token)?;
         rest = tail;
+    }
+    if legacy
+        && channels[1..3]
+            .iter()
+            .any(|c| c.percentage() != channels[0].percentage())
+    {
+        return None;
     }
 
     let alpha_separator = if legacy { ',' } else { '/' };
-    let alpha = match trim(rest) {
-        [] => 255,
-        [Delim(separator), tail @ ..] if *separator == alpha_separator => match trim(tail) {
-            [Number(n, "")] => (n.clamp(0., 1.) * 255.).round() as u32,
-            [Number(n, "%")] => percentage(*n).round() as u32,
-            _ => return None,
-        },
+    match trim(rest) {
+        [] => {}
+        [Delim(separator), tail @ ..] if *separator == alpha_separator => {
+            let [token] = trim(tail) else { return None };
+            channels[3] = Channel::parse(*token)?;
+        }
         _ => return None,
-    };
-    Some(rgb << 8 | alpha)
+    }
+    // Shared rules can match elements of different sizes. Only retain
+    // expressions that depend on a font until the cascade selects it.
+    Some(if channels.iter().any(Channel::needs_font) {
+        Color::Calculated(Rc::new(channels))
+    } else {
+        Color::Rgba(rgba(&channels, 0., 0.))
+    })
 }
 
-fn percentage(n: f64) -> f64 {
-    // Clamp before scaling to prevent overflow. Keep half-byte ties intact
-    // until the final rounding into the engine's RGBA8 representation.
-    n.clamp(0., 100.) * 255. / 100.
+fn rgba(channels: &[Channel; 4], em: f64, rem: f64) -> u32 {
+    u32::from_be_bytes(std::array::from_fn(|i| channels[i].byte(em, rem, i == 3)))
 }

@@ -214,16 +214,8 @@ pub fn compute_with_policy<'a>(
                 .resolve(initial.display, parent.display, |v| v)
                 .adjusted(name, root)
         };
-        let color = specified
-            .color
-            .resolve(initial.color, parent.color, |c| c.resolve(parent.color));
-        let background = specified
-            .background
-            .resolve(0, parent.background, |c| c.resolve(color));
         let mut result = Computed {
             display,
-            color,
-            background,
             ..initial.clone()
         };
         let factor = specified
@@ -232,6 +224,15 @@ pub fn compute_with_policy<'a>(
         if root {
             rem = result.font.size;
         }
+        // Font-relative signs need the winning sizes. Freeze the foreground
+        // before resolving currentcolor in backgrounds and borders.
+        let em = result.font.size;
+        result.color = specified.color.resolve(initial.color, parent.color, |c| {
+            c.resolve(parent.color, em, rem)
+        });
+        result.background = specified
+            .background
+            .resolve(0, parent.background, |c| c.resolve(result.color, em, rem));
         specified.dimensions.resolve(parent, rem, &mut result);
         let solid = specified
             .border

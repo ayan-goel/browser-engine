@@ -27,7 +27,9 @@ opening a block or inline fragment.
 
 The [color parser](../../crates/engine/src/css/color.rs) uses the same
 escaped function names and RGBA8 conversion for [modern and legacy
-literals](../decisions/125-modern-rgb.md). Resolve `currentcolor` on
+literals](../decisions/125-modern-rgb.md). The [channel evaluator](../../crates/engine/src/css/color/math.rs)
+folds constant math during parsing. Resolve [font-dependent signs](../decisions/146-rgb-calc.md)
+after typography, before inheritance by descendants. Resolve `currentcolor` on
 `color` from the parent, then use the winning foreground for backgrounds
 and [borders](../../crates/engine/src/css/border.rs).
 
