@@ -192,6 +192,7 @@
 | [213 · Basic block transforms](213-basic-transforms.md) | Offline fixtures | M6, X1, R04–R09, S03, center scaling, ordered translation, clips, hits and text replay |
 | [214 · Sticky block flow](214-sticky-flow.md) | Offline fixtures | M6, R05–R06, R08–R09, S03, X1, page scroll, containing bounds and stacking order |
 | [215 · Rounded borders](215-rounded-borders.md) | Offline fixtures | M6, R05–R09, X1, S03, per-side border colors and rounded paint and hits |
+| [217 · Reader traversal](217-reader-restore.md) | Offline fixtures | M2, M6, B06–B10, N01–N02, P01–P04, R05–R09, V01–V04, one previous layout with fresh input identities |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

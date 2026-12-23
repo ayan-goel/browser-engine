@@ -8,6 +8,54 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reader traversal
+
+**2026-12-23 · Revision 0.93-restore.1 · M2, M6 · B06–B10, N01–N02, P01–P04, R05–R09, V01–V04**
+
+On Linux x86-64 with Rust 1.88.0, the first two [traversal tests](../crates/browser/src/reader/provisional/restore.rs)
+that forbade repeated measurement failed on the original reader at
+`53b4cf6`. The zoom and scroll control passed. Both new work checks
+initially observed an extra layout on Back.
+
+[ADR 217](decisions/217-reader-restore.md) retains one displaced bundled
+layout per reader. Reinstalling the old root could admit stale input.
+Keep the parser and the existing dispatch and commit counters. Move the
+previous scene and image store to one job and rebind style and picture
+keys after parsing. A stopped or failed job can cost the next hit.
+Successful fragment branches evict the slot so discarded keys cannot
+be reused. Profile behavior is unchanged.
+
+[Measured calls per operation](verification/shell.md#reader-traversal)
+exclude initial reader construction. The color page uses 1,734 HTML
+bytes, a 745-byte linked sheet, embedded styles and three images.
+Counts use synchronous jobs and fixed metrics. The resize happens
+before dispatch in the 640 px case.
+
+| Operation | Parses | Cascades | Decode attempts | Layouts |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh color or reload | 1 | 1 | 3 | 1 |
+| Back or Forward to color at 320 CSS px | 1 | 0 | 0 | 0 |
+| Back to color at 640 CSS px from 320 | 1 | 0 | 0 | 1 |
+| Second Back beyond the saved layout to color | 1 | 1 | 3 | 1 |
+| Local fragment | 0 | 0 | 0 | 0 |
+
+All three image buffers kept their addresses on same-width hits.
+With the pinned fonts each 320 × 200 image band matched a fresh
+reader byte for byte. The fresh scene comparison also passed after
+resize and zoom during traversal. Tests covered substituted markup,
+a parse limit, Stop, stale input, foreign completion, redirects, retry,
+branching and reload. No latency or peak memory claim.
+
+Both debug and release passed 68 scoped browser library tests and
+24 overlapping navigation-probe tests. The two filters excluded 34 and
+78 cases respectively, with no failures or ignored tests. Strict browser
+Clippy passed with and without the probe in both profiles. Browser
+formatting, all 16 fixture checksums, the single-engine guard,
+documentation validation and staged whitespace checks passed.
+No profile I/O, workspace suite, native Mac, signing or live checks
+ran here. Repeat the native navigation and Library checks on the Mac.
+No gate changed.
+
 ## Inline storage verification
 
 **2026-12-23 · Revision 0.92.1 · M6 · R06, R08, V01–V04**

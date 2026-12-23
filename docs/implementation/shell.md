@@ -34,6 +34,11 @@ also drive these operations synchronously.
    `begin` with `renderer-failed`. Drop the reader on close. See
    [ADR 046](../decisions/046-reader-navigation.md) for lifetime and costs.
 
+For [Back and Forward](../decisions/217-reader-restore.md), dispatch
+moves a single previous layout into the job. The worker still parses
+the destination. A hit avoids repeating layout at equal width.
+Failed and cancelled jobs never return the slot to the reader.
+
 The [native header](../../crates/platform-macos/Reader.h) v2 keeps the
 pending destination separate from the committed URL. After input, Swift
 copies the current frame and takes any newly dispatched replacement.

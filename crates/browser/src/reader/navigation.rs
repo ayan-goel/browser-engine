@@ -112,6 +112,13 @@ impl Reader {
             id: slot.id,
             active: Arc::downgrade(active),
             page: replace.then(|| page.clone()),
+            // Move the single candidate into one worker. A stopped or failed
+            // job costs a future miss and cannot return data to a newer plan.
+            previous: if replace && slot.nav.restoring() && slot.id.hop == 0 {
+                self.previous.take()
+            } else {
+                None
+            },
             width: self.viewport.width(),
             #[cfg(test)]
             parses: self.parses.clone(),

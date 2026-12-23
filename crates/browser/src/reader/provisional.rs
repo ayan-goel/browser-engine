@@ -6,6 +6,7 @@ use std::sync::mpsc;
 
 mod failures;
 mod redirects;
+mod restore;
 
 fn measure(text: &str, font: Font) -> f64 {
     // Keep the layout oracle independent of installed fonts.
