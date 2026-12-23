@@ -101,6 +101,10 @@ bearings, scroll across zero, focus, alpha, cancellation and resource limits.
 Before distribution, verify the [license](../../crates/engine/src/font/fixture/OFL.txt)
 is present in the built bundle. These tests do not exercise presentation.
 
+Run `python3 -B benchmarks/test_paint_work.py` to check the two
+[Apple Silicon paint reports](../../benchmarks/paint-work.md#apple-silicon-replay)
+on either host. Keep the Darwin byte counters separate from Linux KiB.
+
 For [retained paint](../../benchmarks/paint-work.md#reproduction), compare
 the two serialized scenes and all three complete frames before timing.
 Require offscreen invalid geometry and missing runs to fail, cancellation
