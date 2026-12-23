@@ -17,6 +17,13 @@ unsupported at-rules and unsupported selector lists. Support solid edges
 with one shared border color. Box percentages resolve during layout.
 Metadata stays hidden even with author display overrides.
 
+**Backgrounds.** Support a [single cardinal gradient](../decisions/211-gradients.md)
+over the solid background. The image longhand accepts none or a
+two-stop linear gradient. Support currentcolor and custom properties.
+The shorthand accepts a solid color, an image or one of each. Reset
+omitted components. Use the uncut scaled box as the sample domain.
+No image or network lookup is available through this value.
+
 **Screen width.** `css::compute_for_width(doc, linked, policy, width)`
 returns the computed map and a Boolean. Supply the logical viewport
 width in CSS pixels before layout. Apply [bounded media blocks](../decisions/201-media-width.md)

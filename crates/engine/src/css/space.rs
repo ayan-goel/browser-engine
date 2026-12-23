@@ -81,11 +81,11 @@ impl Spacing {
 
 impl Computed {
     pub fn float(&self) -> Float {
-        [Float::None, Float::Left, Float::Right][usize::from(self.spacing.0 >> 6)]
+        [Float::None, Float::Left, Float::Right][usize::from(self.geometry().spacing.0 >> 6)]
     }
 
     pub(super) fn set_float(&mut self, side: Float) {
-        self.spacing.0 = (self.spacing.0 & 63) | ((side as u8) << 6);
+        self.geometry_mut().spacing.0 = (self.geometry().spacing.0 & 63) | ((side as u8) << 6);
     }
 
     pub fn white_space(&self) -> WhiteSpace {
@@ -99,11 +99,11 @@ impl Computed {
             PreWrap,
             BreakSpaces,
             PreserveBreaksNoWrap,
-        ][usize::from((self.spacing.0 >> 3) & 7)]
+        ][usize::from((self.geometry().spacing.0 >> 3) & 7)]
     }
 
     pub fn white_space_trim(&self) -> WhiteSpaceTrim {
-        WhiteSpaceTrim(self.spacing.0 & 7)
+        WhiteSpaceTrim(self.geometry().spacing.0 & 7)
     }
 }
 

@@ -154,19 +154,25 @@ impl BoxLengths {
 
 impl Computed {
     pub fn width(&self) -> Length {
-        Unit::axis(self.units.axes, self.lengths.width)
+        Unit::axis(self.geometry().units.axes, self.geometry().lengths.width)
     }
 
     pub fn height(&self) -> Length {
-        Unit::axis(self.units.axes >> 4, self.lengths.height)
+        Unit::axis(
+            self.geometry().units.axes >> 4,
+            self.geometry().lengths.height,
+        )
     }
 
     pub fn margin(&self) -> Edges<Length> {
-        self.units.margin.expand(self.lengths.margin)
+        self.geometry()
+            .units
+            .margin
+            .expand(self.geometry().lengths.margin)
     }
 
     pub(crate) fn auto_dimensions(&self) -> bool {
-        self.units.axes == Unit::axes(Unit::Auto, Unit::Auto)
+        self.geometry().units.axes == Unit::axes(Unit::Auto, Unit::Auto)
     }
 
     #[inline]
@@ -175,10 +181,10 @@ impl Computed {
         // tag sets before reading coefficients directly. Mixed units pay
         // this branch and still resolve against the current containing width.
         let pixels = EdgeUnits::new(Edges::all(Unit::Px));
-        if self.units.margin == pixels && self.units.padding == pixels {
+        if self.geometry().units.margin == pixels && self.geometry().units.padding == pixels {
             return (
-                self.lengths.margin.map(|v| Some(v.px)),
-                self.lengths.padding.map(|v| v.px),
+                self.geometry().lengths.margin.map(|v| Some(v.px)),
+                self.geometry().lengths.padding.map(|v| v.px),
             );
         }
         self.resolve_edges(basis)
@@ -195,11 +201,18 @@ impl Computed {
     // Closing a block needs only this side. Carrying it across the subtree
     // would widen the pending visit for every sibling.
     pub(crate) fn bottom_margin(&self) -> Length {
-        self.units.margin.unit(8).expand(self.lengths.margin.bottom)
+        self.geometry()
+            .units
+            .margin
+            .unit(8)
+            .expand(self.geometry().lengths.margin.bottom)
     }
 
     pub fn padding(&self) -> Edges<Length> {
-        self.units.padding.expand(self.lengths.padding)
+        self.geometry()
+            .units
+            .padding
+            .expand(self.geometry().lengths.padding)
     }
 }
 

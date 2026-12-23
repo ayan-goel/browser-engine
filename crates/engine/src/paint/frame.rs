@@ -1,3 +1,4 @@
+mod gradient;
 use super::{PaintError, Rect, View};
 use crate::font::Mask;
 use crate::image::Image;

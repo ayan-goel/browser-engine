@@ -80,12 +80,7 @@ impl<'a> Columns<'a> {
                 if let Some(key) = band.owner.anchor {
                     flow.scene.anchors.insert(key.clone(), top);
                 }
-                boxes::fill(
-                    &mut flow.scene,
-                    bounds,
-                    band.owner.style.background,
-                    band.owner.link,
-                );
+                boxes::background(&mut flow.scene, bounds, band.owner.style, band.owner.link);
                 x += width;
                 next = band.range.end;
             }

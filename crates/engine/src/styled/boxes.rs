@@ -5,7 +5,7 @@ pub(super) fn px(value: Length, basis: f64) -> Option<f64> {
 }
 
 mod decoration;
-pub(super) use decoration::{decorate, fill, paint_edges};
+pub(super) use decoration::{background, decorate, fill, paint_edges};
 
 // A sum loses information when another signed margin joins an empty
 // sibling chain. Keep both extremes until a box or line separates them.

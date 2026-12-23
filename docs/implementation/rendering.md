@@ -136,6 +136,11 @@ The [declaration parser](../../crates/engine/src/css/declaration/parse.rs)
 checks the exact destination before deferring [box values](../decisions/207-variable-edges.md).
 Expanded edge sums enter the same arithmetic parser as literal values.
 
+The [background parser](../../crates/engine/src/css/gradient.rs)
+shares ordinary color handling. The [style pass](../../crates/engine/src/css/resolve.rs)
+resolves the optional image into owned endpoints. Apply them after
+the base color and before the border. See [ADR 211](../decisions/211-gradients.md).
+
 The [color parser](../../crates/engine/src/css/color.rs) shares list separators
 and alpha handling between [RGB](../decisions/125-modern-rgb.md)
 and [HSL](../decisions/193-hsl.md). [HSL conversion](../../crates/engine/src/css/color/hsl.rs)

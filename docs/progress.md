@@ -8,6 +8,41 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Gradient backgrounds
+
+**2026-12-23 · Revision 0.91-gradients.1 · M6 · R05–R09, S03, X1**
+
+[ADR 211](decisions/211-gradients.md) uses two premultiplied
+endpoints and samples the uncut box. The original guest painted
+white on the red-to-blue case. The first native pass matched all
+[32 authored cases](../tests/compat/gradients.md). The clipped
+inline guest control initially sampled three rows too early.
+The pinned font places the inline block at y = 3.3984375 px.
+Start the band at row 3 to observe all four covered pixel centers.
+
+On Linux the first implementation increased paired style times
+on several ordinary pages. Keep the optional image choice out of
+ordinary drafts. This changed the specified size from 584 to 552
+bytes. Computed styles remained at 232 bytes and declarations at 176.
+Both implementations produced the same 180,206,427-byte comparison
+as `87b1f41` in the [cascade study](../benchmarks/cascade.md).
+The revised version also matched all 16 allocation rows on Linux
+and Apple Silicon. Both hosts ran two sets of 20 alternating pairs
+per width under Rust 1.88.0. On Apple Silicon the paired increase
+was 1.69–3.65% for index, 1.37–1.54% for guide and −0.74% to +0.30%
+for color. The 100,000-node case fell by 2.09–6.07%. On shared Linux
+the color changes ranged from +1.88% to +4.79%. These controls check
+the ordinary style path. They exclude gradient painting and do not
+establish an improvement in elapsed time.
+
+The revised Linux debug and release runs each passed six native
+gradient checks, both guest checks, 488 library and eleven allocation
+tests, 592 pinned observations and strict scoped Clippy. The two
+unchanged paint checkpoints trapped on this isolated guest. The v2
+diagnostic found 309 then 32,640 pixels at 6,121,000 fuel. V4 found
+261 then 28,480 at 6,126,000. Recheck both after integration.
+No change to limits or policy.
+
 ## Interaction and style verification
 
 **2026-12-23 · Revision 0.90 · M5, M6 · J01–J02, X1, R05–R09, S03**

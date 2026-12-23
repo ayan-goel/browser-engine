@@ -30,10 +30,10 @@ pub(super) enum Size {
     Calc { sum: Sum, nonnegative: bool },
 }
 
-fn size(tokens: &[Token<'_>]) -> Option<Size> {
+fn size(tokens: &[Token<'_>]) -> Option<Option<Measure>> {
     match tokens {
-        [Name(s)] if s.eq_ignore_ascii_case("auto") => Some(Size::Auto),
-        _ => Measure::nonnegative(tokens).map(Size::Length),
+        [Name(s)] if s.eq_ignore_ascii_case("auto") => Some(None),
+        _ => Measure::nonnegative(tokens).map(Some),
     }
 }
 
@@ -48,7 +48,7 @@ fn edge(tokens: &[Token<'_>], padding: bool) -> Option<Size> {
             nonnegative: padding,
         }),
         _ if padding => Measure::nonnegative(tokens).map(Size::Length),
-        [Name(_)] => size(tokens),
+        [Name(s)] if s.eq_ignore_ascii_case("auto") => Some(Size::Auto),
         [token] => Measure::parse(*token).map(Size::Length),
         _ => None,
     }
@@ -77,8 +77,8 @@ fn edges(suffix: Option<&str>, values: &[Token<'_>], padding: bool) -> Option<Si
 }
 
 pub(super) struct Dimensions {
-    width: Choice<Size>,
-    height: Choice<Size>,
+    width: Choice<Option<Measure>>,
+    height: Choice<Option<Measure>>,
     margin: [Choice<Size>; 4],
     padding: [Choice<Size>; 4],
 }
@@ -153,10 +153,12 @@ impl Dimensions {
                     choice.resolve(Length::Px(0.), inherited, size)
                 })
             };
-        (output.lengths, output.units) = BoxLengths::split(
+        let axis = |m: Option<Measure>| m.map_or(Length::Auto, length);
+        let model = output.geometry_mut();
+        (model.lengths, model.units) = BoxLengths::split(
             sizing,
-            self.width.resolve(Length::Auto, parent.width(), size),
-            self.height.resolve(Length::Auto, parent.height(), size),
+            self.width.resolve(Length::Auto, parent.width(), axis),
+            self.height.resolve(Length::Auto, parent.height(), axis),
             edges(&self.margin, parent.margin(), |ua| ua.margin),
             edges(&self.padding, parent.padding(), |ua| ua.padding),
         );
@@ -164,8 +166,8 @@ impl Dimensions {
 }
 
 pub(super) enum DimensionProperty {
-    Width(Choice<Size>),
-    Height(Choice<Size>),
+    Width(Choice<Option<Measure>>),
+    Height(Choice<Option<Measure>>),
     Margin(Sides<Size>),
     Padding(Sides<Size>),
 }

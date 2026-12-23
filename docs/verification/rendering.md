@@ -152,6 +152,21 @@ Record both [fixed paint observations](../decisions/071-paint-checkpoint.md)
 including any failed attempt and diagnostic pair. Keep the original
 positions and run the other profile even on failure.
 
+## Gradient backgrounds
+
+Use [the pixel table](../../tests/compat/gradients.md) with the
+pinned Rust toolchain. Repeat the test commands with `--release`.
+Require both directions on each axis, transparent interpolation,
+cancellation and exact recovery. Check every link boundary under each
+style mask and scroll offset. Require no names in image discovery.
+
+```sh
+cargo test --offline --locked -p engine --test gradients --test variable_edges --test wpt -- --nocapture
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p isolator --features embedded --test gradients -- --test-threads=1
+```
+
 ## Variable box values
 
 Verify the [native pairs and independent pixel table](../../tests/compat/variable_edges.md).

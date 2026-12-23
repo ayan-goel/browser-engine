@@ -38,6 +38,7 @@ impl Run {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Paint {
+    Gradient(crate::css::Linear),
     Image {
         index: usize,
     },
