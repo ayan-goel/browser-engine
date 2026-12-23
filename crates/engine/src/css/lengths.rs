@@ -57,6 +57,10 @@ impl Unit {
         (unit, Components { px, percent })
     }
 
+    fn axes(width: Self, height: Self) -> u8 {
+        width as u8 | ((height as u8) << 4)
+    }
+
     fn axis(tag: u8, value: f64) -> Length {
         let unit = [Self::Auto, Self::Px, Self::Percent][usize::from(tag & 15)];
         // Only the tagged component is read for a single-unit dimension.
@@ -96,11 +100,19 @@ impl EdgeUnits {
         Self(top | (right << 4) | (bottom << 8) | (left << 12))
     }
 
-    fn expand(self, values: Edges<Components>) -> Edges<Length> {
+    fn unit(self, shift: u32) -> Unit {
         use Unit::*;
         let units = [Auto, Px, Percent, Calc, NonnegativeCalc];
-        let tags = [0, 4, 8, 12].map(|shift| units[usize::from((self.0 >> shift) & 15)]);
-        Edges::from(tags).resolve(values, Unit::expand)
+        units[usize::from((self.0 >> shift) & 15)]
+    }
+
+    fn expand(self, values: Edges<Components>) -> Edges<Length> {
+        Edges {
+            top: self.unit(0).expand(values.top),
+            right: self.unit(4).expand(values.right),
+            bottom: self.unit(8).expand(values.bottom),
+            left: self.unit(12).expand(values.left),
+        }
     }
 }
 
@@ -125,7 +137,7 @@ impl BoxLengths {
         let margin = margin.map(Unit::split);
         let padding = padding.map(Unit::split);
         let units = BoxUnits {
-            axes: width_unit as u8 | ((height_unit as u8) << 4),
+            axes: Unit::axes(width_unit, height_unit),
             sizing,
             margin: EdgeUnits::new(margin.map(|(unit, _)| unit)),
             padding: EdgeUnits::new(padding.map(|(unit, _)| unit)),
@@ -151,6 +163,39 @@ impl Computed {
 
     pub fn margin(&self) -> Edges<Length> {
         self.units.margin.expand(self.lengths.margin)
+    }
+
+    pub(crate) fn auto_dimensions(&self) -> bool {
+        self.units.axes == Unit::axes(Unit::Auto, Unit::Auto)
+    }
+
+    #[inline]
+    pub(crate) fn block_edges(&self, basis: f64) -> (Edges<Option<f64>>, Edges<f64>) {
+        // Default and font-relative edges already hold pixels. Check both
+        // tag sets before reading coefficients directly. Mixed units pay
+        // this branch and still resolve against the current containing width.
+        let pixels = EdgeUnits::new(Edges::all(Unit::Px));
+        if self.units.margin == pixels && self.units.padding == pixels {
+            return (
+                self.lengths.margin.map(|v| Some(v.px)),
+                self.lengths.padding.map(|v| v.px),
+            );
+        }
+        self.resolve_edges(basis)
+    }
+
+    fn resolve_edges(&self, basis: f64) -> (Edges<Option<f64>>, Edges<f64>) {
+        let resolve = |v: Length| v.pixels(Some(basis));
+        (
+            self.margin().map(resolve),
+            self.padding().map(|v| resolve(v).unwrap_or_default()),
+        )
+    }
+
+    // Closing a block needs only this side. Carrying it across the subtree
+    // would widen the pending visit for every sibling.
+    pub(crate) fn bottom_margin(&self) -> Length {
+        self.units.margin.unit(8).expand(self.lengths.margin.bottom)
     }
 
     pub fn padding(&self) -> Edges<Length> {

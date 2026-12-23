@@ -244,3 +244,6 @@ All six increases exceeded their paired MAD. Keep the row traversal
 regression open and recheck on an independent candidate. These
 measurements do not isolate a single cause or show a general page
 speed improvement.
+
+The [block edge study](row-cost.md) uses the integrated engine as
+its baseline. Compare the Linux and Apple Silicon runs independently.

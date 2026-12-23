@@ -8,6 +8,50 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Block edge costs
+
+**2026-12-23 · Revision 0.87-row-cost.1 · M6 · R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 195](decisions/195-row-cost.md) checks the packed
+units at block entry and reads just the bottom margin on close. The
+[Linux study](../benchmarks/row-cost.md) compares against `df839db`.
+Expanding pixel edges to tagged lengths first gave mixed timing results.
+Using the coefficients directly avoids those temporaries. A mixed side
+still requires the current width. No change to computed storage, text
+flow, resource budgets or gates.
+
+In the [two full Linux comparisons](../benchmarks/row-cost.md#linux-results)
+all four 1,000-node paired medians fell. The [fresh process runs](../benchmarks/row-cost.md#fresh-process-pairs)
+saved 18.15 µs at 1,024 px and 16.84 µs at 320 px across 20 pairs
+of processes. At 100,000 nodes the two full comparisons disagreed on
+direction at both widths. No general speed claim. Both captures matched
+all scene and frame bytes, all 22 allocation rows and 16 guest replies.
+Guest linear memory matched throughout. Fuel fell on 14 requests.
+Color rose by 391,765 units wide and 392,549 narrow, about 1.2% each.
+The new archive test initially assumed no increases. It now checks both
+exact increases, reductions elsewhere and the unchanged budgets.
+
+The [scoped checks](verification/rendering.md#block-edge-costs) ran on
+x86-64 Linux with Rust 1.88.0. The new tests first failed to compile
+against missing accessors. Debug and release each passed 363 selected
+engine units, 23 integration tests including 24 local rectangles,
+12 page patterns and 592 separate WPT observations, strict engine
+Clippy and three guest integrations. Depth refusal, recovery and
+the four policy masks held.
+
+Both host profiles used release guest SHA-256
+`7a0a99b9ec3c7d20dad178b07dddfde12b2af2517d71fb468c82c0f29b52f052`.
+Each passed five of seven isolator library tests. Both fixed paint
+checks failed with `Output`. Diagnostics at 5,971,000 fuel on v2 saw
+31,680 then 64,320 pixels. At 5,976,000 on v4 they saw 27,840 then
+60,480. These readings do not pass the original checks. Leave them
+open for integration without recalibration.
+
+Formatting, 16 fixture and 24 WPT checksums, 17 paint and seven short
+benchmark tests, the single-engine guard, documentation and staged
+whitespace passed. No workspace suite, Mac run in this worktree,
+signed build, public load or change to permission decisions.
+
 ## Local compatibility verification
 
 **2026-12-23 · Revision 0.86 · M6, M7 · D01, X1, R05–R09, S03**

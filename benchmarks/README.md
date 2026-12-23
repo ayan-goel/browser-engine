@@ -12,6 +12,8 @@ uses that callback on both sides. Historical results use their original builds.
 The [short line comparison](short-layout.md) checks ordinary pages,
 repeated rows and a short Latin paragraph alongside the longer controls.
 It separates full layout from replay of the same font calls.
+The [block edge study](row-cost.md) repeats those controls against the
+integrated build and measures variation between row layouts.
 
 The [styled setup comparison](flow-cost.md) measures work before
 placement separately from the same ten full layout controls.
