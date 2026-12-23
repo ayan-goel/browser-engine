@@ -149,6 +149,43 @@ No profile I/O, workspace suite, native Mac, signing or live checks
 ran here. Repeat the native navigation and Library checks on the Mac.
 No gate changed.
 
+## Packed PNG
+
+**2026-12-23 · Revision 0.93-png.1 · M6 · X1, R07–R08, S03, V01–V02**
+
+On Linux x86-64, Rust 1.88.0, base `53b4cf6`, the six new
+[image tests](../crates/engine/src/image/png/tests/packed.rs) initially
+failed with Unsupported. The first implementation exposed an error in
+the two-bit expectation. Key 2 selects gray 170, so the test now names
+the transparent level independently at each depth.
+
+[ADR 216](decisions/216-packed-png.md) retains the two packed rows for
+byte prediction instead of allocating an unpacked image. The per-pixel
+bit extraction keeps low padding out of palette checks while preserving
+it for the next row. The exact filtered length counts padding and filter
+bytes. Admission and storage still count all visible pixels.
+
+[Offline checks](verification/rendering.md#packed-png) passed all
+47 engine image tests and both packed replay tests in debug and release.
+The 5 × 3 v2 raster and v4 band matched native replies and exact expected
+pixels. The 2,086,000-pixel black image painted natively in all three
+cases. In the guest it painted at 262,143 and 262,144 units and fell
+back locally one unit above. Both profiles also passed the existing
+`solid_png` and `dense_images_near_the_estimate_still_paint` controls.
+These are local vectors outside the WPT and combined page counts.
+Strict scoped Clippy passed for the engine
+and packed replay in both profiles. Formatting, fixture checksums,
+the single-engine guard, documentation and staged whitespace passed.
+
+Both profiles passed five of seven isolator library tests. Both original
+6,338,000-unit pauses failed with `Output`. The unchanged
+[diagnostic](decisions/071-paint-checkpoint.md) found 29,120 then 61,760
+pixels on v2 and 30,720 then 63,360 on v4 at 6,302,000 units in both
+profiles. These are diagnostic samples only. Repeat on the integrated
+guest before reviewing checkpoint positions. No checkpoint, dependency,
+permission or gate change. No full suite, signed run, target hardware,
+cancellation during decode or public input.
+
 ## Inline storage verification
 
 **2026-12-23 · Revision 0.92.1 · M6 · R06, R08, V01–V04**

@@ -1,3 +1,5 @@
+mod packed;
+
 use super::{Limit, Malformed, SIGNATURE, Unsupported, crc, decode};
 
 fn append(bytes: &mut Vec<u8>, tag: &[u8; 4], data: &[u8]) {
@@ -8,10 +10,14 @@ fn append(bytes: &mut Vec<u8>, tag: &[u8; 4], data: &[u8]) {
 }
 
 fn header(width: u32, height: u32, color: u8) -> Vec<u8> {
+    ihdr(width, height, 8, color, 0)
+}
+
+fn ihdr(width: u32, height: u32, depth: u8, color: u8, interlace: u8) -> Vec<u8> {
     let mut bytes = SIGNATURE.to_vec();
     let mut data = width.to_be_bytes().to_vec();
     data.extend(height.to_be_bytes());
-    data.extend([8, color, 0, 0, 0]);
+    data.extend([depth, color, 0, 0, interlace]);
     append(&mut bytes, b"IHDR", &data);
     bytes
 }

@@ -1,4 +1,4 @@
-//! Noninterlaced PNG with one byte per sample. Ignore ancillary metadata
+//! Noninterlaced PNG with up to eight bits per sample. Ignore ancillary metadata
 //! without expanding it or applying display-dependent color transformations.
 
 mod inflate;
@@ -32,11 +32,13 @@ pub(super) fn decode_with(
         return Err(Malformed);
     };
     let size = rgba_len(width, height, remaining)?;
-    if (depth, compression, filter, interlace) != (8, 0, 0, 0) {
+    if (compression, filter, interlace) != (0, 0, 0) {
         return Err(Unsupported);
     }
-    let mut format = Format::new(color)?;
-    let filtered = (width as usize * format.channels + 1) * height as usize;
+    let mut format = Format::new(color, depth)?;
+    // The axis and pixel checks above bound this product even on wasm32.
+    // Each row starts on a byte boundary and has its own filter byte.
+    let filtered = (format.row_bytes(width as usize) + 1) * height as usize;
     check(size, Expansion::PngFilteredBytes(filtered))?;
     let compressed = image_data(chunks, &mut format)?;
     let rgba = rows::decode(&compressed, format, width as usize, size, filtered)?;
@@ -49,31 +51,41 @@ pub(super) fn decode_with(
 
 struct Format<'a> {
     color: u8,
+    depth: u8,
     channels: usize,
     palette: &'a [u8],
     transparency: &'a [u8],
 }
 
 impl Format<'_> {
-    fn new(color: u8) -> Result<Self> {
-        let channels = match color {
-            0 | 3 => 1,
-            2 => 3,
-            4 => 2,
-            6 => 4,
+    fn new(color: u8, depth: u8) -> Result<Self> {
+        let channels = match (color, depth) {
+            (0 | 3, 1 | 2 | 4 | 8) => 1,
+            (2, 8) => 3,
+            (4, 8) => 2,
+            (6, 8) => 4,
             _ => return Err(Unsupported),
         };
         Ok(Self {
             color,
+            depth,
             channels,
             palette: &[],
             transparency: &[],
         })
     }
 
+    fn row_bytes(&self, width: usize) -> usize {
+        (width * self.channels * usize::from(self.depth)).div_ceil(8)
+    }
+
+    fn sample_max(&self) -> u8 {
+        u8::MAX >> (8 - self.depth)
+    }
+
     fn valid_transparency(&self, data: &[u8]) -> bool {
         match self.color {
-            0 => matches!(data, [0, _]),
+            0 => matches!(data, [0, value] if *value <= self.sample_max()),
             2 => matches!(data, [0, _, 0, _, 0, _]),
             3 => !data.is_empty() && data.len() <= self.palette.len() / 3,
             _ => false,
@@ -101,7 +113,8 @@ fn image_data<'a>(mut chunks: &'a [u8], format: &mut Format<'a>) -> Result<Vec<u
                     || !format.palette.is_empty()
                     || !format.transparency.is_empty()
                     || matches!(format.color, 0 | 4)
-                    || !(3..=768).contains(&data.len())
+                    || data.is_empty()
+                    || data.len() > 3 * (1 << format.depth)
                     || !data.len().is_multiple_of(3)
                 {
                     return Err(Malformed);

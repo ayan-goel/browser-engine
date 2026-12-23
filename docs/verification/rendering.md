@@ -30,6 +30,43 @@ fills the full store and the separate interpreter checks exercise the
 fixed fuel limit. R4 layout, painting, navigation cancellation and S3
 peak memory require separate integration checks.
 
+## Packed PNG
+
+Use Rust 1.88.0 with wasm32-unknown-unknown installed and all dependencies
+cached. Build the release guest once. Repeat the following test commands with
+`--release` for the native binaries. The [paint checks](../decisions/071-paint-checkpoint.md)
+must use their original pauses.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --locked --offline -p engine --lib image:: -- --test-threads=1
+cargo test --locked --offline -p isolator --features embedded --test packed_png -- --test-threads=1
+cargo test --locked --offline -p isolator --features embedded --test image_admission -- solid_png dense_images_near_the_estimate_still_paint --exact --test-threads=1
+cargo test --locked --offline -p isolator --lib --features paint-checkpoint -- --test-threads=1 --nocapture
+```
+
+The [decoder vectors](../../crates/engine/src/image/png/tests/packed.rs)
+check all six depth and color combinations before layout. Inspect every
+RGBA byte, including the color under zero alpha. In the five-filter grid,
+Up adds 0x81 to 0xbf. The byte wraps to 0x40. Dropping the padding before
+addition changes the last visible sample. Check early dimension and work
+refusal, bad palette and key data, invalid filters and short or surplus
+streams. Failed frames must leave earlier pixels and remaining space intact.
+
+The [replay](../../crates/isolator/tests/packed_png.rs) uses synthetic
+zlib streams. Require a 5 × 3 v2 raster with alternating white and black,
+a palette row with half-green over white, then a gray row with a transparent
+key. Read the last two rows again as a v4 window. Compare complete native
+and interpreted replies for each request.
+
+In a separate v2 request, the 2,000 × 1,043 black image has 251 bytes
+per filtered row. Its private ancillary chunk varies by one byte on
+either side of 351 total encoded bytes. Require a black native pixel
+in all three cases. The guest must paint at 262,143 and 262,144 units
+and leave white at 262,145. Repeat the [existing controls](image-costs.md#native-wasmi-host)
+for the large 8-bit PNG and dense images near the work limit.
+
 ## GIF calibration
 
 After integrating the image module, run

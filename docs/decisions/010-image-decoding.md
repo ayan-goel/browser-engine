@@ -24,6 +24,7 @@ history window, at most 32 KiB, in addition to the compressed stream,
 tables and final pixels. Validate the PNG CRCs and zlib Adler-32 before
 publishing a frame. Ignore ancillary text and color profiles without
 decompressing them. The supported subset is in [R07](../../SPEC.md#rendering).
+[ADR 216](216-packed-png.md) extends the scanline format to packed samples.
 
 ## Alternatives and costs
 
