@@ -46,3 +46,6 @@ At adoption the native caller ran every step synchronously.
 [ADR 051](051-native-navigation.md) extends this to bounded native delivery. The failure cases
 use synthetic events. This adds no broker connection, public input, UI,
 worker launch, profile write or automatic recovery.
+
+[ADR 217](217-reader-restore.md) retains a previous fixture layout while
+keeping a fresh DOM root and the same dispatch and delivery checks.

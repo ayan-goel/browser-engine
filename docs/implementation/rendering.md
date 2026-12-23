@@ -244,6 +244,9 @@ streams into [row reconstruction](../../crates/engine/src/image/png/rows.rs).
 The [asset table](../../crates/browser/src/reader/resources.rs) retains images
 across reflow and binds them to the owning document. It uses
 `compute_for_width` with the default inline policy for the styled reader.
+[Traversal](../../crates/browser/src/reader/resources/restore.rs)
+rebinds the saved style and picture maps in child order after a fresh
+parse of the same fixture. The store moves with the picture map.
 Only a width-dependent result requires preparing hidden images and
 repeating the cascade on a width change. See [ADR 202](../decisions/202-reader-width.md)
 for reflow and focus, [ADR 010](../decisions/010-image-decoding.md) for ownership and

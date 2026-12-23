@@ -7,6 +7,7 @@ pub(crate) struct Load {
     pub(super) id: Ticket,
     pub(super) active: Weak<()>,
     pub(super) page: Option<Page>,
+    pub(super) previous: Option<Box<crate::reader::resources::PreviousLayout>>,
     pub(super) width: f64,
     #[cfg(test)]
     pub(super) parses: std::sync::Arc<std::sync::atomic::AtomicUsize>,
@@ -42,8 +43,14 @@ impl Load {
             self.parses
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let doc = html::parse([page.html], None)?;
-            let assets = Assets::prepare(&page, &doc, self.width);
-            let scene = assets.render(&doc, self.width, measure);
+            let (assets, scene) = self
+                .previous
+                .and_then(|saved| saved.restore(&page, &doc, self.width, measure))
+                .unwrap_or_else(|| {
+                    let assets = Assets::prepare(&page, &doc, self.width);
+                    let scene = assets.render(&doc, self.width, measure);
+                    (assets, scene)
+                });
             Ok(Replacement {
                 title: document_title(&doc),
                 doc,
@@ -73,6 +80,9 @@ impl Reader {
                 return false;
             }
         };
+        // Even a local fragment append can discard a Forward branch. Keep
+        // only a document displaced into history by this successful commit.
+        self.previous = None;
         if let Some(mut next) = replacement {
             // Resize and zoom can proceed while the old page is visible. Reuse
             // decoded inputs but never publish geometry for an obsolete width.
@@ -82,10 +92,8 @@ impl Reader {
                     .assets
                     .reflow(&slot.nav.entry.page, &next.doc, width, measure);
             }
-            self.doc = next.doc;
-            self.assets = next.assets;
+            self.replace_layout(next.doc, next.assets, next.scene, !slot.nav.reloading());
             self.title = next.title;
-            self.scene = next.scene;
         }
         let nav = slot.nav;
         let y = if nav.restoring() && slot.id.hop == 0 {
@@ -113,6 +121,24 @@ impl Reader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_scene_cannot_mask_a_parse_error_on_back() {
+        let measure = |_: &str, _: engine::layout::Font| 10.;
+        let mut reader = Reader::new().unwrap();
+        reader.event("resize", 320., 200., &measure);
+        reader.event("open:guide.html", 0., 0., &measure);
+        let guide = reader.document();
+        let id = reader.begin(guide, "back", 0., 0., &measure).unwrap();
+        let mut job = reader.dispatch(id, None).unwrap();
+        assert!(job.previous.is_some());
+        // Inject the same over-limit token after the traversal is admitted.
+        job.page.as_mut().unwrap().html = &[b'x'; (1 << 20) + 1];
+        assert!(!reader.commit(job.prepare(&measure).unwrap(), &measure));
+        assert_eq!(reader.document(), guide);
+        assert!(reader.snapshot().error.is_some());
+        assert!(reader.snapshot().can_back && !reader.snapshot().can_forward);
+    }
 
     #[test]
     fn parse_failure_preserves_the_commit_and_a_stale_error_stays_silent() {

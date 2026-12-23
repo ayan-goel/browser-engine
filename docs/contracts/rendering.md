@@ -433,7 +433,10 @@ still requires whole-run positioning.
 
 **Styled fixture.** `fixture://reader/color.html` adds a third document,
 with one linked stylesheet and three compiled images. Each resource class
-has its own exact allowlist. Reuse decoded images until replacement.
+has its own exact allowlist. Keep decoded images with their scene.
+On [reader traversal](../decisions/217-reader-restore.md) only, transfer
+the complete store with its picture bindings to a fresh parse of the
+identical compiled fixture.
 Keep computed styles across resizes unless [the cascade depends on
 viewport width](../decisions/202-reader-width.md). In that case prepare
 referenced bundled images even under hidden ancestors and let current

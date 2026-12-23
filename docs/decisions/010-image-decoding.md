@@ -39,3 +39,7 @@ Revisit the supported formats against concrete fixture needs. Before any
 untrusted navigation, require isolation, cancellation, decoder review,
 adversarial tests and measured memory including host copies. Passing the
 [fixture checks](../verification/rendering.md#m3-image-decoding) grants no public access.
+
+For [reader traversal](217-reader-restore.md) only, transfer the whole
+store and its bindings to a fresh parse of the same compiled fixture.
+Ownership stays exclusive throughout the transfer.

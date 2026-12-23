@@ -161,3 +161,15 @@ fn zoom_during_preparation_can_remove_the_only_link() {
     reader.event("activate", 0., 0., &measure);
     assert_eq!(reader.snapshot().url, COLOR);
 }
+
+#[test]
+fn alternate_markup_under_a_bundled_name_stays_out_of_traversal_storage() {
+    let mut reader = open(320., LINKS);
+    reader.event("open:guide.html", 0., 0., &measure);
+    assert!(reader.previous.is_none());
+    reader.event("resize", 460., 240., &measure);
+    reader.event("back", 0., 0., &measure);
+    assert_wide(&reader);
+    reader.event("resize", 320., 240., &measure);
+    assert_eq!(reader.scene, open(320., LINKS).scene);
+}

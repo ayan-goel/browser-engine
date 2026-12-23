@@ -456,6 +456,36 @@ waiting window, release the jobs and recover explicitly after synthetic idle
 loss. Check the error banner after layout because its resize is a valid frame
 change. These tests do not terminate a renderer process.
 
+## Reader traversal
+
+Run in a fresh local target with cached Rust 1.88.0 inputs.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+sha256sum -c tests/fixtures/SHA256SUMS
+for flag in '' --release; do
+    nice -n 12 cargo test --locked --offline -p browser --lib $flag -- reader:: history:: bridge:: site:: entry:: profile::tests:: --test-threads=1 --quiet
+    nice -n 12 cargo test --locked --offline -p browser --lib $flag --features navigation-probe -- bridge::navigation:: reader::provisional:: --test-threads=1 --quiet
+    nice -n 12 cargo clippy --locked --offline -p browser --all-targets $flag -- -D warnings
+    nice -n 12 cargo clippy --locked --offline -p browser --all-targets $flag --features navigation-probe -- -D warnings
+done
+```
+
+The [synchronous work checks](../../crates/browser/src/reader/resources/work.rs)
+count actual parses, cascades, image decode attempts and layouts separately.
+Expect one parse, cascade and layout plus three decodes on fresh color or reload. For
+same-width Back and Forward require one parse and zero other stages.
+At changed width require layout again with no further image decoding.
+Check eviction after a second step, a new visit and a fragment branch.
+
+The [traversal checks](../../crates/browser/src/reader/provisional/restore.rs)
+compare three image bands using the bundled fonts, plus fresh geometry
+after zoom and resize. Require fresh document identity, unchanged dispatch
+counts, clamped scroll, rejected stale and foreign results, manual retry,
+redirect anchor selection and branch deletion. Check substituted markup
+and a real parser limit failure separately. The Rust probe exercises
+the reader and bridge only. Run the Mac checks below independently.
+
 ## Native fixture replies
 
 For B2 run `make navigation-test` on Apple Silicon, also part of

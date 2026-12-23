@@ -124,6 +124,12 @@ Invalidate work on close, including a tab retained for reopening. Treat an
 HTTP error separately from transport failure. Prepare native fixture replacements
 off the main thread. Esc with page focus stops a pending replacement. Keep
 same-document moves local and publish only a current result on the main thread.
+For direct Back and Forward only, allow one [previous layout](docs/decisions/217-reader-restore.md)
+per reader for the immutable bundled index, guide and color documents.
+Keep the normal dispatch, fresh parse, document identity and delivery checks.
+Reuse only matching assets and geometry at the current CSS width. Reflow
+on width changes. Bypass reuse on reload. Discard obsolete branches
+and keep this state out of profile records.
 See the [shell contract](docs/contracts/shell.md) for queue limits.
 For isolated pages, give a typed reason for each failure and offer one manual
 retry only where [repeating may help](docs/decisions/095-page-session.md#failure).
@@ -1166,6 +1172,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.93-text.1 | 2026-12-23 | [Reader text projection](docs/progress.md#reader-text-projection) keeps Find, selections and accessible links aligned with transformed and scrolling content (B04–B05, R08–R09, V04). |
 | 0.93-catalog.1 | 2026-12-23 | [Catalog session](docs/progress.md#catalog-session) adds repeatable selections and timed details to the fixed worker checks (M5, J01–J03, R03, R05, R08, S02–S03). |
+| 0.93-restore.1 | 2026-12-23 | [Reader traversal](docs/progress.md#reader-traversal) reuses one bundled layout under fresh document identities (M2, M6, B06–B10, N01–N02, P01–P04, R05–R09, V01–V04). |
 | 0.92.1 | 2026-12-23 | [Inline storage verification](docs/progress.md#inline-storage-verification) records the allocation and rendering controls for the compact layout data (M6, R06, R08, V01–V04). |
 | 0.92-span.1 | 2026-12-23 | [Inline storage](docs/progress.md#inline-storage) bounds the cost of retaining static controls in a line (M6, R06, R08, V01–V04). |
 | 0.92 | 2026-12-23 | [Visual and DOM verification](docs/progress.md#visual-and-dom-verification) records the combined fixture evidence and fixed paint samples (M5, M6, J01–J03, R05–R09, X1, S03). |

@@ -88,6 +88,12 @@ commit. Keep active jobs independent of the session lifetime. Stop, denial,
 replacement and close revoke delivery without blocking input. No automatic
 retry or new source of document bytes.
 
+On [direct traversal](../decisions/217-reader-restore.md), a replacement
+job may consume one previous bundled layout. Keep the same dispatch,
+failure and retirement rules. A successful local move or reload evicts
+the slot. A replacement can save only the outgoing document that moved
+into history. Keep Library removal keyed to the existing history stacks.
+
 **M2 offline profile.** The isolated [profile policy](../decisions/024-offline-profile.md)
 admits only committed, exact index, guide and color document keys from the
 ordinary shell. Reject private access and all decorated addresses. History

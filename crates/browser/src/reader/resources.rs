@@ -5,8 +5,12 @@ use engine::image::Images;
 use engine::styled::{self, Picture};
 use std::collections::HashMap;
 
+mod restore;
+pub(super) use restore::PreviousLayout;
+
 #[derive(Default)]
 pub(super) struct Assets {
+    fixture: Option<&'static str>,
     styles: Option<HashMap<NodeId, Computed>>,
     width_dependent: bool,
     pictures: HashMap<NodeId, Picture>,
@@ -14,6 +18,8 @@ pub(super) struct Assets {
 }
 
 fn styles_for_width(page: &Page, doc: &Document, width: f64) -> (HashMap<NodeId, Computed>, bool) {
+    #[cfg(test)]
+    work::CASCADES.set(work::CASCADES.get() + 1);
     css::compute_for_width(
         doc,
         &|href| page.sheet(href),
@@ -24,7 +30,10 @@ fn styles_for_width(page: &Page, doc: &Document, width: f64) -> (HashMap<NodeId,
 
 impl Assets {
     pub fn prepare(page: &Page, doc: &Document, width: f64) -> Self {
-        let mut assets = Self::default();
+        let mut assets = Self {
+            fixture: restore::fixture_key(page),
+            ..Self::default()
+        };
         if !page.styled() {
             return assets;
         }
@@ -55,7 +64,13 @@ impl Assets {
             // Sum pixels once for repeated references to a bundled resource.
             // Decode failures remain local to the image and preserve alt text.
             let picture = decoded.entry(bytes).or_insert_with(|| {
-                let index = assets.images.decode(bytes).ok()?;
+                #[cfg(test)]
+                work::DECODES.set(work::DECODES.get() + 1);
+                // A transient decode failure must not become a cached omission.
+                let Ok(index) = assets.images.decode(bytes) else {
+                    assets.fixture = None;
+                    return None;
+                };
                 let image = assets.images.get(index)?;
                 Some(Picture {
                     index,
@@ -88,6 +103,8 @@ impl Assets {
     }
 
     pub fn render(&self, doc: &Document, width: f64, measure: Measure<'_>) -> Scene {
+        #[cfg(test)]
+        work::LAYOUTS.set(work::LAYOUTS.get() + 1);
         match &self.styles {
             Some(styles) => styled::with_images(doc, styles, width, measure, &|id| {
                 self.pictures.get(&id).copied()
@@ -133,3 +150,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod work;

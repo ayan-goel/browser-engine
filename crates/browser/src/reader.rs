@@ -35,6 +35,7 @@ pub struct Reader {
     history: History,
     doc: Document,
     assets: Assets,
+    previous: Option<Box<resources::PreviousLayout>>,
     // Redirects can issue multiple fixture requests before one parse.
     // A reused fragment commits history without requesting any document.
     #[cfg(any(test, feature = "navigation-probe"))]
@@ -68,6 +69,7 @@ impl Reader {
             tab: doc.root(),
             generation: 0,
             pending: None,
+            previous: None,
             assets: Assets::prepare(&page, &doc, viewport.width()),
             history: History::new(page),
             title: document_title(&doc),
