@@ -311,6 +311,8 @@ and adjacent margins, wrapping after image fallback and cancellation.
 Rebuild with `sh tests/module.sh` and `sh tests/build-renderer.sh`.
 Set `export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"` and run
 `cargo test --offline --locked --release -p isolator --features embedded --test page_style --test flow_root -- --test-threads=1`.
+The serial `sh tests/isolated.sh` suite includes both the flow-root and
+space-trim tests on the same release guest as the RGB checks.
 In the [flow root case](../../crates/isolator/tests/flow_root.rs), require
 native and guest bytes to agree for every image scan and page. Only
 `visible` may be discovered. At (75, 16) require red, red, blue and

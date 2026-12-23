@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Combined controls and paint
+
+**2026-12-22 · Revision 0.79 · M4, M6 · F03, R05–R09, S01–S04**
+
+The integrated renderer at `0fd6c6e` passed 289 release engine tests,
+nine WPT tests and twelve guest style cases on Linux x86-64 and Apple
+Silicon. The [592 observations](../tests/wpt/README.md#combined-observations)
+now include all 142 colors, 117 of 275 display and 65 of 72 white-space
+matches. In total 426 matched, 161 remain known failures and five are
+skipped. No unexpected results. The serial release suite now includes
+the new flow-root and trimming guest cases.
+
+Two [compiler replays](decisions/139-apple-inputs.md#combined-renderer-replay)
+agreed on all rows. The [signed build](decisions/140-signed-evidence.md#combined-build-at-0fd6c6e)
+matched both expected windows, caller denials, direct dependencies and
+the new embedded guest placement. The prior fixed paint observations
+failed on both hosts. The v2 diagnostic found 228 then 25,600 painted
+pixels at 5,821,000 fuel plus 5,000. Both direct checks still require
+strict growth on one unfinished surface.
+
+At [the revised pauses](decisions/071-paint-checkpoint.md) on Apple
+Silicon, debug and release hosts observed 12,160 then 45,440 pixels for
+v2 and 12,480 then 45,760 for v4. All six isolation checks and strict
+scoped Clippy passed in each profile. The [eight signed combinations](verification/renderer.md#raster-wait-ownership)
+passed. During resistant paint, ordinary Stop and lease loss recovered
+the exact frame on a new job. The Foundation build quarantined both
+operations. No single owner has proved both forced cleanup and kernel
+binding. All 23 manual-tool and 27 dependency-audit tests ran offline.
+No browser activation or new grant.
+
 ## Apple viewport comparisons
 
 **2026-12-22 · Revision 0.79-apple-viewport.1 · M6 · R08, V03–V04**

@@ -70,6 +70,17 @@ signed two-window comparison matched 2,097,152 RGBA bytes and both
 services rejected the wrong caller. This was the ordinary composition
 before the separate paint study changed its first pause.
 
+## Combined build at `0fd6c6e`
+
+The [third combined record](../../tests/composition/arm64-0fd6c6e.json)
+covers tree `6978e3982f9f7284bfeb330a8f9a97d256b9717a`. Its SHA-256
+including the newline was
+`e6d559400778c2828b89e1543ccc3dbbf1173c755ea01079f53e29e2bb911b4e`.
+The tool versions, lock and direct imports matched `15882cb`. The ordinary
+3,265,848-byte guest was present once in Raster alone. Both signed caller
+controls and the two-window session passed. This observation preceded
+the test-only v2 and v4 pause changes.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

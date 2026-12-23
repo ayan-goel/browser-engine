@@ -87,6 +87,12 @@ All 66 other rows matched, including the 24 ring object rows. The
 After pinning it in the [dependency comparison](144-audit-review.md),
 the full Linux path report remained byte-identical.
 
+At `0fd6c6e` the combined CSS and viewport changes produced guest
+`4a4a45c27138196df88a2b749c1636ac0c56b67a0a22f9d17b9b8c9f9622978c`
+in two new clean builds. All 66 other rows matched. The record's new
+SHA-256 is `593348d3dfa91b0d40f10c70f63e2d86f1592de002616bdb3660a58bf3f4a451`.
+Replaying the comparison with that pin reproduced the same path report.
+
 This guest uses remapped compiler paths. The separately
 [signed package](140-signed-evidence.md) uses the ordinary build recipe.
 Compare the inputs of each recipe separately. Neither digest authenticates

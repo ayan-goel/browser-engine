@@ -35,6 +35,15 @@ units into that fill to leave room on both sides. Keep the 5,000-unit
 second slice, pixel thresholds, white suffix and mandatory single
 attempt unchanged. See [the paired checks](../progress.md#combined-css-and-trust-checks).
 
+At `0fd6c6e`, both the original and the [v4 study](151-raster-owner.md)
+stopped outside the required fill. The v2 diagnostic found the first
+partial pair at 5,821,000 then 5,000. Move three thousand units further
+into the fill to avoid its leading edge. For v4 allow another five
+thousand units of setup for the larger packet and page operation.
+Revision 0.79 therefore starts at 5,824,000 for v2 and 5,829,000 for
+v4. Keep the second slice and all acceptance checks unchanged. See
+[the combined evidence](../progress.md#combined-controls-and-paint).
+
 Calibrate offline on any change. Only after a failed unit test, try
 up to 40 independent observations within 80,000 fuel of the expected
 point and report the first growing pair. The test still fails and a
