@@ -132,6 +132,10 @@ The [suspended child study](decisions/133-owned-launch.md) combined
 dynamic validation with forced termination and per-child wait4 usage
 on synthetic helpers. Other authorized senders can resume a stopped
 process. Atomic launch binding remains open for both services.
+The [single-use owner](decisions/141-atomic-owner.md) forks a copy of
+a kernel-bound executable and forcibly stops a fixed worker. The
+post-fork call limits exclude the real workloads. Forced owner cleanup
+and live resource limits remain open.
 [Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
 [Signed client packets](progress/2026-12-22-services.md#signed-renderer-requests) test exact

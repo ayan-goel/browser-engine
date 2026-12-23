@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.76 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77-atomic-owner.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -216,6 +216,15 @@ entry marker. Confirm terminal status and per-child usage under one
 wait owner, including forced termination after ignored SIGTERM.
 Do not treat suspension as an atomic launch constraint or replace
 any existing launch or wait owner.
+
+In the isolated [single-use owner study](docs/decisions/141-atomic-owner.md)
+on macOS 14.4+, require the OS to bind the sandbox-inheriting owner
+to the same identifier and CodeDirectory hash as strict offline preflight.
+Allow one fork of that image for fixed synthetic work, with no second
+executable and only async-signal-safe calls in the child. Require the
+owner alone to confirm terminal status and usage for that child, including
+forced Stop after ignored SIGTERM. Foundation alone waits for the owner.
+Do not rely on this arrangement for either service or public input.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -603,6 +612,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-atomic-owner.1 | 2026-12-22 | [Single-use owner study](docs/progress.md#single-use-owner-study) evaluates a kernel-bound image and an exclusively waited fork for fixed work (M4, A03, S01–S04). No gate change. |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |
