@@ -1,0 +1,55 @@
+# latin
+Flat profile:
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 72.16      0.64     0.64                             engine::font::shape::<impl engine::font::Font>::measure
+ 10.23      0.73     0.09                             engine::styled::lines::Lines::commit_word
+  3.41      0.76     0.03                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  3.41      0.79     0.03                             alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle
+  3.41      0.82     0.03                             engine::paint::Painter::measure
+  2.27      0.84     0.02                             alloc::raw_vec::finish_grow
+  2.27      0.86     0.02                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  1.14      0.87     0.01                             __rustc::__rdl_alloc
+  1.14      0.88     0.01                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare
+  0.57      0.88     0.01                             engine::font::sfnt::kern
+# mixed
+Flat profile:
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 68.03      1.66     1.66                             engine::font::shape::<impl engine::font::Font>::measure
+ 24.39      2.26     0.60                             engine::font::shape::<impl engine::font::Font>::glyph
+  3.28      2.34     0.08                             engine::styled::lines::Lines::commit_word
+  0.82      2.36     0.02                             __rustc::__rdl_realloc
+  0.61      2.37     0.02                             engine::font::shape::<impl engine::font::Font>::shape
+  0.41      2.38     0.01                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  0.41      2.39     0.01                             <alloc::string::String as core::clone::Clone>::clone
+  0.41      2.40     0.01                             engine::paint::Painter::measure
+  0.41      2.41     0.01                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  0.41      2.42     0.01                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare
+  0.41      2.43     0.01                             engine::styled::fragments::emit
+# marks
+Flat profile:
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 44.45      0.40     0.40                             engine::font::shape::<impl engine::font::Font>::glyph
+ 42.22      0.78     0.38                             engine::font::shape::<impl engine::font::Font>::measure
+  3.33      0.81     0.03                             engine::css::token::escaped::decode
+  3.33      0.84     0.03                             engine::font::shape::compose
+  3.33      0.87     0.03                             engine::styled::lines::Lines::commit_word
+  2.22      0.89     0.02                             core::str::pattern::Pattern::is_prefix_of
+  1.11      0.90     0.01                             engine::image::gif::first_image
+# limit
+Flat profile:
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 92.86      1.30     1.30                             engine::font::shape::<impl engine::font::Font>::measure
+  2.14      1.33     0.03                             engine::paint::Painter::measure
+  1.43      1.35     0.02                             alloc::raw_vec::finish_grow
+  1.43      1.37     0.02                             engine::styled::lines::Lines::commit_word
+  0.71      1.38     0.01                             __rustc::__rdl_alloc
+  0.71      1.39     0.01                             __rustc::__rdl_dealloc
+  0.71      1.40     0.01                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare

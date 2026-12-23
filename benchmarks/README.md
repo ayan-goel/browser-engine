@@ -3,6 +3,11 @@
 The [M4 page cost study](page-cost.md) measures fresh interpreter
 processes independently of this native M6 baseline.
 
+The [joined line study](line-speed.md) compares layout separately,
+including long paragraphs that the single-character rows cannot model.
+From revision 0.80-line-speed.1 these native examples use one fresh
+measurement callback per layout. Historical results use their original builds.
+
 Run from a clean checkout on a quiet Linux machine with Rust 1.88, cached
 locked dependencies, GNU time at `/usr/bin/time`, coreutils and procfs.
 The [runner](run.sh) checks [all fixture hashes](../tests/fixtures/SHA256SUMS)

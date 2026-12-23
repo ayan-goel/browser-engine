@@ -130,6 +130,12 @@ size, call `rasterize(text, px)?` and add `left` and `top` to the baseline
 origin. Composite `alpha` as coverage with a stride of `width` bytes. A blank
 mask still has an advance. Propagate errors without committing partial ink.
 
+For repeated measurements during one styled pass, supply
+`&painter.line_measure()` to `styled::with_images`. The [callback](../../crates/engine/src/paint/measurement.rs)
+borrows the faces and keeps [one exact prefix](../decisions/165-line-speed.md).
+The prefix expires at the end of the call. Continue using `measure` for
+independent widths.
+
 ## M3 CPU paint
 
 [Painter](../../crates/engine/src/paint.rs) parses the eight pinned faces at

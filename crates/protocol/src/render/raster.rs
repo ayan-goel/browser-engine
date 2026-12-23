@@ -143,7 +143,7 @@ fn render(
         &doc,
         &styles,
         window.width.into(),
-        &|text, font| painter.measure(text, font),
+        &painter.line_measure(),
         &|id| {
             let NodeKind::Element { attributes, .. } = &doc.get(id)?.kind else {
                 return None;

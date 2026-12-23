@@ -22,6 +22,11 @@ box intersections and preserves both sets of alternating samples.
 The [viewport comparison](../../benchmarks/paint-index.md) repeats that
 study and checks allocation requests and unordered band replay separately.
 
+The [paired line study](../../benchmarks/line-speed.md) measures normal flow
+at two widths, including joined words, mixed Unicode, fallback and scalar
+limits. Compare complete scenes and frames before timing. Keep allocation
+counts and operation counts separate from timings.
+
 The [target replay](../../benchmarks/apple.md) records Darwin process
 peaks separately from synchronous Rust allocation requests.
 

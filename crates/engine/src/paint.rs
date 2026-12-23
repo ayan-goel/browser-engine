@@ -3,8 +3,11 @@
 
 mod frame;
 mod masks;
+mod measurement;
 mod text;
 
+#[cfg(test)]
+mod line_tests;
 #[cfg(test)]
 mod replay_tests;
 #[cfg(test)]
@@ -74,17 +77,6 @@ impl Painter {
             masks: Masks::default(),
             shapes: Shapes::default(),
         })
-    }
-
-    pub fn measure(&self, text: &str, font: Font) -> f64 {
-        if font.size == 0. {
-            return 0.;
-        }
-        // Layout's callback cannot return a typed error. An unmeasurable
-        // candidate forces a wrap. If retained, its geometry fails replay.
-        self.faces[text::index(font)]
-            .measure(text, font.size)
-            .unwrap_or(f64::INFINITY)
     }
 
     /// The caller must pair the scene with its own document's image store.

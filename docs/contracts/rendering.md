@@ -148,6 +148,10 @@ simple and compound outlines, Latin clusters, approximate combining marks
 and unhinted 4×4 coverage. Never execute font bytecode. A cancelled operation
 cannot publish a partial mask.
 
+For [joined candidates](../decisions/165-line-speed.md), v2/v4 raster
+layout and the native M6 examples use one exact design-unit prefix per
+layout pass. Keep custom measurement functions independent of this state.
+
 **Styled fixture.** `fixture://reader/color.html` adds a third document,
 with one linked stylesheet and three compiled images. Each resource class
 has its own exact allowlist. Prepare computed styles and decoded images

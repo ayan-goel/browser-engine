@@ -463,6 +463,11 @@ owner and the ordinary service builds separate.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
   and test fallback. Only complex shaping may use a library such as rustybuzz.
+  For repeated normal-flow measurements, allow a [layout callback](docs/decisions/165-line-speed.md)
+  from `Painter::line_measure()` to initialize on demand and retain one
+  exact prefix of at most 4,096 bytes for that operation. Match the same
+  face and bytes, preserve pair kerning and scale once. Keep whole-run
+  scalar checks and use full positioning for composition or fallback.
   Implement PNG, GIF and JPEG decoding here. WebP and AVIF may use libraries.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
@@ -728,6 +733,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.80-line-speed.1 | 2026-12-22 | [Joined text measurement](docs/progress.md#joined-text-measurement) profiles repeated prefixes in offline normal flow against exact scenes and frames (M6, R06–R09, S03, V01–V04). No gate change. |
 | 0.79 | 2026-12-22 | [Combined controls and paint](docs/progress.md#combined-controls-and-paint) verify both signed study positions with the combined guest and reconcile offline policy checks (M4, M6, F03, R05–R09, S01–S04). |
 | 0.79-apple-viewport.1 | 2026-12-22 | [Apple viewport comparisons](docs/progress.md#apple-viewport-comparisons) repeat the paired paint checks on arm64 (M6, R08, V03–V04). |
 | 0.79-link-audit.1 | 2026-12-22 | [Verifier linkage audit](docs/progress.md#verifier-linkage-audit) checks test-only trust APIs in the signed reader and synthetic composition (M4, F03, S04). |

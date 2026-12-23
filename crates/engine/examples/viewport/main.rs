@@ -50,7 +50,7 @@ fn measure(fixture: &Fixture, count: usize) -> Result<Study> {
             &doc,
             &styles,
             width as f64,
-            &|s, f| painter.measure(s, f),
+            &painter.line_measure(),
             &|id| fixtures::picture(&doc, &images, id),
         )
     };

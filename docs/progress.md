@@ -8,6 +8,65 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Joined text measurement
+
+**2026-12-22 · Revision 0.80-line-speed.1 · M6 · R06–R09, S03, V01–V04**
+
+On Linux x86-64 the [baseline profile and paired runs](../benchmarks/line-speed.md)
+compare `59ba4df` to the staged engine. Font measurement took 72% of
+Latin and 93% of scalar-limit executable samples. [ADR 165](decisions/165-line-speed.md)
+keeps one exact design-unit prefix in a callback owned by each M6 example
+layout and v2/v4 raster layout. Pixel sums can round differently or drop
+kerning. A painter-wide cache would retain new text between operations.
+Pay up to 4 KiB of inline key storage plus metadata per callback and
+continue comparing actual bytes. Keep custom callbacks, parser, wrapping,
+display, paint limits and gates unchanged.
+
+The initial test build rejected the missing method and a misspelled test
+helper. After correcting the helper and implementing the callback, four
+focused tests passed. The stress case reduced printable metric visits
+from 16,785,405 to 17,372. Both 20-pair captures matched 82,945,473
+scene and frame bytes each. Allocation calls and requested bytes matched
+on all 20 layouts. Median paired 2,048 px changes on mixed Latin text
+were −72.06 and −62.69 ms. Plain ASCII also improved there but took
+longer at 320 px, within the paired dispersion. Full positioning for
+combining marks and fallback remains expensive. High shared load limits
+interpretation. A [clean replay](../benchmarks/line-speed.md#clean-runner-replay)
+repeated both comparisons. All four captures improved wide Latin, mixed
+and scalar-limit cases. Narrow Latin changed direction. No target
+hardware, end-to-end or gate claim.
+
+The first guest build matched native page windows and passed the scan
+and limit checks. Both fixed partial-paint tests failed with Output. The
+v2 diagnostic found 158 then 19,200 pixels at 5,848,000 plus 5,000 fuel.
+The fixture has no text. Eagerly initializing a full prefix on every
+layout added setup even for pages with no measurements. Keep the same
+storage bound but defer initialization until a nonzero font is measured.
+This did not resolve the checkpoint failures. With deferred initialization,
+the v2 diagnostic reported 179 then 20,800 pixels at the same candidate
+pause. A separate guest control restoring only the original raster
+callback also missed both observations (199 then 22,400 pixels in
+the diagnostic). This rules out prefix initialization as the sole
+cause. No change to either pause or to fuel. Keep signed Stop evidence
+open pending review of the combined build on both hosts.
+
+With the [final callback](../benchmarks/line-speed.md#on-demand-initialization),
+two fresh captures each matched the same 82,945,473 bytes and all
+20 allocation rows. Median paired 2,048 px changes were −2.006 and
+−2.037 ms for Latin, −15.761 and −28.292 ms for mixed text and
+−50.284 and −87.340 ms at the scalar limit. Marks and short lines
+showed some increases. Recheck on Apple Silicon.
+
+On Linux with Rust 1.88.0, debug and release each passed 141 selected
+engine library tests (font, paint and styled), 6 offline, 3 viewport,
+6 viewport allocation and 4 protocol page-window tests. All three
+release embedded page tests passed. The release paint-checkpoint suite
+passed four of six as detailed above. Formatting, strict Clippy for
+all engine targets and the protocol library, both standalone probe
+variants, the single-engine guard, all 16 fixture hashes, seven Python
+report tests, documentation and the staged diff check passed. No
+workspace suite, target, signing, calibration or public access checks.
+
 ## Combined controls and paint
 
 **2026-12-22 · Revision 0.79 · M4, M6 · F03, R05–R09, S01–S04**

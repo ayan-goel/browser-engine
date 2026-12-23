@@ -1,6 +1,6 @@
 use super::{Font, FontError::*, Glyph, Result, Run, sfnt::unsigned};
 
-const MAX_SCALARS: usize = 4096;
+pub(super) const MAX_SCALARS: usize = 4096;
 
 impl Font<'_> {
     pub fn measure(&self, text: &str, px: f64) -> Result<f64> {
@@ -61,7 +61,7 @@ impl Font<'_> {
         0
     }
 
-    fn position(&self, text: &str, px: f64, mut emit: impl FnMut(Glyph)) -> Result<f64> {
+    pub(super) fn position(&self, text: &str, px: f64, mut emit: impl FnMut(Glyph)) -> Result<f64> {
         let scale = self.scale(px)?;
         // Count before composing pairs so arbitrary strings cannot bypass
         // the per-run allocation and lookup budget.

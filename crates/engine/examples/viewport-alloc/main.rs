@@ -40,7 +40,7 @@ fn run(name: &str, cycles: usize) -> Result<Vec<[Counts; 3]>> {
             &doc,
             &styles,
             width as f64,
-            &|s, f| painter.measure(s, f),
+            &painter.line_measure(),
             &|id| fixtures::picture(&doc, &images, id),
         )
     };
