@@ -55,6 +55,7 @@ impl Reader {
     pub fn new() -> Result<Self, html::ParseError> {
         let page = Page::home();
         let doc = html::parse([page.html], None)?;
+        let viewport = Viewport::default();
         Ok(Self {
             #[cfg(any(test, feature = "navigation-probe"))]
             requests: 0,
@@ -67,12 +68,12 @@ impl Reader {
             tab: doc.root(),
             generation: 0,
             pending: None,
-            assets: Assets::prepare(&page, &doc),
+            assets: Assets::prepare(&page, &doc, viewport.width()),
             history: History::new(page),
             title: document_title(&doc),
             doc,
             scene: Scene::default(),
-            viewport: Viewport::default(),
+            viewport,
             focus: None,
             error: None,
             failure: None,
@@ -122,9 +123,18 @@ impl Reader {
 
     fn refresh(&mut self, reflow: bool, measure: Measure<'_>) {
         if reflow {
-            self.scene = self
-                .assets
-                .render(&self.doc, self.viewport.width(), measure);
+            let scene = self.assets.reflow(
+                &self.history.current.page,
+                &self.doc,
+                self.viewport.width(),
+                measure,
+            );
+            // INVARIANT: Reflow compacts visible links. A surviving index
+            // can now name another destination, even with the same count.
+            if self.focus.is_some() && scene.links != self.scene.links {
+                self.focus = None;
+            }
+            self.scene = scene;
         }
         self.scroll_to(self.history.current.scroll);
     }
@@ -169,3 +179,6 @@ mod provisional;
 
 #[cfg(test)]
 mod fixed_tests;
+
+#[cfg(test)]
+mod width_tests;

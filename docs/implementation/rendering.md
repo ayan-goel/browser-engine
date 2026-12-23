@@ -194,8 +194,11 @@ stores complete frames. [PNG](../../crates/engine/src/image/png.rs) validates
 the container and dimensions. [DEFLATE](../../crates/inflate/src/lib.rs)
 streams into [row reconstruction](../../crates/engine/src/image/png/rows.rs).
 The [asset table](../../crates/browser/src/reader/resources.rs) retains images
-across reflow and binds them to the owning document. See
-[ADR 010](../decisions/010-image-decoding.md) for ownership and
+across reflow and binds them to the owning document. It uses
+`compute_for_width` with the default inline policy for the styled reader.
+Only a width-dependent result requires preparing hidden images and
+repeating the cascade on a width change. See [ADR 202](../decisions/202-reader-width.md)
+for reflow and focus, [ADR 010](../decisions/010-image-decoding.md) for ownership and
 [ADR 065](../decisions/065-image-costs.md) for overlapping buffers and
 the independent interpreter limits. The [wasm32 raster](../../crates/protocol/src/render/raster.rs)
 uses `Images::decode_if` to apply [ADR 068](../decisions/068-image-admission.md)
