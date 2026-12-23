@@ -2,6 +2,7 @@ pub(super) mod escaped;
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub(super) enum Token<'a> {
     Name(&'a str),
+    AtKeyword(&'a str),
     EscapedName(&'a str),
     Hash(&'a str),
     Quoted(&'a str),
@@ -165,7 +166,15 @@ fn group<'a>(s: &mut &'a str, open: char) -> Token<'a> {
     }
 }
 
-pub(super) fn tokenize(mut s: &str) -> Vec<Token<'_>> {
+pub(super) fn tokenize(s: &str) -> Vec<Token<'_>> {
+    scan(s, false)
+}
+
+pub(super) fn stylesheet(s: &str) -> Vec<Token<'_>> {
+    scan(s, true)
+}
+
+fn scan(mut s: &str, sheet: bool) -> Vec<Token<'_>> {
     let mut tokens = Vec::new();
     while let Some(c) = s.chars().next() {
         if s.starts_with("/*") {
@@ -202,6 +211,9 @@ pub(super) fn tokenize(mut s: &str) -> Vec<Token<'_>> {
         }
         take(&mut s, c.len_utf8());
         tokens.push(match c {
+            // Only sheet headers need at-keywords. Keep @media(...) separate
+            // from functions and never join @ and media across a comment.
+            '@' if sheet && identifier(s) => AtKeyword(escaped::raw(&mut s)),
             '#' => Hash(word(&mut s)),
             '"' | '\'' => quoted(&mut s, c),
             '{' | '[' | '(' => group(&mut s, c),

@@ -1,13 +1,16 @@
 use super::{
     declaration::{Declaration, Specified, declarations},
     selector::{Key, Selector, child::Positions},
-    token::{Token::*, tokenize, trim},
     variables::Environment,
 };
 use crate::html::{Document, NodeId, NodeKind};
 use std::collections::HashMap;
 
-pub(super) struct Rule<'a> {
+mod media;
+mod sheet;
+pub(super) use sheet::stylesheets;
+
+struct Rule<'a> {
     selectors: Vec<Selector<'a>>,
     declarations: Vec<Declaration<'a>>,
 }
@@ -91,85 +94,6 @@ impl<'a> Rules<'a> {
     }
 }
 
-fn sheet<'a>(source: &'a str, rules: &mut Vec<Rule<'a>>) {
-    let tokens = tokenize(source);
-    let mut start = 0;
-    for (i, token) in tokens.iter().enumerate() {
-        match token {
-            Delim('}') if trim(&tokens[start..i]).is_empty() => start = i + 1,
-            Block(body) => {
-                let header = trim(&tokens[start..i]);
-                start = i + 1;
-                if let Some(selectors) = Selector::list(header) {
-                    rules.push(Rule {
-                        selectors,
-                        declarations: declarations(body),
-                    });
-                }
-            }
-            Delim(';') if matches!(trim(&tokens[start..i]).first(), Some(Delim('@'))) => {
-                start = i + 1;
-            }
-            _ => {}
-        }
-    }
-}
-
-pub(super) fn stylesheets<'a>(
-    doc: &'a Document,
-    elements: &[NodeId],
-    linked: &dyn Fn(&str) -> Option<&'a str>,
-    policy: super::InlinePolicy,
-) -> Rules<'a> {
-    let mut rules = Vec::new();
-    for &id in elements {
-        let node = doc.get(id).unwrap();
-        let NodeKind::Element { name, attributes } = &node.kind else {
-            continue;
-        };
-        if attributes
-            .get("type")
-            .is_some_and(|s| !s.is_empty() && !s.eq_ignore_ascii_case("text/css"))
-            || attributes.get("media").is_some_and(|s| {
-                !s.is_empty() && !s.eq_ignore_ascii_case("all") && !s.eq_ignore_ascii_case("screen")
-            })
-        {
-            continue;
-        }
-        if name == "style" && !policy.block_elements {
-            for child in &node.children {
-                if let NodeKind::Text(css) = &doc.get(*child).unwrap().kind {
-                    sheet(css, &mut rules);
-                }
-            }
-        } else if name == "link" && !attributes.contains_key("disabled") {
-            // Discovery and paint share this check. The name-only loader
-            // cannot verify integrity metadata, even for a cached sheet.
-            if attributes
-                .get("integrity")
-                .is_some_and(|value| !value.trim_ascii().is_empty())
-            {
-                continue;
-            }
-            let Some(rel) = attributes.get("rel") else {
-                continue;
-            };
-            let has = |word| {
-                rel.split_ascii_whitespace()
-                    .any(|s| s.eq_ignore_ascii_case(word))
-            };
-            if has("stylesheet") && !has("alternate") {
-                // Only the caller's fixture table can supply bytes. CSS has
-                // no URL loader and a missing sheet cannot block later sheets.
-                if let Some(css) = attributes.get("href").and_then(|href| linked(href)) {
-                    sheet(css, &mut rules);
-                }
-            }
-        }
-    }
-    Rules::new(rules)
-}
-
 pub(super) fn apply<'a>(
     doc: &Document,
     id: NodeId,
@@ -233,7 +157,7 @@ fn repeated_class_tokens_and_selector_arms_keep_one_ordered_candidate() {
     );
     let doc = crate::html::parse([html.as_bytes()], None).unwrap();
     let elements = super::elements(&doc);
-    let rules = stylesheets(&doc, &elements, &|_| None, Default::default());
+    let (rules, _) = stylesheets(&doc, &elements, &|_| None, Default::default(), None);
     let id = *elements.last().unwrap();
     assert_eq!(rules.candidates(&doc, id), [0, 1, 2]);
     assert_eq!(super::compute(&doc, &|_| None)[&id].color, 0xff0000ff);

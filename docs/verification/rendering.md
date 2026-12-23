@@ -64,6 +64,34 @@ in [cascade](../../crates/engine/src/css/tests.rs),
 map without font measurement, disk resources or network access. Geometry and
 pixel checks remain separate.
 
+## Screen width queries
+
+Run both native profiles and use one rebuilt release guest for the
+two original paint observations. Use cached dependencies on Linux.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+sha256sum "$BROWSER_RENDER_MODULE"
+for flag in '' --release; do
+    nice -n 12 cargo test --offline --locked $flag -p engine --lib css:: -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --offline --locked $flag -p engine --test media_width --example viewport-alloc --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo clippy --offline --locked $flag -p engine --lib --tests --example viewport-alloc -- -D warnings
+    nice -n 12 cargo test --offline --locked $flag -p isolator --features paint-checkpoint --lib -- --test-threads=1 --nocapture
+done
+```
+
+Check the [48 archive cases](../../tests/compat/media_width.md), native
+reading rail, legacy recovery, blocked lookups and four inline policies.
+At 8 and 8,192 list items require identical ordinary maps and allocation
+requests through both APIs. A matching two-level query must yield the
+same map and add the same call and byte counts at both sizes. Keep the
+64-bit ceilings for Computed, Declaration and Specified at 232, 176
+and 592 bytes. Record the [fixed pauses](../decisions/071-paint-checkpoint.md)
+separately, including failures and any diagnostic pair. Neither pause
+exercises the new API in this engine-only change.
+
 ## Font shorthand
 
 Run the [48 original cases](../../tests/compat/font_shorthand.md)

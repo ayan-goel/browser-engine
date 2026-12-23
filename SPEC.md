@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.88 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.89-media.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -404,6 +404,19 @@ owner and the ordinary service builds separate.
   importance, inline style, specificity, order, inheritance, initial values and
   relative units. Recover at declaration boundaries. Invalid selectors cannot
   broaden a match. Follow the [cascade](https://www.w3.org/TR/css-cascade-5/).
+  In horizontal LTR offline documents, [width-aware styling](docs/decisions/201-media-width.md)
+  accepts a finite nonnegative viewport width in CSS pixels. Evaluate
+  sheet-level `@media` blocks in place, including up to four nested
+  levels. Match `screen`, `all` or an omitted type with one or more
+  width features. Allow a type alone. Compare `min-width`, `max-width`
+  inclusively and `width` exactly. Use nonnegative px, em or rem
+  lengths at the initial font size, or unitless zero. Reject lists over
+  16 comma choices. A malformed or unsupported choice, more than eight
+  features joined by `and`, or a feature body over 256 UTF-8 bytes
+  makes that choice false. Ignore deeper blocks. Signal possible
+  width dependence even on a miss. Without a valid width, ignore all
+  media blocks. Preserve stylesheet eligibility, inline policy, lookup
+  and cascade order. No imports, device or preference queries.
   In [HTML fixtures](docs/decisions/187-attributes.md), match unqualified
   attribute presence, equality, whitespace tokens, dash prefixes and
   nonempty prefixes and suffixes. Use HTML name and value casing with
@@ -1013,6 +1026,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.89-media.1 | 2026-12-23 | [Screen width queries](docs/progress.md#screen-width-queries) in the offline cascade (M6, X1, R05–R06, R08–R09, F04, S03, V01–V04). |
 | 0.88 | 2026-12-23 | [Reading list and tab verification](docs/progress.md#reading-list-and-tab-verification) covers 384 local cases, independent tab selection and signed fixture checks (M6, M7, X1, D01, R05–R09, S03). |
 | 0.88-reading-list.1 | 2026-12-23 | [Reading list checks](docs/progress.md#reading-list-checks) compare local typography, selectors and margins with explicit controls under each style policy (M6, X1, R05–R09, V01–V04). |
 | 0.88-study-tabs.1 | 2026-12-23 | [Offscreen tab selection](docs/progress.md#offscreen-tab-selection) checks local reader identity, close, zoom and background delivery (M7, D01, B01–B05). |

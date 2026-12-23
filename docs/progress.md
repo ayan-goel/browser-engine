@@ -8,6 +8,57 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Screen width queries
+
+**2026-12-23 · Revision 0.89-media.1 · M6 · X1, R05–R06, R08–R09, F04, S03, V01–V04**
+
+[ADR 201](decisions/201-media-width.md) evaluates media blocks before
+indexing selectors. Rebuilding styles on a possible width dependency
+costs a pass on resize, including some false positives, but avoids
+retaining or checking conditions on each element. Separate sheet
+collection from candidate selection and keep the whitespace mode with
+its existing packing code to make room for the new API. Neither
+widthless entry point activates media rules.
+
+On `4931bb7` the new API was absent. With a temporary adapter to the
+widthless pass, the initial [computed checks](../tests/compat/media_width.md)
+passed 19 and failed 29 of 48 with zero skips. The rail, allocation
+check and three of the first four policy and recovery tests caught the
+missing dependency flag. Adding full-box hit checks initially failed
+all 48 cases. The transparent link produced only its 56 px text run.
+Give the archive a solid fill so the complete box enters the display
+list. Keep both edge checks and leave transparent hits unchanged.
+
+Linux x86-64 6.8.0-147-generic, Rust 1.88.0, one offline job.
+The [debug and release checks](verification/rendering.md#screen-width-queries)
+each passed 145 CSS tests, both native media tests, ten allocation checks
+and strict engine Clippy. All 48 distinct rules passed at three widths
+each with zero failures, skips, crashes or timeouts. The reading rail
+reached 320, 280, 336 and 639 px with exact hits, cancellation and
+replacement pixels. All four style policies preserved linked importance.
+
+Computed, Declaration and Specified measured 232, 176 and 592 bytes.
+At 8 and 8,192 items the ordinary linked rule used 39 calls for
+8,730 bytes and 16,417 calls for 6,048,522 bytes respectively through
+both APIs. The matching nested rule added nine requests and 526 bytes
+at each size. These are synchronous style allocation requests only.
+
+The rebuilt release guest had SHA-256
+`c08dfc74816e5e52dd9ba6d62123da3bc95f588fe3f0afd0c743799e1d324c81`.
+Both profiles passed five of seven isolator library checks. Both original
+[paint observations](decisions/071-paint-checkpoint.md) failed with
+`Output` at 6,021,000 fuel for v2 and 6,026,000 for v4. The automatic
+diagnostics found 34 then 8,640 pixels at 6,089,000 fuel for v2 and
+294 then 30,720 at 6,098,000 for v4 in both profiles. Leave both
+positions and the 5,000-unit second slice unchanged. Recheck the
+integrated guest before reviewing either position.
+
+Rustfmt, the single-engine guard, documentation validation and the
+staged whitespace check passed. No reader, protocol, guest test, WPT,
+prior corpus, runtime budget, dependency, permission or public gate
+changes. Caller integration and its guest coverage
+remain separate. No Mac, live site or workspace-wide checks here.
+
 ## Reading list and tab verification
 
 **2026-12-23 · Revision 0.88 · M6, M7 · X1, D01, R05–R09, S03**

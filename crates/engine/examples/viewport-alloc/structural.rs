@@ -43,3 +43,34 @@ fn nested_selector_lists_do_not_allocate_per_sibling() {
     };
     assert_eq!(extra(8), extra(8192));
 }
+
+#[test]
+fn media_queries_add_sheet_work_only() {
+    // Hold traversal and winning declarations fixed. Extra requests from
+    // parsing a matched block must stay constant as the item count grows.
+    let extra = |rows| {
+        let source = format!(
+            "<link rel=stylesheet href=theme><ul>{}</ul>",
+            "<li></li>".repeat(rows)
+        );
+        let doc = html::parse([source.as_bytes()], None).unwrap();
+        let plain = "li{color:red}";
+        let nested = "@media screen{@media (min-width:320px){li{color:red}}}";
+        let (baseline, ordinary) = measure(|| css::compute(&doc, &|_| Some(plain)));
+        let sample = |sheet| {
+            measure(|| {
+                css::compute_for_width(&doc, &|_| Some(sheet), css::InlinePolicy::default(), 320.)
+            })
+        };
+        let ((same, dependent), direct) = sample(plain);
+        assert!(!dependent);
+        assert_eq!(ordinary, direct);
+        assert_eq!(baseline, same);
+        let ((matched, dependent), media) = sample(nested);
+        assert!(dependent);
+        assert_eq!(baseline, matched);
+        println!("{rows} items direct={direct:?} media={media:?}");
+        (media.calls - direct.calls, media.bytes - direct.bytes)
+    };
+    assert_eq!(extra(8), extra(8192));
+}

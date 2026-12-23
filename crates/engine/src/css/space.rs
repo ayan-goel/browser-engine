@@ -1,11 +1,39 @@
 use super::{
-    Computed, Float, WhiteSpace,
+    Computed, Float,
     declaration::Choice::{self, Value},
     token::{
         Token::{self, *},
         escaped, trim,
     },
 };
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WhiteSpace {
+    Normal,
+    Pre,
+    NoWrap,
+    PreLine,
+    PreWrap,
+    BreakSpaces,
+    PreserveBreaksNoWrap,
+}
+
+impl WhiteSpace {
+    pub fn collapses(self) -> bool {
+        !matches!(self, Self::Pre | Self::PreWrap | Self::BreakSpaces)
+    }
+
+    pub fn wraps(self) -> bool {
+        matches!(
+            self,
+            Self::Normal | Self::PreLine | Self::PreWrap | Self::BreakSpaces
+        )
+    }
+
+    pub(crate) fn preserves_breaks(self) -> bool {
+        !matches!(self, Self::Normal | Self::NoWrap)
+    }
+}
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct WhiteSpaceTrim(u8);

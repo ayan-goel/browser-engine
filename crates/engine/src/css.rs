@@ -39,6 +39,8 @@ mod position;
 pub(crate) use position::Position;
 mod line_keywords;
 #[cfg(test)]
+mod media_tests;
+#[cfg(test)]
 mod overflow_wrap_tests;
 #[cfg(test)]
 mod position_tests;
@@ -67,36 +69,8 @@ pub use edges::Edges;
 pub use float::Float;
 
 pub use line_keywords::{OverflowWrap, TextAlign};
-pub use space::WhiteSpaceTrim;
+pub use space::{WhiteSpace, WhiteSpaceTrim};
 use typography::INITIAL_SIZE;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WhiteSpace {
-    Normal,
-    Pre,
-    NoWrap,
-    PreLine,
-    PreWrap,
-    BreakSpaces,
-    PreserveBreaksNoWrap,
-}
-
-impl WhiteSpace {
-    pub fn collapses(self) -> bool {
-        !matches!(self, Self::Pre | Self::PreWrap | Self::BreakSpaces)
-    }
-
-    pub fn wraps(self) -> bool {
-        matches!(
-            self,
-            Self::Normal | Self::PreLine | Self::PreWrap | Self::BreakSpaces
-        )
-    }
-
-    pub(crate) fn preserves_breaks(self) -> bool {
-        !matches!(self, Self::Normal | Self::NoWrap)
-    }
-}
 
 fn elements(doc: &Document) -> Vec<NodeId> {
     let mut stack = vec![doc.root()];
@@ -133,8 +107,30 @@ pub fn compute_with_policy<'a>(
     linked: &dyn Fn(&str) -> Option<&'a str>,
     policy: InlinePolicy,
 ) -> HashMap<NodeId, Computed> {
+    resolve(doc, linked, policy, None).0
+}
+
+/// Compute offline screen styles at a CSS pixel width. Invalid widths
+/// ignore media blocks, as in `compute_with_policy`. The flag conservatively
+/// requests restyling on resize for any eligible sheet with a media block.
+pub fn compute_for_width<'a>(
+    doc: &'a Document,
+    linked: &dyn Fn(&str) -> Option<&'a str>,
+    policy: InlinePolicy,
+    width: f64,
+) -> (HashMap<NodeId, Computed>, bool) {
+    let width = (width.is_finite() && width >= 0.).then_some(width);
+    resolve(doc, linked, policy, width)
+}
+
+fn resolve<'a>(
+    doc: &'a Document,
+    linked: &dyn Fn(&str) -> Option<&'a str>,
+    policy: InlinePolicy,
+    width: Option<f64>,
+) -> (HashMap<NodeId, Computed>, bool) {
     let ids = elements(doc);
-    let mut sheets = cascade::stylesheets(doc, &ids, linked, policy);
+    let (mut sheets, has_media) = cascade::stylesheets(doc, &ids, linked, policy, width);
     let initial = Computed::default();
     let mut styles = HashMap::with_capacity(ids.len());
     let mut rem = INITIAL_SIZE;
@@ -246,5 +242,5 @@ pub fn compute_with_policy<'a>(
         ancestors.push((id, solid, child_context, variables));
         styles.insert(id, result);
     }
-    styles
+    (styles, has_media)
 }

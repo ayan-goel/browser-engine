@@ -13,9 +13,17 @@ The [computed line height](../decisions/180-line-normal.md) keeps that
 keyword distinct from an explicit factor of 1.2. Both use 19.2 px
 at the initial size.
 Linked sheets use a document-scoped lookup. Ignore missing sheets, imports,
-at-rules and unsupported selector lists. Support solid edges with one shared
-border color. Box percentages resolve during layout. Metadata stays hidden
-even with author display overrides.
+unsupported at-rules and unsupported selector lists. Support solid edges
+with one shared border color. Box percentages resolve during layout.
+Metadata stays hidden even with author display overrides.
+
+**Screen width.** `css::compute_for_width(doc, linked, policy, width)`
+returns the computed map and a Boolean. Supply the logical viewport
+width in CSS pixels before layout. Apply [bounded media blocks](../decisions/201-media-width.md)
+only for finite, nonnegative widths. A true flag means recompute on
+width change, even if no active rule matched. The widthless `compute`
+and `compute_with_policy` ignore every media block. HTML media attributes
+still accept only missing, empty, all or screen values.
 
 **Font shorthand.** In [offline styles](../decisions/198-font-shorthand.md),
 accept optional style and weight in either order, size, optional
@@ -311,8 +319,9 @@ Ignore a height requiring an unavailable width, including auto widths and
 the absent small viewport fallback. Resolve percentages against the
 element's computed font. Evaluate signed operands before clamping the
 result to a nonnegative finite value. Inherit numbers as factors and
-lengths or percentages as pixels. A resize reuses the map. A new style
-pass recomputes it. Negative literals remain invalid.
+lengths or percentages as pixels. A resize can reuse the map when
+the screen width flag is false. A new style pass recomputes it.
+Negative literals remain invalid.
 
 ## Fixture rendering
 
