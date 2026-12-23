@@ -102,6 +102,7 @@ pub(super) enum Part<'a> {
     Tabs(String, Inline),
     Marker(String, Inline),
     Image(Replacement<'a>),
+    Ruby(Box<ruby::Column<'a>>),
 }
 
 #[derive(Clone)]
@@ -142,6 +143,7 @@ impl Span<'_> {
                 style.line_height
             }
             Part::Image(image) => image.height(),
+            Part::Ruby(ref column) => column.height,
         }
     }
 }

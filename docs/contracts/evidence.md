@@ -74,6 +74,10 @@ paragraphs with explicit inline or inline list-item prefixes. Check the
 marker width, spacing and link. Require identical display lists, link
 regions, anchors and RGBA. Verify anonymous groups and nested fixup
 separately. Compare native and guest outputs for each policy mask.
+For [horizontal ruby](../decisions/174-ruby-flow.md), compare the 18
+display observations separately from authored geometry. Check independent
+stacked-line pixels, both link hits, wrap thresholds, ordinary fallback,
+v2 and v4 agreement and all four v4 style masks.
 For [inline flow items](../decisions/164-inline-list.md), require all
 eight spellings to agree in geometry and pixels. Check marker-only links,
 suffix hits, line fitting and mixed numbering. Compare native and guest

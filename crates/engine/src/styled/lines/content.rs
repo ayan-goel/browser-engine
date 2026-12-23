@@ -47,9 +47,9 @@ impl<'a> Lines<'a> {
         }
     }
 
-    pub fn marker(&mut self, marker: Span<'a>, wraps: bool, flow: &mut Flow<'_>) {
+    pub fn word_part(&mut self, part: Span<'a>, wraps: bool, flow: &mut Flow<'_>) {
         self.prepare(flow, Next::Text);
-        self.word.push(marker);
+        self.word.push(part);
         self.record_content(wraps);
     }
 
@@ -134,5 +134,15 @@ impl<'a> Lines<'a> {
             let at = end - space.closings + space.openings;
             self.insert_text(at, " ", space.style);
         }
+    }
+
+    pub fn into_row(mut self, measure: Measure<'_>) -> Vec<Span<'a>> {
+        // INVARIANT: a ruby row contains only no-wrap text and inline edges.
+        // Trailing collapsible whitespace never becomes part of its width.
+        debug_assert!(self.line.is_empty() && self.opening.is_empty());
+        for span in &mut self.word {
+            span.measure(measure);
+        }
+        self.word
     }
 }

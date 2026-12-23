@@ -15,10 +15,16 @@ pub enum Display {
     FlowRootListItem,
     RunIn,
     RunInListItem,
+    Ruby,
+    BlockRuby,
+    RunInRuby,
+    RubyBase,
+    RubyText,
 }
 
 enum Inner {
     Flow,
+    Ruby,
     FlowRoot,
 }
 
@@ -28,6 +34,12 @@ impl Display {
             [Name(s)] if s.eq_ignore_ascii_case("none") => return Some(Self::None),
             [Name(s) | EscapedName(s)] if escaped::matches(s, "contents") => {
                 return Some(Self::Contents);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "ruby-base") => {
+                return Some(Self::RubyBase);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "ruby-text") => {
+                return Some(Self::RubyText);
             }
             _ => {}
         }
@@ -44,6 +56,9 @@ impl Display {
                 }
                 Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "flow-root") => {
                     inner = Some(Inner::FlowRoot)
+                }
+                Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "ruby") => {
+                    inner = Some(Inner::Ruby)
                 }
                 Name(s) | EscapedName(s) if !list && escaped::matches(s, "list-item") => {
                     list = true
@@ -62,6 +77,11 @@ impl Display {
         }
         match (outside, inner, list) {
             (None, None, false) => None,
+            // Ruby alone defaults to inline. Internal roles never take an outer keyword.
+            (None | Some(Self::Inline), Some(Inner::Ruby), false) => Some(Self::Ruby),
+            (Some(Self::Block), Some(Inner::Ruby), false) => Some(Self::BlockRuby),
+            (Some(Self::RunIn), Some(Inner::Ruby), false) => Some(Self::RunInRuby),
+            (_, Some(Inner::Ruby), _) => None,
             (Some(Self::Inline), None | Some(Inner::Flow), false) => Some(Self::Inline),
             (Some(Self::Inline), None | Some(Inner::Flow), true) => Some(Self::InlineListItem),
             (Some(Self::Inline), Some(Inner::FlowRoot), _) => None,
@@ -75,16 +95,23 @@ impl Display {
         }
     }
 
+    pub(crate) fn is_ruby(self) -> bool {
+        matches!(self, Self::Ruby | Self::BlockRuby | Self::RunInRuby)
+    }
+
     pub(crate) fn is_run_in(self) -> bool {
-        matches!(self, Self::RunIn | Self::RunInListItem)
+        matches!(self, Self::RunIn | Self::RunInListItem | Self::RunInRuby)
     }
 
     pub(crate) fn is_inline(self) -> bool {
-        matches!(self, Self::Inline | Self::InlineListItem) || self.is_run_in()
+        matches!(
+            self,
+            Self::Inline | Self::InlineListItem | Self::Ruby | Self::RubyBase | Self::RubyText
+        ) || self.is_run_in()
     }
 
     pub(crate) fn is_block(self) -> bool {
-        matches!(self, Self::Block | Self::ListItem) || self.is_flow_root()
+        matches!(self, Self::Block | Self::ListItem | Self::BlockRuby) || self.is_flow_root()
     }
 
     pub(crate) fn is_flow_root(self) -> bool {
@@ -99,6 +126,13 @@ impl Display {
     }
 
     pub(super) fn adjusted(self, name: &str, root: bool, in_run_in: bool) -> Self {
+        if root {
+            match self {
+                Self::Ruby | Self::RunInRuby => return Self::BlockRuby,
+                Self::RubyBase | Self::RubyText => return Self::Block,
+                _ => {}
+            }
+        }
         if root && self.is_run_in() {
             return if self.is_list_item() {
                 Self::ListItem
@@ -107,6 +141,9 @@ impl Display {
             };
         }
         // Nested flow run-ins participate in their ancestor's inline group.
+        if in_run_in && self == Self::RunInRuby {
+            return Self::Ruby;
+        }
         if in_run_in && self.is_run_in() {
             return if self.is_list_item() {
                 Self::InlineListItem

@@ -160,6 +160,7 @@ mod nowrap;
 mod pending;
 mod pre_line;
 mod pre_wrap;
+mod ruby;
 mod run_in;
 mod space_replay;
 mod space_trim;

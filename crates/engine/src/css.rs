@@ -26,6 +26,8 @@ mod line_calc;
 mod line_tests;
 #[cfg(test)]
 mod list_tests;
+#[cfg(test)]
+mod ruby_tests;
 mod selector;
 mod space;
 #[cfg(test)]

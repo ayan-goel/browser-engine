@@ -121,6 +121,15 @@ impl Case {
             (VALID, 24) | (COMPUTED, 27) => ("block", "block"),
             (VALID, 37) | (COMPUTED, 40) => ("none", "none"),
             (VALID, 43) | (COMPUTED, 46) => ("contents", "contents"),
+            (VALID, 49) | (COMPUTED, 51) => ("ruby", "ruby"),
+            (VALID, 50) | (COMPUTED, 52) => ("ruby-base", "ruby-base"),
+            (VALID, 51) | (COMPUTED, 53) => ("ruby-text", "ruby-text"),
+            (VALID, 68) | (COMPUTED, 70) => ("block ruby", "block ruby"),
+            (VALID, 69) | (COMPUTED, 71) => ("ruby block", "block ruby"),
+            (VALID, 95) | (COMPUTED, 97) => ("inline ruby", "ruby"),
+            (VALID, 96) | (COMPUTED, 98) => ("ruby inline", "ruby"),
+            (VALID, 122) | (COMPUTED, 124) => ("run-in ruby", "run-in ruby"),
+            (VALID, 123) | (COMPUTED, 125) => ("ruby run-in", "run-in ruby"),
             (VALID, 47) | (COMPUTED, 49) => ("flow", "block"),
             (VALID, 58) | (COMPUTED, 60) => ("block flow", "block"),
             (VALID, 59) | (COMPUTED, 61) => ("flow block", "block"),
@@ -169,27 +178,11 @@ impl Case {
             (VALID, 131) | (COMPUTED, 133) => ("list-item flow run-in", "run-in list-item"),
             (
                 VALID,
-                19..=20
-                | 26..=36
-                | 40..=41
-                | 49..=51
-                | 62..=69
-                | 87..=96
-                | 105..=110
-                | 114..=123
-                | 132..=137,
+                19..=20 | 26..=36 | 40..=41 | 62..=67 | 87..=94 | 105..=110 | 114..=121 | 132..=137,
             )
             | (
                 COMPUTED,
-                22..=23
-                | 29..=39
-                | 43..=44
-                | 51..=53
-                | 64..=71
-                | 89..=98
-                | 107..=112
-                | 116..=125
-                | 134..=139,
+                22..=23 | 29..=39 | 43..=44 | 64..=69 | 89..=96 | 107..=112 | 116..=123 | 134..=139,
             ) => return true,
             _ => panic!("unreviewed display call {self:?}"),
         };

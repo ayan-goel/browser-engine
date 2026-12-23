@@ -12,6 +12,7 @@ mod links;
 mod marker;
 mod picture;
 mod replacement;
+mod ruby;
 mod run_in;
 mod trim;
 pub use picture::Picture;
@@ -104,9 +105,15 @@ pub fn with_images(
             }
         };
         let Some(node) = doc.get(id) else { continue };
+        let ruby = ruby::Context::new(doc, styles, &trimmed, plan.as_ref());
         let style = match &node.kind {
             NodeKind::Document => inherited,
             NodeKind::Text(text) => {
+                if inherited.display.is_ruby()
+                    && ruby.pair(id, inherited, link, &mut pending, &mut lines, &mut flow)
+                {
+                    continue;
+                }
                 lines.text(
                     trimmed.visible(id, text),
                     Inline::new(inherited, link),
@@ -122,13 +129,17 @@ pub fn with_images(
                 if style.display == Display::None {
                     continue;
                 }
-                let mut id_attr = attributes.get("id");
+                if style.display == Display::RubyBase
+                    && ruby.pair(id, inherited, link, &mut pending, &mut lines, &mut flow)
+                {
+                    continue;
+                }
+                let (owner, id_attr) =
+                    links::bind(id, name, attributes, plan.as_ref(), &mut flow.scene);
+                link = owner.or(link);
                 let ordinal = if let Some(plan) = &plan {
-                    link = plan.links.get(&id).copied().or(link);
-                    id_attr = id_attr.filter(|key| plan.anchors.get(key.as_str()) == Some(&id));
                     plan.numbers.get(&id).copied()
                 } else {
-                    link = links::register(name, attributes, &mut flow.scene).or(link);
                     marker::number(
                         style.display,
                         name,
@@ -203,7 +214,7 @@ pub fn with_images(
                         pending.push(Visit::End(edge));
                     }
                     if let Some(span) = marker {
-                        lines.marker(span, style.white_space().wraps(), &mut flow);
+                        lines.word_part(span, style.white_space().wraps(), &mut flow);
                     }
                     if name == "img" {
                         if let Some(alt) = attributes.get("alt") {
