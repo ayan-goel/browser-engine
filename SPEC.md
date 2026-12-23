@@ -371,7 +371,14 @@ owner and the ordinary service builds separate.
   and its aliases `preserve-breaks`, `preserve-breaks wrap` and
   `wrap preserve-breaks`. Accept [pre-wrap](docs/decisions/147-preserve-wrap.md)
   and `preserve` alone or paired with `wrap`. Either order is valid for each pair. Inherit
-  the complete mode and reject unsupported combinations.
+  the mode. Support [white-space-trim](docs/decisions/156-space-trim.md)
+  as a non-inherited longhand and one contiguous shorthand component.
+  Accept none or any nonempty subset of discard-before, discard-after
+  and discard-inner, in any order and without repeats. Reset omitted
+  components to their initial values. Keep normal, pre, pre-line and
+  pre-wrap standalone. Reject unsupported combinations as a unit.
+  Read the computed mode and flags through `white_space()` and
+  `white_space_trim()` respectively.
   For [solid sRGB](docs/decisions/125-modern-rgb.md), accept three
   space-separated numeric or percentage channels in any combination
   in `rgb()` and `rgba()`, with optional slash alpha. Keep legacy comma
@@ -415,6 +422,11 @@ owner and the ordinary service builds separate.
   trailing pre-wrap whitespace from fit while retaining its full advance
   for paint and link hits. Align preserved tabs in pre and pre-wrap to
   eight-space stops from the block content edge.
+  Before collapse and line fitting, discard adjacent collapsible whitespace
+  outside the requested edges. For inner trimming, remove leading and
+  trailing document whitespace inside inlines. In blocks trim through the
+  last leading newline and from the first trailing newline, retaining
+  indentation on content lines. Keep explicit breaks and image boundaries.
   In styled normal flow, `display:contents` contributes no box, anchor
   coordinate, decoration or hit area of its own. Lay out text and child
   boxes in place. Preserve DOM relationships, inheritance, link ownership
@@ -679,6 +691,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.79-link-audit.1 | 2026-12-22 | [Verifier linkage audit](docs/progress.md#verifier-linkage-audit) checks test-only trust APIs in the signed reader and synthetic composition (M4, F03, S04). |
 | 0.79-paint-index.1 | 2026-12-22 | [Frame viewport reuse](docs/progress.md#frame-viewport-reuse) measures repeated clip setup during retained CPU paint (M6, R08–R09, S03, V01–V04). No contract or gate change. |
 | 0.79-flow-root.1 | 2026-12-22 | [Block flow roots](docs/progress.md#block-flow-roots) in normal flow, including list markers, margin boundaries and links (M6, X1, R04–R09, S03, V01–V04). |
+| 0.79-space-trim.1 | 2026-12-22 | [Whitespace at box edges](docs/progress.md#whitespace-at-box-edges) covers trimming before inline flow and the pinned shorthand observations (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |

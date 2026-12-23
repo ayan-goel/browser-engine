@@ -9,11 +9,14 @@ within each importance level. Only the fixture caller supplies linked CSS.
 The M1 layout path remains separate. See [ADR 009](../decisions/009-styles.md).
 
 Each `Computed` entry contains a display mode, font and line height, a whitespace
-mode, an underline flag, colors, dimensions and edges. Box percentages stay in CSS
+mode and trim flags, an underline flag, colors, dimensions and edges. Box percentages stay in CSS
 units, so `Length::Percent(50.)` means half the relevant basis. Layout resolves
 them against the containing block. Border widths already account for suppressed sides.
-The [whitespace mode](../decisions/124-nowrap.md) distinguishes normal, pre and
-nowrap. The fixture pass recognizes underline or none and solid or absent
+The [whitespace parser](../../crates/engine/src/css/space.rs) packs five
+modes and three independent trim flags in one byte after cascade.
+For documents with [trim rules](../decisions/156-space-trim.md), two
+[tree walks](../../crates/engine/src/styled/trim.rs) find the surviving
+text slices before line layout. The fixture pass recognizes underline or none and solid or absent
 borders. It omits per-side colors and font shorthand.
 
 The [display parser](../../crates/engine/src/css/display.rs)

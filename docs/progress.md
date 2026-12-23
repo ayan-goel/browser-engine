@@ -173,6 +173,65 @@ checksums, `sh tests/single-engine.sh`, `python3 tests/documentation.py`
 (187 documents) and `git diff --cached --check` passed. No workspace-wide
 suite, Mac run, live loads, permission changes or gate changes.
 
+## Whitespace at box edges
+
+**2026-12-22 · Revision 0.79-space-trim.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 156](decisions/156-space-trim.md) adds shorthand and longhand
+trimming before whitespace collapse. The initial declaration check
+and five geometry cases failed on the old engine. Applying cuts to
+borrowed text before formatting kept the existing tab, wrap, decoration
+and hit logic. The tradeoff is two extra tree walks on trimmed pages
+and a scan of computed styles on every layout. The first separate flag
+field grew a style to 240 bytes. Packing the mode and three flags together
+kept the 232-byte style, 176-byte declaration and 592-byte specified
+style on x86-64 Linux with Rust 1.88.0. Read the mode through
+`white_space()` now. The old field no longer exists.
+
+All 24 WPT checksums passed. Debug and release each passed 152 CSS
+and styled layout tests, eight WPT tests and strict Clippy for engine
+library and tests and the embedded trim test. Scoped formatting,
+the single-engine guard, documentation and staged diff checks passed.
+Both profiles of the [replay](verification/rendering.md#offline-white-space-vectors)
+matched the 22 newly supported spellings against literal cuts at both
+widths. The existing invalid-value test now rejects a duplicate in
+`wrap discard-before discard-before`, since `wrap discard-before`
+is valid. The [unchanged selection](../tests/wpt/README.md#combined-observations)
+has 402 matches, 185 known failures and five skips in 592 observations,
+with no unexpected results. Whitespace accounts for 65 matches in 72 calls.
+Five break-spaces cases and two preserve-breaks with nowrap remain open.
+A separate release probe verified 240 explicit component orders. For
+each of five modes and eight trim subsets it tried all six orders of
+collapse, wrap and the grouped trim value, reversing active trim flags
+and checking the canonical computed order. This adds no WPT rows.
+
+Against `6b17fe6`, all 618 [allocation rows](../benchmarks/README.md#viewport-allocation-requests)
+from the two release example binaries matched, as did all twelve
+[scene and frame streams](../benchmarks/compact-edges.md#reproduction).
+These workloads contain no trimming. A temporary probe using the same
+counter measured layout alone at 320 px with 10 px advances. Each row
+was `<div>A <a href=x> B </a> C</div>` with all three flags on the link.
+The normal control omitted the four spaces. The scenes matched. One
+row took 22 requests for 4,552 bytes against 15 for 3,780. With 1,000
+rows the totals were 4,067 for 2,605,172 against 4,048 for 2,190,192.
+The first probe linked the stale baseline library and failed its scene
+comparison. Rebuilding and checking the flags confirmed the tested code.
+These are requested bytes, with no timing or peak memory claim.
+
+The import-free module smoke passed. Guest size increased from
+3,224,716 to 3,235,784 bytes. With that same release guest, both
+[Wasmi cases](../crates/isolator/tests/space_trim.rs) passed under debug
+and release hosts, comparing complete native replies and independently
+cut controls, including linked pixels, masks and hit regions.
+
+The [fixed paint check](decisions/071-paint-checkpoint.md) failed with
+`Output` at 5,753,000 fuel. Four of five release tests passed.
+The failure diagnostic found 200 then 22,720 painted pixels starting
+at 5,797,000 fuel. This does not pass the fixed check. Keep both fuel
+settings unchanged and repeat on the combined build and Apple Silicon.
+No Mac, signed, full workspace or live loading checks ran here.
+No permission, distribution or gate change.
+
 ## Offline Mac signature checks
 
 **2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**

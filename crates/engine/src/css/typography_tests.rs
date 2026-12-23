@@ -40,9 +40,9 @@ fn defaults_and_overrides_for_links_and_text() {
     assert!(!style(page, "z").underline);
     assert_eq!(style(page, "z").color, 0x008000ff);
     let pre = style(page, "p");
-    assert!(pre.white_space == Pre && pre.font.mono);
+    assert!(pre.white_space() == Pre && pre.font.mono);
     let i = style(page, "i");
-    assert!(i.font.italic && i.white_space == Normal && !i.font.mono);
+    assert!(i.font.italic && i.white_space() == Normal && !i.font.mono);
     let h = style(page, "h");
     assert_eq!(h.display, Display::Block);
     assert!(h.font.bold);
@@ -59,10 +59,10 @@ fn invalid_values_cannot_erase_valid_text_declarations() {
         line-height:normal; font-size:initial; white-space:unset"></span></div>"#;
     let x = style(page, "x");
     assert_eq!(x.font.size, 12.);
-    assert!(x.font.bold && x.font.mono && x.font.italic && x.underline && x.white_space == Pre);
+    assert!(x.font.bold && x.font.mono && x.font.italic && x.underline && x.white_space() == Pre);
     assert_eq!(x.line_height, 18.);
     let y = style(page, "y");
-    assert!(!y.font.bold && !y.font.mono && !y.font.italic && y.white_space == Pre);
+    assert!(!y.font.bold && !y.font.mono && !y.font.italic && y.white_space() == Pre);
     assert_eq!(y.line_height, 19.2);
 }
 
@@ -154,7 +154,7 @@ fn pinned_white_space_declarations_before_cascade() {
         let count = super::declaration::declarations(&css).len();
         assert_eq!(count, expected, "{case:?}");
     }
-    assert_eq!((accepted, invalid, known), (25, 18, 29));
+    assert_eq!((accepted, invalid, known), (47, 18, 7));
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn whitespace_requires_one_complete_supported_combination() {
         "nowrap initial",
         "no/**/wrap",
         "collapse inherit",
-        "wrap discard-before",
+        "wrap discard-before discard-before",
         "preserve-wrap",
         "wrapcollapse",
     ] {
@@ -193,9 +193,9 @@ fn whitespace_requires_one_complete_supported_combination() {
         <div style='white-space:wrap'><i id=a></i>
         <i id=b style='white-space:colla\70 se WRAP'></i>
         <i id=c style='white-space:unset'></i></div>";
-    assert_eq!(style(page, "a").white_space, Pre);
-    assert_eq!(style(page, "b").white_space, Normal);
-    assert_eq!(style(page, "c").white_space, Pre);
+    assert_eq!(style(page, "a").white_space(), Pre);
+    assert_eq!(style(page, "b").white_space(), Normal);
+    assert_eq!(style(page, "c").white_space(), Pre);
 }
 
 #[test]
@@ -208,9 +208,9 @@ fn nowrap_inherits_and_resets_both_components() {
         <i id=e style='white-space:pre;white-space:collapse N\6f Wrap'></i>
         <i id=f style='white-space:nowrap;white-space:preserve wrap nowrap!important'></i></div>";
     for id in ["x", "a", "b", "d", "e", "f"] {
-        assert_eq!(style(page, id).white_space, NoWrap, "{id}");
+        assert_eq!(style(page, id).white_space(), NoWrap, "{id}");
     }
-    assert_eq!(style(page, "c").white_space, Normal);
+    assert_eq!(style(page, "c").white_space(), Normal);
 }
 
 #[test]
@@ -224,10 +224,10 @@ fn pre_line_cascades_as_one_mode_through_preformatted_defaults() {
         <i id=f style='white-space:preserve-breaks nowrap!important'></i>
         <pre id=g></pre></div>";
     for id in ["x", "a", "b", "d", "e", "f"] {
-        assert_eq!(style(page, id).white_space, PreLine, "{id}");
+        assert_eq!(style(page, id).white_space(), PreLine, "{id}");
     }
-    assert_eq!(style(page, "c").white_space, Normal);
-    assert_eq!(style(page, "g").white_space, Pre);
+    assert_eq!(style(page, "c").white_space(), Normal);
+    assert_eq!(style(page, "g").white_space(), Pre);
 }
 
 #[test]
@@ -240,8 +240,8 @@ fn pre_wrap_cascades_as_one_inherited_mode() {
         <i id=e style='white-space:pre;white-space:PrE-\77 rap'></i>
         <i id=f style='white-space:preserve discard-after!important'></i></div>";
     for id in ["x", "a", "b", "d", "e", "f"] {
-        assert_eq!(style(page, id).white_space, PreWrap, "{id}");
+        assert_eq!(style(page, id).white_space(), PreWrap, "{id}");
     }
     assert!(PreWrap.wraps() && !PreWrap.collapses());
-    assert_eq!(style(page, "c").white_space, Normal);
+    assert_eq!(style(page, "c").white_space(), Normal);
 }

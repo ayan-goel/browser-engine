@@ -27,6 +27,9 @@ mod line_tests;
 #[cfg(test)]
 mod list_tests;
 mod selector;
+mod space;
+#[cfg(test)]
+mod space_trim_tests;
 #[cfg(test)]
 mod tests;
 mod token;
@@ -40,6 +43,7 @@ pub use dimensions::Length;
 pub use display::{Display, ListStyleType};
 pub use edges::Edges;
 use lengths::BoxLengths;
+pub use space::WhiteSpaceTrim;
 use typography::{INITIAL_SIZE, NORMAL};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,7 +76,7 @@ pub struct Computed {
     pub font: Font,
     pub line_height: f64,
     pub underline: bool,
-    pub white_space: WhiteSpace,
+    spacing: space::Spacing,
     pub color: u32,
     pub background: u32,
 }
@@ -96,7 +100,7 @@ impl Default for Computed {
             },
             line_height: INITIAL_SIZE * NORMAL,
             underline: false,
-            white_space: WhiteSpace::Normal,
+            spacing: space::Spacing::new(WhiteSpace::Normal, WhiteSpaceTrim::default()),
             color: 0x000000ff,
             background: 0,
         }

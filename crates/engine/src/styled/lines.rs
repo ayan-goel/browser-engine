@@ -58,7 +58,7 @@ impl<'a> Lines<'a> {
             }
             // Closing an empty padded inline materializes its edges before
             // the next word. Keep its separator pending across further spaces.
-            if edge.style.white_space == WhiteSpace::PreLine
+            if edge.style.white_space() == WhiteSpace::PreLine
                 && self.space.as_ref().is_some_and(|space| space.wraps)
             {
                 self.suppress_space = true;

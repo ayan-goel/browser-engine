@@ -64,3 +64,6 @@ separately. Roll back the mode, tab runs, fitting and expectations
 together, restore the four controls and rebuild the guest. Repeat the
 [fixed checkpoint](071-paint-checkpoint.md) after integration.
 No new dependency, storage, permission, UI or gate change.
+
+[ADR 156](156-space-trim.md) subsequently separates non-inherited trim
+flags from the inherited mode and replaces the field with accessors.

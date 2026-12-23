@@ -316,15 +316,16 @@ on the rebuilt guest before integration.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in debug and release. Verify the [72 calls](../../tests/wpt/README.md#white-space-selection)
-separately from the Cargo test count. Require 25 accepted declarations,
-18 invalid rejections and 29 rejected positive calls. Check for 43 matches,
-29 known failures and no skips. Require each known failure to retain
-`normal`, `pre`, `nowrap`, `pre-line` and `pre-wrap` in separate documents. Verify the following
+separately from the Cargo test count. Require 47 accepted declarations,
+18 invalid rejections and seven rejected positive calls. Check for 65 matches,
+seven known failures and no skips. Require each known failure to retain
+`normal`, `pre`, `nowrap`, `pre-line`, `pre-wrap` and
+`preserve nowrap discard-before discard-after discard-inner` in separate documents. Verify the following
 width in each. Review every changed result under [ADR 122](../decisions/122-white-space-vectors.md)
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 402 matches, 185 known failures and five skips across 592 observations.
+give 424 matches, 163 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run
@@ -363,6 +364,25 @@ pixels against eight spaces, a 10,000-space sequence with a measurement
 counter, cancellation, and 4,095 through 4,097 scalars for text and tabs.
 Repeat the guest smoke and fixed paint checks above. Compare the six
 allocation workloads and twelve scene and frame streams against `f03f752`.
+
+For [box trimming](../decisions/156-space-trim.md), run
+`cargo test --offline --locked -p engine --lib space_trim` in both profiles.
+Compare [edge cases](../../crates/engine/src/styled/tests/space_trim.rs)
+at 29 and 320 px, including nested modes and indentation across nodes.
+Check the existing run budget and cancellation after removing large
+edge sequences. The WPT integration test compares all 22 spellings
+against separately cut text with pinned fonts at 40 and 320 px.
+Require identical scenes and RGBA. Repeat the allocation and scene
+comparisons above against `6b17fe6`.
+
+Run `sh tests/module.sh` and `sh tests/build-renderer.sh`, then
+`export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"`. Run
+`cargo test --offline --locked -p isolator --features embedded --test space_trim`
+in both host profiles. Require [guest](../../crates/isolator/tests/space_trim.rs)
+and native reply bytes, linked pixels, hit regions and literal controls
+to agree under all four masks. Run
+`cargo test --offline --locked -p isolator --release --features paint-checkpoint --lib -- --nocapture`
+separately. Record both fixed samples or the failure diagnostic.
 
 ## Reader acceptance replay
 

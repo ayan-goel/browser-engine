@@ -158,6 +158,7 @@ mod nowrap;
 mod pending;
 mod pre_line;
 mod pre_wrap;
+mod space_trim;
 
 #[test]
 fn white_space_aliases_match_line_breaks_and_pixels() {

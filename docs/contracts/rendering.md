@@ -146,7 +146,7 @@ cannot grant a new document destination.
 Resolve percentage widths, margins and padding against the content width.
 An indefinite containing height makes percentage height auto. Collapse only
 adjacent vertical block margins. Inline content creates anonymous lines.
-Inherit [one of five modes](../decisions/147-preserve-wrap.md) in `Computed.white_space`.
+Inherit [one of five modes](../decisions/147-preserve-wrap.md) through `Computed::white_space()`.
 
 | Mode | ASCII whitespace | Soft wrapping |
 | --- | --- | --- |
@@ -169,7 +169,23 @@ In pre and pre-wrap, use eight-space tab stops from the block content
 edge. Skip a stop less than half a ch away. Keep source tabs in the DOM
 and use a blank run with the actual advance in the scene.
 
-Unsupported combinations leave the prior mode intact. Trim collapsed
+Read [trim flags](../decisions/156-space-trim.md) through
+`Computed::white_space_trim()`. The mode inherits by default. The flags
+reset to none unless specified or explicitly inherited. The shorthand
+resets both independently, including under `unset`. Accept a single
+trim group containing `none` or a permutation of distinct
+`discard-before`, `discard-after` and `discard-inner` keywords.
+Use it by itself or with the supported collapse and wrapping components.
+Apply `white-space-trim` independently in cascade order.
+
+Remove outside collapsible spaces, tabs and unpreserved newlines at
+the selected edges before measuring text. Discard all inner edge
+whitespace on inlines. On blocks cut through the last leading LF and
+from the first trailing LF, retaining spaces and tabs on content lines.
+Explicit breaks, images and child blocks interrupt a whitespace sequence.
+Boxless wrappers supply no trim boundary. Hidden content is absent.
+
+Unsupported combinations leave the prior mode and flags intact. Trim collapsed
 spaces at line edges. Keep the first space's style and any soft break
 in a collapsed sequence. Use the nearest common ancestor's wrapping
 mode at inline image boundaries. Keep visible `br` breaks in every mode.

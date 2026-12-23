@@ -12,6 +12,7 @@ mod links;
 mod marker;
 mod picture;
 mod replacement;
+mod trim;
 pub use picture::Picture;
 #[cfg(test)]
 mod tests;
@@ -59,6 +60,7 @@ pub fn with_images(
         measure,
     };
     let mut lines = Lines::default();
+    let trimmed = trim::TextRanges::collect(doc, styles);
     let mut suspended = Vec::new();
     let root = Computed::default();
     let mut block_style = &root;
@@ -96,9 +98,9 @@ pub fn with_images(
             NodeKind::Document => inherited,
             NodeKind::Text(text) => {
                 lines.text(
-                    text,
+                    trimmed.visible(id, text),
                     Inline::new(inherited, link),
-                    inherited.white_space,
+                    inherited.white_space(),
                     &mut flow,
                 );
                 continue;
@@ -124,11 +126,11 @@ pub fn with_images(
                 // opening a box or reserving an anchor. Restore image wrapping
                 // on exit even when there was no inline fragment to close.
                 if matches!(style.display, Display::Inline | Display::Contents)
-                    && style.white_space.wraps() != inherited.white_space.wraps()
+                    && style.white_space().wraps() != inherited.white_space().wraps()
                 {
                     pending.push(Visit::RestoreWrap(
                         lines.content_count(),
-                        inherited.white_space.wraps(),
+                        inherited.white_space().wraps(),
                     ));
                 }
                 let id_attr = attributes.get("id");
@@ -192,7 +194,7 @@ pub fn with_images(
                         && let Some(replacement) =
                             Replacement::resolve(edge, attributes, image, &flow)
                     {
-                        lines.image(replacement, inherited.white_space.wraps(), &mut flow);
+                        lines.image(replacement, inherited.white_space().wraps(), &mut flow);
                         continue;
                     }
                     if edge.needed() {
@@ -201,7 +203,12 @@ pub fn with_images(
                     }
                     if name == "img" {
                         if let Some(alt) = attributes.get("alt") {
-                            lines.text(alt, Inline::new(style, link), style.white_space, &mut flow);
+                            lines.text(
+                                alt,
+                                Inline::new(style, link),
+                                style.white_space(),
+                                &mut flow,
+                            );
                         }
                         continue;
                     }
