@@ -175,6 +175,7 @@
 | [196 · Field Notes start screen](196-field-notes.md) | Design study only | M7, D01, B01–B05, three offline chapter actions in a separate AppKit study |
 | [197 · Functional selector lists](197-selector-lists.md) | Offline fixtures | M6, X1, R03, R05–R06, R08–R09, S03, V01–V04, bounded compounds, specificity, recovery and restyle |
 | [198 · Font shorthand](198-font-shorthand.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, five typography choices, element defaults and exact masked frames |
+| [199 · Logical margins and padding](199-logical-edges.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, horizontal LTR side mapping, cascade and resize |
 | [200 · Independent study tabs](200-study-tabs.md) | Design study only | M7, D01, B01–B05, selection and close with separate local readers |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

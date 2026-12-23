@@ -125,6 +125,54 @@ repeat on the integrated guest. The earlier 240 local rows, combined
 build, workspace suite and Mac checks were outside this run. No
 permission, budget or gate change.
 
+## Logical edges
+
+**2026-12-23 · Revision 0.88-logical.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 199](decisions/199-logical-edges.md) maps the four margin and
+padding shorthands and eight longhands onto physical slots in horizontal LTR.
+Parsing a pair as one declaration keeps a bad second component from
+overwriting the first side. Keeping separate logical winners until
+layout would lose source order across the two sets of names. This
+choice assumes fixed writing direction. Rollback can rebuild the
+element defaults for a winning side to preserve the existing style
+budget. No new layout path, dependency, permission or gate change.
+
+With the new [local cases](../tests/compat/logical_edges.md) on
+`d52b878`, Linux debug failed all 32 positive cases and passed the
+16 rejection controls. Typed lengths and the calculation boundary
+control failed too. The first nested document was 6 px tall instead
+of 20. The 200 px guest with mask zero reported 21 px instead of 23.
+
+On x86-64 Linux 6.8.0-147-generic with Rust 1.88.0 and one offline
+job, [scoped checks](verification/rendering.md#logical-edges) in
+debug and release passed 375 CSS, styled layout and paint tests, five
+logical edge tests, seven box sizing tests, nine WPT tests and eight
+allocation tests each. All 48 unique logical rows, the separate 24 box
+sizing rows and 592 pinned observations passed in each profile with
+no failures, skips, crashes or timeouts. The 16 fixture and 24 WPT
+checksums matched. Computed, declaration and specified sizes remained
+232, 176 and 592 bytes. Ordinary sibling checks still requested 31
+allocations and 7,706 bytes at eight siblings and 8,225 allocations
+and 4,999,946 bytes at 8,192. All six release viewport allocation
+streams matched `d52b878` byte for byte over three warm-ups and 100
+measured cycles each. These counts cover retained scroll, reflow and
+paint. They give no timing or peak memory estimate.
+
+Both host profiles passed the embedded guest test on the same release
+module. All eight complete replies and 96,000 independent pixel and hit
+pairs matched per profile. The [unmodified paint study](decisions/071-paint-checkpoint.md)
+passed five of seven library tests per profile. V2 and v4 returned
+Output at 6,012,000 and 6,017,000 fuel. V2 found 185 then 21,760 pixels from 6,024,000.
+V4 found 137 then 17,600 from 6,029,000. These diagnostics leave
+both tests failing. Keep the fixed checks for integration.
+
+Strict scoped Clippy passed for both crates in both profiles.
+Formatting, the single-engine guard, 249-document validation and
+staged whitespace checks passed. No workspace suite, full local
+corpus, Mac checks or live loads ran. Repeat the guest and paint
+checks on the combined changes before updating aggregate evidence.
+
 ## Directory and layout verification
 
 **2026-12-23 · Revision 0.87 · M6, M7 · X1, D01, R05–R09, S03**

@@ -61,6 +61,7 @@ pub(super) fn side(name: &str) -> Option<usize> {
 pub(super) enum Sides<T> {
     All([Choice<T>; 4]),
     One(usize, Choice<T>),
+    Pair([usize; 2], [Choice<T>; 2]),
 }
 
 impl<T: Copy> Sides<T> {
@@ -94,10 +95,40 @@ impl<T: Copy> Sides<T> {
         }))
     }
 
+    pub fn pair(
+        indices: [usize; 2],
+        tokens: &[Token<'_>],
+        parse: impl Fn(&[Token<'_>]) -> Option<T>,
+    ) -> Option<Self> {
+        // A CSS-wide keyword must own the entire pair. Validate the second
+        // component before publishing either side to the cascade.
+        let values = Choice::parse(tokens, false, |v| {
+            let mut parts = v.split(|t| *t == Space).filter(|part| !part.is_empty());
+            let start = parse(parts.next()?)?;
+            let end = match parts.next() {
+                Some(part) => parse(part)?,
+                None => start,
+            };
+            parts.next().is_none().then_some([start, end])
+        })?;
+        Some(Self::Pair(
+            indices,
+            match values {
+                Initial => [Initial; 2],
+                Inherit => [Inherit; 2],
+                Value(items) => items.map(Value),
+            },
+        ))
+    }
+
     pub fn apply(&self, target: &mut [Choice<T>; 4]) {
         match *self {
             Self::All(values) => *target = values,
             Self::One(index, value) => target[index] = value,
+            Self::Pair([start, end], [a, b]) => {
+                target[start] = a;
+                target[end] = b;
+            }
         }
     }
 }

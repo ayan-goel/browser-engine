@@ -85,6 +85,12 @@ keep a separate count of 48 unique rows. Require four link widths,
 the independent control and all following heights. Report specificity,
 edited link boundaries and exact masked guest replies separately.
 
+**Logical edges (V01–V02, X1).** Count the [48 unique inputs](../../tests/compat/logical_edges.md)
+only after all eight computed sides and a trailing width agree. Keep
+the limits, cancellation, resize and guest controls outside that count.
+Check complete guest replies and independent pixel and hit expectations
+at both widths under every style mask.
+
 **Authored sizing cases (V01–V02, X1).** Keep the [24 local border
 rectangles](../../tests/compat/box_sizing.md) separate from WPT.
 Count each unique fragment once. Check resize, cancellation, guest

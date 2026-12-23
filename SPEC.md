@@ -510,6 +510,12 @@ owner and the ordinary service builds separate.
   family list using the existing faces. Reset omitted fields to normal.
   Support standalone inherit, unset, initial, revert and revert-layer.
   Reject unsupported combinations or unavailable query widths as a unit.
+  In horizontal LTR fixtures, cascade [logical edges](docs/decisions/199-logical-edges.md)
+  for `margin-inline`, `padding-inline`, `margin-block`, `padding-block`
+  and each `-start` and `-end` longhand. Inline maps to left then right,
+  block to top then bottom. Apply one value to both ends or two in order.
+  Reject invalid lists as a unit. Share physical side priority, CSS-wide
+  resets and used lengths. Keep RTL and vertical writing out of scope.
   Inherit [text-align](docs/decisions/189-text-align.md) in styled fixtures.
   Retain start (initial), left, center, right and end as distinct values
   through `Computed::text_align()`. Ignore unsupported declarations as a unit.
@@ -1010,6 +1016,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.88-study-tabs.1 | 2026-12-23 | [Offscreen tab selection](docs/progress.md#offscreen-tab-selection) checks local reader identity, close, zoom and background delivery (M7, D01, B01–B05). |
 | 0.88-selector-lists.1 | 2026-12-23 | [Functional selector lists](docs/progress.md#functional-selector-lists) add bounded compound alternatives and exclusions to the offline cascade (M6, X1, R03, R05–R06, R08–R09, S03, V01–V04). |
 | 0.88-font.1 | 2026-12-23 | [Font shorthand](docs/progress.md#font-shorthand) in the offline typography cascade (M6, X1, R05–R09, S03, V01–V04). |
+| 0.88-logical.1 | 2026-12-23 | [Logical edges](docs/progress.md#logical-edges) share the horizontal LTR margin and padding cascade in offline fixtures (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.87 | 2026-12-23 | [Directory and layout verification](docs/progress.md#directory-and-layout-verification) covers 240 local observations, paired layout timings and offscreen chapter selection (M6, M7, X1, D01, R05–R09, S03). |
 | 0.87-directory.1 | 2026-12-23 | [Directory rows](docs/progress.md#directory-rows) check selection, wrapping, color and destination boundaries together (M6, X1, R05–R09, V01–V04). |
 | 0.87-field-notes.1 | 2026-12-23 | [Offscreen Field Notes](docs/progress.md#offscreen-field-notes) explores the local start screen and chapter selection (M7, D01, B01–B05). No shipping change. |

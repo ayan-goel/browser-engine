@@ -20,6 +20,11 @@ Each `Computed` entry contains display and position, font and line height, a whi
 mode and trim flags, an underline flag, colors, dimensions and edges. Box percentages stay in CSS
 units, so `Length::Percent(50.)` means half the relevant basis. Layout resolves
 them against the containing block. Border widths already account for suppressed sides.
+[Logical margin and padding names](../../crates/engine/src/css/dimensions.rs)
+select one physical side or an ordered [pair](../../crates/engine/src/css/edges.rs)
+before the cascade. Rollback restores element defaults only on winning
+sides. The existing accessors expose all four computed values in
+physical order. See [ADR 199](../decisions/199-logical-edges.md).
 [Box sizing](../../crates/engine/src/css/box_sizing.rs) converts declared
 dimensions to content dimensions for layout and known query widths.
 The [unit tags](../../crates/engine/src/css/lengths.rs) share one byte for
