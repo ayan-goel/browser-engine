@@ -102,6 +102,16 @@ also checks native objects and the embedded guest.
 Keep [signing evidence](decisions/105-audit-scope.md#signed-build-and-closure)
 specific to the target build.
 
+### Development launch rules
+
+The [development study](decisions/168-team-seal.md) requires the same local
+approval and prerequisites as the signed composition. On Apple Silicon
+run `sh tests/composition/run.sh --signed-composition --team-seal`.
+Expect the ordinary signed session and its two refusal controls, then
+verification of all four combined team and role rules and a matching
+session on the copy. The ordinary evidence capture is a separate run.
+Keep signer inputs, temporary packages and tool diagnostics private.
+
 ### Service signing study
 
 On Linux or macOS run `python3 -B tests/service-seal/test_metadata.py`

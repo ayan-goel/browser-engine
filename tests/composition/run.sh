@@ -7,12 +7,17 @@ host=crates/platform-macos
 src="$host/Renderer"
 mode=${1:---composition}
 test "$#" -le 2
-evidence=
+extra=
 if test "$#" = 2; then
-    test "$mode" = --signed-composition && test "$2" = --evidence || exit 2
-    evidence=$(git write-tree)
-    git diff --quiet
-    test -z "$(git ls-files --others --exclude-standard)"
+    test "$mode" = --signed-composition || exit 2
+    case "$2" in
+        --evidence)
+            extra=$(git write-tree)
+            git diff --quiet
+            test -z "$(git ls-files --others --exclude-standard)" ;;
+        --team-seal) extra=team ;;
+        *) exit 2 ;;
+    esac
 fi
 . "$host/Pages/signing.sh"
 select_signer "$mode"
@@ -56,5 +61,9 @@ codesign --verify --strict --deep "$app"
 sh tests/network-child.sh "$app"
 python3 -B tests/composition/test_pins.py
 set --
-if test -n "$evidence"; then set -- --evidence "$evidence"; fi
+case "$extra" in
+    team) set -- --team-seal ;;
+    "") ;;
+    *) set -- --evidence "$extra" ;;
+esac
 printf '%s\n' "$identity" | python3 -B tests/composition/verify.py "$app" "$identifier" "$@"

@@ -34,6 +34,20 @@ class Metadata(unittest.TestCase):
             check_constraint(BANNER.replace("Responsible", "Parent"),
                              DISPLAY.replace(CLIENT, CLIENT + role), "Parent", CLIENT + role)
 
+    def test_team_requires_both_exact_facts(self):
+        team = "A1B2C3D4E5"
+        field = "\t" * 4 + "[Key] team-identifier\n" + "\t" * 4 + "[Value]\n"
+        field += "\t" * 5 + "[String] " + team + "\n"
+        marker = "\t\t[Key] vers"
+        signed = DISPLAY.replace(marker, field + marker)
+        check_constraint(BANNER, signed, "Responsible", CLIENT, team)
+        for invalid in (DISPLAY, signed.replace(team, "X1B2C3D4E5"), signed.replace(CLIENT, "other"),
+                        signed.replace(marker, field + marker), signed.replace("team-identifier", "unknown")):
+            with self.assertRaises(ValueError):
+                check_constraint(BANNER, invalid, "Responsible", CLIENT, team)
+        with self.assertRaises(ValueError):
+            check_constraint(BANNER, signed, "Responsible", CLIENT)
+
     def test_unconfirmed_slot(self):
         for banner in ("", BANNER * 2, BANNER.replace("Responsible", "Parent")):
             with self.assertRaises(ValueError):

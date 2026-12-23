@@ -235,6 +235,11 @@ The [internal readiness review](m4-readiness.md) separates guest storage
 denial from native authority and identifies open launch, timeout and
 redirect checks at the reviewed revision.
 
+The [development variant](decisions/168-team-seal.md) checks the
+responsible app and direct parents by team and identifier. A positive
+run cannot establish launch denial or atomic executable selection.
+Keep the ordinary and identity-bound cleanup results separate.
+
 ### Personal self-audit
 
 Ayan expects to be the only user. On December 22 he chose a thorough

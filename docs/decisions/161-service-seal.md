@@ -45,6 +45,9 @@ builds these requirements from signed metadata. Keep both clients
 unchanged. A launch restriction cannot replace these checks on a reused
 connection.
 
+[ADR 168](168-team-seal.md) examines team and identifier constraints
+together on a separate local development package.
+
 ## Observed packages
 
 Both [runs](../progress.md#service-signing-study) used the fixture

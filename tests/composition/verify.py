@@ -16,7 +16,8 @@ identifier = sys.argv[2]
 instrumented = sys.argv[3:] == ["--access"]
 development = identifier == "local.browser-engine.rust.signedpages"
 evidence = development and len(sys.argv) == 5 and sys.argv[3] == "--evidence"
-if sys.argv[3:] and not evidence and not (instrumented and (development or identifier == "local.browser-engine.rust")):
+team_seal = development and sys.argv[3:] == ["--team-seal"]
+if sys.argv[3:] and not team_seal and not evidence and not (instrumented and (development or identifier == "local.browser-engine.rust")):
     raise SystemExit("Unexpected composition mode")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaged"))
 from verify import SANDBOX, check, signature
@@ -89,3 +90,10 @@ if evidence:
     verify_bundle(app, identifier)
     check(before == artifacts.observe(app, sys.argv[4]), "Artifact evidence changed")
     print("ARTIFACTS " + json.dumps(before, sort_keys=True))
+
+
+if team_seal:
+    # The ordinary package and its two caller checks must pass first.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "service-seal"))
+    from team import check_copy
+    check_copy(app, identifier, leaf, verify_bundle, run.stdout)

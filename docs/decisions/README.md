@@ -140,6 +140,7 @@
 | [161 · Service signing study](161-service-seal.md) | Opt-in only | M4, A03, S01–S04, responsible app and parent constraints alongside XPC requirements |
 | [162 · CT publication bounds](162-ct-age.md) | Synthetic diagnostic | M4, F03, S03–S04, exact list and source identity, seven-day intervals and ordering, no authentication |
 | [167 · Signed CRL timing](167-crl-time.md) | Manual maintenance | M4, F03, S04, issuer dates, refusal categories and a final clock check |
+| [168 · Development launch rules](168-team-seal.md) | Opt-in offline | M4, A03, S01–S04, team and role checks in a separate signed composition |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

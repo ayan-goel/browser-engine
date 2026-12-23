@@ -3,7 +3,7 @@
 PINS = {"Launcher": "NestedCDHash", "Broker": "BrokerCDHash"}
 
 
-def check_constraint(banner, display, slot, identifier):
+def check_constraint(banner, display, slot, identifier, team=None):
     # INVARIANT: Check the signed output, including the direction and the
     # whole decoded dictionary. An extra alternative could weaken the rule.
     labels = [row.strip() for row in banner.splitlines() if "Constraints" in row]
@@ -17,7 +17,14 @@ def check_constraint(banner, display, slot, identifier):
         (4, "[Key] signing-identifier"), (4, "[Value]"), (5, f"[String] {identifier}"),
         (2, "[Key] vers"), (2, "[Value]"), (3, "[Int] 1"),
     ]
-    if display.splitlines() != ["\t" * level + text for level, text in expected]:
+    variants = [expected]
+    if team is not None:
+        # The two dictionary entries may be printed in either order.
+        # Neither entry may be missing, repeated or replaced by a list.
+        fact = [(4, "[Key] team-identifier"), (4, "[Value]"), (5, f"[String] {team}")]
+        variants = [expected[:i] + fact + expected[i:] for i in (10, 13)]
+    if not any(display.splitlines() == ["\t" * level + text for level, text in rows]
+               for rows in variants):
         raise ValueError("Unexpected embedded constraint or unsupported codesign display")
 
 

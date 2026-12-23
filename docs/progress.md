@@ -8,6 +8,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Development launch rules
+
+**2026-12-22 · Revision 0.80-team-seal.1 · M4 · A03, S01–S04**
+
+On Apple Silicon at staged tree
+`e0970df3f82b5aaf30a5c8b0dd5747fbc5920861` the [new signing check](decisions/168-team-seal.md)
+verified all four team and role constraints. The ordinary signed client
+matched 2,097,152 RGBA bytes, title, final URL and one omitted image.
+Both services rejected the mismatched caller in the ordinary controls.
+The separate constrained copy reproduced the successful session.
+No wrong-team execution or forced cleanup claim for this build.
+All five metadata tests passed normally and optimized on Mac and
+Linux. The three signer-pin tests and source guard passed on Linux.
+
+The combined issuer and CT controls at `8e69229` passed all 39 tests
+normally and optimized on both hosts. The Linux trace with signal
+notifications disabled showed no network system calls. No publisher
+refresh, product linkage or permission change.
+
 ## CRL time evidence
 
 **2026-12-22 · Revision 0.80-crl-time.1 · M4 · F03, S04**

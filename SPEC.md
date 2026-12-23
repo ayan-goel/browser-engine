@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.80-crl-time.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.80-team-seal.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -343,6 +343,10 @@ requirements, signed build pairing, exact nested hashes and sandbox grants.
 Report signature evidence separately from successful fixture delivery.
 Neither establishes launch refusal, exclusive caller identity, atomic
 worker binding or terminal accounting. Leave all ordinary builds unchanged.
+For the [development variant](docs/decisions/168-team-seal.md) only,
+use the previously approved local identity, require both signing and
+team identifiers in each launch rule and preserve signed caller and
+nested checks. No new credentials, grants or distribution.
 
 In a separate [access test](docs/decisions/129-composition-access.md),
 require all five signed roles in one offline composition to refuse read
@@ -746,6 +750,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |
 | 0.80-ct-age.1 | 2026-12-22 | [CT publication bounds](docs/progress.md#ct-publication-bounds) model list identity, age and ordering on synthetic inputs (M4, F03, S03–S04). No trust or gate change. |
 | 0.80-service-seal.1 | 2026-12-22 | [Service signing study](docs/progress.md#service-signing-study) examines declarative constraints and XPC pins on both offline services (M4, A03, S01–S04). No gate change. |
