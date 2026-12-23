@@ -50,3 +50,6 @@ reviews five new matches in the same selection.
 
 [ADR 147](147-preserve-wrap.md) adds pre-wrap as a fifth inherited mode
 and prior state, with five new matches in the same selection.
+
+[ADR 156](156-space-trim.md) adds a sixth prior control with all three
+trim flags, plus scene and frame comparisons for 22 trimming spellings.

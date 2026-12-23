@@ -1,10 +1,11 @@
 use super::{
-    Computed, WhiteSpace,
+    Computed, WhiteSpace, WhiteSpaceTrim,
     declaration::Choice::{self, *},
     line_calc::Calculation,
+    space,
     token::{
         Token::{self, *},
-        escaped, trim,
+        trim,
     },
     units::{Measure, scale},
 };
@@ -29,6 +30,7 @@ pub(super) struct Text {
     mono: Choice<bool>,
     underline: Choice<bool>,
     white_space: Choice<WhiteSpace>,
+    trim: Choice<WhiteSpaceTrim>,
 }
 
 impl Text {
@@ -51,6 +53,7 @@ impl Text {
             italic: enabled(matches!(name, "i" | "em")),
             mono: enabled(matches!(name, "pre" | "code" | "samp" | "kbd")),
             underline: enabled(link || name == "u"),
+            trim: Initial,
             white_space: if name == "pre" {
                 Value(WhiteSpace::Pre)
             } else {
@@ -77,9 +80,13 @@ impl Text {
             italic: self.italic.resolve(false, parent.font.italic, |v| v),
         };
         output.underline = self.underline.resolve(false, parent.underline, |v| v);
-        output.white_space =
-            self.white_space
-                .resolve(WhiteSpace::Normal, parent.white_space, |v| v);
+        let mode = self
+            .white_space
+            .resolve(WhiteSpace::Normal, parent.white_space(), |v| v);
+        let trim = self
+            .trim
+            .resolve(WhiteSpaceTrim::default(), parent.white_space_trim(), |v| v);
+        output.spacing = space::Spacing::new(mode, trim);
         // Unitless line-height is inherited as a multiplier. Lengths and
         // percentages freeze at this element's size before inheritance.
         let rem = if root { size } else { rem };
@@ -105,7 +112,8 @@ pub(super) enum TextProperty {
     Italic(Choice<bool>),
     Mono(Choice<bool>),
     Underline(Choice<bool>),
-    WhiteSpace(Choice<WhiteSpace>),
+    WhiteSpace(Choice<WhiteSpace>, Choice<WhiteSpaceTrim>),
+    Trim(Choice<WhiteSpaceTrim>),
 }
 
 impl TextProperty {
@@ -121,7 +129,11 @@ impl TextProperty {
             Self::Italic(value) => text.italic = value,
             Self::Mono(value) => text.mono = value,
             Self::Underline(value) => text.underline = value,
-            Self::WhiteSpace(value) => text.white_space = value,
+            Self::WhiteSpace(mode, trim) => {
+                text.white_space = mode;
+                text.trim = trim;
+            }
+            Self::Trim(value) => text.trim = value,
         }
     }
 
@@ -146,7 +158,11 @@ impl TextProperty {
             "text-decoration" | "text-decoration-line" => {
                 Self::Underline(toggle("underline", "none")?)
             }
-            "white-space" => Self::WhiteSpace(Choice::parse(tokens, true, white_space)?),
+            "white-space" => {
+                let (mode, trim) = space::shorthand(tokens)?;
+                Self::WhiteSpace(mode, trim)
+            }
+            "white-space-trim" => Self::Trim(Choice::parse(tokens, false, space::longhand)?),
             _ => return None,
         })
     }
@@ -156,39 +172,6 @@ fn keyword(tokens: &[Token<'_>], on: &str, off: &str) -> Option<bool> {
     match tokens {
         [Name(s)] if s.eq_ignore_ascii_case(on) => Some(true),
         [Name(s)] if s.eq_ignore_ascii_case(off) => Some(false),
-        _ => None,
-    }
-}
-
-fn white_space(values: &[Token<'_>]) -> Option<WhiteSpace> {
-    use WhiteSpace::*;
-    let [Name(first) | EscapedName(first), rest @ ..] = values else {
-        return None;
-    };
-    // Omitted components default to collapse and wrap.
-    let is = |word| escaped::matches(first, word);
-    match trim(rest) {
-        [] if is("normal") || is("collapse") || is("wrap") => Some(Normal),
-        [] if is("pre") => Some(Pre),
-        [] if is("nowrap") => Some(NoWrap),
-        [] if is("pre-line") || is("preserve-breaks") => Some(PreLine),
-        [] if is("pre-wrap") || is("preserve") => Some(PreWrap),
-        [Name(second) | EscapedName(second)] => {
-            let pair = |a, b| {
-                (is(a) && escaped::matches(second, b)) || (is(b) && escaped::matches(second, a))
-            };
-            if pair("collapse", "wrap") {
-                Some(Normal)
-            } else if pair("collapse", "nowrap") {
-                Some(NoWrap)
-            } else if pair("preserve-breaks", "wrap") {
-                Some(PreLine)
-            } else if pair("preserve", "wrap") {
-                Some(PreWrap)
-            } else {
-                pair("preserve", "nowrap").then_some(Pre)
-            }
-        }
         _ => None,
     }
 }
