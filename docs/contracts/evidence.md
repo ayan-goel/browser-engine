@@ -29,6 +29,11 @@ counts and operation counts separate from timings. For the
 [positioning comparison](../../benchmarks/metrics-speed.md) use the
 layout callback on both builds, including both allocation probes.
 
+For [short lines](../../benchmarks/short-layout.md), compare complete
+reflows separately from replay of the recorded callback arguments.
+Check every replayed advance against ordinary measurement before timing.
+Compare allocation counts and guest output in separate processes.
+
 The [styled setup comparison](../../benchmarks/flow-cost.md) records
 time before final placement on separate instrumented copies. Keep both
 ordinary layout and allocation probes free of the diagnostic clock.

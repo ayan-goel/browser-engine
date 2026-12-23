@@ -8,6 +8,9 @@ positioning and glyph lookup. A single mark or missing character could send
 every subsequent join back through the same glyphs. At narrow widths the
 first 31 bytes never qualified for reuse, even after several word joins.
 
+[ADR 190](190-short-layout.md) defers key initialization until admission
+and revises the standalone measurement loop. The ranges below still apply.
+
 ## Decision
 
 Use the same [positioning pass](../../crates/engine/src/font/shape.rs)

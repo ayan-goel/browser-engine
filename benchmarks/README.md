@@ -9,6 +9,10 @@ From revision 0.80-line-speed.1 these native examples use one fresh
 measurement callback per layout. The [positioning comparison](metrics-speed.md)
 uses that callback on both sides. Historical results use their original builds.
 
+The [short line comparison](short-layout.md) checks ordinary pages,
+repeated rows and a short Latin paragraph alongside the longer controls.
+It separates full layout from replay of the same font calls.
+
 The [styled setup comparison](flow-cost.md) measures work before
 placement separately from the same ten full layout controls.
 The [nested placement study](nested-cost.md) varies wrapper depth
