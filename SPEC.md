@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.92.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.93-catalog.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1035,6 +1035,15 @@ compare every event and interval frame with an independent static
 page. Include cancellation, retirement and a fresh copy. The worker
 reports only status. Keep these inputs outside the reader and session wire.
 
+For the [compiled catalog](docs/decisions/218-script-catalog.md), reuse the
+fixed session actions and 320×100 frame. Evaluate screen styles at the
+worker's fixed width. Each input clicks the next saved title. Replace the
+detail, cancel any pending update and publish the selected reading time
+on one virtual turn. Compare each frame with an independent native
+reference. Reject retired actions and frames after replacement. Require
+zero reads and submissions and no transfers beyond the session replies.
+Keep source, titles and action targets compiled. No reader integration.
+
 ## Data
 
 **P01–P04.** Separate normal local records from private in-memory state.
@@ -1148,6 +1157,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.93-catalog.1 | 2026-12-23 | [Catalog session](docs/progress.md#catalog-session) adds repeatable selections and timed details to the fixed worker checks (M5, J01–J03, R03, R05, R08, S02–S03). |
 | 0.92.1 | 2026-12-23 | [Inline storage verification](docs/progress.md#inline-storage-verification) records the allocation and rendering controls for the compact layout data (M6, R06, R08, V01–V04). |
 | 0.92-span.1 | 2026-12-23 | [Inline storage](docs/progress.md#inline-storage) bounds the cost of retaining static controls in a line (M6, R06, R08, V01–V04). |
 | 0.92 | 2026-12-23 | [Visual and DOM verification](docs/progress.md#visual-and-dom-verification) records the combined fixture evidence and fixed paint samples (M5, M6, J01–J03, R05–R09, X1, S03). |

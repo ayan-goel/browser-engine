@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Saved essays</title>
+  <style>
+    body { margin: 0; font-size: 14px; line-height: 20px; color: #183746; }
+    header, footer { padding-left: 4px; }
+    header { color: white; background: #183746; }
+    footer { background: #eef2f4; }
+    button {
+      display: block;
+      width: 100%;
+      height: 32px;
+      border: none;
+      padding: 0;
+      text-align: left;
+      background: white;
+    }
+    button[data-selected] { background: #c9ecd9; }
+    @media (max-width: 360px) {
+      button { height: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>Saved essays</header>
+  <main id="shelf">
+    <button type="button" data-minutes="6">After the Tides</button>
+    <button type="button" data-minutes="8">The Glass Forest</button>
+    <button type="button" data-minutes="4">Map of the Moon</button>
+  </main>
+  <footer role="status"><span>Choose an essay</span></footer>
+  <script>
+    const shelf = document.querySelector("#shelf");
+    const detail = document.querySelector("footer");
+    let preview;
+
+    shelf.addEventListener("click", event => {
+      const essay = event.target;
+      if (!essay.dataset.minutes) return;
+
+      // A second choice supersedes the preview even before its timer fires.
+      clearTimeout(preview);
+      const previous = shelf.querySelector("[data-selected]");
+      if (previous) delete previous.dataset.selected;
+      essay.dataset.selected = "true";
+
+      const label = document.createElement("span");
+      label.textContent = "Selected: " + essay.textContent;
+      detail.querySelector("span").remove();
+      detail.append(label);
+      preview = setTimeout(() => {
+        Promise.resolve().then(() => {
+          label.textContent = essay.textContent + " / " + essay.dataset.minutes + " min";
+        });
+      }, 250);
+    });
+  </script>
+</body>
+</html>

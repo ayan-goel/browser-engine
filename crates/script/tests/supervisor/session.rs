@@ -6,6 +6,8 @@ use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
+mod catalog;
+
 struct Tab {
     slot: Slot,
     peer: Peer,
@@ -34,7 +36,7 @@ impl Tab {
         let (mut peer, events) = connect(worker, name, request.document);
         peer.send(request);
         let mut tab = Self { slot, peer, events };
-        assert!(tab.settle().painted);
+        tab.settle_open();
         tab
     }
 
@@ -48,8 +50,14 @@ impl Tab {
             std::mem::replace(&mut self.peer, peer),
             std::mem::replace(&mut self.events, events),
         );
-        assert!(self.settle().painted);
+        self.settle_open();
         old
+    }
+
+    fn settle_open(&mut self) {
+        let opened = self.settle();
+        assert!(opened.phase == Phase::Done && opened.ran && opened.painted);
+        assert_eq!((opened.reads, opened.submissions), (0, 0));
     }
 
     fn settle(&mut self) -> Reply {
@@ -77,6 +85,7 @@ impl Tab {
 const TRACE: &str = "<body style='margin:0'><p style='color:red'>";
 
 pub fn check(worker: &Path) {
+    catalog::check(worker);
     boundaries(worker);
     replacement(worker);
     for (name, stop) in [("busy", "running loop"), ("stalled", "native stall")] {
