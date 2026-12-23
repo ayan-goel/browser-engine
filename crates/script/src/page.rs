@@ -9,6 +9,7 @@ use std::rc::Rc;
 pub mod actions;
 pub mod delegation;
 pub mod mdn;
+pub mod reading_queue;
 
 pub struct Page {
     pub vm: Vm,

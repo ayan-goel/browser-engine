@@ -65,6 +65,7 @@ fn exercise(case: &str) -> Result<(), Failure> {
         "stack-edges" => runtime::boundaries::stack_edges(),
         "interaction" => page::interaction(),
         "dom-actions" => page::actions::check(),
+        "reading-queue" => page::reading_queue::check(),
         "mdn-prevent-default" => page::mdn::check(),
         "mdn-delegation" => page::delegation::check(),
         "navigate" => page::navigate(),

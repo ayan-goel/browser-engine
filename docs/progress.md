@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reading queue controls
+
+**2026-12-23 · Revision 0.90-reading-queue.1 · M5 · J01–J02, S03, R05–R09**
+
+The [compiled queue](verification/script.md#reading-queue-controls)
+uses a one-shot listener to start an interval. Class edits change CSS
+variables. Compare the resulting text and every pixel with a fresh
+script-free literal page after each task. A final-frame comparison
+alone could miss reordering or an intermediate paint. The independent
+renders cost more and stay in the test worker. All three new cases
+run under the shared supervisor and Mac observer. No new shell,
+session protocol, runtime script input or service operation.
+
+A Linux trial with the combined DOM, timer and variable box sources
+passed both profiles of the worker and timer tests. The three new
+cases and both pinned MDN cases each exited zero. Scoped Clippy
+passed. Under the existing debug strace filter each new case recorded
+one execve and no other monitored call. This evidence covers only
+the named operations. Repeat after integrating the CSS optimization.
+
 ## Offline DOM actions
 
 **2026-12-23 · Revision 0.90-dom.1 · M5 · J01–J02, R03, R05, R08, S03**

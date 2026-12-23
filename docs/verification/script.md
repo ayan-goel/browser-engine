@@ -66,7 +66,7 @@ cargo test --offline --locked -p script --release --test timer_turns --test work
 ```
 
 Require silent status zero from `timer-turns` within the same two-second
-watchdog. This portable case is separate from the signed suite. Check the
+watchdog. The signed supervisor repeats the same case. Check the
 [trace](../../crates/script/src/runtime/timer_turns.js) one turn at a time.
 
 | Virtual instant | Additions in successive turns |
@@ -158,7 +158,7 @@ Silicon also run `sh crates/script/macos/check.sh`. Both supervisors
 must report `dom-actions passed`. The [integration check](../../crates/script/tests/supervisor/dom_actions.rs)
 requires silent status 0 for `dom-actions`, and silent status 2 for
 `session dom-actions` and `dom-actions extra`. Use the ordinary watchdog.
-This case has no session message and is outside the Mac transfer observer.
+This case has no session message. The Mac observer checks for zero transfers.
 
 - The [listener checks](../../crates/script/src/page/listeners.js) expect
   123 then 13 then 3 then no calls as capture and bubble registrations
@@ -183,10 +183,37 @@ This case has no session message and is outside the Mac transfer observer.
   attribute name. The first two must paint. With six bytes left,
   refuse both list and direct writes without a frame, then accept x.
 
+## Reading queue controls
+
+The [compiled queue](../../crates/script/src/page/reading_queue.rs)
+joins the event, interval and variable box cases in one VM. Use both
+profiles of the portable worker test and the signed Mac supervisor.
+Require silent status zero for `reading-queue` and status two for
+an extra argument or a session request. The supervisor and transfer
+observer also run `dom-actions` and `timer-turns`.
+
+| Checkpoint | Text | Content width | Inline padding per side | Border per side | Fill |
+| --- | --- | ---: | ---: | ---: | --- |
+| Initial | Ready | 80 | 2 | 1 | White |
+| Two clicks | Queued | 100 | 5 | 1 | Yellow |
+| First interval and microtask | Reading | 100 | 5 | 1 | Yellow |
+| Second interval and promise | Done | 120 | 8 | 2 | Lime |
+| Replacement | Ready | 80 | 2 | 1 | White |
+
+Compare all 128,000 RGBA bytes and text to independent script-free
+pages using literal widths, padding and borders. A second paint at
+each checkpoint must have no frame. Only the first click is canceled.
+Its listener removes a second listener and expires before a repeated
+click. The timer receives the original wrapper and label, cancels
+itself at turn two and leaves no work. Drop a separate document with
+the interval pending and check that its owner expires before a fresh
+copy paints. No request or script bytes may enter through the CLI.
+
 ## Offline request observation
 
 For additional Linux x86_64 evidence after the script tests, run each of
-dom-actions, mdn-prevent-default, mdn-delegation, forms, form-mismatch, form-reopen,
+dom-actions, timer-turns, reading-queue, mdn-prevent-default,
+mdn-delegation, forms, form-mismatch, form-reopen,
 form-bounds, fetch, denied, timer-control and replacement as `$name` below.
 Use strace 6.8 summary mode only, with an empty environment. Never log arguments, buffers or worker output.
 

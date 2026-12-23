@@ -66,6 +66,8 @@ pub fn exercise(worker: &Path) {
         ("no-io", Code(0)),
         ("recovered", Code(0)),
         ("interaction", Code(0)),
+        ("timer-turns", Code(0)),
+        ("reading-queue", Code(0)),
         ("mdn-prevent-default", Code(0)),
         ("mdn-delegation", Code(0)),
         ("navigate", Code(0)),
@@ -80,6 +82,8 @@ pub fn exercise(worker: &Path) {
         assert_eq!(run(worker, &[case]), expected, "{case}");
         println!("{case} passed");
     }
+    assert_eq!(run(worker, &["reading-queue", "extra"]), Code(2));
+    assert_eq!(run(worker, &["session", "reading-queue"]), Code(2));
     assert_eq!(run(worker, &["timer-control"]), Code(0));
     Worker::start(worker, &["active-timer"]).navigate();
     assert_eq!(run(worker, &["replacement"]), Code(0));

@@ -59,6 +59,12 @@ each target's live registration set. The [token list](../../crates/script/src/do
 reads the current attribute for every operation. Writes share the native
 attribute budget and dirty flag. See [ADR 204](../decisions/204-dom-actions.md).
 
+The [reading queue](../../crates/script/src/page/reading_queue.rs)
+checks the [interaction across turns](../verification/script.md#reading-queue-controls)
+using literal script-free page references and discarded VMs.
+The [Mac observer](../../crates/script/macos/observe.py) includes
+the combined case and its separate listener and interval controls.
+
 [Offline bindings](../../crates/script/src/offline.rs) store synthetic edits
 by node handle. Charge the full edit before stripping line breaks. Borrow
 unchanged input values while encoding. Serialize named, enabled
