@@ -2,12 +2,23 @@
 
 **Current stage** · M1 and M3 passed for the controlled fixtures. M2 remains open.
 J1–J3 passed on the isolated worker. M5 still needs S1–S3.
-M4 components run on controlled input. Public access, scripts and distribution
+M4 components run on controlled input. Public access, public scripts and distribution
 remain disabled in the app.
 
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Local file
+
+**2026-12-23 · Revision 0.96-file.1 · M5 · A03, B12, J01–J03, S01–S04**
+
+Ayan approved a read-only grant for one local HTML file that he picks.
+[ADR 235](decisions/235-local-file.md) records its extent and the threat
+review before any code. The worker gets its own sandbox through a
+service, because a direct child would inherit the host's container and
+profile. The grant uses a separate entitlement file and package, so the
+ordinary reader and every existing recipe stay as they were. The cost is
+a second package to build. No code, permission or package has changed yet.
 ## M04 issuer and trial runbook
 
 **2026-12-24 · Revision 0.98-m04.1 · M4 · F03, S03–S04**
