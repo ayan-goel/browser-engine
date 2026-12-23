@@ -17,15 +17,15 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Color | 142 | 142 | 0 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 31 | 0 | 0 |
-| Display | 275 | 273 | 0 | 2 |
+| Display | 275 | 275 | 0 | 0 |
 | White-space | 72 | 72 | 0 | 0 |
-| All | 592 | 590 | 0 | 2 |
+| All | 592 | 592 | 0 | 0 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
 only. Invalid display calls preserve both prior values. Invalid white-space inputs
 preserve all eight controls.
-Only the left and right float groups remain unobserved.
+All four scripted groups use the same direct translation in Rust.
 
 ## Color selection
 
@@ -153,9 +153,9 @@ Two prior styles and a declaration check still count as one observation.
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
 | [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 108 | 0 | 0 |
-| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 110 | 0 | 2 |
+| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 112 | 0 | 0 |
 | [display-invalid.html](display-invalid.html) | 17–71 | 55 | 55 | 0 | 0 |
-| Total | | 275 | 273 | 0 | 2 |
+| Total | | 275 | 275 | 0 | 0 |
 
 The [parser check](../../crates/engine/src/css/display_tests.rs) requires
 one declaration for each matched positive call below. The [runner](../../crates/engine/tests/wpt/display.rs)
@@ -218,17 +218,14 @@ Require zero declarations and exact preservation of both prior styles
 (`none` and `inline` in separate documents) for each invalid call.
 A following 73 px width must survive every literal input.
 
-Computed lines 187 and 188 each count once. For [absolute and fixed](../../docs/decisions/182-position-flow.md),
-change inline style on one parsed target per group and recompute after
-each assignment. Require inline-table to compute to table. Require
-inline, all eight internal table roles, ruby-base, ruby-text and
-inline-block to compute to block. Require inline-flex and inline-grid
-to keep their inner modes as flex and grid. Preserve list-item and
-contents. Clear position and display in order, verify the original
-style and check that inline works again. These 17 comparisons per
-group and the extra controls add no callers. Keep both whole float
-groups on lines 189–190 skipped under [ADR 116](../../docs/decisions/116-display-vectors.md).
-No script or CSSOM setters run.
+Computed lines 187–190 each count once. For each [position](../../docs/decisions/182-position-flow.md)
+or [float](../../docs/decisions/183-float-flow.md) group, the [Rust translation](../../crates/engine/tests/wpt/affected.rs)
+sets the property on the original target, checks all 17 display values
+in source order, clears the property and then clears display. Verify
+the original computed style and a fresh inline assignment. Each change
+replaces the inline style on the same parsed document. These tests
+exercise the engine cascade without executing upstream scripts or
+calling CSSOM setters. See [ADR 116](../../docs/decisions/116-display-vectors.md).
 
 ## White-space selection
 

@@ -1,5 +1,5 @@
 use super::{
-    Computed, WhiteSpace,
+    Computed, Float, WhiteSpace,
     declaration::Choice::{self, Value},
     token::{
         Token::{self, *},
@@ -40,7 +40,8 @@ impl WhiteSpaceTrim {
 }
 
 // A separate byte for trim rounds every 64-bit style up by eight
-// bytes. Store the mode above the three trim bits in the original byte.
+// bytes. Three trim bits and three mode bits leave two for float.
+// Resolve the non-inherited side only after computing text properties.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Spacing(u8);
 
@@ -51,6 +52,14 @@ impl Spacing {
 }
 
 impl Computed {
+    pub fn float(&self) -> Float {
+        [Float::None, Float::Left, Float::Right][usize::from(self.spacing.0 >> 6)]
+    }
+
+    pub(super) fn set_float(&mut self, side: Float) {
+        self.spacing.0 = (self.spacing.0 & 63) | ((side as u8) << 6);
+    }
+
     pub fn white_space(&self) -> WhiteSpace {
         use WhiteSpace::*;
         // Keep this table in WhiteSpace discriminant order.
@@ -62,7 +71,7 @@ impl Computed {
             PreWrap,
             BreakSpaces,
             PreserveBreaksNoWrap,
-        ][usize::from(self.spacing.0 >> 3)]
+        ][usize::from((self.spacing.0 >> 3) & 7)]
     }
 
     pub fn white_space_trim(&self) -> WhiteSpaceTrim {

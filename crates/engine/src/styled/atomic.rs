@@ -99,15 +99,21 @@ impl<'a> Suspended<'a> {
         lines: &mut Lines<'a>,
         flow: &mut Flow<'a>,
         sizes: &mut Sizes,
+        side: Float,
     ) -> &'a Computed {
         lines.finish(flow, None);
         let mut child = mem::replace(flow, self.flow);
         *lines = self.lines;
+        child.contain_floats();
         let (id, edge) = match self.kind {
             Kind::Root(id, edge) => (id, edge),
             Kind::Table(width) => {
                 child.block.gap();
                 let total = child.block.y;
+                if side != Float::None {
+                    flow.place_float(side, width, total, child.scene);
+                    return self.outer;
+                }
                 let ascent = child.atomic.first_baseline.unwrap_or(total);
                 flow.atomic.ready.push_back(child.scene);
                 lines.atomic(
@@ -136,6 +142,12 @@ impl<'a> Suspended<'a> {
             )
         } else {
             child.block.gap();
+            if side != Float::None
+                && edge.style.display.is_list_item()
+                && edge.style.list_style_type != crate::css::ListStyleType::None
+            {
+                child.block.y = child.block.y.max(edge.style.line_height);
+            }
             let inner = child.block.height.unwrap_or(child.block.y).max(0.);
             let inset = edge.inset();
             let margin = edge.margin();
@@ -165,6 +177,10 @@ impl<'a> Suspended<'a> {
             scene.height = rect.y + rect.height;
             child.scene.height = child.scene.height.max(child.block.y);
             placement::append(&mut scene, child.scene, edge.left(), margin.top + inset.top);
+            if side != Float::None {
+                flow.place_float(side, margin.left + rect.width + margin.right, total, scene);
+                return self.outer;
+            }
             flow.atomic.ready.push_back(scene);
             (
                 margin.left + rect.width + margin.right,

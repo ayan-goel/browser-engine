@@ -1,7 +1,7 @@
 # Rendering and fixture formats
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
-RGBA function names, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
+RGBA function names, `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
 keywords `flex`, `inline-flex`, `grid`, `inline-grid`, `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
 `ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
@@ -66,6 +66,16 @@ as ASCII case-insensitive identifiers. Comments can separate two keywords
 without spaces. A comment inside one keyword splits it into distinct tokens.
 Reject extra tokens, duplicate keywords and unsupported modes as a unit.
 Preserve earlier declarations and continue at the next declaration boundary.
+
+For [horizontal floats](../decisions/183-float-flow.md), expose the
+non-inherited side through `Computed::float()`. Accept none, left, right
+and CSS-wide keywords. Float after blockification, ignoring the side
+on the document element, flex and grid items and boxless elements.
+Use the full containing width for shrink-to-fit and percentage sizing.
+Pack leading margin boxes on their requested sides. Keep following
+normal lines between overlapping floats and restore their full width
+on expiry. Contain internal floats at independent formatting boundaries.
+Finish existing inline content before a later float.
 
 An [atomic flow root](../decisions/171-atomic-flow.md) accepts
 `inline-block` alone or `flow-root` with either `inline` or `run-in` and

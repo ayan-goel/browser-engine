@@ -88,6 +88,7 @@ impl<'a> Cursor<'a> {
         if let Some(parent) = self.outer.take() {
             lines.finish(flow, None);
             lines.marker = None;
+            flow.contain_floats();
             let item = &self.items[self.next - 1];
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 let content = std::mem::take(probe).widths;

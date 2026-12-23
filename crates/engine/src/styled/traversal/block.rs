@@ -32,6 +32,9 @@ impl<'a> Entry<'a> {
         contexts
             .suspended
             .push(lines.finish_block(flow, Default::default()));
+        if style.display.independent() {
+            flow.contain_floats();
+        }
         if probe.is_some() {
             contexts.widths.open(flow, style, lines);
         }
@@ -68,6 +71,39 @@ impl<'a> Entry<'a> {
                 .anchors
                 .entry(anchor.clone())
                 .or_insert(flow.block.y);
+        }
+    }
+}
+
+impl Entry<'_> {
+    pub fn image(
+        self,
+        lines: &mut Lines<'_>,
+        flow: &mut Flow<'_>,
+        attributes: &std::collections::BTreeMap<String, String>,
+        image: Option<Picture>,
+        probe: Option<table::Probe>,
+    ) {
+        lines.finish(flow, None);
+        if probe.is_some() {
+            lines.widest = lines
+                .widest
+                .max(table::image_width(flow, self.style, attributes, image));
+        }
+        lines.marker = None;
+        if let Some(intrinsic) = flow.atomic.probe.as_mut() {
+            intrinsic.image(self.style, attributes, image, flow.measure);
+        } else {
+            flow.contain_floats();
+            picture::block(
+                flow,
+                self.style,
+                attributes,
+                image,
+                self.link,
+                self.ordinal,
+                self.id_attr,
+            );
         }
     }
 }

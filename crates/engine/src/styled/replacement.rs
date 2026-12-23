@@ -37,6 +37,7 @@ impl<'a> Replacement<'a> {
                     let mut local = Flow {
                         block: Block::viewport(w.unwrap_or(flow.block.width)),
                         scene: Scene::default(),
+                        floats: None,
                         atomic: Default::default(),
                         measure: flow.measure,
                     };
@@ -124,7 +125,11 @@ impl<'a> Replacement<'a> {
                 child.x = bounds.x;
                 child.y = bounds.y;
                 let parent = std::mem::replace(&mut flow.block, child);
+                // The replacement has already cleared the outer floats.
+                // Its own alt text starts at the image content edge.
+                let outer = flow.floats.take();
                 alternative(flow, edge, text);
+                flow.floats = outer;
                 flow.scene.height = flow.scene.height.max(flow.block.y);
                 flow.block = parent;
             }

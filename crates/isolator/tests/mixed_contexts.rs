@@ -93,3 +93,35 @@ fn nested_grid_items_in_flex_slots_keep_their_local_rows() {
     assert_eq!(first.hit_test(1, 40), None);
     assert!(page(32) == first);
 }
+
+#[test]
+fn positioned_and_floating_layers_switch_ownership_under_style_masks() {
+    let html = "<style>body{margin:0}a{display:block}#over{float:right;width:40px;height:30px;background:red}\
+        #under{height:80px;background:blue}</style>\
+        <a id=over href=front style='position:fixed'></a><a id=under href=back></a>";
+    for mask in 0..4 {
+        let frame = draw(html, mask, 0);
+        if mask & 1 != 0 {
+            // No sheet means both empty links lack ink or area.
+            assert_eq!(frame.hit_test(1, 1), None);
+            assert_eq!(frame.hit_test(119, 1), None);
+            continue;
+        }
+        let left = if mask == 0 { 0 } else { 80 };
+        for x in 0..120 {
+            let covered = (left..left + 40).contains(&x);
+            let color = if covered {
+                [255, 0, 0, 255]
+            } else {
+                [0, 0, 255, 255]
+            };
+            let pos = usize::from(x) * 4;
+            assert_eq!(&frame.rgba[pos..pos + 4], &color, "mask {mask} at {x}");
+            assert_eq!(
+                frame.hit_test(x, 29),
+                Some(if covered { "front" } else { "back" })
+            );
+            assert_eq!(frame.hit_test(x, 30), Some("back"));
+        }
+    }
+}

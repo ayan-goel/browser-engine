@@ -8,6 +8,37 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Position and float integration
+
+**2026-12-23 · Revision 0.84-position-float.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+All [592 pinned observations](../tests/wpt/README.md#combined-observations)
+matched with no skips in Linux debug. Each of the four trigger groups
+uses the same [17 assignments and reset checks](../crates/engine/tests/wpt/affected.rs).
+The upstream JavaScript stays inert. These are computed observations
+on a fixed sample. [Float placement](decisions/183-float-flow.md)
+and [automatic positioning](decisions/182-position-flow.md) have
+separate limits. The combined cascade removes floats from absolute
+and fixed boxes before inheritance. It contains descendant floats
+inside a positioned parent so transparent areas still block hits.
+
+Linux debug passed 442 engine tests, five mixed layout cases, nine
+corpus tests, 31 reader tests and the controlled MDN event worker.
+The original 320 × 1,616 pixel expectation now places the final tile
+in the fourth row. Both source checksums and scoped strict Clippy
+passed. The release guest passed nine targeted tests including a
+style mask that switches an overlay into a float. Both unchanged
+paint positions passed. The v2 counts were 8,640 and 41,280 pixels.
+The v4 counts were 4,800 and 37,440 pixels.
+
+Compared with `4acc212`, all 19 [nested and ordinary cases](../benchmarks/nested-cost.md)
+matched 105,451,827 scene and frame bytes. The 38 allocation rows
+kept the same call counts. Ordinary byte counts matched. With extra
+position and exclusion state, nested layouts requested 224–52,800
+additional bytes. At 128 grids and 2,048 rows the increase was 14,112
+bytes. The guest used 232,179,804 fuel and 8,781,824 linear memory
+bytes there. All 15 guest replies matched native. No gate changes.
+
 ## Fixed link input
 
 **2026-12-23 · Revision 0.84-fixed-input.1 · M6 · R09, V04**
@@ -104,6 +135,74 @@ live loads or script execution. The [limits](decisions/182-position-flow.md#limi
 include automatic insets and native viewport scroll only. The v4
 offset still selects a document band. No change to permissions,
 public access or distribution.
+
+## Horizontal floats
+
+**2026-12-23 · Revision 0.84-float-flow.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+At `4acc212` the four new placement cases failed. The first linked
+line started at 0 instead of 30 px. [ADR 183](decisions/183-float-flow.md)
+keeps the side independent from display, in two free bits beside the
+trim flags. Reuse the iterative intrinsic pass for auto widths and
+place complete margin boxes in source order. Ordered changes on each
+side recover width when one of several floats ends. This costs local
+tree storage and avoids stepping through arbitrary pixel heights.
+
+The first placement passed those cases but missed a float starting
+inside a taller line and allowed a following block background to hide
+a floated link. Check crossed bands once the line height is known and
+defer the floating items until the owning context closes. Keep text
+indices in source order. The first list check exposed an inside marker.
+Use the existing outside marker after blockification. The next debug
+run passed 323 engine tests selected by `css:: styled:: paint::`.
+The [inert MDN replay](../crates/engine/src/styled/tests/floats/replay.rs)
+matched six 2,068,480-byte frames with four columns, including the
+last tile at (236, 308). Update the independent rectangle in the
+[compiled control](../crates/script/src/page/delegation.rs). Preserve the
+full frame, original source, event trace and permissions. No script ran.
+
+The [float callers](../tests/wpt/README.md#display-selection) now use
+the original target and ordered attribute changes. Both full sequences
+passed separately before counting. The initial release guest passed
+three float tests and seven isolator checks in both host profiles,
+including all four style masks, image discovery, scrolled bands, v2/v4
+equality with native, and the limits at depth 256 and 4,096 scalars.
+At the unchanged pauses v2 observed 201 then 22,720 filled pixels,
+v4 203 then 23,040. These initial readings predate the marker fix
+and transfer of an isolated float's item buffer.
+
+On x86-64 Linux with Rust 1.88.0, one job, locked and offline, the
+[final checks](verification/rendering.md#horizontal-floats) passed
+325 engine library tests (100 filtered), five mixed tests and nine WPT
+tests per profile. The 592 selected calls and rows gave 590 matches,
+two positioning skips, zero known or unexpected failures, crashes or
+timeouts. Display accounted for 273 of 275. All 24 WPT, 16 rendering
+and five worker fixture checksums passed. Computed and declaration
+sizes remained 232 and 176 bytes.
+
+The [12 release comparisons](../benchmarks/compact-edges.md#reproduction)
+matched all 312,483,160 bytes against `4acc212`. Direct release
+`viewport-alloc` output agreed byte for byte on index, guide, color,
+1,000, 10,000 and 100,000 nodes (three warm-ups and 100 samples each).
+These count ordinary scroll, reflow and paint requests after cascade.
+No float allocation or timing claim.
+
+Both profiles passed all three float tests with the rebuilt release
+guest (SHA-256 `706020a9b4cc5ed26b1048999de2bbeba10c4c19d124458c9584ccd8d40c10e7`).
+Both failed the two [fixed paint checks](decisions/071-paint-checkpoint.md)
+with `Output` at 5,975,000 and 5,980,000 fuel. Five other isolator
+library tests passed per profile. The unchanged diagnostic observed
+193 then 22,080 pixels for v2 at 5,979,000 and 196 then 22,400 for v4
+at 5,984,000. Leave calibration and runtime limits unchanged. Recheck
+both observations after integration.
+
+Strict Clippy passed on the engine library and tests and the isolator
+library and float tests with `paint-checkpoint` in both profiles, and
+on the release Wasm module. Formatting, single-engine, documentation
+and staged whitespace checks passed. No workspace-wide, Mac, signed,
+live, script worker or UI checks. The compiled tile control still
+needs separate event verification. No public, script or distribution
+gate changes.
 
 ## Nested layout verification
 

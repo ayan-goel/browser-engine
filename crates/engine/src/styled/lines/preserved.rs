@@ -70,7 +70,7 @@ impl Lines<'_> {
                 } else {
                     (flow.measure)(" ", style.font)
                 };
-                let fit = ((flow.block.width - self.width) / step) as usize;
+                let fit = ((flow.line_width() - self.width) / step) as usize;
                 fit.clamp(1, spaces.len() - 1)
             };
             if tabs {

@@ -24,12 +24,12 @@ fn idle(page: &mut Page) -> Result<(), Failure> {
 
 fn expect_tiles(page: &mut Page, first: Pixel, last: Pixel) -> Result<(), Failure> {
     let frame = page.paint_at_height(HEIGHT)?.ok_or(Failure::Mismatch)?;
-    // Floats are deferred. In normal block flow 25% of the 304 px content
-    // width is 76 px. Check even the margins and all fourteen untouched tiles.
+    // Four 76 px floats fit the 304 px body exactly. Keep the original
+    // tall frame so stray paint below the fourth row still fails.
     let mut expected = vec![255; 320 * HEIGHT * 4];
-    for (top, color) in [(8, first), (1508, last)] {
+    for (left, top, color) in [(8, 8, first), (236, 308, last)] {
         for y in top..top + 100 {
-            for x in 8..84 {
+            for x in left..left + 76 {
                 let start = (320 * y + x) * 4;
                 expected[start..start + 4].copy_from_slice(&color);
             }

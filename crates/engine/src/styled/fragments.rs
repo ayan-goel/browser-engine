@@ -47,13 +47,9 @@ pub(super) fn emit<'a>(
     marker: Option<usize>,
     font: Font,
 ) {
-    let x = flow.block.x;
     let mut height = forced.unwrap_or_default().max(flow.block.line_height);
     flow.block.gap();
-    for fragment in active.iter_mut() {
-        fragment.first = flow.scene.items.len();
-        fragment.x = x;
-        fragment.continuation = true;
+    for fragment in active.iter() {
         height = height.max(fragment.edge.style.line_height);
     }
     height = line.iter().map(Span::height).fold(height, f64::max);
@@ -68,6 +64,16 @@ pub(super) fn emit<'a>(
     // Ruby and atomic ascents reserve the same space above this line.
     // Sum only the independent descent below the baseline.
     let above = above.max(extra);
+    let x = if flow.floats.is_some() {
+        flow.line_start(line.iter().map(|s| s.width).sum(), above + height + below)
+    } else {
+        flow.block.x
+    };
+    for fragment in active.iter_mut() {
+        fragment.first = flow.scene.items.len();
+        fragment.x = x;
+        fragment.continuation = true;
+    }
     flow.block.y += above;
     let baseline = flow.block.y + baseline;
     if let Some(index) = marker {

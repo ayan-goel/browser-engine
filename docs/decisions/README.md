@@ -159,6 +159,7 @@
 | [180 · Computed normal line height](180-line-normal.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, typed inheritance, used pixels and pinned keyword controls |
 | [181 · Nested scene placement](181-nested-cost.md) | Offline | M6, R06, R08–R09, S03, V01–V04, scene ownership, anchor precedence and single-item flex paint |
 | [182 · Automatic positioned boxes](182-position-flow.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, absolute and fixed static points, sizing, scroll and hits |
+| [183 · Horizontal floats](183-float-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, physical sides, blockification, exclusions and line recovery |
 | [184 · Managed service contracts](184-service-contract.md) | Review only | M4, A03, S01–S04, exact launch identity, reuse and terminal evidence |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

@@ -50,3 +50,16 @@ exception branch makes any future literal mismatch a failure.
 [ADR 182](182-position-flow.md) replaces the two position skips with
 direct Rust equivalents of the complete assertion groups. The original
 call count and source hashes remain unchanged.
+
+## Horizontal floats
+
+[ADR 183](183-float-flow.md) supersedes the two whole float skips for the bounded horizontal fixture subset.
+
+## Shared assertion sequence
+
+The [four callers](../../crates/engine/tests/wpt/affected.rs) vary only
+in property and value. Keep one ordered sequence of 17 assignments,
+then remove the triggering property and display on the same parsed
+target. Compare the entire initial and restored computed style.
+A changed group or unreviewed trigger must fail. The translation does
+not execute upstream JavaScript. Keep each group as one observation.

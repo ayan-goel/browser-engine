@@ -164,3 +164,32 @@ fn position_image_reflow_uses_one_lookup_per_layout_and_keeps_the_source_link() 
         assert_eq!(scene.hit_test_scrolled(f64::from(width), 9., 11.), None);
     }
 }
+
+#[test]
+fn positioned_float_descendants_keep_local_exclusions_and_hits() {
+    for scheme in ["absolute", "fixed"] {
+        let html = format!(
+            "<body style='margin:0;line-height:20px'>\
+            <div style='position:{scheme};float:left;width:50px'>\
+            <a href=inside style='float:right;width:20px;height:45px;background:red'></a>AB CD</div>\
+            <a href=outside style='display:block;height:80px;background:blue'>XY</a>"
+        );
+        let scene = render(&html, 100.);
+        assert_eq!(scene.links, ["inside", "outside"]);
+        assert_eq!(scene.height, 80.);
+        for (text, y) in [("AB", 0.), ("CD", 20.), ("XY", 0.)] {
+            let run = scene.runs.iter().find(|r| r.text == text).unwrap();
+            assert_eq!((run.x, run.y), (0., y));
+        }
+        // The float extends the auto-height positioned box by five pixels.
+        // Its transparent left side still occludes the ordinary link.
+        assert_eq!(scene.hit_test(29., 44.), None);
+        assert_eq!(scene.hit_test(30., 44.), Some(0));
+        assert_eq!(scene.hit_test(50., 44.), Some(1));
+        assert_eq!(scene.hit_test(30., 45.), Some(1));
+        assert_eq!(
+            scene.hit_test_scrolled(30., 10., 35.),
+            Some(if scheme == "fixed" { 0 } else { 1 })
+        );
+    }
+}

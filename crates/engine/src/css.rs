@@ -21,6 +21,9 @@ mod display;
 #[cfg(test)]
 mod display_tests;
 mod edges;
+mod float;
+#[cfg(test)]
+mod float_tests;
 mod lengths;
 mod line_calc;
 #[cfg(test)]
@@ -52,6 +55,7 @@ pub use computed::{Computed, LineHeight};
 pub use dimensions::Length;
 pub use display::{Display, ListStyleType};
 pub use edges::Edges;
+pub use float::Float;
 
 pub use space::WhiteSpaceTrim;
 use typography::INITIAL_SIZE;
@@ -168,6 +172,13 @@ pub fn compute_with_policy<'a>(
             .position
             .resolve(initial.position, parent.position, |v| v)
             .for_display(declared);
+        // CSS 2.2 §9.7 resolves out-of-flow positioning before float.
+        // An explicit inherit must also see none on a positioned parent.
+        let float = if position == Position::Static {
+            specified.float.resolve(Float::None, parent.float(), |v| v)
+        } else {
+            Float::None
+        };
         // Source text must remain hidden even under a universal display rule.
         let display = if attributes.contains_key("hidden")
             || matches!(
@@ -176,7 +187,12 @@ pub fn compute_with_policy<'a>(
             ) {
             Display::None
         } else {
-            declared.adjusted(name, root, context, position != Position::Static)
+            declared.adjusted(
+                name,
+                root,
+                context,
+                position != Position::Static || float != Float::None,
+            )
         };
         let mut result = Computed {
             display,
@@ -189,6 +205,7 @@ pub fn compute_with_policy<'a>(
             ..initial.clone()
         };
         specified.text.resolve(parent, rem, root, &mut result);
+        result.set_float(float);
         if root {
             rem = result.font.size;
         }

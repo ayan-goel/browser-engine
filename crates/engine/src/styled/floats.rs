@@ -1,0 +1,149 @@
+//! Physical margin edges in one horizontal block formatting context.
+use super::*;
+mod side;
+use side::Side;
+
+#[derive(Default)]
+pub(super) struct Exclusions {
+    left: Side,
+    right: Side,
+    last_top: Option<f64>,
+    bottom: f64,
+    paint: Vec<Item>,
+}
+
+struct Band {
+    left: f64,
+    right: f64,
+    next: f64,
+}
+
+impl Exclusions {
+    fn band(&self, block: &Block, y: f64) -> Band {
+        let right = block.x + block.width;
+        Band {
+            left: self.left.edge(y).unwrap_or(block.x).max(block.x),
+            right: self.right.edge(y).unwrap_or(right).min(right),
+            next: self.left.next(y).min(self.right.next(y)),
+        }
+    }
+
+    fn fit(&self, block: &Block, mut y: f64, width: f64) -> (f64, Band) {
+        loop {
+            let band = self.band(block, y);
+            // An oversized item overflows only after the last obstruction.
+            // Jump to an actual change even for zero line height.
+            if width <= band.right - band.left
+                || !band.next.is_finite()
+                || band.next <= y
+                || band.left == block.x && band.right == block.x + block.width
+            {
+                return (y, band);
+            }
+            y = band.next;
+        }
+    }
+}
+
+impl Flow<'_> {
+    pub(super) fn place_float(&mut self, side: Float, width: f64, height: f64, scene: Scene) {
+        let floats = self.floats.get_or_insert_with(Default::default);
+        let mut y = self.block.next_y();
+        if let Some(top) = floats.last_top {
+            y = y.max(top);
+        }
+        let (top, band) = floats.fit(&self.block, y, width);
+        let bottom = top + height;
+        let x = if side == Float::Left {
+            band.left
+        } else {
+            band.right - width
+        };
+        floats.last_top = Some(top);
+        floats.bottom = floats.bottom.max(bottom);
+        if bottom > top && width > 0. {
+            if side == Float::Left {
+                floats.left.cover(top, bottom, x + width);
+            } else {
+                floats.right.cover(top, bottom, x);
+            }
+        }
+        // A later ordinary block can paint its background through this
+        // margin box. Defer the float layer until those blocks close, but
+        // rebase text indices now so runs remain in source order.
+        let first = self.scene.items.len();
+        atomic::append(&mut self.scene, scene, x, top);
+        if first == 0 && floats.paint.is_empty() {
+            // Pass through an isolated nested float without copying its
+            // whole item vector at each enclosing level.
+            floats.paint = std::mem::take(&mut self.scene.items);
+        } else {
+            floats.paint.extend(self.scene.items.drain(first..));
+        }
+        self.scene.height = self.scene.height.max(bottom);
+    }
+
+    pub(super) fn contain_floats(&mut self) {
+        // Ordinary descendants share the same absolute edges. Only the
+        // independent owner consumes the remaining margin-box height.
+        if let Some(floats) = self.floats.take() {
+            if self.scene.items.is_empty() {
+                self.scene.items = floats.paint;
+            } else {
+                self.scene.items.extend(floats.paint);
+            }
+            self.block.gap();
+            self.block.y = self.block.y.max(floats.bottom);
+        }
+    }
+
+    pub(super) fn line_width(&self) -> f64 {
+        let Some(floats) = &self.floats else {
+            return self.block.width;
+        };
+        let band = floats.band(&self.block, self.block.next_y());
+        (band.right - band.left).max(0.)
+    }
+
+    pub(super) fn fit_first(&mut self, width: f64) {
+        if let Some(floats) = &self.floats {
+            let y = self.block.next_y();
+            let (top, _) = floats.fit(&self.block, y, width);
+            if top > y {
+                self.block.gap();
+                self.block.y = top;
+            }
+        }
+    }
+
+    // A float pushed down by an earlier one may begin inside this
+    // line. Intersect every band touched by the final line box. On a
+    // conflict keep the group intact and resume at the later boundary.
+    pub(super) fn line_start(&mut self, width: f64, height: f64) -> f64 {
+        let Some(floats) = &self.floats else {
+            return self.block.x;
+        };
+        let mut band = floats.band(&self.block, self.block.y);
+        while band.next < self.block.y + height && band.next > self.block.y {
+            let next = floats.band(&self.block, band.next);
+            let left = band.left.max(next.left);
+            let right = band.right.min(next.right);
+            if (left > band.left || right < band.right) && right - left < width {
+                (self.block.y, band) = floats.fit(&self.block, band.next, width);
+            } else {
+                band = Band {
+                    left,
+                    right,
+                    next: next.next,
+                };
+            }
+        }
+        band.left
+    }
+
+    pub(super) fn line_offset(&self) -> f64 {
+        self.floats.as_ref().map_or(0., |floats| {
+            floats.band(&self.block, self.block.next_y()).left - self.block.x
+        })
+    }
+}
