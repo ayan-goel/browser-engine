@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Personal self-audit
+
+**2026-12-22 · Revision 0.77-personal-audit.1 · M4 · F02–F03, S01–S04**
+
+Ayan chose a [local self-audit](decisions/149-personal-audit.md) for
+his personal browser. The [first pass](self-audit.md) traced public
+trust to request serialization and checked the limits of the signed
+fixture evidence. The Linux guard, 24 inventory tests and 29 scoped
+release tests passed at `f03f752`. Source and artifact identity,
+authenticated status, CT, isolation and target evidence remain open.
+The offline Security.framework experiment has separate, test-only
+approval. No feed, live connections or production policy change.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**

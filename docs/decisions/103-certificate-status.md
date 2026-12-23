@@ -133,7 +133,10 @@ below remain open.
 
 ### Proposed owner decision
 
-Authorize a separate **offline evaluation** of macOS Security.framework
+[ADR 149](149-personal-audit.md) records permission for this offline
+experiment only. The production verifier remains undecided.
+
+Under that proposal, evaluate macOS Security.framework offline
 as an additional veto only, or keep the trial blocked pending an approved
 CT verifier. No such change is included. Require webpki success first, the
 same hostname, checked instant, exact supplied path and only the matching

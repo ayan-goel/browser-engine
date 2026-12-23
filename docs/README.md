@@ -14,6 +14,7 @@ evolved and what has been demonstrated.
 | Which roots does the offline broker exclude? | [Reviewed Mozilla subset](decisions/056-trust-filter.md) |
 | What did the independent public-record check establish? | [Pre-trial review and remaining blockers](decisions/102-trial-review.md) |
 | Which missing issuer certificates were recovered? | [Eight archive matches](decisions/126-issuer-review.md) and [DHL's superseded CA](decisions/127-issuer-seven.md) |
+| What must the personal self-audit cover? | [Acceptance criteria](gates.md#personal-self-audit) and [current findings](self-audit.md) |
 | Which library versions and signed builds do the audits cover? | [Candidate scope and gaps](decisions/105-audit-scope.md) |
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md) and [synthetic issuer status](decisions/112-issuer-status.md) |
 | Can a verified path and name authorize a public GET? | [Public certificate admission](decisions/135-status-veto.md) |

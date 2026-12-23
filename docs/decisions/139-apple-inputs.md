@@ -94,7 +94,7 @@ link retention or execution. No executable or signed slice comparison.
 
 The [historical reports](105-audit-scope.md#original-reports) still do
 not cover these precise versions and integrations. Repeat on a supported
-toolchain. Obtain independent review through the final binaries, verify
+toolchain. Complete the [personal self-audit](149-personal-audit.md) through the final binaries, verify
 launch binding and repeat target isolation and resource checks before
 reconsidering [M4](../gates.md#before-adding-network-privilege).
 Public access, scripts and distribution remain blocked.

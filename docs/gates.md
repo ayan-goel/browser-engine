@@ -208,6 +208,35 @@ The [internal readiness review](m4-readiness.md) separates guest storage
 denial from native authority and identifies open launch, timeout and
 redirect checks at the reviewed revision.
 
+### Personal self-audit
+
+Ayan expects to be the only user. On December 22 he chose a thorough
+[self-audit](decisions/149-personal-audit.md) in place of an independent
+audit for personal browsing. Keep the review local, with no outside
+engagement, source sharing or fees. The [current findings](self-audit.md)
+are partial. All of the following must hold for the exact candidate.
+
+1. Identify the source tree, targets, toolchain and OS, dependency and build
+   inputs, flags, generated code, embedded guest, signed executables and
+   entitlements by role. Explain differences from prior reviewed artifacts.
+2. Trace each untrusted input through its authority checks to its effects.
+   Review changed, uncovered and unsafe code, dependency support, licenses,
+   advisories and mitigations. Include the five topics in step 2 below.
+3. Record expected outcomes and actual positive and refusal results. Exercise
+   stale, malformed and cancelled operations and prove recovery on the
+   target. Distinguish test roles from shipped code and source checks from
+   observed enforcement.
+4. Resolve each material finding, link the fix and repeat the affected
+   controls. Record remaining limits and a dated decision per boundary.
+   Unknown coverage or a material unresolved risk blocks that path. Repeat
+   after relevant changes and before activation. Retain F03 and S04.
+
+Only an offline Security.framework experiment is approved for status and CT.
+Use synthetic or historical public certificates, disable fetching before
+evaluation and leave the keychain unchanged. No production use, public
+loads or update feed. A feed needs separate approval of publishers,
+cadence and storage.
+
 ### Before adding network privilege
 
 1. [Ayan approved broker-only outbound access](decisions/036-broker-authority.md).
@@ -219,7 +248,7 @@ redirect checks at the reviewed revision.
    policy for a test.
 2. Verify URL, HTTP and TLS on controlled transports before connecting the
    broker. Before public use, require M2 and M3 acceptance, verified target
-   isolation and independent M4 reviews of
+   isolation and the [M4 self-audit](#personal-self-audit) of
    [address exclusions and peer binding](decisions/016-resource-boundary.md#review),
    [TLS](decisions/020-tls.md), [trust and dependencies](decisions/054-broker-trust.md),
    [decoder costs](decisions/065-image-costs.md) and

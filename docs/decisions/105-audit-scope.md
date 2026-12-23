@@ -149,6 +149,9 @@ assumes unchanged code. Neither a development signature nor
 [notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 constitutes an independent library audit.
 
+[ADR 149](149-personal-audit.md) supersedes the reviewer and commissioning
+requirement in item 1 for personal use. Retain the coverage and target checks.
+
 1. Obtain reports with explicit source, features, target and exclusions.
    If a baseline can be identified, have an independent reviewer account
    for all changes and uncovered paths through the pinned artifacts.

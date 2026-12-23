@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.76 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77-personal-audit.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -447,6 +447,12 @@ before public loading. This approval does not open the gate.
   Keep the [Linux CT reference](docs/decisions/121-ct-reference.md)
   separate from the browser. Check only pinned historical fixtures
   offline under explicit trust. No result supplies broker evidence.
+  The owner permits an offline, test-only Security.framework evaluation
+  as an additional status and CT veto on synthetic or historical public
+  certificates. Disable fetching before evaluation. No keychain changes,
+  public connections or production integration. No revocation or log-list
+  updater is approved. Any future proposal must name publishers, refresh
+  cadence and storage before implementation.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
   On every [public TLS hop](docs/decisions/135-status-veto.md), including
@@ -577,7 +583,14 @@ then report sums. Post-run accounting establishes no live aggregate limit.
 
 Measure aggregate CPU, IPC, allocation and peak memory on target hardware before
 public use. **S04.** Track dependency provenance, licenses, updates and OS support.
-Require signing, notarization, rollback and security reporting before distribution.
+For this personal browser, Ayan chose a thorough [self-audit](docs/decisions/149-personal-audit.md)
+for M4 because he expects to be its only user. This replaces the independent
+review requirement for personal use. No outside engagement, source sharing
+or paid audit. Review the exact candidate, dependency sources, integrations,
+signed code and target controls against [the checklist](docs/gates.md#personal-self-audit).
+Resolve and retest findings before relying on the affected path. F03 still
+requires audited libraries. Require signing, notarization, rollback and
+security reporting before distribution.
 
 On macOS, require a zero hard file growth limit in the fixture worker
 before any request or probe. Fail closed on setup error. In the test build
@@ -603,6 +616,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-personal-audit.1 | 2026-12-22 | M4, F02–F03, S01–S04 [Personal self-audit](docs/progress.md#personal-self-audit) defines candidate review and limits the Apple trust experiment to offline tests. |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |

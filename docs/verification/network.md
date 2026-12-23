@@ -231,6 +231,12 @@ broker suites in debug and release. Record any missing policy cases.
 
 ### Audit coverage
 
+Follow the [personal self-audit](../gates.md#personal-self-audit). Compare
+published reviews as evidence of scope, record uncovered code and inspect
+the exact candidate locally. Save the command, expected and observed result,
+revision, limitations and retest for each [finding](../self-audit.md).
+Keep private source, signer details and local paths out of external queries.
+
 For [ADR 105](../decisions/105-audit-scope.md), run from the repository
 root with Python 3.11+, Cargo 1.88 and a populated standard crates.io cache.
 
