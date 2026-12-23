@@ -111,6 +111,7 @@
 | [130 · Preserve line breaks in collapsed text](130-text-breaks.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, pre-line, three shorthand aliases and inline boundaries |
 | [131 · Bound broker study](131-bound-broker.md) | Isolated study | M4, A03, S01–S04, signed wire 3 controls, exclusive Foundation wait and ignored termination |
 | [132 · Signed access and launch](132-signed-access.md) | Opt-in offline | M4, A03, S01–S03, five instrumented roles and a development-signed bound renderer |
+| [134 · Broker terminal usage](134-broker-reap.md) | Offline | M4, A03, N01–N02, S02–S03, exclusive wait4, per-child usage and forced Stop |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

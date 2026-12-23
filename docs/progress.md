@@ -8,6 +8,60 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Broker terminal usage
+
+**2026-12-22 · Revision 0.76-broker-reap.1 · M4 · A03, N01–N02, S02–S03**
+
+[ADR 134](decisions/134-broker-reap.md) adds a matching wait4 reading
+to the Rust broker's existing bounded cleanup. The owning tab or client
+can inspect one document's status, CPU and peak resident bytes until the
+next launch. A cumulative peak could belong to a sibling. Keeping only
+one result avoids a history of process activity. Invalid usage fails
+cleanup after the wait is consumed. Lost ownership still blocks reuse.
+
+The initial tests failed on missing terminal accessors. A separate zero
+CPU control then exposed acceptance of an empty reading. Require positive
+totals, at the cost of rejecting a run below clock resolution. In the
+test build the synthetic child ignores and raises SIGTERM before writing
+a partial reply. Keep SIGKILL immediate and exclusive to the Rust owner.
+Both [lease cases](verification/network.md#broker-terminal-usage) returned
+the expected error within 250 ms, with SIGKILL status, stale followups
+and exact recovery. Each cell below gives one Stop or expiry observation
+in milliseconds from the blocked prefix, CPU microseconds and peak bytes.
+These are fixture checks without a performance comparison.
+
+| Runner | Stop | Expiry |
+| --- | --- | --- |
+| Linux debug | 1.127082 / 5555 / 6160384 | 1.177527 / 5798 / 6160384 |
+| Linux release | 1.103009 / 2132 / 4063232 | 1.236275 / 4375 / 4063232 |
+| Mac debug | 1.516917 / 2781 / 5046272 | 1.515042 / 2637 / 5062656 |
+| Mac release | 1.557625 / 2670 / 3457024 | 1.537583 / 2638 / 3457024 |
+
+Tested `debf688` plus this change on Ubuntu 24.04.5 x86-64 (glibc 2.39)
+and arm64 macOS 27.2.1 with Rust 1.88.0, one job and incremental off.
+The Mac used a private scoped archive, including the protocol example
+required for Cargo manifest parsing. All 13 changed Rust files matched
+their SHA-256 manifest. The six Mac test binaries passed strict ad hoc
+signature checks. Both example binaries imported wait4 in each profile.
+The [scoped broker commands](verification/network.md#broker-terminal-usage)
+passed 47 tests and both examples per profile on each OS. Linux filtered
+23 unrelated tests and macOS filtered 25. Broker formatting and
+`cargo clippy --offline --locked -p broker --lib --tests --example controlled-broker --example public-broker -- -D warnings`
+passed on both.
+
+Linux strace 6.8 with separate files per process avoided split syscall
+lines. In each profile 20 controlled children had 20 matching terminal
+waits with usage. All signals from the parent followed zero waits.
+Two release children exited zero despite a successful signal call.
+Both resistant children per profile had confirmed SIGKILL. Their printed
+CPU and byte peaks exactly matched the traced user plus system times
+and KiB conversions. No network or getrusage calls appeared.
+
+The single-engine guard, documentation and staged whitespace checks
+passed. No workspace suite, signed service, XPC, sandbox or browser runs.
+Keep launch binding with exclusive forced termination, live enforcement
+and signed integration as remaining work. Public access stays disabled.
+
 ## Shared launch controls
 
 **2026-12-22 · M4 · A03, S01–S04**

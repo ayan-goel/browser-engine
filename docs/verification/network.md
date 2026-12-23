@@ -713,6 +713,41 @@ a typed error for each, two stale followups and exact new HTML on the
 third generation. A complete buffered success must also lose to the
 [caller's deadline or Stop](../../crates/broker/src/ipc/worker.rs).
 
+### Broker terminal usage
+
+Run from the repository root on Apple Silicon macOS or Linux with glibc
+2.34+. The two harness-free examples also run their complete checks.
+
+```sh
+cargo test --offline --locked -p broker --lib --example controlled-broker --example public-broker -- ipc:: pool::
+cargo test --release --offline --locked -p broker --lib --example controlled-broker --example public-broker -- ipc:: pool::
+```
+
+In the Cargo test child only, the [held image](../../crates/broker/examples/controlled-broker.rs)
+must [ignore, unblock and raise SIGTERM](../../crates/broker/examples/controlled/marker.rs)
+before flushing the partial reply. Require Stop and expiry each to
+return within 250 ms of observing that blocked prefix, with confirmed
+SIGKILL, positive CPU and peak resident bytes, and explicit recovery.
+Check the previous generation disappears on successful launch and a
+refused replacement cannot claim its predecessor's measurement.
+Check invalid counters, nonterminal waits and lost identity separately
+in the [owner tests](../../crates/broker/src/ipc/launch/process/tests.rs)
+and [conversion tests](../../crates/broker/src/ipc/launch/process/usage_tests.rs).
+
+On Linux, trace the exact controlled test executable printed by Cargo
+in each profile. Use an empty environment because verbose tracing can
+print environment values. Give each run a fresh private output prefix.
+
+```sh
+env -i /usr/bin/strace -ff -v -qq -o "$prefix" \
+    -e trace=execve,wait4,kill,tgkill,rt_sigaction,%network,getrusage "$executable"
+```
+
+Match each child launch to one terminal WNOHANG wait with usage. Check
+each SIGKILL follows a zero wait on that owned child. For both resistant
+children compare the printed CPU sum and byte peak with the raw counters.
+Expect no network or cumulative child usage calls. See [ADR 134](../decisions/134-broker-reap.md).
+
 ### Controlled broker descriptors
 
 Use the two broker test profiles above on Apple Silicon macOS or Linux

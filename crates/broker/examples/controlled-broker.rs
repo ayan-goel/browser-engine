@@ -96,6 +96,8 @@ fn deliver(
         // The signed caller must interrupt a real partial reply. Flush a
         // v2 prefix, never complete it and fail if the supervisor disappears.
         use std::io::Write;
+        #[cfg(test)]
+        marker::resist_term();
         let mut output = io::stdout().lock();
         output.write_all(b"BR").unwrap();
         output.flush().unwrap();

@@ -65,3 +65,22 @@ pub(super) fn check_stdio() {
     let flags = unsafe { libc::fcntl(libc::STDERR_FILENO, libc::F_GETFL) };
     assert!(flags >= 0 && flags & libc::O_ACCMODE == libc::O_WRONLY);
 }
+
+// Run only in the disposable test child before acknowledging held.png.
+// The parent never uses a PID to probe signal disposition.
+#[cfg(test)]
+pub(super) fn resist_term() {
+    let mut set = std::mem::MaybeUninit::uninit();
+    // SAFETY: No handler runs. Unblock only SIGTERM on this thread after
+    // installing SIG_IGN. raise targets this child and no other process.
+    unsafe {
+        assert_ne!(libc::signal(libc::SIGTERM, libc::SIG_IGN), libc::SIG_ERR);
+        assert_eq!(libc::sigemptyset(set.as_mut_ptr()), 0);
+        assert_eq!(libc::sigaddset(set.as_mut_ptr(), libc::SIGTERM), 0);
+        assert_eq!(
+            libc::pthread_sigmask(libc::SIG_UNBLOCK, set.as_ptr(), std::ptr::null_mut()),
+            0
+        );
+        assert_eq!(libc::raise(libc::SIGTERM), 0);
+    }
+}

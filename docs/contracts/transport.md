@@ -248,6 +248,9 @@ Refuse excess work locally. After launch, release only upon confirmed
 terminal wait, including during replacement, errors and cancellation.
 Unconfirmed cleanup preserves the original failure and holds capacity under
 [ADR 087](../decisions/087-broker-stop.md). Never automatically retry.
+For the [Rust owner](../decisions/134-broker-reap.md), invalid usage on a
+confirmed reap fails checked cleanup but releases the reservation. Keep
+only the last child's measurements on its tab until the next launch.
 
 **Resource admission.** In the process driver, allow one fetch per
 unique discovered name, for only the phase and operation that returned it.

@@ -13,6 +13,8 @@ pub struct Tab {
     tab: u64,
     last: u64,
     worker: Option<Worker>,
+    child_document: u64,
+    terminal: Option<super::Terminal>,
     pub(crate) pending: Option<Process>,
     base: Option<Url>,
     pub(crate) style_blocks: Option<u8>,
@@ -34,6 +36,8 @@ impl Tab {
             tab,
             last: 0,
             worker: None,
+            child_document: 0,
+            terminal: None,
             pending: None,
             base: None,
             style_blocks: None,
@@ -74,6 +78,7 @@ impl Tab {
         let id = Id::first(self.contract, self.tab, document)?;
         budget.check()?;
         let child = super::launch::spawn(&self.path, id)?;
+        self.terminal = None;
         self.worker = Some(Worker {
             id,
             child,
@@ -199,6 +204,9 @@ impl Tab {
         self.base = None;
         self.style_blocks = None;
         let _pipes = self.worker.take().map(|worker| {
+            // Replacement already spent the next generation. Keep the
+            // retiring worker's identity through delayed cleanup.
+            self.child_document = worker.id.document;
             self.pending = Some(worker.child.process);
             (worker.child.input, worker.child.output)
         });
@@ -207,9 +215,16 @@ impl Tab {
         };
         let result = process.terminate();
         if process.reaped() {
+            self.terminal = process.terminal();
             self.pending = None;
         }
         result
+    }
+
+    /// Last child's checked measurements, until the next launch on this tab.
+    /// The document must match even when a failed replacement spent a newer ID.
+    pub fn terminal(&self, document: u64) -> Option<super::Terminal> {
+        self.terminal.filter(|_| self.child_document == document)
     }
 
     pub(crate) fn occupied(&self) -> bool {

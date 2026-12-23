@@ -100,6 +100,11 @@ impl Client<'_> {
             .ok_or(Error::Stale)
     }
 
+    /// Read only this client's last [crate::ipc::Tab::terminal] evidence.
+    pub fn terminal(&self, document: u64) -> Option<crate::ipc::Terminal> {
+        self.channel.terminal(document)
+    }
+
     /// Whether a child still belongs to this client, running or unconfirmed.
     pub fn occupied(&self) -> bool {
         self.channel.occupied()

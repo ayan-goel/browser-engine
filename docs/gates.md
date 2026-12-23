@@ -153,6 +153,9 @@ cover external file and IPv4 loopback denials. The [child entry](decisions/061-b
 checks the inherited offline sandbox separately. The [controlled broker](verification/network.md#controlled-broker-descriptors)
 excludes an inheritable test writer at launch. [Rust stop checks](verification/network.md#controlled-broker-stop)
 cover blocked reads and writes and retention of unconfirmed slots.
+The [Rust wait checks](verification/network.md#broker-terminal-usage) cover
+per-child usage and forced Stop against a synthetic child ignoring SIGTERM.
+They leave atomic launch binding and signed integration open.
 [Signed broker Stop](progress.md#signed-broker-stop) checks a stalled
 reply and explicit recovery on the same service. The separate
 [packaged broker check](verification/network.md#packaged-broker) observed
