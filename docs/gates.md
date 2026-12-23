@@ -132,6 +132,10 @@ The [suspended child study](decisions/133-owned-launch.md) combined
 dynamic validation with forced termination and per-child wait4 usage
 on synthetic helpers. Other authorized senders can resume a stopped
 process. Atomic launch binding remains open for both services.
+The [cooperative release study](decisions/142-release-handshake.md)
+observed zero early page reads even with a running synthetic helper.
+The parent withheld all page bytes on refusal. These observations
+depend on cooperative code and cannot establish identity before entry.
 [Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
 [Signed client packets](progress/2026-12-22-services.md#signed-renderer-requests) test exact

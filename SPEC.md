@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.76 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77-release-handshake.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -216,6 +216,16 @@ entry marker. Confirm terminal status and per-child usage under one
 wait owner, including forced termination after ignored SIGTERM.
 Do not treat suspension as an atomic launch constraint or replace
 any existing launch or wait owner.
+
+In the separate [cooperative release study](docs/decisions/142-release-handshake.md),
+start only a sandbox-inheriting synthetic helper with no work or page
+input. Check the live child against both sealed pins before assigning
+an operation. Require a fresh one-use grant for that child and operation
+and a current final approval before any page read. Withhold the payload
+until approval is acknowledged. Measure zero early page reads, reject
+invalid or expired grants and honor revocation. Require one exclusive
+wait owner and per-child terminal usage. This cannot enforce identity
+before entry or replace launch binding in either service.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -603,6 +613,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-release-handshake.1 | 2026-12-22 | [Cooperative release study](docs/progress.md#cooperative-release-study) checks one-use page admission after synthetic child entry (M4, A03, S01–S04). No gate change. |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |

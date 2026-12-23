@@ -208,6 +208,43 @@ SIGKILL, respectively. All six require EOF. See
 [ADR 133](decisions/133-owned-launch.md) for the difference between
 withholding the parent's resume and enforcing a launch constraint.
 
+## Cooperative release study
+
+On Linux or Mac, check the one-use state transitions and the ordered
+[receipts](../tests/owned-admission/check.py) from the repository root.
+
+```sh
+mkdir -p target/owned-admission
+for opt in -O0 -O2; do
+    cc -std=gnu17 "$opt" -Wall -Wextra -Werror tests/owned-admission/test_gate.c \
+        -o target/owned-admission/test && target/owned-admission/test || exit 1
+done
+python3 -B tests/owned-admission/test_check.py
+```
+
+On Apple Silicon with macOS 14+ and command line tools run both
+offscreen builds separately. Each creates a fresh ad hoc signed
+sandboxed parent and one inheriting tool under a unique identifier.
+No account, external controller or browser is involved.
+
+```sh
+sh tests/owned-admission/run.sh debug
+sh tests/owned-admission/run.sh release
+```
+
+Require 13 ordered rows per build. Fields are case, dynamic OSStatus
+(or `none`), events, preapproval read calls, total read calls, page
+writes, bytes received, exit code, CPU microseconds and peak bytes.
+Require entry H in every case. Early closure and both pin mismatches
+end with E before assignment. Only the mismatches return −67050.
+Partial assignment, stale operation, wrong challenge, malformed tag
+and truncation end with D. Late delivery ends with L. After a grant G
+require D on repetition, R on revocation, T on timeout or Y on approval.
+Require zero early reads throughout. Only Y allows a single read, write
+and echoed byte. Every case needs output EOF, exit zero and positive
+per-child usage within the fixture limits. See [ADR 142](decisions/142-release-handshake.md)
+for the limits of this evidence.
+
 ## D0 · Documentation
 
 Check local paths, anchors, tables, case IDs, decision index and status claims.
