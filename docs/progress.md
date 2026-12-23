@@ -8,6 +8,40 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reading list and tab verification
+
+**2026-12-23 · Revision 0.88 · M6, M7 · X1, D01, R05–R09, S03**
+
+At `03f947f` both Linux and Apple Silicon passed 482 release engine
+library tests. The [local corpus](../tests/compat/README.md) passed
+384 of 384 cases. The three added groups cover functional selector
+lists, font shorthand and logical edges in horizontal LTR layouts.
+The [pinned corpus](../tests/wpt/README.md#combined-observations)
+passed 592 of 592 observations separately. Neither group had skips.
+The [tab checks](decisions/200-study-tabs.md) are an offscreen study.
+The shipping window is unchanged.
+
+Two fresh Apple builds produced the same [remapped guest](decisions/139-apple-inputs.md).
+The remaining 66 rows matched `d52b878`. The separate [signed
+composition](decisions/140-signed-evidence.md) matched two reference
+windows and refused both mismatched callers. Both hosts missed the
+two previous [test pauses](decisions/071-paint-checkpoint.md) with
+identical partial fills in the offline diagnostic.
+
+After moving only the two test positions, both hosts passed all seven
+isolator library checks in debug and release. The first observations
+at 6,021,000 and 6,026,000 fuel showed 26,240 and 22,400 painted pixels
+respectively. V2 reached 58,880 pixels and v4 reached 55,040 after
+the original 5,000-unit slice. The desktop tests still require a
+single attempt, strict growth and an untouched white suffix.
+
+Debug also matched all 384 local cases and the separate 592 pinned
+observations. All 19 guest tests across the eleven local groups passed
+in each profile, including both offsets and every style policy in the
+[reading list](../tests/compat/directory.md#reading-list). Scoped
+Clippy and the archive checks passed. No runtime limits, policy
+permissions, dependencies or pinned sources changed.
+
 ## Reading list checks
 
 **2026-12-23 · Revision 0.88-reading-list.1 · M6 · X1, R05–R09, V01–V04**

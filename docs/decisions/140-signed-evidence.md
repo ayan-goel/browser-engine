@@ -175,6 +175,18 @@ windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
 Both mismatched callers were rejected before commit. Stop, style
 policy, failure retention and Back passed.
 
+## Combined build at `03f947f`
+
+The [reading list record](../../tests/composition/arm64-03f947f.json)
+covers tree `183ad200391d50b7975b25a8848faafc20ba124e`. Its SHA-256
+including LF was
+`93d7c7ac931fe1270e0c5f63016126c603f48bc0c05a1bb8cc3e9d124ef2c92e`.
+Direct imports for all five roles, tool versions and lock digest
+matched `d241d6a`. Only Raster contained the 3,534,041-byte guest.
+The signed windows matched 2,097,152 RGBA bytes, final URL, title and
+one omitted image. Stop, policy restrictions, failure retention and
+Back passed. Both services refused mismatched callers before commit.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

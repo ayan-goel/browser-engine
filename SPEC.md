@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.88-reading-list.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.88 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1013,6 +1013,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.88 | 2026-12-23 | [Reading list and tab verification](docs/progress.md#reading-list-and-tab-verification) covers 384 local cases, independent tab selection and signed fixture checks (M6, M7, X1, D01, R05–R09, S03). |
 | 0.88-reading-list.1 | 2026-12-23 | [Reading list checks](docs/progress.md#reading-list-checks) compare local typography, selectors and margins with explicit controls under each style policy (M6, X1, R05–R09, V01–V04). |
 | 0.88-study-tabs.1 | 2026-12-23 | [Offscreen tab selection](docs/progress.md#offscreen-tab-selection) checks local reader identity, close, zoom and background delivery (M7, D01, B01–B05). |
 | 0.88-selector-lists.1 | 2026-12-23 | [Functional selector lists](docs/progress.md#functional-selector-lists) add bounded compound alternatives and exclusions to the offline cascade (M6, X1, R03, R05–R06, R08–R09, S03, V01–V04). |

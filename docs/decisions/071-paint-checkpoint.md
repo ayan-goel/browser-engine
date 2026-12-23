@@ -102,6 +102,13 @@ These positions, 6,012,000 and 6,017,000, already show complete rows
 and leave room for another 5,000 units on each unfinished surface.
 Retain the fixed single attempt, every pixel check and all runtime limits.
 
+Both hosts reported Output at both previous positions on `03f947f`.
+V2 found 243 then 26,240 pixels at 6,016,000 fuel. V4 found 195
+then 22,080 at 6,021,000. Each second reading contains complete
+rows and leaves over 50,000 white pixels. Start there at 6,021,000
+for v2 and 6,026,000 for v4. Check growth in the original 5,000-unit
+second slice. No change to retries, pixel checks or runtime limits.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point
