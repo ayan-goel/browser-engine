@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.74.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.75-bound-raster.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -182,6 +182,15 @@ operation per connection, a matching header, bounded pipes through EOF
 and one deadline through Rust reply validation. Confirm child disposition
 before reuse. A stop or late result never publishes a frame. Keep this
 route separate from both sealed studies and the ordinary app.
+
+For the opt-in [bound Raster service](docs/decisions/128-bound-raster.md)
+on macOS 14.4+, apply the same sealed signing identifier and CodeDirectory
+hash to strict offline preflight and Foundation launch. Never retry by
+pathname. Give Foundation sole ownership through termination. Require
+bounded child CPU and peak memory evidence and a matching termination
+signal after caller loss before acknowledging Stop. Retire on uncertain
+termination or identity. Keep the existing per-child wait owner in the
+default fixture build pending equivalent accounting and forced termination.
 
 For local sandboxed verification only, the owner authorized an existing
 Apple Development identity on 2026-12-22 at 15:14 ET. No certificate
@@ -542,6 +551,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.75-bound-raster.1 | 2026-12-22 | [Bound Raster service](docs/progress.md#bound-raster-service) adds an opt-in v4 owner for M4, A03, B13, N01–N02 and S01–S04. No gate change. |
 | 0.74.1 | 2026-12-22 | [Cross-platform controls](docs/progress.md#cross-platform-controls) replay retained Apple measurements in the source suite (V03–V04, S03). |
 | 0.74 | 2026-12-22 | [Combined guest controls](docs/progress.md#combined-guest-controls) check RGB policy and partial paint after the whitespace and color changes (R05–R09, S02–S03, X1). |
 | 0.74-nowrap.1 | 2026-12-22 | [Collapsed text without wrapping](docs/progress.md#collapsed-text-without-wrapping) adds nowrap and both collapse aliases in styled fixture flow (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

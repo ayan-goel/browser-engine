@@ -118,8 +118,10 @@ termination after raster request delivery, and [packaged recovery](progress.md#p
 draws a fresh frame on the same launcher afterwards. Production identity, atomic
 launch verification, concurrency, caller exit and interruption at an
 identified decode or paint step remain open.
-The [launch binding prototype](decisions/104-launch-binding.md) is separate
-from both services. Their pathnames still require a trusted, unchanged build.
+The [launch binding prototype](decisions/104-launch-binding.md) now shares
+its verifier with an [opt-in v4 service](decisions/128-bound-raster.md).
+Its termination and accounting limitations keep adoption open. Both
+default services still require trusted, unchanged paths.
 [Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
 [Signed client packets](progress/2026-12-22-services.md#signed-renderer-requests) test exact

@@ -131,10 +131,13 @@ receipt. Only `.stopped` attests to a confirmed kill. The connection
 cannot recover from a missing receipt or a failed pin.
 See [ADR 099](../decisions/099-page-launcher.md).
 
-The [launch binding check](../../tests/launch-binding/BoundHelper.swift)
-uses the same static verifier with a separate Foundation child owner.
-It is [test-only](../decisions/104-launch-binding.md) and leaves the C
-launcher unchanged.
+Pass `--bound-raster` after the service path for the separate macOS
+14.4+ [Foundation build](../decisions/128-bound-raster.md). Only that
+build links [BoundRaster](../../crates/platform-macos/Renderer/Launcher/BoundRaster.swift)
+and the [launch requirement](../../crates/platform-macos/Renderer/Launcher/BoundHelper.swift)
+shared with the [synthetic check](../decisions/104-launch-binding.md).
+It omits the pathname spawn object. Both builds use the same v4 caller,
+packet checks and receipt numbers. Keep composition on the default owner.
 
 ## Dedicated launcher
 

@@ -29,7 +29,7 @@ for marker in A B; do
 done
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.4 -O \
     -module-cache-path "$work/swift-cache" crates/platform-macos/Renderer/Identity.swift \
-    "$src/"*.swift -o "$mac/Check"
+    crates/platform-macos/Renderer/Launcher/BoundHelper.swift "$src/"*.swift -o "$mac/Check"
 codesign --force --sign - --options runtime "$work/Check.app"
 codesign --verify --deep --strict "$work/Check.app"
 cd "$work"

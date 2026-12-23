@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+test "$#" -le 1
 test "$(uname -s -m)" = "Darwin arm64"
 export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$PWD/target"
 host=crates/platform-macos
@@ -12,10 +13,16 @@ app="$work/Browser.app"
 service="$app/Contents/XPCServices/Launcher.xpc"
 tool="$service/Contents/MacOS/Raster"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/XPCServices" "$app/Contents/Resources"
-clang -O2 -Wall -Wextra -Werror -fblocks "$study/Child.c" "$src/Launcher/PageChild.c" -o "$work/control"
+clang -O2 -Wall -Wextra -Werror -fblocks "$study/Child.c" \
+    "$src/Launcher/PageChild.c" "$src/Launcher/PageSpawn.c" -o "$work/control"
 "$work/control"
 
-sh "$src/build-pages.sh" "$service"
+case "${1:-}" in
+    "") ;;
+    --bound-raster) sh "$study/bound/run.sh" ;;
+    *) exit 2 ;;
+esac
+sh "$src/build-pages.sh" "$service" "$@"
 cargo rustc --offline --locked --release -p protocol --features page-abi --lib --crate-type staticlib
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
     -D PACKAGED_RENDERER -module-cache-path "$(pwd -P)/target/swift-cache" \
@@ -45,4 +52,4 @@ sign "$service" "$id.launcher" "$sandbox"
 pin "$service" "$app"
 sign "$app" "$id" "$sandbox"
 codesign --verify --deep --strict "$app"
-python3 -B "$study/verify.py" "$app"
+python3 -B "$study/verify.py" "$app" "$@"

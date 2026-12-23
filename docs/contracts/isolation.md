@@ -282,7 +282,7 @@ PID or zero, and a pipe with its byte count for a completed child only.
 | 3 Failed | The child was reaped without a usable reply | Allowed |
 | 4 Refused | The call or packet was invalid and nothing was spawned | Allowed |
 | 5 Untrusted | The raster tool failed its identity check | Never |
-| 6 Unconfirmed | No reap was confirmed | Never |
+| 6 Unconfirmed | Reap or safe reuse could not be confirmed | Never |
 
 The first operation must be positive. Each later number must be greater,
 including after refusal or failure. Gaps are legal. A call consumes its
@@ -299,6 +299,12 @@ Require a positive PID for a spawned child and zero otherwise. Only
 Complete may carry bytes, including the two typed v4 failure packets.
 Use the [client](../implementation/renderer.md#offline-page-launcher)
 off-main and check current session ownership again before delivery.
+
+The [bound service](../decisions/128-bound-raster.md) uses a Foundation
+termination callback and a matching requested SIGTERM for Stopped.
+A launch exception yields Untrusted without a PID. An unexplained
+signal or missing final usage evidence yields Unconfirmed, even after
+a terminal callback. Neither permits another operation.
 
 ### App validation
 
