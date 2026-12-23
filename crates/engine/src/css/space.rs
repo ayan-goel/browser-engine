@@ -54,7 +54,15 @@ impl Computed {
     pub fn white_space(&self) -> WhiteSpace {
         use WhiteSpace::*;
         // Keep this table in WhiteSpace discriminant order.
-        [Normal, Pre, NoWrap, PreLine, PreWrap][usize::from(self.spacing.0 >> 3)]
+        [
+            Normal,
+            Pre,
+            NoWrap,
+            PreLine,
+            PreWrap,
+            BreakSpaces,
+            PreserveBreaksNoWrap,
+        ][usize::from(self.spacing.0 >> 3)]
     }
 
     pub fn white_space_trim(&self) -> WhiteSpaceTrim {
@@ -95,6 +103,8 @@ pub(super) fn shorthand(tokens: &[Token<'_>]) -> Option<Shorthand> {
             collapse = Some(PreWrap);
         } else if collapse.is_none() && is("preserve-breaks") {
             collapse = Some(PreLine);
+        } else if collapse.is_none() && is("break-spaces") {
+            collapse = Some(BreakSpaces);
         } else if wrap.is_none() && (is("wrap") || is("nowrap")) {
             wrap = Some(is("wrap"));
         } else if edges.is_none() {
@@ -113,6 +123,7 @@ pub(super) fn shorthand(tokens: &[Token<'_>]) -> Option<Shorthand> {
     let mode = match (collapse.unwrap_or(Normal), wrap.unwrap_or(true)) {
         (mode, true) => mode,
         (PreWrap, false) => Pre,
+        (PreLine, false) => PreserveBreaksNoWrap,
         (Normal, false) => NoWrap,
         _ => return None,
     };

@@ -155,7 +155,7 @@ impl Sweep {
                 self.barrier();
                 break;
             }
-            self.outer &= mode.collapses() && !(mode == WhiteSpace::PreLine && byte == b'\n');
+            self.outer &= mode.collapses() && !(mode.preserves_breaks() && byte == b'\n');
             if self.block_inner && byte == b'\n' {
                 // A later LF makes all intervening whitespace disposable.
                 // Until then it may be indentation on the content line.

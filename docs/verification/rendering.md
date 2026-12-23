@@ -329,16 +329,16 @@ on the rebuilt guest before integration.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in debug and release. Verify the [72 calls](../../tests/wpt/README.md#white-space-selection)
-separately from the Cargo test count. Require 47 accepted declarations,
-18 invalid rejections and seven rejected positive calls. Check for 65 matches,
-seven known failures and no skips. Require each known failure to retain
-`normal`, `pre`, `nowrap`, `pre-line`, `pre-wrap` and
+separately from the Cargo test count. Require 54 accepted declarations
+and 18 invalid rejections. Check for 72 matches, no failures and no
+skips. Require each invalid input to retain `normal`, `pre`, `nowrap`,
+`pre-line`, `pre-wrap`, `break-spaces`, `preserve-breaks nowrap` and
 `preserve nowrap discard-before discard-after discard-inner` in separate documents. Verify the following
 width in each. Review every changed result under [ADR 122](../decisions/122-white-space-vectors.md)
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 426 matches, 161 known failures and five skips across 592 observations.
+give 433 matches, 154 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run
@@ -388,12 +388,21 @@ against separately cut text with pinned fonts at 40 and 320 px.
 Require identical scenes and RGBA. Repeat the allocation and scene
 comparisons above against `6b17fe6`.
 
+For [break-spaces and preserve-breaks nowrap](../decisions/163-space-finish.md),
+run `cargo test --offline --locked -p engine --lib -- break_spaces space_replay`
+in both profiles. Check exact fits and overflow, closing edges, tab stops,
+forced breaks, trimming, cancellation and the run limit. Compare the
+five spellings with explicit line breaks in scenes and pixels at 32
+and 320 px. Repeat the allocation and scene comparisons against `59ba4df`.
+
 Run `sh tests/module.sh` and `sh tests/build-renderer.sh`, then
 `export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"`. Run
 `cargo test --offline --locked -p isolator --features embedded --test space_trim`
 in both host profiles. Require [guest](../../crates/isolator/tests/space_trim.rs)
 and native reply bytes, linked pixels, hit regions and literal controls
-to agree under all four masks. Run
+to agree under all four masks. Require native and guest agreement for
+each new mode on a 4,096-scalar unbreakable word and rejection at 4,097.
+Run
 `cargo test --offline --locked -p isolator --release --features paint-checkpoint --lib -- --nocapture`
 separately. Record both fixed samples or the failure diagnostic.
 

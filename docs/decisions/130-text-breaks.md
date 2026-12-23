@@ -55,3 +55,6 @@ dependency, permission or gate change.
 
 [ADR 147](147-preserve-wrap.md) adds pre-wrap as a fifth inherited mode
 and prior state, with five new matches in the same selection.
+
+[ADR 163](163-space-finish.md) adds break-spaces and preserve-breaks
+with nowrap and checks the same selection from eight prior states.

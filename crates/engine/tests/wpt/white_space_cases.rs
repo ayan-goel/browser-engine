@@ -123,18 +123,3 @@ fn shorthand_reference(line: usize) -> &'static str {
         _ => panic!("unreviewed shorthand line {line}"),
     }
 }
-
-impl Case {
-    pub fn known_gap(&self) -> bool {
-        // Only reviewed keyword and alias calls map to supported
-        // states. Keep all other positive calls in the failure count.
-        self.reference.is_some()
-            && !matches!(
-                (self.file, self.line),
-                (VALID, 14..=17 | 19)
-                    | (COMPUTED, 15..=18 | 20)
-                    | (SHORTHAND, 15..=18 | 20..=21 | 23..=25 | 27..=29 | 35..=37)
-                    | (SHORTHAND, 51..=53 | 55..=57 | 59..=60 | 62..=63 | 65..=67 | 70..=71 | 74..=80)
-            )
-    }
-}

@@ -399,8 +399,10 @@ owner and the ordinary service builds separate.
   alone or with collapse. Accept [pre-line](docs/decisions/130-text-breaks.md)
   and its aliases `preserve-breaks`, `preserve-breaks wrap` and
   `wrap preserve-breaks`. Accept [pre-wrap](docs/decisions/147-preserve-wrap.md)
-  and `preserve` alone or paired with `wrap`. Either order is valid for each pair. Inherit
-  the mode. Support [white-space-trim](docs/decisions/156-space-trim.md)
+  and `preserve` alone or paired with `wrap`. Accept
+  [break-spaces](docs/decisions/163-space-finish.md) alone or paired
+  with `wrap`, and `preserve-breaks` paired with `nowrap`. Either order
+  is valid for each pair. Inherit the mode. Support [white-space-trim](docs/decisions/156-space-trim.md)
   as a non-inherited longhand and one contiguous shorthand component.
   Accept none or any nonempty subset of discard-before, discard-after
   and discard-inner, in any order and without repeats. Reset omitted
@@ -457,8 +459,12 @@ owner and the ordinary service builds separate.
   In pre-wrap, preserve spaces and tabs, force normalized newlines and allow
   a soft break after each maximal sequence of spaces and tabs. Exclude
   trailing pre-wrap whitespace from fit while retaining its full advance
-  for paint and link hits. Align preserved tabs in pre and pre-wrap to
-  eight-space stops from the block content edge.
+  for paint and link hits. In break-spaces, preserve newlines and count
+  every space and tab toward fit, including trailing ones. Allow a break
+  after each, even between adjacent separators. Align preserved tabs
+  to eight-space stops from the block content edge on each line.
+  In preserve-breaks nowrap apply pre-line collapse and forced breaks
+  without soft wrapping. Preserve decoration and link hits on overflow.
   Before collapse and line fitting, discard adjacent collapsible whitespace
   outside the requested edges. For inner trimming, remove leading and
   trailing document whitespace inside inlines. In blocks trim through the
@@ -754,6 +760,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |
 | 0.80-ct-age.1 | 2026-12-22 | [CT publication bounds](docs/progress.md#ct-publication-bounds) model list identity, age and ordering on synthetic inputs (M4, F03, S03–S04). No trust or gate change. |
 | 0.80-service-seal.1 | 2026-12-22 | [Service signing study](docs/progress.md#service-signing-study) examines declarative constraints and XPC pins on both offline services (M4, A03, S01–S04). No gate change. |
+| 0.80-space-finish.1 | 2026-12-22 | [Breaks in preserved whitespace](docs/progress.md#breaks-in-preserved-whitespace) handles the remaining seven pinned white-space calls in offline styled flow (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.79 | 2026-12-22 | [Combined controls and paint](docs/progress.md#combined-controls-and-paint) verify both signed study positions with the combined guest and reconcile offline policy checks (M4, M6, F03, R05–R09, S01–S04). |
 | 0.79-apple-viewport.1 | 2026-12-22 | [Apple viewport comparisons](docs/progress.md#apple-viewport-comparisons) repeat the paired paint checks on arm64 (M6, R08, V03–V04). |
 | 0.79-link-audit.1 | 2026-12-22 | [Verifier linkage audit](docs/progress.md#verifier-linkage-audit) checks test-only trust APIs in the signed reader and synthetic composition (M4, F03, S04). |

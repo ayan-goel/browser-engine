@@ -53,3 +53,6 @@ and prior state, with five new matches in the same selection.
 
 [ADR 156](156-space-trim.md) adds a sixth prior control with all three
 trim flags, plus scene and frame comparisons for 22 trimming spellings.
+
+[ADR 163](163-space-finish.md) adds break-spaces and preserve-breaks
+with nowrap and checks the same selection from eight prior states.

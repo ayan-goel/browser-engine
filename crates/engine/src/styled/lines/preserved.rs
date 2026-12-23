@@ -16,8 +16,8 @@ impl Lines<'_> {
         flow: &mut Flow<'_>,
     ) {
         // A plain pre line can stay in one allocation. Scan it only when
-        // tabs need positioning or a preceding pre-wrap space could break.
-        if !mode.wraps() && !self.hanging && !text.contains('\t') {
+        // tabs need positioning or a preceding separator could break.
+        if !mode.wraps() && self.trailing.is_none() && !text.contains('\t') {
             self.append(text, style, mode, flow);
             return;
         }
@@ -33,28 +33,69 @@ impl Lines<'_> {
             }
             let mut spaces = &text[..text.len() - word.len()];
             while !spaces.is_empty() {
-                self.prepare(flow, Next::PreservedSpace);
                 let tabs = spaces.starts_with('\t');
                 let end = spaces
                     .find(if tabs { ' ' } else { '\t' })
                     .unwrap_or(spaces.len());
-                if tabs {
-                    // Blank glyphs retain link, focus and underline geometry
-                    // without painting the missing-glyph fallback for U+0009.
-                    self.word.push(Span {
-                        part: Part::Tabs(" ".repeat(end), style),
-                        width: 0.,
-                    });
-                } else {
-                    self.insert_text(self.word.len(), &spaces[..end], style);
-                }
-                self.hanging = mode.wraps();
-                self.record_content(mode.wraps());
+                self.separators(&spaces[..end], tabs, style, mode, flow);
                 spaces = &spaces[end..];
             }
             text = word;
         }
     }
+
+    fn separators(
+        &mut self,
+        mut spaces: &str,
+        tabs: bool,
+        style: Inline,
+        mode: WhiteSpace,
+        flow: &mut Flow<'_>,
+    ) {
+        let mut first = true;
+        while !spaces.is_empty() {
+            self.prepare(flow, Next::PreservedSpace);
+            let count = if mode != WhiteSpace::BreakSpaces {
+                spaces.len()
+            } else if first || spaces.len() == 1 {
+                // The first advance belongs to the preceding word, which
+                // may itself wrap. The last can still acquire closing edges.
+                1
+            } else {
+                // Equal separators after the first have a constant stride
+                // in the pinned fonts. Batch those that fit, avoiding a
+                // quadratic scan of every prefix. Always try at least one.
+                let step = if tabs {
+                    tab_grid(self.block_font, style.font, flow.measure).2
+                } else {
+                    (flow.measure)(" ", style.font)
+                };
+                let fit = ((flow.block.width - self.width) / step) as usize;
+                fit.clamp(1, spaces.len() - 1)
+            };
+            if tabs {
+                // Blank glyphs retain link, focus and underline geometry
+                // without painting the missing-glyph fallback for U+0009.
+                self.word.push(Span {
+                    part: Part::Tabs(" ".repeat(count), style),
+                    width: 0.,
+                });
+            } else {
+                self.insert_text(self.word.len(), &spaces[..count], style);
+            }
+            self.trailing = mode.wraps().then_some(mode);
+            self.record_content(mode.wraps());
+            spaces = &spaces[count..];
+            first = false;
+        }
+    }
+}
+
+fn tab_grid(block: Font, inline: Font, measure: Measure<'_>) -> (f64, f64, f64) {
+    let step = 8. * measure(" ", block);
+    let minimum = measure("0", inline) / 2.;
+    let stride = if step < minimum { 2. * step } else { step };
+    (step, minimum, stride)
 }
 
 impl Span<'_> {
@@ -68,19 +109,17 @@ impl Span<'_> {
             self.width = f64::INFINITY;
             return;
         }
-        let step = 8. * measure(" ", block_font);
+        let (step, minimum, stride) = tab_grid(block_font, style.font, measure);
         if step == 0. {
             self.width = 0.;
             return;
         }
         // A candidate and its fresh-line fallback can start at different
         // offsets. Skip the nearest stop when it is less than half a ch away.
-        let minimum = measure("0", style.font) / 2.;
         let mut distance = step - x.rem_euclid(step);
         if distance < minimum {
             distance += step;
         }
-        let stride = if step < minimum { 2. * step } else { step };
         self.width = distance + (blanks.len() - 1) as f64 * stride;
     }
 }

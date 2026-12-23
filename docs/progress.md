@@ -109,6 +109,68 @@ terminal accounting, atomic worker binding or runtime grant evidence
 was collected. Keep adoption and public access blocked. No default
 build, permission, script or distribution change.
 
+## Breaks in preserved whitespace
+
+**2026-12-22 · Revision 0.80-space-finish.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 163](decisions/163-space-finish.md) adds break-spaces and both
+orders of preserve-breaks nowrap without changing the trim flags.
+The base at `59ba4df` retained all six prior states on seven positive
+calls. Requiring those matches failed the declaration and computed
+checks and all five initial geometry tests. Deferring the last separator
+keeps closing padding with it. Measuring each prefix would give quadratic
+work for a long run. The interior uses the pinned fonts’ fixed space
+and tab advances, at the cost of extra groups on a wrapped line.
+
+A mixed-mode probe then showed that a pre-wrap suffix could hang its
+parent’s final space. Bound the fit by the committed advances and the
+new inline edges. The [regression](../crates/engine/src/styled/tests/break_spaces.rs)
+checks both overflow and a padded child. A separate local probe matched
+20,480 layouts against greedy breaks after each space or tab. It used
+all five-character strings of A, space, tab and LF with 10 px advances,
+80 px stops, 20 px lines and 20 widths from 0 through 400 px. It checked
+each scalar position and line extent. No new WPT observations.
+
+On x86-64 Linux with Rust 1.88.0, debug and release each passed 179
+CSS and layout tests (`cargo test --offline --locked -p engine --lib -- css:: styled::`)
+and all nine `--test wpt` tests. Two runs shared a release log, so the
+optimized WPT binary also ran separately with one test thread. The
+[unchanged selection](../tests/wpt/README.md#combined-observations)
+has 433 matches, 154 known display failures and five skips in 592
+observations. No unexpected results. All 54 white-space positives and
+18 rejections matched from eight prior states. The former rejection
+controls for newly valid pairs now use duplicate or conflicting
+components. Computed, declaration and specified styles stayed at 232,
+176 and 592 bytes respectively. All 24 WPT and 16 fixture checksums
+passed.
+
+Against `59ba4df`, all twelve [scene and frame comparisons](../benchmarks/compact-edges.md#reproduction)
+matched across 312,483,160 bytes. All 618 [allocation cycles](../benchmarks/README.md#viewport-allocation-requests)
+on the six release workloads matched exactly. These fixtures do not
+use the new modes. The release Wasm module grew from 3,265,105 to
+3,266,238 bytes (+1,133). Its SHA-256 is
+`4f192c1f3d3280accd78ec4193e9e6558a6af515ce1595359e69cc59d2a03488`.
+
+Node 24.22.1 passed `sh tests/module.sh` with zero imports. After
+`sh tests/build-renderer.sh`, both host profiles passed the four
+[embedded whitespace controls](../crates/isolator/tests/space_trim.rs),
+including all masks and native agreement on acceptance at 4,096 scalars
+and rejection at 4,097. Release also passed 13 serial embedded cases
+across `page`, `page_style`, `modern_rgb` and `flow_root`, including
+three windows of the 64 KiB page.
+
+All six release `isolator --features paint-checkpoint --lib` checks
+passed on both modules. At the unchanged 5,824,000 and 5,829,000 fuel
+pauses plus 5,000, v2 moved from 12,160 and 45,440 to 5,120 and 38,400
+painted pixels. V4 moved from 12,480 and 45,760 to 5,440 and 38,720.
+Each observation fell by 7,040 pixels. Recheck both at integration.
+
+Scoped formatting and strict Clippy passed for engine library and tests
+and the embedded whitespace test in both profiles, plus release Clippy
+for `render-module` on wasm32-unknown-unknown. The single-engine guard,
+documentation and staged diff checks passed. No workspace suite, Mac
+run, live load, UI, dependency, permission or gate change.
+
 ## Combined controls and paint
 
 **2026-12-22 · Revision 0.79 · M4, M6 · F03, R05–R09, S01–S04**

@@ -137,13 +137,9 @@ mod white_space_cases;
 fn pinned_white_space_declarations_before_cascade() {
     let mut accepted = 0;
     let mut invalid = 0;
-    let mut known = 0;
     for case in white_space_cases::cases() {
         let expected = if case.reference.is_none() {
             invalid += 1;
-            0
-        } else if case.known_gap() {
-            known += 1;
             0
         } else {
             accepted += 1;
@@ -152,9 +148,9 @@ fn pinned_white_space_declarations_before_cascade() {
         // Review acceptance changes even when the cascade keeps the prior state.
         let css = format!("white-space:{}", case.input);
         let count = super::declaration::declarations(&css).len();
-        assert_eq!(count, expected, "{case:?}");
+        assert_eq!(count, expected, "{}:{} {css}", case.file, case.line);
     }
-    assert_eq!((accepted, invalid, known), (47, 18, 7));
+    assert_eq!((accepted, invalid), (54, 18));
 }
 
 #[test]
@@ -221,7 +217,7 @@ fn pre_line_cascades_as_one_mode_through_preformatted_defaults() {
         <i id=c style='white-space:initial'></i>
         <i id=d style='white-space:unset'></i>
         <i id=e style='white-space:pre;white-space:PrE-\6c ine'></i>
-        <i id=f style='white-space:preserve-breaks nowrap!important'></i>
+        <i id=f style='white-space:preserve-breaks nowrap wrap!important'></i>
         <pre id=g></pre></div>";
     for id in ["x", "a", "b", "d", "e", "f"] {
         assert_eq!(style(page, id).white_space(), PreLine, "{id}");

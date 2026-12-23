@@ -12,7 +12,7 @@ Each `Computed` entry contains a display mode, font and line height, a whitespac
 mode and trim flags, an underline flag, colors, dimensions and edges. Box percentages stay in CSS
 units, so `Length::Percent(50.)` means half the relevant basis. Layout resolves
 them against the containing block. Border widths already account for suppressed sides.
-The [whitespace parser](../../crates/engine/src/css/space.rs) packs five
+The [whitespace parser](../../crates/engine/src/css/space.rs) packs seven
 modes and three independent trim flags in one byte after cascade.
 For documents with [trim rules](../decisions/156-space-trim.md), two
 [tree walks](../../crates/engine/src/styled/trim.rs) find the surviving
@@ -70,6 +70,9 @@ serves blocks, inline fragments and images. See [ADR 085](../decisions/085-calcu
 The [line breaker](../../crates/engine/src/styled/lines.rs) retains edge
 markers until each unbreakable group fits. The [inline content pass](../../crates/engine/src/styled/lines/content.rs)
 combines words and images across suppressed breaks before measurement.
+The [preserved text pass](../../crates/engine/src/styled/lines/preserved.rs)
+distinguishes a hanging pre-wrap sequence from [break-spaces](../decisions/163-space-finish.md),
+which counts each separator against the available width.
 On line completion the [fragment stack](../../crates/engine/src/styled/fragments.rs)
 places each background and border ahead of its contents. Continuations
 reuse the same computed style without duplicating horizontal edges.
