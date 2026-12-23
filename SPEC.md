@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.80 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.81-xpc-raster.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -166,6 +166,16 @@ The [renderer contract](docs/contracts/isolation.md) requires fresh Wasmi
 instances with zero imports for isolated rendering. Ayan approved Wasmi
 only for that boundary. Native document processing stays restricted to
 trusted bundled fixtures.
+
+In a separate [XPC raster fixture](docs/decisions/169-xpc-raster.md),
+link the isolator and import-free guest into the ad hoc signed service.
+Accept one fixed synthetic v2 operation per activation with no page input
+or nested tool. Before resuming either end of the XPC connection, require
+the signed caller role and build UUID at the service and the exact service
+role and sealed CDHash at the client. Check the full trusted reference and
+an explicit empty refusal on repeat within the same activation. This fixture grants
+no authority and cannot establish pre-entry selection, fresh worker
+exit, cancellation or process resource enforcement.
 
 In the opt-in [packaged renderer build](docs/decisions/083-packaged-renderer.md),
 run only the sealed styled document through a signed launcher and the ordinary
@@ -779,6 +789,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.81-xpc-raster.1 | 2026-12-22 | [Embedded XPC raster](docs/progress.md#embedded-xpc-raster) checks one interpreted operation and refusal of reuse in an opt-in signed pair (M4, A03, R08–R09, S01–S04). No gate change. |
 | 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |
 | 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |

@@ -112,6 +112,13 @@ This path stays test-only. macOS delays relaunch of an exited service by
 about 10 s, which the 5 s worker deadline cannot absorb. A production launch
 path needs a different design without giving up single use.
 
+**Embedded XPC raster.** The separate [paired service](../decisions/169-xpc-raster.md)
+keeps one import-free guest inside the service executable and uses the
+same fixed drawing without any caller-supplied packet. Bind both peers
+before resume and require the full reference plus a spent response with
+no frame on the same activation. This study leaves exit to macOS. It
+cannot replace the lifecycle experiment or any required fresh worker.
+
 **Packaged diagnostic.** In the [opt-in signed build](../decisions/083-packaged-renderer.md)
 the client sends only the next operation number. Require exact agreement
 with the signed reference for both discovery phases and the final raster.

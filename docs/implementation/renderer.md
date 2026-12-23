@@ -80,6 +80,11 @@ release module at compile time. The [driver](../../crates/protocol/examples/isol
 supplies a trusted executable path. The child reads at most one bounded
 packet, copies the reply and exits. No native rendering fallback.
 
+The separate [XPC fixture](../decisions/169-xpc-raster.md) links the
+static isolator into a [test service](../../tests/xpc-raster/service/main.swift).
+The [client](../../tests/xpc-raster/client/main.swift) checks the fixed
+frame and a second, empty refusal. Neither role links the native engine.
+
 ## Page packets
 
 [Version 4](../contracts/isolation.md#page-packets-v4) uses worker switches
