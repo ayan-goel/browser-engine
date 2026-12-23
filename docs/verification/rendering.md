@@ -179,6 +179,21 @@ Record both [fixed paint observations](../decisions/071-paint-checkpoint.md)
 including any failed attempt and diagnostic pair. Keep the original
 positions and run the other profile even on failure.
 
+## Gradient backgrounds
+
+Use [the pixel table](../../tests/compat/gradients.md) with the
+pinned Rust toolchain. Repeat the test commands with `--release`.
+Require both directions on each axis, transparent interpolation,
+cancellation and exact recovery. Check every link boundary under each
+style mask and scroll offset. Require no names in image discovery.
+
+```sh
+cargo test --offline --locked -p engine --test gradients --test variable_edges --test wpt -- --nocapture
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p isolator --features embedded --test gradients -- --test-threads=1
+```
+
 ## Variable box values
 
 Verify the [native pairs and independent pixel table](../../tests/compat/variable_edges.md).
@@ -199,11 +214,12 @@ from unsupported names and no partial application of an invalid pair.
 
 ## Local page patterns
 
-Run the [480 original cases](../../tests/compat/README.md) separately
+Run the [536 original cases](../../tests/compat/README.md) separately
 from the pinned observations. Require 48 attribute, 24 box sizing,
 24 text alignment, 12 page pattern, 48 structural, 48 HSL, 24 emergency
 break, 12 directory, 48 selector list, 48 font shorthand, 48 logical
-edge, 48 media width and 48 variable box matches with no omissions. For the directory,
+edge, 48 media width, 48 variable box, 24 form and 32 gradient matches
+with no omissions. For the directory,
 check the [literal suffix and both hit edges](../../tests/compat/directory.md)
 and the guest's six-digit link under every style policy. Check
 the two-width geometry and all four mask boundaries against that
@@ -211,14 +227,14 @@ matrix. The link starts at its first visible pixel and stops before
 the right edge. Check the one half-pixel negative control too.
 
 ```sh
-cargo test --locked --offline -p engine --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges -- --nocapture
+cargo test --locked --offline -p engine --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges --test form_paint --test gradients -- --nocapture
 sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
-cargo test --locked --offline -p isolator --release --features embedded --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges -- --test-threads=1
+cargo test --locked --offline -p isolator --release --features embedded --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges --test form_paint --test gradients -- --test-threads=1
 ```
 
 Repeat engine tests with `--release` and guest tests without it. The
-[serial isolation run](../../tests/isolated.sh) includes all thirteen local
+[serial isolation run](../../tests/isolated.sh) includes all fifteen local
 guest groups on the same release module as the other document tests.
 
 ## Functional selector lists

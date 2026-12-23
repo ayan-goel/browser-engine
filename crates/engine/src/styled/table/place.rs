@@ -25,7 +25,7 @@ impl Band {
                 height: flow.block.y - self.top,
             };
             let end = flow.scene.items.len();
-            boxes::fill(&mut flow.scene, rect, owner.style.background, owner.link);
+            boxes::background(&mut flow.scene, rect, owner.style, owner.link);
             flow.scene.items[self.first..].rotate_left(end - self.first);
         }
     }

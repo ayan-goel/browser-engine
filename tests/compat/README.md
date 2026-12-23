@@ -21,7 +21,9 @@ Nothing here represents measurements of a live site.
 | [Logical edges](logical_edges.md) | 48 | Check both sets of physical edges after the horizontal LTR cascade. |
 | [Media widths](media_width.md) | 48 | Match the exact active widths, including invalid and bounded rules. |
 | [Variable box values](variable_edges.md) | 48 | Match computed style and the entire scene against an independently specified literal. |
-| Total | 480 | Count each input once. |
+| [Form controls](form_paint.md) | 24 | Check intrinsic size, masked text, hit edges and ownership. |
+| [Gradients](gradients.md) | 32 | Match both RGBA samples for the declared layer, axis and cascade. |
+| Total | 536 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

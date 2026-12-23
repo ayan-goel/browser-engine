@@ -1,29 +1,27 @@
 use super::{
     Display, Edges, Length, ListStyleType, OverflowWrap, TextAlign, WhiteSpace, WhiteSpaceTrim,
-    lengths::{BoxLengths, BoxUnits},
+    lengths::BoxLengths,
     space::Spacing,
     typography::INITIAL_SIZE,
     units::scale,
+    visual::{Geometry, Model},
 };
 use crate::layout::Font;
 
 /// Colors use 0xRRGGBBAA, including the alpha byte for transparent backgrounds.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Computed {
     pub display: Display,
     pub(crate) position: super::Position,
     pub list_style_type: ListStyleType,
-    pub(super) lengths: BoxLengths,
-    pub(super) units: BoxUnits,
+    pub(super) model: Model,
     pub border_width: Edges<f64>,
     pub border_color: u32,
     pub font: Font,
     /// Used layout pixels. Use `computed_line_height()` for the inherited value.
     pub line_height: f64,
-    pub(super) line_tags: LineTags,
     pub(super) line_value: f64,
     pub underline: bool,
-    pub(super) spacing: Spacing,
     pub color: u32,
     pub background: u32,
 }
@@ -41,8 +39,12 @@ impl Default for Computed {
             display: Display::Inline,
             position: super::Position::Static,
             list_style_type: ListStyleType::Disc,
-            lengths,
-            units,
+            model: Model::Plain(Geometry {
+                lengths,
+                units,
+                line_tags: LineTags::new(LineUnit::Normal, TextAlign::Start, OverflowWrap::Normal),
+                spacing: Spacing::new(WhiteSpace::Normal, WhiteSpaceTrim::default()),
+            }),
             border_width: Edges::all(0.),
             border_color: 0x000000ff,
             font: Font {
@@ -50,10 +52,8 @@ impl Default for Computed {
                 ..Font::default()
             },
             line_height: LineHeight::Normal.used(INITIAL_SIZE),
-            line_tags: LineTags::new(LineUnit::Normal, TextAlign::Start, OverflowWrap::Normal),
             line_value: 0.,
             underline: false,
-            spacing: Spacing::new(WhiteSpace::Normal, WhiteSpaceTrim::default()),
             color: 0x000000ff,
             background: 0,
         }
@@ -102,17 +102,17 @@ impl LineTags {
 impl Computed {
     pub fn text_align(&self) -> TextAlign {
         use TextAlign::*;
-        [Start, Left, Center, Right, End][usize::from((self.line_tags.0 >> 2) & 7)]
+        [Start, Left, Center, Right, End][usize::from((self.geometry().line_tags.0 >> 2) & 7)]
     }
 
     pub fn overflow_wrap(&self) -> OverflowWrap {
         use OverflowWrap::*;
-        [Normal, Anywhere, BreakWord][usize::from(self.line_tags.0 >> 5)]
+        [Normal, Anywhere, BreakWord][usize::from(self.geometry().line_tags.0 >> 5)]
     }
 
     pub fn computed_line_height(&self) -> LineHeight {
         use LineUnit::*;
-        match [Normal, Factor, Px][usize::from(self.line_tags.0 & 3)] {
+        match [Normal, Factor, Px][usize::from(self.geometry().line_tags.0 & 3)] {
             LineUnit::Normal => LineHeight::Normal,
             LineUnit::Factor => LineHeight::Factor(self.line_value),
             LineUnit::Px => LineHeight::Px(self.line_value),
@@ -125,7 +125,7 @@ impl Computed {
             LineHeight::Factor(n) => (LineUnit::Factor, n),
             LineHeight::Px(px) => (LineUnit::Px, px),
         };
-        self.line_tags = LineTags::new(unit, align, wrap);
+        self.geometry_mut().line_tags = LineTags::new(unit, align, wrap);
         self.line_value = value;
         self.line_height = height.used(self.font.size);
     }

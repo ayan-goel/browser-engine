@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.91-dom-integration.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.91-paint.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -558,6 +558,12 @@ owner and the ordinary service builds separate.
   pre-wrap standalone. Reject unsupported combinations as a unit.
   Read the computed mode and flags through `white_space()` and
   `white_space_trim()` respectively.
+  In [offline backgrounds](docs/decisions/211-gradients.md), support
+  a single two-color linear gradient along a cardinal axis. Keep the
+  base color independent from background-image. A background shorthand
+  resets both. Sample at pixel centers in original box coordinates
+  with premultiplied sRGB and composite onto the base. Keep ordinary
+  computed styles inline. Use owned optional data for decorated boxes.
   For [solid sRGB](docs/decisions/125-modern-rgb.md), accept three
   space-separated numeric or percentage channels in any combination
   in `rgb()` and `rgba()`, with optional slash alpha. Keep legacy comma
@@ -1099,10 +1105,12 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.91-paint.1 | 2026-12-23 | [Forms and gradients](docs/progress.md#forms-and-gradients) combine inert controls with CSS layers and register 536 cases (M6, R04–R09, X1). |
 | 0.91-dom-integration.1 | 2026-12-23 | [Combined DOM checks](docs/progress.md#combined-dom-checks) register scoped queries and synthetic input dispatch in the signed checks (M5, J01–J03, S03). |
 | 0.91-key-events.1 | 2026-12-23 | [Synthetic keyboard and input events](docs/progress.md#synthetic-keyboard-and-input-events) check editing, prevention and job order across timer turns (M5, J01–J03, S03). |
 | 0.91-dom-lists.1 | 2026-12-23 | [Scoped DOM lists](docs/progress.md#scoped-dom-lists) cover static queries, dataset and checked element moves (M5, J01–J02, R03, R05, R08, S03). |
 | 0.91-form-paint.1 | 2026-12-23 | [Offline form paint](docs/progress.md#offline-form-paint) adds inert controls, masked runs and clipped links (M6, X1, R04–R09, S03). |
+| 0.91-gradients.1 | 2026-12-23 | [Gradient backgrounds](docs/progress.md#gradient-backgrounds) add directional fills with no new resource lookup (M6, X1, R05–R09, S03). |
 | 0.90 | 2026-12-23 | [Interaction and style verification](docs/progress.md#interaction-and-style-verification) covers 480 local cases, compiled QuickJS interactions and paired CSS work (M5, M6, J01–J02, X1, R05–R09, S03). |
 | 0.90-reading-queue.1 | 2026-12-23 | [Reading queue controls](docs/progress.md#reading-queue-controls) check QuickJS class changes and timer-driven paint (M5, J01–J02, S03, R05–R09). |
 | 0.90-dom.1 | 2026-12-23 | [Offline DOM actions](docs/progress.md#offline-dom-actions) cover listener lifetime and class-driven rendering (M5, J01–J02, R03, R05, R08, S03). |

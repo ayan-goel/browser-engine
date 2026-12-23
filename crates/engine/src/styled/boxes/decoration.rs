@@ -17,6 +17,32 @@ fn surface(scene: &mut Scene, bounds: Rect, color: u32, link: Option<usize>) {
     }
 }
 
+pub(in crate::styled) fn background(
+    scene: &mut Scene,
+    rect: Rect,
+    style: &Computed,
+    link: Option<usize>,
+) {
+    // Even transparent positioned boxes cover earlier links. Retain their
+    // inert hit surface without making an ordinary text wrapper opaque to hits.
+    if style.positioned() {
+        surface(scene, rect, style.background, link);
+    } else {
+        fill(scene, rect, style.background, link);
+    }
+    if let Some(gradient) = style.gradient()
+        && rect.width > 0.
+        && rect.height > 0.
+    {
+        scene.items.push(Item {
+            bounds: rect,
+            clip: None,
+            link,
+            paint: Paint::Gradient(gradient),
+        });
+    }
+}
+
 pub(in crate::styled) fn decorate(
     scene: &mut Scene,
     first: usize,
@@ -29,6 +55,7 @@ pub(in crate::styled) fn decorate(
     // its children. Plain inline links can rely on the text hits alone.
     if !style.positioned()
         && style.background & 255 == 0
+        && style.gradient().is_none()
         && b == crate::css::Edges::all(0.)
         && (link.is_none()
             || (style.float() == Float::None
@@ -55,13 +82,7 @@ pub(in crate::styled) fn paint_edges(
     // Auto block heights and sliced inline widths become final on close.
     // Keep each decoration below its descendants but above earlier siblings.
     let end = scene.items.len();
-    // Even transparent positioned boxes cover earlier links. Retain their
-    // inert hit surface without making an ordinary text wrapper opaque to hits.
-    if style.positioned() {
-        surface(scene, rect, style.background, link);
-    } else {
-        fill(scene, rect, style.background, link);
-    }
+    background(scene, rect, style, link);
     for edge in [
         Rect {
             height: b.top,

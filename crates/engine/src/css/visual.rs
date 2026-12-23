@@ -1,0 +1,102 @@
+use super::{
+    Computed,
+    computed::LineTags,
+    lengths::{BoxLengths, BoxUnits},
+    space::Spacing,
+};
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Geometry {
+    pub lengths: BoxLengths,
+    pub units: BoxUnits,
+    pub line_tags: LineTags,
+    pub spacing: Spacing,
+}
+
+#[derive(Default)]
+pub(super) struct Draft {
+    pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
+}
+
+impl Draft {
+    pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Effects {
+        let gradient = self.image.resolve(None, parent.gradient(), |stops| {
+            stops.map(|s| s.resolve(output, rem))
+        });
+        Effects { gradient }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Effects {
+    pub gradient: Option<super::Linear>,
+}
+
+// Keep the original full-precision payload inline for ordinary boxes.
+// An owned extension avoids charging every entry for rarely used effects
+// and lets retained styles outlive both the document and declaration list.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Model {
+    Plain(Geometry),
+    Extended(Box<(Geometry, Effects)>),
+}
+
+impl Computed {
+    #[inline]
+    pub(super) fn geometry(&self) -> &Geometry {
+        match &self.model {
+            Model::Plain(data) => data,
+            Model::Extended(data) => &data.0,
+        }
+    }
+
+    #[inline]
+    pub(super) fn geometry_mut(&mut self) -> &mut Geometry {
+        match &mut self.model {
+            Model::Plain(data) => data,
+            Model::Extended(data) => &mut data.0,
+        }
+    }
+
+    #[inline]
+    pub(crate) fn effects(&self) -> Option<&Effects> {
+        match &self.model {
+            Model::Plain(_) => None,
+            Model::Extended(data) => Some(&data.1),
+        }
+    }
+
+    pub(super) fn set_effects(&mut self, effects: Effects) {
+        if effects != Effects::default() {
+            self.model = Model::Extended(Box::new((self.geometry().clone(), effects)));
+        }
+    }
+}
+
+// Preserve the public debug stream used for cross-revision style replay.
+// Include new values only on elements that actually carry them.
+impl std::fmt::Debug for Computed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let g = self.geometry();
+        let mut s = f.debug_struct("Computed");
+        s.field("display", &self.display)
+            .field("position", &self.position)
+            .field("list_style_type", &self.list_style_type)
+            .field("lengths", &g.lengths)
+            .field("units", &g.units)
+            .field("border_width", &self.border_width)
+            .field("border_color", &self.border_color)
+            .field("font", &self.font)
+            .field("line_height", &self.line_height)
+            .field("line_tags", &g.line_tags)
+            .field("line_value", &self.line_value)
+            .field("underline", &self.underline)
+            .field("spacing", &g.spacing)
+            .field("color", &self.color)
+            .field("background", &self.background);
+        if let Some(effects) = self.effects() {
+            s.field("effects", effects);
+        }
+        s.finish()
+    }
+}

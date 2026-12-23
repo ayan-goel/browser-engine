@@ -96,7 +96,7 @@ impl Text {
         let trim = self
             .trim
             .resolve(WhiteSpaceTrim::default(), parent.white_space_trim(), |v| v);
-        output.spacing = space::Spacing::new(mode, trim);
+        output.geometry_mut().spacing = space::Spacing::new(mode, trim);
         // Unitless line-height is inherited as a multiplier. Lengths and
         // percentages freeze at this element's size before inheritance.
         let rem = if root { size } else { rem };

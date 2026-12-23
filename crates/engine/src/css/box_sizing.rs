@@ -56,7 +56,7 @@ impl Length {
 
 impl Computed {
     pub fn box_sizing(&self) -> BoxSizing {
-        self.units.sizing
+        self.geometry().units.sizing
     }
 
     // INVARIANT: Convert declared axes before intrinsic ratio, stretch or

@@ -3,7 +3,7 @@
 The [native matrix](../../crates/engine/tests/selector_lists.rs) uses
 48 unique literal selectors and one original fragment. The expected
 sets below come from the element order and attributes alone. Keep
-these 48 within the [480 local observations](README.md)
+these 48 within the [536 local observations](README.md)
 and separate from the [592 pinned observations](../wpt/README.md#combined-observations).
 No browser comparisons or downloaded cases.
 

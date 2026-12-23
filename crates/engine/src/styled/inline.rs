@@ -34,6 +34,7 @@ impl<'a> InlineBox<'a> {
         let style = self.style;
         self.anchor.is_some()
             || style.background & 255 != 0
+            || style.gradient().is_some()
             || style.border_width != Edges::all(0.)
             || style.padding() != Edges::all(Length::Px(0.))
             || self.margin().left != 0.

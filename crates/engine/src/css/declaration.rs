@@ -14,8 +14,9 @@ use super::{
     variables::{self, Custom, Environment, Template},
 };
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub(super) enum Choice<T> {
+    #[default]
     Initial,
     Inherit,
     Value(T),
@@ -61,6 +62,7 @@ pub(super) struct Specified {
     pub border: Border,
     pub color: Choice<Color>,
     pub background: Choice<Color>,
+    pub visual: Option<Box<super::visual::Draft>>,
 }
 
 pub(super) fn defaults(
@@ -98,6 +100,7 @@ pub(super) fn defaults(
             Inherit
         },
         background: Initial,
+        visual: None,
     };
     if let Some(kind) = control {
         defaults.control(kind, attributes.contains_key("disabled"));
@@ -138,7 +141,7 @@ enum Property {
     ListStyleType(Choice<ListStyleType>),
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
-    Background(Choice<Color>),
+    Background(super::gradient::Background),
 }
 
 fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
@@ -157,8 +160,8 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             Property::ListStyleType(Choice::parse(values, true, ListStyleType::parse)?)
         }
         "color" => Property::Color(Choice::parse(values, true, Color::parse)?),
-        "background" | "background-color" => {
-            Property::Background(Choice::parse(values, false, Color::parse)?)
+        "background" | "background-color" | "background-image" => {
+            Property::Background(super::gradient::Background::parse(name, values)?)
         }
         s if s.starts_with("border") => Property::Border(BorderProperty::parse(name, values)?),
         s if s.starts_with("margin")
@@ -221,7 +224,7 @@ impl Property {
             Property::Display(value) => style.display = value,
             Property::ListStyleType(value) => style.list_style_type = value,
             Property::Color(ref value) => style.color = value.clone(),
-            Property::Background(ref value) => style.background = value.clone(),
+            Property::Background(ref value) => value.apply(style),
         }
     }
 }
