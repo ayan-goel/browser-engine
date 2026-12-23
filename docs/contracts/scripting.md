@@ -24,6 +24,23 @@ callback. The supervisor must kill and reap its own worker before opening the
 replacement, reject any other output and check fresh pixels and empty queues.
 The signal carries no page data or authority.
 
+**[DOM actions](../decisions/204-dom-actions.md).** Match function callbacks
+by identity with exact event type and capture on one element. Ignore
+duplicates regardless of once. Snapshot each invocation separately and
+skip removed records. Retire once records before callback entry. An
+immediate stop also skips remaining callbacks in that invocation.
+Reject active-event reuse with InvalidStateError. Preserve cancellation
+when resetting the phase, current target and stop flags on exit.
+
+Reflect className as a string and use HTML name matching for hasAttribute.
+Keep one live classList per wrapper. Support contains, variadic add and
+remove, and toggle with optional force. Compare tokens case-sensitively,
+splitting on tab, line feed, form feed, carriage return and space.
+For edits reject empty tokens with SyntaxError and embedded separators
+with InvalidCharacterError before writing any part of a batch.
+Use one checked class write for a changed serialization. Throw TypeError
+on a refused edit and preserve the old attribute and rendering state.
+
 **Fixture submissions.** In the compiled case only, support text input
 values, cancelable requestSubmit and UTF-8 URL-encoded GET and POST to
 `fixture://reader/submit`. Resolve GET fetch only to `fixture://reader/data`.

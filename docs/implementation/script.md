@@ -46,9 +46,15 @@ decimal bytes in comma-separated `rgb()` with optional spaces and writes
 through the existing attribute edit budget. It can replace an empty style
 or its own single declaration. Invalid colors or other declarations cause
 a TypeError without an edit. No general style getter or CSSOM is exposed.
-A VM-local weak set marks stopped events between listener groups.
-Dispatch cleanup clears the mark independently of default prevention.
 See [ADR 084](../decisions/084-mdn-delegation.md).
+
+The [DOM action driver](../../crates/script/src/page/actions.rs) checks
+[listener identity and dispatch cleanup](../../crates/script/src/page/listeners.js)
+and [class mutations](../../crates/script/src/page/classes.js). The VM
+keeps event state in a weak map and checks snapshot entries against
+each target's live registration set. The [token list](../../crates/script/src/dom/classes.js)
+reads the current attribute for every operation. Writes share the native
+attribute budget and dirty flag. See [ADR 204](../decisions/204-dom-actions.md).
 
 [Offline bindings](../../crates/script/src/offline.rs) store synthetic edits
 by node handle. Charge the full edit before stripping line breaks. Borrow

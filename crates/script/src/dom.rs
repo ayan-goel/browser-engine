@@ -166,5 +166,6 @@ pub fn install(ctx: Ctx<'_>, shared: Shared) -> Result<()> {
         })?,
     )?;
     let setup: Function = ctx.eval(include_str!("dom.js"))?;
-    setup.call((api,))
+    let classes: Function = ctx.eval(include_str!("dom/classes.js"))?;
+    setup.call((api, classes))
 }

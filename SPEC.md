@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.89 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.90-dom.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -920,6 +920,14 @@ fixture document queries, first and last element child lookup and a single
 inline RGB background color. Check submit cancellation, delegated clicks,
 propagation stops independent of default prevention, text and exact pixels,
 including replacement with a fresh copy. Accept no runtime page input.
+In [compiled DOM actions](docs/decisions/204-dom-actions.md), match listeners
+by element, type, callback and capture. Honor removal within a dispatch,
+remove one-shot listeners before calling them and stop remaining listeners
+on an immediate stop. Reject redispatch of an active event. Clear dispatch
+and stop state even on throw. Reflect className, hasAttribute and live
+classList membership and edits through the same checked attribute path.
+Validate every token before mutation. Repaint changed classes after the
+input and timer tasks, and discard pending edits with the old document.
 A [test session](docs/decisions/098-script-session.md) sends one compiled input
 or one timer turn and paints after each task. Only the current document and
 operation may publish a frame.
@@ -1037,6 +1045,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.90-dom.1 | 2026-12-23 | [Offline DOM actions](docs/progress.md#offline-dom-actions) cover listener lifetime and class-driven rendering (M5, J01–J02, R03, R05, R08, S03). |
 | 0.89 | 2026-12-23 | [Responsive verification](docs/progress.md#responsive-verification) covers 432 local cases, reader resize and width-aware packet rendering (M6, X1, B04–B05, R05–R09, S03). |
 | 0.89-width-packets.1 | 2026-12-23 | [Responsive packets](docs/progress.md#responsive-packets) use the same CSS viewport width during discovery and layout (M6, X1, R05–R09, S03, V01–V04). |
 | 0.89-media.1 | 2026-12-23 | [Screen width queries](docs/progress.md#screen-width-queries) in the offline cascade (M6, X1, R05–R06, R08–R09, F04, S03, V01–V04). |

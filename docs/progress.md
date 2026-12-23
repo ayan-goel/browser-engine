@@ -8,6 +8,46 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline DOM actions
+
+**2026-12-23 · Revision 0.90-dom.1 · M5 · J01–J02, R03, R05, R08, S03**
+
+[ADR 204](decisions/204-dom-actions.md) adds listener removal, once,
+immediate stops and live classes to the compiled fixture worker. Store
+registration records so a removed callback in a snapshot cannot run
+even if added again. Reparse classes on demand to avoid keeping a cache
+coherent with direct attribute writes. Share the [integration check](../crates/script/tests/supervisor/dom_actions.rs)
+with the signed supervisor so both use the same deadline and silent
+exit checks without a second process owner.
+
+With the new check on `51a8ca1`, the unknown case returned 2. After registration, the compiled
+checks returned 3 against the previous bindings. A conversion test also
+returned 3 when contains read the attribute before converting its
+argument. Convert first so a write during conversion is visible.
+
+Linux x86-64 6.8.0-147-generic, Rust 1.88.0, one offline build job,
+incremental compilation disabled. The [DOM action checks](verification/script.md#offline-dom-actions)
+matched all seven interaction frames, including blue before replacement
+and green after the new timer. Both refused invocations returned 2
+and the compiled case returned 0, all silent. A seven-byte write
+passed below and at the 1 MiB edit boundary. One byte over, neither
+write dirtied the document and the remaining six bytes still worked.
+The debug strace 6.8 summary showed one execve and no other selected
+calls. This samples only the [listed calls](verification/script.md#offline-request-observation).
+
+Debug and release each passed the single Cargo test `guarded_scripts`
+with zero failures, ignores or filters. This includes the 47 original
+status cases, both MDN pages among them, timer cancellation, measurements,
+the new three invocations and session checks. Both profiles passed
+`cargo clippy -p script --locked --offline --all-targets --all-features -- -D warnings`.
+All five fixture pins, script rustfmt, the single-engine guard,
+validation of 259 documents and staged whitespace checks passed.
+
+No Mac, workspace-wide suite or live load here. Repeat the signed
+supervisor on Apple Silicon. The Mac transfer observer has its own case
+list. No change to session identity, worker lifecycle, VM or task
+limits, dependencies, privileges, network policy or public gates.
+
 ## Responsive verification
 
 **2026-12-23 · Revision 0.89 · M6 · X1, B04–B05, R05–R09, S03**

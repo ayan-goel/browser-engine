@@ -1,9 +1,9 @@
-(api => {
+((api, classList) => {
     "use strict";
     const wrappers = new Map();
     const ids = new WeakMap();
     const listeners = new WeakMap();
-    const stopped = new WeakSet();
+    const events = new WeakMap();
 
     function checked(value) {
         if (value === undefined) throw new TypeError("invalid DOM edit");
@@ -24,29 +24,52 @@
         constructor(type, { bubbles = false, cancelable = false } = {}) {
             Object.assign(this, { type, bubbles, cancelable, defaultPrevented: false,
                 target: null, currentTarget: null, eventPhase: 0 });
+            events.set(this, { active: false, stopped: false, immediate: false });
         }
-        stopPropagation() { stopped.add(this); }
+        stopPropagation() { events.get(this).stopped = true; }
+        stopImmediatePropagation() {
+            const state = events.get(this);
+            state.stopped = state.immediate = true;
+        }
         preventDefault() {
             if (this.cancelable) this.defaultPrevented = true;
         }
     }
 
+    function find(records, type, callback, capture) {
+        for (const record of records) {
+            if (record.type === type && record.callback === callback
+                && record.capture === capture) return record;
+        }
+    }
+
+    function captures(options) {
+        return typeof options === "boolean" ? options : !!options?.capture;
+    }
+
     function invoke(node, event, capture, phase) {
-        // Stopping propagation skips later invocations. Listeners already
-        // in this phase on this node must still run in registration order.
-        if (stopped.has(event)) return;
+        const state = events.get(event);
+        if (state.stopped) return;
         event.currentTarget = node;
         event.eventPhase = phase;
-        for (const listener of [...listeners.get(node)]) {
-            if (listener.type === event.type && listener.capture === capture) {
-                listener.callback.call(node, event);
+        const records = listeners.get(node);
+        // Snapshot this invocation only. A removed record stays in the
+        // snapshot, but re-registering the callback creates a distinct record.
+        for (const record of [...records]) {
+            if (state.immediate) break;
+            if (!records.has(record) || record.type !== event.type || record.capture !== capture) {
+                continue;
             }
+            // Nested dispatch must already see a one-shot listener as spent.
+            if (record.once) records.delete(record);
+            record.callback.call(node, event);
         }
     }
 
     class Element {
         constructor() {
-            listeners.set(this, []);
+            listeners.set(this, new Set());
+            Object.defineProperty(this, "classList", { value: classList(this) });
             const node = this;
             Object.defineProperty(this, "style", {
                 value: {
@@ -61,6 +84,9 @@
         get parentElement() { return wrap(api.parent(ids.get(this))); }
         get textContent() { return api.text(ids.get(this)); }
         set textContent(text) { checked(api.replace(ids.get(this), String(text))); }
+        get className() { return this.getAttribute("class") ?? ""; }
+        set className(value) { this.setAttribute("class", value); }
+        hasAttribute(key) { return this.getAttribute(key) !== null; }
         getAttribute(key) { return api.get(ids.get(this), key) ?? null; }
         setAttribute(key, value) { checked(api.set(ids.get(this), key, String(value))); }
         appendChild(child) {
@@ -75,27 +101,43 @@
         }
         remove() { checked(api.remove(ids.get(this))); }
         addEventListener(type, callback, options = false) {
-            const capture = typeof options === "boolean" ? options : !!options.capture;
+            if (callback == null) return;
+            if (typeof callback !== "function") throw new TypeError("expected function");
+            const capture = captures(options);
+            const once = !!options?.once;
             const records = listeners.get(this);
-            if (!records.some(r => r.type === type && r.callback === callback && r.capture === capture)) {
-                records.push({ type, callback, capture });
+            if (!find(records, type, callback, capture)) {
+                records.add({ type, callback, capture, once });
             }
         }
+        removeEventListener(type, callback, options = false) {
+            const records = listeners.get(this);
+            records.delete(find(records, type, callback, captures(options)));
+        }
         dispatchEvent(event) {
+            const state = events.get(event);
+            if (!state) throw new TypeError("expected Event");
+            if (state.active) {
+                const error = new Error("event already dispatching");
+                error.name = "InvalidStateError";
+                throw error;
+            }
             // Freeze the path before capture. Moving the target cannot
             // redirect this dispatch into a different ancestor chain.
             const path = [];
             for (let p = this.parentElement; p; p = p.parentElement) path.push(p);
-            event.target = this;
+            state.active = true;
             try {
+                event.target = this;
                 for (let i = path.length - 1; i >= 0; i--) invoke(path[i], event, true, 1);
                 invoke(this, event, true, 2);
                 invoke(this, event, false, 2);
                 if (event.bubbles) for (const p of path) invoke(p, event, false, 3);
                 return !event.defaultPrevented;
             } finally {
-                // Dispatch ends even if a fixture callback throws.
-                stopped.delete(event);
+                // A throwing callback ends this dispatch. Cancellation still
+                // belongs to the event if a subsequent dispatch reuses it.
+                state.active = state.stopped = state.immediate = false;
                 event.currentTarget = null;
                 event.eventPhase = 0;
             }

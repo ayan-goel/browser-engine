@@ -116,10 +116,43 @@ below the fourth row must stay white. Check no extra paint,
 pending timer, fixture read or submission. Require the old owner to
 expire before reopening and a stale style edit to fail without repaint.
 
+## Offline DOM actions
+
+Run the portable script suite above in debug and again with
+`--release`, adding `--test-threads=1` after `--nocapture`. On Apple
+Silicon also run `sh crates/script/macos/check.sh`. Both supervisors
+must report `dom-actions passed`. The [integration check](../../crates/script/tests/supervisor/dom_actions.rs)
+requires silent status 0 for `dom-actions`, and silent status 2 for
+`session dom-actions` and `dom-actions extra`. Use the ordinary watchdog.
+This case has no session message and is outside the Mac transfer observer.
+
+- The [listener checks](../../crates/script/src/page/listeners.js) expect
+  123 then 13 then 3 then no calls as capture and bubble registrations
+  expire or are removed. Removal and re-registration during invocation
+  give AS then ASL. Nested dispatch gives CDTB then DTB. Re-entering
+  the active event must fail without changing its target. After an
+  exception, verify that immediate stop clears and cancellation survives.
+- The [token checks](../../crates/script/src/page/classes.js) cover
+  stable wrapper identity, direct writes, argument conversion, duplicate
+  elimination, forced toggles, all five HTML spaces and a nonbreaking
+  space. A malformed batch cannot partially edit or dirty the document.
+- The [driver](../../crates/script/src/page/actions.rs) requires Item
+  and 128,000 matching RGBA bytes at 320×100 and scale one. Check the
+  background at (319, 0) independently. Require white at open, red
+  after className and blue after dispatch. Replace with the same page
+  while the timer is pending. Require the old owner to expire and
+  refuse its handle. Repeat those colors and reach green only after
+  the fresh timer and its microtask. Require no extra frame, pending
+  timer, read or submission.
+- Leave eight, seven and six bytes in separate documents under the
+  1 MiB edit ceiling. An addition of é costs seven bytes with the
+  attribute name. The first two must paint. With six bytes left,
+  refuse both list and direct writes without a frame, then accept x.
+
 ## Offline request observation
 
 For additional Linux x86_64 evidence after the script tests, run each of
-mdn-prevent-default, mdn-delegation, forms, form-mismatch, form-reopen,
+dom-actions, mdn-prevent-default, mdn-delegation, forms, form-mismatch, form-reopen,
 form-bounds, fetch, denied, timer-control and replacement as `$name` below.
 Use strace 6.8 summary mode only, with an empty environment. Never log arguments, buffers or worker output.
 

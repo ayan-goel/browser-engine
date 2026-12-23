@@ -2,6 +2,7 @@ use child::Worker;
 use std::path::Path;
 
 mod child;
+mod dom_actions;
 mod limits;
 mod reference;
 mod session;
@@ -84,5 +85,6 @@ pub fn exercise(worker: &Path) {
     assert_eq!(run(worker, &["replacement"]), Code(0));
     println!("timer control, cancellation and replacement passed");
     limits::check(worker);
+    dom_actions::check(worker);
     session::check(worker);
 }

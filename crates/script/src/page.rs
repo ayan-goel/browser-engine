@@ -6,6 +6,7 @@ use engine::paint::{Painter, View};
 use engine::{css, styled};
 use std::rc::Rc;
 
+pub mod actions;
 pub mod delegation;
 pub mod mdn;
 
