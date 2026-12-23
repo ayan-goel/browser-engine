@@ -23,7 +23,11 @@ Nothing here represents measurements of a live site.
 | [Variable box values](variable_edges.md) | 48 | Match computed style and the entire scene against an independently specified literal. |
 | [Form controls](form_paint.md) | 24 | Check intrinsic size, masked text, hit edges and ownership. |
 | [Gradients](gradients.md) | 32 | Match both RGBA samples for the declared layer, axis and cascade. |
-| Total | 536 | Count each input once. |
+| [Rounded corners](rounded_borders.md) | 24 | Match the colored top row and every link hit. |
+| [Block overflow](overflow_scroll.md) | 24 | Match mode, geometry and destination after a requested scroll. |
+| [Block transforms](basic_transforms.md) | 36 | Check the transformed rectangle or unchanged fallback. |
+| [Sticky headers](sticky_flow.md) | 32 | Match the header and underlying content across document scroll. |
+| Total | 652 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

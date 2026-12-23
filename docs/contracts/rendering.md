@@ -21,6 +21,16 @@ px, em, ex, rem or percentage radius with an optional second axis
 after a slash. Retain straight inner joins for unequal sides. Box percentages resolve during layout.
 Metadata stays hidden even with author display overrides.
 
+**Combined effects.** Clip descendants to the rectangular padding
+box after applying any explicit element scroll. Decorate the owner
+at its original position, then transform the whole group. Move each
+text run with its bounds, including runs with unequal axis scales.
+Constrain sticky displacement to the document viewport and ordinary
+block ancestors. A clipped or transformed ancestor keeps a sticky
+descendant in ordinary flow. A transformed sticky box receives only
+its transform. Rounded edges affect the owner's fill, border and hits.
+Descendant clips remain rectangular.
+
 **Backgrounds.** Support a [single cardinal gradient](../decisions/211-gradients.md)
 over the solid background. The image longhand accepts none or a
 two-stop linear gradient. Support currentcolor and custom properties.

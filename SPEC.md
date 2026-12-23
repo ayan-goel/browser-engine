@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.92-overflow.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.92-mixed.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -814,7 +814,11 @@ owner and the ordinary service builds separate.
   `styled::with_scroll_offsets` accepts per-node CSS pixel offsets for
   hidden, auto and scroll. Clamp each axis to the laid-out content.
   Use zero for missing, negative or nonfinite requests and for clip.
-  No scrollbars, script access, input routing or packet changes.
+  Finish descendant scrolling before transforming the owner. Keep a
+  sticky child in ordinary flow inside a clipped or transformed ancestor.
+  A transformed sticky box also retains its ordinary flow position
+  before its transform. No scrollbars, script access, input routing
+  or packet changes.
   Subtract the same effective scroll for clips, ink, focus paint and
   reverse hits. Exempt fixed ranges and hold a sticky header at its top
   inset until the containing block pushes it offscreen. Keep document raster
@@ -1144,6 +1148,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.92-mixed.1 | 2026-12-23 | [Mixed visual effects](docs/progress.md#mixed-visual-effects) compare transformed clips, scrolled links and sticky layers (M6, R05–R09, X1). |
 | 0.92-overflow.1 | 2026-12-23 | [Block overflow](docs/progress.md#block-overflow) clips ordinary flow and bounds Rust fixture offsets (M6, R05–R06, R08–R09, S03, X1). |
 | 0.92-sticky.1 | 2026-12-23 | [Sticky block flow](docs/progress.md#sticky-block-flow) adds viewport offsets, containing bounds and ordered hit regions to offline fixtures. |
 | 0.92-transforms.1 | 2026-12-23 | [Basic block transforms](docs/progress.md#basic-block-transforms) preserve flow while moving paint, hits and targets (M6, R04–R09, S03, X1). |

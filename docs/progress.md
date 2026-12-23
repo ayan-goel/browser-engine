@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Mixed visual effects
+
+**2026-12-23 · Revision 0.92-mixed.1 · M6 · R05–R09, X1**
+
+The [combined checks](../crates/engine/tests/mixed_effects.rs)
+compare link ownership and RGBA at two scales for a translated
+scrollport, sticky rounded gradient, transparent translated cover
+and sticky children in clipped and transformed blocks. Check stretched
+glyph run coordinates against item bounds after a local scroll.
+Keep all five checks separate from the [652 local observations](../tests/compat/README.md)
+and 592 pinned observations.
+
+A transparent transformed box now has an inert hit surface below its
+descendants. A cancellation test assumed a lone text item and failed
+when it saw two. It now checks both owners and cancels on the second
+ink row after accounting for the extra surface. The [combined rules](contracts/rendering.md)
+keep sticky descendants attached to a clipped or transformed ancestor.
+The six new native groups passed together on Linux x86-64 with Rust
+1.88.0. No UI, service, wire format, input or budget change.
+
 ## Block overflow
 
 **2026-12-23 · Revision 0.92-overflow.1 · M6 · R05–R06, R08–R09, S03, X1**
@@ -313,8 +333,8 @@ No aggregate registration, workspace-wide suite or gate change.
 **2026-12-23 · Revision 0.91-gradients.1 · M6 · R05–R09, S03, X1**
 
 [ADR 211](decisions/211-gradients.md) uses two premultiplied
-endpoints and samples the uncut box. The original guest painted
-white on the red-to-blue case. The first native pass matched all
+endpoints and samples the uncut box. The original native renderer
+painted white on the red-to-blue case. The first native pass matched all
 [32 authored cases](../tests/compat/gradients.md). The clipped
 inline guest control initially sampled three rows too early.
 The pinned font places the inline block at y = 3.3984375 px.
