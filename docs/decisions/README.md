@@ -129,6 +129,7 @@
 | [149 · Personal self-audit](149-personal-audit.md) | Accepted | M4, F02–F03, S01–S04, personal review scope and offline Apple trust permission |
 | [150 · Offline Mac signature checks](150-mac-crypto.md) | Test only | M4, F03, S04, webpki path admission, pinned embedded SCT signatures and signed CRL times |
 | [159 · Offline CRL staging](159-issuer-check.md) | Manual maintenance only | M4, F03, S04, pinned issuer signatures, full list scope, number and times |
+| [160 · Manual trial maintenance](160-trial-maintenance.md) | Offline tests only | M4, F03, S04, fixed publishers, freshness and private rollback record |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

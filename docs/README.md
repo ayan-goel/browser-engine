@@ -18,6 +18,7 @@ evolved and what has been demonstrated.
 | Which library versions and signed builds do the audits cover? | [Candidate scope and gaps](decisions/105-audit-scope.md) |
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md), [synthetic issuer status](decisions/112-issuer-status.md) and [revocation evidence for fixed paths](decisions/143-status-bundle.md) |
 | What did the dependency self-audit cover? | [Downstream assessments and source differences](decisions/144-audit-review.md) |
+| How may public security evidence be refreshed? | [Manual trial limits](decisions/160-trial-maintenance.md) |
 | Can a Mac harness verify the pinned SCTs and CRL dates? | [Offline signature checks](decisions/150-mac-crypto.md) |
 | Which supplied CRLs can the manual tool check? | [Offline CRL staging](decisions/159-issuer-check.md) |
 | What can macOS report about a historical path? | [Offline Apple trust study](decisions/148-offline-trust.md) |

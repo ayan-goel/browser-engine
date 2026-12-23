@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.79-issuer-check.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.79-trial-maintenance.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -504,9 +504,17 @@ before public loading. This approval does not open the gate.
   The owner permits an offline, test-only Security.framework evaluation
   as an additional status and CT veto on synthetic or historical public
   certificates. Disable fetching before evaluation. No keychain changes,
-  public connections or production integration. No revocation or log-list
-  updater is approved. Any future proposal must name publishers, refresh
-  cadence and storage before implementation.
+  public connections or production integration.
+  Only the separate [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
+  may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
+  and ECDSA 256 M03 and Apple's CT log list and verification materials.
+  At most one refresh in 24 hours. No background, OCSP, per-site requests,
+  browsing data or uploads. Check authenticity, reuse terms and rollback.
+  Reject at signed CRL expiry or 24 hours from issue, whichever comes
+  first. Reject CT lists over seven days old or missing authenticated
+  provenance. Keep only current and previous verified snapshots and a
+  rollback record in a private owner-only Mac directory outside profiles.
+  Fail closed on gaps. Offline tests only. No browser grants or linkage.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
   On every [public TLS hop](docs/decisions/135-status-veto.md), including
@@ -670,6 +678,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.79-trial-maintenance.1 | 2026-12-22 | [Manual trial evidence](docs/progress.md#manual-trial-evidence) limits a standalone Mac refresh to two publishers and offline use (M4, F03, S04). |
 | 0.79-issuer-check.1 | 2026-12-22 | [Offline CRL staging](docs/progress.md#offline-crl-staging) checks signed lists for two pinned issuers outside the browser (M4, F03, S04). |
 | 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |

@@ -8,6 +8,29 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Manual trial evidence
+
+**2026-12-22 · Revision 0.79-trial-maintenance.1 · M4 · F03, S04**
+
+The first [manual batch](decisions/160-trial-maintenance.md) on Apple
+Silicon at 21:57:07 ET used staged tree
+`3b0755ce70abeb0e11e3b2c71e9e57edc68a19e5`. Both Amazon responses
+(723 and 314 bytes) failed validation. The initial diagnostic reported
+only ValueError, so their exact failure reasons are unknown. Subsequent
+offline checks cover disclosing fixed refusal categories. The repository
+terms endpoint returned HTTP 403. Apple's list version 525, asset 33
+exposed no publication timestamp in its top-level fields. The schema
+and policy did not establish authenticated age or reuse permission.
+
+The batch refused the set. Verified owner-only 0700 directory and 0600
+file with just the attempt and no snapshots. No second request batch.
+No update service, browser change, public page load or relaxation of
+issuer, CT or webpki checks. The first 21 controls passed before the
+attempt. All 23 final offline tests passed with and without Python
+optimization on Linux and macOS, including restart and refusal cases.
+No positive live snapshot, persistence under power loss or supported
+distribution setup has been demonstrated.
+
 ## Offline CRL staging
 
 **2026-12-22 · Revision 0.79-issuer-check.1 · M4 · F03, S04**
