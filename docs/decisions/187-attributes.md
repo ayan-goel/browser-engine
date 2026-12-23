@@ -57,3 +57,7 @@ the pinned WPT controls. [Reproduction](../verification/rendering.md#html-attrib
 includes source masks, cancellation and allocation checks. Revert the
 token, matcher and index together to restore unsupported brackets.
 No DOM, wire, scripting, permission or public access change.
+
+[ADR 197](197-selector-lists.md) extends compound matching. It refines
+invalid argument recovery inside positive forgiving lists and shares
+the existing per-arm test count across nested alternatives.

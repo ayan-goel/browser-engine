@@ -29,6 +29,13 @@ and signed integer formulas with whitespace around the offset sign.
 Reject filters and comments inside arguments. Recompute from the
 attached DOM before layout, including elements without boxes.
 
+**Functional selector lists.** Parse [compound alternatives](../decisions/197-selector-lists.md)
+with the existing type, universal, ID, class, attribute, root and child
+tests. Only outer selectors can use child or descendant combinators.
+Use forgiving recovery in positive `:is()` and `:where()`, strict
+recovery throughout `:not()` and the [R05 limits](../../SPEC.md#rendering).
+Never derive a required candidate key from an optional or negated arm.
+
 **Box sizing.** Read the non-inherited [box-sizing](../decisions/188-box-sizing.md)
 mode through `Computed::box_sizing()`. Accept one ASCII case-insensitive
 identifier including escapes. Support content-box (initial), border-box,

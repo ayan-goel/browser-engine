@@ -65,3 +65,7 @@ Repeat the [local matrix](../../tests/compat/structural.md) and
 after matcher changes. Roll back child parsing, predicate storage and
 preorder counting together, rebuild the guest and repeat the existing
 controls. No persisted data, dependencies, permission or gate changes.
+
+[ADR 197](197-selector-lists.md) extends compound matching. It refines
+invalid argument recovery inside positive forgiving lists and shares
+the existing per-arm test count across nested alternatives.

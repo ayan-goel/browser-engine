@@ -8,6 +8,54 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Functional selector lists
+
+**2026-12-23 · Revision 0.88-selector-lists.1 · M6 · X1, R03, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 197](decisions/197-selector-lists.md) reuses the cascade and
+preorder sibling positions for compound alternatives. Keeping a bounded
+predicate tree avoids expanding combinations, at the cost of checking
+every candidate for selectors without a mandatory outer key. Only
+positive lists forgive invalid arguments. Rejecting uncertain exclusions
+also rejects some nested lists that a fuller parser could support.
+
+On `d52b878` the [new matrix](../tests/compat/selector_lists.md) failed
+all 36 accepted cases and passed all 12 rejections. The first edited
+link measured 5 px instead of 9. Four of five new CSS tests failed.
+The mask 0 guest and native bytes agreed, but both painted blue instead
+of white at (10, 0). The independent pixel check caught the error.
+
+Linux x86-64 6.8.0-147-generic, Rust 1.88.0, one offline build job.
+The [debug and release checks](verification/rendering.md#functional-selector-lists)
+each passed 140 CSS tests, two selector list tests, two each for attributes
+and structural selectors, nine WPT tests and nine allocation tests.
+All 48 new rows, the separate 48 attribute and 48 structural rows and
+592 pinned observations passed without skips, crashes or timeouts.
+All 24 WPT and 16 fixture checksums matched.
+
+Computed, declaration and specified sizes remained 232, 176 and 592
+bytes. The ordinary 8 and 8,192 sibling controls matched the baseline
+at 31 requests for 7,706 bytes and 8,225 for 4,999,946 bytes respectively.
+The structural rule added two requests and 224 bytes at each width.
+The separate nested rule added 20 requests and 3,142 bytes over the
+ordinary rule at both widths. Only style computation was measured.
+No timing or peak memory claim.
+
+Both profiles passed the guest test, including complete reply, title,
+pixel and hit checks under all four masks with release guest SHA-256
+`624077c320622b3a2fadb5aedc4c0796fbb370c060e57ec55eacac663e43784c`.
+Each profile passed five of seven isolator library checks. Both original
+paint observations failed with `Output` in both runs. V2 at 6,012,000 fuel reported
+a diagnostic at 6,008,000 with 31,040 then 63,680 pixels. V4 at
+6,017,000 reported 6,013,000 with 27,200 then 59,840 pixels.
+Leave both open for integration without changing checkpoints or limits.
+
+Scoped rustfmt, strict debug Clippy on the engine library, tests and
+allocation example and the isolator library and selector list test,
+the single-engine guard, 249-document validation and staged whitespace
+checks passed. Suite registration and combined totals remain with
+integration. No workspace-wide or Mac run. No gate changes.
+
 ## Directory and layout verification
 
 **2026-12-23 · Revision 0.87 · M6, M7 · X1, D01, R05–R09, S03**

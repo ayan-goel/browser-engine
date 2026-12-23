@@ -1,5 +1,8 @@
 mod attribute;
 pub(super) mod child;
+mod compound;
+#[cfg(test)]
+mod list_tests;
 #[cfg(test)]
 mod structural_tests;
 #[cfg(test)]
@@ -8,10 +11,11 @@ mod tests;
 use crate::html::{Document, NodeId, NodeKind};
 use attribute::Attribute;
 use child::{Child, Positions};
+use compound::Budget;
 
 use super::token::{
     Token::{self, *},
-    identifier, trim,
+    trim,
 };
 
 pub(super) type Specificity = (usize, usize, usize);
@@ -34,11 +38,10 @@ pub(super) enum Key<'a> {
 enum Predicate<'a> {
     Attribute(Attribute<'a>),
     Child(Child),
-}
-
-struct Budget {
-    attributes: usize,
-    children: usize,
+    List {
+        arms: Vec<Compound<'a>>,
+        negate: bool,
+    },
 }
 
 #[derive(Default)]
@@ -50,58 +53,13 @@ struct Compound<'a> {
     classes: Vec<&'a str>,
 }
 
-impl<'a> Compound<'a> {
-    fn parse(
-        tokens: &mut &[Token<'a>],
-        score: &mut Specificity,
-        remaining: &mut Budget,
-    ) -> Option<Self> {
-        let mut part = Self::default();
-        let before = tokens.len();
-        match tokens {
-            [Name(tag), tail @ ..] => {
-                part.tag = Some(tag);
-                *tokens = tail;
-                score.2 += 1;
-            }
-            [Delim('*'), tail @ ..] => *tokens = tail,
-            _ => {}
-        }
-        loop {
-            match tokens {
-                [Brackets(body), tail @ ..] => {
-                    remaining.attributes = remaining.attributes.checked_sub(1)?;
-                    part.predicates
-                        .push(Predicate::Attribute(Attribute::parse(body)?));
-                    *tokens = tail;
-                    score.1 += 1;
-                }
-                [Delim(':'), Name(pseudo), tail @ ..] if pseudo.eq_ignore_ascii_case("root") => {
-                    part.root = true;
-                    *tokens = tail;
-                    score.1 += 1;
-                }
-                [Delim(':'), token, tail @ ..] => {
-                    remaining.children = remaining.children.checked_sub(1)?;
-                    part.predicates
-                        .push(Predicate::Child(Child::parse(*token)?));
-                    *tokens = tail;
-                    score.1 += 1;
-                }
-                [Delim('.'), Name(class), tail @ ..] => {
-                    part.classes.push(class);
-                    *tokens = tail;
-                    score.1 += 1;
-                }
-                [Hash(id), tail @ ..] if identifier(id) => {
-                    part.ids.push(id);
-                    *tokens = tail;
-                    score.0 += 1;
-                }
-                _ => break,
-            }
-        }
-        (before != tokens.len()).then_some(part)
+impl Compound<'_> {
+    fn needs_positions(&self) -> bool {
+        self.predicates.iter().any(|test| match test {
+            Predicate::Child(_) => true,
+            Predicate::List { arms, .. } => arms.iter().any(Self::needs_positions),
+            Predicate::Attribute(_) => false,
+        })
     }
 
     fn matches(
@@ -133,6 +91,11 @@ impl<'a> Compound<'a> {
             && self.predicates.iter().all(|test| match test {
                 Predicate::Attribute(test) => test.matches(attributes),
                 Predicate::Child(test) => positions.is_some_and(|path| test.matches(path, up)),
+                // Alternatives test the same element and position. Keeping the
+                // tree intact avoids multiplying chained lists into selectors.
+                Predicate::List { arms, negate } => {
+                    arms.iter().any(|arm| arm.matches(doc, id, positions, up)) != *negate
+                }
             })
     }
 }
@@ -151,11 +114,8 @@ impl<'a> Selector<'a> {
         let mut tokens = trim(tokens);
         let mut specificity = Specificity::default();
         // Share the comparison budget across ancestor and subject compounds.
-        // Reset at commas so each list arm has the same admission rules.
-        let mut remaining = Budget {
-            attributes: 16,
-            children: 16,
-        };
+        // Reset only at outer commas. Nested alternatives share this budget.
+        let mut remaining = Budget::new();
         let mut chains = Vec::new();
         loop {
             let mut chain = vec![Compound::parse(
@@ -185,11 +145,7 @@ impl<'a> Selector<'a> {
     }
 
     pub(super) fn needs_positions(&self) -> bool {
-        self.chains.iter().flatten().any(|part| {
-            part.predicates
-                .iter()
-                .any(|p| matches!(p, Predicate::Child(_)))
-        })
+        self.chains.iter().flatten().any(Compound::needs_positions)
     }
 
     pub(super) fn key(&self) -> Key<'a> {
@@ -204,7 +160,8 @@ impl<'a> Selector<'a> {
                     .iter()
                     .find_map(|test| match test {
                         Predicate::Attribute(test) => Some(Key::Attribute(test.name.clone())),
-                        Predicate::Child(_) => None,
+                        // Inner keys can be optional or negated.
+                        Predicate::Child(_) | Predicate::List { .. } => None,
                     })
                     .unwrap_or(Key::Any),
             }
