@@ -69,6 +69,10 @@ separate from WPT. Distinguish a valid miss from list rejection with
 a second subject. Require exact geometry and paint after state edits
 and compare native and guest discovery and frames under every style mask.
 
+For the [48 structural selectors](../../tests/compat/structural.md),
+require every subject and a separate list control to agree before
+counting one row. Keep edit, guest, depth and allocation checks separate.
+
 **Authored sizing cases (V01–V02, X1).** Keep the [24 local border
 rectangles](../../tests/compat/box_sizing.md) separate from WPT.
 Count each unique fragment once. Check resize, cancellation, guest

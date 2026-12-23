@@ -1,6 +1,6 @@
 use super::{
     declaration::{Declaration, Specified, declarations},
-    selector::{Key, Selector},
+    selector::{Key, Selector, child::Positions},
     token::{Token::*, tokenize, trim},
     variables::Environment,
 };
@@ -18,6 +18,7 @@ pub(super) struct Rule<'a> {
 #[derive(Default)]
 pub(super) struct Rules<'a> {
     has_custom: bool,
+    pub(super) positions: Option<Positions>,
     list: Vec<Rule<'a>>,
     ids: HashMap<&'a str, Vec<usize>>,
     classes: HashMap<&'a str, Vec<usize>>,
@@ -32,6 +33,9 @@ impl<'a> Rules<'a> {
         for (index, rule) in list.iter().enumerate() {
             rules.has_custom |= rule.declarations.iter().any(|d| d.custom().is_some());
             for selector in &rule.selectors {
+                if rules.positions.is_none() && selector.needs_positions() {
+                    rules.positions = Some(Positions::default());
+                }
                 // File each arm once under its most selective name. The full
                 // match still runs, so a bucket only has to be a superset.
                 let bucket = match selector.key() {
@@ -182,7 +186,7 @@ pub(super) fn apply<'a>(
             let score = rule
                 .selectors
                 .iter()
-                .filter_map(|s| s.score(doc, id))
+                .filter_map(|s| s.score(doc, id, rules.positions.as_ref()))
                 .max()?;
             Some((score, &rule.declarations))
         })

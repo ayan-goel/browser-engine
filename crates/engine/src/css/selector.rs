@@ -1,9 +1,13 @@
 mod attribute;
+pub(super) mod child;
+#[cfg(test)]
+mod structural_tests;
 #[cfg(test)]
 mod tests;
 
 use crate::html::{Document, NodeId, NodeKind};
 use attribute::Attribute;
+use child::{Child, Positions};
 
 use super::token::{
     Token::{self, *},
@@ -27,10 +31,20 @@ pub(super) enum Key<'a> {
     Any,
 }
 
+enum Predicate<'a> {
+    Attribute(Attribute<'a>),
+    Child(Child),
+}
+
+struct Budget {
+    attributes: usize,
+    children: usize,
+}
+
 #[derive(Default)]
 struct Compound<'a> {
     root: bool,
-    attributes: Vec<Attribute<'a>>,
+    predicates: Vec<Predicate<'a>>,
     tag: Option<&'a str>,
     ids: Vec<&'a str>,
     classes: Vec<&'a str>,
@@ -40,7 +54,7 @@ impl<'a> Compound<'a> {
     fn parse(
         tokens: &mut &[Token<'a>],
         score: &mut Specificity,
-        remaining: &mut usize,
+        remaining: &mut Budget,
     ) -> Option<Self> {
         let mut part = Self::default();
         let before = tokens.len();
@@ -56,13 +70,21 @@ impl<'a> Compound<'a> {
         loop {
             match tokens {
                 [Brackets(body), tail @ ..] => {
-                    *remaining = remaining.checked_sub(1)?;
-                    part.attributes.push(Attribute::parse(body)?);
+                    remaining.attributes = remaining.attributes.checked_sub(1)?;
+                    part.predicates
+                        .push(Predicate::Attribute(Attribute::parse(body)?));
                     *tokens = tail;
                     score.1 += 1;
                 }
                 [Delim(':'), Name(pseudo), tail @ ..] if pseudo.eq_ignore_ascii_case("root") => {
                     part.root = true;
+                    *tokens = tail;
+                    score.1 += 1;
+                }
+                [Delim(':'), token, tail @ ..] => {
+                    remaining.children = remaining.children.checked_sub(1)?;
+                    part.predicates
+                        .push(Predicate::Child(Child::parse(*token)?));
                     *tokens = tail;
                     score.1 += 1;
                 }
@@ -82,7 +104,13 @@ impl<'a> Compound<'a> {
         (before != tokens.len()).then_some(part)
     }
 
-    fn matches(&self, doc: &Document, id: NodeId) -> bool {
+    fn matches(
+        &self,
+        doc: &Document,
+        id: NodeId,
+        positions: Option<&Positions>,
+        up: usize,
+    ) -> bool {
         let Some(node) = doc.get(id) else {
             return false;
         };
@@ -102,7 +130,10 @@ impl<'a> Compound<'a> {
                     .get("class")
                     .is_some_and(|list| list.split_ascii_whitespace().any(|c| c == *class))
             })
-            && self.attributes.iter().all(|test| test.matches(attributes))
+            && self.predicates.iter().all(|test| match test {
+                Predicate::Attribute(test) => test.matches(attributes),
+                Predicate::Child(test) => positions.is_some_and(|path| test.matches(path, up)),
+            })
     }
 }
 
@@ -121,7 +152,10 @@ impl<'a> Selector<'a> {
         let mut specificity = Specificity::default();
         // Share the comparison budget across ancestor and subject compounds.
         // Reset at commas so each list arm has the same admission rules.
-        let mut remaining = 16;
+        let mut remaining = Budget {
+            attributes: 16,
+            children: 16,
+        };
         let mut chains = Vec::new();
         loop {
             let mut chain = vec![Compound::parse(
@@ -150,6 +184,14 @@ impl<'a> Selector<'a> {
         })
     }
 
+    pub(super) fn needs_positions(&self) -> bool {
+        self.chains.iter().flatten().any(|part| {
+            part.predicates
+                .iter()
+                .any(|p| matches!(p, Predicate::Child(_)))
+        })
+    }
+
     pub(super) fn key(&self) -> Key<'a> {
         let subject = self.chains.last().and_then(|chain| chain.last());
         subject.map_or(Key::Any, |part| {
@@ -158,24 +200,33 @@ impl<'a> Selector<'a> {
                 (_, [class, ..], _) => Key::Class(class),
                 (_, _, Some(tag)) => Key::Tag(tag),
                 _ => part
-                    .attributes
-                    .first()
-                    .map_or(Key::Any, |test| Key::Attribute(test.name.clone())),
+                    .predicates
+                    .iter()
+                    .find_map(|test| match test {
+                        Predicate::Attribute(test) => Some(Key::Attribute(test.name.clone())),
+                        Predicate::Child(_) => None,
+                    })
+                    .unwrap_or(Key::Any),
             }
         })
     }
 
-    pub(super) fn score(&self, doc: &Document, id: NodeId) -> Option<Specificity> {
-        let mut candidate = id;
+    pub(super) fn score(
+        &self,
+        doc: &Document,
+        id: NodeId,
+        positions: Option<&Positions>,
+    ) -> Option<Specificity> {
+        let mut candidate = (id, 0);
         for (index, chain) in self.chains.iter().rev().enumerate() {
             loop {
                 // Retry a full child chain at the next ancestor. The nearest
                 // complete match leaves every higher ancestor available.
-                let matched = chain.iter().rev().try_fold(candidate, |id, part| {
-                    if !part.matches(doc, id) {
+                let matched = chain.iter().rev().try_fold(candidate, |(id, up), part| {
+                    if !part.matches(doc, id, positions, up) {
                         return None;
                     }
-                    doc.get(id)?.parent
+                    Some((doc.get(id)?.parent?, up + 1))
                 });
                 if let Some(parent) = matched {
                     candidate = parent;
@@ -184,7 +235,7 @@ impl<'a> Selector<'a> {
                 if index == 0 {
                     return None;
                 }
-                candidate = doc.get(candidate)?.parent?;
+                candidate = (doc.get(candidate.0)?.parent?, candidate.1 + 1);
             }
         }
         Some(self.specificity)
