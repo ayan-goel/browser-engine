@@ -196,6 +196,7 @@
 | [217 · Reader traversal](217-reader-restore.md) | Offline fixtures | M2, M6, B06–B10, N01–N02, P01–P04, R05–R09, V01–V04, one previous layout with fresh input identities |
 | [218 · Bookmarked reading catalog](218-script-catalog.md) | Compiled fixtures only | M5, J01–J03, R03, R05, R08, S02–S03, fixed clicks, virtual previews and stale delivery |
 | [219 · Reader text projection](219-reader-projection.md) | Bundled reader | B04–B05, R08–R09, V04, selection, search and accessible link geometry |
+| [224 · Native job reservation](224-vm-queue.md) | Offline study | M5, J02, S03, atomic insertion budget and terminal refusal |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

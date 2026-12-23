@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.93 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.94-queue.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1108,6 +1108,13 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 64 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
+In a disposable [VM queue study](docs/decisions/224-vm-queue.md)
+enforce one 1,000-slot bound before native job insertion and host
+timer registration. Refuse the first excess before allocation, keep
+refusal terminal and verify the native list independently. Compare the
+same reviewed scripts and signed worker controls. The ordinary build
+keeps its pinned dependencies and accepts no additional input.
+
 Check the script deadline on return from the callback and each job.
 After a terminal error, native heap diagnostics may classify it only.
 No script, job or frame may run from that failure. The two-second
@@ -1176,6 +1183,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.94-queue.1 | 2026-12-23 | [VM queue study](docs/progress.md#vm-queue-study) bounds native jobs and virtual timers together in an isolated offline build (M5, J02, S03). |
 | 0.93 | 2026-12-23 | [Reader and image verification](docs/progress.md#reader-and-image-verification) covers offline history, Find, the compiled catalog and packed PNG decoding (M5, M6, B04–B09, J01–J03, R07–R09, S03). |
 | 0.93-travel.1 | 2026-12-23 | [Restored reader actions](docs/progress.md#restored-reader-actions) exercise stale geometry, Find and link actions across Back and Forward (B04–B09, N01–N02, V04). |
 | 0.93-text.1 | 2026-12-23 | [Reader text projection](docs/progress.md#reader-text-projection) keeps Find, selections and accessible links aligned with transformed and scrolling content (B04–B05, R08–R09, V04). |

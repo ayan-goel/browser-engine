@@ -392,6 +392,26 @@ Send a retired input and a retired turn separately to new workers at
 the expected operation. Both must close silently with status 2. Require
 the same refusal for standalone `catalog` and `session catalog extra`.
 
+## Native job reservation
+
+Use `sh tests/job-admission/run.sh` with a fully staged source tree,
+Python 3.11 or later, Rust 1.88.0 and the two pinned 0.14.0 archives
+already cached. Run the ordinary script suite separately to preserve
+[the original comparison](../decisions/034-job-admission.md).
+The [worker overlay](../../tests/job-admission/worker.py) must remain
+inside the disposable build. Require all six queue counts to equal
+1,000 in debug and release on both hosts and in the signed Mac check.
+
+[Additional controls](../../tests/job-admission/cases.rs) count the
+actual list after internal await bursts with a pending timer, native
+thenable resolution, cancellation and a caught exception. Check a full
+queue in both insertion orders and require a direct dispatch refusal
+without losing an entry. Require normal dispatch to make room for new
+work. Retain the original watchdog, stack, heap, admission, task and
+session assertions, six reviewed inputs and signed transfer observation.
+The measured queue excludes running jobs and includes all live timers
+in the shared ceiling. Do not treat this test binary as the reader.
+
 ## Script limits in bytes and time
 
 The same suites print [measured limits](../../crates/script/src/runtime/measure.rs)
