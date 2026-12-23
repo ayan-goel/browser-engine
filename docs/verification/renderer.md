@@ -351,7 +351,9 @@ Check the [candidate inventory](network.md#audit-coverage) separately
 from the worker run. The [published reports](../decisions/105-audit-scope.md#original-reports)
 cover older Wasmi releases. The [Linux compiler replay](../decisions/114-audit-evidence.md#compiler-observations)
 checks the four generated Wasmi IR files separately from the registry
-sources. Repeat the comparison on the actual target.
+sources. The [Apple replay](network.md#apple-release-replay) repeats
+the comparison and checks the remapped guest on the target. Its hashes
+apply only to that separate library recipe.
 
 Run the [native Wasmi checks](image-costs.md#native-wasmi-host) separately
 for image admission under the fixed profile. The signed native worker

@@ -293,6 +293,38 @@ requires Darwin's `clock_gettime_nsec_np`. It failed to compile directly
 on Linux and passed with a temporary `clock_gettime` adapter only.
 No Mac, signed launcher, workspace suite, live loads or gate changes.
 
+## Apple compiler inputs
+
+**2026-12-22 · Revision 0.76-apple-inputs.1 · M4 · A03, F03, S04**
+
+[ADR 139](decisions/139-apple-inputs.md) records the release broker and
+embedded isolator libraries and their guest at `debf688` on macOS
+27.2.1 arm64 with Rust 1.88.0 and Apple Clang 21.0.0. Use the
+[standalone replay](verification/network.md#apple-release-replay)
+to distinguish target selections from the Linux prediction. Both
+checkout and Cargo cache paths changed between the capture and the
+successful clean replay. Five trees, 20 archives, 1,642 unpacked files
+and both entitlement inputs matched. So did all 36 rustc units, 651
+registry paths, four generated files, the guest and 24 ring objects
+from 47 package inputs. The [record](../tests/audit-scope/apple.txt)
+has SHA-256 `c0f7b753422a8cb44424f8b38472c35bd973c03ada900f051c38eb1aa8da1872`.
+
+The original guest retained checkout paths in panic locations. Remap
+them and Clang debug paths before hashing instead of retaining local
+paths or stripping sections. These identities apply only to the replay.
+Early checks rejected the guest's fixed output name and missed cc
+reports on stdout. Validate its distinct linker arguments and read both
+Cargo streams privately. A one-byte edit to the private unpacked ring
+source failed verification and restoring the original bytes passed.
+
+All 24 audit tests passed under normal and optimized Python on macOS
+and Linux, including changes to release options, SDK dependencies,
+object bytes, Wasmi IR and guest bytes. Linux also passed the offline
+inventory, formatting, single-engine guard, documentation and staged
+diff checks. No Rust source changes, Clippy or workspace tests. No
+signed build or browser launch. Independent review, supported tools,
+final linkage and execution evidence remain open. No gate changes.
+
 ## Shared launch controls
 
 **2026-12-22 · M4 · A03, S01–S04**

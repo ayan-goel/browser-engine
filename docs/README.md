@@ -19,6 +19,7 @@ evolved and what has been demonstrated.
 | Can a verified path and name authorize a public GET? | [Public certificate admission](decisions/135-status-veto.md) |
 | What do the offline CT tests establish? | [Embedded counts](decisions/113-ct-model.md) and [historical signature verification](decisions/121-ct-reference.md) |
 | Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |
+| Which ring sources produced which Apple Silicon objects? | [Release compiler evidence](decisions/139-apple-inputs.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
 | Which M2–M5 checks are still open? | [Single-engine gate checklist](gates.md) |
 | Can one parent check and forcibly stop its own suspended child? | [Dynamic signing checks and the limits of suspension](decisions/133-owned-launch.md) |

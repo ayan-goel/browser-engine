@@ -116,6 +116,7 @@
 | [135 · Public certificate admission](135-status-veto.md) | Public use blocked | M4, F03, S04, per-hop TLS refusal without fresh authenticated revocation and CT evidence |
 | [137 · Boxless normal flow](137-display-contents.md) | Offline | M6, X1, R04–R09, S03, V01–V02, contents, exceptional elements, descendant targets and guest discovery |
 | [138 · Retained paint work](138-paint-work.md) | Offline | M6, R08–R09, S03, V01–V04, validated box exclusion and paired CPU replay |
+| [139 · Apple compiler inputs](139-apple-inputs.md) | Offline evidence | M4, A03, F03, S04, release libraries, Wasmi IR, guest and arm64 ring objects |
 | [140 · Signed executable evidence](140-signed-evidence.md) | Opt-in offline | M4, A03, S01–S04, arm64 files, module placement and direct dependencies |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

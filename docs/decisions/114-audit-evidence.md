@@ -67,6 +67,8 @@ macOS. Reading ring 0.17.14's packaged `build.rs` implies 11 common C
 files plus `p256-nistz.c`, the separate C test and 11 pregenerated
 `ios64` assembly files under ordinary packaged settings. The archive
 comparison includes them all. This Linux run never compiled that target.
+[ADR 139](139-apple-inputs.md) tests that prediction separately on
+Apple Silicon and records release objects and the remapped guest.
 
 Dependency files omit system headers with `-MMD`, arbitrary build script
 reads, tool binaries, the sysroot and effective flags. The path hashes

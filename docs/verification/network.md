@@ -295,6 +295,31 @@ These checks run separately from `make check`.
   [webpki](https://github.com/rustls/webpki/security/advisories) directly.
   Reassess even if the lock is unchanged.
 
+### Apple release replay
+
+Use a trusted checkout and a private, quiescent crates.io cache with
+the locked archives and index entries already present. Set `CARGO_HOME`
+to that cache's absolute Cargo home directory. Use physical paths
+without spaces and no Cargo configuration overrides. Use the
+[recorded tools](../decisions/139-apple-inputs.md#observation-boundary),
+rustup on PATH, the wasm32-unknown-unknown standard library and Python
+3.11 or newer. Run separately from packaging and signing.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0-aarch64-apple-darwin
+python3 -B -m unittest discover -s tests/audit-scope
+python3 -B tests/audit-scope/apple.py
+```
+
+The [runner](../../tests/audit-scope/apple.py) repeats the inventory
+before compiling. Require the observed Rust units, cfg and release
+options, dependency sets, four generated files, embedded guest and
+24 Clang source and object pairs to match the
+[Apple record](../../tests/audit-scope/apple.txt). Investigate any
+difference locally. Keep raw logs, paths and compiler output private.
+A changed guest needs fresh evidence even when dependencies match.
+This separate build cannot identify the contents of the signed app.
+
 ### Independent pre-trial checks
 
 Repeat the [registry](#special-purpose-addresses) and [trust](#trust-maintenance)

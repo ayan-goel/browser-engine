@@ -83,8 +83,10 @@ or successful exchanges for evidence of the dormant binary.
 
 [ADR 114](114-audit-evidence.md) adds a repeatable comparison of all
 unpacked registry files and records Linux compiler inputs separately.
+[ADR 139](139-apple-inputs.md) adds Apple release observations and
+individual native object identities for a separate library replay.
 The [later path callback](103-certificate-status.md) changes the local
-verifier integration described above. Neither extends report coverage.
+verifier integration described above. These changes do not extend report coverage.
 
 ## Maintenance and advisory gaps
 
