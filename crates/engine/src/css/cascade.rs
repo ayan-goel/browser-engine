@@ -1,6 +1,6 @@
 use super::{
     declaration::{Declaration, Specified, declarations},
-    selector::{Key, Selector, child::Positions},
+    selector::{Key, Selector, Specificity, child::Positions},
     variables::Environment,
 };
 use crate::html::{Document, NodeId, NodeKind};
@@ -28,6 +28,10 @@ pub(super) struct Rules<'a> {
     attribute_names: HashMap<String, Vec<usize>>,
     tags: HashMap<String, Vec<usize>>,
     rest: Vec<usize>,
+    // Siblings typically match the same small number of rules. Reuse only
+    // buffer capacity, retaining the largest lists until this pass ends.
+    candidates: Vec<usize>,
+    matches: Vec<(Specificity, usize)>,
 }
 
 impl<'a> Rules<'a> {
@@ -58,13 +62,16 @@ impl<'a> Rules<'a> {
         rules
     }
 
-    fn candidates(&self, doc: &Document, id: NodeId) -> Vec<usize> {
-        if self.list.is_empty() {
-            return Vec::new();
-        }
-        let mut found = self.rest.clone();
+    fn collect_candidates(&mut self, doc: &Document, id: NodeId) {
+        let found = &mut self.candidates;
+        found.clear();
+        found.extend_from_slice(&self.rest);
         if let Some(NodeKind::Element { name, attributes }) = doc.get(id).map(|n| &n.kind) {
-            let mut add = |list: Option<&Vec<usize>>| found.extend(list.into_iter().flatten());
+            let mut add = |bucket: Option<&Vec<usize>>| {
+                if let Some(indices) = bucket {
+                    found.extend_from_slice(indices);
+                }
+            };
             add(self.tags.get(name.as_str()));
             if !self.attribute_names.is_empty() {
                 for name in attributes.keys() {
@@ -74,14 +81,23 @@ impl<'a> Rules<'a> {
             if let Some(id) = attributes.get("id") {
                 add(self.ids.get(id.as_str()));
             }
-            if let Some(list) = attributes.get("class") {
-                // Repeated class tokens must not multiply the candidate
-                // buffer by the length of an untrusted attribute.
-                let mut seen = std::collections::HashSet::new();
+            if !self.classes.is_empty()
+                && let Some(list) = attributes.get("class")
+            {
+                // Charge each matching class only once, even on a long list
+                // of repeats. One matching class needs no hash table storage.
+                let mut first = None;
+                let mut others = std::collections::HashSet::new();
                 for class in list.split_ascii_whitespace() {
-                    if let Some(bucket) = self.classes.get(class)
-                        && seen.insert(class)
-                    {
+                    if first == Some(class) {
+                        continue;
+                    }
+                    if let Some(bucket) = self.classes.get(class) {
+                        if first.is_none() {
+                            first = Some(class);
+                        } else if !others.insert(class) {
+                            continue;
+                        }
                         add(Some(bucket));
                     }
                 }
@@ -90,61 +106,64 @@ impl<'a> Rules<'a> {
         // Restore source order and drop rules reached through several arms.
         found.sort_unstable();
         found.dedup();
-        found
     }
-}
 
-pub(super) fn apply<'a>(
-    doc: &Document,
-    id: NodeId,
-    rules: &Rules<'a>,
-    element: &str,
-    inline: &'a str,
-    style: &mut Specified,
-    parent: &Environment<'a>,
-) -> Environment<'a> {
-    let mut matches: Vec<_> = rules
-        .candidates(doc, id)
-        .into_iter()
-        .filter_map(|index| {
-            let rule = &rules.list[index];
-            let score = rule
+    pub(super) fn apply(
+        &mut self,
+        doc: &Document,
+        id: NodeId,
+        element: &str,
+        inline: &'a str,
+        style: &mut Specified,
+        parent: &Environment<'a>,
+    ) -> Environment<'a> {
+        if self.list.is_empty() && inline.is_empty() {
+            return parent.clone();
+        }
+        self.collect_candidates(doc, id);
+        let matches = &mut self.matches;
+        matches.clear();
+        for &index in &self.candidates {
+            let rule = &self.list[index];
+            if let Some(score) = rule
                 .selectors
                 .iter()
-                .filter_map(|s| s.score(doc, id, rules.positions.as_ref()))
-                .max()?;
-            Some((score, &rule.declarations))
-        })
-        .collect();
-    // Stable sorting preserves sheet and declaration order for equal scores.
-    // Author declarations override the UA defaults, inline wins within each
-    // importance level, and important rules follow all normal declarations.
-    matches.sort_by_key(|&(score, _)| score);
-    let inline = if inline.is_empty() {
-        Vec::new()
-    } else {
-        declarations(inline)
-    };
-    let ordered = || {
-        [false, true].into_iter().flat_map(|important| {
-            matches
-                .iter()
-                .flat_map(|(_, list)| list.iter())
-                .chain(&inline)
-                .filter(move |d| d.important == important)
-        })
-    };
-    // A reference can precede its definition. Only run the custom pass
-    // where a sheet or attribute can contribute definitions.
-    let env = if rules.has_custom || inline.iter().any(|d| d.custom().is_some()) {
-        parent.cascade(ordered().filter_map(Declaration::custom))
-    } else {
-        parent.clone()
-    };
-    for declaration in ordered() {
-        declaration.apply(style, &env, element);
+                .filter_map(|s| s.score(doc, id, self.positions.as_ref()))
+                .max()
+            {
+                matches.push((score, index));
+            }
+        }
+        // Stable sorting preserves sheet and declaration order for equal scores.
+        // Author declarations override the UA defaults, inline wins within each
+        // importance level, and important rules follow all normal declarations.
+        matches.sort_by_key(|&(score, _)| score);
+        let inline = if inline.is_empty() {
+            Vec::new()
+        } else {
+            declarations(inline)
+        };
+        let ordered = || {
+            [false, true].into_iter().flat_map(|important| {
+                matches
+                    .iter()
+                    .flat_map(|&(_, index)| self.list[index].declarations.iter())
+                    .chain(&inline)
+                    .filter(move |d| d.important == important)
+            })
+        };
+        // A reference can precede its definition. Only run the custom pass
+        // where a sheet or attribute can contribute definitions.
+        let env = if self.has_custom || inline.iter().any(|d| d.custom().is_some()) {
+            parent.cascade(ordered().filter_map(Declaration::custom))
+        } else {
+            parent.clone()
+        };
+        for declaration in ordered() {
+            declaration.apply(style, &env, element);
+        }
+        env
     }
-    env
 }
 
 #[cfg(test)]
@@ -157,8 +176,25 @@ fn repeated_class_tokens_and_selector_arms_keep_one_ordered_candidate() {
     );
     let doc = crate::html::parse([html.as_bytes()], None).unwrap();
     let elements = super::elements(&doc);
-    let (rules, _) = stylesheets(&doc, &elements, &|_| None, Default::default(), None);
+    let (mut rules, _) = stylesheets(&doc, &elements, &|_| None, Default::default(), None);
     let id = *elements.last().unwrap();
-    assert_eq!(rules.candidates(&doc, id), [0, 1, 2]);
+    rules.collect_candidates(&doc, id);
+    assert_eq!(rules.candidates, [0, 1, 2]);
     assert_eq!(super::compute(&doc, &|_| None)[&id].color, 0xff0000ff);
+}
+
+#[cfg(test)]
+#[test]
+fn a_match_cannot_carry_into_a_sibling_or_overwrite_its_inline_variable() {
+    let html = "<style>.a,.b,#x{--ink:red;color:var(--ink)!important}
+        .b{color:green!important}</style>
+        <p id=x class='b a b'></p><p id=y></p>
+        <p id=z class=b style='--ink:blue;color:var(--ink)!important'></p>";
+    let doc = crate::html::parse([html.as_bytes()], None).unwrap();
+    let ids = super::elements(&doc);
+    let styles = super::compute(&doc, &|_| None);
+    let last = &ids[ids.len() - 3..];
+    assert_eq!(styles[&last[0]].color, 0xff0000ff);
+    assert_eq!(styles[&last[1]].color, 0x000000ff);
+    assert_eq!(styles[&last[2]].color, 0x0000ffff);
 }

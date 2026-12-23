@@ -1,0 +1,156 @@
+# index 500
+index nodes=110 elements=42 rows=None html=2201 assets=0 batch=256 computed=232
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 27.93      0.62     0.62                             engine::css::resolve
+ 16.67      0.99     0.37                             engine::css::declaration::Choice<T>::resolve
+  8.56      1.18     0.19                             engine::css::edges::Edges<T>::resolve
+  7.21      1.34     0.16                             engine::css::dimensions::Dimensions::resolve
+  6.76      1.49     0.15                             engine::css::typography::Text::resolve
+  5.86      1.62     0.13                             engine::css::border::Border::resolve
+  4.50      1.72     0.10                             <core::hash::sip::Hasher<S> as core::hash::Hasher>::write
+  4.05      1.81     0.09                             engine::css::lengths::BoxLengths::split
+  2.70      1.87     0.06                             hashbrown::map::HashMap<K,V,S,A>::insert
+  2.25      1.92     0.05                             core::hash::BuildHasher::hash_one
+  2.25      1.97     0.05                             engine::css::display::roles::<impl engine::css::display::Display>::adjusted
+  2.25      2.02     0.05                             engine::css::lengths::EdgeUnits::expand
+  1.80      2.06     0.04                             engine::css::box_sizing::<impl engine::css::computed::Computed>::content_size
+  1.80      2.10     0.04                             engine::css::typography::Text::defaults
+  0.90      2.12     0.02                             engine::css::declaration::Choice<T>::parse
+  0.90      2.14     0.02                             engine::css::declaration::defaults
+  0.90      2.16     0.02                             engine::css::container::Context::descend
+  0.45      2.17     0.01                             core::hash::BuildHasher::hash_one
+  0.45      2.18     0.01                             alloc::vec::Vec<T,A>::retain::{{closure}}
+# guide 900
+guide nodes=57 elements=22 rows=None html=1040 assets=0 batch=256 computed=232
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 26.73      0.58     0.58                             engine::css::resolve
+ 23.96      1.10     0.52                             engine::css::declaration::Choice<T>::resolve
+  8.76      1.29     0.19                             engine::css::edges::Edges<T>::resolve
+  5.07      1.40     0.11                             engine::css::typography::Text::resolve
+  4.15      1.49     0.09                             engine::css::border::Border::resolve
+  3.69      1.57     0.08                             engine::css::lengths::BoxLengths::split
+  3.69      1.65     0.08                             <core::hash::sip::Hasher<S> as core::hash::Hasher>::write
+  3.23      1.72     0.07                             engine::css::dimensions::Dimensions::resolve
+  2.77      1.78     0.06                             core::hash::BuildHasher::hash_one
+  1.84      1.82     0.04                             engine::css::box_sizing::<impl engine::css::computed::Computed>::content_size
+  1.84      1.86     0.04                             engine::css::box_sizing::<impl engine::css::computed::Computed>::content_width
+  1.84      1.90     0.04                             engine::css::typography::Text::defaults
+  1.84      1.94     0.04                             engine::css::display::roles::<impl engine::css::display::Display>::adjusted
+  1.38      1.97     0.03                             engine::css::declaration::defaults
+  1.38      2.00     0.03                             engine::css::container::Context::descend
+  0.92      2.02     0.02                             core::ops::function::impls::<impl core::ops::function::FnMut<A> for &mut F>::call_mut
+  0.92      2.04     0.02                             core::hash::BuildHasher::hash_one
+  0.92      2.06     0.02                             engine::css::declaration::Choice<T>::parse
+  0.92      2.08     0.02                             engine::css::edges::Edges<T>::resolve
+# color 400
+color nodes=92 elements=36 rows=None html=1734 assets=2293 batch=64 computed=232
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 19.47      0.22     0.22                             engine::css::resolve
+ 14.16      0.38     0.16                             engine::css::token::scan
+  5.31      0.44     0.06                             core::ops::function::impls::<impl core::ops::function::FnMut<A> for &mut F>::call_mut
+  5.31      0.50     0.06                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::try_fold
+  4.42      0.55     0.05                             engine::css::declaration::Choice<T>::resolve
+  4.42      0.60     0.05                             engine::css::selector::compound::<impl engine::css::selector::Compound>::consume
+  3.54      0.64     0.04                             engine::css::token::word
+  3.54      0.68     0.04                             <alloc::vec::Vec<T> as alloc::vec::spec_from_iter::SpecFromIter<T,I>>::from_iter
+  2.65      0.71     0.03                             engine::css::typography::Text::resolve
+  2.65      0.74     0.03                             engine::css::declaration::defaults
+  2.65      0.77     0.03                             engine::css::edges::Edges<T>::resolve
+  2.65      0.80     0.03                             engine::css::edges::Sides<T>::parse
+  2.65      0.83     0.03                             engine::css::token::group
+  1.77      0.85     0.02                             engine::css::dimensions::Dimensions::resolve
+  1.77      0.87     0.02                             engine::css::token::escaped::next
+  1.77      0.89     0.02                             engine::css::selector::Selector::key
+  1.77      0.91     0.02                             <core::hash::sip::Hasher<S> as core::hash::Hasher>::write
+  1.77      0.93     0.02                             hashbrown::raw::RawTable<T,A>::reserve_rehash
+  0.88      0.94     0.01                             __rustc::__rdl_realloc
+# theme 420
+theme nodes=3161 elements=1491 rows=None html=65536 assets=22887 batch=2 computed=232
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 19.11      0.30     0.30                             engine::css::resolve
+  5.73      0.39     0.09                             engine::css::declaration::Choice<T>::resolve
+  5.10      0.47     0.08                             engine::css::token::scan
+  4.46      0.54     0.07                             engine::css::selector::Compound::matches
+  4.46      0.61     0.07                             <std::collections::hash::map::HashMap<K,V,S> as core::cmp::PartialEq>::eq
+  3.18      0.66     0.05                             <core::hash::sip::Hasher<S> as core::hash::Hasher>::write
+  2.55      0.70     0.04                             core::ops::function::impls::<impl core::ops::function::FnMut<A> for &mut F>::call_mut
+  2.55      0.74     0.04                             core::ops::function::impls::<impl core::ops::function::FnMut<A> for &mut F>::call_mut
+  2.55      0.78     0.04                             engine::css::edges::Edges<T>::resolve
+  2.55      0.82     0.04                             engine::css::token::group
+  2.55      0.86     0.04                             engine::css::selector::compound::<impl engine::css::selector::Compound>::consume
+  2.55      0.90     0.04                             engine::css::variables::Environment::cascade
+  2.23      0.94     0.04                             engine::css::token::escaped::next
+  1.91      0.97     0.03                             core::hash::BuildHasher::hash_one
+  1.91      1.00     0.03                             alloc::vec::in_place_collect::<impl alloc::vec::spec_from_iter::SpecFromIter<T,I> for alloc::vec::Vec<T>>::from_iter
+  1.91      1.03     0.03                             engine::css::typography::Text::resolve
+  1.91      1.06     0.03                             engine::css::declaration::property
+  1.91      1.09     0.03                             engine::css::token::word
+  1.91      1.12     0.03                             engine::css::border::Border::resolve
+# 1000 550
+1000 nodes=1000 elements=501 rows=Some(497) html=6039 assets=0 batch=16 computed=232
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 25.91      0.64     0.64                             engine::css::resolve
+ 17.81      1.08     0.44                             engine::css::declaration::Choice<T>::resolve
+  5.67      1.22     0.14                             engine::css::edges::Edges<T>::resolve
+  3.64      1.31     0.09                             <core::hash::sip::Hasher<S> as core::hash::Hasher>::write
+  3.64      1.40     0.09                             core::hash::BuildHasher::hash_one
+  3.24      1.48     0.08                             engine::css::typography::Text::resolve
+  2.83      1.55     0.07                             engine::css::dimensions::Dimensions::resolve
+  2.83      1.62     0.07                             engine::css::selector::Compound::matches
+  2.43      1.68     0.06                             engine::css::box_sizing::<impl engine::css::computed::Computed>::content_size
+  2.43      1.74     0.06                             engine::css::typography::Text::defaults
+  2.43      1.80     0.06                             hashbrown::map::HashMap<K,V,S,A>::insert
+  2.02      1.85     0.05                             core::hash::BuildHasher::hash_one
+  2.02      1.90     0.05                             engine::css::declaration::Property::apply
+  2.02      1.95     0.05                             engine::css::border::Border::resolve
+  2.02      2.00     0.05                             engine::css::display::roles::<impl engine::css::display::Display>::adjusted
+  1.62      2.04     0.04                             core::hash::BuildHasher::hash_one
+  1.62      2.08     0.04                             engine::css::declaration::Choice<T>::parse
+  1.62      2.12     0.04                             engine::css::lengths::BoxLengths::split
+  1.62      2.16     0.04                             engine::css::selector::Selector::score
+# classes 300
+classes nodes=1000 elements=501 rows=Some(497) html=17983 assets=0 batch=16 computed=232
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 29.88      0.75     0.75                             engine::css::resolve
+  5.98      0.90     0.15                             engine::css::selector::Compound::matches
+  5.98      1.05     0.15                             engine::css::declaration::Choice<T>::resolve
+  4.38      1.16     0.11                             <core::hash::sip::Hasher<S> as core::hash::Hasher>::write
+  3.59      1.25     0.09                             core::ops::function::impls::<impl core::ops::function::FnMut<A> for &mut F>::call_mut
+  3.59      1.34     0.09                             engine::css::dimensions::Dimensions::resolve
+  3.59      1.43     0.09                             engine::css::selector::Selector::score
+  3.59      1.52     0.09                             hashbrown::map::HashMap<K,V,S,A>::insert
+  3.19      1.60     0.08                             core::hash::BuildHasher::hash_one
+  3.19      1.68     0.08                             alloc::vec::in_place_collect::<impl alloc::vec::spec_from_iter::SpecFromIter<T,I> for alloc::vec::Vec<T>>::from_iter
+  2.79      1.75     0.07                             engine::css::edges::Edges<T>::resolve
+  2.39      1.81     0.06                             core::hash::BuildHasher::hash_one
+  1.99      1.86     0.05                             core::hash::BuildHasher::hash_one
+  1.59      1.90     0.04                             core::slice::sort::shared::smallsort::insertion_sort_shift_left
+  1.59      1.94     0.04                             alloc::collections::btree::map::BTreeMap<K,V,A>::get
+  1.59      1.98     0.04                             alloc::vec::Vec<T,A>::extend_desugared
+  1.59      2.02     0.04                             engine::css::box_sizing::<impl engine::css::computed::Computed>::content_size
+  1.59      2.06     0.04                             engine::css::typography::Text::resolve
+  1.59      2.10     0.04                             engine::css::lengths::BoxLengths::split

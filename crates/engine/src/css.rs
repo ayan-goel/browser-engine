@@ -173,7 +173,7 @@ fn resolve<'a>(
         } else {
             attributes.get("style").map_or("", String::as_str)
         };
-        let variables = cascade::apply(doc, id, &sheets, name, inline, &mut specified, inherited);
+        let variables = sheets.apply(doc, id, name, inline, &mut specified, inherited);
         let declared = specified
             .display
             .resolve(initial.display, parent.display, |v| v);

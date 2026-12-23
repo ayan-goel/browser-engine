@@ -74,3 +74,27 @@ fn media_queries_add_sheet_work_only() {
     };
     assert_eq!(extra(8), extra(8192));
 }
+
+#[test]
+fn candidate_and_match_storage_do_not_scale_with_matching_siblings() {
+    let extra = |rows| {
+        let source = format!(
+            "<link rel=stylesheet href=theme><ul>{}</ul>",
+            "<li class='item item' id=entry></li>".repeat(rows)
+        );
+        let doc = html::parse([source.as_bytes()], None).unwrap();
+        let sample = |sheet| measure(|| css::compute(&doc, &|_| Some(sheet)));
+        let (_, empty) = sample("");
+        let (styled, matched) =
+            sample("li{color:blue}.item{color:green} #entry,.item{color:red} .item{color:blue}");
+        assert_eq!(
+            styled.values().filter(|s| s.color == 0xff0000ff).count(),
+            rows
+        );
+        println!("{rows} items empty={empty:?} matched={matched:?}");
+        // Subtract traversal and the result map on the same tree. A fixed
+        // sheet and identical matches should pay for temporary buffers once.
+        (matched.calls - empty.calls, matched.bytes - empty.bytes)
+    };
+    assert_eq!(extra(8), extra(8192));
+}

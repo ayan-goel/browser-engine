@@ -6,6 +6,9 @@
 in parent-first order. The [cascade](../../crates/engine/src/css/cascade.rs) sorts
 matches by specificity, preserving document order, then applies inline styles
 within each importance level. Only the fixture caller supplies linked CSS.
+[Temporary matching storage](../decisions/206-cascade.md) belongs to
+one pass. Each element starts with fresh candidate and score lists
+while reusing the preceding capacity.
 The [sheet collector](../../crates/engine/src/css/cascade/sheet.rs)
 applies eligibility checks before lookup and appends matching
 [media blocks](../../crates/engine/src/css/cascade/media.rs) in place
