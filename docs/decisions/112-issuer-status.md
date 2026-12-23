@@ -35,6 +35,10 @@ network authority or [activation condition](092-page-path.md#activation) changes
   with a still-current older signed list, fails the exact comparison.
   Replacing the review itself or restarting loses this protection.
 
+[ADR 143](143-status-bundle.md#scope-of-an-offline-review) further
+restricts each review to the exact three generated certificates.
+Matching CA names and signing keys alone cannot transfer a review.
+
 ## Limits
 
 The [controls](../../crates/tls/src/certificate/status/crls/issuer/tests/controls.rs)

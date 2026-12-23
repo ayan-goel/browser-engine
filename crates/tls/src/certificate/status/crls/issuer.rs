@@ -1,7 +1,7 @@
 use super::fixtures::Chain;
 use crate::certificate::Moment;
 use rcgen::CertificateRevocationList;
-use rustls_pki_types::{ServerName, UnixTime};
+use rustls_pki_types::{CertificateDer, ServerName, UnixTime};
 use webpki::{BorrowedCertRevocationList, CertRevocationList, EndEntityCert, KeyUsage, ring};
 
 mod tests;
@@ -23,12 +23,29 @@ enum Refusal {
     Certificate(webpki::Error),
 }
 
+fn path(chain: &Chain) -> [&CertificateDer<'static>; 3] {
+    [
+        chain.leaf.der(),
+        chain.issuer.cert.der(),
+        chain.root.cert.der(),
+    ]
+}
+
 struct Review<'a> {
+    approved_path: [CertificateDer<'static>; 3],
     approved: [&'a CertificateRevocationList; 2],
     latest: Option<UnixTime>,
 }
 
-impl Review<'_> {
+impl<'a> Review<'a> {
+    fn new(chain: &Chain, approved: [&'a CertificateRevocationList; 2]) -> Self {
+        Self {
+            approved_path: path(chain).map(Clone::clone),
+            approved,
+            latest: None,
+        }
+    }
+
     fn check(&mut self, chain: &Chain, records: &[&[u8]], at: Moment) -> Result<(), Refusal> {
         let now = at.unix();
         if self.latest.is_some_and(|previous| now < previous) {
@@ -47,7 +64,14 @@ impl Review<'_> {
         if first.issuer() == second.issuer() {
             return Err(Refusal::Scope);
         }
-        verify(chain, &[&first, &second], now).map_err(Refusal::Certificate)
+        verify(chain, &[&first, &second], now).map_err(Refusal::Certificate)?;
+        // INVARIANT: The verifier below requires the sole supplied intermediate
+        // and anchor. A valid signature under a reused key cannot transfer
+        // the review to another certificate, even at the same instant.
+        if path(chain) != self.approved_path.each_ref() {
+            return Err(Refusal::Changed);
+        }
+        Ok(())
     }
 }
 

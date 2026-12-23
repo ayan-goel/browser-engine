@@ -120,6 +120,7 @@
 | [140 · Signed executable evidence](140-signed-evidence.md) | Opt-in offline | M4, A03, S01–S04, arm64 files, module placement and direct dependencies |
 | [141 · Bind one image and fork a fixed worker](141-atomic-owner.md) | Isolated study | M4, A03, S01–S04, constrained owner launch, forced worker termination and per-child usage |
 | [142 · Cooperative release study](142-release-handshake.md) | Isolated study | M4, A03, S01–S04, one-use grants and page reads after dynamic validation |
+| [143 · Revocation evidence for fixed paths](143-status-bundle.md) | Test only | M4, F03, S03–S04, historical issuer refusals and exact path binding for the synthetic review |
 | [149 · Personal self-audit](149-personal-audit.md) | Accepted | M4, F02–F03, S01–S04, personal review scope and offline Apple trust permission |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

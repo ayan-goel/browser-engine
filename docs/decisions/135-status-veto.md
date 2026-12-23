@@ -65,7 +65,9 @@ the production driver cannot supply. Neither test grants public access.
   issue times, age, expiry and rollback refusal across restarts. The
   [synthetic limits](112-issuer-status.md#limits) still apply to the
   experiment. webpki discards thisUpdate and uses the first applicable
-  list. Strict CRL settings alone cannot meet this requirement.
+  list. Strict CRL settings alone cannot meet this requirement. Neither
+  [retained public path](143-status-bundle.md#evidence-on-the-retained-paths)
+  has a matching list or a leaf valid within the public clock window.
 - A separately approved audited verifier for [embedded CT](113-ct-model.md#authenticated-integration).
   Bind evidence to the exact leaf and issuer from the same webpki path,
   hostname and instant. Authenticate log keys, eligibility, operator

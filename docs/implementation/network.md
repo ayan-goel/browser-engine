@@ -105,7 +105,10 @@ handshake at EOF is failure. Success yields the protected client Finished.
 The [issuer checks](../../crates/tls/src/certificate/status/crls/issuer.rs)
 use only generated inputs and compile only into TLS unit tests.
 [ADR 112](../decisions/112-issuer-status.md) explains which freshness
-information the generator must supply.
+information the generator must supply. [ADR 143](../decisions/143-status-bundle.md)
+binds the review to the exact path. A separate [historical control](../../crates/tls/src/certificate/status/crls/historical.rs)
+checks CRL rejection on the retained public chains and leaf expiry
+at the beginning of the public clock window.
 
 The [CT model](../../crates/tls/tests/transparency/model.rs) compiles
 only in the [offline test](../verification/network.md#embedded-ct-counts).

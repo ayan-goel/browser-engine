@@ -534,7 +534,7 @@ cargo test --locked --offline -p tls --lib certificate::
 strace -f -qq -e trace=%network "$tls_unit" certificate::status::crls::
 ```
 
-Require ten CRL tests including [public admission](#public-certificate-admission)
+Require twelve CRL tests including [public admission](#public-certificate-admission)
 and no network calls. Both non-anchor certificates
 in the [two-issuer fixture](../../crates/tls/src/certificate/status/crls/fixtures.rs)
 advertise a synthetic status URI. The raw controls must reproduce early
@@ -551,6 +551,23 @@ At and below the byte limit the padding must still fail exact matching.
 Recheck a replacement intermediate under the same root. Only its own
 reviewed list can complete the new path. This trace covers the test
 executable only. No broker, platform service or live TLS runs here.
+
+### Revocation evidence for fixed paths
+
+Use the [TLS suite and hashes](#certificate-exclusions) in both modes.
+Trace each unit binary with the [CRL filter](#synthetic-issuer-status).
+For [ADR 143](../decisions/143-status-bundle.md), require the original
+signed pair to pass strict verification after separate replacements of
+the leaf, intermediate and root. The [fixture review](../../crates/tls/src/certificate/status/crls/issuer/tests/controls.rs)
+must reject all three. Refuse a clock rollback after a path mismatch,
+then accept the original path again at the later second.
+
+The [historical control](../../crates/tls/src/certificate/status/crls/historical.rs)
+must verify both names and paths at the [upstream instants](#retained-root-paths).
+With a test list bearing the Amazon root name, require an invalid CRL
+signature on Amazon and unknown status on TÜBİTAK. Refuse both historical
+instants as public times. Require leaf expiry on both at the first public
+second with the unchanged empty issuer source. No certificate URL is used.
 
 ### Public certificate admission
 

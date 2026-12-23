@@ -31,8 +31,62 @@ fn strict_webpki_alone_accepts_future_issues_and_uses_the_first_applicable_list(
     }
     for pair in [[&issuer, &revoked], [&revoked, &issuer]] {
         assert_eq!(
-            review(pair).check(&chain, &bytes(pair), at(ISSUE)),
+            Review::new(&chain, pair).check(&chain, &bytes(pair), at(ISSUE)),
             Err(Refusal::Scope)
         );
     }
+}
+
+#[test]
+fn signed_lists_do_not_transfer_a_review_to_reissued_certificates() {
+    let mut chain = Chain::new();
+    let root = chain.root.current();
+    let issuer = chain.issuer.current();
+    let pair = [&root, &issuer];
+    let records = bytes(pair);
+    let now = at(ISSUE);
+    let lists = [&parse(&root), &parse(&issuer)];
+
+    // Each replacement is independently valid with the original lists.
+    // Only the exact path review distinguishes it from the previous path.
+    let mut policy = Review::new(&chain, pair);
+    policy.check(&chain, &records, now).unwrap();
+    let mut params = chain.leaf.params().clone();
+    params.serial_number = Some((LEAF + 1).into());
+    let replacement = params
+        .signed_by(
+            &rcgen::KeyPair::generate().unwrap(),
+            &chain.issuer.cert,
+            &chain.issuer.key,
+        )
+        .unwrap();
+    let original = std::mem::replace(&mut chain.leaf, replacement);
+    verify(&chain, &lists, now.unix()).unwrap();
+    assert_eq!(policy.check(&chain, &records, now), Err(Refusal::Changed));
+
+    // Restoring the original bytes must not erase the later observation
+    // made while refusing a changed path.
+    let later = at(ISSUE + 1);
+    assert_eq!(policy.check(&chain, &records, later), Err(Refusal::Changed));
+    chain.leaf = original;
+    assert_eq!(policy.check(&chain, &records, now), Err(Refusal::Rollback));
+    policy.check(&chain, &records, later).unwrap();
+
+    let mut policy = Review::new(&chain, pair);
+    policy.check(&chain, &records, now).unwrap();
+    let mut params = chain.issuer.cert.params().clone();
+    params.serial_number = Some((INTERMEDIATE + 1).into());
+    chain.issuer.cert = params
+        .signed_by(&chain.issuer.key, &chain.root.cert, &chain.root.key)
+        .unwrap();
+    verify(&chain, &lists, now.unix()).unwrap();
+    assert_eq!(policy.check(&chain, &records, now), Err(Refusal::Changed));
+
+    let mut policy = Review::new(&chain, pair);
+    policy.check(&chain, &records, now).unwrap();
+    let mut params = chain.root.cert.params().clone();
+    params.serial_number = Some(11_u64.into());
+    chain.root.cert = params.self_signed(&chain.root.key).unwrap();
+    verify(&chain, &lists, now.unix()).unwrap();
+    assert_eq!(policy.check(&chain, &records, now), Err(Refusal::Changed));
 }

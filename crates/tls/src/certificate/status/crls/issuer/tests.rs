@@ -8,13 +8,6 @@ fn at(seconds: u64) -> Moment {
     Moment::check(UNIX_EPOCH + Duration::from_secs(seconds)).unwrap()
 }
 
-fn review(approved: [&CertificateRevocationList; 2]) -> Review<'_> {
-    Review {
-        approved,
-        latest: None,
-    }
-}
-
 fn bytes(lists: [&CertificateRevocationList; 2]) -> [&[u8]; 2] {
     lists.map(|list| list.der().as_ref())
 }
@@ -30,7 +23,7 @@ fn issue_and_age_apply_independently_to_both_lists() {
         let later = authority.sign(params);
         let mut pair = [&root, &issuer];
         pair[index] = &later;
-        let mut policy = review(pair);
+        let mut policy = Review::new(&chain, pair);
         let mut check = |time| policy.check(&chain, &bytes(pair), at(time));
         assert_eq!(check(ISSUE), Err(Refusal::Future));
         check(ISSUE + 1).unwrap();
@@ -49,7 +42,7 @@ fn signed_expiry_precedes_the_age_limit_and_clock_rollback_cannot_revive_it() {
     let short = chain.root.sign(params);
     let issuer = chain.issuer.current();
     let pair = [&short, &issuer];
-    let mut policy = review(pair);
+    let mut policy = Review::new(&chain, pair);
     let mut check = |elapsed| policy.check(&chain, &bytes(pair), at(ISSUE + elapsed));
     check(59).unwrap();
     check(59).unwrap();
@@ -68,7 +61,7 @@ fn missing_extra_changed_and_oversized_inputs_fail_closed() {
     let chain = Chain::new();
     let root = chain.root.current();
     let issuer = chain.issuer.current();
-    let mut policy = review([&root, &issuer]);
+    let mut policy = Review::new(&chain, [&root, &issuer]);
     let [a, b] = bytes([&root, &issuer]);
     let mut check = |records: &[&[u8]]| policy.check(&chain, records, at(ISSUE));
     check(&[a, b]).unwrap();
@@ -96,8 +89,9 @@ fn either_revoked_serial_or_an_unknown_or_untrusted_issuer_stops_the_path() {
     let chain = Chain::new();
     let root = chain.root.current();
     let issuer = chain.issuer.current();
-    let check =
-        |pair: [&CertificateRevocationList; 2]| review(pair).check(&chain, &bytes(pair), at(ISSUE));
+    let check = |pair: [&CertificateRevocationList; 2]| {
+        Review::new(&chain, pair).check(&chain, &bytes(pair), at(ISSUE))
+    };
     use webpki::Error::{CertRevoked, InvalidCrlSignatureForPublicKey, UnknownRevocationStatus};
     assert_eq!(
         check([&chain.root.sign(list(INTERMEDIATE)), &issuer]),
@@ -142,10 +136,10 @@ fn old_signed_status_cannot_replace_a_reviewed_revocation() {
     let revoked = chain.issuer.sign(list(LEAF));
     let older = [&root, &old];
     let current = [&root, &revoked];
-    review(older)
+    Review::new(&chain, older)
         .check(&chain, &bytes(older), at(ISSUE))
         .unwrap();
-    let mut policy = review(current);
+    let mut policy = Review::new(&chain, current);
     assert_eq!(
         policy.check(&chain, &bytes(current), at(ISSUE)),
         Err(Refusal::Certificate(webpki::Error::CertRevoked))
@@ -168,7 +162,7 @@ fn refuse_a_restricted_distribution_point_even_when_the_uri_matches() {
     let partial = chain.issuer.sign(params);
     let pair = [&root, &partial];
     assert_eq!(
-        review(pair).check(&chain, &bytes(pair), at(ISSUE)),
+        Review::new(&chain, pair).check(&chain, &bytes(pair), at(ISSUE)),
         Err(Refusal::Scope)
     );
 }
@@ -179,7 +173,7 @@ fn a_replacement_issuer_with_the_same_name_needs_its_own_status() {
     let root = chain.root.current();
     let issuer = chain.issuer.current();
     let initial = [&root, &issuer];
-    let mut policy = review(initial);
+    let mut policy = Review::new(&chain, initial);
     policy.check(&chain, &bytes(initial), at(ISSUE)).unwrap();
 
     // Keep the anchor, DNS name and leaf serial. A new intermediate
@@ -193,7 +187,7 @@ fn a_replacement_issuer_with_the_same_name_needs_its_own_status() {
     );
     let renewed = replacement.issuer.current();
     let current = [&root, &renewed];
-    review(current)
+    Review::new(&replacement, current)
         .check(&replacement, &bytes(current), at(ISSUE))
         .unwrap();
 }
