@@ -134,6 +134,15 @@ impl BoxStart {
         )
     }
 
+    pub fn border_start(&self) -> Rect {
+        Rect {
+            x: self.left,
+            y: self.y,
+            width: self.width,
+            height: 0.,
+        }
+    }
+
     pub fn after_captions(&mut self, child: &mut Block, y: f64, first: usize) {
         // The table background and edges start below every top caption.
         // Keep the original inset and exclude caption paint from rotation.

@@ -136,6 +136,13 @@ The [declaration parser](../../crates/engine/src/css/declaration/parse.rs)
 checks the exact destination before deferring [box values](../decisions/207-variable-edges.md).
 Expanded edge sums enter the same arithmetic parser as literal values.
 
+The [transform parser](../../crates/engine/src/css/transform.rs) stores
+the ordered scale and shifts in the same optional effects as gradients.
+A [block scope](../../crates/engine/src/styled/transform.rs) projects
+the finished display range, clips and anchor heights. The painter
+[resamples glyph columns](../../crates/engine/src/paint/frame/stretch.rs)
+only for unequal scales. See [ADR 213](../decisions/213-basic-transforms.md).
+
 The [background parser](../../crates/engine/src/css/gradient.rs)
 shares ordinary color handling. The [style pass](../../crates/engine/src/css/resolve.rs)
 resolves the optional image into owned endpoints. Apply them after

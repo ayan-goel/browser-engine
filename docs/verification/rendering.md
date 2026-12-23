@@ -179,6 +179,33 @@ Record both [fixed paint observations](../decisions/071-paint-checkpoint.md)
 including any failed attempt and diagnostic pair. Keep the original
 positions and run the other profile even on failure.
 
+## Basic block transforms
+
+Use [ADR 213](../decisions/213-basic-transforms.md) and the
+[fixed matrix](../../tests/compat/basic_transforms.md). Require 36
+matches with zero failures and skips. Count the 592 pinned observations
+separately. Rebuild the same release guest for the two host profiles.
+Check all four masks, exact bands and font limits on both axes.
+Keep both [paint observations](../decisions/071-paint-checkpoint.md)
+unchanged. Record each diagnostic and continue to the second profile
+even if the first fails.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+for flag in '' --release; do
+    nice -n 12 cargo test --offline --locked $flag -p engine --test basic_transforms --test gradients --test wpt --no-fail-fast -- --nocapture --test-threads=1
+    nice -n 12 cargo test --offline --locked $flag -p engine --lib -- css:: styled:: paint:: --nocapture --test-threads=1
+    nice -n 12 cargo test --offline --locked $flag -p engine --example viewport-alloc -- --test-threads=1
+    nice -n 12 cargo test --offline --locked $flag -p browser --lib -- bridge:: --test-threads=1
+    nice -n 12 cargo clippy --offline --locked $flag -p engine --lib --test basic_transforms --test gradients --test wpt -- -D warnings
+    nice -n 12 cargo clippy --offline --locked $flag -p isolator --features paint-checkpoint --lib --test basic_transforms --test gradients -- -D warnings
+    nice -n 12 cargo clippy --offline --locked $flag -p browser --lib -- -D warnings
+    nice -n 12 cargo test --offline --locked $flag -p isolator --features paint-checkpoint --lib --test basic_transforms --test gradients --no-fail-fast -- --nocapture --test-threads=1
+done
+```
+
 ## Gradient backgrounds
 
 Use [the pixel table](../../tests/compat/gradients.md) with the

@@ -8,6 +8,50 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Basic block transforms
+
+**2026-12-23 · Revision 0.92-transforms.1 · M6 · X1, R04–R09, S03**
+
+[ADR 213](decisions/213-basic-transforms.md) resolves border-relative
+shifts at block close, after decoration. Moving the flow cursor would
+also move siblings. A separate anchor tree avoids guessing ownership
+from overlapping coordinates. Nested scopes revisit their descendants.
+Replay uses the scaled vertical font size and resamples coverage only
+when axis scales differ. The extra paint variant keeps text indices
+available to child placement and reader metadata without a new wire field.
+
+On Linux x86_64 6.8.0-147-generic with Rust 1.88.0 at base `2d54691`,
+the initial five tests failed. The [authored matrix](../tests/compat/basic_transforms.md)
+matched 4 of 36. A further regression exposed missing hits on an
+empty transparent block link. Keep its border-box hit surface during
+decoration. The ordinary text-only shortcut remains available without
+a transform.
+
+[Scoped checks](verification/rendering.md#basic-block-transforms) use
+one job at nice 12, offline and locked, with incremental compilation
+disabled. Debug and release each passed 12 transform, six gradient
+and nine WPT tests. The 36 transform, 32 gradient and 592 pinned cases all matched
+with zero failures or skips. Both guest tests for each feature passed
+on the same release module. For transforms the four masks covered 16
+complete native and guest comparisons, including 864 independent
+pixel and hit checks. The guest SHA-256 was
+`ffea9ebec613a90aa3f3d024e0126960d2a3f828f7faac7ed2d8d7ed0831fc53`.
+
+Each profile also passed 387 CSS, styled and paint tests, 11 viewport
+allocation controls, seven browser bridge tests and scoped Clippy with
+warnings denied. Computed, declaration and specified values measured
+232, 176 and 552 bytes. The scene used 136 bytes and each item 112.
+Scoped rustfmt, single-engine, 272 documents and staged whitespace passed.
+
+In both profiles, five isolator library tests passed and two failed.
+The [unchanged checkpoints](decisions/071-paint-checkpoint.md)
+returned Output on mode 2 at 6,097,000 fuel and mode 8 at 6,102,000,
+with the 5,000-unit second slice. Neither diagnostic found adjacent
+partial frames in its 40 attempts within 80,000 fuel of the original.
+Retain both failures for integration. No change to permissions,
+limits, access, scripting or distribution. Combined suites, registration
+and Mac checks remain separate.
+
 ## Forms and gradients
 
 **2026-12-23 · Revision 0.91-paint.1 · M6 · R04–R09, X1, S03**

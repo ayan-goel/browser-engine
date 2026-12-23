@@ -17,6 +17,7 @@ pub(super) enum Visit<'a> {
     RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),
+    Transform(transform::Scope<'a>),
     Close(BoxStart, Block, &'a Computed, Option<usize>),
 }
 

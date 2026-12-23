@@ -51,7 +51,7 @@ pub(in crate::styled) fn decorate(
     b: crate::css::Edges<f64>,
     link: Option<usize>,
 ) {
-    // A linked table or independent box owns gaps around
+    // A linked table, independent or transformed block owns gaps around
     // its children. Plain inline links can rely on the text hits alone.
     if !style.positioned()
         && style.background & 255 == 0
@@ -61,6 +61,7 @@ pub(in crate::styled) fn decorate(
             || (style.float() == Float::None
                 && !style.display.independent()
                 && !style.display.is_table()
+                && style.block_transform().is_none()
                 && style.padding() == crate::css::Edges::all(Length::Px(0.))))
     {
         return;

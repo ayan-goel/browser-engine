@@ -142,12 +142,14 @@ impl Painter {
             let bounds = frame.view.project(item.bounds)?;
             let focused = || item.link.is_some() && item.link == view.focus;
             match item.paint {
-                Paint::Text {
-                    run,
-                    color,
-                    underline,
-                } => {
+                Paint::Text { run, underline, .. }
+                | Paint::StretchedText { run, underline, .. } => {
                     let run = scene.runs.get(run).ok_or(PaintError::MissingRun)?;
+                    let (color, stretch) = match item.paint {
+                        Paint::Text { color, .. } => (color, 1.),
+                        Paint::StretchedText { color, stretch, .. } => (Some(color), stretch),
+                        _ => unreachable!("text item"),
+                    };
                     let default = if item.link.is_some() {
                         0x0000eeff
                     } else {
@@ -155,6 +157,7 @@ impl Painter {
                     };
                     let style = text::Style {
                         color: color.unwrap_or(default),
+                        stretch,
                         underline,
                         focused: focused(),
                     };

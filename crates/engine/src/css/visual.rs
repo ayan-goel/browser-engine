@@ -15,6 +15,7 @@ pub(super) struct Geometry {
 
 #[derive(Default)]
 pub(super) struct Draft {
+    pub transform: super::declaration::Choice<super::Transform>,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
 }
 
@@ -23,12 +24,19 @@ impl Draft {
         let gradient = self.image.resolve(None, parent.gradient(), |stops| {
             stops.map(|s| s.resolve(output, rem))
         });
-        Effects { gradient }
+        let transform =
+            self.transform
+                .resolve(None, parent.effects().and_then(|e| e.transform), Some);
+        Effects {
+            gradient,
+            transform,
+        }
     }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Effects {
+    pub transform: Option<super::Transform>,
     pub gradient: Option<super::Linear>,
 }
 

@@ -55,6 +55,17 @@ impl<'a> Entry<'a> {
             dimensions,
             root || style.positioned() || style.display.independent() || item,
         );
+        if let Some(transform) = style.block_transform()
+            && !item
+            && flow.atomic.probe.is_none()
+            && probe.is_none()
+        {
+            pending.push(Visit::Transform(transform::Scope::begin(
+                &mut flow.scene,
+                start.border_start(),
+                transform,
+            )));
+        }
         let parent = std::mem::replace(&mut flow.block, child);
         if let Some(number) = ordinal {
             lines.marker = marker::emit(flow, start.left, style, link, number);
