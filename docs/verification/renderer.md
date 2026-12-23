@@ -127,7 +127,11 @@ On a development machine with Rust 1.88's `wasm32-unknown-unknown` standard
 library and Node 24 with the Wasm interpreter, run `sh tests/module.sh`.
 The [smoke test](../../tests/module.mjs) checks imports, lifetime, growth and
 separate memory, layout, image and sheet discovery, a solid pixel and a
-link reply. It takes no remote input. The test tool is never packaged.
+link reply. For [contents](../decisions/137-display-contents.md), compare
+v2 raster replies with the unwrapped control below and at the depth
+and text-run limits. One more wrapper must produce only a document error.
+One more scalar must produce only a layout error. It takes no remote
+input. The test tool is never packaged.
 
 ## Signed XPC fixture checks
 

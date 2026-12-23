@@ -17,9 +17,9 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Color | 142 | 106 | 36 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
-| Display | 275 | 71 | 200 | 4 |
+| Display | 275 | 73 | 198 | 4 |
 | White-space | 72 | 38 | 34 | 0 |
-| All | 592 | 317 | 270 | 5 |
+| All | 592 | 319 | 268 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
@@ -148,13 +148,13 @@ Two prior styles and a declaration check still count as one observation.
 
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 8 | 100 | 0 |
-| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 8 | 100 | 4 |
+| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 9 | 99 | 0 |
+| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 9 | 99 | 4 |
 | [display-invalid.html](display-invalid.html) | 17–71 | 55 | 55 | 0 | 0 |
-| Total | | 275 | 71 | 200 | 4 |
+| Total | | 275 | 73 | 198 | 4 |
 
 The [parser check](../../crates/engine/src/css/display_tests.rs) requires
-one declaration for each of these positive calls. The [runner](../../crates/engine/tests/wpt/display.rs)
+one declaration for each matched positive call below. The [runner](../../crates/engine/tests/wpt/display.rs)
 compares the computed display keyword to the third argument when present,
 otherwise to the input. For valid calls this is a local control in addition
 to checking acceptance.
@@ -164,9 +164,11 @@ to checking acceptance.
 | 23, 85–86 | 26, 87–88 | `inline`, `inline flow`, `flow inline` | `inline` |
 | 24, 47, 58–59 | 27, 49, 60–61 | `block`, `flow`, `block flow`, `flow block` | `block` |
 | 37 | 40 | `none` | `none` |
+| 43 | 46 | `contents` | `contents` |
 
 The [flow aliases](../../docs/decisions/118-display-flow.md) account for ten
-matches across the two files. All 200 other positive calls outside the table
+matches across the two files. [Contents](../../docs/decisions/137-display-contents.md)
+accounts for two separate keyword matches on a div. The 198 other positive calls
 remain known failures, including `flow-root`, `inline-block` and list items.
 Require zero declarations and exact preservation of both prior styles
 (`none` and `inline` in separate documents) for each failure and each

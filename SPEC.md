@@ -332,7 +332,11 @@ owner and the ordinary service builds separate.
   For [normal flow](docs/decisions/118-display-flow.md), compute `display:flow`
   as `block`. Combine `flow` with either `block` or `inline` in either order
   to select that existing display mode. Reject the whole declaration for
-  unsupported combinations. For [white-space](docs/decisions/123-space-flow.md),
+  unsupported combinations. Accept [`contents`](docs/decisions/137-display-contents.md)
+  alone. Compute it to block on the document element and none on the
+  listed exceptional elements, including images and line breaks.
+  Preserve hidden and metadata suppression.
+  For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
   alone or with collapse. Accept [pre-line](docs/decisions/130-text-breaks.md)
@@ -366,7 +370,11 @@ owner and the ordinary service builds separate.
   Preserve forced breaks and preformatted newlines. In pre-line, wrap as
   in normal flow but force a break at each normalized newline. Discard
   adjacent collapsible spaces and tabs across inline boundaries. Respect
-  the space owner and the common ancestor at image boundaries. Defer floats, tables,
+  the space owner and the common ancestor at image boundaries.
+  In styled normal flow, `display:contents` contributes no box, anchor
+  coordinate, decoration or hit area of its own. Lay out text and child
+  boxes in place. Preserve DOM relationships, inheritance, link ownership
+  and descendant targets. Defer floats, tables,
   positioning, complex collapse, Flexbox, Grid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -601,6 +609,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.76-owned-launch.1 | 2026-12-22 | [Suspended child study](docs/progress.md#suspended-child-study) tests dynamic validation and sole wait ownership on local fixtures (M4, A03, S01–S04). No gate change. |
 | 0.76-status-veto.1 | 2026-12-22 | M4, F03, S04 [Public certificate admission](docs/progress.md#public-certificate-admission) refuses a valid path and name without authenticated status. No activation. |
 | 0.76-broker-reap.1 | 2026-12-22 | [Broker terminal usage](docs/progress.md#broker-terminal-usage) checks per-child accounting and forced Stop in the Rust owner (M4, A03, N01–N02, S02–S03). No gate change. |
+| 0.76-display-contents.1 | 2026-12-22 | [Boxless normal flow](docs/progress.md#boxless-normal-flow) for offline styled fixtures and two pinned display calls (M6, X1, R04–R09, S03, V01–V02). |
 | 0.75 | 2026-12-22 | [Pre-line guest calibration](docs/progress.md#pre-line-guest-calibration) requires the same two distinct partial surfaces on the combined renderer (R06, R08–R09, S03). |
 | 0.75-signed-access.1 | 2026-12-22 | [Development-signed access checks](docs/progress.md#development-signed-access-checks) combine the five-role fixture with a bound Raster launch (A03, S01–S03). |
 | 0.75-issuer-seven.1 | 2026-12-22 | M4, F03, S04 [DHL issuer archive](docs/progress.md#dhl-issuer-archive) matches the ninth missing DER and checks its historical CA path offline. Six gaps remain. No trust or gate change. |

@@ -120,6 +120,7 @@ impl Case {
             (VALID, 23) | (COMPUTED, 26) => ("inline", "inline"),
             (VALID, 24) | (COMPUTED, 27) => ("block", "block"),
             (VALID, 37) | (COMPUTED, 40) => ("none", "none"),
+            (VALID, 43) | (COMPUTED, 46) => ("contents", "contents"),
             (VALID, 47) | (COMPUTED, 49) => ("flow", "block"),
             (VALID, 58) | (COMPUTED, 60) => ("block flow", "block"),
             (VALID, 59) | (COMPUTED, 61) => ("flow block", "block"),
@@ -130,7 +131,6 @@ impl Case {
                 19..=20
                 | 25..=36
                 | 40..=41
-                | 43
                 | 46
                 | 48..=51
                 | 53..=56
@@ -143,7 +143,6 @@ impl Case {
                 22..=23
                 | 28..=39
                 | 43..=44
-                | 46
                 | 48
                 | 50..=53
                 | 55..=58

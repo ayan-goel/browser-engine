@@ -105,6 +105,17 @@ pub fn with_images(
                     link = Some(flow.scene.links.len());
                     flow.scene.links.push(target.clone());
                 }
+                // Contents passes style and link ownership to children without
+                // opening a box or reserving an anchor. Restore image wrapping
+                // on exit even when there was no inline fragment to close.
+                if matches!(style.display, Display::Inline | Display::Contents)
+                    && style.white_space.wraps() != inherited.white_space.wraps()
+                {
+                    pending.push(Visit::RestoreWrap(
+                        lines.content_count(),
+                        inherited.white_space.wraps(),
+                    ));
+                }
                 let id_attr = attributes.get("id");
                 let image = (name == "img")
                     .then(|| picture(id))
@@ -128,7 +139,7 @@ pub fn with_images(
                             .entry(anchor.clone())
                             .or_insert(flow.block.y);
                     }
-                } else {
+                } else if style.display == Display::Inline {
                     // Reserve IDs in tree order. Only their first owner can
                     // replace the fallback coordinate after line breaking.
                     let anchor = id_attr.filter(|id| !flow.scene.anchors.contains_key(*id));
@@ -149,14 +160,6 @@ pub fn with_images(
                     {
                         lines.image(replacement, inherited.white_space.wraps(), &mut flow);
                         continue;
-                    }
-                    // Even an undecorated inline can change whether its children
-                    // may wrap around images. Restore the parent on exit.
-                    if style.white_space.wraps() != inherited.white_space.wraps() {
-                        pending.push(Visit::RestoreWrap(
-                            lines.content_count(),
-                            inherited.white_space.wraps(),
-                        ));
                     }
                     if edge.needed() {
                         lines.start(edge);

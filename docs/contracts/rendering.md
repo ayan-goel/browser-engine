@@ -1,7 +1,7 @@
 # Rendering and fixture formats
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
-RGBA function names and the display keywords `flow`, `block` and `inline`.
+RGBA function names and the display keywords `flow`, `block`, `inline` and `contents`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
 
@@ -29,6 +29,14 @@ without spaces. A comment inside one keyword splits it into distinct tokens.
 Reject extra tokens, duplicate keywords and unsupported modes including
 `flow-root` and `inline-block`. Preserve earlier declarations and continue
 at the next declaration boundary.
+
+Accept [`contents`](../decisions/137-display-contents.md) as a standalone
+keyword. Adjust the document element to block and the listed exceptional
+elements to none before discovery or layout. Keep ordinary wrappers in
+the computed map. Pass through the containing block and skip wrapper
+edges, sizing, backgrounds, anchor coordinates and hit regions. Preserve
+child selectors, inherited text styles, link ownership and boxed targets.
+A declared inline-size container still needs a supported block box.
 
 ## Calculated edges
 
@@ -119,7 +127,7 @@ tabs even across inline boundaries. Keep preserved spaces in pre children.
 Unsupported combinations leave the prior mode intact. Trim collapsed
 spaces at line edges. Keep the first space's style and any soft break
 in a collapsed sequence. Use the nearest common ancestor's wrapping
-mode at inline image boundaries. Keep explicit `br` breaks in every mode.
+mode at inline image boundaries. Keep visible `br` breaks in every mode.
 An unbreakable group can overflow its container. The font run limits
 still apply to the resulting spans.
 

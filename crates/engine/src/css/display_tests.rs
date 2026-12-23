@@ -30,7 +30,7 @@ fn pinned_display_declarations_before_cascade() {
         let count = declarations(&css).len();
         assert_eq!(count, expected, "{}:{} {css}", case.file, case.line);
     }
-    assert_eq!((accepted, invalid, known), (16, 55, 200));
+    assert_eq!((accepted, invalid, known), (18, 55, 198));
 }
 
 #[test]
@@ -110,5 +110,99 @@ fn flow_uses_existing_cascade_and_visibility_rules() {
     assert_eq!(style(html, "b").display, Display::Block);
     for id in ["c", "e", "f"] {
         assert_eq!(style(html, id).display, Display::None, "{id}");
+    }
+}
+
+#[test]
+fn contents_requires_a_single_identifier() {
+    for value in [
+        " /**/ConTenTs/**/ ",
+        r"\63 ontents",
+        r"con\tents",
+        r"content\73",
+    ] {
+        assert_eq!(
+            declarations(&format!("display:{value}")).len(),
+            1,
+            "{value}"
+        );
+        let html = format!("<div id=x style='display:none;display:{value}'>");
+        assert_eq!(style(&html, "x").display, Display::Contents, "{value}");
+    }
+    for value in [
+        "contents flow",
+        "flow contents",
+        "inline contents",
+        "contents block",
+        "none contents",
+        "contents contents",
+        "contents,block",
+        "contents()",
+        "content",
+        "contents2",
+        "con/**/tents",
+        r"con\0 tents",
+        "contents\u{a0}",
+        "contents inherit",
+        "contents !important junk",
+    ] {
+        let css = format!("display:{value}");
+        assert!(declarations(&css).is_empty(), "{value}");
+        let html = format!("<div id=x style='display:none;{css};width:31px'>");
+        let target = style(&html, "x");
+        assert_eq!(target.display, Display::None, "{value}");
+        assert_eq!(target.width(), Length::Px(31.), "{value}");
+    }
+}
+
+#[test]
+fn contents_preserves_the_dom_cascade_and_width_context() {
+    let html = "<style>
+        #box { display:contents !important; width:10px; color:red }
+        #box > div { container-type:inline-size; width:50% }
+        main > div > #half { color:blue !important }
+        span {line-height:17px;line-height:calc(10cqw)}
+        </style><main style='width:400px;container-type:inline-size'>\
+        <div id=box style='display:none'>\
+        <section id=inherited style='display:inherit'></section>\
+        <div id=block><span id=half></span></div>\
+        <div id=reset style='display:unset'></div>\
+        <span id=outer></span></div>\
+        <div style='display:contents;container-type:inline-size;width:100px'>\
+        <span id=unavailable></span></div></main>";
+    for id in ["inherited", "box"] {
+        assert_eq!(style(html, id).display, Display::Contents);
+    }
+    assert_eq!(style(html, "block").display, Display::Block);
+    assert_eq!(style(html, "reset").display, Display::Inline);
+    assert_eq!(style(html, "half").color, 0xff0000ff);
+    assert_eq!(style(html, "half").line_height, 20.);
+    assert_eq!(style(html, "outer").line_height, 40.);
+    assert_eq!(style(html, "unavailable").line_height, 17.);
+}
+
+#[test]
+fn contents_adjustments_follow_the_cascade_including_inherit() {
+    let html = "<html id=root style='display:inline;display:contents'>\
+        <body id=body style='display:contents'>\
+        <button id=button style='display:inherit'></button>\
+        <div hidden id=hidden style='display:contents!important'></div>\
+        <script id=script style='display:contents!important'>hidden</script>";
+    assert_eq!(style(html, "root").display, Display::Block);
+    for id in ["button", "body"] {
+        assert_eq!(style(html, id).display, Display::Contents);
+    }
+    for id in ["hidden", "script"] {
+        assert_eq!(style(html, id).display, Display::None, "{id}");
+    }
+    for tag in [
+        "br", "wbr", "meter", "progress", "canvas", "embed", "object", "audio", "iframe", "img",
+        "video", "frame", "frameset", "input", "textarea", "select", "svg", "math",
+    ] {
+        for value in ["contents", "inherit"] {
+            let page =
+                format!("<div style='display:contents'><{tag} id=x style='display:{value}'>");
+            assert_eq!(style(&page, "x").display, Display::None, "{tag} {value}");
+        }
     }
 }
