@@ -50,7 +50,10 @@ pages must look distinctive, beautiful and polished as one browser. Avoid generi
 AI-default styling. Before UI work, read and apply `frontend-ui-engineering` and
 use `blob:designs` for mockups. Study real browsers and design systems, mock
 multiple options before building and compare the result with screenshots.
-Schedule the full visual redesign for M7. Keep current work focused on the engine.
+Start [M7](docs/decisions/191-reader-chrome.md) with offline alternatives for browser-owned chrome. Compare
+expanded and compact layouts, privacy and failure states against the
+existing reader. Keep the signed reader and its behavior unchanged
+during design. Full M7 acceptance still requires M6 and D1 evidence.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
 See the [History row review](docs/progress.md#remove-one-history-entry) for individual deletion.
@@ -940,6 +943,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | --- | --- | --- |
 | 0.86-attribute.1 | 2026-12-23 | [HTML attribute selectors](docs/progress.md#html-attribute-selectors) for offline fixtures and separate local observations (M6, X1, R05–R06, R08–R09, S03, V01–V02). |
 | 0.86-box-sizing.1 | 2026-12-23 | [Box sizing](docs/progress.md#box-sizing) for offline styled dimensions and separate authored observations (M6, X1, R05–R09, S03, V01–V04). |
+| 0.86-chrome.1 | 2026-12-23 | [Offline M7 study](docs/progress.md#reader-chrome-study) of window, tabs and address controls (D01, B01–B05, B08–B10). No production change. |
 | 0.85 | 2026-12-23 | [Placement verification](docs/progress.md#placement-verification) compares scene storage and mixed contexts and distinguishes service fixture failures (M4, M6, S01–S04, R05–R09, V01–V04). |
 | 0.85-flow-replay.1 | 2026-12-23 | [Nested float replay](docs/progress.md#nested-float-replay) checks shifted static origins, viewport attachment and document bands on mixed fixtures (M6, R04–R09, S03, V01–V02). |
 | 0.85-scene-storage.1 | 2026-12-23 | [Scene storage](docs/progress.md#scene-storage) compares temporary positioning data and retained fixed ranges in offline layouts (M6, R06, R08–R09, S03, V01–V04). No behavior or gate change. |

@@ -165,6 +165,7 @@
 | [186 · Nested float replay](186-flow-replay.md) | Offline fixtures | M6, R04–R09, S03, V01–V02, shifted static points, image ownership and document windows |
 | [187 · HTML attribute selectors](187-attributes.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V02, bounded matching, specificity and style masks |
 | [188 · Box sizing](188-box-sizing.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, declared dimensions, edge floors and content queries |
+| [191 · Reader chrome](191-reader-chrome.md) | Design study only | M7, D01, B01–B05, B08–B10, sidebar and ribbon comparison in offline fixtures |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

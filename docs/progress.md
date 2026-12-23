@@ -92,6 +92,31 @@ diagnostic at 5,985,000 saw 290 then 30,400. Leave both original checks
 open for integration. No checkpoint, budget, dependency or gate changes.
 No workspace suite, Mac, signed build, external rendering or public load.
 
+## Reader chrome study
+
+**2026-12-23 · Revision 0.86-chrome.1 · M7 design only · D01, B01–B05, B08–B10**
+
+Compared [Field Notes and Ribbon](decisions/191-reader-chrome.md) using the
+same real offline article. The frontend and design reviews informed a
+pine sidebar at wide sizes and a compact tab selector with separate
+private status. The illustrated start page is a mockup. The active
+location and previous page remain distinct from a failed destination.
+The first mock review caught a compressed PNG and a missing caption.
+
+Both [offscreen AppKit runs](verification/shell.md#reader-chrome-study)
+passed on Apple Silicon with Rust 1.88.0. After comparing the first
+eight screenshots with the mockups, added second lines to crowded
+tabs and removed the unavailable compact sidebar toggle. Reviewed all
+eight revised captures in light and dark at 2× backing scale. At
+staged tree `8d776cca7218efd60d2c0459e2fead422f8cf2a9`, the sidebar
+button preserved the committed URL and changed the page width from
+820 to 1,044 pt and back. A long fragment retained its complete value
+and room for the origin at minimum width.
+
+No normal window, profile, clipboard, network or permissions changed.
+The other controls in this study are visual samples. D1 requires
+real keyboard and accessibility flows and the remaining browser surfaces.
+
 ## Placement verification
 
 **2026-12-23 · Revision 0.85 · M4, M6 · R04–R09, S01–S04, V01–V04**

@@ -2,6 +2,35 @@
 
 See the [focused M2 runs](../m2-readiness.md#focused-m2-runs) for shared setup and coverage limits.
 
+## Reader chrome study
+
+For the [M7 comparison](../decisions/191-reader-chrome.md), use an
+offscreen Apple Silicon session with the local Rust 1.88.0 toolchain
+and cached locked inputs. Run `sh tests/chrome-study/run.sh` from the
+root. It builds a separate ad hoc development executable with the
+ordinary reader bridge. The window must remain unordered throughout.
+Do not start the application or open a profile. The study's generated
+files live under `target/chrome-study/`.
+
+| Capture prefix | Window in points | Check |
+| --- | --- | --- |
+| reading | 1,044 × 781 | Three titles, Library, committed location, and an 820 × 725 article |
+| crowded | 940 × 730 | Selected title, local key, tab count and overflow affordance for 16 tabs |
+| retry | 440 × 744 | Private status, failed guide URL, Retry and the retained color article |
+| minimum | 440 × 300 | Compact tab count, no Library and an unclipped committed address |
+
+Review each prefix with both `-light.png` and `-dark.png`. Compare
+[wide](../design/reading-light.png) and [compact](../design/retry-dark.png)
+captures to their study references. Check the host, active tab and
+privacy text at original scale. Require no clipping or overlap in
+the control area. Allow the document to continue past the viewport.
+The harness checks containment and point geometry,
+sends two native button actions at 1,044 pt and checks a long committed
+fragment at 440 pt. The image hashes identify observations and do not
+replace that review. This stage does not establish keyboard operation,
+accessibility tree order, input editing, a live retry or private storage
+behavior. Use the regular shell checks for current shipping behavior.
+
 ## Native shell
 
 The [recovery driver](../../tests/macos/verify-host.py) requires both the
