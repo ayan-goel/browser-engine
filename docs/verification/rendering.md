@@ -673,6 +673,21 @@ work and mask area. Record both [paint observations](../decisions/071-paint-chec
 independently, including any failure and its diagnostic. No checkpoint
 adjustment or claim of RTL page support.
 
+## Pinned complex shaping
+
+Run `sh tests/pinned-shaper/run.sh` from the repository root with pinned
+Rust 1.88.0 and the reviewed local HarfBuzz. It honors `CARGO_TARGET_DIR`
+and otherwise builds in `target`. The [adapter](../../tests/pinned-shaper/shape.py)
+stops if the library or font digest differs. Never update a digest or an
+expected position without a [fresh review](../decisions/229-pinned-shaper.md).
+
+Each profile checks the face selected by the stylesheet, the literal
+glyph records of four Hebrew runs and seven malformed packets per run.
+Require exit status 2 with no output for each refusal. The final `cmp`
+requires identical byte counts and mask digests in debug and release.
+Compare the printed digests across hosts by hand. The script leaves the
+engine build in place and removes its own temporary directory.
+
 ## Styled layout setup
 
 Run `cargo test --offline --locked -p engine --lib styled::` in debug

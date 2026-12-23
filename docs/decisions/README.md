@@ -204,6 +204,7 @@
 | [225 · Local image codecs](225-local-codecs.md) | Offline Mac study | M6, R07–R09, S03, signed WebP and AVIF fixture decoder |
 | [226 · Font cascade storage](226-font-cascade-cost.md) | Offline | M6, X1, R05–R09, F04, S03, V01–V04, inheritance widths, single rule buffer and borrowed family keys |
 | [227 · Positioned RTL glyphs](227-positioned-glyphs.md) | Offline | M6, R07, S03, V01–V02, validated design-unit positions and in-house mask coverage |
+| [229 · Pinned complex shaping](229-pinned-shaper.md) | Offline comparison | M6, R05–R09, S03, local HarfBuzz positions replayed through Rust masks |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

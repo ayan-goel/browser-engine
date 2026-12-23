@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Pinned complex shaping
+
+**2026-12-23 · Revision 0.95-shape.1 · M6 · R05–R09, S03**
+
+[ADR 229](decisions/229-pinned-shaper.md) feeds positions from the locally
+installed HarfBuzz to the [positioned glyph method](#positioned-rtl-glyphs).
+Python loads the library in a separate opt-in test process, so neither
+Cargo nor the renderer links it. The cost is a digest pin per host that
+needs review after a system update.
+
+On Linux x86-64 with Rust 1.88.0 and HarfBuzz 8.3.0 the
+[comparison](verification/rendering.md#pinned-complex-shaping) passed in
+both profiles. Four Hebrew runs matched their literal records, including
+shared mark clusters, a substituted letter and a vertical mark offset.
+Every malformed packet was refused without output. The masks at 24 and
+48 px were identical in debug and release.
+
+| Run | Output bytes | SHA-256 |
+| --- | --- | --- |
+| 0 | 4,997 | `71352716e36f0cee55715ba395781d38e4ff2590b242e0d36ab3938060d37f2d` |
+| 1 | 5,961 | `89f4251aa1ca40145cd4e01fd52047f3081cfbd01ae9ea63d6a982b018c11e56` |
+| 2 | 5,540 | `02229c229cb91628ae0ed927b7fe5e81aa010c7d65e77f489117f6d23444122d` |
+| 3 | 10,353 | `74e14f793207cae30a21709707efb33e4e6baa212e9cf4df00c37f75a17a5b1e` |
+
+The runner now links the engine from `CARGO_TARGET_DIR` when set. It
+previously assumed `target` and could have linked a stale build. The
+driver also refuses a wrong header and an unknown case number. The
+Apple Silicon library pin has not been exercised by this run. No engine
+source, dependency, page behavior, permission or gate change.
+
 ## Positioned RTL glyphs
 
 **2026-12-23 · Revision 0.95-glyphs.1 · M6 · R07, S03, V01–V02**

@@ -309,7 +309,8 @@ For the offline [RTL study](../decisions/227-positioned-glyphs.md), call
 Keep the shaper's visual order and original cluster indices. The fields
 are `id`, `cluster`, `x_offset`, `y_offset` and `x_advance`. Use the same
 baseline and mask conventions as above. Keep this separate from layout
-measurement and the painter cache.
+measurement and the painter cache. The [shaper comparison](../decisions/229-pinned-shaper.md)
+is the only caller that uses an external library, and only in its own test.
 
 For repeated measurements during one styled pass, supply
 `&painter.line_measure()` to `styled::with_images`. The [callback](../../crates/engine/src/paint/measurement.rs)

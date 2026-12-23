@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-glyphs.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-shape.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -820,6 +820,11 @@ owner and the ordinary service builds separate.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
   and test fallback. Only complex shaping may use a library such as rustybuzz.
+  For a [bounded offline shaping comparison](docs/decisions/229-pinned-shaper.md)
+  use HarfBuzz OpenType positioning on synthetic unidirectional Hebrew
+  text in a pinned bundled face. Check the selected CSS face and scale
+  before accepting a glyph sequence. Keep outlines and pixel masks in Rust.
+  No native font lookup, mixed-direction layout or runtime font loading.
   For [offline positioned glyphs](docs/decisions/227-positioned-glyphs.md),
   accept one horizontal RTL run from a trusted shaper for the same face.
   Require nonempty source and output, nonzero in-face IDs and non-increasing
@@ -1230,6 +1235,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-shape.1 | 2026-12-23 | [Pinned complex shaping](docs/progress.md#pinned-complex-shaping) compares Hebrew clusters, offsets and face resolution (M6, R05–R09, S03). |
 | 0.95-glyphs.1 | 2026-12-23 | [Positioned RTL glyphs](docs/progress.md#positioned-rtl-glyphs) bound supplied design units and use the Rust mask pipeline offline (M6, R07, S03, V01–V02). |
 | 0.95-font-cost.1 | 2026-12-23 | [Font cascade storage](docs/progress.md#font-cascade-storage) checks temporary ancestry and rule allocations in fresh offline passes under unchanged limits (M6, X1, R05–R09, F04, S03, V01–V04). |
 | 0.94 | 2026-12-23 | [Media and bookmark verification](docs/progress.md#media-and-bookmark-verification) covers the combined renderer, shell and isolated controls (M2, M5, M6, B10, J02, R05–R09, S03, X1). |
