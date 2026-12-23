@@ -85,6 +85,9 @@ shorthand call once. Compare each supported trimming spelling with
 literal source cuts in separate scene and RGBA checks.
 Count every selected vector once, including known gaps. Unexpected
 results in either direction fail the run.
+Report the [24 local text alignment cases](../../tests/compat/text_align.md)
+separately. Require all runs in each fragment and compare mask policy,
+cancellation, recovery and link surfaces outside that count.
 Separately compare [flow aliases](../decisions/118-display-flow.md)
 with the canonical block and inline scenes and CPU frames on a local fixture.
 For [list items](../decisions/145-list-flow.md), check outside marker

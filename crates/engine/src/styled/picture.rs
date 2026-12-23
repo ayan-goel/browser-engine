@@ -86,7 +86,7 @@ pub(super) fn block(
             });
         }
     } else if let Some(alt) = attrs.get("alt") {
-        let mut lines = Lines::for_font(style.font);
+        let mut lines = Lines::for_block(style);
         lines.text(alt, Inline::new(style, link), style.white_space(), flow);
         lines.finish(flow, None);
     }

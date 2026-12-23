@@ -6,7 +6,7 @@ mod intrinsic;
 mod preserved;
 
 use super::*;
-use fragments::Fragment;
+use fragments::{Alignment, Fragment};
 use inline::{Part, Span};
 
 enum Next {
@@ -31,8 +31,12 @@ pub(super) struct Lines<'a> {
     // Maximum content disables soft wrapping without changing percentages.
     pub(super) max_content: bool,
     pub(super) widest: f64,
-    pub(super) marker: Option<usize>,
-    pub(super) block_font: Font,
+    pub(super) marker: Option<marker::Outside>,
+    pub(super) block_style: Option<&'a Computed>,
+    // A pending word can wrap before it becomes part of the current line.
+    // Track each suffix separately, even when shaping merges adjacent modes.
+    pending_hang: usize,
+    line_hang: usize,
     trailing: Option<WhiteSpace>,
     line: Vec<Span<'a>>,
     word: Vec<Span<'a>>,
@@ -48,6 +52,17 @@ pub(super) struct Lines<'a> {
 }
 
 impl<'a> Lines<'a> {
+    pub(super) fn for_block(style: &'a Computed) -> Self {
+        Self {
+            block_style: Some(style),
+            ..Self::default()
+        }
+    }
+
+    fn font(&self) -> Font {
+        self.block_style.map_or_else(Font::default, |s| s.font)
+    }
+
     pub fn start(&mut self, edge: InlineBox<'a>) {
         // An opening edge belongs to the next word, even across collapsed
         // whitespace or a soft break before an indivisible image.
@@ -101,6 +116,7 @@ impl<'a> Lines<'a> {
             if self.suppress_space && self.separator.take().is_some() {
                 // Only edges follow the separator. Discard its advance and
                 // soft break together so padding alone cannot wrap.
+                self.width += self.word.iter().map(|edge| edge.width).sum::<f64>();
                 self.line.append(&mut self.word);
             }
         }
@@ -113,22 +129,40 @@ impl<'a> Lines<'a> {
         if let Some(probe) = &mut flow.atomic.probe {
             probe.finish();
         } else {
-            self.flush(flow, forced);
+            self.flush(flow, forced, 0);
         }
     }
 
-    fn flush(&mut self, flow: &mut Flow<'_>, forced: Option<f64>) {
+    fn flush(&mut self, flow: &mut Flow<'_>, forced: Option<f64>, hanging: usize) {
         if !self.line.is_empty() || forced.is_some() {
             self.widest = self.widest.max(flow.block.x + self.width);
+            let font = self.font();
+            let align = self
+                .block_style
+                .map_or_else(Default::default, Computed::text_align);
+            // Only soft breaks hang the full pre-wrap suffix. Keep all
+            // advances in the original spans for decoration and link hits.
+            let width = if hanging > 0
+                && self.width.is_finite()
+                && !matches!(
+                    align,
+                    crate::css::TextAlign::Start | crate::css::TextAlign::Left
+                ) {
+                preserved::fit_width(self.width, &self.line, flow.measure, hanging)
+            } else {
+                self.width
+            };
             fragments::emit(
                 flow,
                 &mut self.line,
                 &mut self.active,
                 forced,
                 self.marker.take(),
-                self.block_font,
+                font,
+                Alignment { align, width },
             );
             self.width = 0.;
+            self.line_hang = 0;
         }
     }
 }

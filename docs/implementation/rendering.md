@@ -119,7 +119,11 @@ resolves [line height](../decisions/115-line-sign.md) with the final font
 size and the ancestor query width. Read the inherited keyword, factor
 or pixel length from [computed_line_height()](../../crates/engine/src/css/computed.rs).
 Layout still reads used pixels from `line_height`. The [line tag](../decisions/180-line-normal.md)
-shares storage with compact box tags. Expression trees expire with the cascade.
+shares a byte with [text alignment](../decisions/189-text-align.md).
+Expression trees expire with the cascade. The [line builder](../../crates/engine/src/styled/lines.rs)
+tracks pending and committed pre-wrap suffix lengths. The
+[fragment emitter](../../crates/engine/src/styled/fragments.rs) shifts
+the common origin after intersecting the final float bands.
 
 For edges, [dimensions](../../crates/engine/src/css/dimensions.rs)
 resolve font units before inheritance. When a percentage contribution remains,

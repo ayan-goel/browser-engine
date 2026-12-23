@@ -1,7 +1,7 @@
 # Rendering and fixture formats
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
-RGBA function names, `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
+RGBA function names, `text-align` and `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
 keywords `flex`, `inline-flex`, `grid`, `inline-grid`, `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
 `ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
@@ -60,6 +60,15 @@ and clips only. Keep fixed ink out of scrollable height and call
 in CSS pixels. Use `Scene::link_scroll_target` for keyboard focus
 so a fixed link never scrolls unrelated document content. Document
 bands still slice one unscrolled painting.
+
+**Text alignment.** [ADR 189](../decisions/189-text-align.md) accepts
+one of start, left, center, right and end. Read the exact inherited
+keyword from `Computed::text_align()`. Initial selects start. Inherit,
+unset, revert and revert-layer use the parent in this fixture cascade.
+Align a line as a unit using the block's value, including wrapped and
+forced lines, cell contents and the insides of floated boxes. Measure
+tabs before alignment. Hang pre-wrap trailing spaces and tabs at a soft
+break without moving earlier break-spaces or losing their link surface.
 
 **Normal flow display.** Match [flow aliases](../decisions/118-display-flow.md)
 as ASCII case-insensitive identifiers. Comments can separate two keywords

@@ -1,5 +1,5 @@
 use super::{
-    Display, Edges, Length, ListStyleType, WhiteSpace, WhiteSpaceTrim,
+    Display, Edges, Length, ListStyleType, TextAlign, WhiteSpace, WhiteSpaceTrim,
     lengths::{BoxLengths, BoxUnits},
     space::Spacing,
     typography::INITIAL_SIZE,
@@ -20,7 +20,7 @@ pub struct Computed {
     pub font: Font,
     /// Used layout pixels. Use `computed_line_height()` for the inherited value.
     pub line_height: f64,
-    pub(super) line_unit: LineUnit,
+    pub(super) line_tags: LineTags,
     pub(super) line_value: f64,
     pub underline: bool,
     pub(super) spacing: Spacing,
@@ -49,7 +49,7 @@ impl Default for Computed {
                 ..Font::default()
             },
             line_height: LineHeight::Normal.used(INITIAL_SIZE),
-            line_unit: LineUnit::Normal,
+            line_tags: LineTags::new(LineUnit::Normal, TextAlign::Start),
             line_value: 0.,
             underline: false,
             spacing: Spacing::new(WhiteSpace::Normal, WhiteSpaceTrim::default()),
@@ -77,30 +77,49 @@ impl LineHeight {
     }
 }
 
-// Store the tag beside the box units. Inferring a factor from pixels
-// would lose precision and cannot work for a zero or saturated product.
+// Inferring a factor from pixels would lose precision and cannot work
+// for a zero or saturated product.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) enum LineUnit {
+enum LineUnit {
     Normal,
     Factor,
     Px,
 }
 
+// One byte keeps both inherited tags within the existing map bucket.
+// The low two bits identify the coefficient and the rest hold alignment.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct LineTags(u8);
+
+impl LineTags {
+    fn new(unit: LineUnit, align: TextAlign) -> Self {
+        Self(unit as u8 | (align as u8) << 2)
+    }
+}
+
 impl Computed {
+    pub fn text_align(&self) -> TextAlign {
+        use TextAlign::*;
+        [Start, Left, Center, Right, End][usize::from(self.line_tags.0 >> 2)]
+    }
+
     pub fn computed_line_height(&self) -> LineHeight {
-        match self.line_unit {
+        use LineUnit::*;
+        match [Normal, Factor, Px][usize::from(self.line_tags.0 & 3)] {
             LineUnit::Normal => LineHeight::Normal,
             LineUnit::Factor => LineHeight::Factor(self.line_value),
             LineUnit::Px => LineHeight::Px(self.line_value),
         }
     }
 
-    pub(super) fn set_line_height(&mut self, height: LineHeight) {
-        (self.line_unit, self.line_value) = match height {
+    pub(super) fn set_line(&mut self, height: LineHeight, align: TextAlign) {
+        let (unit, value) = match height {
             LineHeight::Normal => (LineUnit::Normal, 0.),
             LineHeight::Factor(n) => (LineUnit::Factor, n),
             LineHeight::Px(px) => (LineUnit::Px, px),
         };
+        self.line_tags = LineTags::new(unit, align);
+        self.line_value = value;
         self.line_height = height.used(self.font.size);
     }
 }

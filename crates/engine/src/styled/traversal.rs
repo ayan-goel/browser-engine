@@ -15,7 +15,7 @@ pub(super) fn walk<'a>(
     probe: Option<table::Probe>,
 ) -> (Flow<'a>, f64) {
     let mut contexts = Contexts::new(block_style, probe);
-    let mut lines = Lines::for_font(block_style.font);
+    let mut lines = Lines::for_block(block_style);
     lines.max_content = matches!(probe, Some(table::Probe::Max));
     let plan = &input.plan;
     let ruby = ruby::Context::new(input.doc, input.styles, &input.trimmed, plan.as_ref());

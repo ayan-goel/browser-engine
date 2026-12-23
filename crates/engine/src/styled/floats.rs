@@ -119,9 +119,9 @@ impl Flow<'_> {
     // A float pushed down by an earlier one may begin inside this
     // line. Intersect every band touched by the final line box. On a
     // conflict keep the group intact and resume at the later boundary.
-    pub(super) fn line_start(&mut self, width: f64, height: f64) -> f64 {
+    pub(super) fn line_interval(&mut self, width: f64, height: f64) -> (f64, f64) {
         let Some(floats) = &self.floats else {
-            return self.block.x;
+            return (self.block.x, self.block.width);
         };
         let mut band = floats.band(&self.block, self.block.y);
         while band.next < self.block.y + height && band.next > self.block.y {
@@ -138,7 +138,7 @@ impl Flow<'_> {
                 };
             }
         }
-        band.left
+        (band.left, (band.right - band.left).max(0.))
     }
 
     pub(super) fn line_offset(&self) -> f64 {

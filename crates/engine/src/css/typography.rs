@@ -1,5 +1,5 @@
 use super::{
-    Computed, LineHeight, WhiteSpace, WhiteSpaceTrim,
+    Computed, LineHeight, TextAlign, WhiteSpace, WhiteSpaceTrim,
     declaration::Choice::{self, *},
     line_calc::Calculation,
     space,
@@ -25,6 +25,7 @@ pub(super) struct Text {
     query_width: Option<f64>,
     size: Choice<Measure>,
     height: Choice<Height>,
+    align: Choice<TextAlign>,
     bold: Choice<bool>,
     italic: Choice<bool>,
     mono: Choice<bool>,
@@ -49,6 +50,7 @@ impl Text {
             query_width,
             size: heading.map_or(Inherit, |em| Value(Measure::Em(em))),
             height: Inherit,
+            align: Inherit,
             bold: enabled(heading.is_some() || matches!(name, "b" | "strong")),
             italic: enabled(matches!(name, "i" | "em")),
             mono: enabled(matches!(name, "pre" | "code" | "samp" | "kbd")),
@@ -90,13 +92,17 @@ impl Text {
             Value(Height::Normal) | Initial => LineHeight::Normal,
             Inherit => parent.computed_line_height(),
         };
-        output.set_line_height(height);
+        let align = self
+            .align
+            .resolve(TextAlign::Start, parent.text_align(), |v| v);
+        output.set_line(height, align);
     }
 }
 
 pub(super) enum TextProperty {
     Size(Choice<Measure>),
     LineHeight(Choice<Height>),
+    Align(Choice<TextAlign>),
     Bold(Choice<bool>),
     Italic(Choice<bool>),
     Mono(Choice<bool>),
@@ -114,6 +120,7 @@ impl TextProperty {
             Self::LineHeight(Value(Height::Calc(ref calc)))
                 if !calc.supported(text.query_width) => {}
             Self::LineHeight(ref value) => text.height = value.clone(),
+            Self::Align(value) => text.align = value,
             Self::Bold(value) => text.bold = value,
             Self::Italic(value) => text.italic = value,
             Self::Mono(value) => text.mono = value,
@@ -138,6 +145,7 @@ impl TextProperty {
                 }
                 _ => Measure::nonnegative(v).map(Height::Length),
             })?),
+            "text-align" => Self::Align(TextAlign::parse(tokens)?),
             "font-weight" => Self::Bold(Choice::parse(tokens, true, |v| match v {
                 [Number(n, "")] if (1.0..=1000.).contains(n) => Some(*n >= 600.),
                 _ => keyword(v, "bold", "normal"),

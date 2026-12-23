@@ -1,19 +1,20 @@
 use super::*;
 
 impl<'a> Lines<'a> {
-    fn start_line(&mut self, flow: &mut Flow<'_>, mut width: f64, hanging: bool) {
+    fn start_line(&mut self, flow: &mut Flow<'_>, mut width: f64, hanging: usize) {
         if flow.floats.is_some() {
             // Tabs use the containing block origin, even when an exclusion
             // displaces the first word or the group moves to another band.
+            let font = self.font();
             let mut offset = flow.line_offset();
             loop {
                 width = 0.;
                 for span in &mut self.word {
-                    span.position_tabs(offset + width, self.block_font, flow.measure);
+                    span.position_tabs(offset + width, font, flow.measure);
                     width += span.width;
                 }
-                let fit = if hanging {
-                    preserved::fit_width(width, &self.word, flow.measure)
+                let fit = if hanging > 0 {
+                    preserved::fit_width(width, &self.word, flow.measure, hanging)
                 } else {
                     width
                 };
@@ -25,6 +26,7 @@ impl<'a> Lines<'a> {
                 offset = next;
             }
         }
+        self.line_hang = hanging;
         self.width = width;
         self.line.append(&mut self.word);
     }
@@ -35,15 +37,17 @@ impl<'a> Lines<'a> {
         }
         // Measure each complete span once before testing the group. Measuring
         // every prefix of a long nowrap sequence would be quadratic.
-        let hanging = self.trailing.take() == Some(WhiteSpace::PreWrap);
+        self.trailing = None;
+        let hanging = std::mem::take(&mut self.pending_hang);
         if let Some(probe) = &mut flow.atomic.probe {
             self.measure_group(probe, flow.measure, hanging);
             return;
         }
+        let font = self.font();
         let mut standalone = 0.;
         for span in &mut self.word {
             span.measure(flow.measure);
-            span.position_tabs(standalone, self.block_font, flow.measure);
+            span.position_tabs(standalone, font, flow.measure);
             standalone += span.width;
         }
         let space = self.separator.take();
@@ -94,7 +98,7 @@ impl<'a> Lines<'a> {
                 }
             }
             let mut next = span.clone();
-            next.position_tabs(offset + candidate, self.block_font, flow.measure);
+            next.position_tabs(offset + candidate, font, flow.measure);
             candidate += next.width;
             if let Some(last) = tail.replace(next) {
                 merged.push(last);
@@ -104,7 +108,7 @@ impl<'a> Lines<'a> {
         // Measurement can return infinity for over-budget runs. Preserve the
         // invalid run for replay refusal without merging the next word into it.
         let available = flow.line_width();
-        let fit = if !self.max_content && hanging && candidate > available {
+        let fit = if !self.max_content && hanging > 0 && candidate > available {
             // Joined runs can span two modes. A pre-wrap suffix cannot
             // hang a break-spaces advance already committed to this line
             // or remove padding that came after it.
@@ -115,16 +119,17 @@ impl<'a> Lines<'a> {
                     Part::Start(_) | Part::End => x + span.width,
                     _ => x,
                 });
-            preserved::fit_width(candidate, &merged, flow.measure).max(minimum)
+            preserved::fit_width(candidate, &merged, flow.measure, hanging).max(minimum)
         } else {
             candidate
         };
         if !candidate.is_finite() || !self.max_content && fit > available {
-            self.flush(flow, None);
+            self.flush(flow, None, self.line_hang);
             self.start_line(flow, standalone, hanging);
         } else {
             self.line.truncate(first);
             self.line.extend(merged);
+            self.line_hang = hanging;
             self.width = candidate;
             self.word.clear();
         }

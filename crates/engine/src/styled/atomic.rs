@@ -70,7 +70,7 @@ impl<'a> Suspended<'a> {
             kind: Kind::Root(id, edge),
             outer,
             wraps,
-            lines: mem::replace(lines, Lines::for_font(style.font)),
+            lines: mem::replace(lines, Lines::for_block(style)),
             flow: mem::replace(flow, child),
         }
     }

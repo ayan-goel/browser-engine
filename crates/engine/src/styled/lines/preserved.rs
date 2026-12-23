@@ -1,13 +1,6 @@
 use super::*;
 
 impl Lines<'_> {
-    pub(in crate::styled) fn for_font(block_font: Font) -> Self {
-        Self {
-            block_font,
-            ..Self::default()
-        }
-    }
-
     pub(super) fn preserved(
         &mut self,
         mut text: &str,
@@ -66,7 +59,7 @@ impl Lines<'_> {
                 // in the pinned fonts. Batch those that fit, avoiding a
                 // quadratic scan of every prefix. Always try at least one.
                 let step = if tabs {
-                    tab_grid(self.block_font, style.font, flow.measure).2
+                    tab_grid(self.font(), style.font, flow.measure).2
                 } else {
                     (flow.measure)(" ", style.font)
                 };
@@ -83,6 +76,11 @@ impl Lines<'_> {
             } else {
                 self.insert_text(self.word.len(), &spaces[..count], style);
             }
+            self.pending_hang = if mode == WhiteSpace::PreWrap {
+                self.pending_hang + count
+            } else {
+                0
+            };
             self.trailing = mode.wraps().then_some(mode);
             self.record_content(mode.wraps());
             spaces = &spaces[count..];
@@ -124,16 +122,30 @@ impl Span<'_> {
     }
 }
 
-// Both unconditional and conditional hanging exclude trailing advances
-// from fit. The start-aligned scene still needs them for decoration and hits.
-pub(super) fn fit_width(mut width: f64, spans: &[Span<'_>], measure: Measure<'_>) -> f64 {
+// Count only spaces and tabs owned by pre-wrap. Equal paint styles may
+// have joined them to non-hanging spaces from another whitespace mode.
+pub(super) fn fit_width(
+    mut width: f64,
+    spans: &[Span<'_>],
+    measure: Measure<'_>,
+    mut count: usize,
+) -> f64 {
     for span in spans.iter().rev() {
+        if count == 0 {
+            break;
+        }
         match &span.part {
             Part::Start(_) | Part::End | Part::Origin { .. } => continue,
             Part::Ruby(_) | Part::Atomic(_) | Part::Image(_) | Part::Marker(..) => break,
-            Part::Tabs(..) => width -= span.width,
+            Part::Tabs(blanks, _) => {
+                count = count.saturating_sub(blanks.len());
+                width -= span.width;
+            }
             Part::Text(text, style) => {
-                let prefix = text.trim_end_matches(' ');
+                let spaces = text.len() - text.trim_end_matches(' ').len();
+                let removed = spaces.min(count);
+                let prefix = &text[..text.len() - removed];
+                count -= removed;
                 if prefix.len() == text.len() {
                     break;
                 }

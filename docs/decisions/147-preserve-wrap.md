@@ -70,3 +70,6 @@ flags from the inherited mode and replaces the field with accessors.
 
 [ADR 163](163-space-finish.md) adds break-spaces and preserve-breaks
 with nowrap and checks the same selection from eight prior states.
+
+[ADR 189](189-text-align.md) adds horizontal alignment and distinguishes
+soft breaks from fitting final and forced lines for pre-wrap.
