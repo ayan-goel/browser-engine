@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy)]
 enum Content<'a> {
     Decoded(usize),
+    Control(form::Face<'a>),
     Alternative(&'a str),
 }
 
@@ -57,6 +58,16 @@ impl<'a> Replacement<'a> {
         })
     }
 
+    pub fn control(edge: InlineBox<'a>, face: form::Face<'a>, flow: &Flow<'_>) -> Self {
+        let (width, height) = face.size(edge.style, flow);
+        Self {
+            edge,
+            width,
+            height,
+            content: Content::Control(face),
+        }
+    }
+
     pub fn width(self) -> f64 {
         self.edge.left() + self.width + self.edge.right()
     }
@@ -91,7 +102,12 @@ impl<'a> Replacement<'a> {
         let scene = &mut flow.scene;
         edge.locate(scene, rect.y);
         let first = scene.items.len();
-        boxes::decorate(
+        let decorate = if matches!(self.content, Content::Control(_)) {
+            boxes::paint_edges
+        } else {
+            boxes::decorate
+        };
+        decorate(
             scene,
             first,
             rect,
@@ -101,6 +117,7 @@ impl<'a> Replacement<'a> {
         );
         scene.height = scene.height.max(rect.y + rect.height);
         match self.content {
+            Content::Control(face) => face.paint(flow, bounds, edge),
             Content::Decoded(index) => {
                 if bounds.width > 0. && bounds.height > 0. {
                     scene.items.push(Item {

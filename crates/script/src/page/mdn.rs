@@ -8,10 +8,12 @@ const SOURCE: &str = include_str!("../../fixtures/mdn/index.html");
 // Include the whole message below the form without changing the viewport
 // of the original cases. Use the same scale and pinned fonts in both paints.
 const HEIGHT: usize = 200;
+// Visible fields retain the preceding collapsed space in each label.
+// The upstream script edits a separate value map, leaving markup intact.
 const FORM: &[u8] = br#"<style>div { margin-bottom: 10px }</style>
 <body><form>
-<div><label>First name:</label><input type=text></div>
-<div><label>Last name:</label><input type=text></div>
+<div><label>First name: </label><input type=text></div>
+<div><label>Last name: </label><input type=text></div>
 <div><input type=submit></div>
 </form>"#;
 
@@ -52,11 +54,12 @@ fn check_lookup(page: &Page) -> Result<(), Failure> {
 pub fn check() -> Result<(), Failure> {
     let initial = reference(b"<p></p>")?;
     let warning = reference(b"<p>You need to fill in both names!</p>")?;
-    if initial.text != ["First name:", "Last name:"]
+    if initial.text != ["First name: ", "Last name: ", "Submit"]
         || warning.text
             != [
-                "First name:",
-                "Last name:",
+                "First name: ",
+                "Last name: ",
+                "Submit",
                 "You need to fill in both names!",
             ]
         || initial.pixels == warning.pixels

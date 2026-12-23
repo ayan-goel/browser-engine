@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.90 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.91-form-paint.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -601,6 +601,15 @@ owner and the ordinary service builds separate.
   zero. Margins stay outside. Preserve computed lengths, auto sizing and
   intrinsic content dimensions. Use the resulting content sizes for child
   layout, image ratios, intrinsic contributions and known query widths.
+  In [offline styled forms](docs/decisions/210-form-paint.md), paint
+  single-line text and password inputs, checkbox and radio states,
+  submit and button inputs and simple button labels as inert content.
+  Keep labels in normal flow. Apply author styles over fixture defaults,
+  reserve intrinsic dimensions, suppress hidden controls and clip text
+  and link hits to the visible box. Mask password values before measurement
+  and scene construction. Never emit those values in output or diagnostics.
+  Read only static markup, with no activation, live editing, submission,
+  native widgets or changes to script or network authority.
   Resolve [calculated line height](docs/decisions/110-line-calc.md) with the
   element’s computed font size as the percentage basis. Support bounded
   [line-height arithmetic](docs/decisions/115-line-sign.md) with groups,
@@ -1065,6 +1074,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.91-form-paint.1 | 2026-12-23 | [Offline form paint](docs/progress.md#offline-form-paint) adds inert controls, masked runs and clipped links (M6, X1, R04–R09, S03). |
 | 0.90 | 2026-12-23 | [Interaction and style verification](docs/progress.md#interaction-and-style-verification) covers 480 local cases, compiled QuickJS interactions and paired CSS work (M5, M6, J01–J02, X1, R05–R09, S03). |
 | 0.90-reading-queue.1 | 2026-12-23 | [Reading queue controls](docs/progress.md#reading-queue-controls) check QuickJS class changes and timer-driven paint (M5, J01–J02, S03, R05–R09). |
 | 0.90-dom.1 | 2026-12-23 | [Offline DOM actions](docs/progress.md#offline-dom-actions) cover listener lifetime and class-driven rendering (M5, J01–J02, R03, R05, R08, S03). |

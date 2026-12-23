@@ -94,7 +94,7 @@ impl Sweep {
                         } else {
                             trim.after()
                         };
-                        if matches!(name.as_str(), "img" | "br") {
+                        if matches!(name.as_str(), "img" | "br" | "input" | "button") {
                             self.barrier();
                             self.outer = outer;
                             continue;

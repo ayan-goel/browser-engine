@@ -126,6 +126,31 @@ impl<'a> Cursor<'a> {
         let input = self.input;
         let edge = item.edge;
         let image = item.image;
+        if let Some(edge) = edge
+            && let Some(face) = form::Face::read(input.doc, input.doc.get(entry.id).unwrap())
+        {
+            // The cursor owns the border box. Fit only the contents here
+            // so flex allocation never subtracts the same edges twice.
+            let (width, height) = face.intrinsic(style, flow.measure);
+            if let Some(probe) = flow.atomic.probe.as_mut() {
+                probe.widths = Widths {
+                    minimum: width,
+                    preferred: width,
+                };
+            } else {
+                let height = *item.height.get_or_insert(height);
+                flow.block.height = Some(height);
+                let bounds = Rect {
+                    x: flow.block.x,
+                    y: flow.block.y,
+                    width: item.width,
+                    height,
+                };
+                face.paint(flow, bounds, edge);
+            }
+            pending.push(Visit::Flex(self));
+            return style;
+        }
         if let Some(edge) = edge {
             pending.push(Visit::Flex(self));
             let node = input.doc.get(entry.id).unwrap();

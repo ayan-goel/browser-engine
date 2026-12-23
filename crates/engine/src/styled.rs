@@ -8,6 +8,7 @@ mod atomic;
 mod boxes;
 mod flex;
 mod floats;
+mod form;
 mod fragments;
 mod grid;
 mod inline;

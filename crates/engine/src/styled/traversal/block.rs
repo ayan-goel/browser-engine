@@ -76,6 +76,66 @@ impl<'a> Entry<'a> {
 }
 
 impl Entry<'_> {
+    pub fn control(
+        self,
+        lines: &mut Lines<'_>,
+        flow: &mut Flow<'_>,
+        face: form::Face<'_>,
+        probe: Option<table::Probe>,
+    ) {
+        lines.finish(flow, None);
+        lines.marker = None;
+        let style = self.style;
+        let edge = InlineBox::new(flow, style, self.link, self.id_attr);
+        let (width, height) = face.size(style, flow);
+        // Intrinsic passes need the whole margin box but no display items.
+        if let Some(intrinsic) = flow.atomic.probe.as_mut() {
+            let widths = atomic::Widths {
+                minimum: width,
+                preferred: width,
+            };
+            intrinsic.widths.include(widths.outer(edge));
+            return;
+        }
+        if probe.is_some() {
+            lines.widest = lines
+                .widest
+                .max(flow.block.x + edge.left() + width + edge.right());
+            return;
+        }
+        flow.contain_floats();
+        let (start, child) = BoxStart::open(
+            &mut flow.block,
+            style,
+            &flow.scene,
+            (Some(width), Some(height)),
+            true,
+        );
+        edge.locate(&mut flow.scene, start.y);
+        let bounds = Rect {
+            x: child.x,
+            y: child.y,
+            width,
+            height,
+        };
+        if let Some(number) = self.ordinal {
+            marker::emit(flow, start.left, style, self.link, number);
+        }
+        let rect = start
+            .finish(child, &mut flow.block, style, &mut flow.scene)
+            .expect("controls have independent boxes");
+        let first = flow.scene.items.len();
+        boxes::paint_edges(
+            &mut flow.scene,
+            first,
+            rect,
+            style,
+            style.border_width,
+            self.link,
+        );
+        face.paint(flow, bounds, edge);
+    }
+
     pub fn image(
         self,
         lines: &mut Lines<'_>,

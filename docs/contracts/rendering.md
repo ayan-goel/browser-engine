@@ -270,6 +270,36 @@ hits. Keep an immediately following word with the marker and keep
 the marker with a directly marked atomic image. Preserve focus on
 marker-only links. Omit the run and its advance for marker type none.
 
+## Static form controls
+
+In [styled fixtures](../decisions/210-form-paint.md), use the markup
+value for inputs of type text (also missing type), password, button
+and submit. Strip CR and LF from fields. For passwords retain only
+one bullet per remaining Unicode scalar for display. Use “Submit”
+only for an absent submit value. For a button element use its sole
+text child or an empty label, ignoring the value attribute. Collapse
+ASCII whitespace in captions. Leave richer children in normal flow.
+Read checked and disabled by presence on the element. Match type
+keywords without ASCII case distinctions. Suppress hidden inputs.
+
+For text and password content reserve 20 zero advances plus 8 px.
+Accept an integer size from 1 through 256 in place of 20. Outside
+that fixture range use the default to bound intrinsic width. For
+buttons use the caption advance plus 16 px. Set auto height to the
+larger of font size and line height plus 4 px. Center the single run
+vertically. Clip to the content rectangle inset horizontally by the
+smaller of 4 px and one quarter of the width. Center button captions
+under start alignment. Leave empty content axes without ink.
+
+Use 14 px square checkbox content and a 16 px radio ring. Center
+marks in the largest inscribed square. The radio has transparent
+paper and no default border. Give other controls a 1 px solid
+#5a646e border with white paper or #eff2f5 for buttons. Disabled
+controls default to #646e78 ink and, except for the radio, #a0abb5
+edges and #e6eaee paper. Honor author colors, edges, dimensions and
+box sizing. Keep the HTML label in normal flow. No live value,
+activation, grouping or form transmission follows from painting.
+
 ## Logical edges
 
 For [horizontal LTR](../decisions/199-logical-edges.md) use the same

@@ -4,6 +4,7 @@ pub(super) struct Item<'a> {
     pub entry: block::Entry<'a>,
     pub wraps: bool,
     pub side: Float,
+    pub control: Option<form::Face<'a>>,
     pub image: Option<(
         &'a std::collections::BTreeMap<String, String>,
         Option<Picture>,
@@ -27,6 +28,7 @@ impl<'a> Item<'a> {
             wraps,
             side,
             image,
+            control,
         } = self;
         let block::Entry {
             id,
@@ -40,9 +42,11 @@ impl<'a> Item<'a> {
         let marker = ordinal
             .filter(|_| side == Float::None)
             .and_then(|n| marker::inside(edge, n));
-        if let Some((attributes, picture)) = image
-            && let Some(replacement) = Replacement::resolve(edge, attributes, picture, flow)
-        {
+        let replacement = match image {
+            Some((attributes, picture)) => Replacement::resolve(edge, attributes, picture, flow),
+            None => control.map(|face| Replacement::control(edge, face, flow)),
+        };
+        if let Some(replacement) = replacement {
             if side != Float::None && flow.atomic.probe.is_none() && probe.is_none() {
                 let mut local = Flow::new(Block::viewport(flow.block.width), flow.measure);
                 replacement.place(&mut local, 0., replacement.height());

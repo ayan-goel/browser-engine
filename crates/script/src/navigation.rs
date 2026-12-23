@@ -36,9 +36,11 @@ pub fn timer(interrupt: bool) -> Result<(), Failure> {
     assert!(page.vm.tick()?);
     assert!(!interrupt);
     assert_eq!(page.dom.borrow().offline.submissions.len(), 1);
-    assert_eq!(page.paint()?.unwrap().text, ["leavingJob"]);
+    // The static field stays visible across both turns. Avoid dumping
+    // control contents when the worker reports a mismatch.
+    assert!(page.paint()?.unwrap().text == ["leavingJob", "old"]);
     assert!(page.vm.tick()?);
-    assert_eq!(page.paint()?.unwrap().text, ["leavingJobTimer"]);
+    assert!(page.paint()?.unwrap().text == ["leavingJobTimer", "old"]);
     assert!(!page.vm.tick()?);
     Ok(())
 }
