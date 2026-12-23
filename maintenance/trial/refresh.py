@@ -10,8 +10,9 @@ import signal
 import sys
 import time
 
+from crl_time import SignedRefusal
 from publishers import TARGETS, digest, fetch
-from review import APPROVED, ISSUERS, compare, evaluate, restore
+from review import APPROVED, ISSUERS, compare, dates, evaluate, restore
 from state import Refused, Store, unique
 
 
@@ -62,7 +63,7 @@ def describe(key, data):
 def reason(error):
     # Preserve a useful refusal category without reflecting downloaded
     # values, tool diagnostics or local file names in a shared report.
-    if isinstance(error, Refused):
+    if isinstance(error, (Refused, SignedRefusal)):
         return str(error)
     if type(error) is ValueError:
         for category in ("CRL outside freshness window", "unsupported CRL header",
@@ -102,7 +103,14 @@ def refresh(folder, get, verify, clock):
         candidate = evaluate(files, now, APPROVED, verify)
         if state.snapshots:
             compare(state.snapshots[0], candidate)
-        state.replace(candidate)
+
+        def recheck():
+            end = clock()
+            if end < now:
+                raise Refused("clock rollback")
+            dates(candidate, end)
+
+        state.replace(candidate, recheck)
 
 
 def main():

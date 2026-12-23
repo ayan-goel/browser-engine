@@ -24,7 +24,8 @@ Reject a list issued before the CA became valid. Match the issuer name
 in RFC 2253 form and the authority key identifier to the pinned signer.
 Return only `issued` and `expires` in Unix seconds, the nonnegative
 integer `number` and lowercase hexadecimal `sha256` of the input.
-Raise `ValueError` on refusal. Apply the [existing time bounds](112-issuer-status.md)
+Raise `ValueError` on refusal. [ADR 167](167-crl-time.md) adds a
+subclass for time and profile refusals after issuer authentication. Apply the [existing time bounds](112-issuer-status.md)
 to the signed timestamps. The caller supplies the clock. This function
 cannot detect rollback across calls or prove that a newer list is absent.
 

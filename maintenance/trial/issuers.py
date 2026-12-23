@@ -7,6 +7,11 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+if __package__:
+    from .crl_time import SignedRefusal, checked_dates
+else:
+    from crl_time import SignedRefusal, checked_dates
+
 
 _BASE = Path(__file__).resolve().parents[2]
 _PINS = {
@@ -158,7 +163,17 @@ def check_crl(role: str, raw: bytes, now: int) -> dict:
             raise ValueError("unexpected OpenSSL version")
         pem, subject, key, start = _issuer(_PINS[role], now)
         _verify(raw, pem)
-        metadata = _metadata(_report(raw), now, subject, key, start)
+        # INVARIANT: never expose purported signed dates until OpenSSL has
+        # verified these exact bytes under the pinned issuer.
+        concise = _run(raw, "crl", "-inform", "DER", "-noout", "-nameopt", "RFC2253",
+                       "-dateopt", "iso_8601", "-issuer", "-lastupdate", "-nextupdate")
+        issued, expires = checked_dates(concise, subject, start, now)
+        try:
+            metadata = _metadata(_report(raw), now, subject, key, start)
+        except (ValueError, LookupError, OverflowError) as error:
+            raise SignedRefusal("profile", issued, expires) from error
+        if (metadata["issued"], metadata["expires"]) != (issued, expires):
+            raise SignedRefusal("disagreement", issued, expires)
         return {**metadata, "sha256": hashlib.sha256(raw).hexdigest()}
     except (OSError, subprocess.SubprocessError, LookupError, OverflowError) as error:
         raise ValueError("unable to verify CRL") from error

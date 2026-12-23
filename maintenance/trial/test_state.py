@@ -58,7 +58,7 @@ class Lifecycle(unittest.TestCase):
         for idx in range(1, 4):
             with Store(self.folder) as store:
                 store.reserve(idx * 86400)
-                store.replace({"generation": idx})
+                store.replace({"generation": idx}, lambda: None)
         with Store(self.folder) as store:
             self.assertEqual(store.snapshots, [{"generation": 3}, {"generation": 2}])
         self.assertEqual(self.folder.stat().st_mode & 0o777, 0o700)

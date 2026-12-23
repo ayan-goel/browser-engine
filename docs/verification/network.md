@@ -794,6 +794,15 @@ separate from the browser. For the offline tests alone, use
 `-IBO`. Use temporary directories and simulated publisher responses.
 Check concurrent writers, restart after failure, exact age and expiry
 boundaries, rollback, corrupted bytes and incomplete sets.
+[Signed time cases](../decisions/167-crl-time.md) distinguish age and
+expiry from a scope failure on verified bytes. Require no authenticated
+time receipt for a wrong key, issuer or malformed date. Simulate expiry
+during verification and a clock change before replacement. In each
+case reopen the record and verify the charged attempt with no new set.
+On Linux, use `strace -f -qq -e trace=%network -e signal=none` with
+a fresh output file around the ordinary unittest invocation. Check exit
+zero and no network system calls. Without the signal filter the file
+can include child termination and pipe notifications.
 
 Only for an authorized manual trial on the Mac, from a reviewed checkout,
 run the following once. This consumes the daily allowance even on refusal.

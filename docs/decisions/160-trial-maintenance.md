@@ -36,7 +36,8 @@ complete signed lists. Reject a CRL at signed expiry or age 24 hours,
 whichever comes first. Reject CT age over seven days, future dates,
 changed content under the same revision and regressions of either CRL
 number, issue time, review clock or CT publication time. Recheck every
-component before accepting the complete set.
+component before accepting the complete set. [ADR 167](167-crl-time.md)
+also checks time immediately before replacing the record.
 
 Only an authenticated publication with established reuse permission
 can supply a [review](../../maintenance/trial/review.py). No such record

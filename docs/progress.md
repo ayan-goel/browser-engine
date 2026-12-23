@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## CRL time evidence
+
+**2026-12-22 · Revision 0.80-crl-time.1 · M4 · F03, S04**
+
+A synthetic list expiring during verification still reached replacement
+in the original test. The [last clock check](decisions/167-crl-time.md)
+now rejects it before rename. The test reopens the directory and checks
+that only the charged attempt survives. Separate controls cover CT age
+and a backwards clock during the write.
+
+After OpenSSL verifies the exact bytes and issuer, record the two
+signed seconds on a time or profile refusal. Both date displays must
+agree for acceptance. A wrong signature supplies no date evidence.
+Linux x86-64 and Mac arm64 passed all 30 offline cases with ordinary and
+optimized Python. The Linux trace file was nonempty because strace
+included 174 SIGCHLD and one SIGPIPE notification. Checking all 175
+lines found only those signals and zero network system calls.
+The old rejected bytes were discarded. No change to the publisher set,
+daily allowance, product code or public gate. No refresh in this review.
+
 ## Combined controls and paint
 
 **2026-12-22 · Revision 0.79 · M4, M6 · F03, R05–R09, S01–S04**

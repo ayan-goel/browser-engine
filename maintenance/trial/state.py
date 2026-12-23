@@ -84,7 +84,7 @@ class Store:
             raise Refused("invalid record")
         return data["attempt"], data["snapshots"]
 
-    def _commit(self, at, snapshots):
+    def _commit(self, at, snapshots, before_replace=None):
         raw = json.dumps({"attempt": at, "snapshots": snapshots}, sort_keys=True,
                          separators=(",", ":"), allow_nan=False).encode("ascii")
         if len(raw) > MAX_RECORD:
@@ -97,6 +97,11 @@ class Store:
                 file.write(raw)
                 file.flush()
                 os.fsync(fd)
+            # Verification, encoding and sync can cross signed expiry.
+            # A failed last check removes the candidate, preserving the
+            # existing snapshots and the charged daily attempt.
+            if before_replace is not None:
+                before_replace()
             os.replace(name, RECORD, src_dir_fd=self.fd, dst_dir_fd=self.fd)
         except BaseException:
             os.unlink(name, dir_fd=self.fd)
@@ -112,8 +117,8 @@ class Store:
         self._commit(now, self.snapshots)
         self.reserved = True
 
-    def replace(self, verified):
-        if not self.reserved:
+    def replace(self, verified, before_replace):
+        if not self.reserved or not callable(before_replace):
             raise Refused("no reservation")
-        self._commit(self.last, [verified] + self.snapshots[:1])
+        self._commit(self.last, [verified] + self.snapshots[:1], before_replace)
         self.reserved = False
