@@ -98,3 +98,26 @@ fn exhausted_slots_finish_within_the_fixed_fuel_and_recover() {
     assert!(hostile.rgba == reference.rgba);
     assert!(draw(format!("{ROLES}{block}"), 0, 0).rgba == reference.rgba);
 }
+
+#[test]
+fn aligned_cells_move_links_and_text_together() {
+    let frame = equal(
+        "<table><tr><td style='height:60px;width:20px;background:red'></td>\
+         <td style='vertical-align:bottom;background:lime;width:30px'><a href=low style='color:lime'>AB</a></td>\
+         <td style='vertical-align:middle;background:blue;width:30px'><a href=mid style='color:blue'>AB</a></td></tr></table>",
+        "<div style='width:20px;height:60px;background:red'></div>\
+         <div style='margin:-60px 0 0 20px;width:30px;height:60px;background:lime'></div>\
+         <div style='margin:-60px 0 0 50px;width:30px;height:60px;background:blue'></div>",
+        0,
+    );
+    for (x, y, link) in [
+        (22, 39, None),
+        (22, 40, Some("low")),
+        (22, 59, Some("low")),
+        (52, 19, None),
+        (52, 20, Some("mid")),
+        (52, 40, None),
+    ] {
+        assert_eq!(frame.hit_test(x, y), link, "({x}, {y})");
+    }
+}

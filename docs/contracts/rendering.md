@@ -491,6 +491,11 @@ Clip rows to the group, then charge columns × rows − 1 to a budget of
 1 × 1 and leaves the budget unchanged. Drop columns where no cell starts
 and no column box exists. Overlapping cells both keep their slots.
 
+Read `Computed::vertical_align()` on cells. Accept one of `top`,
+`middle`, `bottom` and `baseline`, or a CSS-wide keyword. `initial` and
+`unset` mean baseline. `revert`, `revert-layer` and no declaration
+mean top. Other values leave the earlier declaration in place.
+
 ## Fixture rendering
 
 **Fixture compositor.** [ADR 021](../decisions/021-cpu-paint.md) defines the

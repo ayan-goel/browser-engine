@@ -13,8 +13,9 @@ pub(super) struct BoxLengths {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct BoxUnits {
     // Two nibbles keep both axis tags and the sizing mode within the
-    // original six bytes alongside the margin and padding tags.
-    axes: u8,
+    // original six bytes alongside the margin and padding tags. An axis
+    // needs two bits, so the low nibble also holds the cell alignment.
+    pub(super) axes: u8,
     pub(super) sizing: BoxSizing,
     margin: EdgeUnits,
     padding: EdgeUnits,
@@ -62,7 +63,7 @@ impl Unit {
     }
 
     fn axis(tag: u8, value: f64) -> Length {
-        let unit = [Self::Auto, Self::Px, Self::Percent][usize::from(tag & 15)];
+        let unit = [Self::Auto, Self::Px, Self::Percent][usize::from(tag & 3)];
         // Only the tagged component is read for a single-unit dimension.
         unit.expand(Components {
             px: value,
@@ -172,7 +173,7 @@ impl Computed {
     }
 
     pub(crate) fn auto_dimensions(&self) -> bool {
-        self.geometry().units.axes == Unit::axes(Unit::Auto, Unit::Auto)
+        self.geometry().units.axes & BoxUnits::AXES == Unit::axes(Unit::Auto, Unit::Auto)
     }
 
     #[inline]

@@ -1,5 +1,6 @@
 //! Final row geometry for grids whose earlier rows depend on later ones.
 use super::*;
+use cells::RowBaseline;
 use place::Cursor;
 
 pub(super) struct RowBox {
@@ -7,14 +8,16 @@ pub(super) struct RowBox {
     pub top: f64,
     pub height: f64,
     definite: bool,
+    baseline: RowBaseline,
 }
 
 impl RowBox {
-    pub fn new(top: f64, bottom: f64, declared: Option<f64>) -> Self {
+    pub fn new((top, bottom): (f64, f64), declared: Option<f64>, baseline: RowBaseline) -> Self {
         Self {
             top,
             height: bottom - top,
             definite: declared.is_some(),
+            baseline,
         }
     }
 }
@@ -40,11 +43,18 @@ impl Cursor<'_> {
         // any line in a later row can supply the baseline.
         let fallback = self.rows.first().filter(|_| self.grid.inline);
         let fallback = fallback.map(|row| row.top + row.height);
+        let mut previous = None;
         for cell in &mut self.cells {
-            if cell.row > 0 {
-                self.baselines.first = self.baselines.first.or(fallback);
+            let row = &self.rows[cell.row];
+            if previous != Some(cell.row) {
+                if cell.row > 0 {
+                    self.baselines.first = self.baselines.first.or(fallback);
+                }
+                self.baselines.publish(row.top, row.baseline);
+                previous = Some(cell.row);
             }
-            let dy = self.rows[cell.row].top - cell.top;
+            let height = cell.used_height(&self.rows);
+            let dy = row.top - cell.top + cell.offset(row.baseline.offset, height);
             cell.shift(&mut flow.scene, dy, &mut self.baselines);
         }
         self.baselines.first = self.baselines.first.or(fallback);
@@ -59,7 +69,8 @@ impl Cursor<'_> {
             self.cells.iter().filter(|c| c.cell.span.rows > 1).collect();
         tall.sort_by_key(|c| c.cell.span.rows);
         for cell in tall {
-            let deficit = cell.bottom - cell.top - cell.used_height(&self.rows);
+            let bottom = cell.bottom(self.rows[cell.row].baseline.offset);
+            let deficit = bottom - cell.top - cell.used_height(&self.rows);
             if deficit <= 0. {
                 continue;
             }

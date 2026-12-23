@@ -60,6 +60,7 @@ mod space;
 #[cfg(test)]
 mod space_trim_tests;
 mod sticky;
+mod table;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -84,6 +85,7 @@ pub use edges::Edges;
 pub use float::Float;
 pub use overflow::Overflow;
 pub use selector::SimpleSelector;
+pub use table::VerticalAlign;
 
 pub use line_keywords::{OverflowWrap, TextAlign};
 pub use space::{WhiteSpace, WhiteSpaceTrim};

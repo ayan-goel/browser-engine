@@ -1,4 +1,5 @@
 use super::*;
+use crate::css::VerticalAlign;
 use cells::{Baselines, Open};
 use settle::RowBox;
 use tracks::Tracks;
@@ -140,11 +141,7 @@ impl<'a> Cursor<'a> {
                 continue;
             };
             if let Some((open, table)) = self.outer.take() {
-                let cell = open.finish(flow, table);
-                if cell.cell.span.rows == 1 {
-                    self.bottom = self.bottom.max(cell.bottom);
-                }
-                self.cells.push(cell);
+                self.cells.push(open.finish(flow, table));
             } else {
                 self.row_band = Band::start(flow, row.owner.filter(|_| !settles));
                 self.bottom = flow.block.y + row.height().unwrap_or_default();
@@ -154,32 +151,23 @@ impl<'a> Cursor<'a> {
                     owner.locate(flow);
                 }
                 let (x, width) = self.tracks.span(cell.span);
+                // Only a cell that may move keeps its anchors apart.
+                let movable = settles
+                    || cell
+                        .owner
+                        .is_some_and(|o| o.style.vertical_align() != VerticalAlign::Top);
                 self.outer = Some(Open::begin(
                     cell,
                     flow,
                     (self.rows.len(), x, width),
-                    settles,
+                    movable,
                 ));
                 self.next += 1;
                 pending.push(Visit::Table(self));
                 cell.schedule(pending);
                 return cell.parent;
             }
-            if settles {
-                self.rows
-                    .push(RowBox::new(self.row_band.top, self.bottom, row.height()));
-            } else {
-                for mut cell in self.cells.drain(..) {
-                    cell.shift(&mut flow.scene, 0., &mut self.baselines);
-                }
-            }
-            flow.block.y = self.bottom;
-            if !settles {
-                self.paint_row(row, flow);
-                if self.grid.inline {
-                    self.baselines.first.get_or_insert(self.bottom);
-                }
-            }
+            self.close_row(row, flow);
             self.row += 1;
             self.next = 0;
         }
@@ -203,6 +191,32 @@ impl<'a> Cursor<'a> {
         flow.atomic.first_baseline = self.baselines.first;
         flow.atomic.baseline = self.baselines.last;
         self.grid.owner.style
+    }
+
+    fn close_row(&mut self, row: &Row<'_>, flow: &mut Flow<'_>) {
+        let top = self.row_band.top;
+        let first = self.cells.len() - row.cells.len();
+        let baseline = cells::row_baseline(&self.cells[first..]);
+        for cell in &self.cells[first..] {
+            if cell.cell.span.rows == 1 {
+                self.bottom = self.bottom.max(cell.bottom(baseline.offset));
+            }
+        }
+        flow.block.y = self.bottom;
+        if self.grid.settles {
+            self.rows
+                .push(RowBox::new((top, self.bottom), row.height(), baseline));
+            return;
+        }
+        self.baselines.publish(top, baseline);
+        for mut cell in self.cells.drain(..) {
+            let dy = cell.offset(baseline.offset, self.bottom - top);
+            cell.shift(&mut flow.scene, dy, &mut self.baselines);
+        }
+        self.paint_row(row, flow);
+        if self.grid.inline {
+            self.baselines.first.get_or_insert(self.bottom);
+        }
     }
 
     fn paint_row(&self, row: &Row<'_>, flow: &mut Flow<'_>) {

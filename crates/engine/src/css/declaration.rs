@@ -4,7 +4,7 @@ pub(super) use parse::declarations;
 pub(super) use parse::with_faces;
 
 use super::{
-    BoxSizing, Display, Float, ListStyleType, OverflowWrap, Position,
+    BoxSizing, Display, Float, ListStyleType, OverflowWrap, Position, VerticalAlign,
     border::{Border, BorderProperty},
     color::Color,
     dimensions::{DimensionProperty, Dimensions},
@@ -55,6 +55,7 @@ pub(super) struct Specified {
     pub sizing: Choice<BoxSizing>,
     pub float: Choice<Float>,
     pub wrap: Choice<OverflowWrap>,
+    pub vertical: Choice<VerticalAlign>,
     pub display: Choice<Display>,
     pub position: Choice<Position>,
     pub list_style_type: Choice<ListStyleType>,
@@ -85,6 +86,7 @@ pub(super) fn defaults(
         sizing: Initial,
         float: Initial,
         wrap: Inherit,
+        vertical: VerticalAlign::UNDECLARED,
         display: Value(display),
         position: Initial,
         list_style_type: match name {
@@ -143,6 +145,7 @@ enum Property {
     Float(Choice<Float>),
     Wrap(Choice<OverflowWrap>),
     Spacing(super::text_spacing::Property),
+    Table(super::table::Property),
     Overflow(Choice<super::Overflow>),
     Display(Choice<Display>),
     Position(Choice<Position>),
@@ -174,6 +177,7 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "letter-spacing" | "word-spacing" | "text-transform" | "text-indent" => {
             Property::Spacing(super::text_spacing::Property::parse(name, values)?)
         }
+        "vertical-align" => Property::Table(super::table::Property::parse(name, values)?),
         "float" => Property::Float(Float::parse(values)?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
         "list-style-type" => {
@@ -246,6 +250,7 @@ impl Property {
             Property::Overflow(value) => value.apply(style),
             Property::Wrap(value) => style.wrap = value,
             Property::Spacing(value) => value.apply(style),
+            Property::Table(value) => value.apply(style),
             Property::Float(value) => style.float = value,
             Property::Display(value) => style.display = value,
             Property::ListStyleType(value) => style.list_style_type = value,

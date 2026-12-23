@@ -1,6 +1,7 @@
 //! Finished cell contents that can still move vertically. A row's height
 //! is unknown until its last cell, or its last spanned row, has closed.
 use super::*;
+use crate::css::VerticalAlign;
 use std::collections::BTreeMap;
 use std::mem;
 use std::ops::Range;
@@ -29,8 +30,11 @@ pub(super) struct Placed<'a> {
     pub row: usize,
     /// Provisional row top used while formatting the contents.
     pub top: f64,
-    /// Bottom border edge required by the contents or a definite height.
-    pub bottom: f64,
+    /// Bottom border edge required by a definite height alone.
+    minimum: f64,
+    /// Bottom border edge below the unshifted contents.
+    content: f64,
+    bottom_inset: f64,
     items: Range<usize>,
     runs: Range<usize>,
     origins: Range<usize>,
@@ -40,12 +44,40 @@ pub(super) struct Placed<'a> {
     last: Option<f64>,
 }
 
+/// Common baseline of a row's participating cells, from the row top.
+#[derive(Clone, Copy, Default)]
+pub(super) struct RowBaseline {
+    pub offset: f64,
+    // Only an actual line box can align the table with outside text.
+    exported: bool,
+}
+
+pub(super) fn row_baseline(cells: &[Placed<'_>]) -> RowBaseline {
+    let mut row = RowBaseline::default();
+    for cell in cells {
+        if cell.align() == VerticalAlign::Baseline {
+            row.offset = row.offset.max(cell.baseline());
+            row.exported |= cell.first.is_some();
+        }
+    }
+    row
+}
+
 /// The enclosing flow's first and last baselines. Cells publish theirs in
 /// reading order only once their final position is known.
 #[derive(Clone, Copy)]
 pub(super) struct Baselines {
     pub first: Option<f64>,
     pub last: Option<f64>,
+}
+
+impl Baselines {
+    /// Prefer the aligned baseline over the row's first cell in order.
+    pub fn publish(&mut self, top: f64, row: RowBaseline) {
+        if row.exported {
+            self.first.get_or_insert(top + row.offset);
+        }
+    }
 }
 
 fn origins(scene: &mut Scene) -> &mut [crate::layout::Origin] {
@@ -114,7 +146,9 @@ impl<'a> Open<'a> {
             cell: self.cell,
             row: self.row,
             top: self.top,
-            bottom: self.minimum.max(bottom),
+            minimum: self.minimum,
+            content: bottom,
+            bottom_inset: self.bottom_inset,
             items: self.marks.items..scene.items.len(),
             runs: self.marks.runs..scene.runs.len(),
             origins: self.marks.origins..origins(scene).len(),
@@ -127,6 +161,38 @@ impl<'a> Open<'a> {
 }
 
 impl Placed<'_> {
+    pub fn align(&self) -> VerticalAlign {
+        self.cell
+            .owner
+            .map_or_else(Default::default, |o| o.style.vertical_align())
+    }
+
+    // Without a line box CSS 2.2 uses the bottom content edge. Take it from
+    // the contents, since the used cell height depends on this result.
+    pub fn baseline(&self) -> f64 {
+        self.first.unwrap_or(self.content - self.bottom_inset) - self.top
+    }
+
+    /// Lowest border edge once its baseline sits at `baseline`.
+    pub fn bottom(&self, baseline: f64) -> f64 {
+        let shift = match self.align() {
+            VerticalAlign::Baseline => baseline - self.baseline(),
+            _ => 0.,
+        };
+        self.minimum.max(self.content + shift)
+    }
+
+    /// Distance the contents move down inside a cell of the used height.
+    pub fn offset(&self, baseline: f64, height: f64) -> f64 {
+        let spare = (height - (self.content - self.top)).max(0.);
+        match self.align() {
+            VerticalAlign::Top => 0.,
+            VerticalAlign::Baseline => baseline - self.baseline(),
+            VerticalAlign::Middle => spare / 2.,
+            VerticalAlign::Bottom => spare,
+        }
+    }
+
     pub fn end_row(&self) -> usize {
         self.row + self.cell.span.rows
     }

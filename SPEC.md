@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-table.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-table.2 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -826,6 +826,9 @@ owner and the ordinary service builds separate.
   not fit as 1 × 1. Share width deficits equally among spanned columns
   and height deficits among rows without a definite height. Keep links,
   targets and row-major reading order.
+  Accept `vertical-align` of top, middle, bottom or baseline on cells.
+  Align baseline cells by their first line across the row where they
+  start. Keep undeclared cells at the top until HTML table defaults exist.
   Apply non-spanning column and group width constraints and paint their
   backgrounds behind row groups. Ignore column children and non-column
   boxes inside column groups. Stack top captions outside the grid border,
@@ -1309,6 +1312,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-table.2 | 2026-12-23 | [Cell alignment](docs/progress.md#cell-alignment) moves finished contents to the top, middle, bottom or row baseline offline (M6, X1, R05–R09, V01–V02). |
 | 0.95-table.1 | 2026-12-23 | [Table spans](docs/progress.md#table-spans) place bounded column and row spans and grow shared tracks offline (M6, X1, R05–R09, S03, V01–V02). |
 | 0.96-sct.1 | 2026-12-23 | [Embedded timestamp verification](docs/progress.md#embedded-timestamp-verification) checks SCT signatures and counts offline, and the [first load list](docs/first-load.md) orders what remains (M4, F03, S03–S04). Public admission stays closed. |
 | 0.96-ct.2 | 2026-12-23 | [CT list check time](docs/progress.md#ct-list-check-time) counts freshness from our own verified fetch, with version rollback refusal (M4, F03, S03–S04). Owner decision. Public admission stays closed. |

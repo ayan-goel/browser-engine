@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Cell alignment
+
+**2026-12-23 · Revision 0.95-table.2 · M6 · X1, R05–R09, V01–V02**
+
+Before the change 4 of 20 [authored cases](../tests/compat/table_spans.md#cell-alignment)
+matched and all four controls failed. [ADR 233](decisions/233-table-spans.md#cell-alignment)
+adds four `vertical-align` values for cells. They now pass on Linux
+x86-64 with Rust 1.88.0 in debug and release. Undeclared cells keep
+the top placement that earlier fixtures and evidence use. This differs
+from the CSS initial value and is the one open choice in this step.
+
+Style storage keeps its size. Only tables that declare an alignment
+separate a cell's targets. The [guest control](../crates/isolator/tests/table_spans.rs)
+matched native bytes and explicit blocks. No gate or limit change.
+
 ## Table spans
 
 **2026-12-23 · Revision 0.95-table.1 · M6 · X1, R05–R09, S03, V01–V02**

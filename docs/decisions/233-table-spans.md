@@ -56,6 +56,28 @@ Column backgrounds stay within their declared tracks. Text runs keep
 row-major order by starting cell and links keep source order, so reading
 order does not depend on a span.
 
+## Cell alignment
+
+Accept `top`, `middle`, `bottom` and `baseline` for
+[`vertical-align`](../../crates/engine/src/css/table.rs). Reject lengths,
+`sub`, `super` and the text keywords as whole declarations. The
+value affects cells only. Two spare bits beside the dimension units
+hold it, so no style grows and an explicit `inherit` works from any
+parent.
+
+An undeclared cell keeps the top placement of ADR 172, although CSS
+starts at baseline and an HTML UA sheet at middle. Fixture elements have
+no UA table rules, and earlier evidence depends on top. `initial` and
+`unset` select baseline. Revisit this together with HTML table defaults.
+
+Baseline cells share the lowest first-line baseline of the cells that
+start in their row, which can make the row taller. A cell without a line
+uses the bottom of its contents, not of its definite height. The
+used height depends on this result. Contents move with
+the same single shift as a settled row. An inline table exports its
+first row's shared baseline, then the first line in that row, then
+the row's bottom edge.
+
 ## Limits and rollback
 
 `span` on column elements, `rowspan` across groups, percentage column

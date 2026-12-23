@@ -15,6 +15,15 @@ skips. A mismatch, crash or timeout fails the run.
 | Values | 6 | Zero, negative, trailing text, malformed and huge numbers |
 | Structure | 2 | Reordered footer and an attribute on a non-cell element |
 
+## Cell alignment
+
+A second [matrix](../../crates/engine/tests/table_align.rs) fixes **20**
+cases under the same rules. They cover each keyword, definite heights,
+padding, two font sizes, multiple lines, a cell with no line, the
+CSS-wide keywords, rejected values, row spans and inline boxes. The font
+offset comes from the pinned ascent and descent, as the source explains.
+Keep this count separate from the 24 span cases.
+
 ## Separate controls
 
 [Native controls](../../crates/engine/tests/table_spans/controls.rs)
@@ -30,3 +39,7 @@ these adds rows here. See [ADR 233](../../docs/decisions/233-table-spans.md).
 At `099e3ef` 7 cases passed and 17 failed on Linux debug. No crashes or
 skips. [Revision 0.95-table.1](../../docs/progress.md#table-spans) passed
 24 of 24 in debug and release.
+
+At revision 0.95-table.1 4 alignment cases passed and 16 failed.
+[Revision 0.95-table.2](../../docs/progress.md#cell-alignment) passed 20 of 20
+in both profiles.

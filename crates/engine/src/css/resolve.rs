@@ -124,6 +124,7 @@ pub(super) fn resolve<'a>(
         specified
             .dimensions
             .resolve(name, parent, rem, sizing, &mut result);
+        specified.vertical.store(parent, &mut result);
         let (solid, colors) = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);
