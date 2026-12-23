@@ -163,6 +163,7 @@
 | [184 · Managed service contracts](184-service-contract.md) | Review only | M4, A03, S01–S04, exact launch identity, reuse and terminal evidence |
 | [185 · Scene storage](185-scene-storage.md) | Offline | M6, R06, R08–R09, S03, V01–V04, provisional origins and retained viewport ranges |
 | [186 · Nested float replay](186-flow-replay.md) | Offline fixtures | M6, R04–R09, S03, V01–V02, shifted static points, image ownership and document windows |
+| [191 · Reader chrome](191-reader-chrome.md) | Design study only | M7, D01, B01–B05, B08–B10, sidebar and ribbon comparison in offline fixtures |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

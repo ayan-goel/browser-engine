@@ -8,6 +8,7 @@ evolved and what has been demonstrated.
 | --- | --- |
 | What is the current contract? | [Specification](../SPEC.md) |
 | Where is each feature implemented? | [Implementation map](implementation.md) |
+| Which chrome direction is being studied? | [Field Notes and Ribbon](decisions/191-reader-chrome.md) and [offscreen captures](verification/shell.md#reader-chrome-study) |
 | What happened, and what remains? | [Progress log](progress.md) |
 | What blocks public loading at `f7572a4`? | [M4 network readiness review](network-readiness.md) |
 | Can the pinned roots support a first public read? | [Broker trust and dependency review](decisions/054-broker-trust.md) |
