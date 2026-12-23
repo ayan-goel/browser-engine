@@ -12,7 +12,7 @@ reviewer requirement in [ADR 139](139-apple-inputs.md). No outside contact,
 sharing of source or paid engagement. Distribution remains a separate
 decision. Keep the other [maintenance obligations](054-broker-trust.md#maintenance-and-scope).
 
-The owner accepts that the implementer may miss a familiar assumption.
+An implementer reviewing their own work may miss a familiar assumption.
 Counter that risk by recording the assumption, tracing it through the
 exact build and checking both accepted and refused inputs. Where two
 checks share code, say so. Keep separate references and kernel observations

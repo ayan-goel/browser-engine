@@ -20,6 +20,14 @@ controls, with earlier target evidence identified separately.
 | Document and renderer | [Response review](decisions/070-static-response-review.md) records the header and metadata assumptions. The [host](../crates/isolator/src/lib.rs) rejects imports, caps memory at 192 MiB, checks output bounds before copying and meters guest execution. | **Open.** Module validation precedes the fuelled store. Count host work and copies separately. Recheck header policy, image costs, cancellation and late replies in the integrated signed path. A test-only partial paint proves progress, not production isolation. |
 | Dependencies and target | The [source inventory](verification/network.md#audit-coverage) compares roles and unpacked bytes. [Apple inputs](decisions/139-apple-inputs.md) use remapped paths. The [signed record](decisions/140-signed-evidence.md) covers a different recipe and a synthetic service. | **Open.** Reconcile the exact toolchain, supported OS, advisory and license status, build scripts, native objects and actual signed slices. The two guest digests cannot substitute for one another. |
 
+The [dependency self-audit](decisions/144-audit-review.md) identifies
+seven changed webpki source paths in both Linux profiles. It also
+confirms the Wasmi loop dispatch selection. The controlled TLS peer
+shares ring with the client, limiting what interoperability establishes
+about the underlying library. The [fixed-path check](decisions/143-status-bundle.md)
+now refuses same-key certificate replacements in a synthetic review.
+No issuer evidence from that test is accepted by the browser.
+
 ## Reproduction
 
 Linux x86-64, Rust 1.88.0, offline release tests, one test thread.

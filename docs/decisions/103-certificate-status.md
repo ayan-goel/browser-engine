@@ -128,8 +128,7 @@ help without changing [ADR 020](020-tls.md).
 
 [ADR 113](113-ct-model.md) exercises these counts on synthetic inputs.
 [ADR 121](121-ct-reference.md) verifies three historical signatures
-with a separate Linux test. The product verifier and owner decision
-below remain open.
+with a separate Linux test. The product verifier still needs a separate decision.
 
 ### Proposed owner decision
 

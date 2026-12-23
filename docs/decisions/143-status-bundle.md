@@ -58,7 +58,7 @@ that history. No generated list enters the handshake.
 ## Decision before public use
 
 Require a separately approved offline issuer source covering the selected
-non-anchors, with independent review of the exact signed bytes, scope,
+non-anchors, with [personal review](149-personal-audit.md) of the exact signed bytes, scope,
 issue time and expiry, plus rollback protection across updates and
 restarts. The [locked parser](103-certificate-status.md#fresh-status-remains-open)
 discards thisUpdate. A retrieval date, a locally generated list or a

@@ -73,6 +73,7 @@ authenticated list updates with rollback refusal, and proof of zero GETs
 on missing evidence, errors or cancellation. Preserve the independent
 revocation and [activation gates](../gates.md#before-adding-network-privilege).
 The [platform option](103-certificate-status.md#proposed-owner-decision)
-still needs owner approval and proof of those properties, including no
+has [test-only approval](149-personal-audit.md). Production use still
+needs owner approval and proof of those properties, including no
 lookup, persistence or ambient trust. No change to the handshake, clocks,
 trust sources, dependencies or grants.

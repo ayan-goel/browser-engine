@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Dependency comparison replay
+
+**2026-12-22 · Revision 0.77-personal-audit.2 · M4 · F03, S04**
+
+Replayed the [three pinned comparisons](verification/network.md#review-deltas)
+on Linux after integrating the status review. All three archive hashes
+matched and the path report reproduced SHA-256
+`1f0b2c9885c3b664c792ab5941640e1c0b9fbda082fc7effb1a2e1b4ed38b7c7`.
+All 27 Python audit tests passed normally and optimized. The
+[self-audit](self-audit.md) now links the dependency findings to the
+browser boundaries. The Apple experiment remains test-only. Public
+admission and updated target evidence remain open.
+
 ## Personal self-audit
 
 **2026-12-22 · Revision 0.77-personal-audit.1 · M4 · F02–F03, S01–S04**

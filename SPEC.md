@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.77-personal-audit.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77-personal-audit.2 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -650,6 +650,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-personal-audit.2 | 2026-12-22 | [Dependency comparison replay](docs/progress.md#dependency-comparison-replay) links source evidence and status review scope (M4, F03, S04). |
 | 0.77-personal-audit.1 | 2026-12-22 | M4, F02–F03, S01–S04 [Personal self-audit](docs/progress.md#personal-self-audit) defines candidate review and limits the Apple trust experiment to offline tests. |
 | 0.77-target-paint.1 | 2026-12-22 | [Target paint replay](docs/progress.md#target-paint-replay) checks identical scenes and compares retained paints on Apple Silicon (M6, R08, V03–V04). |
 | 0.77-atomic-owner.1 | 2026-12-22 | [Single-use owner study](docs/progress.md#single-use-owner-study) evaluates a kernel-bound image and an exclusively waited fork for fixed work (M4, A03, S01–S04). No gate change. |
