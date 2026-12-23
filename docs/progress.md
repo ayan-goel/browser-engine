@@ -8,6 +8,42 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Service signing study
+
+**2026-12-22 · Revision 0.80-service-seal.1 · M4 · A03, S01–S04**
+
+[ADR 161](decisions/161-service-seal.md) keeps both XPC connections
+and adds signing rules to a separate ad hoc build. Each service names
+the app responsible for its launch. Each tool names its direct parent.
+An enclosing CDHash depends on its nested pins, so use identifiers in
+the reverse direction and retain the signed caller UUID. Ad hoc names
+and UUIDs provide no publisher assurance.
+
+At base `59ba4df`, the first release fixture passed. The first debug
+package stopped before execution at the [linkage check](decisions/158-link-audit.md).
+Apple nm showed local `_OPENSSL_memcpy` and `_OPENSSL_memset` definitions
+in unoptimized ring 0.17.14 objects. Keep the full check. Only this
+runner optimizes ring at level 3 in the debug broker build. The guest
+and reference also stay optimized. Fully unoptimized coverage is absent.
+
+The [final runs](verification.md#service-signing-study) at staged tree
+`906079beb07e82603d968273604aad5335d091ee` before documentation updates
+passed on arm64 macOS 27.2.1, SDK 27.2, Swift 6.4.2 and Rust 1.88.0.
+Debug and release each verified five strict signatures, grants and
+linkage, four exact embedded rules, caller pairing and
+[all nested hashes](decisions/161-service-seal.md#observed-packages).
+The fixed color page matched URL, title and 1,048,576 RGBA bytes in
+each. Four portable metadata tests passed under normal and optimized
+Python on Linux x86-64 and Mac. Both passed formatting and the
+single-engine guard. Strict Mac Clippy passed in both profiles for
+the broker library and controlled example, embedded interpreter and
+session library with the page ABI.
+
+Only positive signed operations ran. No refusal, active cancellation,
+terminal accounting, atomic worker binding or runtime grant evidence
+was collected. Keep adoption and public access blocked. No default
+build, permission, script or distribution change.
+
 ## Combined controls and paint
 
 **2026-12-22 · Revision 0.79 · M4, M6 · F03, R05–R09, S01–S04**

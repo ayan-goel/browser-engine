@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.79 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.80-service-seal.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -334,6 +334,15 @@ the Rust coordinator to both XPC services in a profile-free offline
 build. Resolve only compiled test responses. Release the document broker
 before the first raster and commit only checked replies to the current
 session. Never load the socket child or grant network access in this build.
+
+In the opt-in [service signing study](docs/decisions/161-service-seal.md),
+package both ordinary services together under fresh ad hoc test identities.
+Check a responsible app signing identifier on each XPC service and a
+parent service signing identifier on each tool. Preserve both XPC peer
+requirements, signed build pairing, exact nested hashes and sandbox grants.
+Report signature evidence separately from successful fixture delivery.
+Neither establishes launch refusal, exclusive caller identity, atomic
+worker binding or terminal accounting. Leave all ordinary builds unchanged.
 
 In a separate [access test](docs/decisions/129-composition-access.md),
 require all five signed roles in one offline composition to refuse read
@@ -728,6 +737,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.80-service-seal.1 | 2026-12-22 | [Service signing study](docs/progress.md#service-signing-study) examines declarative constraints and XPC pins on both offline services (M4, A03, S01–S04). No gate change. |
 | 0.79 | 2026-12-22 | [Combined controls and paint](docs/progress.md#combined-controls-and-paint) verify both signed study positions with the combined guest and reconcile offline policy checks (M4, M6, F03, R05–R09, S01–S04). |
 | 0.79-apple-viewport.1 | 2026-12-22 | [Apple viewport comparisons](docs/progress.md#apple-viewport-comparisons) repeat the paired paint checks on arm64 (M6, R08, V03–V04). |
 | 0.79-link-audit.1 | 2026-12-22 | [Verifier linkage audit](docs/progress.md#verifier-linkage-audit) checks test-only trust APIs in the signed reader and synthetic composition (M4, F03, S04). |

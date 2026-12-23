@@ -174,6 +174,11 @@ owner for every scan and frame. The callback reports observations for
 the offscreen test. A real UI still needs asynchronous scheduling and
 a foreground generation check before presentation.
 
+The [service signing study](../decisions/161-service-seal.md) uses this
+driver unchanged for one offscreen color page. Its private package adds
+launch rules at signing time. Both services retain their ordinary workers
+and peer checks.
+
 The [access build](../decisions/129-composition-access.md) compiles an
 extra same-file extension with a private copy of this driver. It submits
 a mismatched scan and an out-of-order fetch on the two existing clients.

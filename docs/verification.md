@@ -102,6 +102,29 @@ also checks native objects and the embedded guest.
 Keep [signing evidence](decisions/105-audit-scope.md#signed-build-and-closure)
 specific to the target build.
 
+### Service signing study
+
+On Linux or macOS run `python3 -B tests/service-seal/test_metadata.py`
+and repeat with `-BO` for optimized Python. These controls use only
+synthetic display text and plist fields. In a private physical checkout
+on Apple Silicon with the macOS 27.2 SDK and cached Wasm target, run
+the [separate build](../tests/service-seal/run.sh) with the first eight
+hex digits of the current session in uppercase. For example,
+
+```sh
+sh tests/service-seal/run.sh debug 416E11E1
+sh tests/service-seal/run.sh release 416E11E1
+```
+
+Each invocation adds a fresh UUID suffix. Require five strict ad hoc
+signatures, matching grants, the two responsible app and two parent
+rules, one signed build pairing and four exact nested pins. Require the
+offscreen [client](../tests/service-seal/main.swift) to match the fixed
+URL, title and first 1,048,576 RGBA bytes against the ordinary reference.
+Keep the guest, reference and ring optimized in both profiles. No identity
+selection, external input, access probes or refusal trials. See
+[ADR 161](decisions/161-service-seal.md) for what the checks establish.
+
 ### Verifier linkage audit
 
 For [ADR 158](decisions/158-link-audit.md) run

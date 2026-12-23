@@ -137,6 +137,7 @@
 | [158 · Verifier linkage audit](158-link-audit.md) | Local checks | M4, F03, S04, direct and static certificate API evidence for signed roles |
 | [159 · Offline CRL staging](159-issuer-check.md) | Manual maintenance only | M4, F03, S04, pinned issuer signatures, full list scope, number and times |
 | [160 · Manual trial maintenance](160-trial-maintenance.md) | Offline tests only | M4, F03, S04, fixed publishers, freshness and private rollback record |
+| [161 · Service signing study](161-service-seal.md) | Opt-in only | M4, A03, S01–S04, responsible app and parent constraints alongside XPC requirements |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
