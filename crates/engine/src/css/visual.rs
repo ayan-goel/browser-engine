@@ -15,6 +15,7 @@ pub(super) struct Geometry {
 
 #[derive(Default)]
 pub(super) struct Draft {
+    pub sticky: super::sticky::Draft,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
 }
 
@@ -23,12 +24,16 @@ impl Draft {
         let gradient = self.image.resolve(None, parent.gradient(), |stops| {
             stops.map(|s| s.resolve(output, rem))
         });
-        Effects { gradient }
+        Effects {
+            gradient,
+            sticky: self.sticky.resolve(output, parent, rem),
+        }
     }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Effects {
+    pub sticky: super::sticky::Offsets,
     pub gradient: Option<super::Linear>,
 }
 

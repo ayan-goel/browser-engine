@@ -53,6 +53,7 @@ mod selector;
 mod space;
 #[cfg(test)]
 mod space_trim_tests;
+mod sticky;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

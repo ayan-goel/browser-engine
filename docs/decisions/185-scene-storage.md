@@ -27,6 +27,8 @@ at the root after the final item order is known. An absolute-only
 result leaves the slot empty. Fixed descendants, clips, paint and
 reverse hits use the original range ordering and binary search.
 The display list, public methods and debug fields are unchanged.
+[ADR 214](214-sticky-flow.md) later adds an optional final state for
+sticky ranges sharing this slot.
 
 ## Cost and rollback
 

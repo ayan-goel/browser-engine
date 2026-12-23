@@ -110,11 +110,11 @@ impl<'a> Plan<'a> {
                         {
                             plan.numbers.insert(id, value);
                         }
-                        if style.positioned() {
-                            // Keep the outer run-in sequence intact across
-                            // an out-of-flow sibling, even inside a prefix.
+                        if style.positioned() || style.sticky() {
                             plan.positioned.insert(id, plan.positioned.len());
-                        } else if heading.is_none() {
+                        }
+                        // Only out-of-flow siblings leave the sequence intact.
+                        if !style.positioned() && heading.is_none() {
                             stack.push(Visit::Boundary(sequence.inline_parent));
                             if display.is_run_in() {
                                 heading = Some(entry);

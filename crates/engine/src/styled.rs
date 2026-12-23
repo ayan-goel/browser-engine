@@ -21,6 +21,7 @@ mod position;
 mod replacement;
 mod ruby;
 mod run_in;
+mod sticky;
 mod table;
 mod trim;
 use input::{Flow, Input, Measure};

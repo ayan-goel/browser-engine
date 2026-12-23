@@ -9,6 +9,7 @@ pub(super) struct Contexts<'a> {
     pub counter: Option<marker::Counter>,
     pub widths: table::Blocks,
     pub grids: Vec<grid::Rows<'a>>,
+    pub sticky: sticky::Collector,
     measuring_cell: bool,
 }
 
@@ -21,6 +22,7 @@ impl<'a> Contexts<'a> {
             counter: None,
             widths: Default::default(),
             grids: Vec::new(),
+            sticky: Default::default(),
             measuring_cell: probe.is_some(),
         }
     }
@@ -191,6 +193,8 @@ impl<'a> Contexts<'a> {
                         &mut flow.scene,
                         link,
                     );
+                    self.sticky
+                        .close(self.suspended.len(), &start, self.block_style, flow);
                 }
                 self.block_style = outer;
                 lines.block_style = Some(outer);

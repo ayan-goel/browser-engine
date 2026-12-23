@@ -1,4 +1,5 @@
-//! Automatic insets. Format each positioned subtree once for sizing and
+//! Merge finished sticky layers with automatic-inset jobs in stacking order.
+//! Format each independent subtree once for sizing and
 //! once at its used width. A nested box becomes a new job, never a call
 //! back into layout while its parent is still being formatted.
 use super::*;
@@ -20,12 +21,18 @@ struct Containing {
     fixed: bool,
 }
 
+enum Job {
+    Point(Origin),
+    Header(usize),
+}
+
 pub(super) fn place<'a>(
     input: &'a Input<'a>,
     tables: &'a table::Tables<'a>,
     sizes: &mut atomic::Sizes,
     scene: &mut Scene,
     width: f64,
+    mut layers: Vec<sticky::Layer>,
 ) {
     let viewport = Containing {
         x: 0.,
@@ -34,16 +41,34 @@ pub(super) fn place<'a>(
     };
     let order = &input.plan.as_ref().expect("source positions").positioned;
     let mut pending = Vec::new();
-    let schedule = |scene: &mut Scene, parent: Containing, pending: &mut Vec<_>| {
-        // A table header can arrive out of order. Visit positioned siblings
-        // in source order, with each parent's own descendants above it.
-        let mut points = std::mem::take(&mut scene.placement).into_origins();
-        points.sort_unstable_by_key(|point| order[&point.id]);
-        pending.extend(points.into_iter().rev().map(|point| (point, parent)));
-    };
-    schedule(scene, viewport, &mut pending);
+    let schedule =
+        |scene: &mut Scene, parent: Containing, pending: &mut Vec<_>, headers: &[sticky::Layer]| {
+            // Sort only new siblings. The LIFO walk keeps each subtree together
+            // and uses source order to break ties even after table movement.
+            let first = pending.len();
+            let points = std::mem::take(&mut scene.placement).into_origins();
+            pending.extend(points.into_iter().map(|point| (Job::Point(point), parent)));
+            pending.extend((0..headers.len()).map(|index| (Job::Header(index), parent)));
+            pending[first..].sort_unstable_by_key(|(job, _)| {
+                let id = match job {
+                    Job::Point(point) => point.id,
+                    Job::Header(index) => headers[*index].id,
+                };
+                std::cmp::Reverse((input.styles[&id].stack_level(), order[&id]))
+            });
+        };
+    schedule(scene, viewport, &mut pending, &layers);
     let mut ranges = Vec::new();
-    while let Some((point, parent)) = pending.pop() {
+    let mut sticky = Vec::new();
+    while let Some((job, parent)) = pending.pop() {
+        let point = match job {
+            Job::Point(point) => point,
+            Job::Header(index) => {
+                let layer = &mut layers[index];
+                layer.place(scene, input.styles[&layer.id].top(), &mut sticky);
+                continue;
+            }
+        };
         let style = &input.styles[&point.id];
         let fixed = style.position.fixed();
         let basis = if fixed { viewport } else { parent };
@@ -81,7 +106,7 @@ pub(super) fn place<'a>(
             width: inner + (inset.left - border.left) + (inset.right - border.right),
             fixed: fixed || parent.fixed,
         };
-        schedule(&mut child.scene, containing, &mut pending);
+        schedule(&mut child.scene, containing, &mut pending, &[]);
         let first = scene.items.len();
         let height = scene.height;
         atomic::append(scene, child.scene, 0., 0.);
@@ -96,7 +121,12 @@ pub(super) fn place<'a>(
     }
     // INVARIANT: All origins, including nested ones, have left the scene
     // before replay. Only nonempty ranges need storage after layout.
-    if !ranges.is_empty() {
+    if !sticky.is_empty() {
+        scene.placement = crate::layout::Placement::Layers(Box::new(crate::layout::Layers {
+            fixed: ranges,
+            sticky,
+        }));
+    } else if !ranges.is_empty() {
         scene.placement = crate::layout::Placement::Fixed(ranges);
     }
 }

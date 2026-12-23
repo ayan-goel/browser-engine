@@ -29,13 +29,18 @@ fn position_is_non_inherited_and_precedes_outer_role_adjustment() {
 
 #[test]
 fn position_rejects_whole_invalid_values_and_recovers() {
+    assert_eq!(declarations("position:sticky").len(), 1);
+    assert_eq!(
+        style("<span id=x style='position:sticky'>", "x").display,
+        Display::Inline
+    );
     for value in ["FiXeD", r"\61 bsolute", " /**/ ABSOLUTE /**/"] {
         let page = format!("<span id=x style='position:{value}'>");
         assert_eq!(style(&page, "x").display, Display::Block);
     }
     for value in [
         "relative",
-        "sticky",
+        "sticky sticky",
         "abs/**/olute",
         "static fixed",
         "fixed()",

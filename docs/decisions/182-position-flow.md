@@ -95,6 +95,10 @@ geometry, including fixed fragments. No navigation or URL rule changes.
 
 ## Limits and rollback
 
+[ADR 214](214-sticky-flow.md) later adds sticky page offsets and
+nonnegative sibling stack levels. The limits below describe the
+original automatic-inset slice.
+
 Only horizontal left-to-right automatic insets and default stacking
 are covered. No explicit inset, relative or sticky offset, z-index,
 transformed containing block, vertical percentage basis or general

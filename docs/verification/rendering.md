@@ -796,6 +796,37 @@ checks stable style and pixel addresses, skipped hidden JPEG, changing
 link geometry and retained focus. Keep the pinned color fixture checks
 and ordinary plain page navigation in the same run.
 
+## Sticky block flow
+
+For [ADR 214](../decisions/214-sticky-flow.md) use a cached Linux
+toolchain with the wasm32 target. Run both profiles against one rebuilt
+release module. Continue independent checks after any failure.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+sha256sum -c tests/wpt/SHA256SUMS
+sha256sum -c tests/fixtures/SHA256SUMS
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+sha256sum "$BROWSER_RENDER_MODULE"
+for flag in '' --release; do
+    nice -n 12 cargo test --locked --offline $flag -p engine --lib -- css:: styled:: paint:: --nocapture --test-threads=1
+    nice -n 12 cargo test --locked --offline $flag -p engine --test sticky_flow --test wpt --test mixed_contexts --test gradients --no-fail-fast -- --nocapture --test-threads=1
+    nice -n 12 cargo test --locked --offline $flag -p isolator --features paint-checkpoint --lib --test sticky_flow --test position --no-fail-fast -- --nocapture --test-threads=1
+    nice -n 12 cargo clippy --locked --offline $flag -p engine --lib --test sticky_flow --test wpt --test mixed_contexts --test gradients -- -D warnings
+    nice -n 12 cargo clippy --locked --offline $flag -p isolator --features paint-checkpoint --lib --test sticky_flow --test position -- -D warnings
+done
+```
+
+Require all [32 sticky inputs](../../tests/compat/sticky_flow.md)
+and separately all [592 pinned observations](../../tests/wpt/README.md#combined-observations).
+Check 232, 176 and 592 byte ceilings for computed style, declaration
+and specified style. The scrolled native frame must match the expected
+ink and links, including pinned focus and release at the content bottom.
+Compare v4 bytes and hit destinations under all four masks. Preserve
+the [fixed paint observations](../decisions/071-paint-checkpoint.md)
+and record their diagnostics separately from compatibility results.
+
 ## Automatic positioned boxes
 
 Run `cargo test --offline --locked -p browser --lib reader::` with

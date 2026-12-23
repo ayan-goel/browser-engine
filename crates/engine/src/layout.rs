@@ -61,6 +61,20 @@ pub(crate) enum Placement {
     Empty,
     Pending(Vec<Origin>),
     Fixed(Vec<Range<usize>>),
+    Layers(Box<Layers>),
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) struct Layers {
+    pub fixed: Vec<Range<usize>>,
+    pub sticky: Vec<StickyRange>,
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) struct StickyRange {
+    pub items: Range<usize>,
+    pub start: f64,
+    pub travel: f64,
 }
 
 impl Placement {
@@ -78,19 +92,20 @@ impl Placement {
         match self {
             Self::Empty => Vec::new(),
             Self::Pending(points) => points,
-            Self::Fixed(_) => unreachable!("only provisional scenes can move"),
+            Self::Fixed(_) | Self::Layers(_) => unreachable!("only provisional scenes can move"),
         }
     }
 
     fn fixed(&self) -> &[Range<usize>] {
         match self {
             Self::Fixed(ranges) => ranges,
+            Self::Layers(layers) => &layers.fixed,
             _ => &[],
         }
     }
 }
 
-// Static origins move with provisional child scenes. Only the fixed
+// Static origins move with provisional child scenes. Only final
 // item ranges survive placement, so a finished scene holds no DOM handles.
 #[derive(Debug, PartialEq)]
 pub(crate) struct Origin {
@@ -112,6 +127,8 @@ impl std::fmt::Debug for Scene {
             .field("links", &self.links);
         if let Placement::Fixed(ranges) = &self.placement {
             scene.field("fixed", ranges);
+        } else if let Placement::Layers(layers) = &self.placement {
+            scene.field("layers", layers);
         }
         scene.finish()
     }

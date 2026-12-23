@@ -25,7 +25,7 @@ pub(in crate::styled) fn background(
 ) {
     // Even transparent positioned boxes cover earlier links. Retain their
     // inert hit surface without making an ordinary text wrapper opaque to hits.
-    if style.positioned() {
+    if style.positioned() || style.sticky() {
         surface(scene, rect, style.background, link);
     } else {
         fill(scene, rect, style.background, link);
@@ -54,6 +54,7 @@ pub(in crate::styled) fn decorate(
     // A linked table or independent box owns gaps around
     // its children. Plain inline links can rely on the text hits alone.
     if !style.positioned()
+        && !style.sticky()
         && style.background & 255 == 0
         && style.gradient().is_none()
         && b == crate::css::Edges::all(0.)

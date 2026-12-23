@@ -71,9 +71,9 @@ impl Block {
 }
 
 pub(super) struct BoxStart {
-    first: usize,
+    pub first: usize,
     top: f64,
-    bottom: f64,
+    pub bottom: f64,
     pub left: f64,
     pub y: f64,
     width: f64,
@@ -145,7 +145,7 @@ impl BoxStart {
     }
 
     pub fn close(
-        self,
+        &self,
         child: Block,
         parent: &mut Block,
         style: &Computed,
@@ -161,7 +161,7 @@ impl BoxStart {
     // Grid rows need the natural border box before they can distribute
     // spare height and paint. All other blocks can decorate immediately.
     pub fn finish(
-        self,
+        &self,
         mut child: Block,
         parent: &mut Block,
         style: &Computed,

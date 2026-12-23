@@ -81,15 +81,28 @@ impl Scene {
         fixed.get(at).is_some_and(|range| range.contains(&index))
     }
 
+    pub(crate) fn item_scroll(&self, index: usize, scroll: f64) -> f64 {
+        if scroll == 0. || self.fixed_at(index) {
+            return 0.;
+        }
+        if let super::Placement::Layers(layers) = &self.placement {
+            let at = layers.sticky.partition_point(|r| r.items.end <= index);
+            if let Some(range) = layers.sticky.get(at)
+                && range.items.contains(&index)
+            {
+                // Freeze at the inset, then resume scrolling at the parent
+                // edge. Subtract only the travel left after initial placement.
+                return scroll.min(range.start).max(scroll - range.travel);
+            }
+        }
+        scroll
+    }
+
     /// Accept a clipped viewport point and scroll offset in CSS pixels.
     pub fn hit_test_scrolled(&self, x: f64, y: f64, scroll: f64) -> Option<usize> {
         // Stop at the first visible hit, even if a non-link covers a link.
         for (index, item) in self.items.iter().enumerate().rev() {
-            let row = if scroll == 0. || self.fixed_at(index) {
-                y
-            } else {
-                y + scroll
-            };
+            let row = y + self.item_scroll(index, scroll);
             if item.visible().contains(x, row) {
                 return item.link;
             }
