@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 from publishers import TARGETS, digest
 from refresh import PublicText, reason, refresh
-from review import Policy
 from state import DAY, Refused, Store
+from synthetic import policy
 
 
 class Refresh(unittest.TestCase):
@@ -37,8 +37,8 @@ class Refresh(unittest.TestCase):
             def verify(key, raw, now):
                 return dict(issued=now, expires=now + 60, sha256=digest(raw), number=123)
 
-            pins = {k: digest(b"{}") for k in TARGETS if k not in ("rootca3", "e2m03")}
-            with patch("refresh.APPROVED", Policy(pins, date)):
+            files = dict.fromkeys(TARGETS, b"{}")
+            with patch("refresh.APPROVED", (policy(files, date, date),)):
                 refresh(folder, get, verify, lambda: date)
                 date += DAY
                 with self.assertRaises(Refused):

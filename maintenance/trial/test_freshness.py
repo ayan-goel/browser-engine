@@ -1,4 +1,5 @@
 """Validate time evidence with existing signed DER and a simulated slow check."""
+from base64 import b64encode
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -11,8 +12,10 @@ from unittest.mock import patch
 import issuers
 from publishers import TARGETS, digest
 from refresh import reason, refresh
-from review import Policy
+from review import evaluate
+from snapshots import restore
 from state import DAY, Refused, Store
+from synthetic import policy
 
 ISSUE = 1798761600
 FIXTURES = Path(__file__).resolve().parents[2] / "tests/mac-crypto/fixtures"
@@ -22,7 +25,7 @@ class Freshness(unittest.TestCase):
     def test_expiry_during_final_verification_never_publishes(self):
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
             folder = Path(temp) / "private"
-            pins = {k: digest(b"{}") for k in TARGETS if k not in ("rootca3", "e2m03")}
+            files = dict.fromkeys(TARGETS, b"{}")
             elapsed = 0
 
             def verify(key, data, now):
@@ -30,8 +33,10 @@ class Freshness(unittest.TestCase):
                 elapsed += 1
                 return dict(issued=ISSUE, expires=ISSUE + 4, number=7, sha256=digest(data))
 
-            with patch("refresh.APPROVED", Policy(pins, ISSUE)), self.assertRaises(Refused):
-                refresh(folder, lambda _: b"{}", verify, lambda: ISSUE + elapsed)
+            reviews = (policy(files, ISSUE, ISSUE),)
+            with patch("refresh.APPROVED", reviews), self.assertRaisesRegex(Refused, "CRL lifetime"):
+                refresh(folder, files.__getitem__, verify, lambda: ISSUE + elapsed)
+            self.assertEqual(elapsed, 4)
             with Store(folder) as store:
                 self.assertEqual(store.snapshots, [])
                 self.assertEqual(store.last, ISSUE)
@@ -51,6 +56,28 @@ class Freshness(unittest.TestCase):
         self.pin.start()
         self.addCleanup(self.pin.stop)
 
+    def test_restore_rechecks_both_synthetic_signatures_at_use(self):
+        files = dict.fromkeys(TARGETS, b"{}")
+        reviews = (policy(files, ISSUE - 5, ISSUE),)
+        for role, name in (("rootca3", "root-list"), ("e2m03", "issuer-list")):
+            path, pin = self.pins[name]
+            files[role] = path.read_bytes()
+            self.assertEqual(digest(files[role]), pin)
+        pins = {"rootca3": self.pins["root"], "e2m03": self.pins["issuer"]}
+        with patch.object(issuers, "_PINS", pins):
+            item = evaluate(files, ISSUE, reviews, issuers.check_crl)
+            verify = unittest.mock.Mock(wraps=issuers.check_crl)
+            restored = restore([item], ISSUE + 1, reviews, verify)
+            for role in pins:
+                self.assertEqual(restored[role], files[role])
+                verify.assert_any_call(role, files[role], ISSUE + 1)
+            wrong, pin = self.pins["wrong-key"]
+            self.assertEqual(digest(wrong.read_bytes()), pin)
+            item["data"]["e2m03"] = b64encode(wrong.read_bytes()).decode()
+            item["e2m03"]["sha256"] = pin
+            with self.assertRaisesRegex(Refused, "CRL verification"):
+                restore([item], ISSUE + 1, reviews, issuers.check_crl)
+
     def observations(self, name, at, expected):
         path, pin = self.pins[name]
         raw = path.read_bytes()
@@ -64,15 +91,17 @@ class Freshness(unittest.TestCase):
         for final in (ISSUE - 1, ISSUE + 1):
             with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
                 folder = Path(temp) / "local"
-                pins = {k: digest(b"{}") for k in TARGETS if k not in ("rootca3", "e2m03")}
+                files = dict.fromkeys(TARGETS, b"{}")
                 clock = iter([ISSUE, ISSUE, ISSUE, ISSUE, final])
 
                 def verify(key, data, now):
                     return dict(issued=now, expires=now + 60, number=1, sha256=digest(data))
 
-                policy = Policy(pins, ISSUE - 7 * DAY)
-                with patch("refresh.APPROVED", policy), self.assertRaises(Refused):
-                    refresh(folder, lambda _: b"{}", verify, lambda: next(clock))
+                reviews = (policy(files, ISSUE - 7 * DAY, ISSUE - 7 * DAY),)
+                error = "clock rollback" if final < ISSUE else "CT publication age"
+                with patch("refresh.APPROVED", reviews), self.assertRaisesRegex(Refused, error):
+                    refresh(folder, files.__getitem__, verify, lambda: next(clock))
+                self.assertIsNone(next(clock, None))
                 with Store(folder) as state:
                     self.assertEqual(state.snapshots, [])
                     self.assertEqual(state.last, ISSUE)

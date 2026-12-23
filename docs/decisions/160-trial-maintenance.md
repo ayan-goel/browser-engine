@@ -42,14 +42,15 @@ also checks time immediately before replacing the record.
 Only an authenticated publication with established reuse permission
 can supply a [review](../../maintenance/trial/review.py). No such record
 is included. A later change would need the exact reviewed list digest,
-authenticated publication time, schema and both policy digests, with
+authenticated publication bounds, schema and both policy digests, with
 the grounds for reuse and provenance recorded. Neither a hash computed
 from a download nor the retrieval time establishes those facts.
 A successful HTTPS connection alone cannot authorize a snapshot.
 The tool reports bounded metadata and policy excerpts for manual review.
 It cannot turn them into approval. An unreviewed set is discarded.
-[ADR 162](162-ct-age.md) models publication intervals offline. It supplies
-no review record and does not change this procedure.
+[ADR 170](170-ct-window.md) applies the [interval model](162-ct-age.md)
+to synthetic reviews and rechecks each retained set against independent
+review material and both issuer signatures on restart.
 
 ## Local record
 
