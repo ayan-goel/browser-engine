@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.75 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.76-signed-evidence.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -575,6 +575,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.76-signed-evidence.1 | 2026-12-22 | [Signed artifact observations](docs/progress.md#signed-artifact-observations) associate the five local executables with a checked source tree and embedded module (M4, A03, S01–S04). |
 | 0.75 | 2026-12-22 | [Pre-line guest calibration](docs/progress.md#pre-line-guest-calibration) requires the same two distinct partial surfaces on the combined renderer (R06, R08–R09, S03). |
 | 0.75-signed-access.1 | 2026-12-22 | [Development-signed access checks](docs/progress.md#development-signed-access-checks) combine the five-role fixture with a bound Raster launch (A03, S01–S03). |
 | 0.75-issuer-seven.1 | 2026-12-22 | M4, F03, S04 [DHL issuer archive](docs/progress.md#dhl-issuer-archive) matches the ninth missing DER and checks its historical CA path offline. Six gaps remain. No trust or gate change. |

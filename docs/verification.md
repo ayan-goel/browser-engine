@@ -91,6 +91,18 @@ with the actual signed artifacts. The separate [Linux replay](decisions/114-audi
 checks registry and generated sources. Keep [signing evidence](decisions/105-audit-scope.md#signed-build-and-closure)
 specific to the target build.
 
+### Signed artifact evidence
+
+Only with local development signing approval, use a clean checkout
+with no previous target cache and the existing Wasm toolchain. Run
+`sh tests/composition/run.sh --signed-composition --evidence` on arm64
+macOS. Preserve the single ARTIFACTS line only on exit zero. Check the
+reported tree against the intended commit with
+`git rev-parse HEAD^{tree}`. The output must also include both independent
+caller refusals. Use `python3 -B tests/composition/test_artifacts.py`
+on either host for the [portable controls](decisions/140-signed-evidence.md).
+No ordinary build or ad hoc run selects an identity.
+
 ### Composed access checks
 
 On Apple Silicon with the same prerequisites, run the ordinary

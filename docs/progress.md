@@ -8,6 +8,17 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed artifact observations
+
+**2026-12-22 · Revision 0.76-signed-evidence.1 · M4 · A03, S01–S04**
+
+Add an explicit [five-file observation](decisions/140-signed-evidence.md)
+to the local development composition. The three portable controls verify
+architecture, module placement and direct import handling, including
+missing, duplicated and foreign module cases. The three signing input
+tests and shell syntax passed on Linux. An actual record requires a
+clean source revision and the separate signed run. No product change.
+
 ## Shared launch controls
 
 **2026-12-22 · M4 · A03, S01–S04**

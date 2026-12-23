@@ -1,10 +1,12 @@
 """Check the complete signed offline process tree before running the session."""
 from pathlib import Path
+import json
 import os
 import plistlib
 import subprocess
 import sys
 
+import artifacts
 from access import controls as access
 from pins import controls, configurations, check_pins
 
@@ -12,7 +14,8 @@ app = Path(sys.argv[1])
 identifier = sys.argv[2]
 instrumented = sys.argv[3:] == ["--access"]
 development = identifier == "local.browser-engine.rust.signedpages"
-if sys.argv[3:] and not (instrumented and (development or identifier == "local.browser-engine.rust")):
+evidence = development and len(sys.argv) == 5 and sys.argv[3] == "--evidence"
+if sys.argv[3:] and not evidence and not (instrumented and (development or identifier == "local.browser-engine.rust")):
     raise SystemExit("Unexpected composition mode")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaged"))
 from verify import SANDBOX, check, signature
@@ -67,6 +70,8 @@ if development:
 else:
     check(identifier == "local.browser-engine.rust" and leaf == "-", "Unexpected signing mode")
 
+if evidence:
+    before = artifacts.observe(app, sys.argv[4])
 run = subprocess.run([app / "Contents/MacOS/Browser"], check=True, timeout=90,
                      env={}, stdin=subprocess.DEVNULL, cwd="/", stdout=subprocess.PIPE)
 if instrumented:
@@ -75,3 +80,10 @@ sys.stdout.buffer.write(run.stdout)
 
 if development:
     controls(app, identifier, leaf, verify_bundle)
+
+if evidence:
+    # The caller mismatch controls sign only clones. Recheck the original
+    # seal and bytes after both controls before publishing any hashes.
+    verify_bundle(app, identifier)
+    check(before == artifacts.observe(app, sys.argv[4]), "Artifact evidence changed")
+    print("ARTIFACTS " + json.dumps(before, sort_keys=True))

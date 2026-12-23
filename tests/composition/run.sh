@@ -6,6 +6,14 @@ mkdir -p "$CARGO_TARGET_DIR"
 host=crates/platform-macos
 src="$host/Renderer"
 mode=${1:---composition}
+test "$#" -le 2
+evidence=
+if test "$#" = 2; then
+    test "$mode" = --signed-composition && test "$2" = --evidence || exit 2
+    evidence=$(git write-tree)
+    git diff --quiet
+    test -z "$(git ls-files --others --exclude-standard)"
+fi
 . "$host/Pages/signing.sh"
 select_signer "$mode"
 work=$(mktemp -d "$CARGO_TARGET_DIR/composition.XXXXXXXX")
@@ -47,4 +55,6 @@ seal "$app" "$identifier" "$sandbox"
 codesign --verify --strict --deep "$app"
 sh tests/network-child.sh "$app"
 python3 -B tests/composition/test_pins.py
-printf '%s\n' "$identity" | python3 -B tests/composition/verify.py "$app" "$identifier"
+set --
+if test -n "$evidence"; then set -- --evidence "$evidence"; fi
+printf '%s\n' "$identity" | python3 -B tests/composition/verify.py "$app" "$identifier" "$@"
