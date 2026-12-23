@@ -3,7 +3,8 @@
 **2026-12-22 · M4 · F03, S04 · Offline evidence only, public use blocked**
 
 Eight of the [15 gaps](102-trial-review.md#alternate-certificates) now have
-exact DER evidence. Seven remain unresolved. Preserve the original gap
+exact DER evidence from this review. [ADR 127](127-issuer-seven.md)
+later resolved line 1 from DHL's archive. Preserve the original gap
 list so the [CCADB export comparison](103-certificate-status.md#inputs-and-scope)
 remains reproducible. Keep [all denials](../../crates/tls/src/certificate/status.rs),
 the clock, trust set and [activation conditions](../gates.md#before-adding-network-privilege).
@@ -43,7 +44,7 @@ cannot substitute for the bytes.
 | 14 | f878b3df | 5674244 | 11,087 | 18f1fc7f |
 | 15 | ff1dd21f | 73136199 | 14,364 | 18f1fc7f |
 
-These responses describe this retrieval only. The seven unresolved records
+These responses describe this retrieval only. The seven gaps at this stage
 are all reported expired and revoked. No conclusion about their signatures,
 keys, actual constraints, alternative issuers or archive availability.
 

@@ -162,7 +162,8 @@ The [independent pre-trial review](decisions/102-trial-review.md)
 rechecked IANA, Mozilla trust and dependency records at `0583628`.
 [Path exclusions](decisions/103-certificate-status.md) cover all 15
 fingerprints absent from the PEM exports. [Eight exact matches](decisions/126-issuer-review.md)
-leave seven DER gaps. Fresh status, CT, audit coverage and signed
+and the [DHL archive](decisions/127-issuer-seven.md) leave six DER gaps.
+Fresh status, CT, audit coverage and signed
 integration remain open. Repeat on the trial date. The clock did not move.
 [Synthetic issuer status](decisions/112-issuer-status.md) covers one
 fixture path only. No real CRLs or durable rollback protection.

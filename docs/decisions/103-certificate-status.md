@@ -70,8 +70,9 @@ and resolve the other 14 at the next review. An exact certificate denial
 does not cover different DER, and an SPKI denial covers only that encoding.
 
 [ADR 126](126-issuer-review.md#bayerische-ssl-ca-2017-01) subsequently
-confirmed this exact DER, the key and two CA paths. Seven of the 15
-original gaps still lack DER. The snapshot and key exclusions stand.
+confirmed this exact DER, the key and two CA paths. After the
+[DHL match](127-issuer-seven.md), six of the 15 original gaps still
+lack DER. The snapshot and key exclusions stand.
 
 ## Fresh status remains open
 

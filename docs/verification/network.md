@@ -463,6 +463,33 @@ Do not follow URLs in certificates or reports.
    additions. Keep the historical reference roots separate from the
    retained set. Remove the temporary inputs after review.
 
+### DHL issuer archive
+
+For [ADR 127](../decisions/127-issuer-seven.md#exact-match), use a separate
+private directory. Check the three linked DHL responses against the PEM
+hashes. Decode each single PEM with Python `ssl.PEM_cert_to_DER_cert`.
+Save the raw target as `8585944.der`, the intermediate as `6E32A35B.der`
+and the historical root as `EBD41040.der`. Never install these certificates
+or follow links inside them. Run on Linux with Python 3.12 and OpenSSL 3.0.13.
+
+```sh
+python3 -B crates/tls/tests/status/issuer_review.py --dhl "$directory"
+```
+
+Require all three pins, one historical CA path and four specific
+[refusals](../decisions/127-issuer-seven.md#path-evidence). Repeat with
+each file missing, empty, truncated, extended by a byte or replaced by
+another input. Require failure before any path check. Omitting `--dhl`
+selects the original 13-input replay and requires its own files.
+
+To repeat the [archive comparison](../decisions/127-issuer-seven.md#remaining-gaps),
+check each CSV hash, read its two columns with a CSV parser and compare
+every decoded DER digest to its reported fingerprint and the gap list.
+Compare both issuer files byte for byte. Check the 112 PEM comments in
+the [pinned root source](../decisions/102-trial-review.md#trust-inputs)
+by comparing DER subjects and exported DER SubjectPublicKeyInfo using
+the installed cryptography library. Remove temporary inputs after review.
+
 ### Synthetic issuer status
 
 Run the [ADR 112](../decisions/112-issuer-status.md) cases with the

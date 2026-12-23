@@ -8,6 +8,39 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## DHL issuer archive
+
+**2026-12-22 · Revision 0.75-issuer-seven.1 · M4 · F03, S04 · Partial**
+
+[ADR 127](decisions/127-issuer-seven.md) matches line 1 of the original
+15 gaps against a superseded DHL certificate. The 2014–2016 archived
+CCADB exports had no match in 1,942 rows. The 1998 and 2012 files
+confirmed both issuers. Neither those exports nor Mozilla's revocation
+reports resolved lines 5, 6, 7, 10, 11 or 13. Keep all denials.
+
+Use [a separate replay](verification/network.md#dhl-issuer-archive) so
+loss of the earlier archive bodies cannot block verification of this
+path. The two runs now require separate invocations. Before the change
+the reviewer interpreted `--dhl` as a directory. On Ubuntu 24.04.5
+x86-64 at `1f9d279`, Python 3.12.3 and OpenSSL 3.0.13 matched three pins,
+one historical success, missing issuer, target expiry and two separate
+SHA-1 refusals. The five checks made zero network calls under
+`strace -f -e trace=execve,network`. Temporary controls rejected all
+15 missing or modified inputs. Default mode still required its original
+files. The full ADR 126 replay and complete name screen were not rerun.
+Cryptography 41.0.7 found no subject or exported key match for the
+three inputs among the 112 pinned root PEMs.
+
+Rust 1.88.0, one build job, incremental builds off.
+`cargo test --offline --locked -p tls --lib certificate::status`
+passed 14 tests with 25 filtered in each of debug and release. TLS
+formatting, strict all-target TLS Clippy, the three status fixture
+checksums, the single-engine guard, 162 documents and staged whitespace
+checks passed. No workspace suite, Mac, live peer or browser runs.
+Trust, clock, licenses, dependencies and public gates are unchanged.
+Exact bytes for six records, fresh status, CT, audit coverage and
+signed integration remain open.
+
 ## Cross-platform controls
 
 **2026-12-22 · Revision 0.74.1 · M4, M6 · S03, V03–V04**
