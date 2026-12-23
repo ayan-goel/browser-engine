@@ -171,6 +171,7 @@
 | [192 · Structural selectors](192-structural.md) | Offline fixtures | M6, X1, R03, R05–R06, R08–R09, S03, V01–V04, bounded An+B, element order and restyle |
 | [193 · HSL theme colors](193-hsl.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, angle normalization, literal conversion, variables and exact masked frames |
 | [194 · Emergency text wrapping](194-overflow-wrap.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, inherited overflow-wrap, bounded cluster fitting and intrinsic minima |
+| [195 · Block edge costs](195-row-cost.md) | Offline | M6, R05–R06, R08–R09, S03, V01–V04, automatic dimensions, pixel edges and bottom margins |
 | [196 · Field Notes start screen](196-field-notes.md) | Design study only | M7, D01, B01–B05, three offline chapter actions in a separate AppKit study |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

@@ -46,6 +46,11 @@ impl Block {
     }
 
     pub(super) fn dimensions(&self, style: &Computed) -> (Option<f64>, Option<f64>) {
+        // With two auto axes there is no declaration to convert, even
+        // under border-box. Placement still applies padding and borders.
+        if style.auto_dimensions() {
+            return (None, None);
+        }
         let basis = Some(self.width);
         let declared = (
             style.width().pixels(basis),
@@ -83,28 +88,27 @@ impl BoxStart {
         independent: bool,
     ) -> (Self, Block) {
         let width = parent.width;
-        let length = |n| px(n, width).unwrap_or(0.);
-        let m = style.margin();
-        let p = style.padding();
+        let (m, p) = style.block_edges(width);
         let b = style.border_width;
         // Leave the parent's cursor at the previous border edge until
         // close. An empty ordinary block can extend this same margin.
         parent
             .pending
             .get_or_insert_default()
-            .include(length(m.top));
-        let left = length(p.left) + b.left;
-        let right = length(p.right) + b.right;
-        let top = length(p.top) + b.top;
-        let bottom = length(p.bottom) + b.bottom;
-        let available = width - length(m.left) - length(m.right) - left - right;
+            .include(m.top.unwrap_or_default());
+        let left = p.left + b.left;
+        let right = p.right + b.right;
+        let top = p.top + b.top;
+        let bottom = p.bottom + b.bottom;
+        let available =
+            width - m.left.unwrap_or_default() - m.right.unwrap_or_default() - left - right;
         let inner = declared_width.unwrap_or(available).max(0.);
         let spare = (available - inner).max(0.);
         let offset = match (m.left, m.right) {
-            (Length::Auto, _) if style.display.is_atomic() || style.positioned() => 0.,
-            (Length::Auto, Length::Auto) => spare / 2.,
-            (Length::Auto, _) => spare,
-            _ => length(m.left),
+            (None, _) if style.display.is_atomic() || style.positioned() => 0.,
+            (None, None) => spare / 2.,
+            (None, _) => spare,
+            (Some(left), _) => left,
         };
         let x = parent.x + offset;
         let y = parent.next_y();
@@ -163,7 +167,7 @@ impl BoxStart {
         style: &Computed,
         scene: &mut Scene,
     ) -> Option<Rect> {
-        let margin = px(style.margin().bottom, parent.width).unwrap_or(0.);
+        let margin = px(style.bottom_margin(), parent.width).unwrap_or(0.);
         let marked = style.display.is_list_item()
             && style.list_style_type != crate::css::ListStyleType::None;
         if child.pending.is_none() && !marked {

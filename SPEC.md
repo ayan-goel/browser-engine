@@ -987,6 +987,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.87-structural.1 | 2026-12-23 | [Structural selectors](docs/progress.md#structural-selectors) add bounded child positions and local list and table checks (M6, X1, R03, R05–R06, R08–R09, S03, V01–V04). |
 | 0.87-hsl.1 | 2026-12-23 | [HSL theme colors](docs/progress.md#hsl-theme-colors) in the existing offline cascade, with independent authored observations and masked guest frames (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.87-wrap.1 | 2026-12-23 | [Emergency text wrapping](docs/progress.md#emergency-text-wrapping) in offline styled lines and intrinsic sizing (M6, X1, R05–R09, S03, V01–V04). |
+| 0.87-row-cost.1 | 2026-12-23 | [Block edge costs](docs/progress.md#block-edge-costs) compare repeated layouts against the integrated engine (M6, R05–R06, R08–R09, S03, V01–V04). No behavior, limit or gate change. |
 | 0.86 | 2026-12-23 | [Local compatibility verification](docs/progress.md#local-compatibility-verification) joins the 108 authored observations, short-page measurements and offscreen chrome study (M6, M7, D01, X1, R05–R09, S03). |
 | 0.86-page-patterns.1 | 2026-12-23 | [Local page patterns](docs/progress.md#local-page-patterns) exercise combined selectors, sizing and alignment at two widths (M6, X1, R05–R09, V01–V04). |
 | 0.86-attribute.1 | 2026-12-23 | [HTML attribute selectors](docs/progress.md#html-attribute-selectors) for offline fixtures and separate local observations (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

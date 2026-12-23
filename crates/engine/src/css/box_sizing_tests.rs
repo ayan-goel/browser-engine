@@ -92,8 +92,48 @@ fn both_axis_tags_round_trip_at_zero_under_either_mode() {
                 let page =
                     format!("<div id=x style='box-sizing:{mode};width:{width};height:{height}'>");
                 let x = style(&page, "x");
+                assert_eq!(x.auto_dimensions(), w == Length::Auto && h == Length::Auto);
                 assert_eq!((x.box_sizing(), x.width(), x.height()), (sizing, w, h));
             }
         }
+    }
+}
+
+#[test]
+fn block_edges_keep_distinct_sides_and_resolve_the_bottom_margin_on_resize() {
+    // Nonzero, asymmetric values expose swapped coefficients. A single
+    // different unit must still use its own basis and range restriction.
+    for (bottom, expected) in [
+        ("-7px", [Some(-7.), Some(-7.)]),
+        ("auto", [None, None]),
+        ("5%", [Some(8.), Some(16.)]),
+        ("calc(5% - 10px)", [Some(-2.), Some(6.)]),
+    ] {
+        let page =
+            format!("<div id=x style='margin:1px 2px {bottom} 4px;padding:5px 6px 7px 8px'>");
+        let x = style(&page, "x");
+        let m = x.margin();
+        assert_eq!([m.top, m.right, m.left], [1., 2., 4.].map(Length::Px));
+        assert_eq!(x.padding(), [5., 6., 7., 8.].map(Length::Px).into());
+        assert_eq!(x.bottom_margin(), m.bottom);
+        for (basis, bottom) in [160., 320.].into_iter().zip(expected) {
+            assert_eq!(x.bottom_margin().pixels(Some(basis)), bottom);
+            let (margin, padding) = x.block_edges(basis);
+            assert_eq!(margin, [Some(1.), Some(2.), bottom, Some(4.)].into());
+            assert_eq!(padding, [5., 6., 7., 8.].into());
+        }
+    }
+}
+
+#[test]
+fn a_mixed_padding_side_keeps_its_range_when_margins_are_pixels() {
+    let x = style(
+        "<div id=x style='padding:1px 2px 3px calc(5% - 10px)'>",
+        "x",
+    );
+    for (basis, left) in [(160., 0.), (320., 6.)] {
+        let (margin, padding) = x.block_edges(basis);
+        assert_eq!(margin, [Some(0.); 4].into());
+        assert_eq!(padding, [1., 2., 3., left].into());
     }
 }

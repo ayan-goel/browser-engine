@@ -1,6 +1,7 @@
 """Recalculate paired reports and check independent offline work counters."""
 from pathlib import Path
 import runpy
+from statistics import median
 from struct import unpack_from
 import unittest
 
@@ -29,6 +30,62 @@ class ShortLayout(unittest.TestCase):
         reference = {line for line in old if line.startswith("# workload")}
         reference.add("# workload short 8 201 0 1024 [1, 125, 4518] [3, 125, 1792]")
         self.assertEqual(headers, reference)
+
+    def test_row_cost_reports(self):
+        checks = test_paint_work.PaintRunner()
+        for kind in ("layout", "replay"):
+            cases = study["CASES"] if kind == "layout" else study["REPLAY"]
+            checks.check_reports(f"row-{kind}", "KiB", 4 + 29 * len(cases), cases,
+                                 ("wide", "narrow"), f"short-{kind}-a.txt")
+        # The integrated baseline has different CSS work from the original
+        # probe. Compare fuel within this pair and frame lengths across both.
+        self.assertEqual(self.rows("alloc"), self.row_report("alloc"))
+        increases = {}
+        for prior, current in zip(self.rows("guest")[1:], self.row_report("guest")[1:], strict=True):
+            values = current.split()
+            self.assertEqual(values[:3], prior.split()[:3])
+            before, memory, after, peak = map(int, values[3:])
+            self.assertTrue(0 < min(before, after) <= max(before, after) <= 500_000_000)
+            self.assertEqual(peak, memory)
+            self.assertTrue(0 < memory <= 192 << 20)
+            if after >= before:
+                increases[tuple(values[:2])] = after - before
+        # Pin both measured increases in this archive. A change to any
+        # other direction needs review, independent of the runtime budget.
+        self.assertEqual(increases, {("color", "1024"): 391765, ("color", "320"): 392549})
+
+    def row_report(self, name):
+        return (ROOT / "results" / f"row-{name}.txt").read_text().splitlines()
+
+    def test_repeated_row_reports(self):
+        lines = iter(self.row_report("repeat"))
+        reference = self.row_report("layout-a")
+        for case, count in (("1000", 20), ("10000", 6), ("100000", 6)):
+            start, = [i for i, s in enumerate(reference) if s.startswith(f"# workload {case} ")]
+            self.assertEqual(next(lines), reference[start - 1])
+            for run in range(count):
+                self.assertEqual(next(lines), f"# run {run}")
+                self.assertEqual(next(lines), reference[start])
+                rows = []
+                for i in range(-3, 20):
+                    name, index, slot, *times = next(lines).split()
+                    self.assertEqual((name, int(index), int(slot)), (case, i, i % 2))
+                    self.assertEqual(len(times), 4)
+                    self.assertGreater(min(map(int, times)), 0)
+                    if i >= 0:
+                        rows.append(list(map(int, times)))
+                self.assertRegex(next(lines), r"^# peak_KiB [1-9]\d* [1-9]\d*$")
+                for column, width in enumerate(("wide", "narrow")):
+                    row = next(lines).split()
+                    self.assertEqual(row[:3], ["#", "summary", width])
+                    a = [r[column] for r in rows]
+                    b = [r[column + 2] for r in rows]
+                    expected = []
+                    for values in (a, b, [y - x for x, y in zip(a, b, strict=True)]):
+                        center = median(values)
+                        expected.extend((center, median(abs(t - center) for t in values)))
+                    self.assertEqual(list(map(float, row[3:])), expected)
+        self.assertEqual(list(lines), ["# complete"])
 
     def test_short_apple_replays(self):
         checks = test_paint_work.PaintRunner()

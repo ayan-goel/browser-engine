@@ -1,0 +1,64 @@
+# 1000 9000
+1000 1000 6039 0 1024 [497, 497, 497] [497, 497, 497]
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 24.37      0.68     0.68                             engine::styled::traversal::walk
+  7.89      0.90     0.22                             engine::styled::boxes::decoration::paint_edges
+  5.73      1.06     0.16                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  5.73      1.22     0.16                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  5.38      1.37     0.15                             engine::styled::boxes::BoxStart::open
+  5.02      1.51     0.14                             engine::styled::fragments::paint
+  4.66      1.64     0.13                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::into_row
+  4.66      1.77     0.13                             engine::styled::fragments::emit
+  4.66      1.90     0.13                             frame_dummy
+  3.23      1.99     0.09                             core::array::drain::drain_array_with
+  2.51      2.06     0.07                             engine::styled::boxes::BoxStart::finish
+  2.51      2.13     0.07                             engine::styled::lines::Lines::finish
+  2.15      2.19     0.06                             engine::styled::input::with_images
+  2.15      2.25     0.06                             <[A] as core::slice::cmp::SlicePartialEq<B>>::equal
+  1.79      2.30     0.05                             engine::styled::lines::blocks::<impl engine::styled::lines::Lines>::finish_block
+  1.79      2.35     0.05                             engine::styled::marker::number
+  1.43      2.39     0.04                             engine::css::box_sizing::<impl engine::css::computed::Computed>::content_size
+  1.43      2.43     0.04                             engine::css::edges::Edges<T>::resolve
+  1.43      2.47     0.04                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare
+  1.43      2.51     0.04                             <core::hash::sip::Hasher<S> as core::hash::Hasher>::write
+  1.08      2.54     0.03                             core::slice::<impl [T]>::rotate_left
+  1.08      2.57     0.03                             <[A] as core::slice::cmp::SlicePartialEq<B>>::equal
+  0.72      2.59     0.02                             core::hash::BuildHasher::hash_one
+  0.72      2.61     0.02                             engine::styled::boxes::Block::dimensions
+  0.72      2.63     0.02                             engine::styled::links::compact_links
+# 100000 60
+100000 100000 600039 0 1024 [49997, 49997, 49997] [49997, 49997, 49997]
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  Ts/call  Ts/call  name
+ 25.97      0.80     0.80                             engine::styled::traversal::walk
+  9.74      1.10     0.30                             engine::styled::fragments::paint
+  7.47      1.33     0.23                             <[A] as core::slice::cmp::SlicePartialEq<B>>::equal
+  7.14      1.55     0.22                             engine::styled::boxes::BoxStart::open
+  6.17      1.74     0.19                             engine::styled::boxes::decoration::paint_edges
+  5.52      1.91     0.17                             engine::styled::boxes::Block::dimensions
+  4.87      2.06     0.15                             engine::styled::links::compact_links
+  4.22      2.19     0.13                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::text
+  3.90      2.31     0.12                             frame_dummy
+  2.92      2.40     0.09                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::into_row
+  2.27      2.47     0.07                             <core::iter::adapters::map::Map<I,F> as core::iter::traits::iterator::Iterator>::fold
+  2.27      2.54     0.07                             engine::styled::fragments::emit
+  1.95      2.60     0.06                             engine::styled::lines::blocks::<impl engine::styled::lines::Lines>::finish_block
+  1.95      2.66     0.06                             engine::styled::boxes::BoxStart::finish
+  1.95      2.72     0.06                             <[A] as core::slice::cmp::SlicePartialEq<B>>::equal
+  1.62      2.77     0.05                             engine::styled::input::with_images
+  1.30      2.81     0.04                             core::array::drain::drain_array_with
+  1.30      2.85     0.04                             engine::css::edges::Edges<T>::resolve
+  1.30      2.89     0.04                             engine::styled::lines::Lines::finish
+  0.65      2.91     0.02                             core::hash::BuildHasher::hash_one
+  0.65      2.93     0.02                             engine::css::compute_with_policy
+  0.65      2.95     0.02                             engine::styled::lines::content::<impl engine::styled::lines::Lines>::prepare
+  0.65      2.97     0.02                             engine::styled::marker::number
+  0.32      2.98     0.01                             __rustc::__rdl_alloc
+  0.32      2.99     0.01                             core::slice::<impl [T]>::rotate_left

@@ -269,6 +269,40 @@ Compare [nine text packets](../../benchmarks/metrics-speed.md#guest-correctness-
 on Linux, including the typed refusal above the scalar limit.
 Recheck [partial paint](../decisions/071-paint-checkpoint.md) separately.
 
+## Block edge costs
+
+For [ADR 195](../decisions/195-row-cost.md) repeat the [pinned
+comparison](../../benchmarks/row-cost.md#reproduction) first. Then use
+one Linux job, Rust 1.88.0 and cached inputs under Bash at nice level 12.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+sha256sum -c tests/fixtures/SHA256SUMS
+sha256sum -c tests/wpt/SHA256SUMS
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+for flag in '' --release; do
+    cargo test --offline --locked $flag -p engine --lib -- css:: styled:: paint::
+    cargo test --offline --locked $flag -p engine --test box_sizing --test page_patterns --test wpt --test mixed_contexts --test flow_replay --no-fail-fast -- --nocapture
+    cargo clippy --offline --locked $flag -p engine --lib --tests -- -D warnings
+    cargo test --offline --locked $flag -p isolator --features paint-checkpoint,cost-probe --test box_sizing --test page_patterns --lib --no-fail-fast -- --test-threads=1 --nocapture
+done
+rustfmt --edition 2024 --config skip_children=true --check crates/engine/src/{css/{lengths,box_sizing_tests},styled/boxes}.rs
+python3 -B benchmarks/test_paint_work.py
+python3 -B benchmarks/test_short_layout.py
+sh tests/single-engine.sh
+python3 tests/documentation.py
+git diff --cached --check
+```
+
+Check auto against zero and percentage dimensions in both modes,
+pixel edges with distinct signed sides, each fallback margin unit
+and calculated padding before and after resize. Preserve the [sizing
+and depth controls](#box-sizing), link hits and cancellation replay.
+Compare all 22 allocation rows, 16 guest replies and per-request fuel
+and memory. Record both original paint observations even on failure.
+Leave the fixed positions and the guest budgets unchanged.
+
 ## Short line measurement
 
 For [ADR 190](../decisions/190-short-layout.md) repeat the [paired
