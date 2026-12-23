@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Combined media controls
+
+**2026-12-23 · Revision 0.94-media.1 · M6 · X1, R05–R09, S03**
+
+Register all [700 local observations](../tests/compat/README.md)
+and both guest comparisons for bundled fonts. Run progressive JPEG
+beside the packed PNG and existing image admission checks in
+[serial isolation](../tests/isolated.sh). The [GIF selector](decisions/222-gif-frames.md)
+remains native and explicit. Keep [external stills](decisions/225-local-codecs.md)
+and [VM reservation](decisions/224-vm-queue.md) opt-in because they
+use separate temporary builds. Neither changes the reader launch path.
+
 ## Bookmark actions
 
 **2026-12-23 · Revision 0.94-bookmarks.1 · M2 · B10, P01–P04**

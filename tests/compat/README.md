@@ -27,7 +27,8 @@ Nothing here represents measurements of a live site.
 | [Block overflow](overflow_scroll.md) | 24 | Match mode, geometry and destination after a requested scroll. |
 | [Block transforms](basic_transforms.md) | 36 | Check the transformed rectangle or unchanged fallback. |
 | [Sticky headers](sticky_flow.md) | 32 | Match the header and underlying content across document scroll. |
-| Total | 652 | Count each input once. |
+| [Bundled font faces](bundled_faces.md) | 48 | Resolve physical font, inheritance, recovery width and fallback. |
+| Total | 700 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

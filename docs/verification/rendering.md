@@ -450,12 +450,12 @@ from unsupported names and no partial application of an invalid pair.
 
 ## Local page patterns
 
-Run the [652 original cases](../../tests/compat/README.md) separately
+Run the [700 original cases](../../tests/compat/README.md) separately
 from the pinned observations. Require 48 attribute, 24 box sizing,
 24 text alignment, 12 page pattern, 48 structural, 48 HSL, 24 emergency
 break, 12 directory, 48 selector list, 48 font shorthand, 48 logical
-edge, 48 media width, 48 variable box, 24 form, 32 gradient, 24 rounded corner, 24 overflow, 36 transform and
-32 sticky matches with no omissions. For the directory,
+edge, 48 media width, 48 variable box, 24 form, 32 gradient, 24 rounded corner, 24 overflow, 36 transform,
+32 sticky and 48 bundled font matches with no omissions. For the directory,
 check the [literal suffix and both hit edges](../../tests/compat/directory.md)
 and the guest's six-digit link under every style policy. Check
 the two-width geometry and all four mask boundaries against that
@@ -464,15 +464,15 @@ the right edge. Check the one half-pixel negative control too.
 
 ```sh
 cargo test --locked --offline -p engine --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges --test form_paint --test gradients \
-    --test rounded_borders --test overflow_scroll --test basic_transforms --test sticky_flow -- --nocapture
+    --test rounded_borders --test overflow_scroll --test basic_transforms --test sticky_flow --test bundled_faces -- --nocapture
 sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
 cargo test --locked --offline -p isolator --release --features embedded --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges --test form_paint --test gradients \
-    --test rounded_borders --test overflow_scroll --test basic_transforms --test sticky_flow -- --test-threads=1
+    --test rounded_borders --test overflow_scroll --test basic_transforms --test sticky_flow --test bundled_faces -- --test-threads=1
 ```
 
 Repeat engine tests with `--release` and guest tests without it. The
-[serial isolation run](../../tests/isolated.sh) includes all nineteen local
+[serial isolation run](../../tests/isolated.sh) includes all twenty local
 guest groups on the same release module as the other document tests.
 
 Run the [five interaction checks](../../crates/engine/tests/mixed_effects.rs)
