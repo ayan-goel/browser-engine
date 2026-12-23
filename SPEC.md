@@ -757,6 +757,11 @@ owner and the ordinary service builds separate.
   at logical width divided by zoom and transform pointer input once. macOS owns
   backing scale. Scroll without parsing. Compare recolor, text edit, resize and
   scale changes with full recomputation. Reject obsolete frames.
+  Use that same CSS width for [offline reader media rules](docs/decisions/202-reader-width.md)
+  at preparation, delivery and reflow. Recompute width-dependent styles
+  on width changes even when the initial query missed. Reuse decoded
+  fixture images and width-independent styles. Keep hidden content out
+  of the scene and clear focus when the ordered link targets change.
 
 ## Networking
 
@@ -1027,6 +1032,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.89-media.1 | 2026-12-23 | [Screen width queries](docs/progress.md#screen-width-queries) in the offline cascade (M6, X1, R05–R06, R08–R09, F04, S03, V01–V04). |
+| 0.89-reader-width.1 | 2026-12-23 | [Reader media widths](docs/progress.md#reader-media-widths) apply logical viewport changes to prepared and active offline fixtures (M6, X1, B04–B05, N01–N02, R05–R09, S03). |
 | 0.88 | 2026-12-23 | [Reading list and tab verification](docs/progress.md#reading-list-and-tab-verification) covers 384 local cases, independent tab selection and signed fixture checks (M6, M7, X1, D01, R05–R09, S03). |
 | 0.88-reading-list.1 | 2026-12-23 | [Reading list checks](docs/progress.md#reading-list-checks) compare local typography, selectors and margins with explicit controls under each style policy (M6, X1, R05–R09, V01–V04). |
 | 0.88-study-tabs.1 | 2026-12-23 | [Offscreen tab selection](docs/progress.md#offscreen-tab-selection) checks local reader identity, close, zoom and background delivery (M7, D01, B01–B05). |

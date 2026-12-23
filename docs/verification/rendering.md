@@ -682,6 +682,24 @@ and number versus pixel inheritance. At both viewports, restyle the
 container to 200, 300 and 400 px. Require 15, 20 and 25 px line heights
 and the corresponding link bounds.
 
+## Reader media widths
+
+Run `cargo test --offline --locked -p browser --lib reader:: -- --test-threads=1`
+in debug and with `--release` before the test filter. The [synthetic
+cases](../../crates/browser/src/reader/width_tests.rs) use the trusted
+color page identity. At 399.75 CSS px the home link ends at 25 px.
+At 400 px the guide link takes its index and ends at 35 px. Require
+cleared focus, a fresh click on the guide, one PNG shared by two
+placements, its coral stripe at row 45 and fallback for a stylesheet
+used as an image. Zoom back across the boundary and compare fresh
+scenes. Change size or zoom between dispatch and commit, including a
+stopped result and a max-width rule that hides the last link.
+
+The [ordinary reflow control](../../crates/browser/src/reader/resources.rs)
+checks stable style and pixel addresses, skipped hidden JPEG, changing
+link geometry and retained focus. Keep the pinned color fixture checks
+and ordinary plain page navigation in the same run.
+
 ## Automatic positioned boxes
 
 Run `cargo test --offline --locked -p browser --lib reader::` with

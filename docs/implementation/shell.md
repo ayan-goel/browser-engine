@@ -26,7 +26,9 @@ also drive these operations synchronously.
    ticket instead. The new job's `ticket()` supersedes the old hop.
 3. Move the job to a bounded worker and call `prepare` with local metrics.
    Discard an empty result. Return a completion to the owner for
-   `commit(result, measure)`. Only success produces a new history commit.
+   `commit(result, measure)`. If the viewport changed, delivery uses
+   [the latest CSS width](../decisions/202-reader-width.md) for both
+   conditional styles and layout. Only success produces a new history commit.
 4. Use `cancel(ticket)` for delayed stop and `fail(ticket, error)` for a
    loading failure. On idle renderer loss, pass the affected root to
    `begin` with `renderer-failed`. Drop the reader on close. See

@@ -319,8 +319,9 @@ Ignore a height requiring an unavailable width, including auto widths and
 the absent small viewport fallback. Resolve percentages against the
 element's computed font. Evaluate signed operands before clamping the
 result to a nonnegative finite value. Inherit numbers as factors and
-lengths or percentages as pixels. A resize can reuse the map when
-the screen width flag is false. A new style pass recomputes it.
+lengths or percentages as pixels. Container calculations alone do not
+require a new style pass on resize. Recompute them with the rest of
+the cascade when the screen width flag requires a fresh pass.
 Negative literals remain invalid.
 
 ## Fixture rendering
@@ -365,9 +366,12 @@ still requires whole-run positioning.
 
 **Styled fixture.** `fixture://reader/color.html` adds a third document,
 with one linked stylesheet and three compiled images. Each resource class
-has its own exact allowlist. Prepare computed styles and decoded images
-once per document and reuse them until replacement. A failed resource
-cannot grant a new document destination.
+has its own exact allowlist. Reuse decoded images until replacement.
+Keep computed styles across resizes unless [the cascade depends on
+viewport width](../decisions/202-reader-width.md). In that case prepare
+referenced bundled images even under hidden ancestors and let current
+layout determine visibility. A failed resource cannot grant a new
+document destination.
 
 **Styled flow.** Use the CSS viewport as the initial containing block.
 Resolve percentage widths, margins and padding against the content width.

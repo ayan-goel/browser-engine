@@ -59,6 +59,38 @@ prior corpus, runtime budget, dependency, permission or public gate
 changes. Caller integration and its guest coverage
 remain separate. No Mac, live site or workspace-wide checks here.
 
+## Reader media widths
+
+**2026-12-23 · Revision 0.89-reader-width.1 · M6 · X1, B04–B05, N01–N02, R05–R09, S03**
+
+[ADR 202](decisions/202-reader-width.md) uses one logical width for
+the cascade and layout. A changed width on delivery follows the same
+path as a resize of the displayed page, after ticket validation. Keep
+ordinary styles and decoded pixels. Preparing all referenced bundled
+pictures for a page with media rules can spend space on a hidden image
+but keeps decoding off the main thread. Clear keyboard focus if the
+ordered link targets change, even when the focused index still fits.
+
+On `4931bb7` all three new [media tests](verification/rendering.md#reader-media-widths)
+failed. Two kept the home link and one retained the only link after zoom.
+The ordinary reuse control passed. An initial engine stub still missed
+those three cases. A separate static layout check exposed whitespace
+between image tags in the synthetic markup. Adjacent tags isolate the
+fallback text from collapsed spaces.
+
+Linux x86-64, Rust 1.88.0, one offline build job. In a private archive
+of the base with the candidate engine sources and this reader, all 35
+reader tests passed in both debug and release. The 400 px transition
+changed the link at index zero, exposed two placements of one PNG and
+painted the expected coral pixel. A stopped completion left the old
+page installed. Strict browser Clippy on all targets with `--no-deps`
+passed in both profiles. Scoped rustfmt, the single-engine guard,
+documentation and staged whitespace checks passed.
+
+The reader commit depends on the engine's `compute_for_width`. Repeat
+against the integrated tree. No workspace-wide, protocol, guest or
+Mac checks here. No fixture, shell, dependency, permission or gate change.
+
 ## Reading list and tab verification
 
 **2026-12-23 · Revision 0.88 · M6, M7 · X1, D01, R05–R09, S03**

@@ -42,7 +42,7 @@ impl Load {
             self.parses
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let doc = html::parse([page.html], None)?;
-            let assets = Assets::prepare(&page, &doc);
+            let assets = Assets::prepare(&page, &doc, self.width);
             let scene = assets.render(&doc, self.width, measure);
             Ok(Replacement {
                 title: document_title(&doc),
@@ -78,7 +78,9 @@ impl Reader {
             // decoded inputs but never publish geometry for an obsolete width.
             let width = self.viewport.width();
             if next.width != width {
-                next.scene = next.assets.render(&next.doc, width, measure);
+                next.scene = next
+                    .assets
+                    .reflow(&slot.nav.entry.page, &next.doc, width, measure);
             }
             self.doc = next.doc;
             self.assets = next.assets;

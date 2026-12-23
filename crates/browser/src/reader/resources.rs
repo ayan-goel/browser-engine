@@ -8,24 +8,37 @@ use std::collections::HashMap;
 #[derive(Default)]
 pub(super) struct Assets {
     styles: Option<HashMap<NodeId, Computed>>,
+    width_dependent: bool,
     pictures: HashMap<NodeId, Picture>,
     pub images: Images,
 }
 
+fn styles_for_width(page: &Page, doc: &Document, width: f64) -> (HashMap<NodeId, Computed>, bool) {
+    css::compute_for_width(
+        doc,
+        &|href| page.sheet(href),
+        css::InlinePolicy::default(),
+        width,
+    )
+}
+
 impl Assets {
-    pub fn prepare(page: &Page, doc: &Document) -> Self {
+    pub fn prepare(page: &Page, doc: &Document, width: f64) -> Self {
         let mut assets = Self::default();
         if !page.styled() {
             return assets;
         }
-        let styles = css::compute(doc, &|href| page.sheet(href));
+        let (styles, width_dependent) = styles_for_width(page, doc, width);
         let mut decoded = HashMap::new();
         let mut pending = vec![doc.root()];
         while let Some(id) = pending.pop() {
             let Some(node) = doc.get(id) else { continue };
-            if styles
-                .get(&id)
-                .is_some_and(|style| style.display == css::Display::None)
+            // A later width can reveal a hidden ancestor. Prepare those
+            // bundled images here so reflow never decodes on the UI thread.
+            if !width_dependent
+                && styles
+                    .get(&id)
+                    .is_some_and(|style| style.display == css::Display::None)
             {
                 continue;
             }
@@ -55,7 +68,23 @@ impl Assets {
             }
         }
         assets.styles = Some(styles);
+        assets.width_dependent = width_dependent;
         assets
+    }
+
+    pub fn reflow(
+        &mut self,
+        page: &Page,
+        doc: &Document,
+        width: f64,
+        measure: Measure<'_>,
+    ) -> Scene {
+        // The document and sheets are immutable. A query that misses at
+        // this width still requires reevaluation on the next width change.
+        if self.width_dependent {
+            self.styles = Some(styles_for_width(page, doc, width).0);
+        }
+        self.render(doc, width, measure)
     }
 
     pub fn render(&self, doc: &Document, width: f64, measure: Measure<'_>) -> Scene {
@@ -64,6 +93,43 @@ impl Assets {
                 self.pictures.get(&id).copied()
             }),
             None => layout(doc, width, measure),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::history::Navigation;
+
+    #[test]
+    fn ordinary_reflow_retains_styles_and_pixels_and_skips_hidden_images() {
+        let mut page = Page::home().destination(crate::site::COLOR).unwrap();
+        page.html = br#"<img style="display:none" src="pattern.jpg">
+            <a href="guide.html"><img src="pattern.png" style="width:50%"></a>"#;
+        let measure = |_: &str, _: Font| 10.;
+        let mut reader = Reader::new().unwrap();
+        reader.event("resize", 320., 240., &measure);
+        let ticket = reader.provision(Navigation::append(page)).unwrap();
+        let job = reader.dispatch(ticket, None).unwrap();
+        assert!(reader.commit(job.prepare(&measure).unwrap(), &measure));
+        reader.event("next", 0., 0., &measure);
+
+        // Compare addresses within one document to catch replacement even
+        // when recomputation would produce the same style and pixel values.
+        let styles = reader.assets.styles.as_ref().unwrap();
+        let (&id, style) = styles.iter().next().unwrap();
+        let original = std::ptr::from_ref(style);
+        let pixels = reader.images().get(0).unwrap().rgba.as_ptr();
+        let link = reader.scene.link_bounds(0).unwrap();
+        for (action, width) in [("resize", 800.), ("zoom-in", 0.)] {
+            reader.event(action, width, 240., &measure);
+            let current = &reader.assets.styles.as_ref().unwrap()[&id];
+            assert_eq!(std::ptr::from_ref(current), original);
+            assert_eq!(reader.images().get(0).unwrap().rgba.as_ptr(), pixels);
+            assert!(reader.images().get(1).is_none());
+            assert!(reader.scene.link_bounds(0).unwrap().width > link.width);
+            assert_eq!(reader.snapshot().focus, Some(0));
         }
     }
 }

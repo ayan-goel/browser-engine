@@ -178,6 +178,7 @@
 | [199 · Logical margins and padding](199-logical-edges.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, horizontal LTR side mapping, cascade and resize |
 | [200 · Independent study tabs](200-study-tabs.md) | Design study only | M7, D01, B01–B05, selection and close with separate local readers |
 | [201 · Screen width queries](201-media-width.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, F04, S03, V01–V04, bounded sheet selection and resize invalidation |
+| [202 · Reader media widths](202-reader-width.md) | Offline fixtures | M6, X1, B04–B05, N01–N02, R05–R09, S03, logical width during preparation and reflow, image reuse and focus |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
