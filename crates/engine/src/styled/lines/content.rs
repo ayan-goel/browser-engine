@@ -25,7 +25,14 @@ impl<'a> Lines<'a> {
             for part in text.split_inclusive(|c: char| c.is_ascii_whitespace()) {
                 let word = part.trim_ascii_end();
                 self.append(word, style, mode, flow);
-                if word.len() != part.len() {
+                if mode == WhiteSpace::PreLine && part.ends_with('\n') {
+                    // The decoder already folded CRLF. Finish even an empty line
+                    // and discard pending space from any preceding inline.
+                    self.finish(flow, Some(style.line_height));
+                    // Closing padding may occupy the next line before its first
+                    // text or image. It cannot end trimming across inline edges.
+                    self.suppress_space = true;
+                } else if word.len() != part.len() && !self.suppress_space {
                     // Later collapsed spaces retain their break opportunities,
                     // even though the first space owns the visible advance.
                     let space = self.space.get_or_insert(Space {
@@ -46,8 +53,7 @@ impl<'a> Lines<'a> {
             part: Part::Image(image),
             width: image.width(),
         });
-        self.content_count += 1;
-        self.boundary_wraps = Some(parent_wraps);
+        self.record_content(parent_wraps);
     }
 
     fn append(&mut self, text: &str, style: Inline, mode: WhiteSpace, flow: &mut Flow<'_>) {
@@ -56,8 +62,13 @@ impl<'a> Lines<'a> {
         }
         self.prepare(flow, false);
         self.insert_text(self.word.len(), text, style);
+        self.record_content(mode.wraps());
+    }
+
+    fn record_content(&mut self, wraps: bool) {
+        self.suppress_space = false;
         self.content_count += 1;
-        self.boundary_wraps = Some(mode.wraps());
+        self.boundary_wraps = Some(wraps);
     }
 
     fn insert_text(&mut self, at: usize, text: &str, style: Inline) {

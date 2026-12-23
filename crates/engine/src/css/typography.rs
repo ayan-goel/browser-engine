@@ -172,6 +172,7 @@ fn white_space(values: &[Token<'_>]) -> Option<WhiteSpace> {
         [] if is("normal") || is("collapse") || is("wrap") => Some(Normal),
         [] if is("pre") => Some(Pre),
         [] if is("nowrap") => Some(NoWrap),
+        [] if is("pre-line") || is("preserve-breaks") => Some(PreLine),
         [Name(second) | EscapedName(second)] => {
             let pair = |a, b| {
                 (is(a) && escaped::matches(second, b)) || (is(b) && escaped::matches(second, a))
@@ -180,6 +181,8 @@ fn white_space(values: &[Token<'_>]) -> Option<WhiteSpace> {
                 Some(Normal)
             } else if pair("collapse", "nowrap") {
                 Some(NoWrap)
+            } else if pair("preserve-breaks", "wrap") {
+                Some(PreLine)
             } else {
                 pair("preserve", "nowrap").then_some(Pre)
             }

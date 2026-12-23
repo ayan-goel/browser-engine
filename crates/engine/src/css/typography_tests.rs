@@ -154,7 +154,7 @@ fn pinned_white_space_declarations_before_cascade() {
         let count = super::declaration::declarations(&css).len();
         assert_eq!(count, expected, "{case:?}");
     }
-    assert_eq!((accepted, invalid, known), (15, 18, 39));
+    assert_eq!((accepted, invalid, known), (20, 18, 34));
 }
 
 #[test]
@@ -166,6 +166,11 @@ fn whitespace_requires_one_complete_supported_combination() {
         "preserve",
         "nowrap nowrap",
         "pre wrap",
+        "pre-line wrap",
+        "preserve-breaks preserve-breaks",
+        "wrap preserve-breaks nowrap",
+        "pre-line discard-before",
+        "preserve-breaks collapse",
         "nowrap preserve wrap",
         "normal collapse",
         "collapse nowrap collapse",
@@ -202,4 +207,21 @@ fn nowrap_inherits_and_resets_both_components() {
         assert_eq!(style(page, id).white_space, NoWrap, "{id}");
     }
     assert_eq!(style(page, "c").white_space, Normal);
+}
+
+#[test]
+fn pre_line_cascades_as_one_mode_through_preformatted_defaults() {
+    let page = r"<style>div{white-space:WRAP/**/p\72 eserve-breaks!important}</style>
+        <div id=x style='white-space:normal'><b id=a></b>
+        <pre id=b style='white-space:inherit'></pre>
+        <i id=c style='white-space:initial'></i>
+        <i id=d style='white-space:unset'></i>
+        <i id=e style='white-space:pre;white-space:PrE-\6c ine'></i>
+        <i id=f style='white-space:preserve-breaks nowrap!important'></i>
+        <pre id=g></pre></div>";
+    for id in ["x", "a", "b", "d", "e", "f"] {
+        assert_eq!(style(page, id).white_space, PreLine, "{id}");
+    }
+    assert_eq!(style(page, "c").white_space, Normal);
+    assert_eq!(style(page, "g").white_space, Pre);
 }

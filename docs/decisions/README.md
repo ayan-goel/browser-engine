@@ -105,6 +105,7 @@
 | [124 · Collapse whitespace without wrapping](124-nowrap.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V02, nowrap groups, image boundaries and forced breaks |
 | [125 · Modern RGB literals](125-modern-rgb.md) | Offline | M6, X1, R05–R06, R08, V01–V02, solid sRGB literals, expression gaps and byte-exact paint |
 | [126 · Recovered issuer certificates](126-issuer-review.md) | Offline evidence | M4, F03, S04, eight exact DER matches and two Bayerische issuer paths |
+| [130 · Preserve line breaks in collapsed text](130-text-breaks.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, pre-line, three shorthand aliases and inline boundaries |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
