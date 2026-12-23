@@ -41,6 +41,53 @@ Trust, clock, licenses, dependencies and public gates are unchanged.
 Exact bytes for six records, fresh status, CT, audit coverage and
 signed integration remain open.
 
+## Bound Raster service
+
+**2026-12-22 · Revision 0.75-bound-raster.1 · M4 · A03, B13, N01–N02, S01–S04**
+
+[ADR 128](decisions/128-bound-raster.md) adds a separate macOS 14.4+
+v4 service using the [original launch requirement](decisions/104-launch-binding.md)
+on the ordinary Raster executable. Share the C packet checks and bind
+one child owner at build time. The bound service omits the pathname
+owner entirely. Keep the default on wait4. Foundation owns its wait,
+offers SIGTERM and exposes no per-child final usage. Serial child CPU
+deltas and a conservative cumulative peak retain budget checks at the
+cost of per-child attribution. Missing evidence retires admission.
+
+On arm64 macOS 27.2.1, Swift 6.4.2 and Rust 1.88.0, used a private
+archive of `1f9d279` plus this change, offline with one build job.
+Matched SHA-256 manifests across the launcher and both test directories
+and the staging script. The new control first failed on missing
+`PageIO.h`. The split initially exposed an unused static writer under
+`-Werror`. Kept the shared header function inline. Both
+`sh tests/launch-pages/run.sh --bound-raster` and
+`sh tests/launch-pages/run.sh` passed offscreen with ad hoc signatures.
+Both XPC builds passed [admission and delivery](verification/renderer.md#offline-page-launcher),
+including two active Stops, the same launcher afterwards, the 2,048²
+frame, errors 4097 and 4102 and refusal of the wrong tool pin.
+
+The [bound controls](verification/renderer.md#bound-raster-service)
+passed in Swift debug and optimized builds. Both same-ID tools passed
+under their own pins. Swapping the private copy after preflight returned
+receipt 6 with no reply. This records refusal of publication only.
+An ignored SIGTERM also yielded 6, then the delayed notification and
+ECHILD. The standalone checks covered a deliberately inheritable writer,
+arguments, working directory, empty environment, EOF, expiry, nonzero
+exit, malformed reply and CPU and RSS counters at and above the ceilings.
+The ordinary study and packaged `Child.c` objects compiled with strict
+warnings. Compiled the diagnostic prototype without running it. No
+personal diagnostic reports, development identities or live loads.
+
+On Linux x86-64, Rust 1.88.0,
+`cargo test --offline --locked -p protocol --features page-abi --test page_wire --test page_policy --test page_window`
+passed all 14 tests in debug and again with `--release`. Strict Clippy
+passed with the same targets plus `--lib -- -D warnings`. Formatting,
+`sh tests/single-engine.sh`, `python3 tests/documentation.py` and the
+staged whitespace check passed. No full suite or signed composition run.
+Per-child limits, forced termination, real descriptor and sandbox denial
+evidence across supported systems and [public gates](gates.md#m4--static-browsing)
+remain open.
+
 ## Cross-platform controls
 
 **2026-12-22 · Revision 0.74.1 · M4, M6 · S03, V03–V04**

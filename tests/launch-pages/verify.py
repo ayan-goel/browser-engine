@@ -21,6 +21,13 @@ service = app / SERVICE
 signature(app, IDENTIFIER, {SANDBOX})
 launcher = signature(service, IDENTIFIER + ".launcher", {SANDBOX})
 signature(service / RASTER, IDENTIFIER + ".launcher.raster", {SANDBOX, "com.apple.security.inherit"})
+if sys.argv[2:] == ["--bound-raster"]:
+    # An opt-in build must never link the legacy owner, even as an error path.
+    symbols = subprocess.check_output(["nm", "-u", service / "Contents/MacOS/Launcher"])
+    if any(name in symbols for name in (b"_posix_spawn", b"_wait4", b"_waitpid", b"_kill", b"_proc_pidinfo")):
+        raise SystemExit("Unexpected child ownership or private sampler")
+    if b"launchRequirement" not in symbols or b"_getrusage" not in symbols:
+        raise SystemExit("Missing launch binding or resource checks")
 run(app, "admission")
 run(app)
 

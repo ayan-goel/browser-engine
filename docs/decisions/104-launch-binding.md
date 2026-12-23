@@ -20,7 +20,7 @@ before `run()`. The SDK makes this available on macOS 14.4 and later.
 applies to the actual process. A script would constrain its interpreter.
 Use only native arm64 Mach-O fixtures.
 
-The [prototype](../../tests/launch-binding/BoundHelper.swift) keeps the
+The [prototype](../../crates/platform-macos/Renderer/Launcher/BoundHelper.swift) keeps the
 [existing preflight](../../crates/platform-macos/Renderer/Identity.swift)
 with strict, nested and offline flags. It also constructs one launch
 requirement from the same fixed signing identifier and single 20-byte
@@ -61,7 +61,7 @@ authorization decision.
 
 ## Adoption requires a separate design
 
-- Neither service uses Foundation to own its child. The public macOS 27.2
+- Neither default service uses Foundation to own its child. The public macOS 27.2
   SDK spawn headers examined here expose no equivalent setter for these
   existing calls. Do not use undocumented symbols. The app targets macOS
   14.0. Keep activation closed without a supported binding on every enabled
@@ -77,6 +77,10 @@ authorization decision.
   real services. Retain all XPC and role checks. Review loaded libraries,
   trusted parent updates and signer policy. If these requirements cannot
   coexist, redesign the child boundary before allowing public input.
+
+[ADR 128](128-bound-raster.md) applies this same verifier in a separate
+v4 service. Its cumulative memory evidence and SIGTERM control leave
+default adoption open.
 
 See the [check](../verification.md#launch-binding-check) and
 [results](../progress.md#launch-binding-check). No change to

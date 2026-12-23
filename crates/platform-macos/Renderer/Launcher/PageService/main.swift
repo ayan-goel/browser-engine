@@ -5,6 +5,9 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
     private var owner: NSXPCConnection?
     private var last: UInt64 = 0
     private var retired = false
+    #if BOUND_RASTER
+    private var pending: BoundRaster?
+    #endif
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
         guard owner == nil, let requirement = Identity.clientRequirement(from: .main) else { return false }
@@ -13,9 +16,16 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
         connection.exportedInterface = NSXPCInterface(with: PageRenderer.self)
         connection.exportedObject = self
         connection.remoteObjectInterface = NSXPCInterface(with: PageProgress.self)
-        // Only this connection dispatches work, serially. Invalidation is
-        // its last callback, after the child owner has returned from wait.
+        // Invalidation runs last on this serial connection. A retired
+        // Foundation owner can still be waiting for terminal status.
+        #if BOUND_RASTER
+        connection.invalidationHandler = { [self] in
+            guard let pending else { _exit(0) }
+            pending.whenTerminated { _exit(0) }
+        }
+        #else
         connection.invalidationHandler = { _exit(0) }
+        #endif
         connection.resume()
         return true
     }
@@ -41,20 +51,34 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
         defer { free(packet) }
 
         let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/Raster")
+        let progress = owner.remoteObjectProxyWithErrorHandler { _ in } as! PageProgress
+        #if BOUND_RASTER
+        guard let child = try? BoundRaster(tool: tool) else {
+            retired = true
+            reply(PageReceipt.untrusted.rawValue, 0, nil, 0)
+            return
+        }
+        pending = child
+        let result = child.launch(job, packet, count, deadline, caller.fileDescriptor) {
+            progress.inputSent(operation)
+        }
+        if result.receipt != PageReceipt.unconfirmed.rawValue { pending = nil }
+        #else
         guard let requirement = Identity.nestedRequirement(Identity.raster),
               Identity.verify(tool, against: requirement) == errSecSuccess else {
             retired = true
             reply(PageReceipt.untrusted.rawValue, 0, nil, 0)
             return
         }
-        let progress = owner.remoteObjectProxyWithErrorHandler { _ in } as! PageProgress
         let result = page_launch(tool.path, job, packet, count, deadline, caller.fileDescriptor) {
             progress.inputSent(operation)
         }
+        #endif
         // Never send a partial buffer, even if the child wrote its whole
         // reply before losing the race with Stop or exceeding a limit.
         guard let bytes = result.bytes else {
-            if result.receipt == PageReceipt.unconfirmed.rawValue { retired = true }
+            if result.receipt == PageReceipt.unconfirmed.rawValue ||
+                result.receipt == PageReceipt.untrusted.rawValue { retired = true }
             reply(result.receipt, result.pid, nil, 0)
             return
         }

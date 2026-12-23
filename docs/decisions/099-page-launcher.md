@@ -27,7 +27,9 @@ again, but standalone clients have the same boundary.
 
 ## Terminal status
 
-Share the spawn, nonblocking write and wait code with the sealed path.
+The default shares spawn, nonblocking write and wait code with the sealed
+path. [ADR 128](128-bound-raster.md) adds a separate Foundation owner
+with the same admission, pipe exchange and release rules.
 Keep the [caller pipe](088-active-stop.md) live from admission through
 reap. Report a stop only for observed caller EOF and our own confirmed
 kill within budget. A late or failed transfer cannot install bytes.

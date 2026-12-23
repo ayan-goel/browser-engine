@@ -317,6 +317,30 @@ original service hash and 4102 for a wrong service pin. Send a malformed
 request so the first incoming message would be a refusal without progress.
 A wrong tool pin must terminate admission with Untrusted and no spawn.
 
+## Bound Raster service
+
+On arm64 macOS 14.4+ with a corresponding SDK, run
+`sh tests/launch-pages/run.sh --bound-raster`. Require all the
+[offline page checks](#offline-page-launcher) against the signed service.
+Verify that the launcher imports the launch requirement and resource
+query and excludes pathname spawn, direct waits, kill and private sampling.
+Repeat the default run separately to check the unchanged ownership model.
+
+The [standalone control](../../tests/launch-pages/bound/run.sh) also
+runs without XPC. Require both Swift optimization settings to pass,
+including exact usage boundaries, an inheritable descriptor above 99,
+empty environment, root directory, argument and pipe checks, a stalled
+reply, deadline expiry, malformed data, nonzero exit and confirmed cleanup.
+A tool ignoring SIGTERM must return no bytes and no permission to reuse.
+After its delayed exit, require a termination notification and ECHILD.
+
+Preflight a private copy and substitute a same-ID helper with a different
+CDHash. Require either Untrusted with zero PID or Unconfirmed with a
+positive PID and no bytes in either case. Both tools must return valid
+replies under their own pins. This tests the owner's response only.
+Use the separate [diagnostic check](../verification.md#launch-binding-check)
+to attribute a signature termination. See [ADR 128](../decisions/128-bound-raster.md).
+
 ## Interpreted worker
 
 Check the [candidate inventory](network.md#audit-coverage) separately
