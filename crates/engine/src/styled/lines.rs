@@ -1,5 +1,6 @@
 mod blocks;
 mod content;
+mod intrinsic;
 mod preserved;
 
 use super::*;
@@ -94,6 +95,10 @@ impl<'a> Lines<'a> {
         // Measure each complete span once before testing the group. Measuring
         // every prefix of a long nowrap sequence would be quadratic.
         let hanging = self.trailing.take() == Some(WhiteSpace::PreWrap);
+        if let Some(probe) = &mut flow.atomic.probe {
+            self.measure_group(probe, flow.measure, hanging);
+            return;
+        }
         let mut standalone = 0.;
         for span in &mut self.word {
             span.measure(flow.measure);
@@ -200,7 +205,11 @@ impl<'a> Lines<'a> {
         self.suppress_space = false;
         self.after_image = false;
         self.boundary_wraps = None;
-        self.flush(flow, forced);
+        if let Some(probe) = &mut flow.atomic.probe {
+            probe.finish();
+        } else {
+            self.flush(flow, forced);
+        }
     }
 
     fn flush(&mut self, flow: &mut Flow<'_>, forced: Option<f64>) {
@@ -211,6 +220,7 @@ impl<'a> Lines<'a> {
                 &mut self.active,
                 forced,
                 self.marker.take(),
+                self.block_font,
             );
             self.width = 0.;
         }

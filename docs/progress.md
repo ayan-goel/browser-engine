@@ -8,6 +8,87 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Atomic flow roots
+
+**2026-12-22 · Revision 0.81-atomic-flow.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+[ADR 171](decisions/171-atomic-flow.md) adds one independent margin
+box to its parent line. A block alias would force a break and an
+ordinary inline could split the contents. Use one optional width pass
+for all nesting levels and one placement pass, with a shared source
+plan for numbering, links and IDs. This adds temporary storage and
+translation work at each enclosing depth. The earlier block fallback
+for flow run-ins now becomes an inline block inside the moved heading.
+
+At base `e06f0ca` with revised expectations, valid line 26, all 34
+paired observations and all five initial layout assertions failed.
+The first placement pass left an anchor at its provisional position
+and the receiver marker at the top of the taller line. Correct both
+at final placement and include the leading text in the nested fixture
+expectation. Replace the obsolete invalid input in the guest inline-list
+test with competing inner modes, keeping the same literal label control.
+
+On Linux x86-64 with Rust 1.88.0, one job and incremental builds off,
+all 26 focused debug checks passed. The [17 spellings](../tests/wpt/README.md#display-selection)
+agreed in scenes and RGBA at 320 and 1024 px with explicit destination
+boxes. At 253 and 254 nested auto boxes one text measurement per pass
+sufficed. Depth 255 was refused. At 4,095 and 4,096 scalars paint passed,
+and 4,097 failed with invalid geometry. A temporary debug probe in a
+nowrap body laid out 99,993 and 99,994 one-pixel boxes at 99,999 and
+100,000 nodes. Final x positions and the 20 px line matched, computed
+styles remained 232 bytes and one extra node failed with the node limit.
+No painting of those pressure scenes.
+
+The first 333 debug unit tests and the initial guest style suite passed.
+A temporary probe then exposed a 20 px line height from the source
+parent of a moving prefix. Keep the earlier 17 px declaration when
+its actual percentage basis cannot be known during the cascade.
+Add coverage of known widths after that boundary, fixed-height
+overflow and trim with adjacent boxes at 51 and 52 px.
+
+Final `cargo test --offline --locked -p engine --lib --test wpt --no-fail-fast -- --test-threads=1 --nocapture`
+passed 336 unit and nine integration tests each in debug and release.
+Strict locked offline engine Clippy with `--lib --tests -- -D warnings`
+passed in both. Display matched 189 of 275, with 82 known failures
+and four skips. Across 592 pinned observations, 505 matched, 82
+remained known failures and five were skipped. No unexpected results,
+crashes or timeouts. These are local parser and computed-style
+comparisons. No claim of CSSOM or general CSS conformance.
+
+The twelve [scene and frame streams](../benchmarks/compact-edges.md#reproduction)
+matched the base in release using the comparison calls alone.
+All six `viewport-alloc` cases matched the base and the 618
+[retained cycles](../benchmarks/results/viewport-alloc-931f4ff-a.txt)
+byte for byte. Exclude the capture header and final completion line
+when comparing the example output. No timing or peak memory claim.
+
+`sh tests/module.sh` passed with zero imports on Node 24.22.1.
+`sh tests/build-renderer.sh` produced 3,320,839 bytes, SHA-256
+`3a94da23a6f79386ebd5f513f79b4ff3382df27341c75c36fcfea3b5a435b896`.
+The [serial embedded tests](verification/rendering.md#offline-display-vectors)
+passed all ten in both profiles across `page_style`, `flow_root`,
+`inline_list` and `run_in`.
+These include the two new atomic cases covering native and guest
+bytes, a decoded PNG, both wire versions and four policy masks.
+Locked offline strict Clippy for isolator with `--features embedded
+--test run_in --test inline_list -- -D warnings` passed in both profiles.
+
+**Checkpoint open.** With this guest as `BROWSER_RENDER_MODULE`,
+`cargo test --offline --locked -p isolator --lib --features paint-checkpoint -- --nocapture --test-threads=1`
+passed four of six in debug and release. Both fixed observations failed
+with `Output` at 5,901,000 fuel on v2 and 5,906,000 on v4. The v2
+diagnostic in each profile found 34 then 8,640 pixels at 5,953,000.
+A temporary copy of the release test host searched around the v4
+pause in the same 4,000-unit steps after confirming the failure.
+It found 36 then 8,640 at 5,958,000. Both used the unchanged second
+slice of 5,000. These diagnostics do not pass the fixed checks. Keep
+calibration unchanged and repeat on the integrated guest.
+
+Formatting, 16 fixture and 24 WPT checksums, `sh tests/single-engine.sh`,
+`python3 tests/documentation.py` and `git diff --cached --check` passed.
+No workspace-wide, signed, Mac, live or distribution checks. No script,
+permission or public access change.
+
 ## Integrated line layout
 
 **2026-12-22 · Revision 0.80 · M4, M6 · F03, R05–R09, S01–S04**

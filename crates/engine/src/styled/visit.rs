@@ -5,6 +5,8 @@ pub(super) enum Visit<'a> {
     Prefix(NodeId, &'a Computed, Option<usize>),
     Boundary(Option<NodeId>),
     Finish,
+    ResumeSequence,
+    CloseAtomic,
     RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),

@@ -16,10 +16,10 @@ fn only_complete_block_flow_list_identifiers_override_prior_values() {
         "inline flow list-item flow",
         "inline list-item run-in",
         "inline list-item !important junk",
-        "list-item run-in flow-root",
+        "list-item run-in flow-root block",
         "list-item flow-root flow",
         "list-item flow-root list-item",
-        "inline flow-root list-item",
+        "inline-block list-item",
         "list-item block block",
         "list-item block flow list-item",
         "list-item inherit",
@@ -135,4 +135,42 @@ fn inline_list_inherits_only_on_request_and_uses_the_containing_block() {
     assert_eq!(style(page, "half").line_height, 20.);
     assert_eq!(style(page, "missing").line_height, 17.);
     assert_eq!(style(page, "hidden").display, Display::None);
+}
+
+#[test]
+fn atomic_adjustment_stops_at_an_independent_context() {
+    let html = r"<html id=r style='display:run-in flow-root list-item'>
+        <style>#box{display:INLine\2d block!important;width:200px;container-type:inline-size}
+        b{line-height:calc(10cqw)}</style><body>
+        <span style='display:run-in'><i style='display:contents'>
+        <div id=x><div id=y></div></div></i></span>
+        <span id=box style='display:none'><b id=text></b><span id=child style='display:inherit'></span></span>
+        <span id=a style='display:flow-root/**/inline list-item'></span>
+        <span id=b style='display:run-in flow-root'><div id=c></div></span>
+        <span hidden id=h style='display:inline-block!important'></span>";
+    assert_eq!(style(html, "r").display, Display::ListItem);
+    for id in ["x", "box", "child"] {
+        assert_eq!(style(html, id).display, Display::InlineBlock);
+    }
+    for id in ["y", "c"] {
+        assert_eq!(style(html, id).display, Display::Block);
+    }
+    assert_eq!(style(html, "a").display, Display::InlineFlowRootListItem);
+    assert_eq!(style(html, "b").display, Display::RunInFlowRoot);
+    assert_eq!(style(html, "text").line_height, 20.);
+    assert_eq!(style(html, "h").display, Display::None);
+}
+
+#[test]
+fn atomic_percentage_query_cannot_use_a_pre_fixup_parent_width() {
+    let page = "<style>b{line-height:17px;line-height:calc(10cqw)}\
+        i{display:inline-block;container-type:inline-size;width:50%}</style>\
+        <main style='width:400px'><span style='display:run-in flow-root;\
+        container-type:inline-size;width:50%'><b id=a></b></span>\
+        <span style='display:run-in'><i><b id=b></b></i></span>\
+        <span style='display:run-in flow-root;width:120px'><i><b id=c></b></i></span>\
+        <div style='width:100px'>Y</div><i><b id=d></b></i></main>";
+    for (id, height) in [("a", 17.), ("b", 17.), ("c", 6.), ("d", 20.)] {
+        assert_eq!(style(page, id).line_height, height, "{id}");
+    }
 }

@@ -15,6 +15,10 @@ pub enum Display {
     FlowRootListItem,
     RunIn,
     RunInListItem,
+    InlineBlock,
+    InlineFlowRootListItem,
+    RunInFlowRoot,
+    RunInFlowRootListItem,
 }
 
 enum Inner {
@@ -28,6 +32,9 @@ impl Display {
             [Name(s)] if s.eq_ignore_ascii_case("none") => return Some(Self::None),
             [Name(s) | EscapedName(s)] if escaped::matches(s, "contents") => {
                 return Some(Self::Contents);
+            }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "inline-block") => {
+                return Some(Self::InlineBlock);
             }
             _ => {}
         }
@@ -64,8 +71,10 @@ impl Display {
             (None, None, false) => None,
             (Some(Self::Inline), None | Some(Inner::Flow), false) => Some(Self::Inline),
             (Some(Self::Inline), None | Some(Inner::Flow), true) => Some(Self::InlineListItem),
-            (Some(Self::Inline), Some(Inner::FlowRoot), _) => None,
-            (Some(Self::RunIn), Some(Inner::FlowRoot), _) => None,
+            (Some(Self::Inline), Some(Inner::FlowRoot), false) => Some(Self::InlineBlock),
+            (Some(Self::Inline), Some(Inner::FlowRoot), true) => Some(Self::InlineFlowRootListItem),
+            (Some(Self::RunIn), Some(Inner::FlowRoot), false) => Some(Self::RunInFlowRoot),
+            (Some(Self::RunIn), Some(Inner::FlowRoot), true) => Some(Self::RunInFlowRootListItem),
             (Some(Self::RunIn), _, true) => Some(Self::RunInListItem),
             (Some(Self::RunIn), _, false) => Some(Self::RunIn),
             (_, Some(Inner::FlowRoot), true) => Some(Self::FlowRootListItem),
@@ -76,34 +85,64 @@ impl Display {
     }
 
     pub(crate) fn is_run_in(self) -> bool {
-        matches!(self, Self::RunIn | Self::RunInListItem)
+        matches!(
+            self,
+            Self::RunIn | Self::RunInListItem | Self::RunInFlowRoot | Self::RunInFlowRootListItem
+        )
     }
 
     pub(crate) fn is_inline(self) -> bool {
-        matches!(self, Self::Inline | Self::InlineListItem) || self.is_run_in()
+        matches!(self, Self::Inline | Self::InlineListItem) || self.is_run_in() || self.is_atomic()
     }
 
     pub(crate) fn is_block(self) -> bool {
-        matches!(self, Self::Block | Self::ListItem) || self.is_flow_root()
+        matches!(
+            self,
+            Self::Block | Self::ListItem | Self::FlowRoot | Self::FlowRootListItem
+        )
+    }
+
+    pub(crate) fn is_atomic(self) -> bool {
+        matches!(
+            self,
+            Self::InlineBlock
+                | Self::InlineFlowRootListItem
+                | Self::RunInFlowRoot
+                | Self::RunInFlowRootListItem
+        )
     }
 
     pub(crate) fn is_flow_root(self) -> bool {
-        matches!(self, Self::FlowRoot | Self::FlowRootListItem)
+        self.is_atomic() || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
     }
 
     pub(crate) fn is_list_item(self) -> bool {
         matches!(
             self,
-            Self::ListItem | Self::InlineListItem | Self::FlowRootListItem | Self::RunInListItem
+            Self::ListItem
+                | Self::InlineListItem
+                | Self::FlowRootListItem
+                | Self::RunInListItem
+                | Self::InlineFlowRootListItem
+                | Self::RunInFlowRootListItem
         )
     }
 
     pub(super) fn adjusted(self, name: &str, root: bool, in_run_in: bool) -> Self {
-        if root && self.is_run_in() {
+        // CSS Display §2.7 drops flow-root when blockifying an inline
+        // block or run-in flow root. The marker flag survives either change.
+        if root && (self.is_run_in() || self.is_atomic()) {
             return if self.is_list_item() {
                 Self::ListItem
             } else {
                 Self::Block
+            };
+        }
+        if in_run_in && (self.is_block() || self.is_atomic()) {
+            return if self.is_list_item() {
+                Self::InlineFlowRootListItem
+            } else {
+                Self::InlineBlock
             };
         }
         // Nested flow run-ins participate in their ancestor's inline group.

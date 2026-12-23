@@ -52,6 +52,12 @@ unbreakable group. Undimensioned missing images use ordinary alt text.
 This is a local replacement convention. It leaves intrinsic sizes
 and the image border unchanged.
 
+## Later extension
+
+[ADR 171](171-atomic-flow.md) supersedes the exclusion of atomic
+inline and run-in flow roots and the fallback for block children
+of a flow run-in. The earlier scope above records the original slice.
+
 ## Verification and rollback
 
 Keep [the two prior styles](116-display-vectors.md), all 275 display

@@ -62,6 +62,12 @@ existing display list and retain the [outside marker](145-list-flow.md)
 and its unlinked gap. The extra item and any marker consume existing
 paint and hit budgets. No change to clipping, the painter or IPC limits.
 
+## Later extension
+
+[ADR 171](171-atomic-flow.md) supersedes the exclusion of atomic
+inline and run-in flow roots and the fallback for block children
+of a flow run-in. The earlier scope above records the original slice.
+
 ## Verification and rollback
 
 Keep [ADR 116](116-display-vectors.md) controls for every literal,

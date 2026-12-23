@@ -17,7 +17,6 @@ pub(super) struct Plan<'a> {
     moved: HashSet<NodeId>,
     breaks: HashSet<NodeId>,
     ends: HashSet<NodeId>,
-    pub blocks: HashSet<NodeId>,
     pub anchors: HashMap<&'a str, NodeId>,
     pub links: HashMap<NodeId, usize>,
     pub numbers: HashMap<NodeId, i64>,
@@ -35,11 +34,15 @@ impl<'a> Plan<'a> {
         scene: &mut Scene,
     ) -> Option<Self> {
         // No additional traversal storage for pages using ordinary flow.
-        if !styles.values().any(|s| s.display.is_run_in()) {
+        if !styles
+            .values()
+            .any(|s| s.display.is_run_in() || s.display.is_atomic())
+        {
             return None;
         }
         let mut plan = Self::default();
         let mut sequence = Sequence::default();
+        let mut contexts = Vec::new();
         let mut counter = None;
         let mut stack = vec![Visit::Enter(doc.root(), root, None, 0)];
         let mut heading: Option<Entry<'a>> = None;
@@ -50,14 +53,15 @@ impl<'a> Plan<'a> {
                     counter = saved;
                     continue;
                 }
+                Visit::ResumeSequence => {
+                    sequence.finish(&mut plan);
+                    (sequence, heading) = contexts.pop().expect("paired atomic context");
+                    continue;
+                }
                 Visit::Boundary(parent) => {
                     if let Some(entry) = heading.take() {
-                        if plan.blocks.contains(&entry.id) {
-                            sequence.finish(&mut plan);
-                        } else {
-                            sequence.entries.push(entry);
-                            sequence.preserved = false;
-                        }
+                        sequence.entries.push(entry);
+                        sequence.preserved = false;
                     } else {
                         sequence.finish(&mut plan);
                     }
@@ -107,13 +111,7 @@ impl<'a> Plan<'a> {
                         {
                             plan.numbers.insert(id, value);
                         }
-                        if let Some(parent) = heading {
-                            // A block child would require an atomic inline flow
-                            // root. Keep the entire heading separate instead.
-                            if display.is_block() {
-                                plan.blocks.insert(parent.id);
-                            }
-                        } else {
+                        if heading.is_none() {
                             stack.push(Visit::Boundary(sequence.inline_parent));
                             if display.is_run_in() {
                                 heading = Some(entry);
@@ -131,6 +129,12 @@ impl<'a> Plan<'a> {
                             if heading.is_none() {
                                 sequence.inline_parent = (!display.is_block()).then_some(id);
                             }
+                        }
+                        if display.is_atomic() {
+                            // Only the principal box travels with an outer
+                            // sequence. Its children can form their own.
+                            contexts.push((std::mem::take(&mut sequence), heading.take()));
+                            stack.push(Visit::ResumeSequence);
                         }
                     }
                     style
@@ -162,13 +166,13 @@ impl<'a> Plan<'a> {
         true
     }
 
-    pub fn prepend(&mut self, id: NodeId, block: &'a Computed, stack: &mut Vec<Visit<'a>>) {
+    pub fn prepend(&self, id: NodeId, block: &'a Computed, stack: &mut Vec<Visit<'a>>) {
         // Whitespace text keeps its source style. A box has its own
         // computed style, but the new parent governs image boundaries.
-        if let Some(entries) = self.prefixes.remove(&id) {
+        if let Some(entries) = self.prefixes.get(&id) {
             stack.extend(
                 entries
-                    .into_iter()
+                    .iter()
                     .rev()
                     .map(|e| Visit::Prefix(e.id, e.text_style.unwrap_or(block), e.link)),
             );

@@ -137,13 +137,13 @@ pub(super) fn emit(
     Some(index)
 }
 
-pub(super) fn align(scene: &mut Scene, index: usize, height: f64) {
+pub(super) fn align(scene: &mut Scene, index: usize, height: f64, above: f64) {
     // The first line can be taller than its block's strut. Correct both
     // paint and hit geometry before decorations can reorder the items.
     let item = &mut scene.items[index];
     let Paint::Text { run, .. } = item.paint else {
         unreachable!("marker is text")
     };
-    item.bounds.y += (height - item.bounds.height) / 2.;
+    item.bounds.y += above + (height - item.bounds.height) / 2.;
     scene.runs[run].y = item.bounds.y;
 }

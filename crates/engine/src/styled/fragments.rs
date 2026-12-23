@@ -40,6 +40,7 @@ pub(super) fn emit<'a>(
     active: &mut Vec<Fragment<'a>>,
     forced: Option<f64>,
     marker: Option<usize>,
+    font: Font,
 ) {
     let mut x = flow.block.x;
     let mut height = forced.unwrap_or_default().max(flow.block.line_height);
@@ -51,8 +52,11 @@ pub(super) fn emit<'a>(
         height = height.max(fragment.edge.style.line_height);
     }
     height = line.iter().map(Span::height).fold(height, f64::max);
+    let (above, below, baseline) = atomic::align(line, height, font);
+    flow.block.y += above;
+    let baseline = flow.block.y + baseline;
     if let Some(index) = marker {
-        marker::align(&mut flow.scene, index, height);
+        marker::align(&mut flow.scene, index, height, above);
     }
     for span in line.drain(..) {
         match span.part {
@@ -90,7 +94,18 @@ pub(super) fn emit<'a>(
                 });
                 scene.runs.push(run);
             }
-            Part::Image(image) => image.place(flow, x, height),
+            Part::Image(image) => {
+                let bottom = if image.atomic() {
+                    baseline - flow.block.y
+                } else {
+                    height
+                };
+                image.place(flow, x, bottom);
+            }
+            Part::Atomic(metrics) => {
+                flow.atomic
+                    .place(&mut flow.scene, x, baseline - metrics.ascent)
+            }
         }
         x += span.width;
     }
@@ -99,5 +114,6 @@ pub(super) fn emit<'a>(
     for fragment in active.iter().rev() {
         fragment.paint(flow, x, height, false);
     }
-    flow.block.y += height;
+    flow.atomic.baseline = Some(baseline);
+    flow.block.y += height + below;
 }

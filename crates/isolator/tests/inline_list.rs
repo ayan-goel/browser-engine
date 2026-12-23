@@ -43,7 +43,7 @@ fn inline_list_styles_follow_both_masks_and_match_literal_labels() {
         a{display:list-item inline flow;list-style-type:decimal;color:red}\
         img{display:none}</style><i></i><i hidden></i>\
         <a href=x style='display:inline list-item;list-style-type:decimal;color:blue;\
-        display:inline flow-root list-item'></a><img hidden src=hidden><img src=icon>";
+        display:inline flow-root list-item flow'></a><img hidden src=hidden><img src=icon>";
     for (bits, label, color) in [
         (0, "2. ", "blue"),
         (1, "1. ", "blue"),

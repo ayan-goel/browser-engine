@@ -117,6 +117,47 @@ impl Case {
         // Pin input and reference separately because aliases compute to a
         // different spelling. All other positive calls still require review.
         let supported = match (self.file, self.line) {
+            (VALID, 26) | (COMPUTED, 29) => ("inline-block", "inline-block"),
+            (VALID, 87) | (COMPUTED, 89) => ("flow-root inline", "inline-block"),
+            (VALID, 88) | (COMPUTED, 90) => ("inline flow-root", "inline-block"),
+            (VALID, 105) | (COMPUTED, 107) => {
+                ("flow-root inline list-item", "inline flow-root list-item")
+            }
+            (VALID, 106) | (COMPUTED, 108) => {
+                ("inline flow-root list-item", "inline flow-root list-item")
+            }
+            (VALID, 107) | (COMPUTED, 109) => {
+                ("flow-root list-item inline", "inline flow-root list-item")
+            }
+            (VALID, 108) | (COMPUTED, 110) => {
+                ("inline list-item flow-root", "inline flow-root list-item")
+            }
+            (VALID, 109) | (COMPUTED, 111) => {
+                ("list-item inline flow-root", "inline flow-root list-item")
+            }
+            (VALID, 110) | (COMPUTED, 112) => {
+                ("list-item flow-root inline", "inline flow-root list-item")
+            }
+            (VALID, 114) | (COMPUTED, 116) => ("flow-root run-in", "run-in flow-root"),
+            (VALID, 115) | (COMPUTED, 117) => ("run-in flow-root", "run-in flow-root"),
+            (VALID, 132) | (COMPUTED, 134) => {
+                ("flow-root run-in list-item", "run-in flow-root list-item")
+            }
+            (VALID, 133) | (COMPUTED, 135) => {
+                ("run-in flow-root list-item", "run-in flow-root list-item")
+            }
+            (VALID, 134) | (COMPUTED, 136) => {
+                ("flow-root list-item run-in", "run-in flow-root list-item")
+            }
+            (VALID, 135) | (COMPUTED, 137) => {
+                ("run-in list-item flow-root", "run-in flow-root list-item")
+            }
+            (VALID, 136) | (COMPUTED, 138) => {
+                ("list-item run-in flow-root", "run-in flow-root list-item")
+            }
+            (VALID, 137) | (COMPUTED, 139) => {
+                ("list-item flow-root run-in", "run-in flow-root list-item")
+            }
             (VALID, 23) | (COMPUTED, 26) => ("inline", "inline"),
             (VALID, 24) | (COMPUTED, 27) => ("block", "block"),
             (VALID, 37) | (COMPUTED, 40) => ("none", "none"),
@@ -167,30 +208,10 @@ impl Case {
             (VALID, 129) | (COMPUTED, 131) => ("run-in list-item flow", "run-in list-item"),
             (VALID, 130) | (COMPUTED, 132) => ("list-item run-in flow", "run-in list-item"),
             (VALID, 131) | (COMPUTED, 133) => ("list-item flow run-in", "run-in list-item"),
-            (
-                VALID,
-                19..=20
-                | 26..=36
-                | 40..=41
-                | 49..=51
-                | 62..=69
-                | 87..=96
-                | 105..=110
-                | 114..=123
-                | 132..=137,
-            )
-            | (
-                COMPUTED,
-                22..=23
-                | 29..=39
-                | 43..=44
-                | 51..=53
-                | 64..=71
-                | 89..=98
-                | 107..=112
-                | 116..=125
-                | 134..=139,
-            ) => return true,
+            (VALID, 19..=20 | 27..=36 | 40..=41 | 49..=51 | 62..=69 | 89..=96 | 116..=123)
+            | (COMPUTED, 22..=23 | 30..=39 | 43..=44 | 51..=53 | 64..=71 | 91..=98 | 118..=125) => {
+                return true;
+            }
             _ => panic!("unreviewed display call {self:?}"),
         };
         assert_eq!((self.input, expected), supported);

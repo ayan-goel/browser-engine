@@ -1,0 +1,161 @@
+//! An independent flow root owns its unfinished lines until the outer
+//! formatter knows both the soft break and the line's final baseline.
+use super::*;
+use inline::{Part, Span};
+use std::collections::VecDeque;
+use std::mem;
+
+mod intrinsic;
+pub(super) use intrinsic::{Probe, Sizes};
+mod placement;
+
+#[derive(Default)]
+pub(super) struct State {
+    pub probe: Option<Probe>,
+    pub baseline: Option<f64>,
+    ready: VecDeque<Scene>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Metrics {
+    pub minimum: f64,
+    pub ascent: f64,
+    pub descent: f64,
+}
+
+pub(super) struct Suspended<'a> {
+    id: NodeId,
+    edge: InlineBox<'a>,
+    outer: &'a Computed,
+    wraps: bool,
+    lines: Lines<'a>,
+    flow: Flow<'a>,
+}
+
+impl<'a> Suspended<'a> {
+    pub fn open(
+        id: NodeId,
+        edge: InlineBox<'a>,
+        outer: &'a Computed,
+        wraps: bool,
+        lines: &mut Lines<'a>,
+        flow: &mut Flow<'a>,
+        sizes: &Sizes,
+    ) -> Self {
+        let style = edge.style;
+        let (width, height) = flow.block.dimensions(style);
+        let sizing = flow.atomic.probe.is_some();
+        let available = flow.block.width - edge.left() - edge.right();
+        let width = if sizing {
+            0.
+        } else {
+            width.unwrap_or_else(|| sizes.boxes[&id].fit(available))
+        };
+        let mut block = Block::viewport(width);
+        block.line_height = style.line_height;
+        block.height = height;
+        // Child coordinates start at the content origin. No parent
+        // separator, active edge, margin or marker may enter this context.
+        let mut child = Flow::new(block, flow.measure);
+        child.atomic.probe = sizing.then(Probe::default);
+        Self {
+            id,
+            edge,
+            outer,
+            wraps,
+            lines: mem::replace(lines, Lines::for_font(style.font)),
+            flow: mem::replace(flow, child),
+        }
+    }
+
+    pub fn close(
+        self,
+        lines: &mut Lines<'a>,
+        flow: &mut Flow<'a>,
+        sizes: &mut Sizes,
+    ) -> &'a Computed {
+        lines.finish(flow, None);
+        let mut child = mem::replace(flow, self.flow);
+        *lines = self.lines;
+        let edge = self.edge;
+        let (width, metrics) = if let Some(probe) = child.atomic.probe {
+            sizes.boxes.insert(self.id, probe.widths);
+            let widths = probe.widths.outer(edge);
+            (
+                widths.preferred,
+                Metrics {
+                    minimum: widths.minimum,
+                    ascent: 0.,
+                    descent: 0.,
+                },
+            )
+        } else {
+            child.block.gap();
+            let inner = child.block.height.unwrap_or(child.block.y).max(0.);
+            let inset = edge.inset();
+            let margin = edge.margin();
+            let rect = Rect {
+                x: margin.left,
+                y: margin.top,
+                width: inset.left + child.block.width + inset.right,
+                height: inset.top + inner + inset.bottom,
+            };
+            let total = margin.top + rect.height + margin.bottom;
+            // CSS2 §10.8.1 uses the bottom margin edge only in the
+            // absence of an in-flow line, even for fixed-height overflow.
+            let ascent = child
+                .atomic
+                .baseline
+                .map_or(total, |y| margin.top + inset.top + y);
+            let mut scene = Scene::default();
+            edge.locate(&mut scene, rect.y);
+            boxes::decorate(
+                &mut scene,
+                0,
+                rect,
+                edge.style,
+                edge.style.border_width,
+                edge.link,
+            );
+            scene.height = rect.y + rect.height;
+            child.scene.height = child.scene.height.max(child.block.y);
+            placement::append(&mut scene, child.scene, edge.left(), margin.top + inset.top);
+            flow.atomic.ready.push_back(scene);
+            (
+                margin.left + rect.width + margin.right,
+                Metrics {
+                    minimum: 0.,
+                    ascent,
+                    descent: total - ascent,
+                },
+            )
+        };
+        lines.atomic(metrics, width, self.wraps, flow);
+        self.outer
+    }
+}
+
+// The painter centers the pinned hhea ascent and descent in the strut.
+// Keep ordinary inline centering intact and grow each side independently
+// when an atomic margin box extends beyond the existing line.
+pub(super) fn align(line: &[Span<'_>], height: f64, font: Font) -> (f64, f64, f64) {
+    let difference = if font.mono {
+        1705. - 615.
+    } else {
+        1825. - 443.
+    };
+    let baseline = (height + font.size * (difference / 2048.)) / 2.;
+    let mut above: f64 = 0.;
+    let mut below: f64 = 0.;
+    for span in line {
+        match span.part {
+            Part::Atomic(metrics) => {
+                above = above.max(metrics.ascent - baseline);
+                below = below.max(metrics.descent - (height - baseline));
+            }
+            Part::Image(image) if image.atomic() => above = above.max(image.height() - baseline),
+            _ => {}
+        }
+    }
+    (above, below, baseline)
+}

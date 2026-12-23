@@ -268,9 +268,9 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 155 matches, 116 known failures, four skips and zero
-unexpected results. Require exactly 100 parsed positive declarations,
-116 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 189 matches, 82 known failures, four skips and zero
+unexpected results. Require exactly 134 parsed positive declarations,
+82 rejected positives and 55 invalid rejections in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
@@ -291,6 +291,20 @@ scenes, RGBA and cancellation. Check the nested 25 px anchor, source link
 order, hidden and boxless siblings, anonymous groups, image arrival at
 200 levels and source numbering even when the receiving marker paints
 first. Keep the 22 parser and computed results separate from geometry.
+
+For [atomic flow roots](../decisions/171-atomic-flow.md), run
+`cargo test --offline --locked -p engine --lib -- atomic run_in`
+and repeat with `--release`. Check [native geometry](../../crates/engine/src/styled/tests/atomic.rs)
+at 59 and 70 px, indentation at 51 and 52 px, bottom margin fallback,
+ordinal and ID ownership, image arrival, percentage height and overflow hits.
+In [style tests](../../crates/engine/src/css/list_tests.rs), reject a
+source-width query for a moving prefix but accept definite inner widths. [Replay](../../crates/engine/src/styled/tests/atomic/replay.rs)
+all 17 spellings at 320 and 1024 px. Require complete scene and RGBA
+agreement with the explicitly placed reference, cancellation and
+recovery. Exercise 253–255 nested elements and 4,095–4,097 scalars.
+Keep the two over-limit refusals separate from accepted layouts.
+Repeat the [scene comparison](../../benchmarks/compact-edges.md#reproduction)
+and all six [allocation cases](../../benchmarks/README.md#allocation-results-at-55a7df0).
 
 For [block flow roots](../decisions/155-flow-root.md), run
 `cargo test --offline --locked -p engine --lib -- flow_root` in both
@@ -350,6 +364,10 @@ and adjacent margins, wrapping after image fallback and cancellation.
 Rebuild with `sh tests/module.sh` and `sh tests/build-renderer.sh`.
 Set `export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"` and run
 `cargo test --offline --locked --release -p isolator --features embedded --test page_style --test flow_root --test inline_list --test run_in -- --test-threads=1`.
+Repeat in debug. The [atomic cases](../../crates/isolator/tests/run_in/atomic.rs)
+under `run_in` require byte-identical native and guest image discovery
+and frames, a decoded image under every mask, a label in the receiving
+block under mask 2 and a 44 px auto box wrapping intact on v2 and v4.
 The serial `sh tests/isolated.sh` suite includes the flow-root, inline-list, run-in
 and space-trim tests on the same release guest as the RGB checks.
 For [run-in](../../crates/isolator/tests/run_in.rs), require full native
@@ -382,7 +400,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 471 matches, 116 known failures and five skips across 592 observations.
+give 505 matches, 82 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

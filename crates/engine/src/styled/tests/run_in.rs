@@ -83,7 +83,7 @@ fn whitespace_joins_siblings_without_inventing_a_separator() {
 }
 
 #[test]
-fn nested_run_ins_stay_inline_and_block_children_prevent_merging() {
+fn nested_run_ins_stay_inline_and_block_children_become_atomic() {
     let page = "<style>body{margin:0;line-height:20px}span{display:run-in}</style>\
         <span>A<span>B</span>C</span><div style='padding-left:4px'>D</div>\
         <span>E<div>F</div>G</span><div style='padding-left:5px'>H</div>";
@@ -91,10 +91,9 @@ fn nested_run_ins_stay_inline_and_block_children_prevent_merging() {
         positions(&render(page, 320.)),
         [
             ("ABCD", 4., 0.),
-            ("E", 0., 20.),
-            ("F", 0., 40.),
-            ("G", 0., 60.),
-            ("H", 5., 80.)
+            ("E", 5., 20.),
+            ("F", 15., 20.),
+            ("GH", 25., 20.)
         ]
     );
 }
