@@ -1,7 +1,6 @@
 //! Resolve both sides of each box before collapsing text. A later sibling
 //! can remove a separator even after a padded inline has closed over it.
 use super::*;
-use crate::css::WhiteSpaceTrim;
 use std::ops::Range;
 
 #[derive(Default)]
@@ -10,18 +9,12 @@ pub(super) struct TextRanges(HashMap<NodeId, Range<usize>>);
 impl TextRanges {
     pub fn collect(doc: &Document, styles: &HashMap<NodeId, Computed>) -> Self {
         let mut ranges = Self::default();
-        // Avoid traversal storage entirely for documents without trim rules.
-        if styles
-            .values()
-            .any(|s| s.white_space_trim() != WhiteSpaceTrim::default())
-        {
-            for from_end in [false, true] {
-                let mut sweep = Sweep {
-                    from_end,
-                    ..Sweep::default()
-                };
-                sweep.walk(doc, styles, &mut ranges);
-            }
+        for from_end in [false, true] {
+            let mut sweep = Sweep {
+                from_end,
+                ..Sweep::default()
+            };
+            sweep.walk(doc, styles, &mut ranges);
         }
         ranges
     }

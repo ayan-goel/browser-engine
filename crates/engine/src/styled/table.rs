@@ -99,14 +99,12 @@ pub(super) struct Tables<'a> {
 impl<'a> Tables<'a> {
     pub fn prepare(input: &Input<'a>, sizes: &mut atomic::Sizes) -> Self {
         let mut tables = Self::default();
-        if input.plan.is_some() && input.styles.values().any(|s| s.display.is_table()) {
-            // Parents precede children in repair order. Both probes see
-            // completed nested widths, so depth never multiplies reflows.
-            let grids = repair::collect(input, &mut tables.skip);
-            for (id, mut grid) in grids.into_iter().rev() {
-                grid.measure(input, &tables, sizes);
-                tables.grids.insert(id, grid);
-            }
+        // Parents precede children in repair order. Both probes see
+        // completed nested widths, so depth never multiplies reflows.
+        let grids = repair::collect(input, &mut tables.skip);
+        for (id, mut grid) in grids.into_iter().rev() {
+            grid.measure(input, &tables, sizes);
+            tables.grids.insert(id, grid);
         }
         tables
     }

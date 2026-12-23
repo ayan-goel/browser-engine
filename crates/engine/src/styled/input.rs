@@ -19,6 +19,42 @@ impl<'a> Flow<'a> {
     }
 }
 
+#[derive(Default)]
+struct Preflight {
+    trim: bool,
+    plan: bool,
+    tables: bool,
+    atoms: bool,
+    document_probe: bool,
+}
+
+impl Preflight {
+    // Ordinary pages rule out every optional pass. Read their large style
+    // maps once per layout, keeping only flags even when roles overlap.
+    fn inspect<'a>(styles: impl Iterator<Item = &'a Computed>) -> Self {
+        let mut setup = Self::default();
+        for style in styles {
+            setup.trim |= style.white_space_trim() != crate::css::WhiteSpaceTrim::default();
+            let display = style.display;
+            if display.is_run_in()
+                || display.is_table()
+                || display.is_atomic_flow()
+                || display.is_grid()
+            {
+                setup.plan = true;
+                setup.tables |= display.is_table();
+                // A fixed grid may still overflow its track minimum. Tables
+                // already have both widths from the cell sizing pass.
+                if display.is_atomic_flow() || display.is_grid() {
+                    setup.atoms = true;
+                    setup.document_probe |= display.is_grid() || style.width() == Length::Auto;
+                }
+            }
+        }
+        setup
+    }
+}
+
 pub fn layout(
     doc: &Document,
     styles: &HashMap<NodeId, Computed>,
@@ -37,14 +73,18 @@ pub fn with_images(
 ) -> Scene {
     let mut flow = Flow::new(Block::viewport(width), measure);
     let root = Computed::default();
-    let trimmed = trim::TextRanges::collect(doc, styles);
-    let plan = run_in::Plan::collect(doc, styles, &root, &trimmed, &mut flow.scene);
-    let has_atoms = plan.is_some()
-        && styles
-            .values()
-            .any(|s| s.display.is_atomic_flow() || s.display.is_grid());
+    let setup = Preflight::inspect(styles.values());
+    let trimmed = if setup.trim {
+        trim::TextRanges::collect(doc, styles)
+    } else {
+        Default::default()
+    };
+    // Bind source owners after trimming and before any sizing traversal.
+    let plan = setup
+        .plan
+        .then(|| run_in::Plan::collect(doc, styles, &root, &trimmed, &mut flow.scene));
     let input = Input {
-        has_atoms,
+        has_atoms: setup.atoms,
         doc,
         styles,
         measure,
@@ -54,15 +94,15 @@ pub fn with_images(
         plan,
     };
     let mut sizes = atomic::Sizes::default();
-    let tables = table::Tables::prepare(&input, &mut sizes);
+    let tables = if setup.tables {
+        table::Tables::prepare(&input, &mut sizes)
+    } else {
+        Default::default()
+    };
     let pending = || vec![Visit::Enter(doc.root(), &root, None, 0)];
-    // Cells have already measured their descendants. Treat a nested grid
+    // Cells have already measured their descendants. Treat a nested table
     // as one box during the document's intrinsic pass.
-    if has_atoms
-        && styles
-            .values()
-            .any(|s| s.display.is_grid() || s.display.is_atomic_flow() && s.width() == Length::Auto)
-    {
+    if setup.document_probe {
         let mut probe = Flow::new(Block::viewport(0.), measure);
         probe.atomic.probe = Some(Default::default());
         walk(&input, probe, &tables, &mut sizes, &root, pending(), None);
@@ -84,3 +124,6 @@ pub(super) struct Input<'a> {
     pub(super) trimmed: trim::TextRanges,
     pub(super) plan: Option<run_in::Plan<'a>>,
 }
+
+#[cfg(test)]
+mod tests;

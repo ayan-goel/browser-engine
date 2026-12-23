@@ -129,6 +129,60 @@ checks, including 255 display matches, 16 known Flexbox failures and
 four skips. Scoped strict Clippy passed. Combined guest and paint
 verification follow after the remaining display work.
 
+## Styled layout setup
+
+**2026-12-23 · Revision 0.82-flow-cost.1 · M6 · R05–R09, S03, V01–V04**
+
+At `67d91f5`, ordinary styled pages read every computed style twice
+before placement. The [baseline profile](../benchmarks/flow-cost.md#profile-before-selection)
+put setup below 2% of median elapsed layout on the largest generated
+tree. [ADR 179](decisions/179-flow-cost.md) combines the searches
+without retaining state across calls. An eager version reduced visits
+but narrow 100,000-node setup rose in both paired captures. Dropped
+that version. Only roles that need the source plan now update table
+and atomic flags. This trades some early exits on dense mixed pages
+for a single pass over the caller's current styles.
+
+On x86-64 Linux the [paired comparison](../benchmarks/flow-cost.md)
+found 0.82–1.12 µs lower setup at 1,000 nodes and 320 px across four
+captures. Narrow 100,000 changed direction. No whole-layout gain
+established. Both full captures matched 82,945,473 bytes each and all
+20 allocation rows matched. All 13 report tests passed in ordinary and
+optimized Python.
+
+The new tests failed to compile before the preflight type existed.
+In debug and release, all 149 [styled tests](verification/rendering.md#styled-layout-setup)
+and 21 serial embedded tests passed. The nine [v4 text packets](../benchmarks/metrics-speed.md#guest-correctness-controls)
+matched in release, including the 4,097-scalar refusal. The rebuilt
+3,386,161-byte guest (`9d39e8b759b9743879e428c97c270752499ec57568b8ad0e6abe8bb10b094b93`)
+passed the import-free smoke check. The combined command reached its
+800-second limit during the debug paint diagnostic after v4 had failed.
+Separate complete debug and release runs each failed the two
+[fixed paint checks](decisions/071-paint-checkpoint.md) with `Output`.
+Both mode 2 and mode 8 reported no adjacent partial frames in range.
+Five other checks passed in each profile. The same debug
+host sources with the original `67d91f5` guest passed all seven and
+reproduced the original counts. Two [full fuel comparisons](../benchmarks/flow-cost.md#guest-paint-diagnostics)
+matched both entire replies with 102,547 fewer units per operation.
+
+Rust formatting, strict engine library and test Clippy in both profiles,
+the single-engine guard, documentation and staged whitespace checks
+passed. No workspace suite or Mac run. Repeat the paired Mac comparison
+and review both fixed observations on the integrated guest. Calibration,
+permissions, resource ceilings and public gates remain unchanged.
+
+### Single scan on Apple Silicon
+
+The [paired Mac runs](../benchmarks/flow-cost.md#apple-silicon-full-layout)
+compared `0946148` with `67d91f5`. Both preserved all frame, scene
+and allocation outputs. At 320 px the 1,000-node case saved 1.75
+and 1.73 µs. Mixed text slowed in the second run. All 14 report
+tests passed in ordinary and optimized Python. The integrated scan
+keeps implicit grids on the intrinsic pass and uses the existing
+table probes for inline wrappers.
+Linux debug passed 387 engine tests, nine corpus checks and scoped
+strict Clippy on the combined grid, table and single-scan changes.
+
 ## Integrated display contexts
 
 **2026-12-23 · Revision 0.81 · M4, M6 · R04–R09, S01–S04**

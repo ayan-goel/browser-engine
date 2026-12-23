@@ -85,6 +85,18 @@ The synthetic quadratic arch covers 10 of 16 samples in each of two pixels.
 Check counters, fractional offsets, mask cancellation and independent work
 limits. Repeat with `--release` before the test filter.
 
+## Styled layout setup
+
+Run `cargo test --offline --locked -p engine --lib styled::` in debug
+and release. Check [one visit per computed value](../../crates/engine/src/styled/input/tests.rs)
+under changing style masks and independent source-order roles. Require
+the [mixed contexts](../../crates/engine/src/styled/tests/combined.rs)
+to retain one picture lookup per layout, shared cell widths and baseline
+alignment. Repeat the [embedded display checks](#offline-display-vectors)
+including `--test space_trim`, [fixed paint observations](../decisions/071-paint-checkpoint.md)
+and [paired setup and full layout controls](../../benchmarks/flow-cost.md#reproduction).
+Keep the same font callback, masks, frame bytes and allocation requests.
+
 ## Joined text measurement
 
 Run the [line tests](../../crates/engine/src/paint/line_tests.rs) with

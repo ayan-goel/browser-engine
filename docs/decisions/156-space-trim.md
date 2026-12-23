@@ -67,6 +67,9 @@ pending entries and changed ranges are bounded by document nodes.
 Only ASCII whitespace bytes can be cut. Keep existing font, memory,
 fuel and cancellation limits.
 
+[ADR 179](179-flow-cost.md) now checks for trim during the shared
+style scan. Both source walks still precede box fixup.
+
 ## Verification and rollback
 
 Run the [native and guest controls](../verification/rendering.md#offline-white-space-vectors)
