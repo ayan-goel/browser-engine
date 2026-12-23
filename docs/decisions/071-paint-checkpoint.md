@@ -22,10 +22,18 @@ At `a3dbcb9`, 5,694,000 then 5,000 gave Linux and Apple Silicon
 15,680 then 48,320 pixels on the same unfinished surface. The next
 whitespace and color changes shifted that interval again. Revision
 0.74 used 5,679,000 then 5,000. With [pre-line](130-text-breaks.md)
-use 5,698,000 then 5,000. Both hosts paused at 9,600 then 42,240
+revision 0.75 used 5,698,000 then 5,000. Both hosts paused at 9,600 then 42,240
 pixels. Both stops must fall inside the body fill.
 Together they use less than the ordinary 500 million ceiling. A trap,
 early finish or changed paint phase fails.
+
+The color, list and space changes at `15882cb` moved the first pause
+out of the fill. Both hosts failed with `Output`. At 5,750,000 fuel
+both diagnostics saw just 295 pixels on the first pause and 30,720
+on the next. For revision 0.77 move the first pause another 3,000
+units into that fill to leave room on both sides. Keep the 5,000-unit
+second slice, pixel thresholds, white suffix and mandatory single
+attempt unchanged. See [the paired checks](../progress.md#combined-css-and-trust-checks).
 
 Calibrate offline on any change. Only after a failed unit test, try
 up to 40 independent observations within 80,000 fuel of the expected

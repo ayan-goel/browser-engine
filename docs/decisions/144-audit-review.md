@@ -10,6 +10,11 @@ covers that earlier fixture build only. This self-audit covers the changed
 inputs and the specific integration checks below. Historical third-party
 reviews provide context only.
 
+The [later Apple replay](139-apple-inputs.md#combined-renderer-replay)
+at `15882cb` changed only the guest row. Rechecking the comparison with
+the complete new record reproduced the same source delta report. Its
+scope still excludes the new workspace code.
+
 ## Additional published evidence
 
 Two downstream projects publish named cargo-vet assessments.

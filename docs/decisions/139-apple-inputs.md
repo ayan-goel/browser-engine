@@ -75,8 +75,17 @@ SHA-256 `609cad6060e5f5c58263d40a6a924a61a6e6405422cdd117a215de1fb1970aa4` after
 At `fb22b50` two fresh Apple builds with the new box and paint code
 agreed on SHA-256 `beaca278864843bc7df4f93971c2c04db46dbd2b7ef037ec591e98443ce385ad` for that row. The other 66 rows,
 including all 24 native objects and four generated IR hashes, matched
-the earlier report exactly. The updated [record](../../tests/audit-scope/apple.txt)
-has SHA-256 `d6a84d27a15ae8a1e7b92f7beedc57561bb510ff0d04d174356a9ab3d52bf489`.
+the earlier report exactly. The record at that revision
+had SHA-256 `d6a84d27a15ae8a1e7b92f7beedc57561bb510ff0d04d174356a9ab3d52bf489`.
+
+At `15882cb` two new clean builds with wrapping, list items and calculated
+colors agreed on the new remapped guest SHA-256
+`90f80802362b5ce5b1a8b25d10594a32ea205f75a023768819994d86af5c434b`.
+All 66 other rows matched, including the 24 ring object rows. The
+[record](../../tests/audit-scope/apple.txt) has SHA-256
+`1f152761206fe222d557d3e170e36f8565d0b8d2fd8086c7d907d889a615504a`.
+After pinning it in the [dependency comparison](144-audit-review.md),
+the full Linux path report remained byte-identical.
 
 This guest uses remapped compiler paths. The separately
 [signed package](140-signed-evidence.md) uses the ordinary build recipe.

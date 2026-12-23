@@ -8,6 +8,43 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Combined CSS and trust checks
+
+**2026-12-22 · Revision 0.77 · M4, M6 · F03, R05–R09, S01–S04**
+
+At `15882cb`, Linux and Apple Silicon release tests agreed on 380
+matches in 592 [CSS observations](../tests/wpt/README.md#combined-observations).
+List items added 22, color calculations 34 and preserved wrapping five.
+The remaining 207 known failures comprise 176 display, 29 whitespace
+and two color cases. Five skips, no unexpected results. Both hosts
+passed all seven embedded style tests, including calculated marker
+hits, as well as three broker preflight controls. Linux passed 259
+release engine tests and strict all-target engine Clippy.
+
+The original [paint checkpoint](decisions/071-paint-checkpoint.md)
+failed on both hosts before the combined guest had painted its first
+complete row. Moving only the study's first pause to 5,753,000 fuel
+left both observations inside the fill. With the same 5,000-unit second
+slice both hosts saw 17,600 then 50,240 pixels and passed all five
+checkpoint tests, strict release isolator Clippy and the single-engine
+guard. Linux also passed 259 debug engine and seven debug WPT tests.
+Production limits and the required pixel pattern are unchanged.
+
+The [cold development-signed build](decisions/140-signed-evidence.md#combined-build-at-15882cb)
+matched both expected windows on Apple Silicon. The lock, tools and all
+five direct link sets matched the earlier observation. A local check
+verified the recorded tree and full JSON digest. Only the disposable
+renderer contained the complete ordinary guest.
+
+Two clean [Apple compiler replays](decisions/139-apple-inputs.md#combined-renderer-replay)
+matched. Only the remapped renderer changed. After updating the complete
+record pin, the [dependency comparison](decisions/144-audit-review.md)
+stayed byte-identical and all 27 offline audit tests passed. The
+[personal audit](self-audit.md) remains partial. The
+[Apple trust trial](decisions/148-offline-trust.md) supplied no
+authenticated status or CT evidence and the [one-use grant](decisions/142-release-handshake.md)
+assumes a cooperating child. Neither authorizes public loading.
+
 ## Marker color integration
 
 **2026-12-22 · Revision 0.77-marker-color.1 · M6 · R05–R06, R08–R09, S03**

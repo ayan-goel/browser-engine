@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.77-marker-color.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -656,6 +656,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |
 | 0.77-personal-audit.2 | 2026-12-22 | [Dependency comparison replay](docs/progress.md#dependency-comparison-replay) links source evidence and status review scope (M4, F03, S04). |
 | 0.77-personal-audit.1 | 2026-12-22 | M4, F02–F03, S01–S04 [Personal self-audit](docs/progress.md#personal-self-audit) defines candidate review and limits the Apple trust experiment to offline tests. |

@@ -58,6 +58,18 @@ Its digest differs from the [independent compiler replay](139-apple-inputs.md#co
 which explicitly remaps paths. The signed run used the ordinary release
 recipe. The client and both service controls passed on the same Mac.
 
+## Combined build at `15882cb`
+
+The [signed CSS record](../../tests/composition/arm64-15882cb.json)
+identifies source tree `fbecd9d652f630c377064d4f59341992d1a7db5f`.
+The JSON line including LF had SHA-256
+`9ad86cb5fcf5a938d0d2dc4c2bb64a83af89e4a8e4158c3699c1490006a9f33d`.
+The five direct link sets, lock digest and tool versions matched
+`fb22b50`. Raster alone contained the full 3,225,499-byte guest. The
+signed two-window comparison matched 2,097,152 RGBA bytes and both
+services rejected the wrong caller. This was the ordinary composition
+before the separate paint study changed its first pause.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
