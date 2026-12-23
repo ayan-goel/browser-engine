@@ -209,6 +209,8 @@ traffic or storage. The controlled refusal leaves production blocked.
 A [separate Mac harness](decisions/150-mac-crypto.md) verified three
 historical embedded signatures and two synthetic CRLs. No single public
 path has authenticated fresh evidence of both kinds.
+The [manual issuer check](decisions/159-issuer-check.md) can stage
+metadata from supplied lists only. It cannot admit a path or a GET.
 The [audit comparison](decisions/105-audit-scope.md) found no report
 covering the exact candidate build. Recheck webpki support before February 24,
 2027 even inside the root window. The [offline inventory](verification/network.md#audit-coverage)
@@ -247,11 +249,12 @@ are partial. All of the following must hold for the exact candidate.
    Unknown coverage or a material unresolved risk blocks that path. Repeat
    after relevant changes and before activation. Retain F03 and S04.
 
-Only an offline Security.framework experiment is approved for status and CT.
+The Security.framework approval covers an offline experiment only.
 Use synthetic or historical public certificates, disable fetching before
 evaluation and leave the keychain unchanged. No production use, public
 loads or update feed. A feed needs separate approval of publishers,
-cadence and storage.
+cadence and storage. The separate [manual CRL check](decisions/159-issuer-check.md)
+adds no request or storage authority.
 
 ### Before adding network privilege
 

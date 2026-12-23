@@ -27,6 +27,8 @@ separately on Linux with OpenSSL 3. Run the [offline Apple trust study](verifica
 separately on Apple Silicon. The separate
 [Mac signature checks](verification/network.md#offline-mac-signature-checks)
 use the pinned local libcrypto archive. Neither make target runs these studies.
+Run the [offline CRL staging tests](verification/network.md#offline-crl-staging)
+separately with the installed OpenSSL command.
 For `make verify`, use a logged-in Apple Silicon Mac and the
 [additional Rust target](verification/renderer.md#interpreted-worker).
 This also runs debug and optimized native checks, independent signed host

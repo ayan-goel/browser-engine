@@ -232,6 +232,35 @@ settings unchanged and repeat on the combined build and Apple Silicon.
 No Mac, signed, full workspace or live loading checks ran here.
 No permission, distribution or gate change.
 
+## Offline CRL staging
+
+**2026-12-22 · Revision 0.79-issuer-check.1 · M4 · F03, S04**
+
+At base `6b17fe6`, the [manual check](decisions/159-issuer-check.md)
+uses OpenSSL's command and a pipe for one pinned issuer. This keeps
+the browser and its dependencies unchanged. Parsing a narrow command
+report costs extra processes and can reject unfamiliar valid lists.
+The initial test lacked a verifier. A subsequent oversized serial
+control exposed a missing sign-bit allowance. Both integer checks now
+reserve that bit within 20 octets.
+
+The [nine tests](verification/network.md#offline-crl-staging) passed in
+normal and optimized Python on x86-64 Linux (3.12.3, OpenSSL 3.0.13)
+and arm64 macOS 27.2.1 (3.9.6, Homebrew OpenSSL 3.6.2). The two Python
+file hashes, both issuer pins and nine fixture hashes matched across
+hosts. Both synthetic signatures yielded number 2 and Unix seconds
+1798761600 and 1798934400. Future, age 86,400 and exact expiry failed.
+The wrong key printed `verify failure` on both hosts but exited zero on
+Linux and one on the Mac. Require the exact success report as well as
+the exit status. Both actual Amazon roles refused the synthetic input.
+
+The single-engine guard, TLS formatting, 187-document validation and
+staged whitespace checks passed on Linux. No Rust changes, build,
+Clippy, workspace suite,
+syscall trace or live CRL check. Scope mutations used report text.
+The function supplies staging metadata only. Keep webpki and all M4
+gates in force. Fresh public path evidence and rollback checks remain open.
+
 ## Offline Mac signature checks
 
 **2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**

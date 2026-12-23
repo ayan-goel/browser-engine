@@ -132,6 +132,7 @@
 | [156 · Whitespace at box edges](156-space-trim.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, trim cascade, text ranges, wrapping and link hits |
 | [157 · Frame viewport reuse](157-paint-index.md) | Offline | M6, R08–R09, S03, V01–V04, one physical clip per frame with ordered item validation |
 | [158 · Verifier linkage audit](158-link-audit.md) | Local checks | M4, F03, S04, direct and static certificate API evidence for signed roles |
+| [159 · Offline CRL staging](159-issuer-check.md) | Manual maintenance only | M4, F03, S04, pinned issuer signatures, full list scope, number and times |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
