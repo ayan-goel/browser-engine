@@ -67,7 +67,7 @@ class Freshness(unittest.TestCase):
         with patch.object(issuers, "_PINS", pins):
             item = evaluate(files, ISSUE, reviews, issuers.check_crl)
             verify = unittest.mock.Mock(wraps=issuers.check_crl)
-            restored = restore([item], ISSUE + 1, reviews, verify)
+            restored = restore([item], lambda: ISSUE + 1, reviews, verify)
             for role in pins:
                 self.assertEqual(restored[role], files[role])
                 verify.assert_any_call(role, files[role], ISSUE + 1)
@@ -76,7 +76,7 @@ class Freshness(unittest.TestCase):
             item["data"]["e2m03"] = b64encode(wrong.read_bytes()).decode()
             item["e2m03"]["sha256"] = pin
             with self.assertRaisesRegex(Refused, "CRL verification"):
-                restore([item], ISSUE + 1, reviews, issuers.check_crl)
+                restore([item], lambda: ISSUE + 1, reviews, issuers.check_crl)
 
     def observations(self, name, at, expected):
         path, pin = self.pins[name]

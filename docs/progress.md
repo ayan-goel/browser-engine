@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Snapshot return time
+
+**2026-12-22 · Revision 0.81-restore-clock.1 · M4 · F03, S04**
+
+The [offline read](decisions/170-ct-window.md) now takes a clock so
+verification work cannot silently carry a snapshot past a date cutoff.
+New tests cover CT and CRL expiry during a read, malformed clocks,
+rollback and the order of both observations around issuer checks.
+Apple Silicon and Linux passed all 55 tests in ordinary and optimized
+Python using disposable state. Linux strace reported zero network system
+calls. The review remains empty. No publisher access,
+new trust source or change to the daily refresh limit.
+
 ## Protocol-specific paint checks
 
 **2026-12-22 · Revision 0.81-paint-review.1 · M4, M6 · S03, V01–V04**

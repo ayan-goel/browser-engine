@@ -51,7 +51,13 @@ record from the [first batch](../progress.md#manual-trial-evidence)
 needs no conversion.
 
 Only the newest snapshot matched to the first review can return bytes.
-Recheck its freshness and issuers at the supplied use second. This costs
+Take a clock callback rather than a single use second. Check freshness
+and issuer signatures at the start of the read. The history and issuer
+checks can take long enough for the CT interval or a signed CRL to expire.
+Sample the clock again immediately before returning bytes. Reject malformed
+seconds, clock regression and either crossed deadline. Both samples must
+pass. The second check covers date arithmetic only. Certificate validity
+and signatures refer to the initial second. This costs
 additional local verification and requires keeping old reviews available.
 A missing review blocks reuse and advancement. These checks still assume
 the intact private directory, trusted clock and unchanged local code

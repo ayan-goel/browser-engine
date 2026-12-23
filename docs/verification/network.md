@@ -816,6 +816,10 @@ expiry from a scope failure on verified bytes. Require no authenticated
 time receipt for a wrong key, issuer or malformed date. Simulate expiry
 during verification and a clock change before replacement. In each
 case reopen the record and verify the charged attempt with no new set.
+For [restoration](../decisions/170-ct-window.md), inject a second clock
+sample immediately after both issuer verifications. Require refusal if
+a CRL expires, the earliest CT date becomes too old or the clock regresses.
+Verify the order of the clock samples and issuer checks as well.
 
 The [interval tests](../../maintenance/trial/test_ct_window.py) require
 the entire publication range to fit, including at the seven-day limit.

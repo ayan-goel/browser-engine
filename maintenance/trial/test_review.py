@@ -58,10 +58,10 @@ class Review(unittest.TestCase):
     def test_corrupt_or_stale_snapshot_never_becomes_usable(self):
         item = self.proof()
         reviews = (policy(self.files, self.now, self.now),)
-        self.assertEqual(set(restore([item], self.now, reviews, self.crl)),
+        self.assertEqual(set(restore([item], lambda: self.now, reviews, self.crl)),
                          {"rootca3", "e2m03", "apple"})
         with self.assertRaises(Refused):
-            restore([item], self.now + 60, reviews, self.crl)
+            restore([item], lambda: self.now + 60, reviews, self.crl)
         item["data"]["e2m03"] = "YXNk"
         with self.assertRaises(Refused):
-            restore([item], self.now, reviews, self.crl)
+            restore([item], lambda: self.now, reviews, self.crl)

@@ -59,9 +59,19 @@ def check_history(snapshots, policies, verify):
         compare(snapshots[1], snapshots[0])
 
 
-def restore(snapshots, now, policies, verify):
+def restore(snapshots, clock, policies, verify):
+    now = clock()
+    if not second(now):
+        raise Refused("invalid check time")
     check_history(snapshots, policies, verify)
     # Recheck current issuer validity at use. A previous review alone
     # cannot authorize fallback if the current list is absent or stale.
     current = policies[0]
-    return _recheck(snapshots[0], now, {current.claim.list_sha256: current}, verify)
+    files = _recheck(snapshots[0], now, {current.claim.list_sha256: current}, verify)
+    # Each issuer validation can run several external commands. A review
+    # can expire while they run, just as it can during a refresh write.
+    end = clock()
+    if not second(end) or end < now:
+        raise Refused("invalid or regressed return time")
+    dates(snapshots[0], end)
+    return files

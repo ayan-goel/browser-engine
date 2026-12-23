@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.81-paint-review.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.81-restore-clock.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -622,6 +622,9 @@ before public loading. This approval does not open the gate.
   every retained set against a unique local review, its detached source,
   all four publisher pins and both issuer signatures. Use expired history
   only to reject rollback. No authenticated review or reuse approval exists.
+  Recheck the [complete evidence window](docs/decisions/170-ct-window.md)
+  when returning offline snapshot bytes after issuer verification. Refuse
+  clock regression or expiry during verification without falling back.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
   On every [public TLS hop](docs/decisions/135-status-veto.md), including
@@ -785,6 +788,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.81-restore-clock.1 | 2026-12-22 | [Snapshot return time](docs/progress.md#snapshot-return-time) checks complete CT and CRL windows across an offline read (M4, F03, S04). |
 | 0.81-paint-review.1 | 2026-12-22 | [Protocol-specific paint checks](docs/progress.md#protocol-specific-paint-checks) report v2 and v4 timing drift separately during offline verification (M4, M6, S03, V01–V04). |
 | 0.81-ct-window.1 | 2026-12-22 | [CT snapshot intervals](docs/progress.md#ct-snapshot-intervals) retain publication bounds and recheck offline history (M4, F03, S03–S04). No gate change. |
 | 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |

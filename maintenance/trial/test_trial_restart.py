@@ -52,17 +52,17 @@ class Restart(unittest.TestCase):
     def test_expired_prior_still_orders_revisions_but_cannot_authorize_use(self):
         reviews = (SECOND, FIRST)
         with self.assertRaises(Refused):
-            restore(self.read(), NOW, reviews, verify)
+            restore(self.read(), lambda: NOW, reviews, verify)
         self.trial(NEXT, reviews, NOW + DAY)
         saved = self.read()
         self.assertEqual(len(saved), 2)
-        self.assertEqual(restore(saved, NOW + DAY + 1, reviews, verify)["apple"], NEXT["apple"])
+        self.assertEqual(restore(saved, lambda: NOW + DAY + 1, reviews, verify)["apple"], NEXT["apple"])
         for bad in (None, (SECOND,), (SECOND, replace(FIRST, source=b"changed")), (SECOND, FIRST, FIRST)):
             with self.assertRaises(Refused):
-                restore(saved, NOW + DAY, bad, verify)
+                restore(saved, lambda: NOW + DAY, bad, verify)
         for changed in (saved[::-1], [saved[1]], [], saved + [saved[1]]):
             with self.assertRaises(Refused):
-                restore(changed, NOW + DAY, reviews, verify)
+                restore(changed, lambda: NOW + DAY, reviews, verify)
 
     def test_replay_of_a_still_fresh_list_fails_across_restart(self):
         self.trial(NEXT, (SECOND, FIRST), NOW + DAY)
@@ -104,7 +104,7 @@ class Restart(unittest.TestCase):
                 else:
                     item[key]["sha256"] = digest(b"changed")
                 with self.subTest(index=index, key=key), self.assertRaises(Refused):
-                    restore(saved, NOW + DAY, (SECOND, FIRST), verify)
+                    restore(saved, lambda: NOW + DAY, (SECOND, FIRST), verify)
 
     def test_no_inferred_bound_or_unverified_local_metadata(self):
         for key, value in (("source_sha256", digest(b"other")), ("earliest", NOW - 7 * DAY + 1),
@@ -112,18 +112,18 @@ class Restart(unittest.TestCase):
             saved = self.read()
             saved[0]["claim"][key] = value
             with self.assertRaises(Refused):
-                restore(saved, NOW, (FIRST,), verify)
+                restore(saved, lambda: NOW, (FIRST,), verify)
         for key in ("number", "issued", "expires"):
             for transform in (float, lambda n: n + 1):
                 saved = self.read()
                 saved[0]["e2m03"][key] = transform(saved[0]["e2m03"][key])
                 with self.assertRaises(Refused):
-                    restore(saved, NOW, (FIRST,), verify)
+                    restore(saved, lambda: NOW, (FIRST,), verify)
         saved = self.read()
         del saved[0]["claim"]
         saved[0]["published"] = NOW
         with self.assertRaises(Refused):
-            restore(saved, NOW, (FIRST,), verify)
+            restore(saved, lambda: NOW, (FIRST,), verify)
 
     def test_touching_interval_fails_across_restart(self):
         touching = policy(NEXT, FIRST.claim.latest, NOW, b"second")
