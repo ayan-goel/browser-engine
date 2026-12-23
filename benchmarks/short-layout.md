@@ -11,7 +11,7 @@ from this study.
 
 ## Reproduction
 
-Use the isolated candidate checkout, both Git trees already local,
+Use the isolated candidate checkout at `d1d3b26`, both Git trees already local,
 Python 3.10+, Rust 1.88.0, cached locked dependencies and the installed
 wasm32-unknown-unknown standard library. Run from the repository root.
 The [runner](short-layout.sh) also accepts a staged tree from
@@ -191,4 +191,56 @@ operation costs, including setup, layout and paint. No inference about
 partial fill positions, elapsed interpreter time or signed workers.
 Both unchanged fixed partial-paint controls failed in debug and
 release. See the [separate diagnostics](../docs/progress.md#short-line-measurement).
-Apple Silicon replay is outstanding.
+
+## Apple Silicon replay
+
+Use the [recorded inputs](results/short-apple-inputs.txt) for the
+isolated comparison of `070da2c` and `d1d3b26`. The temporary checkout
+used their Git tree IDs. Both runs used the M3 Pro on Darwin 27.2.0,
+Rust 1.88.0, Python 3.14.4 and nice level 12. The [first](results/short-apple-layout-a.txt)
+and [second](results/short-apple-layout-b.txt) layout reports each
+matched 85,527,647 bytes. [Callback A](results/short-apple-replay-a.txt)
+and [callback B](results/short-apple-replay-b.txt) each matched
+27,341,868 bytes. Both [allocation](results/short-alloc.txt) and
+[guest](results/short-guest.txt) reports were identical to the Linux
+records at every row.
+
+Use paired median layout changes in microseconds, with paired MAD
+in parentheses. A negative change means less time. Keep both
+captures to show the variability of small workloads.
+
+| Workload | Width | First change (MAD) | Second change (MAD) |
+| --- | --- | --- | --- |
+| Index | 1,024 | +0.73 (0.81) | −0.65 (1.10) |
+| Guide | 320 | −0.83 (0.12) | −0.27 (0.13) |
+| Color | 320 | +0.04 (0.19) | −0.15 (0.08) |
+| Short Latin | 320 | −0.54 (1.81) | −0.33 (0.23) |
+| 1,000 nodes | 1,024 | +5.96 (4.23) | +4.15 (1.10) |
+| 1,000 nodes | 320 | +5.17 (0.60) | +3.79 (0.25) |
+| Combining marks | 2,048 | −8.31 (3.69) | −4.21 (4.02) |
+
+Measurement alone took 4.7–7.0% less time for index, guide and color.
+The narrow guide improved in both full layouts. Other ordinary pages
+were mixed. The repeated one-letter workload saved 47.8–50.6% in
+measurement yet took 4.4–7.3% longer in full layout. Its increase
+exceeded the paired MAD in all four comparisons. Treat the mechanism
+as a font and fuel improvement. Keep the 1,000-node regression open.
+
+### Integrated comparison
+
+From `d4e4da3` run `nice -n 12 sh benchmarks/short-layout.sh 070da2c d4e4da3 native`.
+This includes the new CSS features. Compare [inputs](results/short-integrated-inputs.txt),
+[layout A](results/short-integrated-layout-a.txt), [layout B](results/short-integrated-layout-b.txt),
+[replay A](results/short-integrated-replay-a.txt) and [replay B](results/short-integrated-replay-b.txt).
+No other project compilation ran on this Mac during the measurements.
+Each capture preserved the original 85,527,647 full output bytes and
+27,341,868 replay bytes. The same 22 allocation rows matched exactly.
+
+At 320 px, index changed by −2.00 and +0.10 µs, guide by −0.10 and
++0.19 µs and color by −0.06 and −0.02 µs. For the 1,000-node control
+layout rose by 6.69 and 5.98 µs at 320 px and 7.35 and 6.56 µs at
+1,024 px. The 100,000-node narrow layout rose by 675 and 428 µs.
+All six increases exceeded their paired MAD. Keep the row traversal
+regression open and recheck on an independent candidate. These
+measurements do not isolate a single cause or show a general page
+speed improvement.

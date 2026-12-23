@@ -86,6 +86,14 @@ To leave more unfinished rows, move each first observation 3,000
 units earlier to 5,968,000 and 5,973,000. Keep the second slice,
 full pixel tests, signed protocol and ordinary budgets unchanged.
 
+At `d4e4da3` Linux and Apple Silicon rejected both earlier positions.
+V2 reported Output and the diagnostic found 45 then 9,600 pixels at
+5,984,000 fuel. V4 reported Trap and found 305 then 31,680 pixels at
+5,993,000. Sample inside the region of complete rows instead of the
+first small portion of the fill. Use 5,991,000 and 5,996,000 with the
+same 5,000-unit second slice and complete prefix and suffix checks.
+Keep the runtime budget unchanged.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

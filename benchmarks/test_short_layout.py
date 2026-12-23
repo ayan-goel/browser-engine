@@ -30,6 +30,14 @@ class ShortLayout(unittest.TestCase):
         reference.add("# workload short 8 201 0 1024 [1, 125, 4518] [3, 125, 1792]")
         self.assertEqual(headers, reference)
 
+    def test_short_apple_replays(self):
+        checks = test_paint_work.PaintRunner()
+        for kind in ("layout", "replay"):
+            cases = study["CASES"] if kind == "layout" else study["REPLAY"]
+            for build in ("apple", "integrated"):
+                checks.check_reports(f"short-{build}-{kind}", "bytes", 4 + 29 * len(cases),
+                                     cases, ("wide", "narrow"), f"short-{kind}-a.txt")
+
     def rows(self, name):
         return (ROOT / "results" / f"short-{name}.txt").read_text().splitlines()
 

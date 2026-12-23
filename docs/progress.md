@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Local compatibility verification
+
+**2026-12-23 · Revision 0.86 · M6, M7 · D01, X1, R05–R09, S03**
+
+At `d4e4da3` both Linux and Apple Silicon passed 463 release engine
+tests, the [108 local observations](../tests/compat/README.md) and
+the [592 pinned controls](../tests/wpt/README.md#combined-observations).
+No skips. The two tallies have different origins. Both hosts passed
+the embedded guest cases, 31 reader tests, compiled MDN delegation
+and three broker preflight checks. The [two fresh builds](decisions/139-apple-inputs.md#combined-renderer-replay)
+changed only the guest row. The dependency comparison stayed identical.
+Both windows in the [signed build](decisions/140-signed-evidence.md#combined-build-at-d4e4da3)
+matched 2,097,152 RGBA bytes. No change to browser access or privileges.
+
+The [isolated Mac comparison](../benchmarks/short-layout.md#apple-silicon-replay)
+saved 4.7–7.0% in ordinary measurement callbacks. Whole-page timings
+were mixed. The 1,000-node full layout regressed in all four Mac
+comparisons. The [integrated replay](../benchmarks/short-layout.md#integrated-comparison)
+confirmed the cost on repeated rows. All output bytes and allocation
+requests matched. Keep the CPU regression open.
+
+Both previous [paint positions](decisions/071-paint-checkpoint.md)
+missed the fill on both hosts. After changing the test-only first
+positions, Linux and Apple Silicon debug and release passed all seven
+checks and observed 22,720 then 55,360 pixels on v2 and 18,560 then
+51,200 on v4. The second slice, pixel requirements and runtime limits
+stayed unchanged. Debug also passed 463 engine tests, both corpora
+and the six local embedded cases on each host. The [M7 study](decisions/191-reader-chrome.md)
+remains a separate offscreen executable.
+
 ## Local page patterns
 
 **2026-12-23 · Revision 0.86-page-patterns.1 · M6 · X1, R05–R09, V01–V04**

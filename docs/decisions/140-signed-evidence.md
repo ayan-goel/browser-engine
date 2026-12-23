@@ -151,6 +151,18 @@ guest. The signed session matched both windows and refused both
 incorrect callers. This report covers the ordinary composition,
 separate from the [debug study](161-service-seal.md#diagnosing-a-failed-fixture).
 
+## Combined build at `d4e4da3`
+
+The [local CSS and short line record](../../tests/composition/arm64-d4e4da3.json)
+identifies tree `1b55734dbaa90047f6dd2d42085ee85aa3814192`. Its SHA-256
+with the trailing newline was
+`2c0a4ee8326a5f837e60bb1f2d16bdc6d397cb1031199cba667dc5877fd6872b`.
+All five roles retained the imports, tool versions and lock from
+`7e63eac`. The 3,501,391-byte guest appeared only in Raster.
+Both windows matched the reference. Both caller refusals, Stop,
+style policy and Back passed. The offscreen M7 study is a separate
+executable outside this package.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

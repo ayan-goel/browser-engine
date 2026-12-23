@@ -1,0 +1,13 @@
+Darwin 27.2.0 arm64
+rustc 1.88.0 (6b00bc388 2025-06-23)
+binary: rustc
+commit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc
+commit-date: 2025-06-23
+host: aarch64-apple-darwin
+release: 1.88.0
+LLVM version: 20.1.5
+Python 3.14.4
+9685559b169fd2a8a3ae5a511e235ba7d15f5323
+f6d5b9ea4cddf13585e447f6a1bc199101630e7a
+a73b51fc67611f41257c4b3db948fac17ced9c5b
+0c93ba92f4de232c69c26d82ae8e2402a6787b91
