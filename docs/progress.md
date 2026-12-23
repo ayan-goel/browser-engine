@@ -8,6 +8,34 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Full display sample
+
+**2026-12-23 · Revision 0.84 · M4, M6 · X1, R04–R09, S01–S04**
+
+Linux and Apple Silicon at `88ac377` matched all [592 observations](../tests/wpt/README.md#combined-observations)
+without skips. The four former skips use Rust equivalents of the
+computed display assertions, including successive edits to one parsed
+target. No upstream script runs in that suite. This result describes
+the selected sample. General positioning and float placement remain
+outside the [tested subset](decisions/183-float-flow.md#scope-and-conflicts).
+
+Both hosts passed 442 release engine tests, five mixed cases, nine
+corpus tests, all embedded integration tests, 31 reader tests, the
+compiled MDN delegation fixture and three broker preflight checks.
+All seven paint checks passed in both host profiles without changing
+either observation. The v2 counts were 8,640 then 41,280 pixels.
+The v4 counts were 4,800 then 37,440. Each host passed the 17 benchmark
+report checks under normal and optimized Python.
+
+Two [fresh compiler builds](decisions/139-apple-inputs.md#combined-renderer-replay)
+matched. Only the remapped guest row changed and the dependency
+comparison remained byte-identical. Both windows in the
+[signed session](decisions/140-signed-evidence.md#combined-build-at-88ac377)
+matched 2,097,152 RGBA bytes, and the two caller controls passed.
+The [service review](decisions/184-service-contract.md)
+leaves selection, fresh execution and accounting open. No network,
+certificate refresh, public access or distribution gate changed.
+
 ## Position and float integration
 
 **2026-12-23 · Revision 0.84-position-float.1 · M6 · X1, R05–R09, S03, V01–V04**

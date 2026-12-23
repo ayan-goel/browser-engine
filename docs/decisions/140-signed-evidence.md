@@ -127,6 +127,18 @@ of `61ae755`. Only Raster contained the 3,425,745-byte guest.
 Both windows and mismatched caller refusals matched. This capture
 predates the change to the two study-only paint positions.
 
+## Combined build at `88ac377`
+
+The [position and float record](../../tests/composition/arm64-88ac377.json)
+identifies tree `7f7c52fc46b502524f9ca30c561000978c2a551e`. SHA-256
+including the newline was
+`f6d772a199e0a7589b34770ae63b9eb212535f829df2959c83c8113a8f3e487f`.
+The five roles kept the direct imports, tool versions and lock
+from `19b5be5`. Only Raster contained the 3,487,162-byte guest.
+Both signed windows matched. The session preserved prior content on
+failure, rejected a stopped reply and restored Back. Launcher and
+Broker rejected mismatched callers before commit.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
