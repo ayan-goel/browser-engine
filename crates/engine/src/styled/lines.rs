@@ -1,9 +1,17 @@
 mod blocks;
 mod content;
+mod preserved;
 
 use super::*;
 use fragments::Fragment;
 use inline::{Part, Span};
+
+enum Next {
+    Edge,
+    Text,
+    Image,
+    PreservedSpace,
+}
 
 // A collapsed space may fall inside a box that opens or closes at
 // the break. Keep its position relative to edges until the word fits.
@@ -16,6 +24,8 @@ struct Space {
 
 #[derive(Default)]
 pub(super) struct Lines<'a> {
+    pub(super) block_font: Font,
+    hanging: bool,
     line: Vec<Span<'a>>,
     word: Vec<Span<'a>>,
     opening: Vec<InlineBox<'a>>,
@@ -52,7 +62,7 @@ impl<'a> Lines<'a> {
             {
                 self.suppress_space = true;
             }
-            self.prepare(flow, false);
+            self.prepare(flow, Next::Edge);
         }
         if let Some(space) = &mut self.space {
             space.closings += 1;
@@ -69,8 +79,12 @@ impl<'a> Lines<'a> {
         }
         // Measure each complete span once before testing the group. Measuring
         // every prefix of a long nowrap sequence would be quadratic.
+        let hanging = std::mem::take(&mut self.hanging);
+        let mut standalone = 0.;
         for span in &mut self.word {
             span.measure(flow.measure);
+            span.position_tabs(standalone, self.block_font, flow.measure);
+            standalone += span.width;
         }
         let space = self.separator.take();
         if self.line.is_empty() {
@@ -85,7 +99,7 @@ impl<'a> Lines<'a> {
                 self.word.clear();
                 return;
             }
-            self.width = self.word.iter().map(|s| s.width).sum();
+            self.width = standalone;
             self.line.append(&mut self.word);
             return;
         }
@@ -119,17 +133,24 @@ impl<'a> Lines<'a> {
                     continue;
                 }
             }
-            candidate += span.width;
-            if let Some(last) = tail.replace(span.clone()) {
+            let mut next = span.clone();
+            next.position_tabs(candidate, self.block_font, flow.measure);
+            candidate += next.width;
+            if let Some(last) = tail.replace(next) {
                 merged.push(last);
             }
         }
         merged.extend(tail);
         // Measurement can return infinity for over-budget runs. Preserve the
         // invalid run for replay refusal without merging the next word into it.
-        if !candidate.is_finite() || candidate > flow.block.width {
+        let fit = if hanging && candidate > flow.block.width {
+            preserved::fit_width(candidate, &merged, flow.measure)
+        } else {
+            candidate
+        };
+        if !candidate.is_finite() || fit > flow.block.width {
             self.flush(flow, None);
-            self.width = self.word.iter().map(|s| s.width).sum();
+            self.width = standalone;
             self.line.append(&mut self.word);
         } else {
             self.line.truncate(first);
@@ -142,7 +163,7 @@ impl<'a> Lines<'a> {
     pub fn finish(&mut self, flow: &mut Flow<'_>, forced: Option<f64>) {
         if forced.is_some() {
             self.space = None;
-            self.prepare(flow, false);
+            self.prepare(flow, Next::Edge);
             if self.suppress_space && self.separator.take().is_some() {
                 // Only edges follow the separator. Discard its advance and
                 // soft break together so padding alone cannot wrap.

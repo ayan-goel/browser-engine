@@ -8,6 +8,84 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Wrapping preserved spaces
+
+**2026-12-22 · Revision 0.77-preserve-wrap.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 147](decisions/147-preserve-wrap.md) adds inherited pre-wrap and
+three aliases in styled flow. A preserved separator stays with the
+preceding group through closing edges. Its width still counts for paint
+and hit testing. Giving every space a break would split the sequence.
+Tabs in pre and pre-wrap use the block's eight-space grid, with one
+scene blank per tab so the pinned font paints no fallback glyph.
+
+At `f03f752`, debug reproduced 38 matches and 34 known failures. Changing
+expectations first exposed exactly five mismatches, the declaration
+failure on valid line 17 and ten failing layout checks. Two follow-up
+tests caught a 70 px reservation for 90 px of missing-image text and an
+offscreen 4,097-tab run escaping measurement. Reserve the furthest run
+edge and check the blank run before applying its tab advance.
+
+An initial [release comparison](../benchmarks/compact-edges.md#reproduction)
+matched all twelve scenes and frames against `f03f752`. Each index reflow
+requested four extra allocations and 52 more bytes. The other five
+workloads matched. Splitting existing plain pre text into words grew
+its strings in steps. Keep that text whole when no tab needs positioning
+and no pending pre-wrap space can start a break. A mixed-mode test
+checks the latter exception.
+
+Linux x86-64, Rust 1.88.0, one build job with incremental builds off.
+`cargo test --offline --locked -p engine --lib --test wpt --example viewport --example viewport-alloc -- --nocapture --test-threads=1`
+passed in debug and with `--release`, each with 244 engine, seven WPT,
+three viewport and six allocation tests. The [white-space selection](../tests/wpt/README.md#white-space-selection)
+now matches 43 of 72 calls with 29 known failures and no skips.
+All five prior modes survive rejected input. The [combined selection](../tests/wpt/README.md#combined-observations)
+has 324 matches, 263 known failures and five skips across 592 observations.
+No unexpected results, crashes or timeouts. Engine formatting, strict
+all-target engine Clippy, 24 WPT and 16 fixture checksums and the
+single-engine guard passed. Documentation validation covered 176 documents.
+The staged whitespace check passed.
+
+After the fix, all twelve release comparison streams again matched at
+both 320 and 1024 px. Running the release `viewport-alloc` example
+directly for index, guide, color, 1000, 10000 and 100000 produced
+identical scroll, reflow and paint counts and requested bytes across
+618 cycles. The six case headers and rows matched both `f03f752` and
+the [retained Linux rows](../benchmarks/results/viewport-alloc-931f4ff-a.txt).
+One run per build checks parity on existing workloads. No timing,
+live memory or pre-wrap cost claim.
+
+[Authored checks](verification/rendering.md#offline-white-space-vectors)
+matched exact scenes and pinned RGBA against explicit breaks at 40
+and 320 px. A separate temporary check enumerated all 1,024 five-character
+strings of A, space, tab and LF. With unit advances, all line counts and
+widths matched an independent word and tab-stop calculation, both plain
+and in per-character bold spans, at widths 1–4, 8, 9, 16 and 17
+(16,384 comparisons). A temporary extension of [the Wasm smoke check](../tests/module.mjs)
+on Node 24.22.1 compared complete v2 replies for the four spellings.
+All matched 38,520 and 307,292 bytes respectively, including linked
+regions. Pre-line differed at both widths. With 4,095 and 4,096 scalars
+in a word and its trailing spaces, the guest returned a frame. At 4,097
+it returned only the 32-byte layout error.
+
+`sh tests/module.sh` and `sh tests/build-renderer.sh` passed. The
+import-free release module SHA-256 was
+`ac0f7e520421b4942d3521e5445bf5c5e7fdf7899ca340188c7ffdab4ef14158`.
+With `BROWSER_RENDER_MODULE=$PWD/target/renderer.wasm`,
+`cargo test --offline --locked --release -p isolator --lib --features paint-checkpoint -- --nocapture --test-threads=1`
+passed four of five checks. Before the plain pre allocation fix the
+[fixed fuel pauses](decisions/071-paint-checkpoint.md) showed 33,280
+then 66,560 painted pixels. After rebuilding, the first 5,698,000
+fuel pause failed with `Output`. The test diagnostic found 218 then
+24,000 pixels at 5,714,000 plus 5,000 fuel. This leaves the fixed
+checkpoint failing. No calibration edit. Recheck the combined guest
+on both hosts before relying on partial paint evidence.
+
+The remaining whitespace cases cover five break-spaces calls, two
+orders of preserve-breaks with nowrap and 22 trimming combinations.
+No CSSOM, general Unicode, custom tab-size, workspace-wide, Mac, signed
+launcher or public-load checks. No UI, dependency, permission or gate change.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**

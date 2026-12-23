@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.76 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.77-preserve-wrap.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -341,7 +341,8 @@ owner and the ordinary service builds separate.
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
   alone or with collapse. Accept [pre-line](docs/decisions/130-text-breaks.md)
   and its aliases `preserve-breaks`, `preserve-breaks wrap` and
-  `wrap preserve-breaks`. Either order is valid for each pair. Inherit
+  `wrap preserve-breaks`. Accept [pre-wrap](docs/decisions/147-preserve-wrap.md)
+  and `preserve` alone or paired with `wrap`. Either order is valid for each pair. Inherit
   the complete mode and reject unsupported combinations.
   For [solid sRGB](docs/decisions/125-modern-rgb.md), accept three
   space-separated numeric or percentage channels in any combination
@@ -371,6 +372,11 @@ owner and the ordinary service builds separate.
   in normal flow but force a break at each normalized newline. Discard
   adjacent collapsible spaces and tabs across inline boundaries. Respect
   the space owner and the common ancestor at image boundaries.
+  In pre-wrap, preserve spaces and tabs, force normalized newlines and allow
+  a soft break after each maximal sequence of spaces and tabs. Exclude
+  trailing pre-wrap whitespace from fit while retaining its full advance
+  for paint and link hits. Align preserved tabs in pre and pre-wrap to
+  eight-space stops from the block content edge.
   In styled normal flow, `display:contents` contributes no box, anchor
   coordinate, decoration or hit area of its own. Lay out text and child
   boxes in place. Preserve DOM relationships, inheritance, link ownership
@@ -603,6 +609,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.77-preserve-wrap.1 | 2026-12-22 | [Wrapping preserved spaces](docs/progress.md#wrapping-preserved-spaces) in styled fixtures with inherited pre-wrap, tab stops and five pinned calls (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.76 | 2026-12-22 | [Combined ownership and evidence checks](docs/progress.md#combined-ownership-and-evidence-checks) repeat Apple inputs, broker admission and the partial paint check after normal-flow and paint changes (M4, M6, F03, S01–S04, R05–R09). |
 | 0.76-fresh-hop.1 | 2026-12-22 | M4, F02–F03, N02 [Redirect admission](docs/progress.md#redirect-admission) exercises a controlled redirect into the dormant public driver with no second GET. |
 | 0.76-signed-evidence.2 | 2026-12-22 | [Arm64 artifact record](docs/progress.md#arm64-artifact-record) reports the observed executable and guest digests from a cold local build (M4, A03, S04). |

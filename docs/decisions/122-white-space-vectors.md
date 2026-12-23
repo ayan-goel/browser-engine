@@ -47,3 +47,6 @@ and extends the same 72 calls to a third prior state for `nowrap`.
 
 [ADR 130](130-text-breaks.md) adds pre-line as a fourth prior state and
 reviews five new matches in the same selection.
+
+[ADR 147](147-preserve-wrap.md) adds pre-wrap as a fifth inherited mode
+and prior state, with five new matches in the same selection.

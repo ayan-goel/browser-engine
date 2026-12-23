@@ -40,7 +40,14 @@ impl<'a> Replacement<'a> {
                         measure: flow.measure,
                     };
                     alternative(&mut local, edge, text);
-                    let widest = local.scene.runs.iter().map(|r| r.width).fold(0., f64::max);
+                    // A tab can separate several runs on the same line. The
+                    // rightmost edge determines the space to reserve.
+                    let widest = local
+                        .scene
+                        .runs
+                        .iter()
+                        .map(|r| r.x + r.width)
+                        .fold(0., f64::max);
                     (w.unwrap_or(widest), h.unwrap_or(local.block.y))
                 }
             };
@@ -121,7 +128,7 @@ impl<'a> Replacement<'a> {
 }
 
 fn alternative(flow: &mut Flow<'_>, edge: InlineBox<'_>, text: &str) {
-    let mut lines = Lines::default();
+    let mut lines = Lines::for_font(edge.style.font);
     lines.text(
         text,
         Inline::new(edge.style, edge.link),

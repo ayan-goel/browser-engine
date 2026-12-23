@@ -155,6 +155,7 @@ mod display_flow;
 mod nowrap;
 mod pending;
 mod pre_line;
+mod pre_wrap;
 
 #[test]
 fn white_space_aliases_match_line_breaks_and_pixels() {

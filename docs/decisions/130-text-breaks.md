@@ -52,3 +52,6 @@ keywords, general Unicode segmentation and other modes remain open.
 Rollback removes the new mode, parser arms and trimming state together
 and restores three controls and the original five failures. No data,
 dependency, permission or gate change.
+
+[ADR 147](147-preserve-wrap.md) adds pre-wrap as a fifth inherited mode
+and prior state, with five new matches in the same selection.

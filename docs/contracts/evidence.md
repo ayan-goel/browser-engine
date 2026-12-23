@@ -47,8 +47,8 @@ as skipped while only pixels are observable. For [display](../decisions/116-disp
 check declaration counts and computed keywords against two prior values.
 Count each scripted position or float group as one skip.
 For [white-space](../decisions/122-white-space-vectors.md), compare parser
-acceptance and the [computed mode](../decisions/130-text-breaks.md) independently.
-Check all four prior modes and count each top-level shorthand call once.
+acceptance and the [computed mode](../decisions/147-preserve-wrap.md) independently.
+Check all five prior modes and count each top-level shorthand call once.
 Count every selected vector once, including known gaps. Unexpected
 results in either direction fail the run.
 Separately compare [flow aliases](../decisions/118-display-flow.md)

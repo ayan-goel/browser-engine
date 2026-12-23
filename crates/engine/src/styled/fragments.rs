@@ -63,7 +63,7 @@ pub(super) fn emit<'a>(
                 let right = x + span.width - fragment.edge.margin().right;
                 fragment.paint(flow, right, height, true);
             }
-            Part::Text(text, style) => {
+            Part::Text(text, style) | Part::Tabs(text, style) => {
                 let run = Run {
                     text,
                     x,
