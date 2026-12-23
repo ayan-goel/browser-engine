@@ -252,9 +252,9 @@ and the corresponding link bounds.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 117 matches, 154 known failures, four skips and zero
-unexpected results. Require exactly 62 parsed positive declarations,
-154 rejected positives and 55 invalid rejections in the CSS unit test.
+for 275 calls, 139 matches, 132 known failures, four skips and zero
+unexpected results. Require exactly 84 parsed positive declarations,
+132 rejected positives and 55 invalid rejections in the CSS unit test.
 Review the prior display values and following width for every literal
 as [ADR 116](../decisions/116-display-vectors.md) describes. Apply the
 color reporting rules for crashes and timeouts.
@@ -266,6 +266,15 @@ and repeat with `--release`. The [local link fixture](../../crates/engine/src/st
 checks a 20 px inline box and 170 and 522 px block boxes at viewport widths
 of 320 and 1024 px. Check both sides of the hit boundary and a red padding
 pixel. Require equal scenes and byte-identical 1× frames for every alias.
+
+For [run-in flow](../decisions/166-run-in.md), run
+`cargo test --offline --locked -p engine --lib -- run_in` in both profiles.
+Compare [all 11 spellings](../../crates/engine/src/styled/tests/run_in.rs)
+against equivalent authored inlines at 320 and 1024 px, including entire
+scenes, RGBA and cancellation. Check the nested 25 px anchor, source link
+order, hidden and boxless siblings, anonymous groups, image arrival at
+200 levels and source numbering even when the receiving marker paints
+first. Keep the 22 parser and computed results separate from geometry.
 
 For [block flow roots](../decisions/155-flow-root.md), run
 `cargo test --offline --locked -p engine --lib -- flow_root` in both
@@ -310,9 +319,14 @@ and adjacent margins, wrapping after image fallback and cancellation.
 
 Rebuild with `sh tests/module.sh` and `sh tests/build-renderer.sh`.
 Set `export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"` and run
-`cargo test --offline --locked --release -p isolator --features embedded --test page_style --test flow_root -- --test-threads=1`.
-The serial `sh tests/isolated.sh` suite includes both the flow-root and
-space-trim tests on the same release guest as the RGB checks.
+`cargo test --offline --locked --release -p isolator --features embedded --test page_style --test flow_root --test run_in -- --test-threads=1`.
+The serial `sh tests/isolated.sh` suite includes the flow-root, run-in
+and space-trim tests on the same release guest as the RGB checks.
+For [run-in](../../crates/isolator/tests/run_in.rs), require full native
+and guest reply equality, heights of 46, 36, 46 and 55 px in mask order,
+and linked blue, blue, red and white leading pixels. Only the third mask
+exposes the decimal marker. Repeat with `--features cost-probe` and
+`--nocapture` to read guest fuel and linear memory per mask.
 In the [flow root case](../../crates/isolator/tests/flow_root.rs), require
 native and guest bytes to agree for every image scan and page. Only
 `visible` may be discovered. At (75, 16) require red, red, blue and
@@ -338,7 +352,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 433 matches, 154 known failures and five skips across 592 observations.
+give 455 matches, 132 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

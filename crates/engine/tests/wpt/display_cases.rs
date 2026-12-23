@@ -148,13 +148,24 @@ impl Case {
             (VALID, 83) | (COMPUTED, 85) => ("list-item flow-root block", "flow-root list-item"),
             (VALID, 85) | (COMPUTED, 87) => ("inline flow", "inline"),
             (VALID, 86) | (COMPUTED, 88) => ("flow inline", "inline"),
+            (VALID, 46) | (COMPUTED, 48) => ("run-in", "run-in"),
+            (VALID, 112) | (COMPUTED, 114) => ("run-in flow", "run-in"),
+            (VALID, 113) | (COMPUTED, 115) => ("flow run-in", "run-in"),
+            (VALID, 124) | (COMPUTED, 126) => ("run-in list-item", "run-in list-item"),
+            (VALID, 125) | (COMPUTED, 127) => ("list-item run-in", "run-in list-item"),
+            (VALID, 126) | (COMPUTED, 128) => ("flow run-in list-item", "run-in list-item"),
+            (VALID, 127) | (COMPUTED, 129) => ("run-in flow list-item", "run-in list-item"),
+            (VALID, 128) | (COMPUTED, 130) => ("flow list-item run-in", "run-in list-item"),
+            (VALID, 129) | (COMPUTED, 131) => ("run-in list-item flow", "run-in list-item"),
+            (VALID, 130) | (COMPUTED, 132) => ("list-item run-in flow", "run-in list-item"),
+            (VALID, 131) | (COMPUTED, 133) => ("list-item flow run-in", "run-in list-item"),
             (
                 VALID,
-                19..=20 | 26..=36 | 40..=41 | 46 | 49..=51 | 62..=69 | 87..=110 | 112..=137,
+                19..=20 | 26..=36 | 40..=41 | 49..=51 | 62..=69 | 87..=110 | 114..=123 | 132..=137,
             )
             | (
                 COMPUTED,
-                22..=23 | 29..=39 | 43..=44 | 48 | 51..=53 | 64..=71 | 89..=112 | 114..=139,
+                22..=23 | 29..=39 | 43..=44 | 51..=53 | 64..=71 | 89..=112 | 116..=125 | 134..=139,
             ) => return true,
             _ => panic!("unreviewed display call {self:?}"),
         };

@@ -2,7 +2,7 @@
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
 RGBA function names, supported `list-style-type` keywords and the display
-keywords `flow`, `flow-root`, `block`, `inline`, `list-item` and `contents`.
+keywords `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item` and `contents`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
 
@@ -50,6 +50,19 @@ without spaces. A comment inside one keyword splits it into distinct tokens.
 Reject extra tokens, duplicate keywords and unsupported modes including
 `inline flow-root` and `inline-block`. Preserve earlier declarations and continue
 at the next declaration boundary.
+
+A [run-in](../decisions/166-run-in.md) accepts optional `flow` and
+`list-item` once each in any order. Assemble adjacent inline-content
+run-ins through hidden siblings, comments and contents wrappers.
+Keep intervening whitespace with the sequence. Allow a collapsible
+gap before the receiving block and retain its normal text processing.
+A preserved gap before a block ends eligibility. Insert the sequence
+after the marker of the deepest immediately following ordinary block.
+Independent roots, block images and forced breaks end descent.
+Start a fresh line group on fallback. Use the source style, link,
+counter and ID owner, and the destination width and line geometry.
+For a run-in list item, put its label and preserved space inside the
+inline box. Keep a run-in with visible block descendants separate.
 
 A [block flow root](../decisions/155-flow-root.md) takes one `flow-root`
 and optionally one `list-item` and one `block` in any order. Keep the

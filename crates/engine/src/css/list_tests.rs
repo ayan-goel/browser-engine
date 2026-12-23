@@ -12,7 +12,7 @@ fn only_complete_block_flow_list_identifiers_override_prior_values() {
     }
     for value in [
         "list-item inline",
-        "list-item run-in",
+        "list-item run-in flow-root",
         "list-item flow-root flow",
         "list-item flow-root list-item",
         "inline flow-root list-item",
@@ -88,5 +88,25 @@ fn flow_root_inheritance_keeps_block_query_width_and_suppression_rules() {
     assert_eq!(style(page, "reset").display, Display::Inline);
     for id in ["hidden", "script"] {
         assert_eq!(style(page, id).display, Display::None);
+    }
+}
+
+#[test]
+fn run_in_adjustments_keep_display_roles_distinct() {
+    let html = r"<html id=root style='display:run-in list-item'><style>
+        #outer{display:rUn\2d In/**/fLow !important}
+        #inner{display:inherit}
+        #marked{display:list-item/**/run-in}
+        </style><body><div id=outer style='display:none'>
+        <i><span id=inner style='display:run-in'></span></i></div>
+        <div id=marked></div>
+        <div hidden id=gone style='display:run-in!important'></div>
+        <script id=s style='display:run-in'>hidden</script></body>";
+    assert_eq!(style(html, "root").display, Display::ListItem);
+    assert_eq!(style(html, "outer").display, Display::RunIn);
+    assert_eq!(style(html, "inner").display, Display::Inline);
+    assert_eq!(style(html, "marked").display, Display::RunInListItem);
+    for id in ["gone", "s"] {
+        assert_eq!(style(html, id).display, Display::None);
     }
 }

@@ -1,5 +1,18 @@
 use super::Scene;
 
+pub(super) fn register(
+    name: &str,
+    attributes: &std::collections::BTreeMap<String, String>,
+    scene: &mut Scene,
+) -> Option<usize> {
+    if name != "a" {
+        return None;
+    }
+    let index = scene.links.len();
+    scene.links.push(attributes.get("href")?.clone());
+    Some(index)
+}
+
 pub(super) fn compact_links(scene: &mut Scene) {
     // Empty anchors can disappear when whitespace collapses. Allocate focus
     // indices only for links that still have a visible fragment after wrapping.

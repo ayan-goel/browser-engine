@@ -36,6 +36,13 @@ aligns marker ink and hits before the block decoration takes its place.
 [Link compaction](../../crates/engine/src/styled/links.rs) includes marker
 regions in the same pass as other visible text.
 
+For [run-in flow](../decisions/166-run-in.md), a
+[source traversal](../../crates/engine/src/styled/run_in.rs) binds
+anchor, link and counter ownership. Its [sequence](../../crates/engine/src/styled/run_in/sequence.rs)
+records the deepest following ordinary block or the start of an anonymous
+group. The existing layout stack consumes moved visits before the block's
+children. Inline markers participate in line breaking.
+
 [Custom properties](../../crates/engine/src/css/variables.rs) use the
 same ordered declarations. Compute dependencies only on the current element.
 Pass inherited values down the traversal stack. [Substitution](../decisions/154-variable-color.md)

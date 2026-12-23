@@ -392,7 +392,10 @@ owner and the ordinary service builds separate.
   Accept [flow-root](docs/decisions/155-flow-root.md) alone or with
   one `block`, one `list-item` or both in any order. Preserve the
   independent inner mode and optional marker through explicit inheritance.
-  Reject inline flow roots, run-in and competing inner modes.
+  Accept [run-in](docs/decisions/166-run-in.md) alone or with one
+  `flow`, one `list-item` or both in any order. Blockify a run-in at
+  the document root. Reject inline and run-in flow roots and competing
+  inner modes.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -474,10 +477,17 @@ owner and the ordinary service builds separate.
   coordinate, decoration or hit area of its own. Lay out text and child
   boxes in place. Preserve DOM relationships, inheritance, link ownership
   and descendant targets. Place one outside marker for each styled
-  list item with a visible marker type. Preserve the block width,
+  block list item with a visible marker type. Preserve the block width,
   line breaks, first-line alignment and link ownership. Count items
   even with marker type none. Scope numbering to boxed lists and
-  restore outer numbering on exit. Defer floats, tables,
+  restore outer numbering on exit. For inline-content run-ins, collect
+  sibling sequences through boxless wrappers and intervening whitespace.
+  Prefix the deepest following ordinary block after its outside marker.
+  Otherwise start a separate group with following inline content. Keep
+  source inheritance, targets, link order and numbering. Place a run-in
+  list marker inside its inline box. Keep block descendants in a separate
+  fallback group until atomic inline formatting is available.
+  Defer floats, tables,
   positioning, complex collapse, Flexbox, Grid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -761,6 +771,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.80-ct-age.1 | 2026-12-22 | [CT publication bounds](docs/progress.md#ct-publication-bounds) model list identity, age and ordering on synthetic inputs (M4, F03, S03–S04). No trust or gate change. |
 | 0.80-service-seal.1 | 2026-12-22 | [Service signing study](docs/progress.md#service-signing-study) examines declarative constraints and XPC pins on both offline services (M4, A03, S01–S04). No gate change. |
 | 0.80-space-finish.1 | 2026-12-22 | [Breaks in preserved whitespace](docs/progress.md#breaks-in-preserved-whitespace) handles the remaining seven pinned white-space calls in offline styled flow (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
+| 0.80-run-in.1 | 2026-12-22 | [Run-in flow](docs/progress.md#run-in-flow) adds sibling fixup and inline markers on offline fixtures (M6, X1, R04–R09, S03, V01–V04). |
 | 0.79 | 2026-12-22 | [Combined controls and paint](docs/progress.md#combined-controls-and-paint) verify both signed study positions with the combined guest and reconcile offline policy checks (M4, M6, F03, R05–R09, S01–S04). |
 | 0.79-apple-viewport.1 | 2026-12-22 | [Apple viewport comparisons](docs/progress.md#apple-viewport-comparisons) repeat the paired paint checks on arm64 (M6, R08, V03–V04). |
 | 0.79-link-audit.1 | 2026-12-22 | [Verifier linkage audit](docs/progress.md#verifier-linkage-audit) checks test-only trust APIs in the signed reader and synthetic composition (M4, F03, S04). |

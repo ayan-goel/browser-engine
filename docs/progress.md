@@ -171,6 +171,69 @@ for `render-module` on wasm32-unknown-unknown. The single-engine guard,
 documentation and staged diff checks passed. No workspace suite, Mac
 run, live load, UI, dependency, permission or gate change.
 
+## Run-in flow
+
+Integration with [the new whitespace modes](decisions/163-space-finish.md)
+exposed a forced newline carrying a heading into a padded block in
+`preserve-breaks nowrap`. Keep the heading outside the block for every
+mode preserving LF. The new Linux regression reproduced the five-pixel
+offset before the fix and passed afterward, including pre-line and
+break-spaces controls. The combined display and whitespace counts at
+this step are 455 matches, 132 known failures and five skips.
+
+**2026-12-22 · Revision 0.80-run-in.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+Against `59ba4df`, [ADR 166](decisions/166-run-in.md) adds three plain
+run-in spellings and eight with a list marker to styled fixtures.
+A separate source pass binds links, IDs and numbering before layout
+inserts the sequence into the deepest eligible block. Moving DOM nodes
+would change inheritance. Always using a separate block would miss the
+receiving width, line and marker. Ordinary pages pay a style scan.
+Run-in pages also use node-bounded traversal and prefix storage.
+
+On Linux x86-64 with Rust 1.88.0, all six initial layout tests failed
+before implementation. The first layout attempt put the inside marker
+before the linked padding. Opening the edge first restored the reference
+scene. The preserved-space fixture now checks the two italic spaces as
+a separate run. An inline fallback leaked its last line past the link
+until the parent exit acquired a boundary. A moved image kept the source
+nowrap constraint and left the following text at 0 px. The final box
+parent now controls that boundary while text keeps its source style.
+
+The [pinned selection](../tests/wpt/README.md#display-selection) moves
+22 calls from known failures to matches. Display goes from 117 to 139
+matches, 154 to 132 known failures and retains four skips across 275
+calls. Combined totals move from 426 to 448 matches, 161 to 139 known
+failures and retain five skips across 592 observations.
+
+Debug and release each passed 180 CSS and styled tests, nine WPT tests
+with no unexpected results and strict scoped engine Clippy. The two
+opposite image wrap cases put the following text at 20 and 0 px.
+The [six release comparisons](../benchmarks/paint-index.md#reproduction)
+against the base matched all 76,245,883 bytes of scenes and frames and
+all 618 allocation cycles. No timing claim. The WPT and fixture hashes,
+formatting, single-engine guard, isolation script syntax, 197-document
+check and staged whitespace passed.
+
+The rebuilt guest SHA-256 was
+`b71ebd3dca3eb509235c6d38924310f94c5ffefb1d2a7235ab0f3667ab72a3eb`.
+Import-free smoke passed. The initial native reply test passed a vector
+reference where the reader needed a byte slice. With that corrected,
+all six release tests in `page_style`, `flow_root` and `run_in` passed,
+as did strict Clippy for the new guest test. The [four masks](verification/rendering.md#offline-display-vectors)
+matched every native reply byte. In mask order the separate cost probe
+used 7,094,934, 6,746,691, 7,306,001 and 6,410,511 fuel with 4,128,768
+linear memory bytes each and no exhaustion.
+
+**Open** · Four release isolation controls passed. Both fixed
+[partial paint observations](decisions/071-paint-checkpoint.md) failed
+with `Output`. The v2 diagnostic saw 30 then 8,320 pixels starting at
+5,888,000 fuel. No calibration change. Repeat both on the combined guest
+before integration. Atomic inline boxes, full inlinification of block
+descendants, nested marked computed adjustment and target checks remain
+open. No workspace suite, Mac, live loads, new dependencies, UI, privileges
+or gate changes.
+
 ## Combined controls and paint
 
 **2026-12-22 · Revision 0.79 · M4, M6 · F03, R05–R09, S01–S04**
