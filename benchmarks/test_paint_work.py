@@ -40,6 +40,39 @@ class PaintRunner(unittest.TestCase):
         self.assertEqual((ROOT / "results/flow-alloc.txt").read_bytes(),
                          (ROOT / "results/metrics-alloc.txt").read_bytes())
 
+    def test_nested_scene_observations(self):
+        nested = runpy.run_path(ROOT / "nested-cost.py")
+        cases = nested["CASES"]
+        self.check_reports("nested", "KiB", 4 + 29 * len(cases), cases,
+                           ("wide", "narrow"), "nested-a.txt")
+        rows = (ROOT / "results/nested-alloc.txt").read_text().splitlines()[1:]
+        expected = [(case, width) for case in cases for width in (1024, 320)]
+        for row, (case, width) in zip(rows, expected, strict=True):
+            name, size, *counts = row.split()
+            self.assertEqual((case, width), (name, int(size)))
+            before, size0, after, size1 = map(int, counts)
+            self.assertGreater(min(before, size0, after, size1), 0)
+            if name in nested["NESTED"]:
+                self.assertLess(size1, size0)
+            else:
+                self.assertEqual((before, size0), (after, size1))
+
+    def test_nested_guest_observations(self):
+        nested = runpy.run_path(ROOT / "nested-cost.py")
+        rows = (ROOT / "results/nested-guest.txt").read_text().splitlines()[1:]
+        for row, case in zip(rows, (*nested["NESTED"], "index", "guide"), strict=True):
+            name, offset, size, fuel0, memory0, bytes0, fuel1, memory1, bytes1 = row.split()
+            self.assertEqual(name, case)
+            self.assertGreaterEqual(int(size), 46 + 320 * 96 * 4)
+            self.assertEqual(int(offset), 2603 if name.startswith("prefix-") else 43)
+            self.assertEqual(bytes1, size)
+            # A fuel stop returns no frame. Never count it toward byte parity.
+            stopped = name in ("inline-128-512", "grid-128-2048")
+            self.assertEqual(bytes0, "fuel" if stopped else size)
+            for fuel, memory in [(fuel0, memory0), (fuel1, memory1)]:
+                self.assertTrue(0 < int(fuel) <= 500_000_000)
+                self.assertTrue(0 < int(memory) <= 192 << 20)
+
     def test_setup_pairs(self):
         for prefix in ("flow-eager-setup", "flow-setup", "flow-repeat"):
             for run in ("a", "b"):

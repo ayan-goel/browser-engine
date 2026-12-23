@@ -97,6 +97,32 @@ including `--test space_trim`, [fixed paint observations](../decisions/071-paint
 and [paired setup and full layout controls](../../benchmarks/flow-cost.md#reproduction).
 Keep the same font callback, masks, frame bytes and allocation requests.
 
+## Nested scene placement
+
+For [ADR 181](../decisions/181-nested-cost.md), run these checks with
+cached dependencies and Rust 1.88.0. Repeat the native and mixed guest
+tests without `--release`. Both host profiles embed the same release
+guest. Keep [both paint observations](../decisions/071-paint-checkpoint.md)
+at the checked-in fuel positions, even on failure.
+
+```sh
+export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+cargo test --offline --locked -p engine --release --lib -- styled:: paint::
+cargo test --offline --locked -p engine --release --test mixed_contexts --test wpt
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p isolator --release --features cost-probe \
+    --test mixed_contexts --test grid --test flex --test table --test run_in -- --test-threads=1 --nocapture
+cargo test --offline --locked -p isolator --release --features paint-checkpoint --lib -- --test-threads=1 --nocapture
+```
+
+Check [buffer ownership and clip edges](../../crates/engine/src/styled/atomic/placement_tests.rs)
+with and without translation. The [mixed tests](../../crates/engine/tests/mixed_contexts.rs)
+also check text indices after prefixes, first-ID ownership when a
+caption paints first, stretched hit gaps and one image lookup. Repeat
+the [offline comparison](../../benchmarks/nested-cost.md#reproduction)
+separately. A guest fuel stop has no bytes to compare.
+
 ## Joined text measurement
 
 Run the [line tests](../../crates/engine/src/paint/line_tests.rs) with

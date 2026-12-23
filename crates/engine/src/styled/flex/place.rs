@@ -99,9 +99,15 @@ impl Cursor<'_> {
         flow.block.y += line;
         let scene = &mut flow.scene;
         let mut baseline = self.baseline;
-        // Interleave each final decoration with its own descendants in
-        // one pass. Negative margins can cause later items to overlap.
-        if let Some(first) = self.items.first() {
+        if let [item] = self.items.as_slice() {
+            // A single layer needs no scratch copy at each nesting level.
+            // Put decoration before its descendants, after prior siblings.
+            let end = scene.items.len();
+            baseline = baseline.or(item.paint(scene, top, line));
+            scene.items[item.first..].rotate_left(end - item.first);
+        } else if let Some(first) = self.items.first() {
+            // Interleave multiple layers in one pass. Negative margins
+            // can cause later items to overlap earlier descendants.
             let end = scene.items.len();
             let mut content = scene.items.split_off(first.first).into_iter();
             for (i, item) in self.items.iter().enumerate() {

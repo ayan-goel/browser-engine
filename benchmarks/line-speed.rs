@@ -7,6 +7,8 @@
 mod counter;
 #[path = "../crates/engine/examples/offline/fixtures.rs"]
 mod fixtures;
+#[path = "nested-input.rs"]
+mod nested;
 
 use engine::layout::Scene;
 use engine::paint::{PaintError, Painter, View};
@@ -17,6 +19,9 @@ use std::io::{BufRead, BufWriter, Write};
 use std::time::Instant;
 
 fn input(name: &str) -> (Fixture, usize) {
+    if name.contains('-') {
+        return (nested::fixture(name), 1024);
+    }
     // Fixed repetitions keep every joined workload within a single 64 KiB document.
     // The 1 px stress case reaches the scalar cap before the right viewport edge.
     let (words, count, size) = match name {
@@ -45,6 +50,10 @@ fn input(name: &str) -> (Fixture, usize) {
 fn main() {
     let name = std::env::args().nth(1).unwrap();
     let (fixture, width) = input(&name);
+    if std::env::args().nth(2).as_deref() == Some("html") {
+        print!("{}", fixture.html);
+        return;
+    }
     let doc = html::parse([fixture.html.as_bytes()], None).unwrap();
     let styles = css::compute(&doc, &|href| fixture.sheet(href));
     assert_eq!(styles.len(), fixture.elements);
@@ -67,6 +76,11 @@ fn main() {
     if let Some(rows) = fixture.rows {
         assert_eq!(wide.items.len(), rows * 2);
         assert_eq!(narrow.items.len(), rows * 2);
+    }
+    if name.contains('-') {
+        for scene in [&wide, &narrow] {
+            nested::check(&name, scene, fixture.links);
+        }
     }
     if name == "limit" {
         assert_eq!(wide.runs.len(), 2);
