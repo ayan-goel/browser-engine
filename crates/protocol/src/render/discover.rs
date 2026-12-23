@@ -18,7 +18,14 @@ pub(super) fn serve(
     output: impl Write,
 ) -> Result<(), Error> {
     let packet = Discovery::read(input, id, phase)?.request;
-    references(&packet.html, &packet.resources, phase, Default::default())?.write(output, id, phase)
+    references(
+        &packet.html,
+        &packet.resources,
+        phase,
+        Default::default(),
+        packet.width,
+    )?
+    .write(output, id, phase)
 }
 
 pub(super) fn page(
@@ -33,6 +40,7 @@ pub(super) fn page(
         &packet.resources,
         phase,
         packet.inline_policy(),
+        packet.window.width,
     ) {
         Ok(names) => PageScan::write_names(&names, output, id, phase),
         // Unlike v3, name the reason. The coordinator can then show a page
@@ -47,6 +55,7 @@ fn references(
     resources: &BTreeMap<String, Resource>,
     phase: Phase,
     policy: css::InlinePolicy,
+    width: u16,
 ) -> Result<References, Error> {
     let doc = super::static_document(html).map_err(Error::Rejected)?;
     let names = RefCell::new(References::default());
@@ -58,7 +67,9 @@ fn references(
         Ok(())
     };
     let remaining = std::cell::Cell::new(Some(64 * 1024usize));
-    let styles = css::compute_with_policy(
+    // The image scan must use the same CSS width as its raster.
+    // A mismatched breakpoint can request a hidden resource instead.
+    let (styles, _) = css::compute_for_width(
         &doc,
         &|name| {
             if phase == Phase::Sheets {
@@ -74,6 +85,7 @@ fn references(
             remaining.get().map(|_| css.as_str())
         },
         policy,
+        width.into(),
     );
     remaining.get().ok_or(Error::Limit)?;
     let mut stack = vec![(doc.root(), true)];

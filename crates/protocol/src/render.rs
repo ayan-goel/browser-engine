@@ -58,7 +58,12 @@ fn layout(request: Request) -> Reply {
     };
     // Never resolve linked resources. Fixed advances isolate wrapping from
     // platform font access and keep geometry reproducible across test hosts.
-    let styles = css::compute(&document, &|_| None);
+    let (styles, _) = css::compute_for_width(
+        &document,
+        &|_| None,
+        Default::default(),
+        request.width.into(),
+    );
     let scene = styled::layout(&document, &styles, request.width.into(), &|text, _| {
         text.chars().count() as f64 * 10.
     });

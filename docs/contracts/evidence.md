@@ -63,7 +63,8 @@ count 12 combined fragments only after both viewport widths, full link
 geometry and hit edges agree. Require a further 12 [folder links](../../tests/compat/directory.md)
 to match the independently derived colors, breaks and final hit bounds.
 Include 48 selector lists, 48 font shorthands and 48 logical edge cases.
-The 384 local observations remain independent of the upstream selection.
+Include the 48 [media width cases](../../tests/compat/media_width.md) once each.
+The 432 local observations remain independent of the upstream selection.
 Keep both denominators. The combined reading list is a guest check only.
 
 **Local HSL evidence (R05, R08–R09, V01–V02, X1).** Count the

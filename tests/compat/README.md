@@ -19,7 +19,8 @@ Nothing here represents measurements of a live site.
 | [Selector lists](selector_lists.md) | 48 | Match the exact subjects, including invalid and excluded arms. |
 | [Font shorthand](font_shorthand.md) | 48 | Match the resolved face, metrics and inheritance as a unit. |
 | [Logical edges](logical_edges.md) | 48 | Check both sets of physical edges after the horizontal LTR cascade. |
-| Total | 384 | Count each input once. |
+| [Media widths](media_width.md) | 48 | Match the exact active widths, including invalid and bounded rules. |
+| Total | 432 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

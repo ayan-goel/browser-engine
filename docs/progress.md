@@ -8,6 +8,32 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Responsive packets
+
+**2026-12-23 · Revision 0.89-width-packets.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+[ADR 203](decisions/203-width-packets.md) threads the existing packet
+width through all four protocols. The fixture runner originally
+selected full.gif at 63 px and the narrow label at 64 px. The
+[packet checks](verification/renderer.md#responsive-packets)
+use the original GIF and hand-calculated colors, hits and reference
+lists. Respect the style mask when choosing images and reuse the
+same width when moving between bands. Resize has no authority to
+collect a newly visible image. The missing pixel must remain white
+until a separate discovery pass and an attachment supply that name.
+
+Register the guest comparison in the serial suite. The 48 width
+queries bring the [local matrix](../tests/compat/README.md) to 432
+observations. Keep the 592 pinned observations independent.
+
+On Linux, debug and release each passed 20 protocol checks and
+three guest comparisons, including every policy at 63, 64 and 65 px.
+Both profiles passed strict Clippy for the protocol library and
+media guest test. The engine and protocol source matched the earlier
+test checkout byte for byte. The guest's first image pixel was white
+after a resize exposed the missing full image and red when supplied.
+No wire format, runtime limit or lookup permission changed.
+
 ## Screen width queries
 
 **2026-12-23 · Revision 0.89-media.1 · M6 · X1, R05–R06, R08–R09, F04, S03, V01–V04**

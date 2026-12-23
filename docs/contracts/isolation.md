@@ -67,6 +67,13 @@ Apply the v1 generation checks, clean exit requirement, cancellation and
 failure preservation to raster replacements. Retain v1 unchanged.
 Neither version accepts public documents or grants access.
 
+**Responsive fixtures.** Use the validated packet width for
+[screen rules](../decisions/203-width-packets.md) on layout, sheet
+and image discovery and raster. The current band never supplies a
+second viewport size. Preserve the source restrictions and admission
+checks for every operation. A new width may expose a missing image.
+A raster cannot request new resources.
+
 **Static admission.** Before stylesheet lookup on every isolated path,
 reject UTF-16 byte order marks, unsupported meta charset labels, base
 elements and meta http-equiv declarations even after eligible links.

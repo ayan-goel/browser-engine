@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.89-media.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.89-width-packets.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -448,6 +448,12 @@ owner and the ordinary service builds separate.
   levels. Share 32 argument slots and the existing attribute and child
   test counts across one outer arm. Exhaustion rejects the entire rule.
   Reuse existing sibling positions without expanding alternatives.
+  For [width-aware fixture packets](docs/decisions/203-width-packets.md),
+  use the request width in CSS pixels on layout, discovery and paint.
+  Do not infer it from band height or offset. Keep every style restriction,
+  stylesheet admission rule, input ceiling and resource map intact.
+  A changed width needs a fresh scan to identify newly visible resources.
+  A raster request may only consume the resources it already carries.
   For [normal flow](docs/decisions/118-display-flow.md), compute `display:flow`
   as `block`. Combine `flow` with either `block` or `inline` in either order
   to select that existing display mode. Reject the whole declaration for
@@ -1031,6 +1037,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.89-width-packets.1 | 2026-12-23 | [Responsive packets](docs/progress.md#responsive-packets) use the same CSS viewport width during discovery and layout (M6, X1, R05–R09, S03, V01–V04). |
 | 0.89-media.1 | 2026-12-23 | [Screen width queries](docs/progress.md#screen-width-queries) in the offline cascade (M6, X1, R05–R06, R08–R09, F04, S03, V01–V04). |
 | 0.89-reader-width.1 | 2026-12-23 | [Reader media widths](docs/progress.md#reader-media-widths) apply logical viewport changes to prepared and active offline fixtures (M6, X1, B04–B05, N01–N02, R05–R09, S03). |
 | 0.88 | 2026-12-23 | [Reading list and tab verification](docs/progress.md#reading-list-and-tab-verification) covers 384 local cases, independent tab selection and signed fixture checks (M6, M7, X1, D01, R05–R09, S03). |

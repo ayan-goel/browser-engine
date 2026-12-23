@@ -100,7 +100,9 @@ fn render(
     // Repeated references can expand a small packet into many copies of
     // parsed rules. Stop supplying bytes on overflow and discard the cascade.
     let remaining = Cell::new(Some(64 * 1024_usize));
-    let styles = css::compute_with_policy(
+    // Each fresh band uses the full viewport width. The scroll offset
+    // and slice height affect paint only, never media selection.
+    let (styles, _) = css::compute_for_width(
         &doc,
         &|name| {
             let Resource::Sheet(css) = resources.get(name)? else {
@@ -110,6 +112,7 @@ fn render(
             remaining.get().map(|_| css.as_str())
         },
         policy,
+        window.width.into(),
     );
     remaining.get().ok_or(Failure::Layout)?;
 

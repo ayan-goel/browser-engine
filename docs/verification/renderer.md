@@ -111,6 +111,38 @@ deliveries and `make verify` for the signed Mac worker. Expect one localized
 404 and two exact color comparisons. Inspect normal dependencies of the worker
 and browser separately to ensure the peer and signing probes remain test-only.
 
+## Responsive packets
+
+With Rust 1.88.0 and cached dependencies, run the
+[width comparison](../../crates/isolator/tests/media_width.rs)
+from the repository root. Repeat both test commands with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p isolator --features embedded --test media_width -- --test-threads=1
+cargo test --offline --locked -p protocol --test discovery --test page_policy --test page_window
+```
+
+For widths 63, 64 and 65 require the v1 label to be short, long and
+long respectively. Both discovery protocols return only base in the
+sheet phase. Ignore the print sheet and hidden image. In the image
+phase a permitted style element hides full.gif through 64 px. The
+linked sheet exposes small.gif through 64 px. When the element is
+blocked both names survive at the two smaller widths in source order.
+At 65 px expect only full.gif.
+
+The link is 16 px wide below 64 px and 32 px otherwise. Its height
+is 9 px when attributes apply and 6 px otherwise. Red indicates
+the permitted narrow style, blue the linked default. Check the
+four-column GIF against its rotating red, green, blue and transparent
+palette over white. Compare every visible destination and both bands
+at offsets 0 and 3. With both styles allowed compare v2 pixels and
+destinations to the complete v4 frame. On resize with only small.gif
+attached require the first image pixel to be white at 65 px. Check
+that returning to 63 px restores the original frame. Only supplying
+the newly discovered full.gif may turn the missing pixel red.
+
 ## Isolated discovery
 
 Run `cargo test --locked -p protocol --test discovery --test color -- --nocapture`.
