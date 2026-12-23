@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-document.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.96-ct.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1012,6 +1012,8 @@ before public loading. This approval does not open the gate.
   days ago and the checked second, inclusive. Refuse ambiguous ordering
   across revisions. This diagnostic cannot authenticate a claim, approve
   reuse or supply the manual tool with a publication time.
+  The [search for a publication statement](docs/decisions/237-ct-statement.md)
+  found no qualifying source. The seven-day limit and refusal stand.
   For [offline trial snapshots](docs/decisions/170-ct-window.md), preserve
   both bounds and both digests through staging, comparison and restart.
   Check the whole interval again before replacement and at use. Recheck
@@ -1263,6 +1265,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-ct.1 | 2026-12-23 | [CT publication statement search](docs/progress.md#ct-publication-statement-search) found no Apple statement binding the exact list to its publication time (M4, F03, S03–S04). No trust or gate change. |
 | 0.95-limits.1 | 2026-12-23 | [Box limits](docs/progress.md#box-limits) add minimum and maximum sizes to existing layout modes (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-document.1 | 2026-12-23 | [Offline document study](docs/progress.md#offline-document-study) checks a single runtime fixture and final frame in a disposable worker (M5, A03, J01–J03, S01–S03, R08, V01). |
 | 0.95-shape.1 | 2026-12-23 | [Pinned complex shaping](docs/progress.md#pinned-complex-shaping) compares Hebrew clusters, offsets and face resolution (M6, R05–R09, S03). |

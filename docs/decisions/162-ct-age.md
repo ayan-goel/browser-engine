@@ -69,5 +69,6 @@ Keep the independent pins for the list, schema and both publishers'
 policies, issuer checks and [personal review](149-personal-audit.md).
 If the fixed sources cannot supply that evidence, stay blocked. Any
 additional source or verification authority requires explicit owner
-direction before use. No further retrieval or change of permission follows
+direction before use. The approved [wider search](237-ct-statement.md)
+found no qualifying statement. No further retrieval or change of permission follows
 from this study. [Public admission](135-status-veto.md) remains closed.

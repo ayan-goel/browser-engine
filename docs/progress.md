@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## CT publication statement search
+
+**2026-12-23 · Revision 0.96-ct.1 · M4 · F03, S03–S04**
+
+Ayan approved a search beyond the fixed sources at 14:04 ET.
+[ADR 237](decisions/237-ct-statement.md) records eight candidates. None
+is an Apple-authenticated statement of the exact list's SHA-256 and
+publication time. The closest is Apple's asset catalog. It names a
+version, a SHA-1 for a converted archive and an undocumented posted day.
+
+A third party reports that list version 525 was last modified on
+2026-10-15. Our first batch saw the same version on 2026-12-22. If the
+report is right, the seven-day limit refuses that revision regardless of
+authentication. The next batch would need a newer revision to pass it.
+
+Read-only checks on macOS 27.2.1 found two matching converted lists and
+no copy of the JSON in the inspected bundle and asset directories. No list,
+CRL, asset or catalog was requested. The asset signatures and manifests
+were not decoded, and Last-Modified was not checked against Apple. No
+code, target, permission or gate change. `APPROVED` stays `None`.
+
 ## Box limits
 
 **2026-12-23 · Revision 0.95-limits.1 · M6 · X1, R05–R09, S03, V01–V04**

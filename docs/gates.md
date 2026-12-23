@@ -282,7 +282,9 @@ The [CT publication model](decisions/162-ct-age.md) checks interval
 arithmetic on synthetic claims only. The [offline snapshot tests](decisions/170-ct-window.md)
 preserve both bounds and recheck retained issuer evidence on restart.
 Apple-authenticated publication bounds for the exact list and reviewed
-reuse terms remain missing.
+reuse terms remain missing. A [wider search](decisions/237-ct-statement.md)
+found no qualifying statement. The current list may also be months past
+the seven-day limit. Changing that rule or its source needs Ayan's decision.
 
 ### Before adding network privilege
 
