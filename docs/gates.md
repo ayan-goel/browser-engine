@@ -133,6 +133,10 @@ through loss of the sole lease writer. Require full peer loss coverage,
 atomic binding and bounded forced termination with terminal per-child
 usage on the same build. Both default services still require trusted,
 unchanged paths.
+The [service signing study](decisions/161-service-seal.md) separately
+checks the responsible app and direct parent rules in signed metadata.
+Keep message checks, atomic worker selection and terminal accounting
+as independent obligations.
 The [suspended child study](decisions/133-owned-launch.md) combined
 dynamic validation with forced termination and per-child wait4 usage
 on synthetic helpers. Other authorized senders can resume a stopped
