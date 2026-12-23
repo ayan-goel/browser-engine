@@ -12,7 +12,8 @@ import time
 
 from crl_time import SignedRefusal
 from publishers import TARGETS, digest, fetch
-from review import APPROVED, ISSUERS, compare, dates, evaluate, restore
+from review import APPROVED, ISSUERS, compare, dates, evaluate
+from snapshots import check_history
 from state import Refused, Store, unique
 
 
@@ -77,10 +78,8 @@ def reason(error):
 
 def refresh(folder, get, verify, clock):
     with Store(folder) as state:
-        for previous in state.snapshots:
-            restore(previous, previous["checked"])
-        if len(state.snapshots) == 2:
-            compare(state.snapshots[1], state.snapshots[0])
+        if state.snapshots:
+            check_history(state.snapshots, APPROVED, verify)
         state.reserve(clock())
         files = {}
         for key in TARGETS:

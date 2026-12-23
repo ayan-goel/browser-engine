@@ -1,8 +1,10 @@
 import unittest
 
 from publishers import digest
-from review import Policy, evaluate, compare, restore
+from review import evaluate, compare
+from snapshots import restore
 from state import DAY, Refused
+from synthetic import policy
 
 
 class Review(unittest.TestCase):
@@ -13,11 +15,18 @@ class Review(unittest.TestCase):
         self.pins = {key: digest(data) for key, data in self.files.items()
                      if key not in ("rootca3", "e2m03")}
 
+    def crl(self, role, data, now):
+        return dict(issued=self.now - 100, expires=self.now + 60, number=3, sha256=digest(data))
+
     def proof(self, age=0, number=3, issued=None, raw=None):
         def crl(role, data, now):
-            return dict(issued=now - 100 if issued is None else issued,
-                        expires=now + 60, number=number, sha256=digest(data))
-        return evaluate(raw or self.files, self.now, Policy(self.pins, self.now - age), crl)
+            record = self.crl(role, data, now)
+            if issued is not None:
+                record["issued"] = issued
+            return {**record, "number": number}
+
+        review = policy(self.files, self.now - age, self.now - age)
+        return evaluate(raw or self.files, self.now, (review,), crl)
 
     def test_publication_is_authenticated_separately(self):
         self.proof(7 * DAY)
@@ -48,9 +57,11 @@ class Review(unittest.TestCase):
 
     def test_corrupt_or_stale_snapshot_never_becomes_usable(self):
         item = self.proof()
-        self.assertEqual(set(restore(item, self.now)), {"rootca3", "e2m03", "apple"})
+        reviews = (policy(self.files, self.now, self.now),)
+        self.assertEqual(set(restore([item], self.now, reviews, self.crl)),
+                         {"rootca3", "e2m03", "apple"})
         with self.assertRaises(Refused):
-            restore(item, self.now + 60)
+            restore([item], self.now + 60, reviews, self.crl)
         item["data"]["e2m03"] = "YXNk"
         with self.assertRaises(Refused):
-            restore(item, self.now)
+            restore([item], self.now, reviews, self.crl)

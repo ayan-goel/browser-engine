@@ -57,10 +57,10 @@ or replace the separate clock, revision and storage checks.
 
 Every result describes a gap. Even a consistent pair with plausible
 bounds returns `UNAUTHENTICATED`. There is no verified output, update,
-storage, clock read or connection to [review.py](../../maintenance/trial/review.py).
-That policy represents one publication second. Do not collapse a range
-into it. Supporting intervals there would require preserving both bounds
-through review, rollback and restoration, with a separate decision and tests.
+storage or clock read in the diagnostic. The original trial policy
+represented one publication second. [ADR 170](170-ct-window.md) now
+shares the consistency rules and preserves both bounds through review,
+rollback and restoration. The diagnostic supplies no review or approval.
 
 ## Remaining decision
 

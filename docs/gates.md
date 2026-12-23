@@ -272,8 +272,10 @@ materials. No more than one pre-trial batch per 24 hours. Keep the private
 record outside browser profiles and require verified provenance, freshness,
 reuse terms and rollback checks. No evidence enters the browser.
 The [CT publication model](decisions/162-ct-age.md) checks interval
-arithmetic on synthetic claims only. Apple-authenticated publication
-bounds for the exact list and reviewed reuse terms remain missing.
+arithmetic on synthetic claims only. The [offline snapshot tests](decisions/170-ct-window.md)
+preserve both bounds and recheck retained issuer evidence on restart.
+Apple-authenticated publication bounds for the exact list and reviewed
+reuse terms remain missing.
 
 ### Before adding network privilege
 

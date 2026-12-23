@@ -816,6 +816,20 @@ expiry from a scope failure on verified bytes. Require no authenticated
 time receipt for a wrong key, issuer or malformed date. Simulate expiry
 during verification and a clock change before replacement. In each
 case reopen the record and verify the charged attempt with no new set.
+
+The [interval tests](../../maintenance/trial/test_ct_window.py) require
+the entire publication range to fit, including at the seven-day limit.
+Check exact repeats, malformed bounds, changed list or statement bytes,
+ambiguous reviews and missing provenance or reuse decisions.
+The [restart tests](../../maintenance/trial/test_trial_restart.py)
+reopen synthetic records and check both retained sets. Refuse replay,
+touching intervals, changed bytes with rewritten digests and unavailable
+prior reviews. Expiry of the earliest bound during sync must preserve
+both preceding sets. The [signature test](../../maintenance/trial/test_freshness.py)
+rechecks both pinned synthetic CRLs at use and rejects a wrong-key
+replacement. [ADR 170](../decisions/170-ct-window.md) describes the
+local review assumptions. No real publication review is configured.
+
 On Linux, use `strace -f -qq -e trace=%network -e signal=none` with
 a fresh output file around the ordinary unittest invocation. Check exit
 zero and no network system calls. Without the signal filter the file

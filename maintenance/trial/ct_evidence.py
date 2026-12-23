@@ -29,25 +29,41 @@ class Gap(Enum):
     UNAUTHENTICATED = auto()
 
 
-def _second(value):
+def second(value):
     # Keep the local model in nonnegative signed 64-bit Unix seconds.
     # Booleans and floats could otherwise compare equal to a valid endpoint.
     return type(value) is int and 0 <= value < 2**63
 
 
-def _fingerprint(value):
+def fingerprint(value):
     return type(value) is str and re.fullmatch("[0-9a-f]{64}", value) is not None
 
 
-def _well_formed(claim):
+def well_formed(claim):
     return (
         type(claim) is AppleClaim
-        and _fingerprint(claim.list_sha256)
-        and _fingerprint(claim.source_sha256)
+        and fingerprint(claim.list_sha256)
+        and fingerprint(claim.source_sha256)
         and claim.list_sha256 != claim.source_sha256
-        and _second(claim.earliest)
-        and _second(claim.latest)
+        and second(claim.earliest)
+        and second(claim.latest)
         and claim.earliest <= claim.latest
+    )
+
+
+def within_window(claim, now):
+    # The earliest bound determines maximum age. Even the latest possible
+    # publication must already have happened at this checked second.
+    return second(now) and now - 7 * DAY <= claim.earliest and claim.latest <= now
+
+
+def ordered(previous, claim):
+    # Even after expiry, require an exact repeat or a strictly later
+    # revision with its own single-list statement.
+    return previous == claim or (
+        previous.list_sha256 != claim.list_sha256
+        and previous.source_sha256 != claim.source_sha256
+        and previous.latest < claim.earliest
     )
 
 
@@ -64,27 +80,19 @@ def publication_gap(
     # would let unreviewed publisher fields select the publication clock.
     if any(type(raw) is not bytes or not 0 < len(raw) <= LIMIT for raw in (list_bytes, source_bytes)):
         return Gap.INVALID_BYTES
-    if not _second(now) or not _well_formed(claim):
+    if not second(now) or not well_formed(claim):
         return Gap.INVALID_CLAIM
     if digest(list_bytes) != claim.list_sha256:
         return Gap.LIST_MISMATCH
     if digest(source_bytes) != claim.source_sha256:
         return Gap.SOURCE_MISMATCH
 
-    # The earliest possible second bounds maximum age. Even the latest
-    # possible second must already have happened, including on a recheck.
-    if claim.earliest < now - 7 * DAY or claim.latest > now:
+    if not within_window(claim, now):
         return Gap.OUTSIDE_WINDOW
     if previous is not None:
-        if not _well_formed(previous):
+        if not well_formed(previous):
             return Gap.INVALID_CLAIM
-        # Even after expiry, permit only an identical observation or a
-        # strictly later revision with its own single-list statement.
-        if previous != claim and (
-            previous.list_sha256 == claim.list_sha256
-            or previous.source_sha256 == claim.source_sha256
-            or previous.latest >= claim.earliest
-        ):
+        if not ordered(previous, claim):
             return Gap.AMBIGUOUS_REVISION
 
     # INVARIANT: matching bytes cannot establish who made the statement,

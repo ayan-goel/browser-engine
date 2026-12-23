@@ -8,6 +8,40 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## CT snapshot intervals
+
+**2026-12-22 · Revision 0.81-ct-window.1 · M4 · F03, S03–S04**
+
+At `e06f0ca`, replacing synthetic CT and issuer bytes together with
+their local digests let both changed bodies through restoration.
+The original policy also accepted only a single publication second.
+[ADR 170](decisions/170-ct-window.md) keeps the full interval, list
+and detached source digests. Reject overlapping revisions even if the
+old set has expired. Recheck the earliest possible publication after
+sync so a slow write cannot hide expiry behind a later endpoint.
+
+Both retained sets now require independent local reviews and repeated
+issuer verification. Keeping old reviews available and repeating the
+signature checks costs more than trusting saved metadata. Only the
+current set can return bytes, after another check at the use second.
+A malformed-history control initially raised an attribute error for a
+non-record entry. It now yields a controlled refusal.
+
+On x86-64 Linux with Python 3.12.3 and OpenSSL 3.0.13, all 53
+[offline tests](verification/network.md#manual-trial-evidence) passed
+with `python3 -IB -m unittest discover -s maintenance/trial` and
+`-IBO`, none skipped. The ordinary run under
+`strace -f -qq -e trace=%network -e signal=none` recorded zero network
+system calls. Tests used temporary records, synthetic reviews and the
+pinned synthetic CRLs. They rejected a wrong-key replacement and kept
+the charged attempt and prior pair on uncertain expiry. Rust formatting,
+the single-engine guard, documentation and staged whitespace checks
+passed. No Rust edits, Clippy, workspace suite, Mac run or refresh.
+
+`APPROVED` remains unset. Apple-authenticated publication bounds for
+the exact list and reuse decisions from both publishers remain missing.
+No change to the daily limit, freshness rules, permissions or public gates.
+
 ## Integrated line layout
 
 **2026-12-22 · Revision 0.80 · M4, M6 · F03, R05–R09, S01–S04**

@@ -19,7 +19,7 @@ evolved and what has been demonstrated.
 | Which certificate checks can run offline? | [Path exclusions and CT policy](decisions/103-certificate-status.md), [synthetic issuer status](decisions/112-issuer-status.md) and [revocation evidence for fixed paths](decisions/143-status-bundle.md) |
 | How do HTTP policy and resource limits reach the page? | [Document and response self-audit](decisions/153-audit-pipeline.md) |
 | What did the dependency self-audit cover? | [Downstream assessments and source differences](decisions/144-audit-review.md) |
-| What would establish the Apple CT list's age? | [Publication evidence and its limits](decisions/162-ct-age.md) |
+| What would establish the Apple CT list's age? | [Publication evidence and its limits](decisions/162-ct-age.md) and [snapshot checks](decisions/170-ct-window.md) |
 | How may public security evidence be refreshed? | [Manual trial limits](decisions/160-trial-maintenance.md) |
 | Can a Mac harness verify the pinned SCTs and CRL dates? | [Offline signature checks](decisions/150-mac-crypto.md) |
 | Which supplied CRLs can the manual tool check? | [Offline CRL staging](decisions/159-issuer-check.md) |

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.80 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.81-ct-window.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -616,6 +616,12 @@ before public loading. This approval does not open the gate.
   days ago and the checked second, inclusive. Refuse ambiguous ordering
   across revisions. This diagnostic cannot authenticate a claim, approve
   reuse or supply the manual tool with a publication time.
+  For [offline trial snapshots](docs/decisions/170-ct-window.md), preserve
+  both bounds and both digests through staging, comparison and restart.
+  Check the whole interval again before replacement and at use. Recheck
+  every retained set against a unique local review, its detached source,
+  all four publisher pins and both issuer signatures. Use expired history
+  only to reject rollback. No authenticated review or reuse approval exists.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
   On every [public TLS hop](docs/decisions/135-status-veto.md), including
@@ -779,6 +785,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.81-ct-window.1 | 2026-12-22 | [CT snapshot intervals](docs/progress.md#ct-snapshot-intervals) retain publication bounds and recheck offline history (M4, F03, S03–S04). No gate change. |
 | 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |
 | 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |
