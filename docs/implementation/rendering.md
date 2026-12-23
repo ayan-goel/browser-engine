@@ -261,7 +261,12 @@ continue to use `Images::decode`.
 The M3 [GIF decoder](../../crates/engine/src/image/gif.rs) parses the screen,
 extensions and first image. Its [LZW reader](../../crates/engine/src/image/gif/lzw.rs)
 streams palette indices into frame order. [Calibration](../verification/rendering.md#gif-calibration)
-covers decoding independently of placement.
+covers decoding independently of placement. The native
+[GIF selector](../../crates/engine/src/image/gif/sequence.rs) uses a
+[bounded plan](../../crates/engine/src/image/gif/sequence/plan.rs)
+to resolve delays and disposal before streaming into a single canvas.
+It shares screen, descriptor and LZW validation with the first-frame
+path. See [ADR 222](../decisions/222-gif-frames.md).
 
 The [JPEG decoder](../../crates/engine/src/image/jpeg.rs) combines a
 [marker and table parser](../../crates/engine/src/image/jpeg/header.rs),

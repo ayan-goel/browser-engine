@@ -69,10 +69,9 @@ for the large 8-bit PNG and dense images near the work limit.
 
 ## GIF calibration
 
-After integrating the image module, run
-`cargo test --locked -p engine --lib image::gif` and check that all 11 cases
-run. The original [pattern.gif](../../tests/fixtures/pattern.gif) is project
-test data with no third-party material or separate license. Its
+Run the [GIF checks](#gif-selection) and verify that the 11 static
+cases in `tests` and `code_tests` still run. The original
+[pattern.gif](../../tests/fixtures/pattern.gif) is project test data with no third-party material or separate license. Its
 [checksum](../../tests/fixtures/SHA256SUMS) pins a 4×3 GIF89a image. Read rows
 as `RGB.`, `GB.R`, `B.RG` with opaque full-intensity primaries and transparent
 black dots. The hand-packed LZW codes are 4, 0, 1, 2 at three bits then
@@ -80,6 +79,40 @@ black dots. The hand-packed LZW codes are 4, 0, 1, 2 at three bits then
 Verify the screen dimensions and exact channels before layout. Synthetic
 cases cover clipped or empty rectangles, both palettes, pass order, extensions,
 dictionary limits, malformed streams, truncation and remaining RGBA bytes.
+
+## GIF selection
+
+Use the cached Rust 1.88.0 toolchain with the wasm32 target. Start with
+an empty local target directory. Build the ordinary release guest once
+with the [renderer flags](../../tests/build-renderer.sh). Keep the
+[checkpoint](../decisions/071-paint-checkpoint.md) unchanged.
+
+```sh
+export CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$PWD/target"
+nice -n 12 cargo rustc --locked --offline -p render-module --release --target wasm32-unknown-unknown -- -C link-arg=--max-memory=201326592
+export BROWSER_RENDER_MODULE="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/render_module.wasm"
+for profile in dev release; do
+    nice -n 12 cargo test --locked --offline --profile "$profile" -p engine --lib -- image::gif:: image::tests:: --test-threads=1
+    nice -n 12 cargo clippy --locked --offline --profile "$profile" -p engine --lib --tests -- -D warnings
+    nice -n 12 cargo test --locked --offline --profile "$profile" -p isolator --features paint-checkpoint --lib checkpoint:: -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --locked --offline --profile "$profile" -p isolator --features embedded --test image_admission -- solid_gif dense_images_near_the_estimate_still_paint cache_hits_are_free_but_aliases_share_the_work_budget sparse_screens_still_reach_the_full_store_with_mixed_codecs --exact --test-threads=1
+done
+```
+
+The [authored files](../../crates/engine/src/image/gif/frame_tests.rs)
+use fixed palettes, graphic controls and hand-packed literals. Compare
+whole screens by index and at delay and loop boundaries, including the
+largest elapsed value. Check that an invalid tail fails selection while
+ordinary admission counts only the first rectangle. Reject every truncated
+prefix and [malformed later stream](../../crates/engine/src/image/gif/frame_tests/validation.rs).
+
+The [limits](../../crates/engine/src/image/gif/frame_tests/limits.rs)
+include 255, 256 and 257 frames. Fixed nine-bit runs fill 1,999 rows
+of 8,000 pixels and another 7,999 overlapping pixels. Add single pixels
+to reach and exceed 16 million indices. A separate invalid first stream
+must yield the cumulative limit error only above that boundary.
+These synthetic files use project-authored bytes and need no external
+decoder or network. Keep the guest checks separate from native samples.
 
 ## Baseline JPEG component (R4 and S3)
 

@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 
 mod gif;
+#[cfg(not(target_arch = "wasm32"))]
+pub use gif::sequence::{GifSelection, gif_frame};
 mod jpeg;
 mod png;
 #[cfg(test)]

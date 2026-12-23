@@ -8,6 +8,44 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline GIF selection
+
+**2026-12-23 · Revision 0.94-gif.1 · M6 · X1, R07, S03, V01–V02**
+
+[ADR 222](decisions/222-gif-frames.md) adds explicit frame and time
+selection to the native decoder on top of `784d6a5`. The first test
+build failed on the missing API. The [offline cases](verification/rendering.md#gif-selection)
+exercise a single RGBA canvas, including transparent writes, local
+interlaced frames, split sub-blocks and disposal. Resolving the target
+before expansion lets the decoder discard restore-previous writes
+without a backup canvas. It spends a structural pass and validates
+even unselected frames. Each zero delay takes one centisecond to
+keep all frames observable without imposing a playback policy.
+
+On Linux x86-64 with Rust 1.88.0, both profiles passed strict engine
+Clippy and 34 focused engine cases. The 11 existing GIF checks, 14
+new selection checks and nine image store checks ran serially. An
+initial invocation placed both filters before the separator and ran
+no tests. Passing them to the test harness included both groups.
+Compressed fixtures yielded complete screens at 15,999,999 and
+16,000,000 indices. One more index failed before expansion, even
+with a corrupt first stream. The ordinary decoder still charged
+six output pixels and one index for the sparse control with a
+truncated second frame.
+
+Both host profiles passed the four unchanged [checkpoint](decisions/071-paint-checkpoint.md)
+tests and four GIF-related [admission controls](verification/rendering.md#gif-selection)
+on the same optimized guest. V2 counted 15,360 then 48,000 pixels.
+V4 counted 16,960 then 49,600. The counts shifted from revision 0.93
+within the required partial fill. No calibration, admission rule or
+runner changed. The checks establish no claim of identical fuel use.
+Engine formatting, the single-engine guard, documentation validation
+and staged whitespace checks passed.
+
+No clock, automatic playback, new dependency, privilege or gate change.
+No full suite, Mac, signed or public-input checks. Mid-decode Stop,
+concurrent peak measurement and target verification remain open.
+
 ## Reader and image verification
 
 **2026-12-23 · Revision 0.93 · M5, M6 · B04–B09, J01–J03, R07–R09, S03**

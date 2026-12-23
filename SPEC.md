@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.93 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.94-gif.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -811,6 +811,14 @@ owner and the ordinary service builds separate.
   apply the full positioning rules to composition and fallback in the
   extension. Restart from the beginning if a mark could change the join.
   Implement PNG, GIF and JPEG decoding here. WebP and AVIF may use libraries.
+  For [offline GIF selection](docs/decisions/222-gif-frames.md) only,
+  return one composited screen at a zero-based frame or an explicit
+  elapsed centisecond. Validate all frames and the trailer. Bound the
+  sequence to 256 frames and 16 million cumulative rectangle pixels
+  before expansion. Apply offsets, interlace, local or global palettes,
+  transparency, disposal and finite or infinite repeats without a clock.
+  Keep the reader, image store and guest on first-frame decoding and
+  first-frame work estimates. No playback or scheduling.
   For [noninterlaced PNG](docs/decisions/216-packed-png.md), accept
   1-, 2- and 4-bit grayscale and indexed samples alongside the 8-bit
   formats. Reverse filters on packed bytes before expanding each row
@@ -1176,6 +1184,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.94-gif.1 | 2026-12-23 | [Offline GIF selection](docs/progress.md#offline-gif-selection) composites one bounded frame by index or elapsed time (M6, X1, R07, S03, V01–V02). |
 | 0.93 | 2026-12-23 | [Reader and image verification](docs/progress.md#reader-and-image-verification) covers offline history, Find, the compiled catalog and packed PNG decoding (M5, M6, B04–B09, J01–J03, R07–R09, S03). |
 | 0.93-travel.1 | 2026-12-23 | [Restored reader actions](docs/progress.md#restored-reader-actions) exercise stale geometry, Find and link actions across Back and Forward (B04–B09, N01–N02, V04). |
 | 0.93-text.1 | 2026-12-23 | [Reader text projection](docs/progress.md#reader-text-projection) keeps Find, selections and accessible links aligned with transformed and scrolling content (B04–B05, R08–R09, V04). |
