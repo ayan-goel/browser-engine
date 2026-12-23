@@ -11,6 +11,7 @@ Run `make check` for documentation (Python 3), the single-engine guard,
 fixture checksums including [certificate status](../crates/tls/tests/status/SHA256SUMS),
 the [signer metadata tests](../tests/composition/test_pins.py),
 [artifact controls](../tests/composition/test_artifacts.py),
+[certificate linkage controls](../tests/composition/test_linkage.py),
 [owned child receipts](../tests/owned-launch/test_receipts.py),
 [access evidence controls](../tests/composition/access/test_controls.py),
 [native report controls](../benchmarks/test_native.py),
@@ -98,6 +99,19 @@ checks registry and generated sources. The
 also checks native objects and the embedded guest.
 Keep [signing evidence](decisions/105-audit-scope.md#signed-build-and-closure)
 specific to the target build.
+
+### Verifier linkage audit
+
+For [ADR 158](decisions/158-link-audit.md) run
+`python3 -B tests/composition/test_linkage.py` and repeat with `-BO`.
+On Apple Silicon, `make browser`, `make packaged-test`,
+`sh tests/packaged-broker/run.sh` and the composition checks above
+require the inspected browser binaries to exclude both test verifiers.
+Run the [Apple evaluation](verification/network.md#offline-apple-trust-study)
+and [libcrypto harness](verification/network.md#offline-mac-signature-checks)
+as positive controls in both profiles. Check that the correct verifier
+appears in each and the other stays absent. A change in symbol visibility
+or load paths requires review before accepting a result.
 
 ### Signed artifact evidence
 

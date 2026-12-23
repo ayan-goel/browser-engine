@@ -28,6 +28,14 @@ about the underlying library. The [fixed-path check](decisions/143-status-bundle
 now refuses same-key certificate replacements in a synthetic review.
 No issuer evidence from that test is accepted by the browser.
 
+## Certificate linkage follow-up
+
+[ADR 158](decisions/158-link-audit.md) adds a separate check for the
+approved offline test verifiers. Check their direct libraries and
+visible symbols against the signed reader and fixture roles. Keep the
+signed network child, loaded code, production trust and runtime
+authority open. None of the controls qualifies public connections.
+
 ## Reproduction
 
 Linux x86-64, Rust 1.88.0, offline release tests, one test thread.

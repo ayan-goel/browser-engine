@@ -17,6 +17,7 @@ check:
 	python3 -B tests/page-study/pressure/test_pair.py
 	python3 -B tests/composition/test_pins.py
 	python3 -B tests/composition/test_artifacts.py
+	python3 -B tests/composition/test_linkage.py
 	python3 -B tests/owned-launch/test_receipts.py
 	python3 -B tests/composition/access/test_controls.py
 	python3 -B benchmarks/test_native.py
@@ -57,6 +58,7 @@ browser: release
 	codesign --verify --strict $(APP)
 	plutil -lint $(APP)/Contents/Info.plist
 	sh tests/network-child.sh $(APP) target/release/libbrowser.a
+	python3 -B tests/composition/linkage.py browser $(BINARY)
 
 verify: check native-test signed-host-test
 	$(MAKE) -f tests/protocol.mk sandbox-test

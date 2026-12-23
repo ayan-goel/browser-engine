@@ -56,6 +56,7 @@ swiftc -j 1 -warnings-as-errors "$opt" "$CHECKED_FIXTURE" "$src"/*.swift -o "$ma
 codesign --force --sign - --timestamp=none --options runtime -i "$id" \
     --entitlements crates/platform-macos/Bundle/Browser.entitlements "$app"
 codesign --verify --strict "$app"
+python3 -B tests/composition/linkage.py apple "$mac/Offline"
 codesign -d --entitlements - --xml "$app" > "$work/grants.plist"
 
 # Require the signed grant set before launch. Bound the caller even if

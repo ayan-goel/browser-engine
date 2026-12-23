@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.78-mac-crypto.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.79-link-audit.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -492,6 +492,10 @@ before public loading. This approval does not open the gate.
   embedded SCT signatures and signed synthetic CRL dates after mandatory
   webpki checks. Pin every fixture. No installs, new permissions, browser
   linkage, public requests, keychain use or change to production trust.
+  Check the [signed application and composition roles](docs/decisions/158-link-audit.md)
+  for unexpected direct certificate libraries and test verifier symbols.
+  Require the same checks to identify each corresponding positive test
+  executable. This is build evidence only.
   The owner permits an offline, test-only Security.framework evaluation
   as an additional status and CT veto on synthetic or historical public
   certificates. Disable fetching before evaluation. No keychain changes,
@@ -661,6 +665,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.79-link-audit.1 | 2026-12-22 | [Verifier linkage audit](docs/progress.md#verifier-linkage-audit) checks test-only trust APIs in the signed reader and synthetic composition (M4, F03, S04). |
 | 0.78-mac-crypto.1 | 2026-12-22 | [Offline Mac signature checks](docs/progress.md#offline-mac-signature-checks) examine embedded timestamps and signed revocation dates on pinned inputs only (M4, F03, S04). |
 | 0.77 | 2026-12-22 | [Combined CSS and trust checks](docs/progress.md#combined-css-and-trust-checks) recheck partial paint, target inputs and the audit after list, color and whitespace changes (M4, M6, F03, R05–R09, S01–S04). |
 | 0.77-marker-color.1 | 2026-12-22 | [Marker color integration](docs/progress.md#marker-color-integration) compares native and guest list hits and calculated ink under all style masks (R05–R06, R08–R09, S03). |

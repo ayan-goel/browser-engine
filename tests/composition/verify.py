@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import artifacts
+import linkage
 from access import controls as access
 from pins import controls, configurations, check_pins
 
@@ -39,6 +40,7 @@ def check_role(bundle, name):
 
 
 def check_link(executable):
+    linkage.inspect(executable)
     symbols = set(subprocess.check_output(["nm", "-u", executable]).split())
     access.check_artifact(executable.name, symbols, executable.read_bytes(), instrumented)
     if development and instrumented and executable.name == "Launcher":

@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Verifier linkage audit
+
+**2026-12-22 · Revision 0.79-link-audit.1 · M4 · F03, S04**
+
+The [linkage checks](decisions/158-link-audit.md) inspect defined
+symbols alongside direct loads. A static libcrypto archive escapes a
+direct library inventory alone. The two disposable tests must expose
+their own APIs while the signed browser roles must exclude them.
+On Linux all three portable checks passed in normal and optimized
+Python, along with three artifact controls and the single-engine
+guard.
+
+On Apple Silicon, staged tree `9439a739a5ed2a07a37e2c26f6204a371d2e65e6`
+identified the expected API family in each positive control in debug
+and release. All five ordinary composition roles passed and both signed
+windows matched 2,097,152 RGBA bytes. At staged tree
+`3e46e5c14f1ebc5612744fc58c71d72c1599d1e4` the rebuilt reader and all
+three executables in each separate renderer and broker package passed.
+The packaged renderer preserved the original document on a mismatched
+reply and both broker bridge tests passed. Dynamic loading, transitive
+libraries, live trust and production launch integrity remain open.
+
 ## Offline Mac signature checks
 
 **2026-12-22 · Revision 0.78-mac-crypto.1 · M4 · F03, S04**

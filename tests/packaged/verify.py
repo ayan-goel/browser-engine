@@ -5,6 +5,7 @@ import plistlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import uuid
 
@@ -118,6 +119,7 @@ def verify():
     check(not imports.intersection({b"_connect", b"_socket", b"_bind", b"_posix_spawn", b"_fork"}),
           "Unexpected renderer imports")
     for path in [APP / BROWSER, owner, tool]:
+        subprocess.run([sys.executable, "-B", "tests/composition/linkage.py", "browser", path], check=True)
         symbols = subprocess.check_output(["nm", "-u", path])
         check(b"_proc_pidinfo" not in symbols, "Private sampler")
     check((APP / "Contents/Resources/OFL.txt").read_bytes() ==

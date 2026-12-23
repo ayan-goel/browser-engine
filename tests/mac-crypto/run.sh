@@ -55,6 +55,7 @@ cc "$@" "$src/status.c" tests/ct-reference/embedded.c "$work/path.o" "$archive" 
 codesign --force --sign - --timestamp=none --options runtime -i "$id" \
     --entitlements crates/platform-macos/Bundle/Browser.entitlements "$app"
 codesign --verify --strict "$app"
+python3 -B tests/composition/linkage.py crypto "$bin/Check"
 codesign -d --entitlements - --xml "$app" >"$work/grants.plist"
 python3 -B - "$work/grants.plist" "$bin/Check" <<'PY'
 import plistlib

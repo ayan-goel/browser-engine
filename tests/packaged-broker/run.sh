@@ -26,6 +26,10 @@ sh "$host/Broker/package.sh" "$app" "$build"
 codesign --force --sign - --options runtime -i local.browser-engine.rust \
     --entitlements "$host/Bundle/Browser.entitlements" "$app"
 codesign --verify --deep --strict "$app"
+service="$app/Contents/XPCServices/Broker.xpc/Contents/MacOS"
+for role in "$app/Contents/MacOS/Browser" "$service/Broker" "$service/Controlled"; do
+    python3 -B tests/composition/linkage.py browser "$role"
+done
 "$app/Contents/MacOS/Browser"
 client -D BROKER_CHECKS
 compile tests/macos/AccessChecks.swift tests/macos/control/main.swift -o "$work/control"
