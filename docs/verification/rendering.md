@@ -64,6 +64,26 @@ in [cascade](../../crates/engine/src/css/tests.rs),
 map without font measurement, disk resources or network access. Geometry and
 pixel checks remain separate.
 
+## Local page patterns
+
+Run the [108 original cases](../../tests/compat/README.md) separately
+from the pinned observations. Require 48 attribute, 24 box sizing,
+24 text alignment and 12 combined matches with no omissions. Check
+the two-width geometry and all four mask boundaries against that
+matrix. The link starts at its first visible pixel and stops before
+the right edge. Check the one half-pixel negative control too.
+
+```sh
+cargo test --locked --offline -p engine --test attributes --test box_sizing --test text_align --test page_patterns -- --nocapture
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --locked --offline -p isolator --release --features embedded --test attributes --test box_sizing --test text_align --test page_patterns -- --test-threads=1
+```
+
+Repeat engine tests with `--release` and guest tests without it. The
+[serial isolation run](../../tests/isolated.sh) includes the four new
+guest groups on the same release module as the other document tests.
+
 ## HTML attribute selectors
 
 On Linux use Rust 1.88.0 and one Cargo job. From the root, check the

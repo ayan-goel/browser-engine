@@ -5,6 +5,7 @@ from pathlib import Path
 documents = [Path(name) for name in ("README.md", "SPEC.md", "AGENTS.md")]
 documents.extend(sorted(Path("docs").rglob("*.md")))
 documents.extend(sorted(Path("benchmarks").glob("*.md")))
+documents.extend(sorted(Path("tests/compat").glob("*.md")))
 errors = []
 
 

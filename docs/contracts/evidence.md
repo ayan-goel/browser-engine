@@ -53,6 +53,11 @@ pressure for this change remain open. The [follow-up Linux comparison](../../ben
 isolates computed storage and layout on synthetic literal, sparse and dense
 trees with fixed visibility. It does not measure worker headroom.
 
+**Combined local cases.** In the [original corpus](../../tests/compat/README.md),
+count 12 combined fragments only after both viewport widths, full link
+geometry and hit edges agree. The 108 authored cases cover CSS and
+layout independently of the upstream selection. Keep both denominators.
+
 **Local selector evidence (R05, V01–V02, X1).** Keep the
 [48 authored attribute cases](../../tests/compat/attributes.md)
 separate from WPT. Distinguish a valid miss from list rejection with

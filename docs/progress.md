@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Local page patterns
+
+**2026-12-23 · Revision 0.86-page-patterns.1 · M6 · X1, R05–R09, V01–V04**
+
+The [12 combined patterns](../tests/compat/README.md#page-patterns)
+exercise the existing selector, sizing and line paths together. Eleven
+failed on the selector and sizing build before alignment. After adding
+alignment all twelve matched at 320 and 160 CSS px. The single
+start-aligned control matched both builds. Reusing styles across widths
+checks the percentage basis. Constant text advances isolate layout,
+while a [separate interpreted toolbar](../crates/isolator/tests/page_patterns.rs)
+checks pixels and destinations with actual style restrictions.
+
+Both Linux profiles passed 16 native tests covering 108 local cases
+and nine WPT tests covering the original 592. No omissions. Six
+release guest tests passed, including the mixed toolbar under four
+masks. The mixed guest and scoped strict Clippy also passed in debug.
+The [serial suite](../tests/isolated.sh) now requires all four
+local guest groups. No source fixture, permission or budget changed.
+
 ## HTML attribute selectors
 
 **2026-12-23 · Revision 0.86-attribute.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V02**
