@@ -21,6 +21,9 @@ mod display;
 #[cfg(test)]
 mod display_tests;
 mod edges;
+mod float;
+#[cfg(test)]
+mod float_tests;
 mod lengths;
 mod line_calc;
 #[cfg(test)]
@@ -48,6 +51,7 @@ pub use computed::{Computed, LineHeight};
 pub use dimensions::Length;
 pub use display::{Display, ListStyleType};
 pub use edges::Edges;
+pub use float::Float;
 
 pub use space::WhiteSpaceTrim;
 use typography::INITIAL_SIZE;
@@ -157,6 +161,7 @@ pub fn compute_with_policy<'a>(
             attributes.get("style").map_or("", String::as_str)
         };
         let variables = cascade::apply(doc, id, &sheets, inline, &mut specified, inherited);
+        let float = specified.float.resolve(Float::None, parent.float(), |v| v);
         // Source text must remain hidden even under a universal display rule.
         let display = if attributes.contains_key("hidden")
             || matches!(
@@ -168,7 +173,7 @@ pub fn compute_with_policy<'a>(
             specified
                 .display
                 .resolve(initial.display, parent.display, |v| v)
-                .adjusted(name, root, context)
+                .adjusted(name, root, context, float != Float::None)
         };
         let mut result = Computed {
             display,
@@ -180,6 +185,7 @@ pub fn compute_with_policy<'a>(
             ..initial.clone()
         };
         specified.text.resolve(parent, rem, root, &mut result);
+        result.set_float(float);
         if root {
             rem = result.font.size;
         }

@@ -4,6 +4,7 @@ pub(super) type Measure<'a> = &'a dyn Fn(&str, Font) -> f64;
 pub(super) struct Flow<'a> {
     pub(super) block: Block,
     pub(super) scene: Scene,
+    pub(super) floats: Option<Box<floats::Exclusions>>,
     pub(super) atomic: atomic::State,
     pub(super) measure: Measure<'a>,
 }
@@ -14,6 +15,7 @@ impl<'a> Flow<'a> {
             block,
             measure,
             scene: Scene::default(),
+            floats: None,
             atomic: Default::default(),
         }
     }
@@ -38,11 +40,14 @@ impl Preflight {
             let display = style.display;
             // Both layout modes need item minima even for a definite container.
             let tracks = display.is_grid() || display.is_flex();
-            if display.is_run_in() || display.is_table() || display.is_atomic_flow() || tracks {
+            let measured = display.is_atomic_flow()
+                || tracks
+                || style.float() != Float::None && display.is_block();
+            if display.is_run_in() || display.is_table() || measured {
                 setup.plan = true;
                 setup.tables |= display.is_table();
                 // Tables already have both widths from the cell sizing pass.
-                if display.is_atomic_flow() || tracks {
+                if measured {
                     setup.atoms = true;
                     setup.document_probe |= tracks || style.width() == Length::Auto;
                 }

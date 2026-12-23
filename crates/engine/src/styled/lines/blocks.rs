@@ -43,6 +43,7 @@ mod tests {
         let mut flow = Flow {
             block: Block::viewport(320.),
             scene: Scene::default(),
+            floats: None,
             atomic: Default::default(),
             measure: &|_, _| 10.,
         };

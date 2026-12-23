@@ -154,6 +154,7 @@ mod calculations;
 mod combined;
 mod display_contents;
 mod display_flow;
+mod floats;
 mod flow_root;
 mod inline_list;
 mod list_flow;

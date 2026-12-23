@@ -1,0 +1,99 @@
+use super::*;
+
+pub(super) struct Item<'a> {
+    pub entry: block::Entry<'a>,
+    pub wraps: bool,
+    pub side: Float,
+    pub image: Option<(
+        &'a std::collections::BTreeMap<String, String>,
+        Option<Picture>,
+    )>,
+}
+
+impl<'a> Item<'a> {
+    // Return true when the box consumed its subtree. Floating containers
+    // use the same independent sizing and child walk as atomic inlines.
+    pub fn open(
+        self,
+        contexts: &mut Contexts<'a>,
+        pending: &mut Vec<Visit<'a>>,
+        lines: &mut Lines<'a>,
+        flow: &mut Flow<'a>,
+        sizes: &mut atomic::Sizes,
+        probe: Option<table::Probe>,
+    ) -> bool {
+        let Self {
+            entry,
+            wraps,
+            side,
+            image,
+        } = self;
+        let block::Entry {
+            id,
+            style,
+            link,
+            ordinal,
+            id_attr,
+            ..
+        } = entry;
+        let edge = InlineBox::new(flow, style, link, id_attr);
+        let marker = ordinal
+            .filter(|_| side == Float::None)
+            .and_then(|n| marker::inside(edge, n));
+        if let Some((attributes, picture)) = image
+            && let Some(replacement) = Replacement::resolve(edge, attributes, picture, flow)
+        {
+            if side != Float::None && flow.atomic.probe.is_none() && probe.is_none() {
+                let mut local = Flow::new(Block::viewport(flow.block.width), flow.measure);
+                replacement.place(&mut local, 0., replacement.height());
+                if let Some(number) = ordinal {
+                    let margin = edge.margin();
+                    local.block.y = margin.top;
+                    marker::emit(&mut local, margin.left, style, link, number);
+                }
+                flow.place_float(side, replacement.width(), replacement.height(), local.scene);
+            } else {
+                lines.image(replacement, marker, wraps, flow);
+            }
+            return true;
+        }
+        if style.display.is_atomic_flow() || side != Float::None {
+            if let Some(probe) = probe {
+                sizes.cell_span(id, edge, probe, wraps, lines, flow);
+                return true;
+            }
+            contexts.atoms.push(atomic::Suspended::open(
+                id,
+                edge,
+                contexts.block_style,
+                wraps,
+                lines,
+                flow,
+                sizes,
+            ));
+            pending.push(Visit::CloseAtomic(side));
+            contexts.block_style = style;
+            if let Some(number) = ordinal
+                && side != Float::None
+                && flow.atomic.probe.is_none()
+            {
+                // Blockification keeps the marker outside the float. The
+                // local scene starts at the content edge, inside the border.
+                lines.marker = marker::emit(flow, -edge.inset().left, style, link, number);
+            }
+        } else if edge.needed() {
+            lines.start(edge);
+            pending.push(Visit::End(edge));
+        }
+        if let Some(span) = marker {
+            lines.word_part(span, style.white_space().wraps(), flow);
+        }
+        if let Some((attributes, _)) = image {
+            if let Some(alt) = attributes.get("alt") {
+                lines.text(alt, Inline::new(style, link), style.white_space(), flow);
+            }
+            return true;
+        }
+        false
+    }
+}

@@ -1,5 +1,5 @@
 use super::{
-    Display, ListStyleType,
+    Display, Float, ListStyleType,
     border::{Border, BorderProperty},
     color::Color,
     dimensions::{DimensionProperty, Dimensions},
@@ -46,6 +46,7 @@ impl<T> Choice<T> {
 }
 
 pub(super) struct Specified {
+    pub float: Choice<Float>,
     pub display: Choice<Display>,
     pub list_style_type: Choice<ListStyleType>,
     pub inline_size: Choice<bool>,
@@ -65,6 +66,7 @@ pub(super) fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Spec
         _ => Display::Inline,
     };
     Specified {
+        float: Initial,
         display: Value(display),
         list_style_type: match name {
             "ol" => Value(ListStyleType::Decimal),
@@ -88,6 +90,7 @@ enum Property {
     Dimension(DimensionProperty),
     Border(BorderProperty),
     Text(TextProperty),
+    Float(Choice<Float>),
     Display(Choice<Display>),
     ListStyleType(Choice<ListStyleType>),
     InlineSize(Choice<bool>),
@@ -102,6 +105,7 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             [Name(s)] if s.eq_ignore_ascii_case("normal") => Some(false),
             _ => None,
         })?),
+        "float" => Property::Float(Float::parse(values)?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
         "list-style-type" => {
             Property::ListStyleType(Choice::parse(values, true, ListStyleType::parse)?)
@@ -164,6 +168,7 @@ impl Property {
             Property::Border(ref value) => value.apply(&mut style.border),
             Property::Text(ref value) => value.apply(&mut style.text),
             Property::InlineSize(value) => style.inline_size = value,
+            Property::Float(value) => style.float = value,
             Property::Display(value) => style.display = value,
             Property::ListStyleType(value) => style.list_style_type = value,
             Property::Color(ref value) => style.color = value.clone(),

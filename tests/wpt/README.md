@@ -17,15 +17,15 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Color | 142 | 142 | 0 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 31 | 0 | 0 |
-| Display | 275 | 271 | 0 | 4 |
+| Display | 275 | 273 | 0 | 2 |
 | White-space | 72 | 72 | 0 | 0 |
-| All | 592 | 588 | 0 | 4 |
+| All | 592 | 590 | 0 | 2 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
 only. Invalid display calls preserve both prior values. Invalid white-space inputs
 preserve all eight controls.
-Only the four scripted display cases remain unobserved.
+Only the two scripted positioning calls remain unobserved.
 
 ## Color selection
 
@@ -153,9 +153,9 @@ Two prior styles and a declaration check still count as one observation.
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
 | [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 108 | 0 | 0 |
-| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 108 | 0 | 4 |
+| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 110 | 0 | 2 |
 | [display-invalid.html](display-invalid.html) | 17–71 | 55 | 55 | 0 | 0 |
-| Total | | 275 | 271 | 0 | 4 |
+| Total | | 275 | 273 | 0 | 2 |
 
 The [parser check](../../crates/engine/src/css/display_tests.rs) requires
 one declaration for each matched positive call below. The [runner](../../crates/engine/tests/wpt/display.rs)
@@ -218,11 +218,14 @@ Require zero declarations and exact preservation of both prior styles
 (`none` and `inline` in separate documents) for each invalid call.
 A following 73 px width must survive every literal input.
 
-Computed lines 187–190 each register a scripted test of display changes
-under absolute or fixed positioning or a left or right float. Skip each
-whole call, including its internal loop. [ADR 116](../../docs/decisions/116-display-vectors.md)
-records the limits and review policy. Keep the display tally separate
-from the other selections.
+Keep computed lines 187–188 skipped for absolute and fixed positioning.
+For each float caller at 189–190, the [Rust check](../../crates/engine/tests/wpt/float.rs)
+sets the side on the pinned target, checks all 17 computed display
+results in order, removes the side, removes display and checks a fresh
+inline assignment. Count that entire sequence once. Each update replaces
+the style attribute. No upstream JavaScript executes. See
+[ADR 116](../../docs/decisions/116-display-vectors.md) and
+[ADR 183](../../docs/decisions/183-float-flow.md).
 
 ## White-space selection
 

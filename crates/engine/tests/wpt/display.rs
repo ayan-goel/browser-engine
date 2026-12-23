@@ -14,6 +14,11 @@ fn pinned_display() {
         let id = format!("{}:{}", case.file, case.line);
         let fallback = ["none", "inline"];
         let expected = match case.reference {
+            Reference::AffectedBy("float") => {
+                float::affected(case.input);
+                passed += 1;
+                continue;
+            }
             Reference::AffectedBy(property) => {
                 println!(
                     "{id} skipped: {property}:{} requires blockification",
@@ -90,5 +95,8 @@ fn pinned_display() {
         cases.len()
     );
     assert_eq!(failures, 0);
-    assert_eq!((passed, skipped), (271, 4));
+    assert_eq!((passed, skipped), (273, 2));
 }
+
+#[path = "float.rs"]
+mod float;

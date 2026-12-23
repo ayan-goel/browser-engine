@@ -11,7 +11,7 @@ pub(super) enum Visit<'a> {
     Captions(Box<table::Captions<'a>>),
     Table(Box<table::Cursor<'a>>),
     ResumeSequence,
-    CloseAtomic,
+    CloseAtomic(Float),
     Flex(Box<flex::Cursor<'a>>),
     RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),

@@ -24,7 +24,8 @@ pub(in crate::styled) fn decorate(
     if style.background & 255 == 0
         && b == crate::css::Edges::all(0.)
         && (link.is_none()
-            || (!style.display.independent()
+            || (style.float() == Float::None
+                && !style.display.independent()
                 && !style.display.is_table()
                 && style.padding() == crate::css::Edges::all(Length::Px(0.))))
     {

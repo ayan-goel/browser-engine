@@ -110,8 +110,9 @@ the separate non-bubbling control.
 
 Compare both white initial frames and all four changed frames against
 independent rectangles at 320×1616, scale one. Require empty text and
-all 2,068,480 RGBA bytes per frame. With floats unsupported, the two
-76×100 rectangles start at (8, 8) and (8, 1508). Check no extra paint,
+all 2,068,480 RGBA bytes per frame. With [horizontal floats](../decisions/183-float-flow.md),
+the two 76×100 rectangles start at (8, 8) and (236, 308). The area
+below the fourth row must stay white. Check no extra paint,
 pending timer, fixture read or submission. Require the old owner to
 expire before reopening and a stale style edit to fail without repaint.
 

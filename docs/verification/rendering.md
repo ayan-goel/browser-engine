@@ -333,11 +333,38 @@ and number versus pixel inheritance. At both viewports, restyle the
 container to 200, 300 and 400 px. Require 15, 20 and 25 px line heights
 and the corresponding link bounds.
 
+## Horizontal floats
+
+For [ADR 183](../decisions/183-float-flow.md), run the following on
+Linux in both profiles, adding `--release` to the host tests for the
+second run. Use the same release guest and both fixed paint observations.
+
+```sh
+sha256sum -c crates/script/fixtures/SHA256SUMS
+cargo test --offline --locked -p engine --lib -- css:: styled:: paint::
+cargo test --offline --locked -p engine --test mixed_contexts --test wpt -- --nocapture
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p isolator --features paint-checkpoint --test floats --lib --no-fail-fast -- --test-threads=1 --nocapture
+```
+
+Require [cascade and recovery](../../crates/engine/src/css/float_tests.rs),
+the original storage ceilings, [line positions and links](../../crates/engine/src/styled/tests/floats.rs)
+and [scene and pixel replay](../../crates/engine/src/styled/tests/floats/replay.rs)
+at 320 and 1024 px. Compare the inert tile fixture separately from
+the worker. The [guest tests](../../crates/isolator/tests/floats.rs)
+compare native bytes on both wires, scrolled hits, four masks and
+discovery, depth 253–255 and run lengths 4,095–4,097. Review any
+[paint drift](../decisions/071-paint-checkpoint.md) independently.
+Compare the [12 scene and pixel streams](../../benchmarks/compact-edges.md#reproduction)
+and [six allocation cases](../../benchmarks/README.md#viewport-allocation-requests)
+to `4acc212`. Keep the same compiler and callbacks on both builds.
+
 ## Offline display vectors
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 271 matches, four skips and zero failures. Require
+for 275 calls, 273 matches, two positioning skips and zero failures. Require
 exactly 216 parsed positive declarations and 55 invalid rejections
 in the CSS unit test.
 Review the prior display values and following width for every literal
@@ -574,7 +601,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 588 matches, zero failures and four skips across 592 observations.
+give 590 matches, zero failures and two skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

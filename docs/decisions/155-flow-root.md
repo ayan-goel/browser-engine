@@ -80,3 +80,7 @@ permissions, UI, persistent data or gate changes.
 Rollback restores the earlier display variants and block cursor together,
 returns 22 calls to known failures and rebuilds the guest. Repeat scene,
 allocation and checkpoint checks on the resulting build.
+
+## Horizontal floats
+
+[ADR 183](183-float-flow.md) supersedes the float exclusion in the original scope for the bounded horizontal fixture subset.

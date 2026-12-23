@@ -13,7 +13,11 @@ mode and trim flags, an underline flag, colors, dimensions and edges. Box percen
 units, so `Length::Percent(50.)` means half the relevant basis. Layout resolves
 them against the containing block. Border widths already account for suppressed sides.
 The [whitespace parser](../../crates/engine/src/css/space.rs) packs seven
-modes and three independent trim flags in one byte after cascade.
+modes, three independent trim flags and a [float side](../../crates/engine/src/css/float.rs)
+in one byte after cascade. The [float formatter](../../crates/engine/src/styled/floats.rs)
+keeps per-side boundaries in the current formatting context. The
+[line fitter](../../crates/engine/src/styled/lines/fit.rs) checks each
+group against the remaining width. See [ADR 183](../decisions/183-float-flow.md).
 For documents with [trim rules](../decisions/156-space-trim.md), two
 [tree walks](../../crates/engine/src/styled/trim.rs) find the surviving
 text slices before line layout. The fixture pass recognizes underline or none and solid or absent

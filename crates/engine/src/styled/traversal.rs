@@ -2,6 +2,7 @@ use super::*;
 
 mod block;
 mod contexts;
+mod inline_box;
 use contexts::Contexts;
 
 pub(super) fn walk<'a>(
@@ -67,6 +68,17 @@ pub(super) fn walk<'a>(
                     continue;
                 }
                 let block = style.display.is_block();
+                let root = node.parent == Some(input.doc.root());
+                // Direct flex items are laid out by the row cursor. Grid
+                // items and the document root keep their normal box roles.
+                let side = if block && !root && !contexts.block_style.display.is_grid() {
+                    style.float()
+                } else {
+                    Float::None
+                };
+                if side != Float::None {
+                    lines.finish(&mut flow, None);
+                }
                 if block {
                     contexts.begin_item(&mut pending, &mut lines, &mut flow);
                 }
@@ -75,7 +87,7 @@ pub(super) fn walk<'a>(
                 {
                     contexts.table(
                         grid,
-                        inherited.white_space().wraps(),
+                        (inherited.white_space().wraps(), side),
                         &mut pending,
                         &mut lines,
                         &mut flow,
@@ -122,33 +134,20 @@ pub(super) fn walk<'a>(
                     })
                     .flatten()
                     .filter(|p| p.width > 0 && p.height > 0);
-                if block {
+                let entry = block::Entry {
+                    id,
+                    style,
+                    link,
+                    ordinal,
+                    id_attr,
+                    root,
+                };
+                if block && side == Float::None {
                     if name == "img" {
-                        lines.finish(&mut flow, None);
-                        if probe.is_some() {
-                            lines.widest = lines
-                                .widest
-                                .max(table::image_width(&flow, style, attributes, image));
-                        }
-                        lines.marker = None;
-                        if let Some(intrinsic) = flow.atomic.probe.as_mut() {
-                            intrinsic.image(style, attributes, image, flow.measure);
-                        } else {
-                            picture::block(
-                                &mut flow, style, attributes, image, link, ordinal, id_attr,
-                            );
-                        }
+                        entry.image(&mut lines, &mut flow, attributes, image, probe);
                         continue;
                     }
-                    block::Entry {
-                        id,
-                        style,
-                        link,
-                        ordinal,
-                        id_attr,
-                        root: node.parent == Some(input.doc.root()),
-                    }
-                    .open(
+                    entry.open(
                         &mut contexts,
                         &mut pending,
                         &mut lines,
@@ -156,54 +155,21 @@ pub(super) fn walk<'a>(
                         sizes,
                         probe,
                     );
-                } else if style.display.is_inline() {
-                    let edge = InlineBox::new(&mut flow, style, link, id_attr);
-                    let marker = ordinal.and_then(|n| marker::inside(edge, n));
-                    if name == "img"
-                        && let Some(replacement) =
-                            Replacement::resolve(edge, attributes, image, &flow)
-                    {
-                        lines.image(
-                            replacement,
-                            marker,
-                            inherited.white_space().wraps(),
-                            &mut flow,
-                        );
-                        continue;
-                    }
-                    if style.display.is_atomic_flow() {
-                        let wraps = inherited.white_space().wraps();
-                        if let Some(probe) = probe {
-                            sizes.cell_span(id, edge, probe, wraps, &mut lines, &mut flow);
-                            continue;
-                        }
-                        contexts.atoms.push(atomic::Suspended::open(
-                            id,
-                            edge,
-                            contexts.block_style,
-                            wraps,
-                            &mut lines,
-                            &mut flow,
-                            sizes,
-                        ));
-                        pending.push(Visit::CloseAtomic);
-                        contexts.block_style = style;
-                    } else if edge.needed() {
-                        lines.start(edge);
-                        pending.push(Visit::End(edge));
-                    }
-                    if let Some(span) = marker {
-                        lines.word_part(span, style.white_space().wraps(), &mut flow);
-                    }
-                    if name == "img" {
-                        if let Some(alt) = attributes.get("alt") {
-                            lines.text(
-                                alt,
-                                Inline::new(style, link),
-                                style.white_space(),
-                                &mut flow,
-                            );
-                        }
+                } else if style.display.is_inline() || side != Float::None {
+                    let item = inline_box::Item {
+                        entry,
+                        side,
+                        wraps: inherited.white_space().wraps(),
+                        image: (name == "img").then_some((attributes, image)),
+                    };
+                    if item.open(
+                        &mut contexts,
+                        &mut pending,
+                        &mut lines,
+                        &mut flow,
+                        sizes,
+                        probe,
+                    ) {
                         continue;
                     }
                 }
@@ -242,5 +208,6 @@ pub(super) fn walk<'a>(
         }
     }
     lines.finish(&mut flow, None);
+    flow.contain_floats();
     (flow, lines.widest)
 }

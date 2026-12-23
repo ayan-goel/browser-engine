@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.83 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.84-float-flow.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -447,6 +447,12 @@ owner and the ordinary service builds separate.
   as block flex. Apply CSS Display blockification to each flex
   item, including through contents wrappers.
   Reject competing roles as a unit. Keep HTML defaults unchanged.
+  In [horizontal fixtures](docs/decisions/183-float-flow.md), cascade
+  non-inherited `float` as none, left or right. Blockify a floated
+  outer display after inheritance. Keep list markers, flex, grid and
+  table containers, boxless contents and suppression. Internal table
+  and ruby roles become blocks. Keep the root and grid and flex items
+  in their existing layout contexts.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -554,6 +560,18 @@ owner and the ordinary service builds separate.
   for an empty context. Translate decoration, images, linked areas,
   descendant targets and overflow together. Keep traversal iterative
   and all measurements local to one layout.
+  In styled horizontal block flow, place leading floats against the
+  chosen side in source order. Shrink auto widths between intrinsic
+  bounds. Exclude their margin boxes from following lines, moving
+  below obstructions when necessary. Restore line width as floats end.
+  Share exclusions through ordinary blocks and contain them in auto
+  height flow roots. Carry image sizes, targets, decoration and links
+  through placement. Keep the [fixture limits](docs/decisions/183-float-flow.md)
+  and both scripted positioning skips. Count each pinned float call
+  once after all its computed assertions and reset checks. The
+  [MDN tile control](docs/decisions/084-mdn-delegation.md#horizontal-floats)
+  now expects four 76 px tiles per row at 320 px. Keep the same frame
+  and event requirements.
   In horizontal styled flow, pair adjacent text-only ruby-base and
   ruby-text siblings, including anonymous containers and a single text
   base inside ruby. Center Latin runs in the wider column, place the
@@ -889,6 +907,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.84-float-flow.1 | 2026-12-23 | [Horizontal floats](docs/progress.md#horizontal-floats) in offline styled flow and two pinned display groups (M6, X1, R04–R09, S03, V01–V04). |
 | 0.83 | 2026-12-23 | [Nested layout verification](docs/progress.md#nested-layout-verification) combines computed line values, nested placement and Apple Silicon measurements (M4, M6, X1, R05–R09, S03, V01–V04). |
 | 0.83-line-normal.1 | 2026-12-23 | [Computed normal line height](docs/progress.md#computed-normal-line-height) distinguishes the keyword from equal numeric heights in offline fixtures (M6, X1, R05–R06, R08–R09, S03, V01–V04). Both fixed paint checks remain open. |
 | 0.83-nested-cost.1 | 2026-12-23 | [Nested scene placement](docs/progress.md#nested-scene-placement) compares repeated child placement, native replay and guest work (M6, R06, R08–R09, S03, V01–V04). No contract or gate change. |

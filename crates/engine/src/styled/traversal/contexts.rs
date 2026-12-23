@@ -45,7 +45,7 @@ impl<'a> Contexts<'a> {
     pub fn table(
         &mut self,
         grid: &'a table::Grid<'a>,
-        wraps: bool,
+        (wraps, side): (bool, Float),
         pending: &mut Vec<Visit<'a>>,
         lines: &mut Lines<'a>,
         flow: &mut Flow<'a>,
@@ -72,7 +72,7 @@ impl<'a> Contexts<'a> {
             return;
         }
         let (width, widths) = grid.widths(flow.block.width);
-        if grid.inline {
+        if grid.inline || side != Float::None {
             let total = width + grid.horizontal(flow.block.width);
             self.atoms.push(atomic::Suspended::table(
                 total,
@@ -81,10 +81,11 @@ impl<'a> Contexts<'a> {
                 lines,
                 flow,
             ));
-            pending.push(Visit::CloseAtomic);
+            pending.push(Visit::CloseAtomic(side));
         }
         self.suspended
             .push(lines.finish_block(flow, Default::default()));
+        flow.contain_floats();
         self.block_style = grid.open(flow, self.block_style, pending, width, widths);
         lines.block_font = self.block_style.font;
     }
@@ -99,16 +100,17 @@ impl<'a> Contexts<'a> {
     ) {
         match action {
             Visit::Enter(..) | Visit::Prefix(..) => unreachable!("handled by the node walk"),
-            Visit::CloseAtomic => {
+            Visit::CloseAtomic(side) => {
                 self.block_style = self
                     .atoms
                     .pop()
                     .expect("paired atomic visits")
-                    .close(lines, flow, sizes);
+                    .close(lines, flow, sizes, side);
             }
             Visit::Boundary(_) | Visit::ResumeSequence => unreachable!("source traversal only"),
             Visit::Captions(captions) => {
                 lines.finish(flow, None);
+                flow.contain_floats();
                 self.block_style = captions.advance(flow, pending);
                 lines.block_font = self.block_style.font;
             }
@@ -118,6 +120,7 @@ impl<'a> Contexts<'a> {
             }
             Visit::Table(cursor) => {
                 lines.finish(flow, None);
+                flow.contain_floats();
                 self.block_style = cursor.advance(flow, pending);
                 lines.block_font = self.block_style.font;
             }
@@ -160,6 +163,11 @@ impl<'a> Contexts<'a> {
                 lines.finish_block(flow, resume);
                 if self.measuring_cell {
                     self.widths.close(&flow.block, lines, self.block_style);
+                }
+                if self.block_style.display.independent()
+                    || matches!(pending.last(), Some(Visit::GridRow))
+                {
+                    flow.contain_floats();
                 }
                 let child = std::mem::replace(&mut flow.block, parent);
                 if let Some(intrinsic) = flow.atomic.probe.as_mut() {

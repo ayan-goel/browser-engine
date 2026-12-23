@@ -44,3 +44,7 @@ failure exception. Check each of the 216 positive references directly
 against its pinned source line. Keep the 55 invalid rejections, following
 width, two prior values and four whole scripted skips. Removing the
 exception branch makes any future literal mismatch a failure.
+
+## Horizontal floats
+
+[ADR 183](183-float-flow.md) supersedes the two whole float skips for the bounded horizontal fixture subset.

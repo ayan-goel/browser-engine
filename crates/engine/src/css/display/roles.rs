@@ -104,12 +104,14 @@ impl Display {
         name: &str,
         root: bool,
         context: super::super::container::Context,
+        floating: bool,
     ) -> Self {
-        let in_run_in = context.in_run_in;
+        let in_run_in = context.in_run_in && !floating;
         // A contents wrapper passes item adjustment to its children,
         // but only a root contents box itself becomes a block.
-        let blockify = root || context.flex_item || context.grid_item;
-        if (context.flex_item || context.grid_item) && self == Self::Inline {
+        let item = context.flex_item || context.grid_item;
+        let blockify = root || item || floating;
+        if (item || floating) && self == Self::Inline {
             return Self::Block;
         }
         if self.is_flex() {

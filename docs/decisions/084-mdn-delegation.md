@@ -42,3 +42,11 @@ background on an otherwise empty inline style. Refuse unsupported
 edits before replacing any other declarations. This avoids implementing
 a general CSS declaration editor. The expected pixel rectangles follow
 the existing block layout. Floats and general CSSOM support remain open.
+
+## Horizontal floats
+
+[ADR 183](183-float-flow.md) supersedes the original stacked tile
+geometry. Four 76 px tiles fit exactly in the 304 px content box.
+Keep the entire 320×1616 frame check and the unchanged event trace.
+[Inert replay](../../crates/engine/src/styled/tests/floats/replay.rs)
+can verify the geometry independently of the worker.
