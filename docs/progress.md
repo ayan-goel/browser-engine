@@ -42,7 +42,18 @@ matched `1f9d279` at 1024 and 320 px wide. The [authored checks](verification/re
 matched the pinned font RGBA and link geometry of normal text with
 explicit breaks at 32 and 320 px. Engine formatting, strict all-target engine Clippy, 24 WPT
 and 16 fixture checksums, the source guard, 162 documents and staged
-whitespace checks passed. Clean allocation comparison pending.
+whitespace checks passed.
+
+On Linux 6.8.0-147-generic with glibc 2.39, clean release captures from
+`python3 -B benchmarks/viewport_alloc.py --capture` at `1f9d279` and
+`33e5c82` matched byte for byte after the revision and timestamp line.
+The [retained rows](../benchmarks/results/viewport-alloc-931f4ff-a.txt)
+from the column header through completion are identical to both captures.
+All 618 cycles across six cases matched for scroll, layout and paint
+allocation calls and requested bytes. The replay summaries matched too,
+including 50,035 calls and 62,544,845 requested bytes for 100,000-node
+layout. One capture per revision checks parity on existing workloads.
+No timing, live heap or pre-line workload cost claim.
 
 `sh tests/module.sh` passed on Node 24.22.1. A temporary extension of
 [the smoke check](../tests/module.mjs) sent the same four spellings

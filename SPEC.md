@@ -546,7 +546,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
-| 0.75-text-breaks.1 | 2026-12-22 | [Preserved line breaks](docs/progress.md#preserved-line-breaks) in wrapping, collapsed text and three shorthand aliases (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
+| 0.75-text-breaks.1 | 2026-12-22 | [Preserved line breaks](docs/progress.md#preserved-line-breaks) in wrapping, collapsed text and three shorthand aliases. All six allocation workloads match. Partial paint remains open (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.74.1 | 2026-12-22 | [Cross-platform controls](docs/progress.md#cross-platform-controls) replay retained Apple measurements in the source suite (V03–V04, S03). |
 | 0.74 | 2026-12-22 | [Combined guest controls](docs/progress.md#combined-guest-controls) check RGB policy and partial paint after the whitespace and color changes (R05–R09, S02–S03, X1). |
 | 0.74-nowrap.1 | 2026-12-22 | [Collapsed text without wrapping](docs/progress.md#collapsed-text-without-wrapping) adds nowrap and both collapse aliases in styled fixture flow (M6, X1, R05–R06, R08–R09, S03, V01–V02). |
