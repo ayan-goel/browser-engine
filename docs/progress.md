@@ -8,6 +8,60 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Block overflow
+
+**2026-12-23 · Revision 0.92-overflow.1 · M6 · R05–R06, R08–R09, S03, X1**
+
+[ADR 212](decisions/212-overflow.md) keeps element offsets local
+to one Rust layout and intersects clips before decoration. The existing
+item geometry serves both native and guest hits. This revisits items
+at each enclosing clip but avoids retaining node handles or a second
+hit index. Visible remains the default. Each non-visible mode uses
+independent block containment in this fixture, including clip.
+
+On Linux x86-64 6.8.0-147-generic, Rust 1.88.0, base `2d54691`,
+the initial native padding case produced height 10 instead of 7.
+The original guest returned 4 instead of 2 for auto and 10 instead
+of 5 with both inline sources enabled. Additional regressions caught
+an auto-height port taking the overflowing grandchild's height as
+its own and a transparent port passing hits to an earlier link.
+Measure the normal flow end separately and keep an inert owner surface.
+
+The [scoped checks](verification/rendering.md#block-overflow) used
+one build job at nice 12 and disabled incremental compilation.
+Both profiles passed 361 CSS and styled tests. Computed, Declaration
+and Specified measured 232, 176 and 552 bytes. A temporary probe with
+the [allocation counter](../crates/engine/examples/viewport-alloc/counter.rs)
+compared two linked rules on 8 and 8,192 empty divs. The first control
+used display, whose shorter property name saved one byte per sheet.
+Using equal-length `div{position:initial}` and `div{overflow:visible}`
+gave equal maps and 23 calls for 7,035 bytes then 33 for 4,737,387.
+Ordinary layout and an empty offset map matched in both profiles
+with four requests each, for 2,352 then 1,180,848 bytes. Computed
+also satisfied Send.
+
+Each profile passed ten native overflow tests, six gradient tests,
+nine WPT tests and eleven viewport allocation tests. All
+[24 overflow cases](../tests/compat/overflow_scroll.md), 32 gradient
+cases and 592 pinned observations matched with zero failures and
+zero skips. The 24 WPT checksums, scoped strict Clippy in both
+profiles, changed-file rustfmt, the single-engine guard, 272 documents
+and staged whitespace passed.
+
+Both debug and release passed the two guest checks. All 18 replies
+matched native bytes, independent pixel and hit expectations and
+document heights. Five of seven isolator library tests passed per
+profile. The two [unchanged checkpoints](decisions/071-paint-checkpoint.md)
+returned `Output` at 6,097,000 fuel for v2 and 6,102,000 for v4.
+Each diagnostic reported no adjacent partial frames across the
+40 positions within 80,000 fuel. No recalibration, threshold change
+or substitution. Guest SHA-256 was
+`a78fcc0f4bc59555ebd1f783a96888e32f8f228b53a20103dc4fc2434b6cedca`.
+
+Repeat the fixed studies on the integrated guest. Aggregate registration
+is separate. No Mac or workspace-wide run, new dependency, guest packet,
+script API, user access or gate change.
+
 ## Forms and gradients
 
 **2026-12-23 · Revision 0.91-paint.1 · M6 · R04–R09, X1, S03**

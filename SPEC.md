@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.91-paint.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.92-overflow.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -538,6 +538,10 @@ owner and the ordinary service builds separate.
   Inherit [text-align](docs/decisions/189-text-align.md) in styled fixtures.
   Retain start (initial), left, center, right and end as distinct values
   through `Computed::text_align()`. Ignore unsupported declarations as a unit.
+  For [ordinary block overflow](docs/decisions/212-overflow.md), cascade
+  one non-inherited `overflow` keyword for both axes. Accept visible
+  (initial), hidden, clip, auto and scroll. Ignore unsupported values
+  as a unit. Keep computed overflow separate from wrapping.
   Inherit [overflow-wrap](docs/decisions/194-overflow-wrap.md) as normal
   (initial), anywhere or break-word. Cascade word-wrap as the same property.
   Reject unsupported values as a unit. Expose `Computed::overflow_wrap()`.
@@ -777,6 +781,14 @@ owner and the ordinary service builds separate.
   Use a CPU painting path. Store the effective intersection of ancestor clips
   per display item. Hit test that same list in reverse, respecting both the
   viewport and the item clip.
+  In horizontal LTR ordinary blocks, visible keeps existing flow.
+  Otherwise intersect child paint and hits with the padding box, leaving
+  the owner's border, background and link surface stationary. Keep
+  clipped overflow out of document height. The offline Rust entry point
+  `styled::with_scroll_offsets` accepts per-node CSS pixel offsets for
+  hidden, auto and scroll. Clamp each axis to the laid-out content.
+  Use zero for missing, negative or nonfinite requests and for clip.
+  No scrollbars, script access, input routing or packet changes.
   Apply viewport scroll to document items only. Use the same fixed
   ranges for clips, painting and reverse hits. Keep document raster
   windows as slices of one unscrolled painting.
@@ -1105,6 +1117,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.92-overflow.1 | 2026-12-23 | [Block overflow](docs/progress.md#block-overflow) clips ordinary flow and bounds Rust fixture offsets (M6, R05–R06, R08–R09, S03, X1). |
 | 0.91-paint.1 | 2026-12-23 | [Forms and gradients](docs/progress.md#forms-and-gradients) combine inert controls with CSS layers and register 536 cases (M6, R04–R09, X1). |
 | 0.91-dom-integration.1 | 2026-12-23 | [Combined DOM checks](docs/progress.md#combined-dom-checks) register scoped queries and synthetic input dispatch in the signed checks (M5, J01–J03, S03). |
 | 0.91-key-events.1 | 2026-12-23 | [Synthetic keyboard and input events](docs/progress.md#synthetic-keyboard-and-input-events) check editing, prevention and job order across timer turns (M5, J01–J03, S03). |

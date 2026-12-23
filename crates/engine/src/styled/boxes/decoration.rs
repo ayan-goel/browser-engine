@@ -23,9 +23,9 @@ pub(in crate::styled) fn background(
     style: &Computed,
     link: Option<usize>,
 ) {
-    // Even transparent positioned boxes cover earlier links. Retain their
-    // inert hit surface without making an ordinary text wrapper opaque to hits.
-    if style.positioned() {
+    // A transparent scrollport or positioned box still covers earlier
+    // links. Keep that surface stationary under its own descendants.
+    if style.positioned() || style.clips_block() {
         surface(scene, rect, style.background, link);
     } else {
         fill(scene, rect, style.background, link);

@@ -179,6 +179,34 @@ Record both [fixed paint observations](../decisions/071-paint-checkpoint.md)
 including any failed attempt and diagnostic pair. Keep the original
 positions and run the other profile even on failure.
 
+## Block overflow
+
+Use the [24 authored cases and explicit rectangles](../../tests/compat/overflow_scroll.md)
+on Linux. Run with the cached Rust 1.88.0 toolchain. Use a single release
+guest with both hosts. Record both fixed paint observations separately
+from the 18 band replies. Keep the original diagnostics and ceilings
+even on failure.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+sha256sum -c tests/wpt/SHA256SUMS
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+sha256sum "$BROWSER_RENDER_MODULE"
+for flag in '' --release; do
+    nice -n 12 cargo test --offline --locked $flag -p engine --lib -- css:: styled:: --test-threads=1
+    nice -n 12 cargo test --offline --locked $flag -p engine --test overflow_scroll --test gradients --test wpt --example viewport-alloc --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --offline --locked $flag -p isolator --features paint-checkpoint --lib --test overflow_scroll --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo clippy --offline --locked $flag -p engine --lib --tests --example viewport-alloc -- -D warnings
+    nice -n 12 cargo clippy --offline --locked $flag -p isolator --features paint-checkpoint --lib --test overflow_scroll -- -D warnings
+done
+```
+
+Check nonfinite and stale requests, transparent hit surfaces, sibling
+height, nested ports, gradient origins and exact cancellation recovery.
+Require unchanged 232, 176 and 592 byte style ceilings and all
+[592 pinned observations](../../tests/wpt/README.md#combined-observations).
+
 ## Gradient backgrounds
 
 Use [the pixel table](../../tests/compat/gradients.md) with the

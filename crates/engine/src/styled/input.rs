@@ -74,6 +74,38 @@ pub fn with_images(
     measure: Measure<'_>,
     picture: &dyn Fn(NodeId) -> Option<Picture>,
 ) -> Scene {
+    compose(doc, styles, width, measure, picture, None)
+}
+
+/// Requested positive displacement of the content origin in CSS pixels.
+/// Each layout starts afresh and clamps the axes independently.
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+pub struct ScrollOffset {
+    pub x: f64,
+    pub y: f64,
+}
+
+/// Only this document's ordinary scroll containers consult the map.
+/// Nonfinite values, missing entries and negative offsets use zero.
+pub fn with_scroll_offsets(
+    doc: &Document,
+    styles: &HashMap<NodeId, Computed>,
+    width: f64,
+    measure: Measure<'_>,
+    picture: &dyn Fn(NodeId) -> Option<Picture>,
+    offsets: &HashMap<NodeId, ScrollOffset>,
+) -> Scene {
+    compose(doc, styles, width, measure, picture, Some(offsets))
+}
+
+fn compose(
+    doc: &Document,
+    styles: &HashMap<NodeId, Computed>,
+    width: f64,
+    measure: Measure<'_>,
+    picture: &dyn Fn(NodeId) -> Option<Picture>,
+    offsets: Option<&HashMap<NodeId, ScrollOffset>>,
+) -> Scene {
     let mut flow = Flow::new(Block::viewport(width), measure);
     let root = Computed::default();
     let setup = Preflight::inspect(styles.values());
@@ -87,6 +119,7 @@ pub fn with_images(
         .plan
         .then(|| run_in::Plan::collect(doc, styles, &root, &trimmed, &mut flow.scene));
     let input = Input {
+        offsets,
         has_atoms: setup.atoms,
         doc,
         styles,
@@ -121,6 +154,7 @@ pub fn with_images(
 }
 
 pub(super) struct Input<'a> {
+    pub(super) offsets: Option<&'a HashMap<NodeId, ScrollOffset>>,
     pub(super) has_atoms: bool,
     pub(super) doc: &'a Document,
     pub(super) styles: &'a HashMap<NodeId, Computed>,

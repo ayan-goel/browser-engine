@@ -3,6 +3,7 @@ use super::*;
 mod block;
 mod contexts;
 mod inline_box;
+mod overflow;
 use contexts::Contexts;
 
 pub(super) fn walk<'a>(
@@ -14,7 +15,7 @@ pub(super) fn walk<'a>(
     mut pending: Vec<Visit<'a>>,
     probe: Option<table::Probe>,
 ) -> (Flow<'a>, f64) {
-    let mut contexts = Contexts::new(block_style, probe);
+    let mut contexts = Contexts::new(block_style, probe, input.offsets);
     let mut lines = Lines::for_block(block_style);
     lines.table_probe = probe;
     let plan = &input.plan;

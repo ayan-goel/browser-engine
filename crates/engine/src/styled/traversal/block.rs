@@ -32,7 +32,9 @@ impl<'a> Entry<'a> {
         contexts
             .suspended
             .push(lines.finish_block(flow, Default::default()));
-        if style.display.independent() {
+        let item = contexts.block_style.display.is_grid();
+        let clipping = !item && style.clips_block();
+        if clipping || style.display.independent() {
             flow.contain_floats();
         }
         if probe.is_some() {
@@ -41,7 +43,6 @@ impl<'a> Entry<'a> {
         if let Some(intrinsic) = flow.atomic.probe.as_mut() {
             sizes.blocks.push(std::mem::take(intrinsic));
         }
-        let item = contexts.block_style.display.is_grid();
         let fit = item && grid::fits_content(style);
         let mut dimensions = flow.block.dimensions(style);
         dimensions.0 = used_width.or(dimensions.0);
@@ -53,8 +54,15 @@ impl<'a> Entry<'a> {
             style,
             &flow.scene,
             dimensions,
-            root || style.positioned() || style.display.independent() || item,
+            root || clipping || style.positioned() || style.display.independent() || item,
         );
+        if let Some(port) = contexts.ports.last_mut() {
+            port.include(
+                contexts.atoms.len(),
+                contexts.grids.len(),
+                start.left + start.width,
+            );
+        }
         let parent = std::mem::replace(&mut flow.block, child);
         if let Some(number) = ordinal {
             lines.marker = marker::emit(flow, start.left, style, link, number);
@@ -71,6 +79,11 @@ impl<'a> Entry<'a> {
                 .anchors
                 .entry(anchor.clone())
                 .or_insert(flow.block.y);
+        }
+        if clipping && probe.is_none() && flow.atomic.probe.is_none() {
+            contexts
+                .ports
+                .push(overflow::Port::open(contexts, flow, id, style));
         }
     }
 }

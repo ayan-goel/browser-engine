@@ -9,11 +9,17 @@ pub(super) struct Contexts<'a> {
     pub counter: Option<marker::Counter>,
     pub widths: table::Blocks,
     pub grids: Vec<grid::Rows<'a>>,
+    pub ports: Vec<overflow::Port>,
+    pub offsets: Option<&'a HashMap<NodeId, ScrollOffset>>,
     measuring_cell: bool,
 }
 
 impl<'a> Contexts<'a> {
-    pub fn new(block_style: &'a Computed, probe: Option<table::Probe>) -> Self {
+    pub fn new(
+        block_style: &'a Computed,
+        probe: Option<table::Probe>,
+        offsets: Option<&'a HashMap<NodeId, ScrollOffset>>,
+    ) -> Self {
         Self {
             block_style,
             suspended: Vec::new(),
@@ -21,6 +27,8 @@ impl<'a> Contexts<'a> {
             counter: None,
             widths: Default::default(),
             grids: Vec::new(),
+            ports: Vec::new(),
+            offsets,
             measuring_cell: probe.is_some(),
         }
     }
@@ -166,7 +174,12 @@ impl<'a> Contexts<'a> {
                 if self.measuring_cell {
                     self.widths.close(&flow.block, lines, self.block_style);
                 }
-                if self.block_style.positioned()
+                let clipping = self
+                    .ports
+                    .last()
+                    .is_some_and(|port| port.closing(self.suspended.len()));
+                if clipping
+                    || self.block_style.positioned()
                     || self.block_style.display.independent()
                     || matches!(pending.last(), Some(Visit::GridRow))
                 {
@@ -183,6 +196,11 @@ impl<'a> Contexts<'a> {
                         .last_mut()
                         .expect("open grid")
                         .item(rect, self.block_style, link);
+                } else if clipping {
+                    self.ports
+                        .pop()
+                        .unwrap()
+                        .close(start, child, flow, self.block_style, link);
                 } else {
                     start.close(
                         child,

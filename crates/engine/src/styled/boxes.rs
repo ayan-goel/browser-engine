@@ -71,12 +71,12 @@ impl Block {
 }
 
 pub(super) struct BoxStart {
-    first: usize,
-    top: f64,
+    pub first: usize,
+    pub top: f64,
     bottom: f64,
     pub left: f64,
     pub y: f64,
-    width: f64,
+    pub width: f64,
 }
 
 impl BoxStart {

@@ -35,6 +35,7 @@ mod line_tests;
 mod line_value_tests;
 #[cfg(test)]
 mod list_tests;
+mod overflow;
 mod position;
 mod resolve;
 pub(crate) use position::Position;
@@ -72,6 +73,7 @@ pub use dimensions::Length;
 pub use display::{Display, ListStyleType};
 pub use edges::Edges;
 pub use float::Float;
+pub use overflow::Overflow;
 pub use selector::SimpleSelector;
 
 pub use line_keywords::{OverflowWrap, TextAlign};

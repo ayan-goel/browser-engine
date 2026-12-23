@@ -24,7 +24,7 @@ mod run_in;
 mod table;
 mod trim;
 use input::{Flow, Input, Measure};
-pub use input::{layout, with_images};
+pub use input::{ScrollOffset, layout, with_images, with_scroll_offsets};
 pub use picture::Picture;
 #[cfg(test)]
 mod tests;

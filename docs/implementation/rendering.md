@@ -176,6 +176,15 @@ with `width()`, `height()`, `margin()` and `padding()` on `Computed`.
 The [shared length resolver](../../crates/engine/src/styled/boxes.rs)
 serves blocks, inline fragments and images. See [ADR 085](../decisions/085-calculated-edges.md).
 
+The [overflow choice](../../crates/engine/src/css/overflow.rs) shares the
+optional visual storage with gradients. Read it with `Computed::overflow()`.
+Use `styled::with_scroll_offsets` with the same five inputs as
+`styled::with_images` and a borrowed `HashMap<NodeId, styled::ScrollOffset>`.
+The [block close](../../crates/engine/src/styled/traversal/overflow.rs)
+bounds each request, shifts descendants and intersects their clips
+before adding the owner's stationary decoration. See the [scope and
+limitations](../decisions/212-overflow.md#limits-and-rollback).
+
 The [line breaker](../../crates/engine/src/styled/lines.rs) retains edge
 markers until each unbreakable group fits. The [inline content pass](../../crates/engine/src/styled/lines/content.rs)
 combines words and images across suppressed breaks before measurement.
