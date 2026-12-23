@@ -159,7 +159,7 @@ impl Row<'_> {
             &mut Vec::new(),
             middle - self.width / 2.,
             self.height,
-            true,
+            None,
         );
     }
 }

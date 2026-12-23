@@ -34,7 +34,12 @@ impl<'a> Owner<'a> {
 }
 
 impl<'a> Grid<'a> {
-    pub(super) fn measure(&mut self, input: &Input<'a>, tables: &Tables<'a>) {
+    pub(super) fn measure(
+        &mut self,
+        input: &Input<'a>,
+        tables: &Tables<'a>,
+        sizes: &mut atomic::Sizes,
+    ) {
         for row in self.groups.iter().flat_map(|group| &group.rows) {
             if row.cells.len() > self.columns.len() {
                 self.columns.resize(row.cells.len(), Track::default());
@@ -49,15 +54,28 @@ impl<'a> Grid<'a> {
                     let p = owner.inset(0.);
                     edges = p.left + p.right;
                 }
-                let measure = |probe| {
+                // Measure atomic descendants once. Both grid passes then
+                // consume their intrinsic widths without reflowing them.
+                if input.has_atoms {
                     let mut pending = Vec::new();
                     cell.schedule(&mut pending);
-                    let flow = Flow {
-                        scene: Scene::default(),
-                        block: Block::viewport(0.),
-                        measure: input.measure,
-                    };
-                    let (_, width) = walk(input, flow, tables, cell.parent, pending, Some(probe));
+                    let mut flow = Flow::new(Block::viewport(0.), input.measure);
+                    flow.atomic.probe = Some(Default::default());
+                    walk(input, flow, tables, sizes, cell.parent, pending, None);
+                }
+                let mut measure = |probe| {
+                    let mut pending = Vec::new();
+                    cell.schedule(&mut pending);
+                    let flow = Flow::new(Block::viewport(0.), input.measure);
+                    let (_, width) = walk(
+                        input,
+                        flow,
+                        tables,
+                        sizes,
+                        cell.parent,
+                        pending,
+                        Some(probe),
+                    );
                     width.max(minimum) + edges
                 };
                 column.min = column.min.max(measure(Probe::Min));

@@ -45,6 +45,7 @@ pub(super) fn emit<'a>(
     active: &mut Vec<Fragment<'a>>,
     forced: Option<f64>,
     marker: Option<usize>,
+    font: Font,
 ) {
     let x = flow.block.x;
     let mut height = forced.unwrap_or_default().max(flow.block.line_height);
@@ -63,12 +64,18 @@ pub(super) fn emit<'a>(
             _ => None,
         })
         .fold(0., f64::max);
-    flow.block.y += extra;
+    let (above, below, baseline) = atomic::align(line, height, font);
+    // Ruby and atomic ascents reserve the same space above this line.
+    // Sum only the independent descent below the baseline.
+    let above = above.max(extra);
+    flow.block.y += above;
+    let baseline = flow.block.y + baseline;
     if let Some(index) = marker {
-        marker::align(&mut flow.scene, index, height + 2. * extra);
+        marker::align(&mut flow.scene, index, height, above);
     }
-    paint(flow, line, active, x, height, false);
-    flow.block.y += height;
+    paint(flow, line, active, x, height, Some(baseline));
+    flow.atomic.baseline = Some(baseline);
+    flow.block.y += height + below;
 }
 
 pub(super) fn paint<'a>(
@@ -77,8 +84,11 @@ pub(super) fn paint<'a>(
     active: &mut Vec<Fragment<'a>>,
     mut x: f64,
     height: f64,
-    ruby_row: bool,
+    baseline: Option<f64>,
 ) {
+    // Ruby rows contain text only and never advance the outer line.
+    let ruby_row = baseline.is_none();
+    let baseline = baseline.unwrap_or(flow.block.y);
     for span in line.drain(..) {
         match span.part {
             Part::Start(edge) => active.push(Fragment {
@@ -115,7 +125,18 @@ pub(super) fn paint<'a>(
                 });
                 scene.runs.push(run);
             }
-            Part::Image(image) => image.place(flow, x, height),
+            Part::Image(image) => {
+                let bottom = if image.atomic() {
+                    baseline - flow.block.y
+                } else {
+                    height
+                };
+                image.place(flow, x, bottom);
+            }
+            Part::Atomic(metrics) => {
+                flow.atomic
+                    .place(&mut flow.scene, x, baseline - metrics.ascent)
+            }
             Part::Ruby(column) => column.place(flow, x, span.width, height),
         }
         x += span.width;

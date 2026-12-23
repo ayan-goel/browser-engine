@@ -103,6 +103,7 @@ pub(super) enum Part<'a> {
     Marker(String, Inline),
     Image(Replacement<'a>),
     Ruby(Box<ruby::Column<'a>>),
+    Atomic(atomic::Metrics),
 }
 
 #[derive(Clone)]
@@ -138,10 +139,11 @@ impl Span<'_> {
     pub fn height(&self) -> f64 {
         match self.part {
             Part::Start(edge) => edge.style.line_height,
-            Part::End => 0.,
+            Part::End | Part::Atomic(_) => 0.,
             Part::Text(_, style) | Part::Tabs(_, style) | Part::Marker(_, style) => {
                 style.line_height
             }
+            Part::Image(image) if image.atomic() => 0.,
             Part::Image(image) => image.height(),
             Part::Ruby(ref column) => column.height,
         }

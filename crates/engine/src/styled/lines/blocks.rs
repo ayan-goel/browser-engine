@@ -43,6 +43,7 @@ mod tests {
         let mut flow = Flow {
             block: Block::viewport(320.),
             scene: Scene::default(),
+            atomic: Default::default(),
             measure: &|_, _| 10.,
         };
         for capacity in [7, 8, 9] {

@@ -45,3 +45,6 @@ fn run_in_moves_the_link_into_the_padded_block_only_with_author_style() {
         assert_eq!(frame.hit_test(8, 30), None);
     }
 }
+
+#[path = "run_in/atomic.rs"]
+mod atomic;

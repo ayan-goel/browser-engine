@@ -413,9 +413,14 @@ owner and the ordinary service builds separate.
   independent inner mode and optional marker through explicit inheritance.
   Accept [run-in](docs/decisions/166-run-in.md) alone or with one
   `flow`, one `list-item` or both in any order. Blockify a run-in at
-  the document root. Inside another run-in, use the corresponding inline
-  role, retaining any list marker. Reject inline and run-in flow roots and competing
-  inner modes.
+  the document root. Inside a plain flow run-in, use the corresponding inline
+  role, retaining any list marker. Accept [atomic flow roots](docs/decisions/171-atomic-flow.md)
+  as `inline-block` alone or `flow-root` with one of `inline` and
+  `run-in` and an optional `list-item` in any order. Reject competing
+  modes as a unit. Blockify these on the document root to ordinary
+  block flow with the same marker flag. Inlinify block children of
+  plain run-ins as independent inline flow roots. Stop this adjustment
+  at independent contexts.
   In [offline tables](docs/decisions/172-table-flow.md), accept `table`
   alone or with one `block` in either order. Accept `table-row`,
   `table-cell`, `table-row-group`, `table-header-group` and
@@ -471,7 +476,9 @@ owner and the ordinary service builds separate.
   element’s computed font size as the percentage basis. Support bounded
   [line-height arithmetic](docs/decisions/115-line-sign.md) with groups,
   multiplication and `sign()` inside `calc()`. Use `cqw` only with a known
-  content width on the nearest horizontal inline-size block container.
+  content width on the nearest horizontal inline-size block container,
+  including an atomic block container. Treat a percentage width that
+  depends on a run-in destination as unresolved during the cascade.
   Preserve the prior cascade choice when that context is unavailable.
   Clamp the final result at zero. Inherit numbers as multipliers and
   length-percentage results as pixels. For edges, resolve font units during
@@ -520,8 +527,15 @@ owner and the ordinary service builds separate.
   Prefix the deepest following ordinary block after its outside marker.
   Otherwise start a separate group with following inline content. Keep
   source inheritance, targets, link order and numbering. Place a run-in
-  list marker inside its inline box. Keep block descendants in a separate
-  fallback group until atomic inline formatting is available.
+  list marker inside its inline box. Fit an inline or run-in
+  flow root as one indivisible margin box. Resolve percentages at its
+  destination, use zero auto margins and shrink auto width to fit
+  between the minimum and preferred widths. Contain child margins,
+  indentation, wrapping and optional inside marker in a fresh context.
+  Align the last in-flow line baseline, using the bottom margin edge
+  for an empty context. Translate decoration, images, linked areas,
+  descendant targets and overflow together. Keep traversal iterative
+  and all measurements local to one layout.
   In horizontal styled flow, pair adjacent text-only ruby-base and
   ruby-text siblings, including anonymous containers and a single text
   base inside ruby. Center Latin runs in the wider column, place the
@@ -842,6 +856,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.81-table-flow.1 | 2026-12-22 | [Block table flow](docs/progress.md#block-table-flow) for offline M6 fixtures (X1, R05–R09, S03, V01–V04). No gate change. |
 | 0.81-ruby-flow.1 | 2026-12-22 | [Horizontal ruby](docs/progress.md#horizontal-ruby) pairs text and annotations in offline styled flow (M6, X1, R04–R09, S03, V01–V04). |
 | 0.81-metrics-speed.1 | 2026-12-22 | [Positioned line prefixes](docs/progress.md#positioned-line-prefixes) in M6 normal flow, paired against the ADR 165 callback (R06–R09, S03, V01–V04). |
+| 0.81-atomic-flow.1 | 2026-12-22 | [Atomic flow roots](docs/progress.md#atomic-flow-roots) in offline line layout and pinned display checks (M6, X1, R04–R09, S03, V01–V04). |
 | 0.80 | 2026-12-22 | [Integrated line layout](docs/progress.md#integrated-line-layout) joins scene and guest checks, Apple timings, publication controls and signing rules (M4, M6, F03, R05–R09, S01–S04). |
 | 0.80-team-seal.1 | 2026-12-22 | [Development launch rules](docs/progress.md#development-launch-rules) check service and worker constraints on a separate signed offline build (M4, A03, S01–S04). |
 | 0.80-crl-time.1 | 2026-12-22 | [CRL time evidence](docs/progress.md#crl-time-evidence) separates issuer signature and freshness from scope and checks expiry before replacement (M4, F03, S04). |

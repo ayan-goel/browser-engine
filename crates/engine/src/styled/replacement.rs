@@ -37,6 +37,7 @@ impl<'a> Replacement<'a> {
                     let mut local = Flow {
                         block: Block::viewport(w.unwrap_or(flow.block.width)),
                         scene: Scene::default(),
+                        atomic: Default::default(),
                         measure: flow.measure,
                     };
                     alternative(&mut local, edge, text);
@@ -63,6 +64,10 @@ impl<'a> Replacement<'a> {
 
     pub fn width(self) -> f64 {
         self.edge.left() + self.width + self.edge.right()
+    }
+
+    pub fn atomic(self) -> bool {
+        self.edge.style.display.is_atomic()
     }
 
     pub fn height(self) -> f64 {

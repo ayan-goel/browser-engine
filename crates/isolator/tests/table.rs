@@ -108,3 +108,52 @@ fn deep_anonymous_cells_match_single_table() {
     assert_eq!(frame.hit_test(70, 23), None);
     assert_eq!(frame.hit_test(30, 24), None);
 }
+
+#[test]
+fn alternating_tables_and_inline_roots_keep_ruby_hit_ownership() {
+    let id = Operation::new(1, 1, 8).unwrap();
+    let window = Window {
+        width: 128,
+        height: 96,
+        offset: 0,
+    };
+    let draw = |depth: usize, mask| {
+        let html = format!(
+            "<style>body{{margin:0;line-height:20px}}g{{display:table}}c{{display:table-cell}}\
+             s{{display:inline-block}}ruby{{display:ruby}}rb{{display:ruby-base}}\
+             rt{{display:ruby-text;font-size:10px}}</style>\
+             {}<ruby><rb><a href=base>A</a></rb><rt><a href=note style='color:red'>xyz</a></rt></ruby>{}",
+            "<s><g><c>".repeat(depth),
+            "</c></g></s>".repeat(depth),
+        );
+        let request = PageRequest {
+            window,
+            style_blocks: mask,
+            html: html.into_bytes(),
+            resources: Default::default(),
+        };
+        let mut bytes = Vec::new();
+        request.write(&mut bytes, id).unwrap();
+        let result = compare(Mode::Page, 8, &bytes);
+        PageFrame::read(&result[..], id, window).unwrap()
+    };
+    for mask in 0..4 {
+        let single = draw(1, mask);
+        let nested = draw(40, mask);
+        assert_eq!(single.content_height, nested.content_height);
+        assert!(single.rgba == nested.rgba);
+        // A wider annotation and its narrower base retain different link
+        // owners after translating all the intermediate cell coordinates.
+        let mut note = false;
+        let mut base = false;
+        for y in 0..96 {
+            for x in 0..128 {
+                let hit = nested.hit_test(x, y);
+                assert_eq!(hit, single.hit_test(x, y));
+                note |= hit == Some("note");
+                base |= hit == Some("base");
+            }
+        }
+        assert!(note && base);
+    }
+}

@@ -30,7 +30,7 @@ fn pinned_display_declarations_before_cascade() {
         let count = declarations(&css).len();
         assert_eq!(count, expected, "{}:{} {css}", case.file, case.line);
     }
-    assert_eq!((accepted, invalid, known), (134, 55, 82));
+    assert_eq!((accepted, invalid, known), (168, 55, 48));
 }
 
 #[test]
@@ -69,8 +69,8 @@ fn invalid_or_unsupported_flow_never_overrides_a_valid_declaration() {
         "flow-root()",
         "flow-/**/root",
         "flow-root,block",
-        "run-in flow-root",
-        "inline flow-root",
+        "run-in flow-root flow",
+        "inline flow-root inline",
         "flow list-item inline block",
         "run-in flow run-in",
         "run-in block",

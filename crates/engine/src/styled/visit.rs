@@ -6,6 +6,8 @@ pub(super) enum Visit<'a> {
     Boundary(Option<NodeId>),
     Finish,
     Table(Box<table::Cursor<'a>>),
+    ResumeSequence,
+    CloseAtomic,
     RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),

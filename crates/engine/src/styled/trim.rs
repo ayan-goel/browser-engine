@@ -106,7 +106,7 @@ impl Sweep {
                             self.outer = outer;
                             continue;
                         }
-                        let block = style.display.is_block();
+                        let block = style.display.is_block() || style.display.is_atomic();
                         // A generated marker precedes the item's document text.
                         // Stop neighboring cuts there in either sweep, while
                         // retaining the item's own trimming of its text.

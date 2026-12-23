@@ -49,6 +49,7 @@ pub(super) fn block(
     image: Option<Picture>,
     link: Option<usize>,
     ordinal: Option<i64>,
+    anchor: Option<&String>,
 ) {
     // Resolve percentages only once, before auto margins consume spare width.
     // A missing intrinsic ratio leaves the undeclared sides available to alt text.
@@ -60,7 +61,7 @@ pub(super) fn block(
         None => declared(style, attrs, &flow.block),
     };
     let (start, child) = BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, true);
-    if let Some(anchor) = attrs.get("id") {
+    if let Some(anchor) = anchor {
         flow.scene.anchors.entry(anchor.clone()).or_insert(start.y);
     }
     let parent = std::mem::replace(&mut flow.block, child);

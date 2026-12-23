@@ -2,7 +2,7 @@
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB and
 RGBA function names, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
-keywords `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
+keywords `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
 `ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
 Continue to reject unsupported escaped selectors without broadening a match.
@@ -48,9 +48,19 @@ separate from the channel math limits.
 **Normal flow display.** Match [flow aliases](../decisions/118-display-flow.md)
 as ASCII case-insensitive identifiers. Comments can separate two keywords
 without spaces. A comment inside one keyword splits it into distinct tokens.
-Reject extra tokens, duplicate keywords and unsupported modes including
-`inline flow-root` and `inline-block`. Preserve earlier declarations and continue
-at the next declaration boundary.
+Reject extra tokens, duplicate keywords and unsupported modes as a unit.
+Preserve earlier declarations and continue at the next declaration boundary.
+
+An [atomic flow root](../decisions/171-atomic-flow.md) accepts
+`inline-block` alone or `flow-root` with either `inline` or `run-in` and
+optional `list-item`, in any order. Fit its entire margin box in the
+outer line. Set auto margins to zero. Use the receiving content width
+for percentages and shrink auto width between the widest group and
+the preferred unwrapped width. Lay out children independently, with
+an inside label for marked containers. Include the last child margin
+in auto height. Keep fixed-height overflow visible. Align its last
+in-flow line baseline or the bottom margin edge if there is no line.
+Blockify the document element to ordinary flow with its marker flag.
 
 For [block tables](../decisions/172-table-flow.md), retain explicit
 CSS roles independently of tag names. Group orphan rows and cells,
@@ -75,8 +85,11 @@ Start a fresh line group on fallback. Use the source style, link,
 counter and ID owner, and the destination width and line geometry.
 For a run-in list item, put its label and preserved space inside the
 inline box. A nested run-in in the same inline context computes to
-inline or inline list-item. Share the measured marker with ordinary
-inline items. Keep a run-in with visible block descendants separate.
+the corresponding inline role and keeps its inner mode and marker.
+Share the measured marker with ordinary
+inline items. Convert block children of plain run-ins to atomic
+inlines through ordinary inline and boxless ancestors. Leave the
+contents of an independent root in their own context.
 
 **[Horizontal ruby](../decisions/174-ruby-flow.md).** Accept one `ruby`
 with optional `inline`, `block` or `run-in` in either order. Use inline
@@ -104,11 +117,12 @@ elements to none before discovery or layout. Keep ordinary wrappers in
 the computed map. Pass through the containing block and skip wrapper
 edges, sizing, backgrounds, anchor coordinates and hit regions. Preserve
 child selectors, inherited text styles, link ownership and boxed targets.
-A declared inline-size container still needs a supported block box.
+Boxless containers cannot provide a [query width](#calculated-line-height).
 
 **[List items](../decisions/145-list-flow.md).** In styled fixtures,
 select items explicitly, for example `li { display: list-item }`.
-Use block flow, block flow-root or inline flow for the principal box. Default
+Choose block, inline or run-in as the outer role and flow or flow-root
+as the inner mode of the principal box. Default
 `list-style-type` to disc, with decimal on `ol` and disc on `ul`. Inherit
 through ordinary and boxless ancestors. Accept none to omit the marker while counting the item.
 Boxed `ol` and `ul` restart numbering. Accept complete signed 32-bit
@@ -156,7 +170,9 @@ or excessive declarations as a unit.
 
 For `container-type`, support `normal` and `inline-size` in horizontal flow.
 Resolve `cqw` against the nearest ancestor container's content width when
-its block has an explicit length or a percentage with a known block basis.
+its block container, including an atomic one, has an explicit length
+or a percentage with a known block basis. A percentage depending on
+a run-in's destination is unresolved until layout.
 Ignore a height requiring an unavailable width, including auto widths and
 the absent small viewport fallback. Resolve percentages against the
 element's computed font. Evaluate signed operands before clamping the

@@ -84,6 +84,12 @@ moving a growing prefix down nested blocks. Existing counter scope
 restoration, line fitting, decoration and trim costs still apply.
 Guest memory, fuel, paint and hit limits are unchanged.
 
+## Later extension
+
+[ADR 171](171-atomic-flow.md) supersedes the exclusion of atomic
+inline and run-in flow roots and the fallback for block children
+of a flow run-in. The earlier scope above records the original slice.
+
 ## Verification and rollback
 
 [ADR 116](116-display-vectors.md) retains both controls and every

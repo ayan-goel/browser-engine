@@ -89,6 +89,10 @@ For [inline flow items](../decisions/164-inline-list.md), require all
 eight spellings to agree in geometry and pixels. Check marker-only links,
 suffix hits, line fitting and mixed numbering. Compare native and guest
 frames under all four masks and check wrapping on v2 and v4.
+For [atomic flow roots](../decisions/171-atomic-flow.md), compare all
+17 spellings to explicit destination boxes. Check the margin box,
+baseline, child wrapping, indentation, source order, image arrival and
+linked overflow separately. Require native and guest agreement.
 For [block flow roots](../decisions/155-flow-root.md), check inner
 margins, sibling gaps, empty boxes, link edges and image arrival.
 Compare native and guest scans and frames under all four style masks.

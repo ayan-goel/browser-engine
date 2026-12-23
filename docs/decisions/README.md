@@ -147,6 +147,7 @@
 | [168 · Development launch rules](168-team-seal.md) | Opt-in offline | M4, A03, S01–S04, team and role checks in a separate signed composition |
 | [169 · Embedded XPC raster](169-xpc-raster.md) | Opt-in offline | M4, A03, R08–R09, S01–S04, paired XPC identities, static Wasmi guest and one operation per activation |
 | [170 · CT snapshot intervals](170-ct-window.md) | Offline controls | M4, F03, S03–S04, publication bounds, local review binding and issuer rechecks across restarts |
+| [171 · Atomic flow roots](171-atomic-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, intrinsic widths, independent lines, baseline alignment and run-in fixup |
 | [172 · Block table flow](172-table-flow.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, structural repair, intrinsic column widths and row group painting |
 | [173 · Positioned line prefixes](173-metrics-speed.md) | Offline | M6, R06–R09, S03, V01–V04, short joins, combining marks and fallback glyphs |
 | [174 · Horizontal ruby](174-ruby-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, paired text columns, line spacing and linked annotations |

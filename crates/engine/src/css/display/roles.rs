@@ -1,0 +1,135 @@
+use super::Display;
+
+impl Display {
+    pub(crate) fn is_ruby(self) -> bool {
+        matches!(self, Self::Ruby | Self::BlockRuby | Self::RunInRuby)
+    }
+
+    pub(crate) fn is_run_in(self) -> bool {
+        matches!(
+            self,
+            Self::RunIn
+                | Self::RunInListItem
+                | Self::RunInRuby
+                | Self::RunInFlowRoot
+                | Self::RunInFlowRootListItem
+        )
+    }
+
+    pub(crate) fn is_inline(self) -> bool {
+        matches!(
+            self,
+            Self::Inline | Self::InlineListItem | Self::Ruby | Self::RubyBase | Self::RubyText
+        ) || self.is_run_in()
+            || self.is_atomic()
+    }
+
+    pub(crate) fn is_table(self) -> bool {
+        matches!(
+            self,
+            Self::Table
+                | Self::TableRow
+                | Self::TableCell
+                | Self::TableRowGroup
+                | Self::TableHeaderGroup
+                | Self::TableFooterGroup
+        )
+    }
+
+    pub(crate) fn is_block(self) -> bool {
+        matches!(self, Self::Block | Self::ListItem | Self::BlockRuby)
+            || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
+            || self.is_table()
+    }
+
+    pub(crate) fn is_atomic(self) -> bool {
+        matches!(
+            self,
+            Self::InlineBlock
+                | Self::InlineFlowRootListItem
+                | Self::RunInFlowRoot
+                | Self::RunInFlowRootListItem
+        )
+    }
+
+    pub(crate) fn is_flow_root(self) -> bool {
+        self.is_atomic() || matches!(self, Self::FlowRoot | Self::FlowRootListItem)
+    }
+
+    pub(crate) fn is_list_item(self) -> bool {
+        matches!(
+            self,
+            Self::ListItem
+                | Self::InlineListItem
+                | Self::FlowRootListItem
+                | Self::RunInListItem
+                | Self::InlineFlowRootListItem
+                | Self::RunInFlowRootListItem
+        )
+    }
+
+    pub(in crate::css) fn adjusted(self, name: &str, root: bool, in_run_in: bool) -> Self {
+        // Internal roles require a table parent. At the document root
+        // blockification replaces the internal role before inheritance.
+        if root && self.is_table() && self != Self::Table {
+            return Self::Block;
+        }
+        if root {
+            match self {
+                Self::Ruby | Self::RunInRuby => return Self::BlockRuby,
+                Self::RubyBase | Self::RubyText => return Self::Block,
+                _ => {}
+            }
+        }
+        // CSS Display §2.7 drops flow-root when blockifying an inline
+        // block or run-in flow root. The marker flag survives either change.
+        if root && (self.is_run_in() || self.is_atomic()) {
+            return if self.is_list_item() {
+                Self::ListItem
+            } else {
+                Self::Block
+            };
+        }
+        if in_run_in && self == Self::BlockRuby {
+            return Self::Ruby;
+        }
+        if in_run_in && !self.is_table() && (self.is_block() || self.is_atomic()) {
+            return if self.is_list_item() {
+                Self::InlineFlowRootListItem
+            } else {
+                Self::InlineBlock
+            };
+        }
+        // Nested flow run-ins participate in their ancestor's inline group.
+        if in_run_in && self == Self::RunInRuby {
+            return Self::Ruby;
+        }
+        if in_run_in && self.is_run_in() {
+            return if self.is_list_item() {
+                Self::InlineListItem
+            } else {
+                Self::Inline
+            };
+        }
+        // Resolve inheritance first. Image discovery and layout must see
+        // the same suppression even when the parent supplied contents.
+        // Blockification changes only the outer role of a root list item.
+        if root && self == Self::InlineListItem {
+            return Self::ListItem;
+        }
+        if self != Self::Contents {
+            return self;
+        }
+        if root {
+            return Self::Block;
+        }
+        // CSS Display 3 Appendix B. The fixture tree has no namespaces,
+        // so suppress foreign roots without interpreting their descendants.
+        match name {
+            "br" | "wbr" | "meter" | "progress" | "canvas" | "embed" | "object" | "audio"
+            | "iframe" | "img" | "video" | "frame" | "frameset" | "input" | "textarea"
+            | "select" | "svg" | "math" => Self::None,
+            _ => Self::Contents,
+        }
+    }
+}

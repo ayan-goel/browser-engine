@@ -151,6 +151,7 @@ fn cpu_replay_keeps_nested_fills_below_their_contents() {
 
 mod break_spaces;
 mod calculations;
+mod combined;
 mod display_contents;
 mod display_flow;
 mod flow_root;
@@ -224,3 +225,4 @@ fn white_space_aliases_match_line_breaks_and_pixels() {
         }
     }
 }
+mod atomic;
