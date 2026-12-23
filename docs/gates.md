@@ -136,6 +136,10 @@ The [single-use owner](decisions/141-atomic-owner.md) forks a copy of
 a kernel-bound executable and forcibly stops a fixed worker. The
 post-fork call limits exclude the real workloads. Forced owner cleanup
 and live resource limits remain open.
+The [cooperative release study](decisions/142-release-handshake.md)
+observed zero early page reads even with a running synthetic helper.
+The parent withheld all page bytes on refusal. These observations
+depend on cooperative code and cannot establish identity before entry.
 [Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
 [Signed client packets](progress/2026-12-22-services.md#signed-renderer-requests) test exact

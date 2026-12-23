@@ -82,6 +82,57 @@ replay, other OS versions, XPC work, signing account or live loads.
 Keep both services blocked on a safe runtime boundary, live limits
 and cleanup after owner failure.
 
+## Cooperative release study
+
+**2026-12-22 · Revision 0.77-release-handshake.1 · M4 · A03, S01–S04**
+
+Verified on synthetic fixtures only. [ADR 142](decisions/142-release-handshake.md)
+allows the helper to enter with empty pipes. The parent checks the
+running image before assignment and again before normal approval.
+Separate control and page pipes cost an extra descriptor but allow
+independent counts before and after approval. Requiring control EOF
+prevents trailing grants. Unlike suspension this relies on cooperation
+from the first instruction. Neither approach supplies atomic binding.
+
+Used `f03f752` plus this change. Copied only the new study, unchanged
+`tests/owned-launch/{identity.c,launch.h}` and the existing Browser and
+Raster entitlement inputs to a private Mac directory. SHA-256 of the
+path-sorted `shasum -a 256` manifest on both hosts was
+`194935679123eea4d8bbe416551d537f97a96cb2aa34ddda95907378aecadd78`.
+Removed the temporary build and inputs after verification.
+
+The gate test first failed on the absent header. After the initial
+12 cases passed, review found that partial assignment EOF could look
+like an empty stream. The extended transcript initially failed at the
+new row. Distinguishing partial input from clean EOF now requires a
+distinct refusal. Both [Mac commands](verification.md#cooperative-release-study)
+passed all 13 cases with Apple Clang 21.0.0, SDK 27.2, Python 3.14.4,
+arm64 macOS 27.2.1 (26B131), warnings as errors and ad hoc hardened
+signatures. No skips. All 26 matching waits reported exit zero and
+every output pipe reached EOF.
+
+| Cases per build | Events | Dynamic result | Early calls | Total calls / writes / bytes |
+| --- | --- | --- | --- | --- |
+| Early start | HE | No check | 0 | 0 / 0 / 0 |
+| Wrong role, wrong hash | HE | −67050 each | 0 | 0 / 0 / 0 |
+| Partial assignment, stale operation, foreign challenge, malformed tag, truncated grant | HD | 0 | 0 | 0 / 0 / 0 |
+| Late grant | HL | 0 | 0 | 0 / 0 / 0 |
+| Repeat, revocation, timeout | HGD, HGR, HGT | 0 | 0 | 0 / 0 / 0 |
+| Normal release | HGY | 0 twice | 0 | 1 / 1 / 1 |
+
+Per-child CPU ranged from 1,354 to 15,586 µs in debug and 1,485 to
+8,724 µs in release. Peak resident bytes were 1,867,776 or 1,884,160
+in debug and 1,884,160 in release. These are terminal measurements only.
+The portable gate and four transcript tests also passed on Ubuntu
+24.04.5 x86-64 with GCC 13.3.0 at both optimization levels and Python
+3.12.3 with and without optimization. Shell syntax, Rust 1.88.0 format,
+single-engine, documentation and staged whitespace checks passed.
+
+No Rust sources changed. Clippy, the full suite, other macOS releases,
+forced failure cleanup and actual services were not exercised.
+Keep kernel launch binding, live limits and service verification open.
+No dependency, permission, public access, scripting or distribution change.
+
 ## Combined ownership and evidence checks
 
 **2026-12-22 · Revision 0.76 · M4 and M6 · F03, S01–S04, R05–R09**
