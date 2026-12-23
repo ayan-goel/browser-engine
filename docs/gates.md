@@ -257,9 +257,11 @@ are partial. All of the following must hold for the exact candidate.
 The Security.framework approval covers an offline experiment only.
 Use synthetic or historical public certificates, disable fetching before
 evaluation and leave the keychain unchanged. No production use, public
-loads or update feed. A feed needs separate approval of publishers,
-cadence and storage. The separate [manual CRL check](decisions/159-issuer-check.md)
-adds no request or storage authority.
+loads or browser update feed. Only the separate [manual trial tool](decisions/160-trial-maintenance.md)
+may retrieve Amazon issuer CRLs and Apple CT data with publisher review
+materials. No more than one pre-trial batch per 24 hours. Keep the private
+record outside browser profiles and require verified provenance, freshness,
+reuse terms and rollback checks. No evidence enters the browser.
 
 ### Before adding network privilege
 

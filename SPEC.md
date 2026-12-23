@@ -554,9 +554,17 @@ before public loading. This approval does not open the gate.
   The owner permits an offline, test-only Security.framework evaluation
   as an additional status and CT veto on synthetic or historical public
   certificates. Disable fetching before evaluation. No keychain changes,
-  public connections or production integration. No revocation or log-list
-  updater is approved. Any future proposal must name publishers, refresh
-  cadence and storage before implementation.
+  public connections or production integration.
+  Only the separate [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
+  may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
+  and ECDSA 256 M03 and Apple's CT log list and verification materials.
+  At most one refresh in 24 hours. No background, OCSP, per-site requests,
+  browsing data or uploads. Check authenticity, reuse terms and rollback.
+  Reject at signed CRL expiry or 24 hours from issue, whichever comes
+  first. Reject CT lists over seven days old or missing authenticated
+  provenance. Keep only current and previous verified snapshots and a
+  rollback record in a private owner-only Mac directory outside profiles.
+  Fail closed on gaps. Offline tests only. No browser grants or linkage.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
   On every [public TLS hop](docs/decisions/135-status-veto.md), including
@@ -725,6 +733,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.79-paint-index.1 | 2026-12-22 | [Frame viewport reuse](docs/progress.md#frame-viewport-reuse) measures repeated clip setup during retained CPU paint (M6, R08–R09, S03, V01–V04). No contract or gate change. |
 | 0.79-flow-root.1 | 2026-12-22 | [Block flow roots](docs/progress.md#block-flow-roots) in normal flow, including list markers, margin boundaries and links (M6, X1, R04–R09, S03, V01–V04). |
 | 0.79-space-trim.1 | 2026-12-22 | [Whitespace at box edges](docs/progress.md#whitespace-at-box-edges) covers trimming before inline flow and the pinned shorthand observations (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
+| 0.79-trial-maintenance.1 | 2026-12-22 | [Manual trial evidence](docs/progress.md#manual-trial-evidence) limits a standalone Mac refresh to two publishers and offline use (M4, F03, S04). |
 | 0.79-issuer-check.1 | 2026-12-22 | [Offline CRL staging](docs/progress.md#offline-crl-staging) checks signed lists for two pinned issuers outside the browser (M4, F03, S04). |
 | 0.79-audit-pipeline.1 | 2026-12-22 | [Document and response self-audit](docs/progress.md#document-and-response-self-audit) checks staged discovery, policy, limits and session receipt handling (M4, A03, B06–B09, F01–F04, N01–N02, P01, S02–S04). No gate change. |
 | 0.79-raster-owner.1 | 2026-12-22 | [Raster wait ownership](docs/progress.md#raster-wait-ownership) bounds ordinary v4 cleanup (M4, A03, B13, N01–N02, S01–S04). No gate change. |

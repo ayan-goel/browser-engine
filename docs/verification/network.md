@@ -786,6 +786,27 @@ Check the exact issue second, one second before expiry and the instant
 of expiry. Check age 86,399 and 86,400 seconds separately. A different
 archive, changed input or failed control must stop the run.
 
+### Manual trial evidence
+
+The [maintenance procedure](../decisions/160-trial-maintenance.md) is
+separate from the browser. For the offline tests alone, use
+`python3 -IB -m unittest discover -s maintenance/trial` and repeat with
+`-IBO`. Use temporary directories and simulated publisher responses.
+Check concurrent writers, restart after failure, exact age and expiry
+boundaries, rollback, corrupted bytes and incomplete sets.
+
+Only for an authorized manual trial on the Mac, from a reviewed checkout,
+run the following once. This consumes the daily allowance even on refusal.
+
+```sh
+env -i PATH=/usr/bin:/bin LC_ALL=C /opt/homebrew/bin/python3 -IB -c \
+  'import sys; sys.path.insert(0,"maintenance/trial"); import refresh; refresh.main()' --before-offline-trial
+```
+
+No accepted publication is pinned in this revision. Expect refusal.
+Inspect the receipt and protect the private rollback record. Do not
+repeat, reset the record or follow redirects. No periodic job is set up.
+
 ### Offline CRL staging
 
 Run from the repository root using Python 3.9+ on the development Mac

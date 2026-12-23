@@ -32,7 +32,9 @@ A platform result may never rescue a webpki refusal. Verify the exact
 chain, name, time, positive status and CT evidence separately. Missing
 evidence keeps [public admission](135-status-veto.md) closed.
 
-No revocation or log-list feed has approval. If offline evidence cannot
+[ADR 160](160-trial-maintenance.md) later authorized a separate manual
+maintenance command for two publishers only. At this earlier decision,
+no revocation or log-list feed had approval. If offline evidence cannot
 meet freshness requirements, identify the publishers, update interval,
 storage, authentication and rollback policy before proposing one. A
 planned GET for a user-selected document grants no update authority.

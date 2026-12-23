@@ -1,0 +1,119 @@
+"""One private, serialized record keeps the refresh limit across restarts."""
+import fcntl
+import json
+import os
+import secrets
+import stat
+
+
+class Refused(ValueError):
+    pass
+
+
+# Two snapshots of three 4 MiB inputs fit after base64 encoding. Allow
+# a bounded envelope for verification metadata and the rollback record.
+MAX_RECORD = 34 << 20
+RECORD = "record.json"
+DAY = 86400
+
+
+def check(fd, mode):
+    meta = os.fstat(fd)
+    if meta.st_uid != os.getuid() or meta.st_mode != mode:
+        raise Refused("unexpected owner, type or permissions")
+    if mode == (stat.S_IFREG | 0o600) and meta.st_nlink != 1:
+        raise Refused("linked state file")
+
+
+def unique(items):
+    result = dict(items)
+    if len(result) != len(items):
+        raise Refused("duplicate field")
+    return result
+
+
+class Store:
+    def __init__(self, folder):
+        self.folder = folder
+        self.reserved = False
+
+    def __enter__(self):
+        created = False
+        try:
+            self.folder.mkdir(mode=0o700)
+            created = True
+        except FileExistsError:
+            pass
+        self.fd = os.open(self.folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            check(self.fd, stat.S_IFDIR | 0o700)
+            # Lock the directory because atomic replacement changes the file
+            # inode. Contention must never trigger another network attempt.
+            try:
+                fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise Refused("another refresh owns the directory") from error
+            self.reserved = False
+            self.last, self.snapshots = (0, []) if created else self._read()
+            return self
+        except BaseException:
+            os.close(self.fd)
+            raise
+
+    def __exit__(self, *_):
+        os.close(self.fd)
+
+    def _read(self):
+        # Losing a previous record must not silently reset the daily limit.
+        if os.listdir(self.fd) != [RECORD]:
+            raise Refused("missing record or interrupted write")
+        try:
+            fd = os.open(RECORD, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self.fd)
+        except OSError as error:
+            raise Refused("unavailable record") from error
+        with os.fdopen(fd, "rb") as file:
+            check(fd, stat.S_IFREG | 0o600)
+            raw = file.read(MAX_RECORD + 1)
+        if len(raw) > MAX_RECORD:
+            raise Refused("oversized record")
+        data = json.loads(raw, object_pairs_hook=unique)
+        if (not isinstance(data, dict) or set(data) != {"attempt", "snapshots"}
+                or type(data["attempt"]) is not int or data["attempt"] <= 0
+                or not isinstance(data["snapshots"], list) or len(data["snapshots"]) > 2
+                or not all(isinstance(item, dict) for item in data["snapshots"])):
+            raise Refused("invalid record")
+        return data["attempt"], data["snapshots"]
+
+    def _commit(self, at, snapshots):
+        raw = json.dumps({"attempt": at, "snapshots": snapshots}, sort_keys=True,
+                         separators=(",", ":"), allow_nan=False).encode("ascii")
+        if len(raw) > MAX_RECORD:
+            raise Refused("oversized record")
+        name = ".writing-" + secrets.token_hex(12)
+        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=self.fd)
+        try:
+            with os.fdopen(fd, "wb") as file:
+                check(fd, stat.S_IFREG | 0o600)
+                file.write(raw)
+                file.flush()
+                os.fsync(fd)
+            os.replace(name, RECORD, src_dir_fd=self.fd, dst_dir_fd=self.fd)
+        except BaseException:
+            os.unlink(name, dir_fd=self.fd)
+            raise
+        os.fsync(self.fd)
+        self.last, self.snapshots = at, snapshots
+
+    def reserve(self, now):
+        # A failed download still consumes the interval. Charge it before
+        # the first DNS question and preserve both prior verified snapshots.
+        if type(now) is not int or now < self.last + DAY or self.reserved:
+            raise Refused("clock rollback or daily limit")
+        self._commit(now, self.snapshots)
+        self.reserved = True
+
+    def replace(self, verified):
+        if not self.reserved:
+            raise Refused("no reservation")
+        self._commit(self.last, [verified] + self.snapshots[:1])
+        self.reserved = False
