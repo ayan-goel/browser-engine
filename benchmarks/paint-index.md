@@ -84,6 +84,30 @@ cycles each. Every steady scroll requested one 1,966,080-byte buffer
 and every steady repaint one 614,400-byte buffer. These are synchronous
 Rust requests, not live heap, leak or signed memory measurements.
 
+## Apple Silicon replay
+
+Two runs on an M3 Pro with macOS 27.2.1 and Rust 1.88.0 compared
+`6b17fe6` to `764d619` at nice 15. The raw [first](results/apple-viewport-a.txt)
+and [second](results/apple-viewport-b.txt) reports include host load,
+child peak bytes and all six cases. Both matched the same scene and RGBA
+streams as the Linux fixtures. The comparison uses three warm-ups followed
+by 20 alternating pairs. Subtract the baseline within each pair to reduce
+order effects. The median and median absolute deviation (MAD) limit the
+influence of individual scheduling delays.
+
+| 100,000 case | Median change in µs (MAD), first | Median change in µs (MAD), second |
+| --- | --- | --- |
+| Scroll | −20.15 (2.31) | −19.44 (0.73) |
+| Repaint | −20.04 (0.79) | −18.29 (1.85) |
+
+The largest case improved in both captures. Its peak rose by 16,384 and
+65,536 bytes respectively. Index, guide and color differences were smaller
+than the corresponding paired MADs. Keep these as observations of the
+two named builds. No claim for a combined guest, latency tails or the
+browser as a whole. Use the [Apple procedure](paint-work.md) on these
+two revisions and the candidate's probe. Run the comparison tests in
+the checkout so the original reports are present.
+
 ## Reproduction
 
 Use [the previous commands](paint-work.md#reproduction) from this

@@ -12,6 +12,9 @@ class PaintRunner(unittest.TestCase):
     def test_recorded_apple_observations(self):
         self.check_reports("apple-paint", "bytes", 184)
 
+    def test_apple_frame_viewport_observations(self):
+        self.check_reports("apple-viewport", "bytes", 184)
+
     def test_frame_viewport_observations(self):
         self.check_reports("paint-index", "KiB", 178)
 

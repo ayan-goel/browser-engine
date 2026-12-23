@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Apple viewport comparisons
+
+**2026-12-22 · Revision 0.79-apple-viewport.1 · M6 · R08, V03–V04**
+
+The [Apple repetitions](../benchmarks/paint-index.md#apple-silicon-replay)
+confirmed unchanged scene and pixel streams across all six workloads.
+On the 100,000 case, median paired scroll fell by 20.15 and 19.44 µs
+and repaint fell by 20.04 and 18.29 µs. Small pages showed mixed results.
+The first test invocation missed its reference directory. Running it in
+the candidate checkout restored all four baseline controls. Both captured
+files matched their Mac SHA-256 on Linux. The fifth portable test checks
+the new Apple measurements. No production or gate change.
+
 ## Verifier linkage audit
 
 **2026-12-22 · Revision 0.79-link-audit.1 · M4 · F03, S04**
