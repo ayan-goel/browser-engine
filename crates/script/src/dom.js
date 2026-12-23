@@ -1,4 +1,4 @@
-((api, classList) => {
+((api, classList, dataset) => {
     "use strict";
     const wrappers = new Map();
     const ids = new WeakMap();
@@ -66,10 +66,28 @@
         }
     }
 
+    function query(root, selector, all) {
+        if (selector === undefined) throw new TypeError("missing selector");
+        const matches = api.query(root, String(selector), all);
+        if (!all) return wrap(matches[0]);
+        const nodes = matches.map(wrap);
+        Object.defineProperty(nodes, "item", {
+            value(index) { return nodes[index >>> 0] ?? null; }
+        });
+        return Object.freeze(nodes);
+    }
+
+    function indexOfElement(node) {
+        return checked(ids.get(node));
+    }
+
     class Element {
         constructor() {
             listeners.set(this, new Set());
             Object.defineProperty(this, "classList", { value: classList(this) });
+            Object.defineProperty(this, "dataset", {
+                value: dataset(api, () => indexOfElement(this))
+            });
             const node = this;
             Object.defineProperty(this, "style", {
                 value: {
@@ -87,11 +105,16 @@
         get className() { return this.getAttribute("class") ?? ""; }
         set className(value) { this.setAttribute("class", value); }
         hasAttribute(key) { return this.getAttribute(key) !== null; }
-        getAttribute(key) { return api.get(ids.get(this), key) ?? null; }
-        setAttribute(key, value) { checked(api.set(ids.get(this), key, String(value))); }
+        getAttribute(key) { return api.get(indexOfElement(this), String(key)) ?? null; }
+        setAttribute(key, value) { api.set(indexOfElement(this), String(key), String(value)); }
+        querySelector(selector) { return query(indexOfElement(this), selector, false); }
+        querySelectorAll(selector) { return query(indexOfElement(this), selector, true); }
         appendChild(child) {
-            checked(api.append(ids.get(this), ids.get(child)));
+            api.append(indexOfElement(this), [indexOfElement(child)]);
             return child;
+        }
+        append(...children) {
+            api.append(indexOfElement(this), children.map(indexOfElement));
         }
         get value() { return checked(api.value(ids.get(this))); }
         set value(text) { checked(api.edit(ids.get(this), String(text))); }
@@ -169,9 +192,17 @@
         }, 0);
     });
     globalThis.Event = Event;
-    globalThis.document = {
-        querySelector: selector => wrap(api.query(selector)),
+    const page = {
+        querySelector(selector) {
+            if (this !== page) throw new TypeError("expected document");
+            return query(null, selector, false);
+        },
+        querySelectorAll(selector) {
+            if (this !== page) throw new TypeError("expected document");
+            return query(null, selector, true);
+        },
         getElementById: key => wrap(api.lookup(key)),
-        createElement: name => wrap(checked(api.create(name)))
+        createElement: name => wrap(api.create(name))
     };
+    globalThis.document = page;
 })

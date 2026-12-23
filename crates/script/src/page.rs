@@ -21,7 +21,7 @@ impl Page {
     pub fn open(source: &'static str) -> Result<Self, Failure> {
         let document = html::parse([source.as_bytes()], None).map_err(|_| Failure::Script)?;
         let dom = Dom::new(document);
-        let vm = Vm::new()?;
+        let vm = Vm::for_page()?;
         vm.task(|ctx| dom::install(ctx, dom.clone()))?;
         // Snapshot sources before running any handlers. This fixture path
         // has no script loader or script execution on later insertions.

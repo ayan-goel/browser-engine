@@ -1,4 +1,5 @@
 use super::{Dom, Shared};
+use engine::css::SimpleSelector;
 use rquickjs::{Ctx, Exception, Function, Object, Result};
 
 fn by_id(dom: &mut Dom, key: &str) -> Option<usize> {
@@ -8,21 +9,30 @@ fn by_id(dom: &mut Dom, key: &str) -> Option<usize> {
     Some(dom.register(id))
 }
 
-fn query(ctx: &Ctx<'_>, dom: &mut Dom, selector: &str) -> Result<Option<usize>> {
-    let key = selector.strip_prefix('#');
-    let name = key.unwrap_or(selector);
-    // Never attach a listener to a partial match of an unsupported selector.
-    if name.is_empty() || !name.bytes().all(|c| c.is_ascii_alphabetic()) {
-        return Err(Exception::throw_syntax(ctx, "expected one tag or ID"));
-    }
-    if let Some(key) = key {
-        return Ok(by_id(dom, key));
-    }
-    let id = dom.walk(dom.document.root()).find(|id| {
-        dom.tag(*id)
-            .is_some_and(|tag| tag.eq_ignore_ascii_case(name))
-    });
-    Ok(id.map(|id| dom.register(id)))
+fn query(
+    ctx: &Ctx<'_>,
+    dom: &mut Dom,
+    root: Option<usize>,
+    selector: &str,
+    all: bool,
+) -> Result<Vec<usize>> {
+    let test = SimpleSelector::parse(selector)
+        .ok_or_else(|| Exception::throw_syntax(ctx, "expected a simple selector"))?;
+    let start = match root {
+        None => dom.document.root(),
+        Some(index) => dom
+            .resolve(index)
+            .ok_or_else(|| Exception::throw_type(ctx, "invalid root"))?,
+    };
+    // Exclude the receiver even in detached trees. Collect IDs in preorder
+    // before registering wrappers, so later edits cannot reorder the result.
+    let matches: Vec<_> = dom
+        .walk(start)
+        .skip(1)
+        .filter(|&id| test.matches(&dom.document, id))
+        .take(if all { usize::MAX } else { 1 })
+        .collect();
+    Ok(matches.into_iter().map(|id| dom.register(id)).collect())
 }
 
 fn edge_child(dom: &mut Dom, index: usize, last: bool) -> Option<usize> {
@@ -78,9 +88,12 @@ pub(super) fn bind<'js>(ctx: &Ctx<'js>, api: &Object<'js>, shared: Shared) -> Re
     let state = shared.clone();
     api.set(
         "query",
-        Function::new(ctx.clone(), move |ctx: Ctx<'_>, selector: String| {
-            query(&ctx, &mut state.borrow_mut(), &selector)
-        })?,
+        Function::new(
+            ctx.clone(),
+            move |ctx: Ctx<'_>, root: Option<usize>, selector: String, all: bool| {
+                query(&ctx, &mut state.borrow_mut(), root, &selector, all)
+            },
+        )?,
     )?;
     let state = shared.clone();
     api.set(

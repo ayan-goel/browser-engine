@@ -24,6 +24,15 @@ callback. The supervisor must kill and reap its own worker before opening the
 replacement, reject any other output and check fresh pixels and empty queues.
 The signal carries no page data or authority.
 
+**[Scoped DOM lists](../decisions/208-dom-lists.md).** Search descendants
+in document order, excluding the receiver. Return null on a first-match
+miss and a fresh static list from querySelectorAll. Unsupported syntax
+throws SyntaxError even on an empty subtree. Preserve element identity
+through detach, append and remove. Reject non-elements with TypeError
+and cycles with HierarchyRequestError before moving any argument.
+Reflect dataset properties through the same checked attribute store.
+Retire snapshots and dataset references with the owning VM.
+
 **[DOM actions](../decisions/204-dom-actions.md).** Match function callbacks
 by identity with exact event type and capture on one element. Ignore
 duplicates regardless of once. Snapshot each invocation separately and

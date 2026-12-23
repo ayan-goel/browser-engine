@@ -105,3 +105,40 @@ fn word_and_suffix_boundaries_do_not_match_partial_tokens_or_split_scalars() {
     assert_eq!(result.color, 0x000000ff);
     assert_eq!(result.background, 0x0000ffff);
 }
+
+#[test]
+fn simple_dom_queries_consume_exactly_one_supported_test() {
+    use super::SimpleSelector;
+    use crate::html::parse;
+
+    let mut doc = parse([], None).unwrap();
+    let element = doc.create_element("section").unwrap();
+    doc.set_attribute(element, "class", "foo\tBar").unwrap();
+    doc.set_attribute(element, "id", "intro-1").unwrap();
+    doc.set_attribute(element, "data-k", "a],b").unwrap();
+    for query in [
+        " Section ",
+        ".Bar",
+        "#intro-1",
+        "[DATA-k]",
+        "[data-k='a],b']",
+    ] {
+        let selector = SimpleSelector::parse(query).unwrap();
+        assert!(selector.matches(&doc, element), "{query}");
+        assert!(!selector.matches(&doc, doc.root()), "{query}");
+    }
+    for query in [".bar", "#Intro-1", "[data-k='A],b']"] {
+        assert!(!SimpleSelector::parse(query).unwrap().matches(&doc, element));
+    }
+    for bad in [
+        "", " ", ".", "#", "#2", "π", "#π", ".a.b", "p,div", "p i", "p#x", "p/**/", "p/*", "[id]x",
+        "[id][id]", "[id=]", "[id", ":root", ":is(p)", "*",
+    ] {
+        assert!(SimpleSelector::parse(bad).is_none(), "{bad}");
+    }
+    for n in 513..=515 {
+        assert_eq!(SimpleSelector::parse(&"a".repeat(n)).is_some(), n <= 514);
+        let brackets = format!("[x{}]", " ".repeat(n - 3));
+        assert_eq!(SimpleSelector::parse(&brackets).is_some(), n <= 514);
+    }
+}

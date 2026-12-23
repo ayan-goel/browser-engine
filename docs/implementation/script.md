@@ -36,9 +36,13 @@ script or render error terminates the case with a fixed failure status.
 The [MDN form](../../crates/script/src/page/mdn.rs) and
 [MDN tiles](../../crates/script/src/page/delegation.rs) run through that
 same parser and VM. The [element bindings](../../crates/script/src/dom/elements.rs)
-match one tag or `#` followed by an ID in document order. Both names
-accept only ASCII letters. Tags ignore ASCII case. IDs use exact comparison. Missing elements
-yield null and unsupported selector strings throw SyntaxError. Child lookup
+use the [simple selector](../../crates/engine/src/css/selector.rs)
+for one tag, ID, class or attribute test below a document or element.
+The [compiled checks](../../crates/script/src/dom/lists.js) cover static
+lists and live [dataset](../../crates/script/src/dom/dataset.js) properties.
+The [attribute bridge](../../crates/script/src/dom/attributes.rs) shares
+the existing document ledger. Element batches go through the native
+preflight in [ADR 208](../decisions/208-dom-lists.md). Child lookup
 skips text and reuses the document's wrappers. Both drivers check ownership
 and a generation-bound handle across replacement.
 

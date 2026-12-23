@@ -183,6 +183,34 @@ This case has no session message. The Mac observer checks for zero transfers.
   attribute name. The first two must paint. With six bytes left,
   refuse both list and direct writes without a frame, then accept x.
 
+## Scoped DOM lists
+
+Run the [dedicated test](../../crates/script/tests/dom_lists.rs) and both
+MDN cases in the worker suite. Repeat both commands with `--release`.
+
+```sh
+cargo test --offline --locked -p script -- --test-threads=1
+cargo test --offline --locked -p engine --lib -- html:: css::selector::
+```
+
+Require silent status 0 for `dom-lists` under the existing two-second
+watchdog and silent status 2 for `dom-lists extra` and `session dom-lists`.
+Keep the [five source pins](../../crates/script/fixtures/SHA256SUMS)
+and all nine MDN selector refusals. Test query sizes of 513, 514 and
+515 bytes, invalid suffixes and the absence of a global Proxy.
+
+The [driver](../../crates/script/src/dom/lists.rs) checks all text and
+128,000 RGBA bytes against independent literal pages at 320×100.
+Require X A B at open, X A B with blue behind A after a dataset edit,
+X B after detaching the group, X B C A after moving elements and
+X A B on replacement. Check original list membership, current parentage
+and wrapper identity separately. Refusals must leave no extra frame.
+Retire a timer holding the old list, reject stale handles and verify
+no fixture reads or submissions. With eight bytes left, refuse a
+nine-byte write, accept exactly eight and reject another after deletion.
+The engine tests also cover nested and duplicate arguments, depth
+overflow, cycles, foreign handles and missing attributes.
+
 ## Reading queue controls
 
 The [compiled queue](../../crates/script/src/page/reading_queue.rs)

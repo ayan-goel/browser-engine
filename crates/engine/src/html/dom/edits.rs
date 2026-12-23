@@ -85,3 +85,65 @@ fn full_arena_cannot_discard_previous_content() {
     assert_eq!(doc.create_element("p"), Err(EditError::Limit));
     assert_eq!(doc.get(root).unwrap().children.len(), 99_996);
 }
+
+#[test]
+fn deleting_an_attribute_invalidates_only_on_change_and_never_refunds_bytes() {
+    let mut doc = parse([], None).unwrap();
+    let root = body(&doc);
+    let other = parse([], None).unwrap();
+    doc.set_attribute(root, "data-x", &"a".repeat((1 << 20) - 6))
+        .unwrap();
+    assert!(doc.take_dirty());
+    assert_eq!(
+        doc.remove_attribute(body(&other), "data-x"),
+        Err(EditError::Stale)
+    );
+    assert_eq!(
+        doc.remove_attribute(doc.root(), "data-x"),
+        Err(EditError::NotElement)
+    );
+    assert_eq!(
+        doc.remove_attribute(root, "bad key"),
+        Err(EditError::InvalidName)
+    );
+    assert!(!doc.take_dirty());
+    doc.remove_attribute(root, "DATA-X").unwrap();
+    assert!(doc.take_dirty());
+    doc.remove_attribute(root, "data-x").unwrap();
+    assert_eq!(doc.set_attribute(root, "x", ""), Err(EditError::Limit));
+    assert!(!doc.take_dirty());
+}
+
+#[test]
+fn a_refused_batch_preserves_both_parents_and_the_dirty_flag() {
+    let mut doc = parse(["<div>".repeat(254).as_bytes()], None).unwrap();
+    let parent = body(&doc);
+    let mut deep = parent;
+    for _ in 0..253 {
+        deep = doc.get(deep).unwrap().children[0];
+    }
+    let a = doc.create_element("a").unwrap();
+    let b = doc.create_element("b").unwrap();
+    let c = doc.create_element("c").unwrap();
+    doc.append_children(parent, &[a, b]).unwrap();
+    doc.append_child(b, c).unwrap();
+    let other = parse([], None).unwrap();
+    assert!(doc.take_dirty());
+    for (bad, reason) in [
+        (parent, EditError::Cycle),
+        (body(&other), EditError::Stale),
+        (doc.root(), EditError::NotElement),
+        (b, EditError::Limit),
+    ] {
+        assert_eq!(doc.append_children(deep, &[a, bad]), Err(reason));
+        assert_eq!(doc.get(a).unwrap().parent, Some(parent));
+        assert_eq!(&doc.get(parent).unwrap().children[1..], &[a, b]);
+        assert!(!doc.take_dirty());
+    }
+    doc.append_children(deep, &[]).unwrap();
+    assert!(!doc.take_dirty());
+    doc.append_children(deep, &[a, b, c, a]).unwrap();
+    assert_eq!(&doc.get(deep).unwrap().children[1..], &[b, c, a]);
+    assert!(doc.get(b).unwrap().children.is_empty());
+    assert!(doc.take_dirty());
+}
