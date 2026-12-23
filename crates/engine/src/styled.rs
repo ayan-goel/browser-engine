@@ -12,6 +12,7 @@ mod links;
 mod marker;
 mod picture;
 mod replacement;
+mod run_in;
 mod trim;
 pub use picture::Picture;
 #[cfg(test)]
@@ -32,6 +33,9 @@ struct Flow<'a> {
 
 enum Visit<'a> {
     Enter(NodeId, &'a Computed, Option<usize>, usize),
+    Prefix(NodeId, &'a Computed, Option<usize>),
+    Boundary(Option<NodeId>),
+    Finish,
     RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),
@@ -64,13 +68,27 @@ pub fn with_images(
     let mut suspended = Vec::new();
     let root = Computed::default();
     let mut block_style = &root;
+    let mut plan = run_in::Plan::collect(doc, styles, &root, &trimmed, &mut flow.scene);
     // Keep formatting contexts off the native call stack even at the
     // parser's maximum nesting depth. Reject foreign style handles by lookup.
     let mut counter = None;
     let mut pending = vec![Visit::Enter(doc.root(), &root, None, 0)];
     while let Some(action) = pending.pop() {
         let (id, inherited, mut link, siblings_end) = match action {
-            Visit::Enter(id, style, link, end) => (id, style, link, end),
+            Visit::Enter(id, style, link, end) => {
+                if let Some(plan) = &plan
+                    && !plan.enter(id, &mut pending, &mut lines, &mut flow)
+                {
+                    continue;
+                }
+                (id, style, link, end)
+            }
+            Visit::Prefix(id, style, link) => (id, style, link, 0),
+            Visit::Boundary(_) => unreachable!("source traversal only"),
+            Visit::Finish => {
+                lines.finish(&mut flow, None);
+                continue;
+            }
             Visit::RestoreCounter(saved) => {
                 counter = saved;
                 continue;
@@ -112,42 +130,38 @@ pub fn with_images(
                 if style.display == Display::None {
                     continue;
                 }
-                if style.display != Display::Contents && matches!(name.as_str(), "ol" | "ul") {
-                    let saved = counter.replace(marker::Counter::reset(name, attributes));
-                    pending.push(Visit::RestoreCounter(saved));
-                }
-                if name == "a"
-                    && let Some(target) = attributes.get("href")
-                {
-                    link = Some(flow.scene.links.len());
-                    flow.scene.links.push(target.clone());
-                }
+                let mut id_attr = attributes.get("id");
+                let ordinal = if let Some(plan) = &plan {
+                    link = plan.links.get(&id).copied().or(link);
+                    id_attr = id_attr.filter(|key| plan.anchors.get(key.as_str()) == Some(&id));
+                    plan.numbers.get(&id).copied()
+                } else {
+                    link = links::register(name, attributes, &mut flow.scene).or(link);
+                    marker::number(
+                        style.display,
+                        name,
+                        attributes,
+                        &mut counter,
+                        &mut pending,
+                        siblings_end,
+                    )
+                };
+                let block = style.display.is_block()
+                    || plan.as_ref().is_some_and(|p| p.blocks.contains(&id));
                 // Contents passes style and link ownership to children without
                 // opening a box or reserving an anchor. Restore image wrapping
                 // on exit even when there was no inline fragment to close.
-                if matches!(style.display, Display::Inline | Display::Contents)
-                    && style.white_space().wraps() != inherited.white_space().wraps()
-                {
+                if !block && style.white_space().wraps() != inherited.white_space().wraps() {
                     pending.push(Visit::RestoreWrap(
                         lines.content_count(),
                         inherited.white_space().wraps(),
                     ));
                 }
-                let id_attr = attributes.get("id");
                 let image = (name == "img")
                     .then(|| picture(id))
                     .flatten()
                     .filter(|p| p.width > 0 && p.height > 0);
-                if style.display.is_block() {
-                    let ordinal = style.display.is_list_item().then(|| {
-                        marker::Counter::advance(
-                            &mut counter,
-                            name,
-                            attributes,
-                            &mut pending,
-                            siblings_end,
-                        )
-                    });
+                if block {
                     if name == "img" {
                         lines.finish(&mut flow, None);
                         lines.marker = None;
@@ -177,29 +191,23 @@ pub fn with_images(
                             .entry(anchor.clone())
                             .or_insert(flow.block.y);
                     }
-                } else if style.display == Display::Inline {
-                    // Reserve IDs in tree order. Only their first owner can
-                    // replace the fallback coordinate after line breaking.
-                    let anchor = id_attr.filter(|id| !flow.scene.anchors.contains_key(*id));
-                    if let Some(id) = anchor {
-                        flow.scene.anchors.insert(id.clone(), flow.block.next_y());
-                    }
-                    let edge = InlineBox {
-                        style,
-                        link,
-                        anchor: anchor.map(String::as_str),
-                        basis: flow.block.width,
+                } else if style.display != Display::Contents {
+                    let edge = InlineBox::new(&mut flow, style, link, id_attr);
+                    let replacement = if name == "img" {
+                        Replacement::resolve(edge, attributes, image, &flow)
+                    } else {
+                        None
                     };
-                    if name == "img"
-                        && let Some(replacement) =
-                            Replacement::resolve(edge, attributes, image, &flow)
-                    {
-                        lines.image(replacement, inherited.white_space().wraps(), &mut flow);
-                        continue;
-                    }
-                    if edge.needed() {
+                    if replacement.is_none() && edge.needed() {
                         lines.start(edge);
                         pending.push(Visit::End(edge));
+                    }
+                    if let Some(number) = ordinal {
+                        marker::inside(&mut lines, &mut flow, style, link, number);
+                    }
+                    if let Some(replacement) = replacement {
+                        lines.image(replacement, inherited.white_space().wraps(), &mut flow);
+                        continue;
                     }
                     if name == "img" {
                         if let Some(alt) = attributes.get("alt") {
@@ -227,6 +235,9 @@ pub fn with_images(
                 .rev()
                 .map(|&id| Visit::Enter(id, style, link, end)),
         );
+        if let Some(plan) = &mut plan {
+            plan.prepend(id, style, &mut pending);
+        }
     }
     lines.finish(&mut flow, None);
     flow.block.gap();

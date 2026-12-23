@@ -63,6 +63,54 @@ impl Counter {
     }
 }
 
+pub(super) fn number(
+    display: Display,
+    name: &str,
+    attributes: &Attributes,
+    current: &mut Option<Counter>,
+    pending: &mut Vec<Visit<'_>>,
+    siblings_end: usize,
+) -> Option<i64> {
+    if display != Display::Contents && matches!(name, "ol" | "ul") {
+        let saved = current.replace(Counter::reset(name, attributes));
+        pending.push(Visit::RestoreCounter(saved));
+    }
+    display
+        .is_list_item()
+        .then(|| Counter::advance(current, name, attributes, pending, siblings_end))
+}
+
+fn label(style: &Computed, ordinal: i64) -> Option<String> {
+    match style.list_style_type {
+        ListStyleType::None => None,
+        ListStyleType::Disc => Some("•".to_owned()),
+        ListStyleType::Decimal => Some(format!("{ordinal}.")),
+    }
+}
+
+pub(super) fn inside(
+    lines: &mut Lines<'_>,
+    flow: &mut Flow<'_>,
+    style: &Computed,
+    link: Option<usize>,
+    ordinal: i64,
+) {
+    let Some(mut text) = label(style, ordinal) else {
+        return;
+    };
+    // CSS Lists §3.5 puts the marker inside an inline principal box.
+    // Preserve the suffix even if its item is empty or the next word wraps.
+    text.push(' ');
+    let mode = if style.white_space().wraps() {
+        WhiteSpace::PreWrap
+    } else {
+        WhiteSpace::Pre
+    };
+    let mut marker = Inline::new(style, link);
+    marker.underline = false;
+    lines.text(&text, marker, mode, flow);
+}
+
 pub(super) fn emit(
     flow: &mut Flow<'_>,
     left: f64,
@@ -70,11 +118,7 @@ pub(super) fn emit(
     link: Option<usize>,
     ordinal: i64,
 ) -> Option<usize> {
-    let text = match style.list_style_type {
-        ListStyleType::None => return None,
-        ListStyleType::Disc => "•".to_owned(),
-        ListStyleType::Decimal => format!("{ordinal}."),
-    };
+    let text = label(style, ordinal)?;
     // The gap is outside the border. Keep it out of both the hit region
     // and line breaking so the content column survives multi-digit labels.
     let width = (flow.measure)(&text, style.font);

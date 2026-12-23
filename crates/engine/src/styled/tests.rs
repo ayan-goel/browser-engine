@@ -158,6 +158,7 @@ mod nowrap;
 mod pending;
 mod pre_line;
 mod pre_wrap;
+mod run_in;
 mod space_trim;
 
 #[test]

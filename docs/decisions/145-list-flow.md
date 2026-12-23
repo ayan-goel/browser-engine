@@ -85,3 +85,6 @@ or reversed numbering, bidi or vertical placement. No CSSOM claim.
 Rollback removes the computed variants, traversal and marker handling
 together, restores the 22 known failures and rebuilds the guest. No
 persistent state requires migration.
+
+[ADR 166](166-run-in.md) adds run-in flow with optional inline markers.
+The block flow and flow-root modes retain their existing geometry.

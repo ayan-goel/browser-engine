@@ -12,6 +12,8 @@ pub enum Display {
     ListItem,
     FlowRoot,
     FlowRootListItem,
+    RunIn,
+    RunInListItem,
 }
 
 enum Inner {
@@ -51,6 +53,9 @@ impl Display {
                 Name(s) | EscapedName(s) if outside.is_none() && escaped::matches(s, "inline") => {
                     outside = Some(Self::Inline)
                 }
+                Name(s) | EscapedName(s) if outside.is_none() && escaped::matches(s, "run-in") => {
+                    outside = Some(Self::RunIn)
+                }
                 _ => return None,
             }
         }
@@ -58,11 +63,18 @@ impl Display {
             (None, None, false) => None,
             (Some(Self::Inline), None | Some(Inner::Flow), false) => Some(Self::Inline),
             (Some(Self::Inline), _, _) => None,
+            (Some(Self::RunIn), Some(Inner::FlowRoot), _) => None,
+            (Some(Self::RunIn), _, true) => Some(Self::RunInListItem),
+            (Some(Self::RunIn), _, false) => Some(Self::RunIn),
             (_, Some(Inner::FlowRoot), true) => Some(Self::FlowRootListItem),
             (_, Some(Inner::FlowRoot), false) => Some(Self::FlowRoot),
             (_, _, true) => Some(Self::ListItem),
             (_, _, false) => Some(Self::Block),
         }
+    }
+
+    pub(crate) fn is_run_in(self) -> bool {
+        matches!(self, Self::RunIn | Self::RunInListItem)
     }
 
     pub(crate) fn is_block(self) -> bool {
@@ -74,10 +86,24 @@ impl Display {
     }
 
     pub(crate) fn is_list_item(self) -> bool {
-        matches!(self, Self::ListItem | Self::FlowRootListItem)
+        matches!(
+            self,
+            Self::ListItem | Self::FlowRootListItem | Self::RunInListItem
+        )
     }
 
-    pub(super) fn adjusted(self, name: &str, root: bool) -> Self {
+    pub(super) fn adjusted(self, name: &str, root: bool, in_run_in: bool) -> Self {
+        if root && self.is_run_in() {
+            return if self.is_list_item() {
+                Self::ListItem
+            } else {
+                Self::Block
+            };
+        }
+        // Nested flow run-ins participate in their ancestor's inline group.
+        if in_run_in && self == Self::RunIn {
+            return Self::Inline;
+        }
         // Resolve inheritance first. Image discovery and layout must see
         // the same suppression even when the parent supplied contents.
         if self != Self::Contents {

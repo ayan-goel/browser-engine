@@ -9,7 +9,27 @@ pub(super) struct InlineBox<'a> {
     pub basis: f64,
 }
 
-impl InlineBox<'_> {
+impl<'a> InlineBox<'a> {
+    pub fn new(
+        flow: &mut Flow<'_>,
+        style: &'a Computed,
+        link: Option<usize>,
+        id: Option<&'a String>,
+    ) -> Self {
+        // Reserve IDs in tree order. Only their first owner can replace
+        // the fallback coordinate after line breaking.
+        let anchor = id.filter(|id| !flow.scene.anchors.contains_key(*id));
+        if let Some(id) = anchor {
+            flow.scene.anchors.insert(id.clone(), flow.block.next_y());
+        }
+        Self {
+            style,
+            link,
+            anchor: anchor.map(String::as_str),
+            basis: flow.block.width,
+        }
+    }
+
     pub fn needed(self) -> bool {
         let style = self.style;
         self.anchor.is_some()

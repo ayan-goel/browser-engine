@@ -38,3 +38,6 @@ box-generation keyword. The five flow aliases and their results are unchanged.
 
 [ADR 155](155-flow-root.md) adds block flow roots and preserves the
 independent inner mode in two new computed variants.
+
+[ADR 166](166-run-in.md) adds run-in flow with optional inline markers.
+The block flow and flow-root modes retain their existing geometry.

@@ -3,6 +3,7 @@ use super::{Computed, Display, Length, declaration::Choice};
 #[derive(Clone, Copy, Default)]
 pub(super) struct Context {
     inline_size: bool,
+    pub in_run_in: bool,
     block_width: Option<f64>,
     pub query_width: Option<f64>,
 }
@@ -14,7 +15,9 @@ impl Context {
         // independent of the viewport, following normal flow's percentage basis.
         let block_width = match style.display {
             Display::None => None,
-            Display::Inline | Display::Contents => self.block_width,
+            Display::Inline | Display::Contents | Display::RunIn | Display::RunInListItem => {
+                self.block_width
+            }
             Display::Block | Display::ListItem | Display::FlowRoot | Display::FlowRootListItem => {
                 match style.width() {
                     Length::Px(px) => Some(px),
@@ -36,6 +39,7 @@ impl Context {
         };
         Self {
             inline_size,
+            in_run_in: style.display.is_run_in() || self.in_run_in && !style.display.is_block(),
             block_width,
             query_width,
         }
