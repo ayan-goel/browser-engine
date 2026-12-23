@@ -61,6 +61,7 @@ pub fn with_images(
     let mut lines = Lines::default();
     let mut suspended = Vec::new();
     let root = Computed::default();
+    let mut block_style = &root;
     // Keep formatting contexts off the native call stack even at the
     // parser's maximum nesting depth. Reject foreign style handles by lookup.
     let mut counter = None;
@@ -80,10 +81,12 @@ pub fn with_images(
                 lines.end(edge, &mut flow);
                 continue;
             }
-            Visit::Close(start, mut parent, style, link) => {
+            Visit::Close(start, mut parent, outer, link) => {
                 let resume = suspended.pop().expect("every block suspends its parent");
                 lines.finish_block(&mut flow, resume);
-                start.close(flow.block, &mut parent, style, &mut flow.scene, link);
+                start.close(flow.block, &mut parent, block_style, &mut flow.scene, link);
+                block_style = outer;
+                lines.block_font = outer.font;
                 flow.block = parent;
                 continue;
             }
@@ -158,7 +161,10 @@ pub fn with_images(
                         lines.marker =
                             marker::emit(&mut flow, start.outside.x, style, link, number);
                     }
-                    pending.push(Visit::Close(start, parent, style, link));
+                    // Tab stops use the enclosing block's font even inside styled spans.
+                    pending.push(Visit::Close(start, parent, block_style, link));
+                    block_style = style;
+                    lines.block_font = style.font;
                     if let Some(anchor) = id_attr {
                         flow.scene
                             .anchors

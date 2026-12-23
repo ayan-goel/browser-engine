@@ -79,6 +79,7 @@ pub(super) enum Part<'a> {
     Start(InlineBox<'a>),
     End,
     Text(String, Inline),
+    Tabs(String, Inline),
     Image(Replacement<'a>),
 }
 
@@ -116,7 +117,7 @@ impl Span<'_> {
         match self.part {
             Part::Start(edge) => edge.style.line_height,
             Part::End => 0.,
-            Part::Text(_, style) => style.line_height,
+            Part::Text(_, style) | Part::Tabs(_, style) => style.line_height,
             Part::Image(image) => image.height(),
         }
     }

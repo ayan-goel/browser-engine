@@ -154,7 +154,7 @@ fn pinned_white_space_declarations_before_cascade() {
         let count = super::declaration::declarations(&css).len();
         assert_eq!(count, expected, "{case:?}");
     }
-    assert_eq!((accepted, invalid, known), (20, 18, 34));
+    assert_eq!((accepted, invalid, known), (25, 18, 29));
 }
 
 #[test]
@@ -163,7 +163,11 @@ fn whitespace_requires_one_complete_supported_combination() {
     for value in [
         "collapse collapse",
         "wrap wrap",
-        "preserve",
+        "preserve preserve",
+        "pre-wrap wrap",
+        "pre-wrap nowrap",
+        "wrap preserve wrap",
+        "preserve collapse",
         "nowrap nowrap",
         "pre wrap",
         "pre-line wrap",
@@ -202,7 +206,7 @@ fn nowrap_inherits_and_resets_both_components() {
         <i id=c style='white-space:initial'></i>
         <i id=d style='white-space:unset'></i>
         <i id=e style='white-space:pre;white-space:collapse N\6f Wrap'></i>
-        <i id=f style='white-space:nowrap;white-space:preserve wrap!important'></i></div>";
+        <i id=f style='white-space:nowrap;white-space:preserve wrap nowrap!important'></i></div>";
     for id in ["x", "a", "b", "d", "e", "f"] {
         assert_eq!(style(page, id).white_space, NoWrap, "{id}");
     }
@@ -224,4 +228,20 @@ fn pre_line_cascades_as_one_mode_through_preformatted_defaults() {
     }
     assert_eq!(style(page, "c").white_space, Normal);
     assert_eq!(style(page, "g").white_space, Pre);
+}
+
+#[test]
+fn pre_wrap_cascades_as_one_inherited_mode() {
+    let page = r"<style>div{white-space:WRAP/**/p\72 eserve!important}</style>
+        <div id=x style='white-space:normal'><b id=a></b>
+        <pre id=b style='white-space:inherit'></pre>
+        <i id=c style='white-space:initial'></i>
+        <i id=d style='white-space:unset'></i>
+        <i id=e style='white-space:pre;white-space:PrE-\77 rap'></i>
+        <i id=f style='white-space:preserve discard-after!important'></i></div>";
+    for id in ["x", "a", "b", "d", "e", "f"] {
+        assert_eq!(style(page, id).white_space, PreWrap, "{id}");
+    }
+    assert!(PreWrap.wraps() && !PreWrap.collapses());
+    assert_eq!(style(page, "c").white_space, Normal);
 }

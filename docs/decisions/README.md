@@ -124,6 +124,7 @@
 | [144 · Dependency self-audit](144-audit-review.md) | Partial offline evidence | M4, A03, F03, S04, downstream delta reviews and pinned source differences for ring, webpki and Wasmi |
 | [145 · Block flow list items](145-list-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, explicit list items, outside markers, inherited styles and numbering |
 | [146 · Calculated RGB channels](146-rgb-calc.md) | Offline | M6, X1, R05–R06, R08, S03, V01–V02, typed color calculations and font-dependent signs |
+| [147 · Wrap preserved spaces](147-preserve-wrap.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, pre-wrap, hanging advances and tab stops |
 | [148 · Offline Apple trust study](148-offline-trust.md) | Test only | M4, F03, S04, sandboxed status and CT observations after webpki |
 | [149 · Personal self-audit](149-personal-audit.md) | Accepted | M4, F02–F03, S01–S04, personal review scope and offline Apple trust permission |
 

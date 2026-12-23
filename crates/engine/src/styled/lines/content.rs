@@ -19,7 +19,7 @@ impl<'a> Lines<'a> {
                 if i != 0 {
                     self.finish(flow, Some(style.line_height));
                 }
-                self.append(part, style, mode, flow);
+                self.preserved(part, style, mode, flow);
             }
         } else {
             for part in text.split_inclusive(|c: char| c.is_ascii_whitespace()) {
@@ -48,7 +48,7 @@ impl<'a> Lines<'a> {
     }
 
     pub fn image(&mut self, image: Replacement<'a>, parent_wraps: bool, flow: &mut Flow<'_>) {
-        self.prepare(flow, true);
+        self.prepare(flow, Next::Image);
         self.word.push(Span {
             part: Part::Image(image),
             width: image.width(),
@@ -56,31 +56,39 @@ impl<'a> Lines<'a> {
         self.record_content(parent_wraps);
     }
 
-    fn append(&mut self, text: &str, style: Inline, mode: WhiteSpace, flow: &mut Flow<'_>) {
+    pub(super) fn append(
+        &mut self,
+        text: &str,
+        style: Inline,
+        mode: WhiteSpace,
+        flow: &mut Flow<'_>,
+    ) {
         if text.is_empty() {
             return;
         }
-        self.prepare(flow, false);
+        self.prepare(flow, Next::Text);
         self.insert_text(self.word.len(), text, style);
         self.record_content(mode.wraps());
     }
 
-    fn record_content(&mut self, wraps: bool) {
+    pub(super) fn record_content(&mut self, wraps: bool) {
         self.suppress_space = false;
         self.content_count += 1;
         self.boundary_wraps = Some(wraps);
     }
 
-    fn insert_text(&mut self, at: usize, text: &str, style: Inline) {
+    pub(super) fn insert_text(&mut self, at: usize, text: &str, style: Inline) {
         if at == 0 || !self.word[at - 1].append(text, style) {
             self.word.insert(at, Span::pending(text, style));
         }
     }
 
-    pub(super) fn prepare(&mut self, flow: &mut Flow<'_>, image: bool) {
+    pub(super) fn prepare(&mut self, flow: &mut Flow<'_>, next: Next) {
+        let image = matches!(next, Next::Image);
         // Delay commitment until the next content so closing edges after
         // trailing spaces still count toward the preceding word's width.
-        if self.space.as_ref().is_some_and(|space| space.wraps)
+        if self.hanging && matches!(next, Next::Text | Next::Image)
+            || self.space.as_ref().is_some_and(|space| space.wraps)
             || (image || self.after_image) && self.boundary_wraps == Some(true)
         {
             self.commit_word(flow);

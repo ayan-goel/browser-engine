@@ -18,13 +18,13 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
 | Display | 275 | 95 | 176 | 4 |
-| White-space | 72 | 38 | 34 | 0 |
-| All | 592 | 375 | 212 | 5 |
+| White-space | 72 | 43 | 29 | 0 |
+| All | 592 | 380 | 207 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
 only. Color and display failures preserve both prior values. White-space failures
-preserve all four.
+preserve all five.
 Four scripted display cases and one computed line-height keyword remain
 unobserved.
 
@@ -194,31 +194,32 @@ defines the checks and supplies no additional inputs.
 
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| [white-space-valid.html](white-space-valid.html) | 14–19 | 6 | 4 | 2 | 0 |
-| [white-space-computed.html](white-space-computed.html) | 15–20 | 6 | 4 | 2 | 0 |
+| [white-space-valid.html](white-space-valid.html) | 14–19 | 6 | 5 | 1 | 0 |
+| [white-space-computed.html](white-space-computed.html) | 15–20 | 6 | 5 | 1 | 0 |
 | [white-space-invalid.html](white-space-invalid.html) | 14–19 | 6 | 6 | 0 | 0 |
-| [white-space-shorthand.html](white-space-shorthand.html) | 15–18, 20–21, 23–25, 27–29, 31–33, 35–37, 40–41, 44–48, 51–53, 55–57, 59–60, 62–63, 65–67, 70–71, 74–80, 83–87, 90–91 | 54 | 24 | 30 | 0 |
-| Total | | 72 | 38 | 34 | 0 |
+| [white-space-shorthand.html](white-space-shorthand.html) | 15–18, 20–21, 23–25, 27–29, 31–33, 35–37, 40–41, 44–48, 51–53, 55–57, 59–60, 62–63, 65–67, 70–71, 74–80, 83–87, 90–91 | 54 | 27 | 27 | 0 |
+| Total | | 72 | 43 | 29 | 0 |
 
 The [declaration test](../../crates/engine/src/css/typography_tests.rs)
-requires one declaration for `normal`, `pre`, `nowrap` and `pre-line` on valid
-lines 14–16 and 19 and computed lines 15–17 and 20. The [style test](../../crates/engine/tests/wpt/white_space.rs)
-compares the computed mode in four fresh documents, one per prior mode.
+requires one declaration for `normal`, `pre`, `nowrap`, `pre-wrap` and `pre-line`
+on valid lines 14–17 and 19 and computed lines 15–18 and 20. The [style test](../../crates/engine/tests/wpt/white_space.rs)
+compares the computed mode in five fresh documents, one per prior mode.
 The valid file's state check is a local control. Use the input as the
 keyword reference in both files and the explicit third argument for
 shorthand positives. Require the [six aliases](../../docs/decisions/123-space-flow.md)
 on shorthand lines 15–18 and 20–21, the [three nowrap calls](../../docs/decisions/124-nowrap.md)
-on lines 23–25 and the [three pre-line aliases](../../docs/decisions/130-text-breaks.md)
+on lines 23–25, the [three pre-wrap aliases](../../docs/decisions/147-preserve-wrap.md)
+on lines 27–29 and the [three pre-line aliases](../../docs/decisions/130-text-breaks.md)
 on lines 35–37 to parse once and compute to the reference in every document.
 
-Require zero declarations and all four prior values intact for the following
+Require zero declarations and all five prior values intact for the following
 groups. In all 72 cases, a following 73 px width must apply.
 
 - All six invalid file calls and shorthand lines 44–48, 83–87 and 90–91
   match by rejection.
-- `pre-wrap` and `break-spaces` fail on valid lines 17–18 and computed lines 18–19.
-- The other 30 positive shorthand calls fail. They include both orders of
-  `preserve-breaks nowrap` on lines 40–41, other modes and trimming controls.
+- `break-spaces` fails on valid line 18, computed line 19 and shorthand lines 31–33.
+- The other 24 positive shorthand failures cover both orders of
+  `preserve-breaks nowrap` on lines 40–41 and 22 trimming combinations.
 
 [ADR 122](../../docs/decisions/122-white-space-vectors.md) explains the
 selection. The separate `white-space-shorthand-longhands.html` and

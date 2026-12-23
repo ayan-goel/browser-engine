@@ -165,14 +165,14 @@ fn white_space(values: &[Token<'_>]) -> Option<WhiteSpace> {
     let [Name(first) | EscapedName(first), rest @ ..] = values else {
         return None;
     };
-    // Omitted components default to collapse and wrap. Preserve alone
-    // would wrap, so only admit it together with nowrap.
+    // Omitted components default to collapse and wrap.
     let is = |word| escaped::matches(first, word);
     match trim(rest) {
         [] if is("normal") || is("collapse") || is("wrap") => Some(Normal),
         [] if is("pre") => Some(Pre),
         [] if is("nowrap") => Some(NoWrap),
         [] if is("pre-line") || is("preserve-breaks") => Some(PreLine),
+        [] if is("pre-wrap") || is("preserve") => Some(PreWrap),
         [Name(second) | EscapedName(second)] => {
             let pair = |a, b| {
                 (is(a) && escaped::matches(second, b)) || (is(b) && escaped::matches(second, a))
@@ -183,6 +183,8 @@ fn white_space(values: &[Token<'_>]) -> Option<WhiteSpace> {
                 Some(NoWrap)
             } else if pair("preserve-breaks", "wrap") {
                 Some(PreLine)
+            } else if pair("preserve", "wrap") {
+                Some(PreWrap)
             } else {
                 pair("preserve", "nowrap").then_some(Pre)
             }

@@ -11,7 +11,7 @@ fn pinned_white_space() {
     let mut known = 0;
     let mut improvements = 0;
     for case in &cases {
-        let prior = ["normal", "pre", "nowrap", "pre-line"];
+        let prior = ["normal", "pre", "nowrap", "pre-line", "pre-wrap"];
         // Each reference must override every prior state. A dropped declaration
         // can agree with one of them, even when the input is a shorthand.
         let actual = prior.map(|value| {
@@ -26,15 +26,16 @@ fn pinned_white_space() {
                 WhiteSpace::Pre => "pre",
                 WhiteSpace::NoWrap => "nowrap",
                 WhiteSpace::PreLine => "pre-line",
+                WhiteSpace::PreWrap => "pre-wrap",
             }
         });
-        let expected = case.reference.map_or(prior, |keyword| [keyword; 4]);
+        let expected = case.reference.map_or(prior, |keyword| [keyword; 5]);
         let id = format!("{}:{} white-space:{}", case.file, case.line, case.input);
         match (case.known_gap(), actual) {
             (true, state) if state == prior => {
                 known += 1;
                 println!(
-                    "{id} known failure: expected {}, retained all four controls",
+                    "{id} known failure: expected {}, retained all five controls",
                     expected[0]
                 );
             }
@@ -55,5 +56,5 @@ fn pinned_white_space() {
         cases.len()
     );
     assert_eq!((failures, improvements), (0, 0));
-    assert_eq!((passed, known), (38, 34));
+    assert_eq!((passed, known), (43, 29));
 }

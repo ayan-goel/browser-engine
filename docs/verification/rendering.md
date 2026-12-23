@@ -296,15 +296,15 @@ on the rebuilt guest before integration.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in debug and release. Verify the [72 calls](../../tests/wpt/README.md#white-space-selection)
-separately from the Cargo test count. Require 20 accepted declarations,
-18 invalid rejections and 34 rejected positive calls. Check for 38 matches,
-34 known failures and no skips. Require each known failure to retain
-`normal`, `pre`, `nowrap` and `pre-line` in separate documents. Verify the following
+separately from the Cargo test count. Require 25 accepted declarations,
+18 invalid rejections and 29 rejected positive calls. Check for 43 matches,
+29 known failures and no skips. Require each known failure to retain
+`normal`, `pre`, `nowrap`, `pre-line` and `pre-wrap` in separate documents. Verify the following
 width in each. Review every changed result under [ADR 122](../decisions/122-white-space-vectors.md)
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 375 matches, 212 known failures and five skips across 592 observations.
+give 380 matches, 207 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run
@@ -330,6 +330,19 @@ paint at 4,095 and 4,096 scalars, refusal at 4,097 and cancellation.
 Run `sh tests/module.sh` and repeat the [partial paint check](../decisions/071-paint-checkpoint.md)
 on the rebuilt module. Compare [allocation requests](../../benchmarks/README.md#block-layout-storage)
 on the six retained workloads against `1f9d279`.
+
+For [pre-wrap](../decisions/147-preserve-wrap.md), run
+`cargo test --offline --locked -p engine --lib pre_wrap` in both profiles.
+The [geometry cases](../../crates/engine/src/styled/tests/pre_wrap.rs)
+use 10 px advances to check a 40 px exact fit and a 39 px wrap,
+nested edges, overflow hits, mixed modes, normalized breaks, image
+boundaries, alt width and default tab stops. The [replay checks](../../crates/engine/src/styled/tests/pre_wrap/replay.rs)
+compare the four spellings against explicit preformatted breaks at
+40 and 320 px, including every scene entry and RGBA byte. Check tab
+pixels against eight spaces, a 10,000-space sequence with a measurement
+counter, cancellation, and 4,095 through 4,097 scalars for text and tabs.
+Repeat the guest smoke and fixed paint checks above. Compare the six
+allocation workloads and twelve scene and frame streams against `f03f752`.
 
 ## Reader acceptance replay
 
