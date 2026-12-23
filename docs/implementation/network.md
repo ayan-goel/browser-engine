@@ -210,6 +210,11 @@ Check its result. An unexpected terminal exit is reaped. An unconfirmed
 wait retains capacity through another close or pool quarantine. Never
 retry the request. The [signed bridge](#signed-offline-broker) also
 polls the caller during Rust I/O.
+After cleanup, read [terminal evidence](../decisions/134-broker-reap.md)
+with `Tab::terminal(document)` or `Client::terminal(document)`. A match
+returns exit status, CPU microseconds and peak resident bytes for the
+last child on this tab. A running or unconfirmed child has no reading.
+`Cleanup::InvalidUsage` carries the reaped status without a measurement.
 The [child](../../crates/broker/src/ipc/child.rs) has no renderer connection.
 Do not include this executable, its synthetic peer or test trust in the app.
 

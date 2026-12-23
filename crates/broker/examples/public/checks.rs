@@ -46,7 +46,10 @@ pub fn run() {
             .err(),
         Some(Error::Policy)
     );
+    assert!(other.terminal(12).is_none());
     other.close().unwrap();
+    assert!(other.terminal(12).unwrap().peak_bytes > 0);
+    assert!(tab.terminal(5).is_none());
     assert_eq!(other.style_blocks(12), Err(Error::Stale));
     concurrent(&pool);
     // The first tab kept its child through all of that.

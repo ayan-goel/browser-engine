@@ -28,6 +28,9 @@ foreground generation again before committing a delivery.
 
 ## Wait ownership
 
+[ADR 134](134-broker-reap.md) replaces the status-only wait below with
+a matching wait4 and checked usage. It retains the same wait owner.
+
 Remove the worker and base before cleanup. Keep both streams until the
 first termination attempt returns to avoid provoking a broken pipe on a
 normal close. Release both even on failure. The [process owner](../../crates/broker/src/ipc/launch/process.rs)

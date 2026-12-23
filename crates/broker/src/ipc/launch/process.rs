@@ -1,4 +1,6 @@
-use crate::ipc::Cleanup;
+mod wait;
+
+use crate::ipc::{Cleanup, Terminal};
 use std::io;
 use std::os::unix::process::ExitStatusExt;
 use std::process::ExitStatus;
@@ -9,7 +11,7 @@ use std::time::{Duration, Instant};
 pub(crate) struct Process {
     child: Option<Child>,
     signalled: bool,
-    reaped: bool,
+    reap: Option<Result<Terminal, ExitStatus>>,
 }
 
 enum Child {
@@ -24,7 +26,7 @@ impl Process {
         Self {
             child: Some(Child::Owned(pid)),
             signalled: false,
-            reaped: false,
+            reap: None,
         }
     }
 
@@ -37,7 +39,7 @@ impl Process {
         Self {
             child: Some(Child::Script(waits.into_iter().collect())),
             signalled: false,
-            reaped: false,
+            reap: None,
         }
     }
 
@@ -49,7 +51,11 @@ impl Process {
     }
 
     pub(in crate::ipc) fn reaped(&self) -> bool {
-        self.reaped
+        self.reap.is_some()
+    }
+
+    pub(in crate::ipc) fn terminal(&self) -> Option<Terminal> {
+        self.reap?.ok()
     }
 
     pub(in crate::ipc) fn terminate(&mut self) -> Result<(), Cleanup> {
@@ -59,13 +65,13 @@ impl Process {
     }
 
     fn terminate_by(&mut self, until: Instant) -> Result<(), Cleanup> {
-        if self.reaped {
-            return Ok(());
+        if let Some(reap) = self.reap {
+            return self.checked(reap);
         }
         let child = self.child.as_mut().ok_or(Cleanup::LostChild)?;
         loop {
             match child.wait() {
-                Ok(Some(status)) => return self.finish(status),
+                Ok(Some(report)) => return self.finish(report.status, report.usage),
                 Ok(None) if !self.signalled => {
                     self.signalled = child.kill()?;
                 }
@@ -86,14 +92,28 @@ impl Process {
         }
     }
 
-    fn finish(&mut self, status: ExitStatus) -> Result<(), Cleanup> {
+    fn finish(&mut self, status: ExitStatus, usage: Option<(u64, u64)>) -> Result<(), Cleanup> {
         // A stop notification is not a terminal wait. Keep exclusive
         // ownership even if an unexpected tracer caused this notification.
         if status.code().is_none() && status.signal().is_none() {
             return Err(Cleanup::Nonterminal);
         }
+        // INVARIANT: The wait was consumed even if conversion failed.
+        // Never signal again or reserve a slot for a reaped child.
         self.child = None;
-        self.reaped = true;
+        let reap = usage
+            .map(|(cpu_micros, peak_bytes)| Terminal {
+                status,
+                cpu_micros,
+                peak_bytes,
+            })
+            .ok_or(status);
+        self.reap = Some(reap);
+        self.checked(reap)
+    }
+
+    fn checked(&self, reap: Result<Terminal, ExitStatus>) -> Result<(), Cleanup> {
+        let status = reap.map_err(Cleanup::InvalidUsage)?.status;
         if status.success() || (self.signalled && status.signal() == Some(libc::SIGKILL)) {
             Ok(())
         } else {
@@ -110,7 +130,7 @@ impl Child {
             Self::Script(_) => return Ok(true),
         };
         // SAFETY: Only the exclusively owned, positive PID that just
-        // returned zero from waitpid is eligible. Exit still needs a wait.
+        // returned zero from wait4 is eligible. Exit still needs a wait.
         if unsafe { libc::kill(pid, libc::SIGKILL) } == 0 {
             return Ok(true);
         }
@@ -121,23 +141,20 @@ impl Child {
         Err(Cleanup::Signal(error.kind()))
     }
 
-    fn wait(&mut self) -> io::Result<Option<ExitStatus>> {
-        let pid = match self {
-            Self::Owned(pid) => *pid,
+    fn wait(&mut self) -> io::Result<Option<wait::Report>> {
+        match self {
+            Self::Owned(pid) => wait::poll(*pid),
             #[cfg(test)]
             Self::Script(results) => {
-                return results
+                let status = results
                     .pop_front()
-                    .unwrap_or_else(|| Err(io::Error::from_raw_os_error(libc::ECHILD)));
+                    .unwrap_or_else(|| Err(io::Error::from_raw_os_error(libc::ECHILD)))?;
+                // Supply valid counters for status-only fault scripts.
+                Ok(status.map(|status| wait::Report {
+                    status,
+                    usage: Some((1, 1)),
+                }))
             }
-        };
-        let mut raw = 0;
-        // SAFETY: Only our positive PID is eligible. The status buffer is
-        // writable and interpreted only after a matching wait result.
-        match unsafe { libc::waitpid(pid, &mut raw, libc::WNOHANG) } {
-            0 => Ok(None),
-            n if n == pid => Ok(Some(ExitStatus::from_raw(raw))),
-            _ => Err(io::Error::last_os_error()),
         }
     }
 }
@@ -146,7 +163,7 @@ impl Drop for Process {
     fn drop(&mut self) {
         // A standalone tab or the pool itself can disappear before a
         // successful close. Surface any final failure without logging input.
-        if !self.reaped
+        if !self.reaped()
             && let Err(failure) = self.terminate()
         {
             failure.report_on_drop();
@@ -156,3 +173,6 @@ impl Drop for Process {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod usage_tests;

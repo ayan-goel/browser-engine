@@ -112,6 +112,7 @@
 | [131 · Bound broker study](131-bound-broker.md) | Isolated study | M4, A03, S01–S04, signed wire 3 controls, exclusive Foundation wait and ignored termination |
 | [132 · Signed access and launch](132-signed-access.md) | Opt-in offline | M4, A03, S01–S03, five instrumented roles and a development-signed bound renderer |
 | [133 · Suspended child study](133-owned-launch.md) | Isolated study | M4, A03, S01–S04, dynamic guest identity, sole wait owner and limits of suspension |
+| [134 · Broker terminal usage](134-broker-reap.md) | Offline | M4, A03, N01–N02, S02–S03, exclusive wait4, per-child usage and forced Stop |
 | [135 · Public certificate admission](135-status-veto.md) | Public use blocked | M4, F03, S04, per-hop TLS refusal without fresh authenticated revocation and CT evidence |
 | [140 · Signed executable evidence](140-signed-evidence.md) | Opt-in offline | M4, A03, S01–S04, arm64 files, module placement and direct dependencies |
 

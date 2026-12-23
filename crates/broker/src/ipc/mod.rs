@@ -37,6 +37,15 @@ use std::io;
 
 pub use resources::Delivery;
 
+/// One owned child's terminal wait. CPU includes user and system time.
+/// An abnormal exit can have valid measurements. Always check cleanup.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Terminal {
+    pub status: std::process::ExitStatus,
+    pub cpu_micros: u64,
+    pub peak_bytes: u64,
+}
+
 /// Local supervisor evidence. Never accepted or emitted on a child pipe.
 #[derive(Debug, Eq, PartialEq)]
 pub enum Cleanup {
@@ -45,6 +54,7 @@ pub enum Cleanup {
     Signal(io::ErrorKind),
     LostChild,
     Nonterminal,
+    InvalidUsage(std::process::ExitStatus),
     UnexpectedExit(std::process::ExitStatus),
 }
 

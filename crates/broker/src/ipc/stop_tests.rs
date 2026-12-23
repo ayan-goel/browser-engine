@@ -91,6 +91,7 @@ fn blocked(writing: bool, cancel: bool) {
         }
     );
     assert!(tab.occupied());
+    assert!(tab.terminal(1).is_none());
     assert!(!tab.expects([1, 1, 2]));
     assert_eq!(
         tab.fetch(1, Subresource::Image, "x", &stop).err(),
@@ -120,6 +121,7 @@ fn blocked(writing: bool, cancel: bool) {
     );
     tab.close().unwrap();
     assert!(!tab.occupied());
+    assert!(tab.terminal(1).unwrap().status.success());
     tab.close().unwrap();
 }
 

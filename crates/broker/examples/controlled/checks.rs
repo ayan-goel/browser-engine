@@ -88,6 +88,8 @@ pub fn run() {
         tab.fetch(8, Subresource::Style, "color.css", &stop),
         Err(Error::Stale)
     ));
+    assert!(tab.terminal(8).is_some());
+    assert!(tab.terminal(9).is_none());
     tab.navigate(10, "https://fixture.test/color.html", &stop)
         .unwrap();
     tab.close().unwrap();

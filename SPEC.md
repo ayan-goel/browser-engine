@@ -252,7 +252,12 @@ Stop or expiry during either pipe direction retires the generation. Drop
 both pipe ends and confirm terminal child status before releasing capacity.
 Report cleanup failure separately from the triggering operation. Keep
 unconfirmed children out of circulation without blocking on a pipe or
-an unlimited wait.
+an unlimited wait. For each ordinary Rust child on Linux and macOS,
+obtain terminal status, CPU microseconds and peak resident bytes from
+[one matching wait](docs/decisions/134-broker-reap.md). Keep the evidence
+local to the owning tab and document. Fail checked cleanup on invalid
+usage even when a terminal wait releases the slot. Keep immediate SIGKILL
+and the 250 ms polling allowance, including for a child ignoring SIGTERM.
 
 For the [offline broker study](docs/decisions/058-broker-service.md), bind
 both XPC peers and check the nested controlled broker before each launch.
@@ -595,6 +600,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.76-signed-evidence.1 | 2026-12-22 | [Signed artifact observations](docs/progress.md#signed-artifact-observations) associate the five local executables with a checked source tree and embedded module (M4, A03, S01–S04). |
 | 0.76-owned-launch.1 | 2026-12-22 | [Suspended child study](docs/progress.md#suspended-child-study) tests dynamic validation and sole wait ownership on local fixtures (M4, A03, S01–S04). No gate change. |
 | 0.76-status-veto.1 | 2026-12-22 | M4, F03, S04 [Public certificate admission](docs/progress.md#public-certificate-admission) refuses a valid path and name without authenticated status. No activation. |
+| 0.76-broker-reap.1 | 2026-12-22 | [Broker terminal usage](docs/progress.md#broker-terminal-usage) checks per-child accounting and forced Stop in the Rust owner (M4, A03, N01–N02, S02–S03). No gate change. |
 | 0.75 | 2026-12-22 | [Pre-line guest calibration](docs/progress.md#pre-line-guest-calibration) requires the same two distinct partial surfaces on the combined renderer (R06, R08–R09, S03). |
 | 0.75-signed-access.1 | 2026-12-22 | [Development-signed access checks](docs/progress.md#development-signed-access-checks) combine the five-role fixture with a bound Raster launch (A03, S01–S03). |
 | 0.75-issuer-seven.1 | 2026-12-22 | M4, F03, S04 [DHL issuer archive](docs/progress.md#dhl-issuer-archive) matches the ninth missing DER and checks its historical CA path offline. Six gaps remain. No trust or gate change. |
