@@ -87,6 +87,44 @@ Repeat engine tests with `--release` and guest tests without it. The
 [serial isolation run](../../tests/isolated.sh) includes all eight local
 guest groups on the same release module as the other document tests.
 
+## Functional selector lists
+
+Run the [48 selector rows](../../tests/compat/selector_lists.md) on Linux
+with Rust 1.88.0. Run each test command again with `--release` using
+the same release guest. Keep the attribute, structural and pinned
+denominators separate.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.88.0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+sha256sum -c tests/wpt/SHA256SUMS
+sha256sum -c tests/fixtures/SHA256SUMS
+nice -n 12 cargo test --offline --locked -p engine --lib css:: -- --nocapture
+nice -n 12 cargo test --offline --locked -p engine --test selector_lists --test wpt --test structural --test attributes --example viewport-alloc --no-fail-fast -- --nocapture
+nice -n 12 sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+nice -n 12 cargo test --offline --locked -p isolator --features paint-checkpoint --test selector_lists --lib --no-fail-fast -- --test-threads=1 --nocapture
+nice -n 12 cargo clippy --offline --locked -p engine --lib --tests --example viewport-alloc -- -D warnings
+nice -n 12 cargo clippy --offline --locked -p isolator --features paint-checkpoint --lib --test selector_lists -- -D warnings
+```
+
+Require [specificity and admission checks](../../crates/engine/src/css/selector/list_tests.rs)
+at depths 3–5, 2,047–2,049 body bytes, 31–33 slots and 15–17 attribute
+and child tests. Check both outer orders. For the edited links expect
+widths 9/5, 9/9, 9/5 and 5/5 px in current order. Move x after y in the
+third frame. Cancel before each successful paint, then check both sides
+of the right edge for pixels and hits. Require the [nested rule](../../crates/engine/examples/viewport-alloc/structural.rs)
+to add the same allocation requests and bytes over the ordinary rule
+at 8 and 8,192 siblings. Retain the [structural controls](#structural-selectors).
+
+Compare every [guest reply](../../crates/isolator/tests/selector_lists.rs)
+byte with native output, then check the title, all 160 pixels and
+all 160 hit targets per mask independently. The three links are
+3 px high. The blue top link is 10 px wide, the last link 12 px.
+The middle spans 15 px for masks 0 and 1, 8 px for 2 and 3. The
+middle and last links are red for 0 and 2, blue for 1 and 3. The
+rest is white and has no link. Report both original paint observations
+and any diagnostics separately without adjusting them.
+
 ## Structural selectors
 
 Use the [48 local inputs](../../tests/compat/structural.md) with

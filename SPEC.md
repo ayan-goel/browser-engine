@@ -408,18 +408,33 @@ owner and the ordinary service builds separate.
   attribute presence, equality, whitespace tokens, dash prefixes and
   nonempty prefixes and suffixes. Use HTML name and value casing with
   explicit ASCII `i` and exact `s` overrides. Count each test like a
-  class. Reject the entire list for unsupported syntax, more than 16
-  attribute tests in one arm or over 512 UTF-8 bytes inside one bracket
-  pair. Read DOM strings only. Preserve inline style restrictions and
-  never use selector text as a resource reference.
+  class. Reject unsupported syntax and bracket bodies over 512 UTF-8
+  bytes under the list recovery rules below. Reject the entire list for
+  more than 16 attribute tests in one outer arm. Read DOM strings only.
+  Preserve inline style restrictions and never use selector text as a
+  resource reference.
   In [structural selectors](docs/decisions/192-structural.md), count
   element siblings in current DOM order starting at one, including hidden
   elements. Support `:first-child`, `:last-child`, `:only-child` and
   `:nth-child()` with odd, even, integers and signed An+B for nonnegative
-  n. Each contributes one class. Reject the entire list for unsupported
-  syntax, more than 16 such tests per arm, more than 64 UTF-8 bytes per
-  argument or a coefficient magnitude above 1,000,000. Recompute positions
+  n. Each contributes one class. Reject unsupported syntax, arguments
+  over 64 UTF-8 bytes and coefficient magnitudes above 1,000,000 under
+  the list recovery rules below. Reject the entire list for more than
+  16 such tests per outer arm. Recompute positions
   after edits without repeated sibling scans or retained style fields.
+  For [functional selector lists](docs/decisions/197-selector-lists.md),
+  admit compound arguments only. Match any arm for `:is()` and `:where()`
+  and require every arm to miss for `:not()`. Use the greatest valid
+  argument specificity even on a nonmatching arm, except that `:where()`
+  always adds zero.
+  Inside positive `:is()` and `:where()` only, discard invalid arms
+  including unsupported attribute or child syntax. No surviving arms
+  means no match. Reject invalid arguments anywhere under negation
+  to avoid widening it. Keep the outer selector list strict.
+  Limit each function body to 2,048 UTF-8 bytes and nesting to four
+  levels. Share 32 argument slots and the existing attribute and child
+  test counts across one outer arm. Exhaustion rejects the entire rule.
+  Reuse existing sibling positions without expanding alternatives.
   For [normal flow](docs/decisions/118-display-flow.md), compute `display:flow`
   as `block`. Combine `flow` with either `block` or `inline` in either order
   to select that existing display mode. Reject the whole declaration for
@@ -986,6 +1001,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
 | 0.88-study-tabs.1 | 2026-12-23 | [Offscreen tab selection](docs/progress.md#offscreen-tab-selection) checks local reader identity, close, zoom and background delivery (M7, D01, B01–B05). |
+| 0.88-selector-lists.1 | 2026-12-23 | [Functional selector lists](docs/progress.md#functional-selector-lists) add bounded compound alternatives and exclusions to the offline cascade (M6, X1, R03, R05–R06, R08–R09, S03, V01–V04). |
 | 0.87 | 2026-12-23 | [Directory and layout verification](docs/progress.md#directory-and-layout-verification) covers 240 local observations, paired layout timings and offscreen chapter selection (M6, M7, X1, D01, R05–R09, S03). |
 | 0.87-directory.1 | 2026-12-23 | [Directory rows](docs/progress.md#directory-rows) check selection, wrapping, color and destination boundaries together (M6, X1, R05–R09, V01–V04). |
 | 0.87-field-notes.1 | 2026-12-23 | [Offscreen Field Notes](docs/progress.md#offscreen-field-notes) explores the local start screen and chapter selection (M7, D01, B01–B05). No shipping change. |
