@@ -5,7 +5,9 @@ use crate::css::{Edges, OverflowWrap};
 pub(super) struct InlineBox<'a> {
     pub style: &'a Computed,
     pub link: Option<usize>,
-    pub anchor: Option<&'a str>,
+    // Borrow the DOM string header for one layout. A slice adds a length
+    // word to every inline span, even on lines without IDs or controls.
+    pub anchor: Option<&'a String>,
     pub basis: f64,
 }
 
@@ -25,7 +27,7 @@ impl<'a> InlineBox<'a> {
         Self {
             style,
             link,
-            anchor: anchor.map(String::as_str),
+            anchor,
             basis: flow.block.width,
         }
     }

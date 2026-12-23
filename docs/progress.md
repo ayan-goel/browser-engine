@@ -8,6 +8,45 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline storage
+
+**2026-12-23 · Revision 0.92-span.1 · M6 · R06, R08, V01–V04**
+
+On Linux x86-64 with Rust 1.88.0, [static controls](decisions/210-form-paint.md)
+increased the largest inline payload by eight bytes. The new
+[storage test](../crates/engine/src/styled/atomic/placement_tests.rs)
+failed at 96 bytes per span. A pending word and its line both use
+vectors of spans, so ordinary text pages paid for the new variant too.
+An [inline box](../crates/engine/src/styled/inline.rs) can borrow
+the existing DOM String through layout using a single pointer.
+Looking up an ID now reads the length through that pointer. No new
+allocation, owned text, unsafe conversion or additional lifetime in
+the finished scene. Keep the same representation for flex items.
+The edge shrank from 48 bytes to 40 and the span returned to 88.
+
+[Viewport allocation checks](verification/rendering.md#inline-storage)
+recorded identical totals across 100 measured resizes per case.
+Counts stayed fixed and requested bytes returned to the `87b1f41`
+values. These are cumulative requests during layout, excluding paint.
+
+| Page | Calls | Bytes at `666529f` | Bytes with compact anchors |
+| --- | ---: | ---: | ---: |
+| Index | 1,343 | 150,431 | 142,303 |
+| Guide | 650 | 74,183 | 70,215 |
+| Color | 753 | 104,940 | 100,428 |
+| 1,000 nodes | 521 | 536,433 | 536,369 |
+| 10,000 nodes | 5,029 | 7,277,253 | 7,277,189 |
+| 100,000 nodes | 50,035 | 62,544,909 | 62,544,845 |
+
+Against `666529f` both cascade captures matched 180,243,611 bytes,
+including the generated theme with borders. Both profiles passed
+492 engine tests, 61 integration tests including 592 pinned observations,
+11 viewport allocation tests, 17 guest comparisons, all seven isolator
+library tests and strict engine Clippy. The unchanged v2 and v4 pauses
+observed 29,760 then 62,400 pixels and 31,040 then 63,680 respectively.
+This entry covers Linux only. Repeat the Apple rebuild and signing
+checks before accepting the new guest.
+
 ## Visual and DOM verification
 
 **2026-12-23 · Revision 0.92 · M5, M6 · J01–J03, R05–R09, S03, X1**

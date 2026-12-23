@@ -98,3 +98,13 @@ fn scene_storage_fits_one_placement_vector_and_tag() {
     );
     assert!(bytes <= 136, "scene uses {bytes} bytes");
 }
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn inline_controls_fit_the_existing_span_budget() {
+    use crate::styled::inline::Span;
+    // Both the pending word and the current line store spans by value.
+    // Preserve the pre-control size on the two 64-bit fixture hosts.
+    let bytes = size_of::<Span>();
+    assert!(bytes <= 88, "inline span uses {bytes} bytes");
+}

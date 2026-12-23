@@ -462,6 +462,24 @@ including `--test space_trim`, [fixed paint observations](../decisions/071-paint
 and [paired setup and full layout controls](../../benchmarks/flow-cost.md#reproduction).
 Keep the same font callback, masks, frame bytes and allocation requests.
 
+## Inline storage
+
+Run the [storage controls](../../crates/engine/src/styled/atomic/placement_tests.rs)
+with Rust 1.88.0 in debug and release. Keep each 64-bit span within
+88 bytes. Repeat the [allocation capture](../../benchmarks/viewport_alloc.py)
+from clean checkouts on Linux, first at `666529f` and then at the
+candidate. Compare all six cases after three warmups. Report the
+range if the 100 samples differ. Retain the existing frame and link
+checks even if allocation counts improve.
+
+```sh
+cargo test --offline --locked -p engine --lib styled::atomic::placement_tests
+cargo test --offline --locked --release -p engine --lib styled::atomic::placement_tests
+python3 -B benchmarks/viewport_alloc.py --capture >target/inline-alloc.txt
+python3 -B benchmarks/viewport_alloc.py target/inline-alloc.txt
+sh benchmarks/cascade.sh 666529f HEAD
+```
+
 ## Scene storage
 
 For [ADR 185](../decisions/185-scene-storage.md), run the [three-build

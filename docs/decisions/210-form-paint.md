@@ -48,6 +48,11 @@ Keep the [compiled worker](080-offline-page.md) separate. Its property
 edits remain in the existing private map. Neither an edit to that map
 nor painting a field initiates a submission or creates a new input path.
 
+The inline replacement shares storage with ordinary text spans.
+The [compact anchor change](../progress.md#inline-storage) restores
+the earlier 88-byte span ceiling on 64-bit hosts while retaining the
+complete control value.
+
 ## Verification and rollback
 
 Run the [local matrix and guest checks](../../tests/compat/form_paint.md)

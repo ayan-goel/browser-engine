@@ -41,7 +41,7 @@ pub(super) fn collect<'a>(
                 edge = Some(InlineBox {
                     style,
                     link: entry.link,
-                    anchor: entry.anchor(input).map(String::as_str),
+                    anchor: entry.anchor(input),
                     basis: if measuring { 0. } else { flow.block.width },
                 });
                 height = flow.block.dimensions(style).1;
