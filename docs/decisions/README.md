@@ -109,6 +109,7 @@
 | [128 · Bound Raster service](128-bound-raster.md) | Opt-in offline | M4, A03, B13, N01–N02, S01–S04, parent launch requirements, Foundation ownership and aggregate accounting limits |
 | [129 · Composed access checks](129-composition-access.md) | Test only | M4, A03, S01–S02, external denials on five instrumented roles and two signed receiver checks |
 | [130 · Preserve line breaks in collapsed text](130-text-breaks.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, pre-line, three shorthand aliases and inline boundaries |
+| [131 · Bound broker study](131-bound-broker.md) | Isolated study | M4, A03, S01–S04, signed wire 3 controls, exclusive Foundation wait and ignored termination |
 | [132 · Signed access and launch](132-signed-access.md) | Opt-in offline | M4, A03, S01–S03, five instrumented roles and a development-signed bound renderer |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

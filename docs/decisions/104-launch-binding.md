@@ -61,6 +61,10 @@ authorization decision.
 
 ## Adoption requires a separate design
 
+[ADR 131](131-bound-broker.md) exercises the broker listener with a
+separate Foundation owner. Ignored SIGTERM prevents adoption. The
+following requirements still apply to both ordinary services.
+
 - Neither default service uses Foundation to own its child. The public macOS 27.2
   SDK spawn headers examined here expose no equivalent setter for these
   existing calls. Do not use undocumented symbols. The app targets macOS

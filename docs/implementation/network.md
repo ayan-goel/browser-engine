@@ -371,6 +371,9 @@ storage. A local refusal may consume a session operation without writing a
 pipe request. Validate those counters separately. See the
 [contract](../decisions/097-broker-service.md#packaged-service).
 
-The [synthetic launch check](../verification.md#launch-binding-check)
-does not replace the broker's Rust child owner. See
-[ADR 104](../decisions/104-launch-binding.md) for the remaining constraints.
+The [listener](../../crates/platform-macos/Broker/Service/BrokerService.swift)
+and caller lease also compile into a [separate experiment](../decisions/131-bound-broker.md).
+The ordinary entry configures the Rust pool, and its
+[document owner](../../crates/platform-macos/Broker/Service/Document.swift)
+contains the lease callback into the bridge. Only the study links a
+Foundation owner. It has no safe SIGKILL operation.

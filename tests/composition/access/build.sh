@@ -100,7 +100,8 @@ rustc --edition 2024 -O -D warnings "$broker/Service/bridge.rs" --crate-type sta
     --extern "resources=$out/libresources.rlib" -o "$work/libservice.a"
 compile -D PACKAGED_RENDERER -import-objc-header "$broker/Service/Bridge.h" \
     "$src/Identity.swift" "$broker/Channel.swift" "$broker/BrokerPipe.swift" \
-    "$broker/Service/Document.swift" "$broker/Service/Lease.swift" "$work/Broker/main.swift" \
+    "$broker/Service/BrokerService.swift" "$broker/Service/Document.swift" \
+    "$broker/Service/Lease.swift" "$work/Broker/main.swift" \
     "$work/libservice.a" -o "$bundle/Contents/MacOS/Broker"
 service Controlled "$identifier.broker" child BrokerCDHash
 

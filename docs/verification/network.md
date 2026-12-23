@@ -918,6 +918,34 @@ no cookie or referrer in a later GET, no preload, and a stale policy
 read after close. Wire 2 must still reject unsupported fields. See
 [ADR 097](../decisions/097-broker-service.md#static-response-policy).
 
+### Bound broker study
+
+On arm64 macOS 14.4+ with a suitable SDK and cached Cargo dependencies,
+run [`sh tests/broker-binding/run.sh`](../../tests/broker-binding/run.sh)
+from the repository root. This is an opt-in, offscreen ad hoc build.
+Check exact sandbox grants, child inheritance, hardened runtime, pairing
+and chain of pins. Require `errSecCSReqFailed` independently for an
+incorrect tool identifier and an incorrect hash. No substitution or
+diagnostic report access is part of this test.
+
+For each build, require an inheritable writer to yield immediate EOF
+before the first request, then an exact 1,734-byte color document and
+checked release. On document 2 require the same delivery, a flushed
+`BR` prefix from `held.png` followed by would-block, and caller Stop.
+Require no returned payload. Check the separate release result, refuse
+the retired number and request document 3 on the same XPC connection.
+
+- The ordinary example must terminate by SIGTERM within 250 ms of
+  cleanup and permit the third delivery and normal close.
+- The second example enables its stdio, environment and cwd assertions
+  and ignores SIGTERM. Require it still running after 250 ms, then exit
+  1 and EOF from its own fallback. Require failed release and refusal of
+  the third open. The [client](../../tests/broker-binding/client/main.swift)
+  requires actual XPC callbacks in both refusal cases.
+
+See [ADR 131](../decisions/131-bound-broker.md). This experiment does
+not exercise the Rust pool or qualify either launch path for public use.
+
 ### Packaged broker
 
 On arm64 macOS 14 or later with offline dependencies, run

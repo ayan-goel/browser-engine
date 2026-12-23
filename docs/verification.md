@@ -157,6 +157,10 @@ deadline starting before preflight. No timeout or unexplained signal
 counts as a pass. See [ADR 104](decisions/104-launch-binding.md)
 for limits on applying this result to the services.
 
+The separate [bound broker study](verification/network.md#bound-broker-study)
+uses the same launch constraint in Broker.xpc. Run it independently to
+check the limits of cooperative termination.
+
 ## D0 · Documentation
 
 Check local paths, anchors, tables, case IDs, decision index and status claims.

@@ -272,6 +272,14 @@ bound both directions and use one monotonic deadline and caller lease.
 Require checked cleanup on release, expiry or caller loss. Retire a failed
 owner before another load. Grant no network access and keep probes separate.
 
+In the separate [broker owner study](docs/decisions/131-bound-broker.md)
+on macOS 14.4+, launch only the pinned synthetic tool under the same
+preflight and OS requirement. Limit the signed service to fixed wire 3
+fixtures. Check stream inheritance, exact delivery, terminal status,
+partial Stop and explicit recovery. A tool ignoring SIGTERM must fail
+checked release even if it exits later. Never signal a numeric PID or
+share Foundation's wait rights. Keep the packaged Rust owner unchanged.
+
 The [signed composition](docs/decisions/096-signed-pages.md) connects
 the Rust coordinator to both XPC services in a profile-free offline
 build. Resolve only compiled test responses. Release the document broker
@@ -573,6 +581,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.75-bound-raster.1 | 2026-12-22 | [Bound Raster service](docs/progress.md#bound-raster-service) adds an opt-in v4 owner for M4, A03, B13, N01–N02 and S01–S04. No gate change. |
 | 0.75-composition-access.1 | 2026-12-22 | [Composed access checks](docs/progress.md#composed-access-checks) for all five test roles and both signed service connections (M4, A03, S01–S02). |
 | 0.75-text-breaks.1 | 2026-12-22 | [Preserved line breaks](docs/progress.md#preserved-line-breaks) in wrapping, collapsed text and three shorthand aliases. All six allocation workloads match. Partial paint remains open (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
+| 0.75-bound-broker.1 | 2026-12-22 | [Bound broker study](docs/progress.md#bound-broker-study) checks a separate XPC owner and the limits of SIGTERM (M4, A03, S01–S04). No gate change. |
 | 0.74.1 | 2026-12-22 | [Cross-platform controls](docs/progress.md#cross-platform-controls) replay retained Apple measurements in the source suite (V03–V04, S03). |
 | 0.74 | 2026-12-22 | [Combined guest controls](docs/progress.md#combined-guest-controls) check RGB policy and partial paint after the whitespace and color changes (R05–R09, S02–S03, X1). |
 | 0.74-nowrap.1 | 2026-12-22 | [Collapsed text without wrapping](docs/progress.md#collapsed-text-without-wrapping) adds nowrap and both collapse aliases in styled fixture flow (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

@@ -157,8 +157,12 @@ cover blocked reads and writes and retention of unconfirmed slots.
 reply and explicit recovery on the same service. The separate
 [packaged broker check](verification/network.md#packaged-broker) observed
 the stalled child disappear after abrupt signed caller loss. This does
-not prove its wait status or cover all phases. Review the production
-broker, descriptor provenance, inheritance and service lifetime before public use.
+not prove its wait status or cover all phases. In the separate
+[bound broker study](decisions/131-bound-broker.md), the controlled child
+could ignore SIGTERM beyond the cleanup window. The ordinary service
+still needs atomic launch binding with safe forced termination.
+Review the production broker, descriptor provenance, inheritance and
+service lifetime before public use.
 
 | Case | Evidence in tree | Next check |
 | --- | --- | --- |
