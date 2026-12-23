@@ -23,6 +23,28 @@ impl<'a> Contexts<'a> {
         }
     }
 
+    pub fn table(
+        &mut self,
+        grid: &'a table::Grid<'a>,
+        probe: Option<table::Probe>,
+        lines: &mut Lines<'a>,
+        flow: &mut Flow<'a>,
+        pending: &mut Vec<Visit<'a>>,
+    ) {
+        if flow.atomic.probe.is_some() {
+            lines.finish(flow, None);
+            flow.atomic.probe.as_mut().unwrap().table(grid);
+        } else if let Some(probe) = probe {
+            lines.finish(flow, None);
+            lines.widest = lines.widest.max(flow.block.x + grid.nested_width(probe));
+        } else {
+            self.suspended
+                .push(lines.finish_block(flow, Default::default()));
+            self.block_style = grid.open(flow, self.block_style, pending);
+            lines.block_font = self.block_style.font;
+        }
+    }
+
     pub fn resume(
         &mut self,
         action: Visit<'a>,
@@ -41,6 +63,10 @@ impl<'a> Contexts<'a> {
                     .close(lines, flow, sizes);
             }
             Visit::Boundary(_) | Visit::ResumeSequence => unreachable!("source traversal only"),
+            Visit::Flex(cursor) => {
+                self.block_style = cursor.advance(flow, lines, pending, sizes);
+                lines.block_font = self.block_style.font;
+            }
             Visit::Table(cursor) => {
                 lines.finish(flow, None);
                 self.block_style = cursor.advance(flow, pending);

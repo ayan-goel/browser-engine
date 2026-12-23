@@ -68,20 +68,7 @@ pub(super) fn walk<'a>(
                 if style.display.is_table()
                     && let Some(grid) = tables.get(id)
                 {
-                    if flow.atomic.probe.is_some() {
-                        lines.finish(&mut flow, None);
-                        flow.atomic.probe.as_mut().unwrap().table(grid);
-                    } else if let Some(probe) = probe {
-                        lines.finish(&mut flow, None);
-                        lines.widest = lines.widest.max(flow.block.x + grid.nested_width(probe));
-                    } else {
-                        contexts
-                            .suspended
-                            .push(lines.finish_block(&mut flow, Default::default()));
-                        contexts.block_style =
-                            grid.open(&mut flow, contexts.block_style, &mut pending);
-                        lines.block_font = contexts.block_style.font;
-                    }
+                    contexts.table(grid, probe, &mut lines, &mut flow, &mut pending);
                     continue;
                 }
                 if style.display == Display::RubyBase
@@ -157,7 +144,7 @@ pub(super) fn walk<'a>(
                         style,
                         &flow.scene,
                         dimensions,
-                        node.parent == Some(input.doc.root()) || style.display.is_flow_root(),
+                        node.parent == Some(input.doc.root()) || style.display.independent(),
                     );
                     let parent = std::mem::replace(&mut flow.block, child);
                     if let Some(number) = ordinal {
@@ -231,6 +218,25 @@ pub(super) fn walk<'a>(
             }
             _ => continue,
         };
+        if style.display.is_flex() {
+            if let Some(probe) = probe {
+                // Atomic variants already took the cell-span path above.
+                let bounds = sizes.boxes[&id];
+                let width = match probe {
+                    table::Probe::Min => bounds.minimum,
+                    table::Probe::Max => bounds.preferred,
+                };
+                lines.widest = lines.widest.max(flow.block.x + width);
+            } else {
+                let parent = visit::Entry {
+                    id,
+                    inherited: style,
+                    link,
+                };
+                pending.push(flex::row(parent, input, &flow, sizes));
+            }
+            continue;
+        }
         Visit::children(&mut pending, &node.children, style, link);
         if let Some(plan) = plan {
             plan.prepend(id, style, &mut pending);

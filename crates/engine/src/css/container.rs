@@ -4,6 +4,7 @@ use super::{Computed, Display, Length, declaration::Choice};
 pub(super) struct Context {
     inline_size: bool,
     pub in_run_in: bool,
+    pub flex_item: bool,
     block_width: Option<f64>,
     pub query_width: Option<f64>,
 }
@@ -14,6 +15,8 @@ impl Context {
         // The style map survives resize. Only propagate content widths
         // independent of the viewport, following normal flow's percentage basis.
         let block_width = match style.display {
+            // Even a definite flex basis can shrink after cascade.
+            _ if self.flex_item && style.display != Display::Contents => None,
             // Content can widen even a declared table or cell. Its used
             // width is unavailable until layout has measured every row.
             Display::None
@@ -32,7 +35,10 @@ impl Context {
             | Display::Contents
             | Display::RunIn
             | Display::RunInListItem => self.block_width,
-            Display::Block
+            Display::Flex
+            | Display::InlineFlex
+            | Display::RunInFlex
+            | Display::Block
             | Display::BlockRuby
             | Display::ListItem
             | Display::FlowRoot
@@ -62,6 +68,8 @@ impl Context {
         };
         Self {
             inline_size,
+            flex_item: style.display.is_flex()
+                || self.flex_item && style.display == Display::Contents,
             in_run_in: (style.display.is_run_in() || self.in_run_in)
                 && !style.display.is_block()
                 && !style.display.is_atomic(),

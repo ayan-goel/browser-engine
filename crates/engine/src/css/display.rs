@@ -30,9 +30,13 @@ pub enum Display {
     InlineFlowRootListItem,
     RunInFlowRoot,
     RunInFlowRootListItem,
+    Flex,
+    InlineFlex,
+    RunInFlex,
 }
 
 enum Inner {
+    Flex,
     Flow,
     Ruby,
     FlowRoot,
@@ -70,6 +74,9 @@ impl Display {
             [Name(s) | EscapedName(s)] if escaped::matches(s, "inline-block") => {
                 return Some(Self::InlineBlock);
             }
+            [Name(s) | EscapedName(s)] if escaped::matches(s, "inline-flex") => {
+                return Some(Self::InlineFlex);
+            }
             _ => {}
         }
         // Only one identifier per role is valid. Dropping a duplicate or an
@@ -80,6 +87,9 @@ impl Display {
         for token in values {
             match token {
                 Space => continue,
+                Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "flex") => {
+                    inner = Some(Inner::Flex)
+                }
                 Name(s) | EscapedName(s) if inner.is_none() && escaped::matches(s, "table") => {
                     inner = Some(Inner::Table)
                 }
@@ -109,6 +119,10 @@ impl Display {
         }
         match (outside, inner, list) {
             (None, None, false) => None,
+            (None | Some(Self::Block), Some(Inner::Flex), false) => Some(Self::Flex),
+            (Some(Self::Inline), Some(Inner::Flex), false) => Some(Self::InlineFlex),
+            (Some(Self::RunIn), Some(Inner::Flex), false) => Some(Self::RunInFlex),
+            (_, Some(Inner::Flex), _) => None,
             (None | Some(Self::Block), Some(Inner::Table), false) => Some(Self::Table),
             (_, Some(Inner::Table), _) => None,
             // Ruby alone defaults to inline. Internal roles never take an outer keyword.

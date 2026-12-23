@@ -9,12 +9,7 @@ mod size;
 pub(super) use place::Cursor;
 pub(super) use size::{Blocks, Probe, image_width};
 
-#[derive(Clone, Copy)]
-struct Entry<'a> {
-    id: NodeId,
-    inherited: &'a Computed,
-    link: Option<usize>,
-}
+use visit::Entry;
 
 impl<'a> Entry<'a> {
     fn role(self, input: &Input<'a>) -> Option<Display> {
@@ -28,17 +23,10 @@ impl<'a> Entry<'a> {
     }
 
     fn owner(self, input: &Input<'a>) -> Owner<'a> {
-        let plan = input.plan.as_ref().expect("tables bind source owners");
-        let anchor = match &input.doc.get(self.id).unwrap().kind {
-            NodeKind::Element { attributes, .. } => attributes
-                .get("id")
-                .filter(|key| plan.anchors.get(key.as_str()) == Some(&self.id)),
-            _ => None,
-        };
         Owner {
             style: &input.styles[&self.id],
             link: self.link,
-            anchor,
+            anchor: self.anchor(input),
         }
     }
 }

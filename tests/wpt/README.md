@@ -17,9 +17,9 @@ The files retain upstream authorship. The [checksums](SHA256SUMS) cover all
 | Color | 142 | 142 | 0 | 0 |
 | Margin and padding | 72 | 72 | 0 | 0 |
 | Line height | 31 | 30 | 0 | 1 |
-| Display | 275 | 223 | 48 | 4 |
+| Display | 275 | 239 | 32 | 4 |
 | White-space | 72 | 72 | 0 | 0 |
-| All | 592 | 539 | 48 | 5 |
+| All | 592 | 555 | 32 | 5 |
 
 These counts combine distinct calls and array rows. Some calls reuse
 inputs across validity and computed checks. They describe this sample
@@ -150,10 +150,10 @@ Two prior styles and a declaration check still count as one observation.
 
 | Source | Lines | Selected | Matched | Known failures | Skipped |
 | --- | --- | --- | --- | --- | --- |
-| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 84 | 24 | 0 |
-| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 84 | 24 | 4 |
+| [display-valid.html](display-valid.html) | 19–20, 23–37, 40–41, 43, 46–51, 53–56, 58–83, 85–110, 112–137 | 108 | 92 | 16 | 0 |
+| [display-computed.html](display-computed.html) | 22–23, 26–40, 43–44, 46, 48–53, 55–58, 60–85, 87–112, 114–139, 187–190 | 112 | 92 | 16 | 4 |
 | [display-invalid.html](display-invalid.html) | 17–71 | 55 | 55 | 0 | 0 |
-| Total | | 275 | 223 | 48 | 4 |
+| Total | | 275 | 239 | 32 | 4 |
 
 The [parser check](../../crates/engine/src/css/display_tests.rs) requires
 one declaration for each matched positive call below. The [runner](../../crates/engine/tests/wpt/display.rs)
@@ -179,6 +179,9 @@ to checking acceptance.
 | 27, 66–67 | 30, 68–69 | `table`, `table block`, `block table` | `table` |
 | 29–32, 35 | 32–35, 38 | `table-row-group`, `table-header-group`, `table-footer-group`, `table-row`, `table-cell` | Same as input |
 | 37 | 40 | `none` | `none` |
+| 40, 62–63 | 43, 64–65 | `flex`, `flex block`, `block flex` | `flex` |
+| 41, 89–90 | 44, 91–92 | `inline-flex`, `flex inline`, `inline flex` | `inline-flex` |
+| 116–117 | 118–119 | `flex run-in`, `run-in flex` | `run-in flex` |
 | 43 | 46 | `contents` | `contents` |
 | 49, 95–96 | 51, 97–98 | `ruby`, `inline ruby`, `ruby inline` | `ruby` |
 | 50 | 52 | `ruby-base` | `ruby-base` |
@@ -199,8 +202,9 @@ add 16 matches. [Block tables](../../docs/decisions/172-table-flow.md)
 add 16 matches. The 16 calls for inline and run-in tables, columns,
 column groups and captions still fail. [Horizontal ruby](../../docs/decisions/174-ruby-flow.md)
 adds 18 matches. [Atomic flow roots](../../docs/decisions/171-atomic-flow.md)
-add 34 matches including 24 marked calls. The remaining 48 positive
-calls are known failures.
+add 34 matches including 24 marked calls. [Single-line flex](../../docs/decisions/176-flex-flow.md)
+adds 16 matches. The remaining 32 positive calls cover Grid and
+the unsupported table roles.
 Require zero declarations and exact preservation of both prior styles
 (`none` and `inline` in separate documents) for each failure and each
 invalid call. A following 73 px width must survive every literal input.

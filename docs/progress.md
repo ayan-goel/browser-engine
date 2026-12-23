@@ -8,6 +8,64 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Single-line flex
+
+**2026-12-23 · Revision 0.82-flex-flow.1 · M6 · X1, R04–R09, S03, V01–V04**
+
+[ADR 176](decisions/176-flex-flow.md) adds a horizontal row on authored
+styled fixtures. Share box child discovery with table repair and the
+existing intrinsic pass with atomic boxes. This keeps anonymous groups
+and image results stable across sizing and placement. Sorting shrink
+thresholds costs temporary storage but avoids rescanning every sibling
+at each minimum. Delay decoration until line height is known so stretched
+links include gaps and later overlapping items paint last.
+
+On Linux at base `67d91f5`, the new declaration check failed at valid
+line 40 and four native fixtures exposed ordinary flow. A later image
+case placed the next item at 50 px instead of 60 px. Keep the image's
+natural minimum through intrinsic percentage sizing.
+
+Before splitting out the shared decoration code, both profiles passed
+132 targeted engine tests, nine corpus tests and two guest tests. The
+fixed paint checks failed in each profile. The v2 diagnostic reported
+212 then 23,680 pixels at 6,104,000 fuel and v4 reported 215 then
+24,000 at 6,109,000. Separate edge paint from block sizing so a
+transparent item can keep its whole hit area without changing the
+ordinary inline policy.
+
+On x86-64 Linux with Rust 1.88.0 and one Cargo job, the final source
+passed 133 engine tests in each profile (CSS, flex, atomic, table,
+combined and run-in), all nine corpus tests, three serial embedded
+flex tests and strict Clippy for engine library and tests and the
+embedded flex target. Computed and declaration sizes remained 232
+and 176 bytes. All [592 observations](../tests/wpt/README.md#combined-observations)
+remained selected. The 16 flex matches bring the total to 555 with
+32 known failures, five skips, no unexpected changes, crashes or
+timeouts. The 1,024-item row required 2,048 word measurements.
+
+The guest matched native scans, frames and hits under all four masks.
+The release cost probe passed all three cases. At 254 containers it
+used 25,479,400 fuel and 4,521,984 bytes of linear memory. The highest
+values were 72,162,287 and 4,980,736 at 4,096 scalars. No fuel
+exhaustion. The next depth and scalar count returned document and
+layout refusals respectively.
+
+Against `67d91f5`, all 12 [comparison streams](../benchmarks/compact-edges.md#reproduction)
+matched, including HTML, scenes and pixels at both widths, 312,483,160
+bytes total. The six [allocation streams](../benchmarks/README.md#viewport-allocation-requests)
+matched byte for byte across three warm-ups and 100 samples each.
+Used the release example and the runner's row checks directly on both
+builds. No timing or peak-memory comparison. Fixture and WPT hashes,
+formatting, isolated script syntax, single-engine guard, 214 documents
+and staged whitespace passed.
+
+**Open.** Both [fixed paint observations](decisions/071-paint-checkpoint.md)
+trapped on the final guest in both profiles, with the other five
+checks passing. Diagnostics found 195 then 22,080 pixels at 6,100,000
+fuel on v2 and 197 then 22,400 at 6,105,000 on v4. Recheck after
+integration. No calibration, permission, dependency, UI or gate
+changes. No full workspace, complete isolation suite or Mac run.
+
 ## Integrated display contexts
 
 **2026-12-23 · Revision 0.81 · M4, M6 · R04–R09, S01–S04**

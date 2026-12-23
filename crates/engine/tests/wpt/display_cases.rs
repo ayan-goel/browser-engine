@@ -225,8 +225,16 @@ impl Case {
             (VALID, 129) | (COMPUTED, 131) => ("run-in list-item flow", "run-in list-item"),
             (VALID, 130) | (COMPUTED, 132) => ("list-item run-in flow", "run-in list-item"),
             (VALID, 131) | (COMPUTED, 133) => ("list-item flow run-in", "run-in list-item"),
-            (VALID, 19..=20 | 28 | 33..=34 | 36 | 40..=41 | 62..=65 | 89..=94 | 116..=121)
-            | (COMPUTED, 22..=23 | 31 | 36..=37 | 39 | 43..=44 | 64..=67 | 91..=96 | 118..=123) => {
+            (VALID, 40) | (COMPUTED, 43) => ("flex", "flex"),
+            (VALID, 41) | (COMPUTED, 44) => ("inline-flex", "inline-flex"),
+            (VALID, 62) | (COMPUTED, 64) => ("flex block", "flex"),
+            (VALID, 63) | (COMPUTED, 65) => ("block flex", "flex"),
+            (VALID, 89) | (COMPUTED, 91) => ("flex inline", "inline-flex"),
+            (VALID, 90) | (COMPUTED, 92) => ("inline flex", "inline-flex"),
+            (VALID, 116) | (COMPUTED, 118) => ("flex run-in", "run-in flex"),
+            (VALID, 117) | (COMPUTED, 119) => ("run-in flex", "run-in flex"),
+            (VALID, 19..=20 | 28 | 33..=34 | 36 | 64..=65 | 91..=94 | 118..=121)
+            | (COMPUTED, 22..=23 | 31 | 36..=37 | 39 | 66..=67 | 93..=96 | 120..=123) => {
                 return true;
             }
             _ => panic!("unreviewed display call {self:?}"),

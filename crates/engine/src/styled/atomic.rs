@@ -6,12 +6,13 @@ use std::collections::VecDeque;
 use std::mem;
 
 mod intrinsic;
-pub(super) use intrinsic::{Probe, Sizes};
+pub(super) use intrinsic::{Probe, Sizes, Widths};
 mod placement;
 
 #[derive(Default)]
 pub(super) struct State {
     pub probe: Option<Probe>,
+    pub first_baseline: Option<f64>,
     pub baseline: Option<f64>,
     ready: VecDeque<Scene>,
 }

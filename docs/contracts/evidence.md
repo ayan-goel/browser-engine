@@ -81,6 +81,11 @@ paragraphs with explicit inline or inline list-item prefixes. Check the
 marker width, spacing and link. Require identical display lists, link
 regions, anchors and RGBA. Verify anonymous groups and nested fixup
 separately. Compare native and guest outputs for each policy mask.
+For [single-line flex](../decisions/176-flex-flow.md), check the 16
+display observations separately from measured shrink, stretch, anonymous
+items, source order, baseline alignment and link hits. Require guest and
+native agreement for image discovery and every style mask. Exercise
+both accepted depth boundaries and the next rejected level.
 For [horizontal ruby](../decisions/174-ruby-flow.md), compare the 18
 display observations separately from authored geometry. Check independent
 stacked-line pixels, both link hits, wrap thresholds, ordinary fallback,

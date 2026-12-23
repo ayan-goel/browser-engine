@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 mod atomic;
 mod boxes;
+mod flex;
 mod fragments;
 mod inline;
 mod input;

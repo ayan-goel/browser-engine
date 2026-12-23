@@ -30,7 +30,7 @@ fn pinned_display_declarations_before_cascade() {
         let count = declarations(&css).len();
         assert_eq!(count, expected, "{}:{} {css}", case.file, case.line);
     }
-    assert_eq!((accepted, invalid, known), (168, 55, 48));
+    assert_eq!((accepted, invalid, known), (184, 55, 32));
 }
 
 #[test]
@@ -222,3 +222,6 @@ fn contents_adjustments_follow_the_cascade_including_inherit() {
 
 #[path = "display_tests_table.rs"]
 mod table;
+
+#[path = "flex_tests.rs"]
+mod flex;
