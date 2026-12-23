@@ -23,8 +23,31 @@ class CascadeReports(unittest.TestCase):
             self.assertTrue(header.endswith(" computed=232"))
             self.assertGreater(int(stream.split()[-1]), (1024 + 320) * 480 * 4)
 
+    def test_apple_and_integrated_replays(self):
+        original = (ROOT / "cascade-inputs.txt").read_text().splitlines()
+        for build, units in (("apple", "bytes"), ("integrated", "bytes"), ("linux", "KiB")):
+            # Require identical workloads, probe sources and markup before
+            # recomputing the paired medians and dispersion on each host.
+            prefix = f"cascade-{build}"
+            test_paint_work.PaintRunner().check_reports(
+                prefix, units, 4 + 29 * len(CASES), CASES, ("wide", "narrow"), "cascade-a.txt"
+            )
+            inputs = (ROOT / f"{prefix}-inputs.txt").read_text().splitlines()
+            self.assertEqual(inputs[9], original[9])
+            self.assertEqual(inputs[11], original[11])
+            self.assertEqual(inputs[13:], original[13:])
+            if build == "apple":
+                self.assertEqual(inputs[9:], original[9:])
+            if build == "linux":
+                other = (ROOT / "cascade-integrated-inputs.txt").read_text().splitlines()
+                self.assertEqual(inputs[9:], other[9:])
+
     def test_style_allocations(self):
-        rows = (ROOT / "cascade-alloc.txt").read_text().splitlines()[1:]
+        for build in ("cascade", "cascade-apple", "cascade-integrated", "cascade-linux"):
+            self.check_allocations(build)
+
+    def check_allocations(self, build):
+        rows = (ROOT / f"{build}-alloc.txt").read_text().splitlines()[1:]
         cases = [(case, width) for case in CASES for width in (1024, 320)]
         for (case, width), row in zip(cases, rows, strict=True):
             name, size, *counts = row.split()

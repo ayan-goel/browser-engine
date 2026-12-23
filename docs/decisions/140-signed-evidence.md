@@ -200,6 +200,18 @@ image. Both caller refusals, Stop, style policy, failure retention and
 Back passed. Width transitions are covered separately by the
 [packet checks](../verification/renderer.md#responsive-packets).
 
+## Combined build at `203aea0`
+
+The [cascade record](../../tests/composition/arm64-203aea0.json)
+covers tree `cf2a3e0c3d3ef7c82a16c5ace239488fbf1d2a11`. Its SHA-256
+including LF was
+`90242e566ff0f89eb96fb60aa0a9f9b758efb5c7fac91cbd456cf581e97e0062`.
+All five direct import lists, tool versions and lock digest matched
+`a875c5d`. Only Raster contained the 3,532,104-byte guest. Both signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Stop, style policy, failure retention, Back and both caller refusals
+passed. The compiled QuickJS worker is tested separately.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

@@ -159,3 +159,52 @@ smaller than their MAD at both widths. Retain the allocation reduction
 without claiming an ordinary-page latency improvement. See the
 [verification record](../docs/progress.md#cascade-costs) for guest
 and compatibility results.
+
+## Apple Silicon and integrated checks
+
+The [isolated Mac inputs](results/cascade-apple-inputs.txt) use the
+same two trees and probes as the Linux comparison. Use `cc07d4c`
+to reproduce the measured optimization from a commit. On the M3 Pro,
+Darwin 27.2.0 arm64, Rust 1.88.0, Python 3.14.4, both
+[capture A](results/cascade-apple-a.txt) and
+[capture B](results/cascade-apple-b.txt) had lower paired medians
+on all three ordinary pages at both widths. Relative to the baseline
+median for each batch, the reductions ranged from 3.47% to 10.27%.
+The [allocation rows](results/cascade-apple-alloc.txt) use native
+byte counts. Compare bytes within a host.
+
+Repeat with `51a8ca1` and `203aea0` to include the variable and
+script changes. The [Mac inputs](results/cascade-integrated-inputs.txt)
+and [Linux inputs](results/cascade-linux-inputs.txt) identify identical
+trees and fixtures. Each capture compared 180,206,427 bytes for eight
+cases at two widths, including styles, resource lookups, scenes,
+hits and frames. Both [Mac](results/cascade-integrated-alloc.txt) and
+[Linux](results/cascade-linux-alloc.txt) allocation reports matched
+their respective isolated studies. Color used 272 calls in place of
+330. Index and guide stayed at 14 and 12. All three fit the original
+style storage budget.
+
+The table reports median paired change ± unscaled MAD in microseconds
+per fresh style pass. Divide the raw batch intervals by 256 for index
+and guide and by 64 for color. Each pair uses the same width.
+Negative changes favor the combined build.
+
+| Page | CSS px | [Mac A](results/cascade-integrated-a.txt) | [Mac B](results/cascade-integrated-b.txt) | [Linux A](results/cascade-linux-a.txt) | [Linux B](results/cascade-linux-b.txt) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| index | 1024 | −0.485 ± 0.015 | −0.385 ± 0.015 | −0.929 ± 0.836 | −1.130 ± 0.164 |
+| index | 320 | −0.472 ± 0.021 | −0.391 ± 0.015 | −0.560 ± 0.550 | −1.085 ± 0.255 |
+| guide | 1024 | −0.227 ± 0.016 | −0.178 ± 0.014 | −0.316 ± 0.535 | −0.424 ± 0.219 |
+| guide | 320 | −0.219 ± 0.017 | −0.178 ± 0.009 | −0.174 ± 0.541 | −0.416 ± 0.251 |
+| color | 1024 | −0.801 ± 0.303 | −0.934 ± 0.090 | −0.513 ± 3.254 | −1.501 ± 1.999 |
+| color | 320 | −0.749 ± 0.368 | −0.940 ± 0.066 | +0.045 ± 4.235 | −1.671 ± 1.867 |
+
+On the Mac, all twelve ordinary-page changes favored the combined
+build by 3.21–6.55%. Linux index and guide also had lower paired
+medians. Narrow color rose by 0.13% in Linux A. All four Linux color
+changes were smaller than the paired MAD. Keep Linux color timing
+inconclusive. The probe measures repeated style computation only.
+These observations cannot establish page load time or script latency.
+
+The first Mac wrapper mistook the first fixture checksum line for
+the results directory and copied no reports. The retained isolated
+run repeated the full comparison with explicit directory selection.

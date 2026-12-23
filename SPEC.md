@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.90-reading-queue.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.90 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1065,6 +1065,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.90 | 2026-12-23 | [Interaction and style verification](docs/progress.md#interaction-and-style-verification) covers 480 local cases, compiled QuickJS interactions and paired CSS work (M5, M6, J01–J02, X1, R05–R09, S03). |
 | 0.90-reading-queue.1 | 2026-12-23 | [Reading queue controls](docs/progress.md#reading-queue-controls) check QuickJS class changes and timer-driven paint (M5, J01–J02, S03, R05–R09). |
 | 0.90-dom.1 | 2026-12-23 | [Offline DOM actions](docs/progress.md#offline-dom-actions) cover listener lifetime and class-driven rendering (M5, J01–J02, R03, R05, R08, S03). |
 | 0.90-timers.1 | 2026-12-23 | [Virtual timer turns](docs/progress.md#virtual-timer-turns) cover callback arguments, intervals, cancellation and shared queue limits (M5, J01–J02, S03). |

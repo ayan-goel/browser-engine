@@ -8,6 +8,43 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Interaction and style verification
+
+**2026-12-23 · Revision 0.90 · M5, M6 · J01–J02, X1, R05–R09, S03**
+
+At `203aea0`, Linux and Apple Silicon passed all 488 release engine
+tests, 480 [local observations](../tests/compat/README.md) and 592
+[pinned observations](../tests/wpt/README.md#combined-observations)
+with zero skips. The separate [QuickJS worker](verification/script.md#reading-queue-controls)
+passed dom-actions, timer-turns, reading-queue and MDN delegation in
+release on both hosts. These cases take only fixed names. The reader
+does not load scripts.
+
+The [combined comparison](../benchmarks/cascade.md#apple-silicon-and-integrated-checks)
+matched 180,206,427 bytes per capture. On the Apple M3 Pro, median
+paired style time fell 3.21–6.55% across the three ordinary pages.
+Linux color timings were inconclusive. Color requested 272 allocations
+instead of 330. Index and guide retained their original counts.
+The timing covers fresh style computation on an existing document.
+
+The original paint pauses passed without recalibration on the combined
+guest in debug and release on both hosts. V2 counted 16,960 then 49,600
+pixels and v4 counted 13,120 then 45,760. Two fresh Apple builds
+matched on the [remapped guest](decisions/139-apple-inputs.md) and
+the other 66 rows agreed with `51a8ca1`. The ordinary [signed
+composition](decisions/140-signed-evidence.md) matched both windows.
+No worker lifetime, permissions, public script or network change.
+
+The debug replay on each host also passed 488 engine tests and
+both observation groups. In debug and release, each host passed
+24 local guest tests across thirteen groups, 35 reader and 20 protocol
+checks, the script supervisor and the separate interval test. Both
+pinned MDN examples and all three new cases ran directly as well.
+The three cascade report checks passed under ordinary and optimized
+Python. Scoped Clippy, source checksums and the single-engine check
+passed. These are fixture results only. The signed script observer
+runs separately during full Mac verification.
+
 ## Reading queue controls
 
 **2026-12-23 · Revision 0.90-reading-queue.1 · M5 · J01–J02, S03, R05–R09**

@@ -144,6 +144,11 @@ Two fresh builds at `a875c5d` agreed on the remapped guest
 All 66 other rows matched `4931bb7`. The full record has SHA-256
 `7df0fdbabe5580e8b458ab0ed21be5cfc04fc7515e86f87932346c7d94217d83`.
 
+Two fresh builds at `203aea0` agreed on the remapped guest
+`5111583681daf0392c5c278101a13105f670651bad9a1ec176de4a64688dc354`.
+All 66 other rows matched `51a8ca1`. The full record has SHA-256
+`1b50fdb14a58829953e723cdbfc00afcc656d24f007f6ba050646e1ebf31bcce`.
+
 This guest uses remapped compiler paths. The separately
 [signed package](140-signed-evidence.md) uses the ordinary build recipe.
 Compare the inputs of each recipe separately. Neither digest authenticates
