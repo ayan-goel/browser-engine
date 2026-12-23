@@ -1,7 +1,13 @@
 use super::*;
 
 pub(in crate::styled) fn fill(scene: &mut Scene, bounds: Rect, color: u32, link: Option<usize>) {
-    if (color & 255 != 0 || link.is_some()) && bounds.width > 0. && bounds.height > 0. {
+    if color & 255 != 0 || link.is_some() {
+        surface(scene, bounds, color, link);
+    }
+}
+
+fn surface(scene: &mut Scene, bounds: Rect, color: u32, link: Option<usize>) {
+    if bounds.width > 0. && bounds.height > 0. {
         scene.items.push(Item {
             bounds,
             clip: None,
@@ -21,7 +27,8 @@ pub(in crate::styled) fn decorate(
 ) {
     // A linked table or independent box owns gaps around
     // its children. Plain inline links can rely on the text hits alone.
-    if style.background & 255 == 0
+    if !style.positioned()
+        && style.background & 255 == 0
         && b == crate::css::Edges::all(0.)
         && (link.is_none()
             || (!style.display.independent()
@@ -47,7 +54,13 @@ pub(in crate::styled) fn paint_edges(
     // Auto block heights and sliced inline widths become final on close.
     // Keep each decoration below its descendants but above earlier siblings.
     let end = scene.items.len();
-    fill(scene, rect, style.background, link);
+    // Even transparent positioned boxes cover earlier links. Retain their
+    // inert hit surface without making an ordinary text wrapper opaque to hits.
+    if style.positioned() {
+        surface(scene, rect, style.background, link);
+    } else {
+        fill(scene, rect, style.background, link);
+    }
     for edge in [
         Rect {
             height: b.top,

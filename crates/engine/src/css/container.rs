@@ -60,7 +60,10 @@ impl Context {
                 // A prefix can move into a narrower paragraph after the
                 // cascade. Its DOM parent's width cannot resolve that basis.
                 Length::Percent(_)
-                    if style.display.is_run_in() || self.in_run_in || self.grid_item =>
+                    if style.positioned()
+                        || style.display.is_run_in()
+                        || self.in_run_in
+                        || self.grid_item =>
                 {
                     None
                 }

@@ -8,6 +8,72 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Automatic positioned boxes
+
+**2026-12-23 · Revision 0.84-position-flow.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+Five new Linux regressions failed on `4acc212`. A styled span stayed
+inline, and positioned content consumed sibling space. Cascade alone
+then passed the keyword checks but still gave the auto box 100 px
+instead of 64 px and inflated the sibling fixture to 104 px instead
+of 60 px. [ADR 182](decisions/182-position-flow.md) uses one source
+plan and an iterative work list for independent sizing. A recursive
+walk per descendant would repeat measurements. Sparse fixed ranges
+keep per-item storage unchanged at the cost of larger temporary scenes
+and range lookups. Separate inline entry code keeps traversal below
+the module limit. A test initially expected a click through the last
+4 px of a transparent positioned parent. The revised case verifies
+the inert region and the underlying link on both outer edges.
+
+The [allocation probe](../benchmarks/README.md#viewport-allocation-requests)
+matched all 624 output lines against `4acc212` on x86-64 Linux with
+Rust 1.88.0, one Cargo job, incremental builds off, locked and offline.
+That covers three warm-ups and 100 samples each of index, guide,
+color and 1,000, 10,000 and 100,000 nodes. All twelve [scene and frame
+comparisons](../benchmarks/compact-edges.md#reproduction) matched
+312,483,160 bytes. No timing, mixed-context allocation or Mac claim.
+
+Debug and release each passed 322 library tests filtered to CSS,
+styled layout and CPU paint (100 filtered out), plus five mixed-context
+tests. Computed styles used 232 bytes and declarations 176 bytes.
+The [first guest checks](../crates/isolator/tests/position.rs) passed
+in both host profiles, including four style masks, image discovery,
+hit boundaries, 12-row band offsets and depth and text limits. Both
+original [paint observations](decisions/071-paint-checkpoint.md) failed
+with Output. The diagnostic saw 298 then 31,040 pixels for v2 at
+5,983,000 fuel and 254 then 27,200 for v4 at 5,988,000.
+
+Both profiles passed all 15 focused position tests after adding the
+retained-edit case, with 408 other tests filtered out. At 100 and
+60 px, each edit and clear matched a fresh scene and every RGBA byte
+at 14.5 px scroll. Strict engine Clippy passed for library and tests.
+
+The [final checks](verification/rendering.md#automatic-positioned-boxes)
+passed all nine WPT tests and all three position guest tests in each
+host profile. [Display](../tests/wpt/README.md#display-selection)
+matched 273 of 275. Both groups on lines 187–188 passed 17 display
+assertions each, with position set and both declarations cleared on
+one target per group. Across 592 original observations, 590 matched
+and only the two float groups were skipped. No known or unexpected
+failures, crashes or timeouts in the corpus. All 24 WPT and 16 fixture
+hashes matched. Package formatting, strict scoped Clippy in both
+profiles, the single-engine guard, validation of 222 documents and
+staged whitespace checks passed.
+
+After adding inline origins and transparent hit surfaces, the final
+release guest SHA-256 was
+`3cd5d74e5f93178d3a214c829b910583317ba71ac5318dd2a54fe5f86f235019`.
+In both host profiles five isolator library tests passed and the
+two existing paint checks failed with Output at 5,975,000 and
+5,980,000 fuel. The v2 diagnostic observed 32,640 then 65,280
+pixels at 5,951,000 fuel. The v4 diagnostic observed 28,800 then
+61,440 at 5,956,000. Both remain failures. No recalibration here.
+Recheck both after integration. No workspace-wide suite, Mac,
+live loads or script execution. The [limits](decisions/182-position-flow.md#limits-and-rollback)
+include automatic insets and native viewport scroll only. The v4
+offset still selects a document band. No change to permissions,
+public access or distribution.
+
 ## Nested layout verification
 
 **2026-12-23 · Revision 0.83 · M4, M6 · X1, R05–R09, S03, V01–V04**

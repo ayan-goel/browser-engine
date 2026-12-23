@@ -129,7 +129,7 @@ impl Span<'_> {
 pub(super) fn fit_width(mut width: f64, spans: &[Span<'_>], measure: Measure<'_>) -> f64 {
     for span in spans.iter().rev() {
         match &span.part {
-            Part::Start(_) | Part::End => continue,
+            Part::Start(_) | Part::End | Part::Origin { .. } => continue,
             Part::Ruby(_) | Part::Atomic(_) | Part::Image(_) | Part::Marker(..) => break,
             Part::Tabs(..) => width -= span.width,
             Part::Text(text, style) => {

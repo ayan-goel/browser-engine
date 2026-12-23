@@ -98,7 +98,9 @@ impl<'a> Contexts<'a> {
         sizes: &mut atomic::Sizes,
     ) {
         match action {
-            Visit::Enter(..) | Visit::Prefix(..) => unreachable!("handled by the node walk"),
+            Visit::Enter(..) | Visit::Positioned(..) | Visit::Prefix(..) => {
+                unreachable!("handled by the node walk")
+            }
             Visit::CloseAtomic => {
                 self.block_style = self
                     .atoms

@@ -115,7 +115,7 @@ impl BoxStart {
         let inner = declared_width.unwrap_or(available).max(0.);
         let spare = (available - inner).max(0.);
         let offset = match (m.left, m.right) {
-            (Length::Auto, _) if style.display.is_atomic() => 0.,
+            (Length::Auto, _) if style.display.is_atomic() || style.positioned() => 0.,
             (Length::Auto, Length::Auto) => spare / 2.,
             (Length::Auto, _) => spare,
             _ => length(m.left),

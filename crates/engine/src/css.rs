@@ -29,6 +29,10 @@ mod line_tests;
 mod line_value_tests;
 #[cfg(test)]
 mod list_tests;
+mod position;
+pub(crate) use position::Position;
+#[cfg(test)]
+mod position_tests;
 #[cfg(test)]
 mod ruby_tests;
 mod selector;
@@ -157,6 +161,13 @@ pub fn compute_with_policy<'a>(
             attributes.get("style").map_or("", String::as_str)
         };
         let variables = cascade::apply(doc, id, &sheets, inline, &mut specified, inherited);
+        let declared = specified
+            .display
+            .resolve(initial.display, parent.display, |v| v);
+        let position = specified
+            .position
+            .resolve(initial.position, parent.position, |v| v)
+            .for_display(declared);
         // Source text must remain hidden even under a universal display rule.
         let display = if attributes.contains_key("hidden")
             || matches!(
@@ -165,13 +176,11 @@ pub fn compute_with_policy<'a>(
             ) {
             Display::None
         } else {
-            specified
-                .display
-                .resolve(initial.display, parent.display, |v| v)
-                .adjusted(name, root, context)
+            declared.adjusted(name, root, context, position != Position::Static)
         };
         let mut result = Computed {
             display,
+            position,
             list_style_type: specified.list_style_type.resolve(
                 initial.list_style_type,
                 parent.list_style_type,

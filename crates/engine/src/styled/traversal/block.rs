@@ -7,6 +7,7 @@ pub(super) struct Entry<'a> {
     pub ordinal: Option<i64>,
     pub id_attr: Option<&'a String>,
     pub root: bool,
+    pub used_width: Option<f64>,
 }
 
 impl<'a> Entry<'a> {
@@ -26,6 +27,7 @@ impl<'a> Entry<'a> {
             ordinal,
             id_attr,
             root,
+            used_width,
         } = self;
         contexts
             .suspended
@@ -39,6 +41,7 @@ impl<'a> Entry<'a> {
         let item = contexts.block_style.display.is_grid();
         let fit = item && grid::fits_content(style);
         let mut dimensions = flow.block.dimensions(style);
+        dimensions.0 = used_width.or(dimensions.0);
         if fit && flow.atomic.probe.is_none() && probe.is_none() {
             dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
         }
@@ -47,7 +50,7 @@ impl<'a> Entry<'a> {
             style,
             &flow.scene,
             dimensions,
-            root || style.display.independent() || item,
+            root || style.positioned() || style.display.independent() || item,
         );
         let parent = std::mem::replace(&mut flow.block, child);
         if let Some(number) = ordinal {
@@ -55,7 +58,7 @@ impl<'a> Entry<'a> {
         }
         // Tab stops use the enclosing block's font even inside styled spans.
         pending.push(Visit::Close(start, parent, contexts.block_style, link));
-        if flow.atomic.probe.is_some() && (style.display.is_grid() || fit) {
+        if flow.atomic.probe.is_some() && (style.positioned() || style.display.is_grid() || fit) {
             pending.push(Visit::MeasureBox(id));
         }
         contexts.block_style = style;

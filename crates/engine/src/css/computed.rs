@@ -11,6 +11,7 @@ use crate::layout::Font;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Computed {
     pub display: Display,
+    pub(crate) position: super::Position,
     pub list_style_type: ListStyleType,
     pub(super) lengths: BoxLengths,
     pub(super) units: BoxUnits,
@@ -37,6 +38,7 @@ impl Default for Computed {
         );
         Self {
             display: Display::Inline,
+            position: super::Position::Static,
             list_style_type: ListStyleType::Disc,
             lengths,
             units,

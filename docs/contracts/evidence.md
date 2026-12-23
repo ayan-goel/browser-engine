@@ -67,7 +67,10 @@ percentage and length results exactly. Require the [computed keyword](../decisio
 on line 24 and verify it also replaces a factor and a length with the
 same used pixels. For [display](../decisions/116-display-vectors.md),
 check declaration counts and computed keywords against two prior values.
-Count each scripted position or float group as one skip.
+Count each [position group](../decisions/182-position-flow.md) once
+after all 17 computed assertions and both clears on the same target.
+Keep each float group as one skip. Require independent geometry, CPU
+paint, scroll, hits and guest evidence before changing the tally.
 For [white-space](../decisions/122-white-space-vectors.md), compare parser
 acceptance and the [computed mode](../decisions/163-space-finish.md) independently.
 Check all seven prior modes plus a preformatted control with all three

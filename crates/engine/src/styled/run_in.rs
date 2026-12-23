@@ -20,6 +20,7 @@ pub(super) struct Plan<'a> {
     pub anchors: HashMap<&'a str, NodeId>,
     pub links: HashMap<NodeId, usize>,
     pub numbers: HashMap<NodeId, i64>,
+    pub positioned: HashMap<NodeId, usize>,
 }
 
 mod sequence;
@@ -109,7 +110,11 @@ impl<'a> Plan<'a> {
                         {
                             plan.numbers.insert(id, value);
                         }
-                        if heading.is_none() {
+                        if style.positioned() {
+                            // Keep the outer run-in sequence intact across
+                            // an out-of-flow sibling, even inside a prefix.
+                            plan.positioned.insert(id, plan.positioned.len());
+                        } else if heading.is_none() {
                             stack.push(Visit::Boundary(sequence.inline_parent));
                             if display.is_run_in() {
                                 heading = Some(entry);
@@ -128,7 +133,7 @@ impl<'a> Plan<'a> {
                                 sequence.inline_parent = (!display.is_block()).then_some(id);
                             }
                         }
-                        if display.is_atomic() {
+                        if display.is_atomic() || style.positioned() {
                             // Only the principal box travels with an outer
                             // sequence. Its children can form their own.
                             contexts.push((std::mem::take(&mut sequence), heading.take()));

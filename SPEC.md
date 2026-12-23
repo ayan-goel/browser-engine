@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.83 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.84-position-flow.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -447,6 +447,10 @@ owner and the ordinary service builds separate.
   as block flex. Apply CSS Display blockification to each flex
   item, including through contents wrappers.
   Reject competing roles as a unit. Keep HTML defaults unchanged.
+  In offline fixtures accept [position](docs/decisions/182-position-flow.md)
+  as static (initial), absolute or fixed. Resolve it before display
+  adjustment. Blockify positioned boxes before run-in adjustment and
+  preserve box suppression, contents and independent inner roles.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -592,9 +596,14 @@ owner and the ordinary service builds separate.
   to the line and keep fixed heights. Preserve independent child flow,
   image discovery, targets and hit areas. Place inline and run-in flex
   containers as atomic boxes with a first-item baseline.
+  With automatic insets, place absolute and fixed boxes independently
+  at the static origin. Exclude them from sibling and intrinsic flow.
+  Fit auto widths between intrinsic bounds. Paint positioned subtrees
+  above ordinary flow in source order. Include absolute overflow in
+  scrollable height and exclude viewport-fixed overflow.
   Defer spans, caption-side, general
   table sizing and alignment, border collapse, floats,
-  positioning, complex collapse, other Flexbox modes and properties, explicit Grid tracks, placement
+  explicit insets, relative and sticky positioning, complex collapse, other Flexbox modes and properties, explicit Grid tracks, placement
   controls, general Grid sizing and alignment, and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -616,6 +625,9 @@ owner and the ordinary service builds separate.
   Use a CPU painting path. Store the effective intersection of ancestor clips
   per display item. Hit test that same list in reverse, respecting both the
   viewport and the item clip.
+  Apply viewport scroll to document items only. Use the same fixed
+  ranges for clips, painting and reverse hits. Keep document raster
+  windows as slices of one unscrolled painting.
   Reader zoom is 50–300% in 10 point steps. Store scroll in CSS pixels, reflow
   at logical width divided by zoom and transform pointer input once. macOS owns
   backing scale. Scroll without parsing. Compare recolor, text edit, resize and
@@ -889,6 +901,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.84-position-flow.1 | 2026-12-23 | [Automatic positioned boxes](docs/progress.md#automatic-positioned-boxes) in offline styled fixtures (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.83 | 2026-12-23 | [Nested layout verification](docs/progress.md#nested-layout-verification) combines computed line values, nested placement and Apple Silicon measurements (M4, M6, X1, R05–R09, S03, V01–V04). |
 | 0.83-line-normal.1 | 2026-12-23 | [Computed normal line height](docs/progress.md#computed-normal-line-height) distinguishes the keyword from equal numeric heights in offline fixtures (M6, X1, R05–R06, R08–R09, S03, V01–V04). Both fixed paint checks remain open. |
 | 0.83-nested-cost.1 | 2026-12-23 | [Nested scene placement](docs/progress.md#nested-scene-placement) compares repeated child placement, native replay and guest work (M6, R06, R08–R09, S03, V01–V04). No contract or gate change. |

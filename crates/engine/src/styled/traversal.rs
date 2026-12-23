@@ -2,6 +2,7 @@ use super::*;
 
 mod block;
 mod contexts;
+mod inline_box;
 use contexts::Contexts;
 
 pub(super) fn walk<'a>(
@@ -22,7 +23,14 @@ pub(super) fn walk<'a>(
     // parser's maximum nesting depth. Reject foreign style handles by lookup.
 
     while let Some(action) = pending.pop() {
+        let mut layer = false;
+        let mut used_width = None;
         let (id, inherited, mut link, siblings_end) = match action {
+            Visit::Positioned(id, link, width) => {
+                layer = true;
+                used_width = width;
+                (id, input.root, link, 0)
+            }
             Visit::Enter(id, style, link, end) => {
                 if tables.skips(id) {
                     continue;
@@ -64,6 +72,20 @@ pub(super) fn walk<'a>(
                     continue;
                 };
                 if style.display == Display::None {
+                    continue;
+                }
+                if !layer && style.positioned() {
+                    if probe.is_none() && flow.atomic.probe.is_none() {
+                        if contexts.block_style.display.is_grid() {
+                            contexts
+                                .grids
+                                .last_mut()
+                                .expect("open grid")
+                                .position(id, link);
+                        } else {
+                            lines.position(id, link, style.position.inline_origin(), &mut flow);
+                        }
+                    }
                     continue;
                 }
                 let block = style.display.is_block();
@@ -146,6 +168,7 @@ pub(super) fn walk<'a>(
                         link,
                         ordinal,
                         id_attr,
+                        used_width,
                         root: node.parent == Some(input.doc.root()),
                     }
                     .open(
@@ -157,53 +180,25 @@ pub(super) fn walk<'a>(
                         probe,
                     );
                 } else if style.display.is_inline() {
-                    let edge = InlineBox::new(&mut flow, style, link, id_attr);
-                    let marker = ordinal.and_then(|n| marker::inside(edge, n));
-                    if name == "img"
-                        && let Some(replacement) =
-                            Replacement::resolve(edge, attributes, image, &flow)
-                    {
-                        lines.image(
-                            replacement,
-                            marker,
-                            inherited.white_space().wraps(),
-                            &mut flow,
-                        );
-                        continue;
-                    }
-                    if style.display.is_atomic_flow() {
-                        let wraps = inherited.white_space().wraps();
-                        if let Some(probe) = probe {
-                            sizes.cell_span(id, edge, probe, wraps, &mut lines, &mut flow);
-                            continue;
-                        }
-                        contexts.atoms.push(atomic::Suspended::open(
-                            id,
-                            edge,
-                            contexts.block_style,
-                            wraps,
-                            &mut lines,
-                            &mut flow,
-                            sizes,
-                        ));
-                        pending.push(Visit::CloseAtomic);
-                        contexts.block_style = style;
-                    } else if edge.needed() {
-                        lines.start(edge);
-                        pending.push(Visit::End(edge));
-                    }
-                    if let Some(span) = marker {
-                        lines.word_part(span, style.white_space().wraps(), &mut flow);
-                    }
-                    if name == "img" {
-                        if let Some(alt) = attributes.get("alt") {
-                            lines.text(
-                                alt,
-                                Inline::new(style, link),
-                                style.white_space(),
-                                &mut flow,
-                            );
-                        }
+                    let entry = inline_box::Entry {
+                        id,
+                        style,
+                        link,
+                        id_attr,
+                        inherited,
+                        image,
+                        ordinal,
+                        name,
+                        attributes,
+                    };
+                    if entry.open(
+                        &mut contexts,
+                        &mut pending,
+                        &mut lines,
+                        &mut flow,
+                        sizes,
+                        probe,
+                    ) {
                         continue;
                     }
                 }
@@ -232,7 +227,7 @@ pub(super) fn walk<'a>(
                     inherited: style,
                     link,
                 };
-                pending.push(flex::row(parent, input, &flow, sizes));
+                pending.push(flex::row(parent, input, &mut flow, sizes));
             }
             continue;
         }

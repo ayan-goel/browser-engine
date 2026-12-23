@@ -14,6 +14,11 @@ fn pinned_display() {
         let id = format!("{}:{}", case.file, case.line);
         let fallback = ["none", "inline"];
         let expected = match case.reference {
+            Reference::AffectedBy("position") => {
+                position_group(case.input);
+                passed += 1;
+                continue;
+            }
             Reference::AffectedBy(property) => {
                 println!(
                     "{id} skipped: {property}:{} requires blockification",
@@ -90,5 +95,54 @@ fn pinned_display() {
         cases.len()
     );
     assert_eq!(failures, 0);
-    assert_eq!((passed, skipped), (271, 4));
+    assert_eq!((passed, skipped), (273, 2));
+}
+
+// Transcribe test_display_affected in order. Recompute the same target on
+// each inline mutation. The script stays inert and contributes one caller.
+fn position_group(value: &str) {
+    use engine::{css, html};
+    let source = include_bytes!("../../../../tests/wpt/display-computed.html");
+    let mut doc = html::parse([source.as_slice()], None).unwrap();
+    let initial = css::compute(&doc, &|_| None);
+    let target = *initial
+        .keys()
+        .find(|&&id| {
+            let html::NodeKind::Element { attributes, .. } = &doc.get(id).unwrap().kind else {
+                return false;
+            };
+            attributes.get("id").is_some_and(|id| id == "target")
+        })
+        .unwrap();
+    let mut apply = |css: &str| {
+        doc.set_attribute(target, "style", css).unwrap();
+        css::compute(&doc, &|_| None).remove(&target).unwrap()
+    };
+    let positioned = apply(&format!("position:{value}"));
+    assert_ne!(positioned, initial[&target]);
+    for (specified, expected) in [
+        ("inline-table", Display::Table),
+        ("inline", Display::Block),
+        ("table-row-group", Display::Block),
+        ("table-column", Display::Block),
+        ("table-column-group", Display::Block),
+        ("table-header-group", Display::Block),
+        ("table-footer-group", Display::Block),
+        ("table-row", Display::Block),
+        ("table-cell", Display::Block),
+        ("table-caption", Display::Block),
+        ("ruby-base", Display::Block),
+        ("ruby-text", Display::Block),
+        ("inline-block", Display::Block),
+        ("inline-flex", Display::Flex),
+        ("inline-grid", Display::Grid),
+        ("list-item", Display::ListItem),
+        ("contents", Display::Contents),
+    ] {
+        let style = apply(&format!("position:{value};display:{specified}"));
+        assert_eq!(style.display, expected, "{value} {specified}");
+    }
+    assert_eq!(apply("display:contents").display, Display::Contents);
+    assert_eq!(apply(""), initial[&target]);
+    assert_eq!(apply("display:inline").display, Display::Inline);
 }

@@ -333,11 +333,52 @@ and number versus pixel inheritance. At both viewports, restyle the
 container to 200, 300 and 400 px. Require 15, 20 and 25 px line heights
 and the corresponding link bounds.
 
+## Automatic positioned boxes
+
+For [ADR 182](../decisions/182-position-flow.md) use Linux with
+Rust 1.88.0, one Cargo job and the cached locked dependencies. Run
+both host profiles on the same rebuilt release module.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib -- css:: styled:: paint:: --nocapture
+cargo test --offline --locked -p engine --test mixed_contexts --test wpt -- --nocapture
+cargo test --offline --locked -p isolator --features paint-checkpoint --test position -- --test-threads=1
+cargo test --offline --locked -p isolator --features paint-checkpoint --lib -- --test-threads=1 --nocapture
+```
+
+Repeat each Cargo command with `--release`. Check both checksum lists.
+Keep all [592 calls and rows](../../tests/wpt/README.md#combined-observations)
+in scope. Verify the [cascade](../../crates/engine/src/css/position_tests.rs),
+including inheritance, rollback, invalid values and suppression.
+Require 232-byte computed and 176-byte declaration ceilings. Check the
+[static positions and hits](../../crates/engine/src/styled/tests/position.rs)
+at fractional scroll and double scale, with the same clips on paint
+and reverse hits. Require cancellation and fresh replay. Compare
+updates through absolute, fixed, static and cleared styles against
+fresh layouts and every RGBA byte at 100 and 60 px. Check the
+[context cases](../../crates/engine/src/styled/tests/position_contexts.rs)
+for shifted inline positions, independent sizes, source ownership,
+one image lookup and unchanged sibling flow.
+
+Compare [native and guest](../../crates/isolator/tests/position.rs)
+bytes before checking pixels and hit edges. Expect image discovery
+and respective content heights of 40, 40, 40 and 56 px under masks
+0–3. Require document slices to agree from row 12, and v2 and v4
+to agree on overlapping boxes. Exercise depths 253–255 under the
+implied root and body and runs of 4,095–4,097 scalars. Check both
+[fixed pauses](../decisions/071-paint-checkpoint.md) independently.
+Report drift without adjusting either offset. Compare the [six
+allocation workloads](../../benchmarks/README.md#viewport-allocation-requests)
+and [twelve scene and frame streams](../../benchmarks/compact-edges.md#reproduction)
+with `4acc212`, using only the comparison stage of the latter.
+
 ## Offline display vectors
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in both build modes. Check the separate [display summary](../../tests/wpt/README.md#display-selection)
-for 275 calls, 271 matches, four skips and zero failures. Require
+for 275 calls, 273 matches, two skips and zero failures. Require
 exactly 216 parsed positive declarations and 55 invalid rejections
 in the CSS unit test.
 Review the prior display values and following width for every literal
@@ -574,7 +615,7 @@ width in each. Review every changed result under [ADR 122](../decisions/122-whit
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 588 matches, zero failures and four skips across 592 observations.
+give 590 matches, zero failures and two skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run

@@ -8,7 +8,7 @@ matches by specificity, preserving document order, then applies inline styles
 within each importance level. Only the fixture caller supplies linked CSS.
 The M1 layout path remains separate. See [ADR 009](../decisions/009-styles.md).
 
-Each `Computed` entry contains a display mode, font and line height, a whitespace
+Each `Computed` entry contains display and position, font and line height, a whitespace
 mode and trim flags, an underline flag, colors, dimensions and edges. Box percentages stay in CSS
 units, so `Length::Percent(50.)` means half the relevant basis. Layout resolves
 them against the containing block. Border widths already account for suppressed sides.
@@ -53,6 +53,12 @@ constrain shared tracks and place their backgrounds. The
 suspends the grid while formatting top captions. Inline grids use
 the atomic scene queue. See [ADR 172](../decisions/172-table-flow.md)
 and [ADR 178](../decisions/178-table-roles.md) for limits.
+
+For [positioned boxes](../decisions/182-position-flow.md), record
+static points in the parent scene. [Independent placement](../../crates/engine/src/styled/position.rs)
+consumes those points in source order after normal flow. A fixed range
+selects viewport coordinates for both paint and reverse hit testing.
+The scheme stays internal. Construct scratch scenes with `Scene::default()`.
 
 For [implicit grids](../decisions/177-grid-flow.md) the cascade
 blockifies direct items across contents wrappers. The shared intrinsic

@@ -34,6 +34,7 @@ struct Row<'a> {
 
 pub(super) struct Rows<'a> {
     container: Block,
+    origin_y: f64,
     scene: Scene,
     rows: Vec<Row<'a>>,
     item: Option<ItemBox<'a>>,
@@ -64,6 +65,7 @@ impl<'a> Rows<'a> {
         let mut track = Block::viewport(flow.block.width.max(minimum));
         track.line_height = flow.block.line_height;
         Self {
+            origin_y: flow.block.y,
             container: mem::replace(&mut flow.block, track),
             scene: mem::take(&mut flow.scene),
             rows: Vec::new(),
@@ -72,6 +74,14 @@ impl<'a> Rows<'a> {
             first: flow.atomic.first_baseline.take(),
             last: flow.atomic.baseline.take(),
         }
+    }
+
+    pub fn position(&mut self, id: NodeId, link: Option<usize>) {
+        // A positioned child cannot create a row or share stretched height.
+        let mut point = Block::viewport(self.container.width);
+        point.x = self.container.x;
+        point.y = self.origin_y;
+        position::capture(&mut self.scene, &point, id, link);
     }
 
     pub fn item(&mut self, rect: Rect, style: &'a Computed, link: Option<usize>) {
