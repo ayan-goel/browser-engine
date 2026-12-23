@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Pre-line guest calibration
+
+**2026-12-22 · Revision 0.75 · M4 and M6 · R06, R08–R09, S03, X1**
+
+After the [initial failure](#preserved-line-breaks), allow 3,000 more
+fuel than the diagnostic's candidate for the first pause. This leaves a
+clear painted prefix and a substantial white suffix after the second,
+without changing the 5,000 increment or any ordinary limit.
+[Both partial stops](decisions/071-paint-checkpoint.md) showed 9,600
+then 42,240 filled pixels on Linux x86-64 and macOS 27.2.1 arm64.
+Both release builds passed all five checkpoint tests, four RGB policy masks
+and seven WPT tests. The [592 observations](../tests/wpt/README.md#combined-observations)
+had 317 matches, 270 known failures, five skips and no unexpected results.
+The opt-in bound Raster service passed the Apple Silicon launcher suite
+including Stop and recovery. No public use or default owner change.
+
 ## Development-signed access checks
 
 **2026-12-22 · Revision 0.75-signed-access.1 · M4 · A03, S01–S03**
@@ -165,6 +181,71 @@ follow the normal jobs. No simultaneous residency, unchanged-product
 denial, developer signing, active Stop, complete IPC matrix, workspace
 suite or live traffic claim. S1–S3 remain open. Repeat on the intended
 launch path and review descriptor provenance and shared storage.
+
+## Preserved line breaks
+
+**2026-12-22 · Revision 0.75-text-breaks.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+[ADR 130](decisions/130-text-breaks.md) adds `pre-line` and the three
+wrapping `preserve-breaks` spellings to styled fixtures. Reuse the
+normal scan and forced line finish to avoid copying normalized text.
+One flag keeps collapsible spaces out of pending inline edges until
+text or an image arrives. A closing link with 2 px padding put the
+following word at 12 px. A separate probe found that padded links
+containing only whitespace could retain a space before a newline.
+Keep their edges and drop the pending separator at the break.
+
+At `1f9d279` the Linux debug checks reproduced 33 matches and 39
+known failures. Reclassifying only valid line 19, computed line 20
+and shorthand lines 35–37 produced exactly five unexpected failures
+before implementation. The original long-word check could pass under
+normal wrapping. Adding an empty line between the words exposed the
+missing forced break. All eight initial pre-line checks then failed.
+
+Linux x86-64, Rust 1.88.0, one build job and incremental builds off.
+`cargo test --offline --locked -p engine --lib --test wpt --example viewport --example viewport-alloc -- --nocapture --test-threads=1`
+passed in debug and with `--release`. Each passed 218 engine, seven WPT,
+three viewport and six allocation tests, including both padded-link cases. The [white-space sample](../tests/wpt/README.md#white-space-selection)
+matched 38 of 72 with 34 known failures, no skips and four prior modes.
+[Combined](../tests/wpt/README.md#combined-observations) results were 317
+matches, 270 known failures and five skips across 592 observations.
+No unexpected corpus results, timeouts or crashes.
+
+All twelve release [scene and frame comparisons](../benchmarks/compact-edges.md#reproduction)
+matched `1f9d279` at 1024 and 320 px wide. The [authored checks](verification/rendering.md#offline-white-space-vectors)
+matched the pinned font RGBA and link geometry of normal text with
+explicit breaks at 32 and 320 px. Engine formatting, strict all-target engine Clippy, 24 WPT
+and 16 fixture checksums, the source guard, 162 documents and staged
+whitespace checks passed.
+
+On Linux 6.8.0-147-generic with glibc 2.39, clean release captures from
+`python3 -B benchmarks/viewport_alloc.py --capture` at `1f9d279` and
+`33e5c82` matched byte for byte after the revision and timestamp line.
+The [retained rows](../benchmarks/results/viewport-alloc-931f4ff-a.txt)
+from the column header through completion are identical to both captures.
+All 618 cycles across six cases matched for scroll, layout and paint
+allocation calls and requested bytes. The replay summaries matched too,
+including 50,035 calls and 62,544,845 requested bytes for 100,000-node
+layout. One capture per revision checks parity on existing workloads.
+No timing, live heap or pre-line workload cost claim.
+
+`sh tests/module.sh` passed on Node 24.22.1. A temporary extension of
+[the smoke check](../tests/module.mjs) sent the same four spellings
+and explicit break control at both authored widths. Full v2 raster
+replies including link hits matched the control. Normal, pre and nowrap
+each differed on the original whitespace.
+
+**Initial integration failure.** With the resulting module embedded,
+`cargo test --locked --offline --release -p isolator --lib --features paint-checkpoint -- --nocapture --test-threads=1`
+passed four of five. The fixed [partial paint](decisions/071-paint-checkpoint.md)
+check failed with `Output` at 5,679,000 fuel. Its diagnostic found 201
+then 22,720 pixels at 5,695,000 then 5,000. Before the last padded-link
+fix that diagnostic found 109 then 15,040. Neither pair passes the
+fixed test. See the later [combined calibration](#pre-line-guest-calibration)
+for the successful run on both hosts.
+
+No workspace suite, Mac, signed launcher, public loads or gate changes.
+Other whitespace modes, CSSOM and general Unicode processing remain open.
 
 ## Cross-platform controls
 

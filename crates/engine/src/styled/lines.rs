@@ -22,6 +22,7 @@ pub(super) struct Lines<'a> {
     active: Vec<Fragment<'a>>,
     separator: Option<Space>,
     space: Option<Space>,
+    suppress_space: bool,
     after_image: bool,
     boundary_wraps: Option<bool>,
     content_count: usize,
@@ -43,6 +44,13 @@ impl<'a> Lines<'a> {
                     space.openings = space.openings.min(self.opening.len());
                 }
                 return;
+            }
+            // Closing an empty padded inline materializes its edges before
+            // the next word. Keep its separator pending across further spaces.
+            if edge.style.white_space == WhiteSpace::PreLine
+                && self.space.as_ref().is_some_and(|space| space.wraps)
+            {
+                self.suppress_space = true;
             }
             self.prepare(flow, false);
         }
@@ -135,10 +143,16 @@ impl<'a> Lines<'a> {
         if forced.is_some() {
             self.space = None;
             self.prepare(flow, false);
+            if self.suppress_space && self.separator.take().is_some() {
+                // Only edges follow the separator. Discard its advance and
+                // soft break together so padding alone cannot wrap.
+                self.line.append(&mut self.word);
+            }
         }
         self.commit_word(flow);
         self.space = None;
         self.separator = None;
+        self.suppress_space = false;
         self.after_image = false;
         self.boundary_wraps = None;
         self.flush(flow, forced);

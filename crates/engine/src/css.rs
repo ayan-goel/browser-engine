@@ -54,6 +54,7 @@ pub enum WhiteSpace {
     Normal,
     Pre,
     NoWrap,
+    PreLine,
 }
 
 impl WhiteSpace {
@@ -62,7 +63,7 @@ impl WhiteSpace {
     }
 
     pub fn wraps(self) -> bool {
-        self == Self::Normal
+        matches!(self, Self::Normal | Self::PreLine)
     }
 }
 

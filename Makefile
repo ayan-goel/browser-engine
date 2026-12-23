@@ -16,6 +16,7 @@ check:
 	python3 tests/documentation.py
 	python3 -B tests/page-study/pressure/test_pair.py
 	python3 -B tests/composition/test_pins.py
+	python3 -B tests/composition/access/test_controls.py
 	python3 -B benchmarks/test_native.py
 	python3 -B benchmarks/test_viewport.py
 	python3 -B benchmarks/test_viewport_alloc.py

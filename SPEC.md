@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.75-signed-access.1 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
+**Revision 0.75 · 2026-12-22 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -313,8 +313,10 @@ owner and the ordinary service builds separate.
   unsupported combinations. For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
-  alone or with collapse. Either order is valid for each pair. Inherit
-  whitespace collapse and wrapping together, rejecting unsupported modes.
+  alone or with collapse. Accept [pre-line](docs/decisions/130-text-breaks.md)
+  and its aliases `preserve-breaks`, `preserve-breaks wrap` and
+  `wrap preserve-breaks`. Either order is valid for each pair. Inherit
+  the complete mode and reject unsupported combinations.
   For [solid sRGB](docs/decisions/125-modern-rgb.md), accept three
   space-separated numeric or percentage channels in any combination
   in `rgb()` and `rgba()`, with optional slash alpha. Keep legacy comma
@@ -339,8 +341,10 @@ owner and the ordinary service builds separate.
   only after resolving the sum. Collapse ordinary sibling margins. Verify empty
   blocks, overflow, long words and fragmented inlines. Collapse whitespace
   as in normal flow for nowrap, but allow overflow instead of soft wrapping.
-  Preserve forced breaks and preformatted newlines. Respect the space owner
-  and the common ancestor at image boundaries. Defer floats, tables,
+  Preserve forced breaks and preformatted newlines. In pre-line, wrap as
+  in normal flow but force a break at each normalized newline. Discard
+  adjacent collapsible spaces and tabs across inline boundaries. Respect
+  the space owner and the common ancestor at image boundaries. Defer floats, tables,
   positioning, complex collapse, Flexbox, Grid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -563,10 +567,12 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.75 | 2026-12-22 | [Pre-line guest calibration](docs/progress.md#pre-line-guest-calibration) requires the same two distinct partial surfaces on the combined renderer (R06, R08–R09, S03). |
 | 0.75-signed-access.1 | 2026-12-22 | [Development-signed access checks](docs/progress.md#development-signed-access-checks) combine the five-role fixture with a bound Raster launch (A03, S01–S03). |
 | 0.75-issuer-seven.1 | 2026-12-22 | M4, F03, S04 [DHL issuer archive](docs/progress.md#dhl-issuer-archive) matches the ninth missing DER and checks its historical CA path offline. Six gaps remain. No trust or gate change. |
 | 0.75-bound-raster.1 | 2026-12-22 | [Bound Raster service](docs/progress.md#bound-raster-service) adds an opt-in v4 owner for M4, A03, B13, N01–N02 and S01–S04. No gate change. |
 | 0.75-composition-access.1 | 2026-12-22 | [Composed access checks](docs/progress.md#composed-access-checks) for all five test roles and both signed service connections (M4, A03, S01–S02). |
+| 0.75-text-breaks.1 | 2026-12-22 | [Preserved line breaks](docs/progress.md#preserved-line-breaks) in wrapping, collapsed text and three shorthand aliases. All six allocation workloads match. Partial paint remains open (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 0.74.1 | 2026-12-22 | [Cross-platform controls](docs/progress.md#cross-platform-controls) replay retained Apple measurements in the source suite (V03–V04, S03). |
 | 0.74 | 2026-12-22 | [Combined guest controls](docs/progress.md#combined-guest-controls) check RGB policy and partial paint after the whitespace and color changes (R05–R09, S02–S03, X1). |
 | 0.74-nowrap.1 | 2026-12-22 | [Collapsed text without wrapping](docs/progress.md#collapsed-text-without-wrapping) adds nowrap and both collapse aliases in styled fixture flow (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

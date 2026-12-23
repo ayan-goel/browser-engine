@@ -102,15 +102,20 @@ cannot grant a new document destination.
 Resolve percentage widths, margins and padding against the content width.
 An indefinite containing height makes percentage height auto. Collapse only
 adjacent vertical block margins. Inline content creates anonymous lines.
-Inherit [one of three modes](../decisions/124-nowrap.md) in `Computed.white_space`.
+Inherit [one of four modes](../decisions/130-text-breaks.md) in `Computed.white_space`.
 
 | Mode | ASCII whitespace | Soft wrapping |
 | --- | --- | --- |
 | normal | Collapse | Allow |
 | pre | Preserve, breaking at newlines | Suppress |
-| nowrap | Collapse | Suppress |
+| [nowrap](../decisions/124-nowrap.md) | Collapse | Suppress |
+| pre-line | Collapse spaces and tabs, breaking at newlines | Allow |
 
 Keep the [normal and pre aliases](../decisions/123-space-flow.md).
+For pre-line, accept `preserve-breaks` alone or with `wrap` in either order.
+Each normalized LF ends a line, including an empty one. A final LF
+creates no extra line after it. Remove adjacent collapsible spaces and
+tabs even across inline boundaries. Keep preserved spaces in pre children.
 Unsupported combinations leave the prior mode intact. Trim collapsed
 spaces at line edges. Keep the first space's style and any soft break
 in a collapsed sequence. Use the nearest common ancestor's wrapping

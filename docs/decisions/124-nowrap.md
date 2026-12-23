@@ -51,3 +51,6 @@ line 17 and shorthand lines 23–25 change expectations. Require separate
 No general Unicode line breaking, tab positioning or CSSOM claim.
 Rollback restores the Boolean API, previous line breaker and two-control
 checks together. No persisted state, dependency, permission or gate change.
+
+[ADR 130](130-text-breaks.md) adds a fourth inherited mode for wrapping
+text with preserved newlines. The nowrap rules remain unchanged.

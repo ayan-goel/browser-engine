@@ -10,6 +10,7 @@ the remaining manual, safety and compatibility evidence. Use the
 Run `make check` for documentation (Python 3), the single-engine guard,
 fixture checksums including [certificate status](../crates/tls/tests/status/SHA256SUMS),
 the [signer metadata tests](../tests/composition/test_pins.py),
+[access evidence controls](../tests/composition/access/test_controls.py),
 [native report controls](../benchmarks/test_native.py),
 [viewport replay](../benchmarks/test_viewport.py),
 [allocation controls](../benchmarks/test_viewport_alloc.py),

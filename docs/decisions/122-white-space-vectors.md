@@ -44,3 +44,6 @@ separate layout and pixel checks. Keep the original selection fixed.
 
 [ADR 124](124-nowrap.md) replaces the Boolean with a three-mode value
 and extends the same 72 calls to a third prior state for `nowrap`.
+
+[ADR 130](130-text-breaks.md) adds pre-line as a fourth prior state and
+reviews five new matches in the same selection.

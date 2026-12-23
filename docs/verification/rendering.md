@@ -234,15 +234,15 @@ pixel. Require equal scenes and byte-identical 1× frames for every alias.
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)
 in debug and release. Verify the [72 calls](../../tests/wpt/README.md#white-space-selection)
-separately from the Cargo test count. Require 15 accepted declarations,
-18 invalid rejections and 39 rejected positive calls. Check for 33 matches,
-39 known failures and no skips. Require each known failure to retain
-`normal`, `pre` and `nowrap` in separate documents. Verify the following
+separately from the Cargo test count. Require 20 accepted declarations,
+18 invalid rejections and 34 rejected positive calls. Check for 38 matches,
+34 known failures and no skips. Require each known failure to retain
+`normal`, `pre`, `nowrap` and `pre-line` in separate documents. Verify the following
 width in each. Review every changed result under [ADR 122](../decisions/122-white-space-vectors.md)
 and apply the color reporting rules for crashes and timeouts.
 
 The [combined count](../../tests/wpt/README.md#combined-observations) must
-give 312 matches, 275 known failures and five skips across 592 observations.
+give 317 matches, 270 known failures and five skips across 592 observations.
 Count the declaration and computed checks together for each input call.
 
 For the [alias checks](../decisions/123-space-flow.md), run
@@ -255,6 +255,19 @@ profiles. Verify collapse across hidden children, mixed wrap opportunities,
 forced breaks, image and fallback positions, linked padding, overflow
 and run limits. Compare the [scene and frame streams](../../benchmarks/compact-edges.md#reproduction)
 against `ae8c64b` using only the twelve calls to `compare` for parity.
+
+For [pre-line](../decisions/130-text-breaks.md), run
+`cargo test --offline --locked -p engine --lib pre_line` in both profiles.
+The [fixtures](../../crates/engine/src/styled/tests/pre_line.rs) require
+a 50 px exact fit and 49 px soft wrap with fixed advances, normalized CR,
+CRLF and LF, consecutive and terminal breaks, nested padding, link hits
+and mixed modes. With pinned fonts, compare all four spellings with
+`AB CD<br><br>EF GH` under normal flow. Require equal scenes and full
+RGBA frames at 32 and 320 px. Verify 10,000 breaks between two runs,
+paint at 4,095 and 4,096 scalars, refusal at 4,097 and cancellation.
+Run `sh tests/module.sh` and repeat the [partial paint check](../decisions/071-paint-checkpoint.md)
+on the rebuilt module. Compare [allocation requests](../../benchmarks/README.md#block-layout-storage)
+on the six retained workloads against `1f9d279`.
 
 ## Reader acceptance replay
 

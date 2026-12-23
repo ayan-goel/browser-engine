@@ -20,8 +20,10 @@ the first pause to 5,654,000 because face setup takes longer and opaque
 rows copy in one step. At `ae8c64b` that stopped before the first row.
 At `a3dbcb9`, 5,694,000 then 5,000 gave Linux and Apple Silicon
 15,680 then 48,320 pixels on the same unfinished surface. The next
-whitespace and color changes shifted that interval again. Use 5,679,000
-then 5,000 for this build. Both stops must fall inside the body fill.
+whitespace and color changes shifted that interval again. Revision
+0.74 used 5,679,000 then 5,000. With [pre-line](130-text-breaks.md)
+use 5,698,000 then 5,000. Both hosts paused at 9,600 then 42,240
+pixels. Both stops must fall inside the body fill.
 Together they use less than the ordinary 500 million ceiling. A trap,
 early finish or changed paint phase fails.
 
