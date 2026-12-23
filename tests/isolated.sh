@@ -11,7 +11,8 @@ export BROWSER_PROBE_MODULE="$CARGO_TARGET_DIR/probe.wasm"
 cargo test --locked --offline --release -p isolator --features embedded \
     --test image_admission --test page_style --test modern_rgb --test page \
     --test flow_root --test space_trim --test inline_list --test run_in --test table --test ruby --test grid --test flex --test mixed_contexts --test position --test floats \
-    --test attributes --test box_sizing --test text_align --test page_patterns -- --test-threads=1
+    --test attributes --test box_sizing --test text_align --test page_patterns \
+    --test structural --test hsl --test overflow_wrap --test directory -- --test-threads=1
 cargo test --locked --offline --release -p isolator --lib --features paint-checkpoint
 sh tests/build-probe.sh
 cargo build --offline --locked --release -p isolator --features denial-probe

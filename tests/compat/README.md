@@ -12,7 +12,11 @@ Nothing here represents measurements of a live site.
 | [Box sizing](box_sizing.md) | 24 | Match all four components of a hand-computed border rectangle. |
 | [Text alignment](text_align.md) | 24 | Match every text run's position and advance in order. |
 | [Page patterns](#page-patterns) | 12 | Match each styled box, linked text and hit boundaries after resize. |
-| Total | 108 | Count each input once. |
+| [Structural selectors](structural.md) | 48 | Check the exact set of affected siblings or reject the entire invalid list. |
+| [Theme colors](hsl.md) | 48 | Check foreground, currentcolor background and recovery width together. |
+| [Emergency breaks](overflow_wrap.md) | 24 | Match the ordered lines and total height in a narrow column. |
+| [Directory rows](directory.md) | 12 | Match the selected sibling, color, wrapping and link geometry at two widths. |
+| Total | 240 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

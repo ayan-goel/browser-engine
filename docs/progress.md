@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Directory rows
+
+**2026-12-23 · Revision 0.87-directory.1 · M6 · X1, R05–R09, V01–V04**
+
+The [12 directory examples](../tests/compat/directory.md) combine
+a positional rule on an ancestor, hidden siblings, an attribute filter,
+HSL backgrounds, inherited alignment and narrow wrapping. Use two
+widths with one computed map per input. The six-digit guest control
+checks every pixel and destination under all four style policies.
+
+At `df839db` all 12 native rows missed. The guest returned one line
+instead of two. With the structural, theme, wrapping and block edge
+changes combined, Linux debug and release passed all 12 native rows,
+the separate guest check and strict Clippy for both test targets.
+Repeat these checks after integration. No runtime or permission change.
+
 ## Offscreen Field Notes
 
 **2026-12-23 · Revision 0.87-field-notes.1 · M7 · D01, B01–B05**

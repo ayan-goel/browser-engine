@@ -60,7 +60,9 @@ trees with fixed visibility. It does not measure worker headroom.
 
 **Combined local cases.** In the [original corpus](../../tests/compat/README.md),
 count 12 combined fragments only after both viewport widths, full link
-geometry and hit edges agree. The 108 authored cases cover CSS and
+geometry and hit edges agree. Require a further 12 [folder links](../../tests/compat/directory.md)
+to match the independently derived colors, breaks and final hit bounds.
+The 240 authored cases cover CSS and
 layout independently of the upstream selection. Keep both denominators.
 
 **Local HSL evidence (R05, R08–R09, V01–V02, X1).** Count the
