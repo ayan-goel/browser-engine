@@ -159,6 +159,11 @@ impl Painter {
                     };
                     self.draw_text(&mut frame, run, bounds, clip, style, &mut cancelled)?;
                 }
+                Paint::Rounded { .. } | Paint::RoundedGradient { .. } | Paint::Rim { .. } => {
+                    if let Some(visible) = visible_box(clip, bounds) {
+                        frame.rounded(visible, bounds, item.paint, &mut cancelled)?;
+                    }
+                }
                 Paint::Gradient(line) => {
                     if let Some(visible) = visible_box(clip, bounds) {
                         frame.gradient(visible, bounds, line, &mut cancelled)?;

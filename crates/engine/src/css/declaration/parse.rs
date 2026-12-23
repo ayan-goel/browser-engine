@@ -22,6 +22,7 @@ fn value<'a>(name: &'a str, values: &[Token<'a>]) -> Option<Value<'a>> {
         Property::Color(_)
         | Property::Background(_)
         | Property::Border(_)
+        | Property::Radius(_)
         | Property::Dimension(_)
         | Property::Sizing(_) => {}
         _ => return None,

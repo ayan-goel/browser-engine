@@ -38,6 +38,19 @@ impl Run {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Paint {
+    Rounded {
+        curve: super::Curve,
+        color: u32,
+    },
+    RoundedGradient {
+        curve: super::Curve,
+        line: crate::css::Linear,
+    },
+    Rim {
+        curve: super::Curve,
+        thickness: super::Curve,
+        color: u32,
+    },
     Gradient(crate::css::Linear),
     Image {
         index: usize,
@@ -110,7 +123,14 @@ impl Scene {
         // Stop at the first visible hit, even if a non-link covers a link.
         for (index, item) in self.items.iter().enumerate().rev() {
             let row = y + self.item_scroll(index, scroll);
-            if item.visible().contains(x, row) {
+            if item.visible().contains(x, row)
+                && (!item.paint.curved()
+                    || item
+                        .paint
+                        .spans(item.bounds, row)
+                        .iter()
+                        .any(|s| s.contains(&x)))
+            {
                 return item.link;
             }
         }

@@ -234,6 +234,21 @@ for flag in '' --release; do
 done
 ```
 
+## Rounded borders
+
+Check [the 24 first-row comparisons](../../tests/compat/rounded_borders.md)
+and the clipped hit regions in both host profiles. Compare every
+pixel center of a ring with the squared-distance reference at scale
+one and two. Retain the display-item and style size limits.
+
+```sh
+cargo test --offline --locked -p engine --test rounded_borders --test gradients --test variable_edges -- --nocapture
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p isolator --features embedded --test rounded_borders --test gradients -- --test-threads=1
+cargo test --offline --locked -p protocol --test page_window --test page_wire
+```
+
 ## Gradient backgrounds
 
 Use [the pixel table](../../tests/compat/gradients.md) with the

@@ -61,3 +61,5 @@ wrapped inline fragment gets its own ramp. A transparent pixel still
 belongs to its link. Repeat the [pixel and mask checks](../verification/rendering.md#gradient-backgrounds)
 and rebuild the guest after changes. Reverting the model, parsing,
 display item and replay together requires no persisted data migration.
+
+[ADR 215](215-rounded-borders.md) adds a curved mask without moving the gradient origin.

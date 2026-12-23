@@ -1,4 +1,5 @@
 mod gradient;
+mod rounded;
 mod stretch;
 use super::{PaintError, Rect, View};
 use crate::font::Mask;

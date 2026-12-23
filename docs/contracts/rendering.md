@@ -14,7 +14,11 @@ keyword distinct from an explicit factor of 1.2. Both use 19.2 px
 at the initial size.
 Linked sheets use a document-scoped lookup. Ignore missing sheets, imports,
 unsupported at-rules and unsupported selector lists. Support solid edges
-with one shared border color. Box percentages resolve during layout.
+with one to four border colors and physical side shorthands.
+[Uniform rounded corners](../decisions/215-rounded-borders.md) apply
+to solid or gradient backgrounds and borders. Accept one nonnegative
+px, em, ex, rem or percentage radius with an optional second axis
+after a slash. Retain straight inner joins for unequal sides. Box percentages resolve during layout.
 Metadata stays hidden even with author display overrides.
 
 **Backgrounds.** Support a [single cardinal gradient](../decisions/211-gradients.md)

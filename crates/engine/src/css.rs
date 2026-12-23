@@ -37,6 +37,7 @@ mod line_value_tests;
 mod list_tests;
 mod overflow;
 mod position;
+mod radius;
 mod resolve;
 pub(crate) use position::Position;
 use resolve::resolve;

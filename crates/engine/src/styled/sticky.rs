@@ -19,7 +19,12 @@ pub(super) struct Layer {
 }
 
 impl Collector {
-    pub fn begin(&mut self, input: &Input<'_>, id: NodeId, depth: usize) {
+    pub fn begin(&mut self, input: &Input<'_>, id: NodeId, depth: usize, owner: &Computed) {
+        // A transformed subtree must stay together until its bounds,
+        // clips and runs have been mapped at block close.
+        if owner.block_transform().is_some() {
+            return;
+        }
         // Only ordinary block ancestors share this scene and page scroll.
         // An atomic scene, float or another sticky context needs its own
         // coordinate conversion. Bound this check by the DOM depth limit.

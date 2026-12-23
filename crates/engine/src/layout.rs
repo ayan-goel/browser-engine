@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
+mod curve;
+pub use curve::Curve;
 mod display;
 pub use display::{Item, Paint, Rect};
 mod flow;

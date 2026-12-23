@@ -35,7 +35,7 @@ fn computed_failure_cannot_claim_unrecognized_sides() {
         "margin-mid",
         "padding-inline-top",
         "border-bogus-style",
-        "border-top-color",
+        "border-top-unknown",
         "width-foo",
     ] {
         let (doc, styles) = render(&format!("{name}:var(--missing);height:8px"));
@@ -43,6 +43,7 @@ fn computed_failure_cannot_claim_unrecognized_sides() {
         assert_eq!(item.margin(), Edges::all(Px(3.)));
         assert_eq!(item.padding(), Edges::all(Px(4.)));
         assert_eq!(item.border_width, Edges::all(4.));
+        assert_eq!(item.border_colors(), Edges::all(0xff0000ff));
         assert_eq!(item.height(), Px(8.));
     }
 }

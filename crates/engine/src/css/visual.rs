@@ -18,6 +18,7 @@ pub(super) struct Draft {
     pub overflow: super::declaration::Choice<super::Overflow>,
     pub sticky: super::sticky::Draft,
     pub transform: super::declaration::Choice<super::Transform>,
+    pub radius: super::declaration::Choice<super::radius::Radius>,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
 }
 
@@ -26,6 +27,11 @@ impl Draft {
         let gradient = self.image.resolve(None, parent.gradient(), |stops| {
             stops.map(|s| s.resolve(output, rem))
         });
+        let radius = self
+            .radius
+            .resolve(None, parent.effects().and_then(|e| e.radius), |r| {
+                r.resolve(output.font.size, rem)
+            });
         let transform =
             self.transform
                 .resolve(None, parent.effects().and_then(|e| e.transform), Some);
@@ -37,6 +43,8 @@ impl Draft {
             overflow,
             transform,
             sticky: self.sticky.resolve(output, parent, rem),
+            radius,
+            colors: None,
         }
     }
 }
@@ -46,6 +54,8 @@ pub(crate) struct Effects {
     pub overflow: super::Overflow,
     pub sticky: super::sticky::Offsets,
     pub transform: Option<super::Transform>,
+    pub radius: Option<[super::Length; 2]>,
+    pub colors: Option<super::Edges<u32>>,
     pub gradient: Option<super::Linear>,
 }
 

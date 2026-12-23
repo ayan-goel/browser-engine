@@ -577,6 +577,12 @@ owner and the ordinary service builds separate.
   allow painted overflow to extend document height. Keep existing font,
   geometry and frame limits. Defer other transform functions, custom
   origins, stacking contexts and positioned descendants.
+  Paint [physical border colors and rounded corners](docs/decisions/215-rounded-borders.md)
+  on fixture boxes. Resolve a single nonnegative radius or an
+  elliptical pair separated by a slash. Normalize overlapping corners
+  against the used border box. Use the same curves for background
+  layers, uniform solid rings and pointer hits. Preserve rectangular
+  layout space and the existing hit limits.
   In [offline backgrounds](docs/decisions/211-gradients.md), support
   a single two-color linear gradient along a cardinal axis. Keep the
   base color independent from background-image. A background shorthand
@@ -1141,6 +1147,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 | 0.92-overflow.1 | 2026-12-23 | [Block overflow](docs/progress.md#block-overflow) clips ordinary flow and bounds Rust fixture offsets (M6, R05–R06, R08–R09, S03, X1). |
 | 0.92-sticky.1 | 2026-12-23 | [Sticky block flow](docs/progress.md#sticky-block-flow) adds viewport offsets, containing bounds and ordered hit regions to offline fixtures. |
 | 0.92-transforms.1 | 2026-12-23 | [Basic block transforms](docs/progress.md#basic-block-transforms) preserve flow while moving paint, hits and targets (M6, R04–R09, S03, X1). |
+| 0.92-radius.1 | 2026-12-23 | [Rounded borders](docs/progress.md#rounded-borders) join per-side colors with rounded paint and hit testing (M6, X1, R05–R09, S03). |
 | 0.91-paint.1 | 2026-12-23 | [Forms and gradients](docs/progress.md#forms-and-gradients) combine inert controls with CSS layers and register 536 cases (M6, R04–R09, X1). |
 | 0.91-dom-integration.1 | 2026-12-23 | [Combined DOM checks](docs/progress.md#combined-dom-checks) register scoped queries and synthetic input dispatch in the signed checks (M5, J01–J03, S03). |
 | 0.91-key-events.1 | 2026-12-23 | [Synthetic keyboard and input events](docs/progress.md#synthetic-keyboard-and-input-events) check editing, prevention and job order across timer turns (M5, J01–J03, S03). |

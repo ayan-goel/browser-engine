@@ -147,6 +147,11 @@ the finished display range, clips and anchor heights. The painter
 [resamples glyph columns](../../crates/engine/src/paint/frame/stretch.rs)
 only for unequal scales. See [ADR 213](../decisions/213-basic-transforms.md).
 
+The [corner calculation](../../crates/engine/src/layout/curve.rs) returns
+up to two spans per y coordinate. Reuse them for canvas pixels, pointer
+hits and clipped frame regions. A [palette](../../crates/engine/src/css/border/colors.rs)
+preserves four independent colors. See [ADR 215](../decisions/215-rounded-borders.md).
+
 The [background parser](../../crates/engine/src/css/gradient.rs)
 shares ordinary color handling. The [style pass](../../crates/engine/src/css/resolve.rs)
 resolves the optional image into owned endpoints. Apply them after

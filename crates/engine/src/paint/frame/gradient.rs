@@ -31,7 +31,7 @@ impl Frame {
     }
 }
 
-fn sample(line: Linear, p: usize, start: f64, size: f64) -> [u8; 4] {
+pub(super) fn sample(line: Linear, p: usize, start: f64, size: f64) -> [u8; 4] {
     let t = ((p as f64 + 0.5 - start) / size).clamp(0., 1.);
     let a = line.start.to_be_bytes();
     let b = line.end.to_be_bytes();
