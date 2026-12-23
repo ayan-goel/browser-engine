@@ -8,15 +8,22 @@
 
 ## Reproduction
 
-From the candidate checkout with both revisions local, locked crates
+From the isolated placement revision with both revisions local, locked crates
 cached, Rust 1.88.0, the wasm32-unknown-unknown standard library and
 Python 3.10 or newer, run
 
 ```sh
+git worktree add --detach ../nested-placement-study 77068006ccf16d6c80921b40ea68fbbaddec315c
+cd ../nested-placement-study
 export RUSTUP_TOOLCHAIN=1.88.0
 nice -n 12 sh benchmarks/nested-cost.sh HEAD
-python3 -B benchmarks/test_paint_work.py
 ```
+
+Run `python3 -B benchmarks/test_paint_work.py` from the integrated
+checkout to include the later Apple results. Keep the separate study
+checkout for timing. The combined line-height change affects both the
+engine and isolator tests. Running the study there would mix changes
+and fail its input comparison.
 
 On Apple Silicon use the matching aarch64-apple-darwin toolchain and
 the same command. Append `native` after the revision to omit guest
@@ -182,3 +189,38 @@ returned no bytes. The candidate used 8,716,288 and 5,242,880 linear
 memory bytes on those cases. No timeouts. The largest guest covered
 4,230 nodes and 49,159 bytes of HTML. This does not establish headroom
 for all admitted documents.
+
+## Apple Silicon replay
+
+The [first](results/apple-nested-a.txt) and [second](results/apple-nested-b.txt)
+captures used the same two engine trees above, at `0428ff9` and
+`7706800`, before the line-height change. The private Mac checkout
+used Git tree IDs in place of the corresponding commit IDs. Run the
+full comparison on an M3 Pro with macOS 27.2.1, Rust 1.88.0,
+Python 3.14.4 and nice level 12. Both captures matched 105,451,827
+scene and frame bytes each. The following are paired median changes
+at 1,024 px in milliseconds with paired MAD in parentheses. Negative
+means faster. Keep the same three warm-ups and 20 alternating pairs
+as in the Linux study.
+
+| Workload | First change (MAD) | Second change (MAD) |
+| --- | --- | --- |
+| grid-128-512 | −5.329 (0.009) | −5.543 (0.056) |
+| grid-128-2048 | −24.277 (0.041) | −24.855 (0.170) |
+| inline-128-512 | −10.870 (0.024) | −11.151 (0.148) |
+| table-64-512 | −2.721 (0.008) | −2.777 (0.021) |
+| mixed-32-512 | −2.909 (0.006) | −2.932 (0.048) |
+| 100,000 nodes | −0.479 (0.343) | −0.060 (0.483) |
+
+At 2,048 rows inside 128 grids the wide median fell from 26.14–26.70 ms
+to 1.84–1.85 ms. The second ordinary 100,000-node change was smaller
+than its paired MAD. The nested results do not establish a general
+speedup on ordinary pages.
+
+All 38 [allocation rows](results/apple-nested-alloc.txt) repeated
+exactly on this Mac. The ordinary cases matched Linux. The Mac
+requested 152–232 fewer bytes on each nested case in both revisions.
+The source of the difference was not isolated. Call counts and byte
+savings agreed across platforms for every row. The [guest report](results/nested-guest.txt)
+matched Linux byte for byte in both runs, including the two original
+fuel stops and all 15 complete candidate frames.

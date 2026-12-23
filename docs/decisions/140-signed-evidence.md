@@ -116,6 +116,17 @@ Both signed windows matched their expected frames. The broker and
 launcher refused the mismatched callers before commit. A stopped reply
 could not replace the frame. Style policy and Back restoration passed.
 
+## Combined build at `19b5be5`
+
+The [nested layout record](../../tests/composition/arm64-19b5be5.json)
+identifies tree `b649fc423c59ad123e94f1daf9ff1fcd9abe818a`. SHA-256
+including the newline was
+`7296985971d1c24beef78dc45a467c9c87ed5ae7204a73145d072d74d7cd0ad1`.
+The five roles kept the direct dependencies, tool versions and lock
+of `61ae755`. Only Raster contained the 3,425,745-byte guest.
+Both windows and mismatched caller refusals matched. This capture
+predates the change to the two study-only paint positions.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

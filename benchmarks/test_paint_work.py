@@ -57,6 +57,21 @@ class PaintRunner(unittest.TestCase):
             else:
                 self.assertEqual((before, size0), (after, size1))
 
+    def test_nested_apple_observations(self):
+        cases = runpy.run_path(ROOT / "nested-cost.py")["CASES"]
+        self.check_reports("apple-nested", "bytes", 4 + 29 * len(cases), cases,
+                           ("wide", "narrow"), "nested-a.txt")
+        # Native targets can allocate different byte counts. Compare both
+        # revisions per workload so host variation cannot hide changed savings.
+        linux, apple = [(ROOT / "results" / f"{name}-alloc.txt").read_text().splitlines()
+                        for name in ("nested", "apple-nested")]
+        self.assertEqual(linux[0], apple[0])
+        for baseline, replay in zip(linux[1:], apple[1:], strict=True):
+            a, b = baseline.split(), replay.split()
+            self.assertEqual(a[0:3] + a[4:5], b[0:3] + b[4:5])
+            self.assertEqual(int(a[3]) - int(a[5]), int(b[3]) - int(b[5]))
+            self.assertGreater(min(int(b[3]), int(b[5])), 0)
+
     def test_nested_guest_observations(self):
         nested = runpy.run_path(ROOT / "nested-cost.py")
         rows = (ROOT / "results/nested-guest.txt").read_text().splitlines()[1:]

@@ -109,6 +109,11 @@ to `7f01931ebe3894aee03451cae6236744e59fd73b01ff3e96a3c6208f255687a5`.
 All 66 remaining rows matched `cb13957`. The full record now has
 SHA-256 `6bb2bdc747aa039ecedd9c3cf1cedfed8b45e63ab581fa6a4980a2c2d9574f2b`.
 
+At `19b5be5` two clean builds agreed on the remapped guest
+`d7b7f43201b96b121f4cf34c3df86ae40aa750d224f55627739199bc5f2578a9`.
+Only that row changed from `61ae755`. The full record has SHA-256
+`08e480659641cdc6389d10611bdaa4c5917d379c8290294b88974292fa55d915`.
+
 This guest uses remapped compiler paths. The separately
 [signed package](140-signed-evidence.md) uses the ordinary build recipe.
 Compare the inputs of each recipe separately. Neither digest authenticates

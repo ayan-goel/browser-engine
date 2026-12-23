@@ -8,6 +8,44 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Nested layout verification
+
+**2026-12-23 · Revision 0.83 · M4, M6 · X1, R05–R09, S03, V01–V04**
+
+The [Apple Silicon replay](../benchmarks/nested-cost.md#apple-silicon-replay)
+isolated scene reuse at `7706800` from the computed line-height change.
+The 2,048-row page in 128 grids took 1.84–1.85 ms at 1,024 px, down
+from 26.14–26.70 ms. Both runs preserved 105,451,827 bytes. Native
+allocation totals differed slightly across platforms, with identical
+savings. All 15 guest observations matched Linux, including the two
+baseline fuel stops. All 17 report tests passed on Linux in ordinary
+and optimized Python.
+
+At `19b5be5`, Linux compared the 19 combined scenes and frames with
+`0428ff9` using the same probe. All bytes matched. All 38 paired
+allocation rows reproduced the original Linux counts. Each of the 15
+candidate guest replies matched the corresponding native frame. The
+two cases that exhausted fuel before the optimization now used
+229,240,185 units for 128 grids with 2,048 rows and 63,835,314 for
+128 inline blocks with 512 rows. These counts include the combined
+renderer changes. No fuel ceiling or runtime policy changed.
+
+Linux and Apple Silicon each passed 408 release library tests, five
+mixed layout tests, nine corpus checks, the embedded guest tests and
+three broker preflight checks. The [592 observations](../tests/wpt/README.md#combined-observations)
+now have 588 matches and four scripted display skips. The original
+[paint positions](decisions/071-paint-checkpoint.md) failed on both
+hosts. At the revised positions both profiles on both hosts passed all
+seven checks and observed 20,480 and 53,120 filled
+pixels for each protocol.
+
+The [two clean compiler builds](decisions/139-apple-inputs.md#combined-renderer-replay)
+agreed and only the remapped guest row changed. The dependency
+comparison stayed byte-identical. The [signed composition](decisions/140-signed-evidence.md#combined-build-at-19b5be5)
+matched 2,097,152 RGBA bytes, rejected both incorrect callers and
+preserved failure handling, Stop, style policy and Back. No public
+access, publisher refresh, production launch or trust decision changed.
+
 ## Computed normal line height
 
 **2026-12-23 · Revision 0.83-line-normal.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

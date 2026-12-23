@@ -72,6 +72,13 @@ hosts matched in debug and release. The observed counts were
 20,480 and 53,760 for v2 and 20,800 and 54,080 for v4. Keep these
 observations exclusive to the paint study.
 
+At `19b5be5` both hosts rejected both prior observations. The
+diagnostic found 40,000 and 72,640 filled pixels at 5,978,000 fuel
+on v2, then 40,320 and 72,960 at 5,983,000 on v4. The later samples
+leave fewer than 4,200 of 76,800 pixels white. Move each observation
+3,000 units earlier, to 5,975,000 and 5,980,000, keeping the same
+second slice, fixture and complete suffix checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point
