@@ -39,13 +39,7 @@ func verifyStudy() async throws {
             }
             let frame = try panel.page.snapshot()
             precondition(frame.pending == nil && frame.error == nil && frame.url == original)
-            let bitmap = panel.bitmapImageRepForCachingDisplay(in: panel.bounds)!
-            panel.cacheDisplay(in: panel.bounds, to: bitmap)
-            let output = URL(fileURLWithPath: "target/chrome-study", isDirectory: true)
-            let name = kind + (dark ? "-dark" : "-light") + ".png"
-            try bitmap.representation(using: .png, properties: [:])!
-                .write(to: output.appendingPathComponent(name), options: .atomic)
-            print("Captured", name, bitmap.pixelsWide, bitmap.pixelsHigh)
+            try capture(panel, name: kind + (dark ? "-dark" : "-light"))
         }
     }
     // Preserve the viewport and committed URL while collapsing the rail.
@@ -73,6 +67,7 @@ func verifyStudy() async throws {
     precondition(origin.size().width + 16 < panel.address.bounds.width)
     precondition(!window.isVisible)
     print("Verified overlay separation, identity and sidebar reflow")
+    try await checkCollection(in: window)
 }
 
 let app = NSApplication.shared

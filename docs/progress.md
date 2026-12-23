@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offscreen Field Notes
+
+**2026-12-23 · Revision 0.87-field-notes.1 · M7 · D01, B01–B05**
+
+The [start study](decisions/196-field-notes.md) opens one of three
+bundled chapters through the existing reader. On Apple Silicon all
+three committed their exact URL and title. Closing during delivery
+retained the previous reader. A retired row and close action had no
+effect on a later picker. The earlier eight captures matched their
+previous hashes.
+
+Reviewed the [wide start screen](design/start-light.png), the dark
+private variant and both compact captures. The landscape retains
+its proportions. The compact rows drop filenames while preserving
+the numbers, titles and arrows. At 440 × 300 the list still fits
+with 50 pt targets. Private captures omit the Library. No window
+was shown. The production application is unchanged. D1 remains open.
+
 ## Local compatibility verification
 
 **2026-12-23 · Revision 0.86 · M6, M7 · D01, X1, R05–R09, S03**

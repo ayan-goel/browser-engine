@@ -1,10 +1,15 @@
 import AppKit
 
-// An offscreen design study. Only the sidebar toggle and the ordinary
-// reader are live. All other controls show fixed local states.
+// Only the study's chapter picker, sidebar toggle and reader are live.
+// The rest of the chrome illustrates local states without external effects.
 @MainActor
 final class StudyWindow: Plate {
-    let page = ReaderPage(navigation: ReaderQueue())
+    var page = ReaderPage(navigation: ReaderQueue())
+    var newTab = NSButton()
+    var closePicker: NSButton?
+    var collection: ChapterPicker?
+    var loading: ReaderPage?
+    var currentChapter = Chapter.color
     let tabs = Plate()
     let library = Plate()
     let issue = Plate()
@@ -12,8 +17,8 @@ final class StudyWindow: Plate {
     private(set) var address = NSTextField()
     private(set) var status = NSTextField()
     private(set) var ink = Ink(dark: false)
-    private var count = 3
-    private var privacy = false
+    var count = 3
+    var privacy = false
     private var error = false
     private var collapsed = false
 
@@ -55,9 +60,16 @@ final class StudyWindow: Plate {
         tabs.isHidden = compact
         library.isHidden = privateMode
         addSubview(tabs)
-        if !compact { sidebar(count, privateMode) }
+        let total = count + (collection == nil ? 0 : 1)
+        closePicker = nil
+        if !compact { sidebar(total, privateMode) }
         let header = plate(.init(x: x, y: 0, width: width, height: bar), ink.bar)
         navigation(header, compact: compact)
+        newTab.target = self
+        newTab.action = #selector(openCollection(_:))
+        newTab.isEnabled = collection == nil
+        closePicker?.target = self
+        closePicker?.action = #selector(closeCollection(_:))
         toggle = compact
             ? header.symbol("sidebar.left", "Show sidebar", 75, 8, ink.text)
             : tabs.symbol("sidebar.left", "Hide sidebar", 181, 12, ink.railText)
@@ -72,6 +84,13 @@ final class StudyWindow: Plate {
         if error { retry() }
         // Never put page pixels behind the committed address or failure strip.
         page.frame = .init(x: x, y: top, width: width, height: bounds.height - top)
+        page.isHidden = collection != nil
+        if let collection {
+            collection.frame = page.frame
+            addSubview(collection)
+            collection.needsLayout = true
+            collection.layoutSubtreeIfNeeded()
+        }
     }
 
     private func navigation(_ header: Plate, compact: Bool) {
@@ -80,9 +99,13 @@ final class StudyWindow: Plate {
             header.lights(16, 18)
             let canExpand = width >= 900 && bounds.height >= 480
             let chip = header.plate(.init(x: canExpand ? 111 : 82, y: 9, width: 88, height: 30), ink.field, 6)
-            chip.label(String(count) + " tabs", .init(x: 11, y: 7, width: 55, height: 18), ink.text, 12, .semibold)
+            chip.label(String(count + (collection == nil ? 0 : 1)) + " tabs", .init(x: 11, y: 7, width: 55, height: 18), ink.text, 12, .semibold)
             chip.symbol("chevron.down", "All tabs", 57, 0, ink.text, size: 11)
-            header.symbol("plus", "New tab", width - 43, 8, ink.text)
+            if collection == nil {
+                newTab = header.symbol("plus", "New tab", width - 43, 8, ink.text)
+            } else {
+                closePicker = header.symbol("xmark", "Close tab", width - 43, 8, ink.text)
+            }
         }
         let y: CGFloat = compact ? 56 : 12
         header.symbol("arrow.left", "Back", 12, y, ink.text)
@@ -95,6 +118,19 @@ final class StudyWindow: Plate {
         let end = width - (compact ? 84 : (privacy ? 182 : 137))
         let field = header.plate(.init(x: start, y: y - 1, width: end - start, height: 34), ink.field, 8)
         field.edge = ink.line
+        if collection != nil {
+            field.edge = ink.dark ? .ink(0x80cbb3) : .ink(0x257262)
+            field.symbol("magnifyingglass", "Location", 3, 1, ink.text, size: 13)
+            field.plate(.init(x: 36, y: 8, width: 2, height: 18), field.edge!)
+            address = field.label("Open a local page",
+                                  .init(x: 44, y: 8, width: field.bounds.width - 55, height: 18), ink.detail)
+        } else {
+            committedLocation(in: field)
+        }
+        mode(in: header, compact: compact, end: end, y: y)
+    }
+
+    private func committedLocation(in field: Plate) {
         field.symbol("doc.text", "Local document", 3, 1, ink.detail, size: 13)
         // The last committed snapshot is the sole source of the active URL.
         // Even the error sample leaves it untouched.
@@ -112,7 +148,10 @@ final class StudyWindow: Plate {
         address.lineBreakMode = .byTruncatingTail
         address.setAccessibilityLabel("Committed address")
         if !privacy { field.symbol("bookmark", "Bookmark", field.bounds.width - 34, 1, ink.text, size: 13) }
-        let statusX = compact ? width - 176 : end + 4
+    }
+
+    private func mode(in header: Plate, compact: Bool, end: CGFloat, y: CGFloat) {
+        let statusX = compact ? header.bounds.width - 176 : end + 4
         let statusY = compact ? 8 : y
         let color = privacy ? (ink.dark ? NSColor.ink(0xebd1a1) : NSColor.ink(0x704121)) : ink.detail
         header.symbol(privacy ? "eyeglasses" : "wifi.slash", "Browsing mode", statusX, statusY, color, size: 13)
@@ -120,7 +159,7 @@ final class StudyWindow: Plate {
                               .init(x: statusX + 29, y: statusY + 8, width: privacy ? 102 : 54, height: 18),
                               color, 12, .medium)
         precondition(status.intrinsicContentSize.width <= status.bounds.width)
-        header.plate(.init(x: 0, y: header.bounds.height - 1, width: width, height: 1), ink.line)
+        header.plate(.init(x: 0, y: header.bounds.height - 1, width: header.bounds.width, height: 1), ink.line)
     }
 
     private func retry() {

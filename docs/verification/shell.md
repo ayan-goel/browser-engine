@@ -31,6 +31,16 @@ replace that review. This stage does not establish keyboard operation,
 accessibility tree order, input editing, a live retry or private storage
 behavior. Use the regular shell checks for current shipping behavior.
 
+[Field Notes](../decisions/196-field-notes.md) adds four start captures.
+Compare `start-light` and `start-private` at 1,044 × 781 pt, then
+`start-compact` at 440 × 744 and `start-minimum` at 440 × 300.
+Check the ordered chapter titles in both appearances. At minimum
+height all three buttons must fit without the landscape or footer.
+The [chapter checks](../../tests/chrome-study/StartChecks.swift)
+exercise New tab, close, rail collapse, a retained close button and
+a retained chapter row. Verify all three delivered titles and addresses.
+Closing during a pending read must leave the previous reader intact.
+
 ## Native shell
 
 The [recovery driver](../../tests/macos/verify-host.py) requires both the

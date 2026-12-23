@@ -4,7 +4,7 @@ extension StudyWindow {
     func sidebar(_ count: Int, _ privateMode: Bool) {
         tabs.fill = ink.rail
         tabs.lights(20, 22)
-        tabs.symbol("plus", "New tab", 14, 81, ink.railText)
+        newTab = tabs.symbol("plus", "New tab", 14, 81, ink.railText)
         tabs.label("New tab", .init(x: 52, y: 89, width: 92, height: 20), ink.railText, 13, .medium)
         tabs.label("⌘ T", .init(x: 173, y: 89, width: 38, height: 18), ink.muted, 12)
         tabs.label("TABS", .init(x: 22, y: 128, width: 106, height: 15), ink.muted, 11, .semibold)
@@ -19,14 +19,20 @@ extension StudyWindow {
         for i in 0..<visible {
             let chosen = i == visible - 1
             let dense = visible < count
-            let doc = chosen ? 2 : (2 + 3 * count - (visible - 1 - i)) % 3
+            let doc = chosen ? currentChapter.rawValue : (2 + 3 * count - (visible - 1 - i)) % 3
             let row = tabs.plate(.init(x: 12, y: 156 + CGFloat(i * 46), width: 200, height: 42),
                                  chosen ? ink.paper : .clear, 8)
+            if chosen && collection != nil {
+                row.symbol("safari", "Start", 3, 5, ink.rail)
+                row.label("New tab", .init(x: 39, y: 12, width: 129, height: 20), ink.rail, 13, .semibold)
+                closePicker = row.symbol("xmark", "Close tab", 166, 5, ink.rail, size: 11)
+                continue
+            }
             let badge = row.plate(.init(x: 8, y: 10, width: 23, height: 22), .ink(tones[doc]), 4)
             badge.label("0" + String(doc + 1), .init(x: 0, y: 4, width: 23, height: 16),
                         ink.rail, 11, .semibold, mono: true).alignment = .center
-            let title = row.label(titles[doc], .init(x: 39, y: dense ? 3 : 12, width: chosen ? 129 : 155, height: 20),
-                                  chosen ? ink.rail : ink.railText, 13, chosen ? .semibold : .regular)
+            let title = row.label(titles[doc], .init(x: 39, y: dense ? 3 : 12, width: chosen ? 131 : 155, height: 20),
+                                  chosen ? ink.rail : ink.railText, chosen && doc == 1 ? 12 : 13, chosen ? .semibold : .regular)
             precondition(title.intrinsicContentSize.width <= title.bounds.width)
             if dense {
                 // Only built-in synthetic keys appear in this visual test.

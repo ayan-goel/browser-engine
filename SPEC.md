@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.86 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.87-field-notes.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -53,7 +53,10 @@ multiple options before building and compare the result with screenshots.
 Start [M7](docs/decisions/191-reader-chrome.md) with offline alternatives for browser-owned chrome. Compare
 expanded and compact layouts, privacy and failure states against the
 existing reader. Keep the signed reader and its behavior unchanged
-during design. Full M7 acceptance still requires M6 and D1 evidence.
+during design. In the offscreen study only, let a new tab show the
+three bundled chapters. Publish the selected page and address together
+after delivery. Keep the private study free of Library destinations.
+Full M7 acceptance still requires M6 and D1 evidence.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
 See the [History row review](docs/progress.md#remove-one-history-entry) for individual deletion.
@@ -953,6 +956,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.87-field-notes.1 | 2026-12-23 | [Offscreen Field Notes](docs/progress.md#offscreen-field-notes) explores the local start screen and chapter selection (M7, D01, B01–B05). No shipping change. |
 | 0.86 | 2026-12-23 | [Local compatibility verification](docs/progress.md#local-compatibility-verification) joins the 108 authored observations, short-page measurements and offscreen chrome study (M6, M7, D01, X1, R05–R09, S03). |
 | 0.86-page-patterns.1 | 2026-12-23 | [Local page patterns](docs/progress.md#local-page-patterns) exercise combined selectors, sizing and alignment at two widths (M6, X1, R05–R09, V01–V04). |
 | 0.86-attribute.1 | 2026-12-23 | [HTML attribute selectors](docs/progress.md#html-attribute-selectors) for offline fixtures and separate local observations (M6, X1, R05–R06, R08–R09, S03, V01–V02). |

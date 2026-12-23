@@ -80,5 +80,5 @@ focus indicators, shortcut routing, long addresses, accessibility names,
 private disposal and crowded tab selection with the actual controls.
 Use the real history and retry owners, including stale-action refusal.
 Keep [D1](../verification.md#d1--browser-design) open. Menus, settings,
-the illustrated start and the remaining failure states need separate
-implementation and review. Removing the study needs no migration.
+and the remaining failure states need separate implementation and review.
+[ADR 196](196-field-notes.md) extends the study with an illustrated start and local chapter navigation. Removing the study needs no migration.
