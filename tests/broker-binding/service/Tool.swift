@@ -89,14 +89,21 @@ final class Tool {
         return lease.check() == .stopped
     }
 
+    private func closeInput() {
+        do { try input.fileHandleForWriting.close() } catch { _exit(1) }
+    }
+
     func finish(stopped: Bool, resistant: Bool) -> Bool {
         guard started else { return true }
         // Only this study accepts SIGTERM for its cooperative control.
         // Never use kill(processIdentifier, ...). Foundation can reap at
         // any time, freeing that PID for another process.
         let grace = DispatchTime.now() + .milliseconds(250)
-        if stopped { task.terminate() }
-        do { try input.fileHandleForWriting.close() } catch { _exit(1) }
+        // End a normal child by closing its input. After Stop, keep that end
+        // open until the child is gone, as the Rust owner does. The child
+        // takes a hangup there as the loss of its parent and leaves, which
+        // would hide whether it ignored SIGTERM.
+        if stopped { task.terminate() } else { closeInput() }
         let timely = exited.wait(timeout: grace) == .success
         // A delayed callback alone is inconclusive. Require the negative
         // control still running at the first deadline, never as a signal target.
@@ -104,6 +111,7 @@ final class Tool {
         // Observe late disposition separately for the bounded self-exiting
         // fixture. This cannot restore a missed cleanup or permit slot reuse.
         if !timely && exited.wait(timeout: .now() + 6) != .success { _exit(1) }
+        if stopped { closeInput() }
         let fd = output.fileHandleForReading.fileDescriptor
         var byte: UInt8 = 0
         guard Darwin.read(fd, &byte, 1) == 0 else { _exit(1) }

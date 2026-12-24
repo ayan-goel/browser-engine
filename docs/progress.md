@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Bound broker study after the worker contract
+
+**2026-12-24 · Revision 1.00-bound.1 · M4 · A03, S01–S04**
+
+The resistant phase of the [bound broker study](decisions/131-bound-broker.md)
+ended with an XPC error on `b65628e`. The study's own owner closed the
+child's request pipe while asking it to stop. Since the
+[worker contract](decisions/236-worker-contract.md#as-built) the child takes
+that as the loss of its parent and leaves within about 120 ms. The study
+then found no running child at 250 ms and ended its service on purpose.
+
+Three runs on the Mac separate the causes. The unchanged study failed again.
+It passed with only the child's pipe watch turned off. It also passed twice
+with that watch on and the study keeping the pipe open until the child is
+gone. The Rust owner has always done that, so no product code changed.
+
+No assertion changed. The study still requires a child that ignores SIGTERM
+to be running at 250 ms, to exit 1 by itself and to block any replacement.
+[ADR 131](decisions/131-bound-broker.md#after-the-worker-contract) lists where
+the verified launch covers each of its cases and why the study stays. The
+signed access run also passed on this tip under its new flag, `--signed`.
+
 ## Local file and verified workers
 
 **2026-12-24 · Revision 1.00 · M4, M5, M7 · A03, B12, J01–J03, N01–N02, S01–S04**

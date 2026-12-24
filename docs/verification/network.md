@@ -1349,7 +1349,8 @@ the retired number and request document 3 on the same XPC connection.
 - The ordinary example must terminate by SIGTERM within 250 ms of
   cleanup and permit the third delivery and normal close.
 - The second example enables its stdio, environment and cwd assertions
-  and ignores SIGTERM. Require it still running after 250 ms, then exit
+  and ignores SIGTERM. Its request pipe stays open, since closing it
+  would end the child. Require it still running after 250 ms, then exit
   1 and EOF from its own fallback. Require failed release and refusal of
   the third open. The [client](../../tests/broker-binding/client/main.swift)
   requires actual XPC callbacks in both refusal cases.

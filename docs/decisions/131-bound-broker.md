@@ -40,6 +40,7 @@ deadline. Normal close requires exit zero and EOF. After an incomplete
 reply and Stop, call `terminate()` only on the Process object. The
 cooperative control requires confirmed SIGTERM and EOF within the
 250 ms cleanup allowance. Only the study accepts this disposition.
+After Stop, keep the request pipe open until the child is gone.
 
 The [second build](../../tests/broker-binding/resistant.c) ignores SIGTERM.
 Require a pending wait and a running task at 250 ms. Keep the slot and
@@ -61,3 +62,26 @@ must coexist across the enabled OS range. Repeat on that design with
 the real pool, blocked writes, expiry, caller loss, access denials and
 accounting. Ad hoc seals establish no publisher. No [activation](092-page-path.md#activation),
 network privilege or distribution change.
+
+## After the worker contract
+
+[ADR 236](236-worker-contract.md) chose the parent's check over this launch
+requirement for the product. This study stays because it tests the other
+option. It shows that Foundation refuses a wrong image but cannot force a
+stop, which is why that option was not chosen. Reopen the choice if Apple
+adds a forced stop.
+
+The broker child now leaves when its request pipe closes, since only the loss
+of its parent should close it. The study used to close that pipe at the same
+moment as it asked for SIGTERM, which hid whether the child had ignored the
+signal. It now holds the pipe like the Rust owner. Its assertions did not change.
+
+| Case here | Cover on the product's launch |
+| --- | --- |
+| Wrong role and wrong hash refused | [Verified launch study](../verification.md#verified-launch-study), wrong identifier and wrong hash |
+| Exact page and clean release | [Broker owner suite](../verification/network.md#signed-rust-broker-owner) |
+| Stop during a partial reply, then recovery | Broker owner suite, and `resist` in the study |
+| Child that ignores SIGTERM | `resist` ends it with SIGKILL and frees the slot. Here it can only block replacement. |
+| Failed release blocks a replacement | Broker owner suite, failed exit |
+| No inherited writer, empty environment and null stderr | [Rust child checks](../verification/network.md#controlled-broker-descriptors) |
+| Kernel launch requirement, Foundation as sole waiter | None. The product does not use them. |
