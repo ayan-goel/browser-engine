@@ -47,6 +47,21 @@ renderer never depend on this crate.
 | QuickJS memory corruption | Assume it. The worker holds no grant, no secret and no second document | A compromised worker can lie in its own pixels and use its CPU allowance |
 | Wrong worker or service | Code hash pins checked by the host and service. The worker's own denial check | Ad hoc signatures prove consistency, not a publisher |
 
+## Window
+
+The window belongs to [Field Notes](234-field-notes-app.md). It has no tabs,
+so it follows the compact header of the main window, which has no rail
+either. One 52 pt row holds the native window buttons, the plain page mark,
+the origin, the status and one button. Below 720 pt the origin moves to a
+second row. The origin uses the committed address style without a field
+around it, because a field would invite editing. Stop reasons use the main
+window's notice line, and Run Again takes the place of Stop. See a
+[running page](../design/app-local-light.png) and a [stopped
+one](../design/app-local-stopped-dark.png).
+
+A pine rail with only a file name was rejected. It would spend 232 pt on one
+label and suggest tabs that this window must not have.
+
 ## Limits of the grant
 
 macOS attaches the read right to the host process and offers no call that

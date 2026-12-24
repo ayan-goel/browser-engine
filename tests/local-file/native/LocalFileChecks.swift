@@ -19,6 +19,7 @@ final class LocalFileChecks {
         try await hostilePages()
         try await stopAndRecovery()
         try await replacementAndClose()
+        try await appearance()
         try leavesNoTrace()
     }
 
@@ -39,7 +40,7 @@ final class LocalFileChecks {
         try await open("<p>x</p>")
         try await settle("refusal") { if case .failed = $0 { return true } else { return false } }
         try require(files.window?.run?.frame == nil, "a changed helper drew a page")
-        try require(files.window?.status.stringValue.contains("missing or was changed") == true, "wrong reason")
+        try require(visibleReason()?.contains("missing or was changed") == true, "wrong reason")
     }
 
     /// Report the raw status of a stand-in for the worker.
@@ -79,7 +80,7 @@ final class LocalFileChecks {
             .first { $0.action == #selector(ReaderApp.openFile(_:)) }
     }
 
-    private func open(_ source: String, name: String = "page.html") async throws {
+    func open(_ source: String, name: String = "page.html") async throws {
         let url = root.appendingPathComponent(name)
         try Data(source.utf8).write(to: url)
         next = url
@@ -92,7 +93,7 @@ final class LocalFileChecks {
         try FileManager.default.removeItem(at: url)
     }
 
-    private func until(_ name: String, seconds: Double = 12, _ done: () -> Bool) async throws {
+    func until(_ name: String, seconds: Double = 12, _ done: () -> Bool) async throws {
         let end = Date(timeIntervalSinceNow: seconds)
         while !done() {
             guard Date() < end else { throw CheckFailure("timed out waiting for \(name)") }
@@ -100,18 +101,18 @@ final class LocalFileChecks {
         }
     }
 
-    private func settle(_ name: String, _ done: @escaping (LocalRun.State) -> Bool) async throws {
+    func settle(_ name: String, _ done: @escaping (LocalRun.State) -> Bool) async throws {
         try await until(name) { self.files.window?.run.map { done($0.state) } ?? false }
     }
 
-    private func live() async throws {
+    func live() async throws {
         try await settle("page") {
             if case .failed(let reason) = $0 { print("Unexpected failure: \(reason)") }
             return $0 == .live
         }
     }
 
-    private func click(_ x: CGFloat, _ y: CGFloat) throws {
+    func click(_ x: CGFloat, _ y: CGFloat) throws {
         guard let window = files.window else { throw CheckFailure("no window") }
         let point = window.surface.convert(NSPoint(x: x, y: y), to: nil)
         guard let event = NSEvent.mouseEvent(
@@ -185,7 +186,7 @@ final class LocalFileChecks {
             """, name: marker + ".html")
         try await live()
         guard let window = files.window, let run = window.run else { throw CheckFailure("no run") }
-        try require(window.origin.stringValue == "file://  \(marker).html", "origin label")
+        try require(window.header.origin.stringValue == "file:// \(marker).html", "origin label")
         let first = run.frame?.pixels
         try click(60, 128)
         try await until("focus") { run.editing }
@@ -202,7 +203,6 @@ final class LocalFileChecks {
         }
         try await until("button") { run.frame?.pixels != typed }
         try require(run.errors == 0, "script errors")
-        try capture("live")
     }
 
     private func timers() async throws {
@@ -238,11 +238,10 @@ final class LocalFileChecks {
             try await open("<p>x</p><script>\(script)</script>")
             try await settle(reason) { if case .failed = $0 { return true } else { return false } }
             guard let window = files.window else { throw CheckFailure("no window") }
-            try require(window.status.stringValue.contains(reason), "\(reason) gave \(window.status.stringValue)")
-            try require(window.run?.frame == nil && !window.againButton.isHidden && window.stopButton.isHidden,
+            try require(visibleReason()?.contains(reason) == true, "\(reason) gave \(visibleReason() ?? "nothing")")
+            try require(window.run?.frame == nil && !window.header.again.isHidden && window.header.stop.isHidden,
                         "failure controls")
         }
-        try capture("failed")
     }
 
     private func stopAndRecovery() async throws {
@@ -260,15 +259,14 @@ final class LocalFileChecks {
         try click(10, 10)
         try await Task.sleep(nanoseconds: 100_000_000)
         let start = DispatchTime.now()
-        window.stopButton.performClick(nil)
+        window.header.stop.performClick(nil)
         try await settle("stop") { $0 == .stopped }
         let spent = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6
         try require(spent < 1000, "stop took \(spent) ms")
         print(String(format: "Stop reaped a hung worker in %.0f ms", spent))
         try require(run.frame?.pixels == shown, "stop changed the page")
-        try capture("stopped")
         // The file is gone, so recovery can only use the text in memory.
-        window.againButton.performClick(nil)
+        window.header.again.performClick(nil)
         try await live()
         try require(run.frame?.pixels == shown, "fresh run differs")
     }
