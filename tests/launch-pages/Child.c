@@ -59,8 +59,11 @@ int main(int argc, char **argv) {
         assert(sigaction(SIGCHLD, &action, NULL) == 0);
         int lease[2];
         assert(pipe(lease) == 0);
-        PageRun refused = page_launch(path, job, packet, sizeof packet, now() + 5000000000ULL,
-                                      lease[0], ^{ exit(3); });
+        PageRun refused = page_launch_confirmed(path, job, packet, sizeof packet, now() + 5000000000ULL,
+                                                lease[0], ^{ exit(3); }, ^bool(pid_t pid) {
+            (void)pid;
+            exit(4);
+        });
         assert(refused.receipt == 4 && !refused.pid && !refused.bytes && !refused.pending);
         close(lease[0]);
         close(lease[1]);
@@ -80,9 +83,9 @@ int main(int argc, char **argv) {
         assert(request && !memcmp(wire, request, sizeof wire));
         close(input[0]);
         int writer = life[1];
-        PageRun result = page_launch(path, job, request, sizeof wire, deadline, life[0], ^{
+        PageRun result = page_launch_confirmed(path, job, request, sizeof wire, deadline, life[0], ^{
             if (code == 1) close(writer);
-        });
+        }, ^bool(pid_t pid) { return pid > 0; });
         free(request);
         assert(!result.pending && result.pid > 0 && waitpid(result.pid, NULL, WNOHANG) == -1 && errno == ECHILD);
         if (code == 0) {
@@ -95,5 +98,18 @@ int main(int argc, char **argv) {
         if (code != 1) close(writer);
         close(life[0]);
     }
+    // A refused child has run nothing, gets nothing and is fully reaped.
+    int life[2];
+    assert(pipe(life) == 0);
+    __block pid_t held = 0;
+    PageRun refused = page_launch_confirmed(path, job, packet, sizeof packet, now() + 5000000000ULL,
+                                            life[0], ^{ exit(5); }, ^bool(pid_t pid) {
+        held = pid;
+        return false;
+    });
+    assert(refused.receipt == 5 && !refused.pid && !refused.bytes && !refused.pending && held > 0);
+    assert(waitpid(held, NULL, WNOHANG) == -1 && errno == ECHILD);
+    close(life[0]);
+    close(life[1]);
     puts("Verified typed rejection, cancellation and terminal child status");
 }

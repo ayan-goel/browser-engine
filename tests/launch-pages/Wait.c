@@ -52,7 +52,7 @@ static int advance(useconds_t delay) {
 #define kill stop_child
 #define usleep advance
 #define now() clock_ns
-#include "../../crates/platform-macos/Renderer/Launcher/PageSpawn.c"
+#include "../../crates/platform-macos/Renderer/Launcher/PageHeld.c"
 
 static void run(enum Scenario trial, int expected, int sent) {
     scenario = trial;
@@ -102,6 +102,14 @@ int main(void) {
     assert(!measured(&sample, &usage));
     usage.ru_stime.tv_sec = LONG_MAX;
     usage.ru_stime.tv_usec = 0;
+    assert(!measured(&sample, &usage));
+    // Killed while paused, a child may never have been charged any time.
+    // That excuses only a missing CPU reading, never a missing peak.
+    usage = (struct rusage){.ru_maxrss = 1};
+    assert(!measured(&sample, &usage));
+    sample.held = true;
+    assert(measured(&sample, &usage));
+    usage.ru_maxrss = 0;
     assert(!measured(&sample, &usage));
     puts("Verified wait ownership, one forced stop, usage and bounded retirement");
 }

@@ -8,6 +8,7 @@ import sys
 
 import artifacts
 import linkage
+import load
 from access import controls as access
 from pins import controls, configurations, check_pins
 
@@ -44,8 +45,8 @@ def check_link(executable):
     linkage.inspect(executable)
     symbols = set(subprocess.check_output(["nm", "-u", executable]).split())
     access.check_artifact(executable.name, symbols, executable.read_bytes(), instrumented)
-    if development and instrumented and executable.name == "Launcher":
-        access.check_bound_launcher(symbols)
+    if executable.name in {"Launcher", "Broker"}:
+        access.check_owner(symbols)
 
 
 def verify_bundle(app, identifier):
@@ -80,6 +81,8 @@ run = subprocess.run([app / "Contents/MacOS/Browser"], check=True, timeout=90,
 if instrumented:
     access.check_receipt(run.returncode, run.stdout)
 sys.stdout.buffer.write(run.stdout)
+if not instrumented:
+    print(load.check(app))
 
 if development:
     controls(app, identifier, leaf, verify_bundle)

@@ -101,11 +101,23 @@ func verify() throws {
     print("Signed session preserved failures, rejected a stopped reply, enforced style policy and restored Back")
 }
 
-guard CommandLine.arguments.count == 1 else { exit(2) }
+// One fixed word selects the load check in the ordinary builds only.
+var loading = false
+#if !COMPOSITION_ACCESS
+loading = CommandLine.arguments == [CommandLine.arguments[0], "load"]
+#endif
+guard loading || CommandLine.arguments.count == 1 else { exit(2) }
+let concurrent = loading
 DispatchQueue.global(qos: .userInitiated).async {
     do {
         #if LOCAL_DEVELOPMENT
         if try callerControl() { exit(0) }
+        #endif
+        #if !COMPOSITION_ACCESS
+        if concurrent {
+            try load()
+            exit(0)
+        }
         #endif
         try verify()
         exit(0)

@@ -189,6 +189,14 @@ cold connection cost from request latency and include both for the first
 deadline. No renderer reuse, arbitrary content, browser or broker inheritance,
 production adoption or substitution for the one-shot denial checks.
 
+**Confirmed workers.** The v4 page service and the broker service start
+every worker [suspended](../decisions/236-worker-contract.md#as-built) and
+check the live process before it runs. Keep the reply pipe open until
+the worker has been reaped, because the worker reads a hangup there as the
+loss of its parent. Require one sealed rule per role. The sealed v2
+diagnostic and the older studies keep their own launch and are not evidence
+for this one.
+
 ## Page packets v4
 
 [ADR 094](../decisions/094-page-packets.md) defines the packets for the separate

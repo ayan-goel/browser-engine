@@ -37,7 +37,8 @@ else:
     # These direct imports check the selected owner only. They cannot
     # exclude an unrelated framework waiter or a changed disposition.
     imports = set(symbols.split())
-    if not {b"_wait4", b"_posix_spawn", b"_sigaction", b"_kill"} <= imports:
+    if not {b"_wait4", b"_posix_spawn", b"_sigaction", b"_kill", b"_kevent",
+            b"_SecCodeCopyGuestWithAttributes"} <= imports:
         raise SystemExit("Missing ordinary child supervision")
     if imports.intersection({b"_wait", b"_waitpid", b"_waitid", b"_proc_pidinfo"}):
         raise SystemExit("Unexpected wait or private sampler")

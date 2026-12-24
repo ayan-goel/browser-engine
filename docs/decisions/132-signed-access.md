@@ -1,5 +1,8 @@
 # 132 · Local signing, external access and bound Raster
 
+**Superseded on 2026-12-24.** The signed access build now uses the
+[confirmed launch](236-worker-contract.md#as-built) that the services use.
+
 **M4 · A03, S01–S03 · Test only**
 
 [ADR 129](129-composition-access.md) checks five instrumented processes.

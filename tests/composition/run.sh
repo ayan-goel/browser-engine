@@ -54,7 +54,7 @@ swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
     -import-objc-header "$host/Pages/PagesBridge.h" "$host/Pages/"*.swift \
     "$src/Identity.swift" "$src/MessagePipe.swift" "$src/PageChannel.swift" \
     "$src/PageLease.swift" "$src/PageCall.swift" "$src/PageClient.swift" \
-    "$host/Broker/"*.swift tests/composition/*.swift target/release/libsession.a \
+    "$host/Broker/"*.swift tests/composition/*.swift tests/launch-pages/Fixture.swift target/release/libsession.a \
     -o "$app/Contents/MacOS/Browser"
 seal "$app" "$identifier" "$sandbox"
 codesign --verify --strict --deep "$app"

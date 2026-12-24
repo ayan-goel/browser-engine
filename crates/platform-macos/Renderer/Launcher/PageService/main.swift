@@ -76,15 +76,18 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
         }
         if result.receipt != PageReceipt.unconfirmed.rawValue { pending = nil }
         #else
-        guard let requirement = Identity.nestedRequirement(Identity.raster),
+        guard let requirement = Identity.workerRequirement(Identity.raster),
               Identity.verify(tool, against: requirement) == errSecSuccess else {
             retired = true
             reply(PageReceipt.untrusted.rawValue, 0, nil, 0)
             return
         }
-        let result = page_launch(tool.path, job, packet, count, deadline, caller.fileDescriptor) {
+        // The file check above can be overtaken by a swapped path. Only the
+        // second check, on the paused process itself, releases the page.
+        let result = page_launch_confirmed(tool.path, job, packet, count, deadline,
+                                           caller.fileDescriptor, {
             progress.inputSent(operation)
-        }
+        }, { Identity.verify(running: $0, against: requirement) == errSecSuccess })
         if result.pending {
             retired = true
             cleanup.enter()

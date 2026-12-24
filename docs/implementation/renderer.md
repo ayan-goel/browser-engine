@@ -137,7 +137,9 @@ A cancellation racing a clean exit discards bytes and keeps the actual
 receipt. Only `.stopped` attests to a confirmed kill. The connection
 cannot recover from a missing receipt or a failed pin.
 See [ADR 099](../decisions/099-page-launcher.md) and
-[ordinary v4 cleanup](../decisions/151-raster-owner.md). The private
+[ordinary v4 cleanup](../decisions/151-raster-owner.md). [PageHeld.c](../../crates/platform-macos/Renderer/Launcher/PageHeld.c)
+starts the worker suspended and calls the service's check before it sends
+the page. See [ADR 236](../decisions/236-worker-contract.md). The private
 pending flag transfers only an outstanding wait after synchronous
 cleanup expires. It never crosses XPC. The test runner's explicit
 `--fixture` service build selects unique compiled roles, debug or
@@ -148,7 +150,7 @@ Pass `--bound-raster` after the service path for the separate macOS
 build links [BoundRaster](../../crates/platform-macos/Renderer/Launcher/BoundRaster.swift)
 and the [launch requirement](../../crates/platform-macos/Renderer/Launcher/BoundHelper.swift)
 shared with the [synthetic check](../decisions/104-launch-binding.md).
-It omits the pathname spawn object. Both builds use the same v4 caller,
+It omits the confirming owner. Both builds use the same v4 caller,
 packet checks and receipt numbers. Keep composition on the default owner.
 
 ## Dedicated launcher

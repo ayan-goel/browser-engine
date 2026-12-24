@@ -35,5 +35,12 @@ if git grep -n 'denial-root-test' -- '*.sh' '*.mk' '*.py' '*.swift' Makefile |
     echo 'A recipe relaxes the page worker sandbox check.' >&2
     exit 1
 fi
+# Both services confirm a paused worker. Their sources may not name an owner
+# that starts one unchecked. The sealed v2 diagnostic is a separate build.
+if grep -nE 'Pool::(new|public)\(|[^_]page_launch\(' -r crates/platform-macos/Broker \
+    crates/platform-macos/Renderer/Launcher/PageService crates/platform-macos/Pages; then
+    echo 'A service would start an unconfirmed worker.' >&2
+    exit 1
+fi
 sh tests/network-child.sh
 sh tests/trial-evidence.sh

@@ -4,6 +4,10 @@ extern "C" fn live(_: *mut c_void, _: bool) -> i32 {
     0
 }
 
+extern "C" fn confirm(pid: i32) -> bool {
+    pid > 0
+}
+
 #[test]
 fn bridge_requires_an_exact_operation_and_releases_once() {
     let path = std::env::var("CONTROLLED_CHILD").unwrap();
@@ -11,8 +15,10 @@ fn bridge_requires_an_exact_operation_and_releases_once() {
     // SAFETY: Each handle has one serial owner. The executable string and
     // output allocation outlive each call, and the poll ignores its context.
     unsafe {
-        assert!(broker_configure(executable.as_ptr()));
-        assert!(!broker_configure(executable.as_ptr()));
+        assert!(!broker_configure(executable.as_ptr(), None));
+        assert!(!broker_configure(std::ptr::null(), Some(confirm)));
+        assert!(broker_configure(executable.as_ptr(), Some(confirm)));
+        assert!(!broker_configure(executable.as_ptr(), Some(confirm)));
         assert!(broker_document(0, 1).is_null());
         let doc = broker_document(1, 2);
         assert!(!doc.is_null());

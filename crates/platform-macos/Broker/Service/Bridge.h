@@ -14,7 +14,9 @@ typedef struct {
     size_t url_length, body_length;
 } BrokerResult;
 
-bool broker_configure(const char *executable);
+// The path and the check are fixed for the life of the service. Every child
+// waits, paused, until confirm accepts the process with that number.
+bool broker_configure(const char *executable, bool (*confirm)(int32_t));
 BrokerDocument *broker_document(uint64_t tab, uint64_t document);
 BrokerResult broker_exchange(BrokerDocument *owner, uint64_t operation, uint8_t role,
                              const uint8_t *name, size_t length, uint8_t *output,

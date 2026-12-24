@@ -44,10 +44,10 @@ case "${2:-}" in
     --signed-composition) set -- -D LOCAL_DEVELOPMENT -D PAGE_COMPOSITION ;;
     *) exit 2 ;;
 esac
-# Never link the pathname owner into the bound service.
+# Link exactly one process owner. The ordinary one confirms a paused child.
 if [ "$target" = 14.0 ]; then
-    clang "$cc" -Wall -Wextra -Werror -fblocks -c "$launcher/PageSpawn.c" -o "$work/spawn.o"
-    set -- "$@" "$work/spawn.o"
+    clang "$cc" -Wall -Wextra -Werror -fblocks -c "$launcher/PageHeld.c" -o "$work/held.o"
+    set -- "$@" "$work/held.o"
 fi
 swiftc "$@" -swift-version 5 -warnings-as-errors -target "arm64-apple-macosx$target" "$swift" \
     -D PACKAGED_RENDERER -module-cache-path "$(pwd -P)/target/swift-cache" \

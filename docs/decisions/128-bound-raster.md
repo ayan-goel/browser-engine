@@ -12,7 +12,7 @@ reader retain their owners and deployment targets.
 ## One owner per build
 
 Both builds share [admission and transfer](../../crates/platform-macos/Renderer/Launcher/PageChild.c).
-The default links the [spawn and wait owner](../../crates/platform-macos/Renderer/Launcher/PageSpawn.c).
+The default now links the [confirming owner](../../crates/platform-macos/Renderer/Launcher/PageHeld.c) of [ADR 236](236-worker-contract.md).
 The bound service links [BoundRaster](../../crates/platform-macos/Renderer/Launcher/BoundRaster.swift)
 instead. No runtime selector or retry. The [shared verifier](../../crates/platform-macos/Renderer/Launcher/BoundHelper.swift)
 uses the launcher's fixed Raster role and sealed 20-byte CDHash for both
