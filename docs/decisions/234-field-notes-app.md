@@ -42,6 +42,26 @@ Tabs with equal titles add the last part of their committed address. A
 page number marks a bundled page. No site icon is requested, and a page
 outside the bundled set gets a plain sheet.
 
+## Start page
+
+⌘T, ⌘N and launch open the contents page of the three bundled chapters.
+It lies over the tab's own home document, which stays hidden from keys and
+assistive clients. The study loaded a separate reader and swapped it in.
+Reusing the tab keeps one history, one zoom and one stale-action rule, at
+the cost that Back from the first chapter shows the home document rather
+than the start page.
+
+The address stays empty while the start page shows, because no document is
+on screen. Only a commit in that tab leaves the page. Loading and failure
+keep it in place under the usual trusted lines. Find, Reload, Select All
+and Bookmark are unavailable there. An opened bookmark goes straight to
+its document. Saving a window records an unused new tab as its home page,
+which the review lists before anything is written.
+
+Stillwater is drawn from path literals in the browser. A bundled image was
+rejected because the packaged and test builds have different resources, and
+a second palette needed no second file.
+
 ## Limits
 
 The page renderer, its colors and its bridge are unchanged. No entitlement,

@@ -83,7 +83,7 @@ extension LibrarySheet {
             // Only this specific selection goes through the reader's normal
             // resolver. No saved key can replace the active tab or its draft.
             dismiss()
-            owner.newTab()
+            owner.newDocument()
             owner.page.open(key)
         }
         open.describe("Open \(key) in a new tab")
@@ -101,7 +101,7 @@ extension LibrarySheet {
     }
 
     func requestBookmark() {
-        guard let owner, let frame = try? owner.page.snapshot(), frame.error == nil,
+        guard let owner, !owner.currentTab.showsStart, let frame = try? owner.page.snapshot(), frame.error == nil,
               LibraryStore.canOffer(frame.url) else {
             content.note("Open a bundled page without a fragment before bookmarking.")
             return

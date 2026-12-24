@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.96-notes.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.96-notes.2 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -55,7 +55,8 @@ on 2026-12-23 from two [compared layouts](docs/decisions/191-reader-chrome.md).
 Use a pine tab rail with an ivory selected sheet and folded page numbers.
 Keep native window buttons in a titled window, 44 pt targets, visible focus
 and Reduce Motion. Below 900 pt or 480 pt high, open the same rail over the
-page. Keep one set of tabs, one address field and one Library behind both
+page. Start new tabs and windows on the three bundled chapters with an empty
+address, and leave that page only on a commit. Keep one set of tabs, one address field and one Library behind both
 arrangements. Never let the chrome style, resize or read the page beyond
 its viewport. Compare each implemented state with its mockup.
 Full M7 acceptance still requires M6 and D1 evidence.
@@ -1350,6 +1351,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-notes.2 | 2026-12-23 | [Field Notes start page](docs/progress.md#field-notes-start-page) gives new tabs and windows the bundled contents page without a false address (M7, D01, B01–B05). |
 | 0.96-notes.1 | 2026-12-23 | [Field Notes rail and address row](docs/progress.md#field-notes-rail-and-address-row) replace the tab strip and toolbar in the app after the owner's choice (M7, D01, B01–B05). |
 | 0.98-page.1 | 2026-12-24 | [Candidate first page](docs/first-load.md#candidate-first-page) records certificates and headers for one manual load, with its issuer still unapproved (M4, F03, S03–S04). |
 | 0.98-logset.1 | 2026-12-24 | [CT list and trial evidence](docs/progress.md#ct-list-and-trial-evidence) parses a synthetic CT list and rechecks a compiled bundle for one page behind an unused build flag (M4, F03, S03–S04). Ordinary builds and the empty bundle still refuse. |

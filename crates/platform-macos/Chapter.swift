@@ -39,6 +39,24 @@ enum Chapter: Int, CaseIterable {
     }
 }
 
+/// Marks a tab that has not opened a page yet.
+enum Compass {
+    static func draw(at origin: NSPoint, _ color: NSColor) {
+        let ring = NSBezierPath(ovalIn: NSRect(x: origin.x + 0.75, y: origin.y + 0.75, width: 16.5, height: 16.5))
+        ring.lineWidth = 1.5
+        color.setStroke()
+        ring.stroke()
+        let needle = NSBezierPath()
+        for (index, point) in [(13.0, 5.0), (10.4, 10.4), (5.0, 13.0), (7.6, 7.6)].enumerated() {
+            let spot = NSPoint(x: origin.x + point.0, y: origin.y + point.1)
+            if index == 0 { needle.move(to: spot) } else { needle.line(to: spot) }
+        }
+        needle.close()
+        color.setFill()
+        needle.fill()
+    }
+}
+
 /// A small sheet with its corner turned down.
 enum PageMark {
     static let size = NSSize(width: 23, height: 26)
