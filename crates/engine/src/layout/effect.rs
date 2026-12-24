@@ -14,12 +14,30 @@ pub enum Case {
 
 /// Keep the source in the run for copying, search and accessibility. Every
 /// consumer derives the same rendered text and advance from this value.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub struct Effect {
     pub spacing: Spacing,
     pub case: Case,
     /// The preceding run ended inside a word, so its next letter is not first.
     pub inside: bool,
+    /// The characters come from a style rule, not from the document. Search,
+    /// selection, copying and link names skip them. They still paint and
+    /// reach accessibility as text.
+    pub generated: bool,
+}
+
+// Keep dumps of authored text comparable with revisions before the mark.
+impl std::fmt::Debug for Effect {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut s = f.debug_struct("Effect");
+        s.field("spacing", &self.spacing)
+            .field("case", &self.case)
+            .field("inside", &self.inside);
+        if self.generated {
+            s.field("generated", &true);
+        }
+        s.finish()
+    }
 }
 
 // Apostrophes, full stops and connectors join letters under UAX 29. They
@@ -114,6 +132,11 @@ impl Run {
             Some(effect) => effect.render(&self.text),
             None => Cow::Borrowed(&self.text),
         }
+    }
+
+    /// Whether the document itself lacks this text.
+    pub fn generated(&self) -> bool {
+        self.effect.as_ref().is_some_and(|e| e.generated)
     }
 
     /// Advance before a byte offset on a scalar boundary in the source.

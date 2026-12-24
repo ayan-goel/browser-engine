@@ -2,6 +2,7 @@ import AppKit
 
 // A projection of Rust's painted text, in UTF-16 for AppKit selections. It has
 // no hidden DOM content or independent layout. Soft wraps contribute a space.
+// Text from a style rule stays out, so find, selection and copying skip it.
 struct TextMap {
     struct Span {
         let run: ReaderSnapshot.Run
@@ -40,12 +41,20 @@ struct TextMap {
     init(_ frame: ReaderSnapshot) {
         var parts: [Span] = []
         let result = NSMutableString(capacity: 0)
+        var prior: ReaderSnapshot.Run?
+        var separated = false
         for item in frame.scene.items where !item.visible.isEmpty {
             guard let index = item.paint.run, frame.scene.runs.indices.contains(index) else { continue }
             let run = frame.scene.runs[index]
-            if let prior = parts.last?.run, run.y != prior.y || run.x > prior.x + prior.width + 0.5 {
-                result.append(" ")
+            // Generated text still occupies its place. Measure gaps against it
+            // so an ornament inside a word cannot split the word.
+            if let prior, run.y != prior.y || run.x > prior.x + prior.width + 0.5 {
+                separated = true
             }
+            prior = run
+            if run.generated { continue }
+            if separated, !parts.isEmpty { result.append(" ") }
+            separated = false
             let range = NSRange(location: result.length, length: run.text.utf16.count)
             result.append(run.text)
             parts.append(Span(run: run, item: item, range: range))
@@ -122,6 +131,7 @@ extension TextMap {
         var label: String
         let link: Int?
         var fragments: [Int]
+        var generated = false
 
         // The tree survives scroll. Look up each fragment by its stable
         // display index until the next layout replaces the tree.
@@ -130,7 +140,7 @@ extension TextMap {
             for index in fragments {
                 guard frame.scene.items.indices.contains(index) else { return nil }
                 let item = frame.scene.items[index]
-                guard item.link == link else { return nil }
+                guard generated || item.link == link else { return nil }
                 box = box.union(item.projected)
             }
             return box.isNull ? nil : box
@@ -145,9 +155,16 @@ extension TextMap {
         var result: [Entry] = []
         var owners: [Int: Int] = [:]
         for (index, item) in frame.scene.items.enumerated() where !item.visible.isEmpty {
-            let text = item.paint.run.flatMap { run in
-                frame.scene.runs.indices.contains(run) ? frame.scene.runs[run].text : nil
+            let run = item.paint.run.flatMap { index in
+                frame.scene.runs.indices.contains(index) ? frame.scene.runs[index] : nil
             }
+            // CSS exposes generated text as text. It never names a link, so
+            // a link that has nothing else falls back to its destination.
+            if let run, run.generated {
+                result.append(Entry(label: run.text, link: nil, fragments: [index], generated: true))
+                guard let link = item.link, !labeled.contains(link) else { continue }
+            }
+            let text = run.flatMap { $0.generated ? nil : $0.text }
             if let link = item.link, frame.scene.links.indices.contains(link) {
                 if text == nil && labeled.contains(link) { continue }
                 if let owner = owners[link] {

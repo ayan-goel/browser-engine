@@ -209,6 +209,10 @@ or pixel length from [computed_line_height()](../../crates/engine/src/css/comput
 Layout still reads used pixels from `line_height`. The [line tag](../decisions/180-line-normal.md)
 shares a byte with [text alignment](../decisions/189-text-align.md)
 and [overflow-wrap](../decisions/194-overflow-wrap.md).
+[Generated boxes](../../crates/engine/src/css/generated.rs) pass through
+the same resolver after their owner. A [layout overlay](../../crates/engine/src/html/dom/overlay.rs)
+places them among its children, and [rare box values](../../crates/engine/src/css/extra.rs)
+share one optional pointer. See [ADR 242](../decisions/242-generated-content.md).
 [Text spacing and case](../decisions/231-text-spacing.md) share one
 [optional value](../../crates/engine/src/css/text_spacing.rs) in the
 style extension. [Inline spans](../../crates/engine/src/styled/spacing.rs)

@@ -12,6 +12,7 @@ struct ReaderSnapshot {
         let text: String
         let bounds: NSRect
         let link: Int?
+        var generated = false
         let measure: (Int) -> CGFloat
         var x: Double { bounds.minX }
         var y: Double { bounds.minY }
@@ -95,13 +96,14 @@ final class ReaderBridge {
         // Copy text and geometry before releasing it, including on error.
         defer { reader_release(pointer) }
         let frame = pointer.pointee
-        guard frame.version == 4 else { throw Failure.unavailable }
+        guard frame.version == 5 else { throw Failure.unavailable }
         let generation = frame.generation
         func index(_ value: Int) -> Int? { value == 0 ? nil : value - 1 }
         let runs = (0..<frame.run_count).map { i in
             let row = frame.rows[i]
             return ReaderSnapshot.Run(
-                text: String(cString: row.text), bounds: row.bounds.rect, link: index(row.link)
+                text: String(cString: row.text), bounds: row.bounds.rect, link: index(row.link),
+                generated: row.generated
             ) { [weak self] units in
                 guard let handle = self?.handle else { return 0 }
                 return reader_prefix(handle, generation, i, units)

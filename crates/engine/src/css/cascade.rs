@@ -1,6 +1,6 @@
 use super::{
     declaration::{Declaration, Specified, with_faces},
-    selector::{Key, Selector, Specificity, child::Positions},
+    selector::{Key, Selector, Side, Specificity, child::Positions},
     typography::Faces,
     variables::Environment,
 };
@@ -44,6 +44,9 @@ pub(super) struct Rules<'a> {
     attribute_names: HashMap<String, Vec<usize>>,
     tags: HashMap<String, Vec<usize>>,
     rest: Vec<usize>,
+    // Rules that can create a generated box, in source order. Other rules
+    // for one, such as a universal box-sizing reset, never start a match.
+    generators: Vec<usize>,
     // Siblings typically match the same small number of rules. Reuse only
     // buffer capacity, retaining the largest lists until this pass ends.
     candidates: Vec<usize>,
@@ -63,6 +66,11 @@ impl<'a> Rules<'a> {
                 rule.body = Body::Parsed(with_faces(source, &rules.faces));
             }
             rules.has_custom |= rule.declarations().iter().any(|d| d.custom().is_some());
+            if rule.selectors.iter().any(|s| s.side().is_some())
+                && rule.declarations().iter().any(Declaration::sets_content)
+            {
+                rules.generators.push(index);
+            }
             for selector in &rule.selectors {
                 if rules.positions.is_none() && selector.needs_positions() {
                     rules.positions = Some(Positions::default());
@@ -132,10 +140,31 @@ impl<'a> Rules<'a> {
         found.dedup();
     }
 
+    /// The boxes that some rule gives content to beside this element.
+    /// Call right after `apply` for the same element.
+    pub(super) fn sides(&self, doc: &Document, id: NodeId) -> [bool; 2] {
+        let mut sides = [false; 2];
+        if self.generators.is_empty() {
+            return sides;
+        }
+        for index in &self.candidates {
+            if self.generators.binary_search(index).is_err() {
+                continue;
+            }
+            for selector in &self.list[*index].selectors {
+                if let Some(side) = selector.side() {
+                    let found = &mut sides[side as usize];
+                    *found = *found || selector.score(doc, id, self.positions.as_ref()).is_some();
+                }
+            }
+        }
+        sides
+    }
+
     pub(super) fn apply(
         &mut self,
         doc: &Document,
-        id: NodeId,
+        (id, side): (NodeId, Option<Side>),
         element: &str,
         inline: &'a str,
         style: &mut Specified,
@@ -152,6 +181,7 @@ impl<'a> Rules<'a> {
             if let Some(score) = rule
                 .selectors
                 .iter()
+                .filter(|s| s.side() == side)
                 .filter_map(|s| s.score(doc, id, self.positions.as_ref()))
                 .max()
             {

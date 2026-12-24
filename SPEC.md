@@ -639,6 +639,12 @@ owner and the ordinary service builds separate.
   other values as a unit. Reset all four on form controls by default.
   Map case through standard scalar mappings, at most three scalars for
   each source scalar, and keep the source for every text consumer.
+  In styled fixtures accept [`::before` and `::after`](docs/decisions/242-generated-content.md)
+  after a selector's subject. Cascade `content` as none, normal or up to
+  16 strings and `attr(name)` pieces, and `clear` as none or both. Reject
+  other values as a unit. Limit a document to 8,192 generated boxes and
+  256 KiB of generated text and omit later boxes. Keep generated nodes
+  out of the document, scripts and resource discovery.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -918,6 +924,11 @@ owner and the ordinary service builds separate.
   depend on contents. Charge explicit tracks, extra cells and skipped
   tracks to the slot budget and fall back to implicit placement beyond it.
   Paint, text, links and targets stay in source order.
+  Lay out [generated boxes](docs/decisions/242-generated-content.md) as the
+  first and last children of their owner. Paint, wrap and hit test their
+  text. Keep it out of find, selection, copying and link names and expose
+  it to accessibility as static text. Start a block with `clear: both`
+  below every earlier float of its formatting context.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
@@ -1435,6 +1446,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.99-content.1 | 2026-12-24 | [Generated boxes](docs/progress.md#generated-boxes) adds `::before`, `::after`, string and attribute content and `clear: both` to styled fixtures (M6, X1, R05–R09, B04–B05, B10, S03, V01–V04). |
 | 0.99-grid.2 | 2026-12-24 | [Definite column item heights](docs/progress.md#definite-column-item-heights) let children of a flexed item resolve percentages when its size ignores them (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-grid.1 | 2026-12-24 | [Explicit grid tracks](docs/progress.md#explicit-grid-tracks) add sized and repeated tracks, placement and alignment to offline grids under the slot budget (M6, X1, R05–R09, S03, V01–V04). |
 | 1.00-bound.1 | 2026-12-24 | [Bound broker study after the worker contract](docs/progress.md#bound-broker-study-after-the-worker-contract) corrects how that study stops its child (M4, A03, S01–S04). No product or gate change. |

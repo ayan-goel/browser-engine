@@ -30,6 +30,7 @@ fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value
         | Property::Limit(_)
         | Property::Flex(_)
         | Property::Grid(_)
+        | Property::Content(_)
         | Property::Sizing(_) => {}
         _ => return None,
     }

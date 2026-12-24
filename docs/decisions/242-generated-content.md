@@ -1,0 +1,77 @@
+# 242 · Generated content and box effects
+
+**Offline fixtures · 2026-12-24 · M6 · X1, R05–R09, B04–B05, B10, S03, V01–V04**
+
+## Generated boxes
+
+Real pages draw quotes, icons and separators with `::before` and
+`::after`, and close floated rows with an empty one. Accept both, in
+one or two colons, only after the subject of a selector. Any other
+pseudo-element still rejects its whole list.
+
+Compute a generated box [right after its owner](../../crates/engine/src/css/generated.rs)
+through the same cascade steps as an element, with no name, attributes
+or inline style. Every display role, custom property and inherited value
+therefore behaves as it does elsewhere. The alternative of a reduced
+second resolver would have drifted from the first.
+
+[Layout](../../crates/engine/src/html/dom/overlay.rs) reads the document
+through an overlay that lists each generated box among its owner's
+children. Flex, grid, tables, floats and positioned boxes need no new
+branch. The document itself never changes. Scripts, structural selectors,
+titles and image discovery cannot observe a generated node. A page
+without generated content copies nothing and pays one length check per
+node lookup. Otherwise the owners' names and attributes are copied for
+the duration of a layout.
+
+Handles follow the end of the document's arena. An edit moves that end,
+so boxes computed for an earlier tree are dropped together.
+
+## Content
+
+Accept `none`, `normal`, or up to 16 strings and `attr(name)` pieces
+with at most 4,096 bytes of literal text. A missing attribute is an
+empty string. Reject images, quote keywords, alternative text after a
+slash, typed or fallback `attr()` and anything else as a whole
+declaration. An empty string still makes a box.
+
+One document holds at most 8,192 generated boxes and 256 KiB of
+generated text. Omit later boxes in document order. Charge the source
+lengths before copying. Refusing the page would let one decorative rule
+hide its content.
+
+Replaced elements and controls without child boxes generate nothing.
+`content` has no effect on an element itself.
+
+## Who may read generated text
+
+Each generated run carries a [mark](../../crates/engine/src/layout/effect.rs)
+beside its spacing and case. The mark costs nothing on other runs and
+also keeps generated characters from joining an authored run.
+
+| Consumer | Generated text |
+| --- | --- |
+| Paint, wrapping, hit areas | Included. It takes a click for the link around it. |
+| Find, selection, copying | Excluded. A gap is measured against it, so an ornament inside a word does not split the word. |
+| Link names | Excluded. A link with nothing else uses its destination. |
+| Accessibility | Exposed in reading order as separate static text, following CSS. |
+
+The frame ABI moves to version 5 with one flag per row. List markers
+keep their earlier treatment as ordinary text.
+
+## Clearing floats
+
+`display: table` and other independent boxes already contain the floats
+before them. Add `clear: both` for ordinary blocks, since an empty block
+with it is the other common form. Reject `left`, `right` and the logical
+sides. The float edges do not record which side is still open. `clear`
+has no effect on floats, tables or inline boxes here.
+
+## Limits of this record
+
+`::marker`, `::first-line`, `::first-letter`, `::selection` and nested
+pseudo-elements stay unsupported. No reader page uses generated content.
+To roll back, remove the overlay, the selector side, the content and
+clear properties and the run mark together, return the frame ABI to
+version 4 and rebuild the guest. No stored state changes. Repeat the
+[checks](../verification/rendering.md#generated-content-and-box-effects).

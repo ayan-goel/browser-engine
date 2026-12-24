@@ -8,6 +8,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Generated boxes
+
+**2026-12-24 · Revision 0.99-content.1 · M6 · X1, R05–R09, B04–B05, B10, S03, V01–V04**
+
+[ADR 242](decisions/242-generated-content.md) adds `::before` and
+`::after` with strings, `attr()`, `none` and `normal`, plus `clear: both`.
+Generated boxes join their owner's children only while layout runs, so
+every existing display role applies and the document stays unchanged.
+Copying the whole document was the simpler alternative and would have
+doubled its text on each reflow.
+
+Generated text paints and wraps. A mark on its runs keeps it out of find,
+selection, copying and link names. Accessibility exposes it as static
+text. The frame ABI is now version 5.
+
+All 24 [authored fragments](../tests/compat/generated_content.md) match
+documents that write each box out. On Linux all 545 engine unit tests
+passed in debug and release, along with the nine controls, the pinned
+observations and the debug browser and protocol suites. The three new
+[guest tests](../crates/isolator/tests/generated_content.rs) match native
+bytes under every style mask and with 400 generated list markers. One
+existing assertion listed `p::before` as unsupported and now names
+`p::first-line`. The Swift changes and their new projection check were
+not compiled, since no Mac was used. The paint pauses were not run.
 ## Definite column item heights
 
 **2026-12-24 · Revision 0.99-grid.2 · M6 · X1, R05–R09, S03, V01–V04**

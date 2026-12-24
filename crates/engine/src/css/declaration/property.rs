@@ -6,7 +6,7 @@ use crate::css::{
     border::BorderProperty,
     color::Color,
     dimensions::DimensionProperty,
-    flex, gradient, grid, limits, radius, sticky, table, text_spacing,
+    extra, flex, generated, gradient, grid, limits, radius, sticky, table, text_spacing,
     token::Token::{self, *},
     typography::TextProperty,
 };
@@ -28,6 +28,8 @@ pub(super) enum Property {
     Limit(limits::Property),
     Flex(flex::Property),
     Grid(grid::Property),
+    Extra(extra::Property),
+    Content(generated::Property),
     ListStyleType(Choice<ListStyleType>),
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
@@ -66,6 +68,8 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "background" | "background-color" | "background-image" => {
             Property::Background(gradient::Background::parse(name, values)?)
         }
+        "clear" => Property::Extra(extra::Property::parse(name, values)?),
+        "content" => Property::Content(generated::Property::parse(name, values)?),
         "border-radius" => Property::Radius(radius::Radius::parse(values)?),
         s if s.starts_with("border") => Property::Border(BorderProperty::parse(name, values)?),
         s if s.starts_with("margin")
@@ -94,6 +98,8 @@ impl Property {
             Property::Limit(value) => value.apply(style),
             Property::Flex(value) => value.apply(style),
             Property::Grid(ref value) => value.apply(style),
+            Property::Extra(ref value) => value.apply(style),
+            Property::Content(ref value) => value.apply(style),
             Property::Position(value) => style.position = value,
             Property::Sizing(value) => style.sizing = value,
             Property::Overflow(value) => value.apply(style),

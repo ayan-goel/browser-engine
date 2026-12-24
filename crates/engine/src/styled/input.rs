@@ -1,4 +1,5 @@
 use super::*;
+use crate::html::Document;
 pub(super) type Measure<'a> = &'a dyn Fn(&str, Font) -> f64;
 
 pub(super) struct Flow<'a> {
@@ -28,6 +29,7 @@ struct Preflight {
     tables: bool,
     atoms: bool,
     document_probe: bool,
+    generated: bool,
 }
 
 impl Preflight {
@@ -38,6 +40,7 @@ impl Preflight {
         for style in styles {
             setup.trim |= style.white_space_trim() != crate::css::WhiteSpaceTrim::default();
             setup.plan |= style.positioned() || style.sticky();
+            setup.generated |= style.generated().is_some();
             let display = style.display;
             // Both layout modes need item minima even for a definite container.
             let tracks = display.is_grid() || display.is_flex();
@@ -109,6 +112,20 @@ fn compose(
     let mut flow = Flow::new(Block::viewport(width), measure);
     let root = Computed::default();
     let setup = Preflight::inspect(styles.values());
+    // Only a page with generated boxes builds its longer child lists.
+    let mut boxes = Vec::new();
+    if setup.generated {
+        boxes.extend(styles.iter().filter_map(|(&id, style)| {
+            let source = style.generated()?;
+            Some(Insertion {
+                id,
+                owner: source.owner,
+                after: source.after,
+                text: &source.text,
+            })
+        }));
+    }
+    let doc = &Overlay::new(doc, &mut boxes);
     let trimmed = if setup.trim {
         trim::TextRanges::collect(doc, styles)
     } else {
@@ -156,7 +173,7 @@ fn compose(
 pub(super) struct Input<'a> {
     pub(super) offsets: Option<&'a HashMap<NodeId, ScrollOffset>>,
     pub(super) has_atoms: bool,
-    pub(super) doc: &'a Document,
+    pub(super) doc: &'a Overlay<'a>,
     pub(super) styles: &'a HashMap<NodeId, Computed>,
     pub(super) root: &'a Computed,
     pub(super) measure: Measure<'a>,

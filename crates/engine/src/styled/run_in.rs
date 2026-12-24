@@ -28,7 +28,7 @@ use sequence::Sequence;
 
 impl<'a> Plan<'a> {
     pub fn collect(
-        doc: &'a Document,
+        doc: &'a Overlay<'a>,
         styles: &'a HashMap<NodeId, Computed>,
         root: &'a Computed,
         trimmed: &trim::TextRanges,

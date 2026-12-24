@@ -34,7 +34,9 @@ impl<'a> Entry<'a> {
             .push(lines.finish_block(flow, Default::default()));
         let item = contexts.block_style.display.is_grid();
         let clipping = !item && style.clips_block();
-        if clipping || style.display.independent() {
+        // Containing the floats is also what clears them: this box and its
+        // parent's height both continue below the lowest one.
+        if clipping || style.display.independent() || style.clears() {
             flow.contain_floats();
         }
         let phase = Phase::new(flow, probe);

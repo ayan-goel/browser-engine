@@ -32,6 +32,7 @@ struct Row {
     text: *const c_char,
     bounds: Bounds,
     link: usize,
+    generated: bool,
 }
 
 #[repr(C)]
@@ -95,6 +96,7 @@ impl Metadata {
                 text: string(&run.text)?,
                 bounds: run.bounds().into(),
                 link: index(run.link),
+                generated: run.generated(),
             });
         }
         let items: Vec<_> = frame
@@ -127,7 +129,7 @@ impl Metadata {
             .map(|link| string(link))
             .collect::<Option<Vec<_>>>()?;
         let header = Header {
-            version: 4,
+            version: 5,
             generation,
             url: string(frame.url)?,
             title: string(frame.title)?,

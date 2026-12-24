@@ -1,6 +1,8 @@
 mod attribute;
 pub(super) mod child;
 mod compound;
+mod pseudo;
+pub(super) use pseudo::Side;
 #[cfg(test)]
 mod list_tests;
 #[cfg(test)]
@@ -24,6 +26,7 @@ pub(super) struct Selector<'a> {
     // Each chain uses only child combinators. Whitespace separates chains.
     chains: Vec<Vec<Compound<'a>>>,
     specificity: Specificity,
+    side: Option<Side>,
 }
 
 /// The most selective name an element must carry to match a selector.
@@ -111,8 +114,10 @@ impl<'a> Selector<'a> {
     }
 
     fn parse(tokens: &[Token<'a>]) -> Option<Self> {
-        let mut tokens = trim(tokens);
-        let mut specificity = Specificity::default();
+        let (subject, side) = pseudo::split(trim(tokens));
+        let mut tokens = &subject[..];
+        // A pseudo-element counts as one type selector.
+        let mut specificity = (0, 0, usize::from(side.is_some()));
         // Share the comparison budget across ancestor and subject compounds.
         // Reset only at outer commas. Nested alternatives share this budget.
         let mut remaining = Budget::new();
@@ -141,7 +146,13 @@ impl<'a> Selector<'a> {
         Some(Self {
             chains,
             specificity,
+            side,
         })
+    }
+
+    /// The generated box this selector addresses, or the element itself.
+    pub(super) fn side(&self) -> Option<Side> {
+        self.side
     }
 
     pub(super) fn needs_positions(&self) -> bool {

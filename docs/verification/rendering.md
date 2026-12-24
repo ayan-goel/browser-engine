@@ -1840,3 +1840,27 @@ Require every [original fragment](../../tests/compat/grid_tracks.md) and
 separately the pinned observations. [Unit tests](../../crates/engine/src/styled/tracks/tests.rs)
 compare placement with a cell-by-cell search and fractions with the
 specified restarts, and check the slot budget on both sides of its limit.
+
+## Generated content and box effects
+
+Run on offline Linux with Rust 1.88.0, one job and incremental builds
+off. Repeat the engine and Clippy commands with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib --test generated_content --test selector_lists --test text_spacing --test wpt
+cargo test --offline --locked -p browser bridge
+cargo clippy --offline --locked -p engine -p browser --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features embedded --test generated_content -- -D warnings
+cargo test --offline --locked --release -p isolator --features embedded --test generated_content -- --test-threads=1
+```
+
+Require every [generated content fragment](../../tests/compat/generated_content.md)
+of [ADR 242](../decisions/242-generated-content.md), both document limits
+at, below and above their bounds and the marked rows of the frame ABI.
+On a Mac also run the native self-test. Its
+[projection check](../../crates/platform-macos/TextProjectionChecks.swift)
+covers find text, link names and the accessible order of generated text.
+Record the [paint pauses](../decisions/071-paint-checkpoint.md) as measured.
+Never move a sample offset to pass them.

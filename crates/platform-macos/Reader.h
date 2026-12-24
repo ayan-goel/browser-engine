@@ -9,6 +9,8 @@ typedef struct {
     const char *text;
     ReaderBounds bounds;
     size_t link;
+    // ABI 5 marks text that a style rule supplied. The document lacks it.
+    bool generated;
 } ReaderRow;
 typedef struct {
     ReaderBounds visible;

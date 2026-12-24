@@ -82,7 +82,7 @@ fn unsupported_selector_arms_invalidate_whole_rule() {
         "p | *",
         "p >",
         "p,,p",
-        "p::before",
+        "p::first-line",
         "p/**/p",
         "p#123",
         ".9a",

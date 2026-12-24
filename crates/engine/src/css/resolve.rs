@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeMap;
 
 type Ancestor<'a> = (
     NodeId,
@@ -29,28 +30,39 @@ pub(super) fn resolve<'a>(
         variables::Environment::default(),
         typography::Request::default(),
     )];
-    for id in ids {
-        let node = doc.get(id).unwrap();
-        let NodeKind::Element { name, attributes } = &node.kind else {
-            continue;
+    static PLAIN: BTreeMap<String, String> = BTreeMap::new();
+    let mut boxes = generated::Boxes::default();
+    let mut ids = ids.into_iter();
+    while let Some((id, side)) = boxes
+        .next()
+        .map(|(owner, side)| (owner, Some(side)))
+        .or_else(|| ids.next().map(|id| (id, None)))
+    {
+        // A generated box is a child of its owner with no name or
+        // attributes, and shares every later step with an element.
+        let (owner, name, attributes) = match side {
+            Some(side) => (Some(id), side.name(), &PLAIN),
+            None => {
+                let node = doc.get(id).unwrap();
+                let NodeKind::Element { name, attributes } = &node.kind else {
+                    continue;
+                };
+                (node.parent, name.as_str(), attributes)
+            }
         };
-        while ancestors
-            .last()
-            .is_some_and(|entry| Some(entry.0) != node.parent)
-        {
+        while ancestors.last().is_some_and(|entry| Some(entry.0) != owner) {
             ancestors.pop();
         }
         tables.leave(ancestors.len());
         let &(_, parent_solid, context, ref inherited, parent_request) =
             ancestors.last().expect("preorder includes every parent");
-        if let Some(positions) = &mut sheets.positions {
-            positions.advance(doc, node.parent.unwrap(), ancestors.len());
+        if let Some(positions) = &mut sheets.positions
+            && side.is_none()
+        {
+            positions.advance(doc, owner.unwrap(), ancestors.len());
         }
-        let root = node.parent == Some(doc.root());
-        let parent = node
-            .parent
-            .and_then(|id| styles.get(&id))
-            .unwrap_or(&initial);
+        let root = owner == Some(doc.root());
+        let parent = owner.and_then(|id| styles.get(&id)).unwrap_or(&initial);
         let control = crate::html::Control::read(name, attributes);
         let mut specified = declaration::defaults(name, attributes, control, context.query_width());
         let inline = if policy.block_attributes {
@@ -58,7 +70,15 @@ pub(super) fn resolve<'a>(
         } else {
             attributes.get("style").map_or("", String::as_str)
         };
-        let variables = sheets.apply(doc, id, name, inline, &mut specified, inherited);
+        let variables = sheets.apply(doc, (id, side), name, inline, &mut specified, inherited);
+        let content = boxes.content(&mut specified);
+        if side.is_some() && content.is_none() {
+            continue;
+        }
+        let sides = match side {
+            None => sheets.sides(doc, id),
+            Some(_) => [false; 2],
+        };
         let declared = specified
             .display
             .resolve(initial.display, parent.display, |v| v);
@@ -77,7 +97,7 @@ pub(super) fn resolve<'a>(
         let display = if control == Some(crate::html::Control::Hidden)
             || attributes.contains_key("hidden")
             || matches!(
-                name.as_str(),
+                name,
                 "head" | "style" | "script" | "title" | "meta" | "link" | "base" | "template"
             ) {
             Display::None
@@ -133,7 +153,10 @@ pub(super) fn resolve<'a>(
         let draft = specified.visual.as_deref();
         let separation = tables.enter(ancestors.len(), draft, &result, parent, rem);
         let spacing = draft.map(|v| v.text);
-        let text = text_spacing::resolve(spacing, control.is_some(), parent, em, rem);
+        let mut text = text_spacing::resolve(spacing, control.is_some(), parent, em, rem);
+        if side.is_some() {
+            text = Some(text_spacing::generated(text));
+        }
         if specified.visual.is_some() || colors.is_some() || text.is_some() {
             let mut effects = specified
                 .visual
@@ -145,10 +168,16 @@ pub(super) fn resolve<'a>(
             result.set_effects(effects);
         }
         result.set_table(separation);
+        if let (Some(side), Some(content)) = (side, content) {
+            boxes.store((id, side), content, result);
+            continue;
+        }
+        boxes.queue(id, name, result.display, sides);
         let child_context = context.descend(specified.inline_size, &result);
         ancestors.push((id, solid, child_context, variables, request));
         styles.insert(id, result);
     }
+    boxes.finish(doc, &mut styles);
     (styles, has_media)
 }
 

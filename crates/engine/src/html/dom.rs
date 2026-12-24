@@ -4,7 +4,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use super::ParseError;
 
 mod mutation;
+mod overlay;
 pub use mutation::EditError;
+pub(crate) use overlay::{Insertion, Overlay};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct NodeId {
@@ -12,7 +14,7 @@ pub struct NodeId {
     index: usize,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NodeKind {
     Document,
     Element {

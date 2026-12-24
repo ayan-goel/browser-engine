@@ -1,6 +1,6 @@
 //! Normal flow over a document-scoped map of computed fixture styles.
 use crate::css::{Computed, Display, Float, Length, WhiteSpace};
-use crate::html::{Document, NodeId, NodeKind};
+use crate::html::{Insertion, NodeId, NodeKind, Overlay};
 use crate::layout::{Font, Item, Paint, Rect, Run, Scene};
 use std::collections::HashMap;
 

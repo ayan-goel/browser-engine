@@ -7,7 +7,7 @@ mod source;
 use source::Source;
 
 pub(super) struct Context<'a, 'b> {
-    doc: &'a Document,
+    doc: &'a Overlay<'a>,
     styles: &'a HashMap<NodeId, Computed>,
     trimmed: &'b trim::TextRanges,
     plan: Option<&'b run_in::Plan<'a>>,
@@ -15,7 +15,7 @@ pub(super) struct Context<'a, 'b> {
 
 impl<'a, 'b> Context<'a, 'b> {
     pub fn new(
-        doc: &'a Document,
+        doc: &'a Overlay<'a>,
         styles: &'a HashMap<NodeId, Computed>,
         trimmed: &'b trim::TextRanges,
         plan: Option<&'b run_in::Plan<'a>>,

@@ -31,7 +31,7 @@ fn caption(text: &str) -> String {
 }
 
 impl<'a> Face<'a> {
-    pub fn read(doc: &'a Document, node: &'a Node) -> Option<Self> {
+    pub fn read(doc: &'a Overlay<'a>, node: &'a Node) -> Option<Self> {
         let NodeKind::Element { name, attributes } = &node.kind else {
             return None;
         };

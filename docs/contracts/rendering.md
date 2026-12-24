@@ -446,6 +446,31 @@ anonymous lines after a child block. Resolve a percentage against the
 containing content width, or zero in an intrinsic pass. The indentation
 has no paint or hit of its own.
 
+## Generated content
+
+Accept `::before` and `::after`, or their single-colon forms, at the end
+of a selector. Each adds the weight of one type selector. See
+[ADR 242](../decisions/242-generated-content.md).
+
+| Property | Values |
+| --- | --- |
+| content | none, normal, or 1–16 strings and `attr(name)` pieces with at most 4,096 literal bytes |
+| clear | none or both, on in-flow blocks |
+
+Decode CSS string escapes, including line continuations. Replace NUL,
+surrogates and values past U+10FFFF with U+FFFD. Match attribute names in
+lowercase. Accept custom properties in `content`. A box exists only when
+its content is a list and its display is not none.
+
+The computed map holds each generated box under a handle past the end of
+the document's own nodes. `Document::get` returns nothing for it. Layout
+drops every generated box when the document has gained nodes since.
+
+`Run::generated()` marks text that the document lacks. Leave such runs
+out of search, selection, copied text and link names. Expose them as
+static text to accessibility. `Effect::generated` is part of the public
+effect and false by default.
+
 ## Bundled faces
 
 In [eligible sheets](../decisions/221-bundled-faces.md), accept
@@ -620,7 +645,8 @@ frame only. Project and intersect explicit item clips in display order.
 snapshot and presents an opaque RGBA viewport produced in Rust. The native
 view supplies physical dimensions and backing scale. Use the same bundled
 face for prefix widths, wrapping and glyph masks. Refuse paint and measurement
-requests for stale generations. This in-process ABI is limited to fixtures,
+requests for stale generations. Version 5 adds one flag per text row for
+[generated text](#generated-content). This in-process ABI is limited to fixtures,
 never public renderer IPC.
 
 **Font subset.** [ADR 014](../decisions/014-fonts.md) defines the pinned

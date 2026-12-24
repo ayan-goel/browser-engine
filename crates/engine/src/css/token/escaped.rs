@@ -1,6 +1,6 @@
 use super::{name, take};
 
-fn next(source: &mut &str) -> Option<char> {
+pub(in crate::css) fn next(source: &mut &str) -> Option<char> {
     let c = source.chars().next()?;
     if name(c) {
         take(source, c.len_utf8());

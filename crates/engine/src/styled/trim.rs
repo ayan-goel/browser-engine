@@ -7,7 +7,7 @@ use std::ops::Range;
 pub(super) struct TextRanges(HashMap<NodeId, Range<usize>>);
 
 impl TextRanges {
-    pub fn collect(doc: &Document, styles: &HashMap<NodeId, Computed>) -> Self {
+    pub fn collect(doc: &Overlay<'_>, styles: &HashMap<NodeId, Computed>) -> Self {
         let mut ranges = Self::default();
         for from_end in [false, true] {
             let mut sweep = Sweep {
@@ -49,7 +49,7 @@ struct Sweep {
 impl Sweep {
     fn walk(
         &mut self,
-        doc: &Document,
+        doc: &Overlay<'_>,
         styles: &HashMap<NodeId, Computed>,
         ranges: &mut TextRanges,
     ) {

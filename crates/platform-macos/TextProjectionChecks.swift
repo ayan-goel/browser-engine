@@ -56,6 +56,43 @@ enum TextProjectionChecks {
         guard held.bounds(in: next).map(next.viewRect)?.minY == 8 else {
             throw Failure("Accessible link stayed at its original position")
         }
+        try generatedText()
         print("Text projection checks passed.")
+    }
+
+    private static func generatedText() throws {
+        // Two ornaments surround linked text, one splits a word and the last
+        // is the only content of its link.
+        let words: [(String, Int?, Bool)] = [
+            ("«", 0, true), ("read", 0, false), ("»", 0, true),
+            ("er", nil, false), ("→", 1, true)
+        ]
+        var x: CGFloat = 0
+        let runs = words.map { word in
+            let box = NSRect(x: x, y: 0, width: CGFloat(word.0.count * 10), height: 10)
+            x = box.maxX
+            return ReaderSnapshot.Run(text: word.0, bounds: box, link: word.1, generated: word.2) {
+                CGFloat($0 * 10)
+            }
+        }
+        let items = runs.enumerated().map { index, run in
+            ReaderSnapshot.Item(visible: run.bounds, link: run.link, paint: .init(run: index),
+                                shiftY: 0, stretch: 1)
+        }
+        let frame = ReaderSnapshot(
+            generation: 1, replacedDocument: false, url: "fixture://reader/index.html",
+            title: "Generated", canBack: false, canForward: false, scroll: 0, zoom: 1,
+            focus: nil, error: nil, pending: nil, failedAddress: nil, retry: 0,
+            scene: .init(height: 10, links: ["read.html", "next.html"], items: items, runs: runs))
+        let map = TextMap(frame)
+        guard map.content == "reader", map.matches("«").isEmpty else {
+            throw Failure("Generated text entered find or copied text")
+        }
+        let order = map.readingOrder(in: frame)
+        guard order.map(\.label) == ["«", "read", "»", "er", "→", "next.html"],
+              order.map(\.link) == [nil, 0, nil, nil, nil, 1],
+              order.allSatisfy({ $0.bounds(in: frame) != nil }) else {
+            throw Failure("Generated text named a link or left accessibility")
+        }
     }
 }

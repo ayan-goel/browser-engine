@@ -22,7 +22,7 @@ fn fragments_follow_their_own_layer_and_horizontal_glyph_scale() {
         // SAFETY: Metadata owns the header at offset zero. Reclaim the
         // allocation exactly once after the fixture transfers ownership.
         let data = unsafe { Box::from_raw(ptr.cast::<Metadata>()) };
-        assert_eq!(data.header.version, 4);
+        assert_eq!(data.header.version, 5);
         let mut checked = 0;
         for fragment in data.items.iter().filter(|f| f.run > 0) {
             let run = &scene.runs[fragment.run - 1];
@@ -43,4 +43,36 @@ fn fragments_follow_their_own_layer_and_horizontal_glyph_scale() {
         }
         assert_eq!(checked, 4);
     }
+}
+
+#[test]
+fn rows_mark_only_the_text_that_a_style_rule_supplied() {
+    let html = b"<style>a::before{content:'<'}a::after{content:'>'}</style>\
+        <a href=x>\xc3\xa9<b>b</b></a>";
+    let doc = html::parse([html.as_slice()], None).unwrap();
+    let styles = css::compute(&doc, &|_| None);
+    let scene = styled::layout(&doc, &styles, 120., &|_, _| 8.);
+    let reader = crate::reader::Reader::new().unwrap();
+    let snapshot = Snapshot {
+        scene: &scene,
+        ..reader.snapshot()
+    };
+    let ptr = Metadata::allocate(snapshot, 3, None).unwrap();
+    // SAFETY: Metadata owns the header at offset zero. Reclaim the
+    // allocation exactly once after the fixture transfers ownership.
+    let data = unsafe { Box::from_raw(ptr.cast::<Metadata>()) };
+    let rows: Vec<_> = data.rows.iter().zip(&scene.runs).collect();
+    let marks: Vec<_> = rows
+        .iter()
+        .map(|(row, run)| (run.text.as_str(), row.generated, row.link))
+        .collect();
+    assert_eq!(
+        marks,
+        [
+            ("<", true, 1),
+            ("é", false, 1),
+            ("b", false, 1),
+            (">", true, 1)
+        ]
+    );
 }

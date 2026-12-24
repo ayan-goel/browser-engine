@@ -26,6 +26,7 @@ const INITIAL: TextStyle = TextStyle {
         },
         case: Case::None,
         inside: false,
+        generated: false,
     },
     indent: Length::Px(0.),
 };
@@ -160,7 +161,7 @@ pub(super) fn resolve(
                 word: pick(draft.word, control, 0., spacing.word, |m| m.pixels(em, rem)),
             },
             case: pick(draft.case, control, Case::None, from.effect.case, |c| c),
-            inside: false,
+            ..INITIAL.effect
         },
         // A percentage stays relative through inheritance. Each block uses
         // its own containing width at layout.
@@ -176,6 +177,14 @@ pub(super) fn resolve(
         ),
     };
     (text != INITIAL).then(|| Arc::new(text))
+}
+
+/// Mark text that the document does not contain. No element inherits from a
+/// generated box, so the mark cannot spread.
+pub(super) fn generated(text: Option<Arc<TextStyle>>) -> Arc<TextStyle> {
+    let mut style = text.map_or(INITIAL, |text| *text);
+    style.effect.generated = true;
+    Arc::new(style)
 }
 
 impl Computed {
