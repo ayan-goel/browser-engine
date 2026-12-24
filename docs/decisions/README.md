@@ -223,6 +223,7 @@
 | [240 · Trial evidence bundle](240-trial-evidence.md) | Offline component, empty | M4, F03, S03–S04, strict CT list reader, two CRLs rechecked at use and one compiled page |
 | [241 · M04 as the leaf issuer](241-issuer-m04.md) | Owner decision, offline code | M4, F03, S03–S04, M04 pin replacing M03, leaf rules, allowed page types and open trial problems |
 | [243 · Explicit grid tracks](243-grid-tracks.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, bounded track lists, sparse placement, track sizing and alignment on both axes |
+| [245 · Replacing the Field Notes look](245-design-directions.md) | **Proposed** | M7, D01, B01–B05, P01–P02, audit of the shipped window and three static directions |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
