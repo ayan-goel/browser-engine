@@ -2,7 +2,8 @@
 
 An offline browser for Apple Silicon Macs. Rust turns HTML and CSS into
 pixels, including layout, TrueType glyphs and PNG, JPEG and GIF decoding.
-The app opens three bundled pages. Public browsing and scripts are disabled.
+The app opens three bundled pages. Public browsing and public scripts are disabled.
+A separate `make local-browser` package can [open one local HTML file](docs/decisions/235-local-file.md).
 
 ## Run
 

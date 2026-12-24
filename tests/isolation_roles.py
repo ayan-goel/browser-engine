@@ -65,6 +65,10 @@ def main():
     host = Path("crates/platform-macos")
     sandbox = {"com.apple.security.app-sandbox"}
     check_grants(host / "Bundle/Browser.entitlements", sandbox)
+    # One owner-approved host grant. Its service and worker reuse the plain
+    # sandbox files checked here, so neither can gain the file right.
+    check_grants(host / "LocalFile/Host.entitlements",
+                 sandbox | {"com.apple.security.files.user-selected.read-only"})
     check_grants(host / "Renderer/Launcher/Raster.entitlements", sandbox | {"com.apple.security.inherit"})
 
 

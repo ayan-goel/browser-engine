@@ -8,6 +8,63 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Open File package
+
+**2026-12-24 · Revision 0.96-file.3 · M5 · A03, B12, J01–J03, S01–S04**
+
+`make local-browser` packages the browser with File, Open File. The
+[host files](implementation/shell.md#open-file) read one picked file once,
+start the [page worker](#local-page-worker) through a new service and show
+its frames in a separate window under a `file://` label. The ordinary
+package keeps its single sandbox entitlement and has no menu item.
+
+A new window keeps the page away from tabs, history, saved tabs and
+bookmarks by construction. The cost is no Back, find or text selection.
+The bar uses system colors and native controls beside the existing reader.
+No chrome mockups were made, since the [M7 study](decisions/191-reader-chrome.md)
+owns that design.
+
+The [source guard](../tests/single-engine.sh) now allows one named file to
+hold the grant, one named file to hold the chooser and one recipe to select
+them. Any other use fails. The existing entitlement checks are unchanged.
+
+On macOS 27.2.1 with Apple Silicon, worker input tree `41ad196f` passed
+these [native checks](verification/shell.md#open-file-package) in a package
+signed ad hoc:
+
+- Exact grants on three roles, two code pins and VM linkage in the worker only.
+- Host refusal of an unpicked sibling, a synthetic profile and loopback. One
+  read, then refusal of a second. Links, a FIFO, a directory, size and
+  encoding limits.
+- The menu as the only route to the chooser, clicks, typing, six hostile
+  pages, Stop in 58 ms during native work and recovery with the file gone.
+- No page text or name in the app's container.
+- A probe in the worker's exact place refused a synthetic sibling, a
+  synthetic profile, the test app's container and loopback. The same probe
+  reached the synthetic targets and loopback without a sandbox.
+
+On Linux x86-64 the same tree passed eight page and 14 hostile tests in
+debug and release.
+
+**A crash found and fixed.** The next run, at a load average near 60, ended
+the whole test app with an uncaught exception. A page can end just before
+its next operation reaches the pipe, and a closed `FileHandle` raises when
+asked for its descriptor. A five-line program reproduced that exception on
+the same Mac. The pipe now checks for closure on its own queue first.
+
+Three checks were too weak or wrong. One page built 45 MB of text inside a
+100 ms task and failed on a busy host. It now builds 12 MB and hangs in the
+same native search. The trace check read the person's global preferences and
+now reads only the app's own. A second click could satisfy the timer check,
+so timers now have a page that receives no input.
+
+**Not run on the Mac.** Work stopped there at 12:46 AM ET to leave the
+machine free. The crash fix and its regression test, the new timer check,
+both changed-worker refusals and the unconfined worker's refusal have not
+run in a signed package. The unconfined control now opens only an empty
+synthetic folder. Its refusal passed on Linux. Nobody has used the real open
+panel, since only a person can answer it.
+
 ## Local page worker
 
 **2026-12-23 · Revision 0.96-file.2 · M5 · J01–J03, S01–S03**
@@ -31,7 +88,9 @@ moved away from their patch anchor. With the anchor updated the
 reservation study and the ordinary script tests passed in full. The
 document study passed its five supervisor tests and six of seven worker
 tests in debug. One timer case met the 100 ms task deadline before the
-timer limit, on a host with a load average near nine. Its cause is open.
+timer limit, on a host with a load average near nine. A later alternating
+run of that case gave 60 of 60 correct exits on both trees, with equal
+medians of 12 and 9 ms. The full study then passed in both profiles.
 
 Two early test expectations were wrong and were corrected before this
 record. The existing color setter rejects a style with other declarations,

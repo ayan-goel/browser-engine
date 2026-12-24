@@ -18,6 +18,9 @@ sandbox-test = []
 reserved-vm = ["dep:libc"]
 # Linux tests only. The worker refuses to compile with it on macOS.
 unconfined-test = ["reserved-vm"]
+# Test control only. Checks denial against one synthetic folder fixed at
+# compile time, so an unconfined run never opens a personal folder.
+denial-root-test = ["reserved-vm"]
 
 [[bin]]
 name = "script-worker"

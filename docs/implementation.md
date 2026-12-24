@@ -3,7 +3,8 @@
 The [Makefile](../Makefile) packages the same executable used by the
 [standalone reader](../crates/platform-macos/main.swift). The app has a new
 container identity and [sandbox entitlement](../crates/platform-macos/Bundle/Browser.entitlements).
-It has no network or user-selected file entitlement.
+It has no network or user-selected file entitlement. A separate
+[Open File package](implementation/shell.md#open-file) holds one read-only file right.
 
 1. [Fixture resolution](../crates/browser/src/site.rs) normalizes a reference,
    drops the fragment for lookup and admits only compiled document bytes.

@@ -701,3 +701,23 @@ Open. Expect Busy. Take Open, deliver its HTML success with mask 3 and
 repeat while Scan waits. Expect Busy again. Take Scan, then repeat the
 success before and after Close with its Cancel drained. Both duplicates
 must be accepted without effects.
+
+## Open File package
+
+On an Apple Silicon Mac, `make local-file-test` builds a check variant with
+its own identity, signs it ad hoc and runs it without showing a window.
+macOS creates two small containers for that identity under
+`~/Library/Containers`. The runner never opens the reader's profile.
+
+[Native checks](../../tests/local-file/native) replace only the open panel
+and drive the real menu command, read, service, worker and window. The
+[runner](../../tests/local-file/native.py) first proves that each outside
+target works without a sandbox. It then runs a probe in the worker's exact
+place, two packages with a changed worker and a worker without a sandbox.
+That last worker is a test build whose denial check knows only an empty
+folder made by the runner. The source guard keeps it out of every package.
+
+A person must still check the real panel once. Run `make local-browser`,
+open `target/local-file/Browser.app`, choose File, Open File and pick one
+page. Confirm that folders and other file types cannot be chosen, that the
+page works, and that nothing about it appears in Library afterwards.

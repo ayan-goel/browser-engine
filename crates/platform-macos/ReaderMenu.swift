@@ -60,6 +60,9 @@ extension ReaderWindow: NSMenuItemValidation {
         file.command("New Private Window", #selector(ReaderApp.newPrivateWindow), "n", shift: true)
         file.addItem(.separator())
         file.command("New Tab", #selector(newTab), "t")
+        #if LOCAL_FILE
+        file.command("Open File…", #selector(ReaderApp.openFile(_:)), "o")
+        #endif
         file.command("Reopen Closed Tab", #selector(reopenTab), "t", shift: true)
         file.addItem(.separator())
         file.command("Close Tab", #selector(closeTab), "w")
