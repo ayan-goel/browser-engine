@@ -36,6 +36,25 @@ final class ChromeLayout {
     fileprivate var railHidden = false
 }
 
+extension NSWindow {
+    /// The frame shared by every Field Notes window.
+    func prepareChrome() {
+        isReleasedWhenClosed = false
+        // AppKit must not merge privacy contexts or restore a previous session.
+        tabbingMode = .disallowed
+        isRestorable = false
+        contentMinSize = NSSize(width: 440, height: 300)
+        // The rail and address row continue under a hidden title bar. An empty
+        // unified toolbar centers the native window buttons in the first row.
+        titlebarAppearsTransparent = true
+        titleVisibility = .hidden
+        titlebarSeparatorStyle = .none
+        toolbar = NSToolbar()
+        toolbarStyle = .unified
+        center()
+    }
+}
+
 extension ReaderWindow {
     var compactChrome: Bool { layout.compact }
     var drawerOpen: Bool { layout.drawerOpen }
@@ -43,20 +62,8 @@ extension ReaderWindow {
     var fitsRail: Bool { layout.root.frame.width >= 900 && layout.root.frame.height >= 480 }
 
     func prepareWindow() {
-        window.isReleasedWhenClosed = false
-        // AppKit must not merge privacy contexts or restore a previous session.
-        window.tabbingMode = .disallowed
-        window.isRestorable = false
         window.delegate = self
-        window.contentMinSize = NSSize(width: 440, height: 300)
-        // The rail and address row continue under a hidden title bar. An empty
-        // unified toolbar centers the native window buttons in the first row.
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.titlebarSeparatorStyle = .none
-        window.toolbar = NSToolbar()
-        window.toolbarStyle = .unified
-        window.center()
+        window.prepareChrome()
     }
 
     /// Stack trusted rows above a clipped page, beside or below the rail.

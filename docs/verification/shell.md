@@ -704,8 +704,8 @@ must be accepted without effects.
 
 ## Open File package
 
-On an Apple Silicon Mac, `make local-file-test` builds a check variant with
-its own identity, signs it ad hoc and runs it without showing a window.
+On an Apple Silicon Mac, `make local-file-test` runs the full signed check. It
+builds a check variant with one fixed identity, signs it ad hoc and runs it without showing a window.
 macOS creates two small containers for that identity under
 `~/Library/Containers`. The runner never opens the reader's profile.
 

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.99.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 0.99-file.5 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1268,7 +1268,9 @@ threats. Anything beyond it needs a new decision from him.
   on. Images, linked styles, external and module scripts, fetch,
   submission, navigation and storage stay absent. Links do nothing.
 - **Control.** Label the page as an untrusted `file://` origin outside its
-  own pixels. Stop kills and reaps the worker. Exceeding a limit ends the
+  own pixels. Use the [Field Notes](docs/decisions/234-field-notes-app.md)
+  colors, type, header, notice and buttons in both appearances. Always
+  show the file name, whether scripts run and that the page is offline. Stop kills and reaps the worker. Exceeding a limit ends the
   run with a visible reason. Recovery is manual, uses a fresh worker and
   the text already in memory, and never repeats by itself.
 
@@ -1399,6 +1401,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.99-file.5 | 2026-12-24 | [Field Notes for local files](docs/progress.md#field-notes-for-local-files) restyles the local file window with the shared chrome and joins it to the combined tree (M5, M7, D01, B04, B12). |
 | 0.96-file.4 | 2026-12-24 | [Signed Mac evidence](docs/progress.md#open-file-package) covers denial, tampering, hostile pages, Stop and recovery. The real open panel still needs a person (M5, A03, B12, S01–S04). |
 | 0.96-file.3 | 2026-12-24 | [Open File package](docs/progress.md#open-file-package) adds one menu action, one read and a labeled window in a separate signed package (M5, A03, B12, S01–S04). |
 | 0.96-file.2 | 2026-12-23 | [Local page worker](docs/progress.md#local-page-worker) runs bounded scripts against the reserved VM and refuses to start without a sandbox (M5, J01–J03, S01–S03). |

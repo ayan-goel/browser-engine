@@ -8,6 +8,35 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Field Notes for local files
+
+**2026-12-24 · Revision 0.99-file.5 · M5, M7 · D01, B04, B12**
+
+The [local file window](decisions/235-local-file.md#window) now uses the
+Field Notes colors, type, page mark, offline label, buttons and notice line.
+It adds no action and no authority. The main window and this one share one
+[frame setup](../crates/platform-macos/ChromeLayout.swift), moved out of the
+reader without a change. The work was joined to the combined tree and keeps
+the source guards of both sides.
+
+The [running](design/app-local-light.png) and [stopped](design/app-local-stopped-dark.png)
+captures were compared with the main window's [reading](design/app-reading-light.png)
+and [retry](design/app-retry-dark.png) ones. Bar height, colors, page mark,
+address type, offline label, notice line and filled button match. A 440 pt
+window keeps the status, Stop and the full file name on two rows.
+
+The first run found a layout fault. The header chose its taller form during
+layout, one pass late, and clipped the file name after a resize. The window
+now decides before layout, as the main window does. The page mark also moved
+8 pt away from the window buttons.
+
+On macOS 27.2.1 with Apple Silicon at `37bcbb5`, `make local-file-test`
+passed in full in a package signed ad hoc, with the native window, hostile
+page, worker probe and changed-worker checks. The recipe commands ran
+directly under the shared Mac lock. This record and the two captures came
+after that run. Full keyboard and VoiceOver use of this window has not been
+checked by a person, and neither has the real open panel.
+
 ## Open File package
 
 **2026-12-24 · Revisions 0.96-file.3 and 0.96-file.4 · M5 · A03, B12, J01–J03, S01–S04**

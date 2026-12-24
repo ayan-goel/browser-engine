@@ -23,17 +23,6 @@ extension LocalFileChecks {
         print("No trace in \(seen) container files")
     }
 
-    func capture(_ name: String) throws {
-        guard let view = files.window?.window.contentView,
-              let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
-            throw CheckFailure("capture")
-        }
-        view.layoutSubtreeIfNeeded()
-        view.cacheDisplay(in: view.bounds, to: bitmap)
-        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CheckFailure("png") }
-        print("capture \(name) \(png.base64EncodedString())")
-    }
-
     /// A run can end just before its next operation reaches the pipe. That
     /// once raised an exception that ended the whole browser.
     func closedPipe() async throws {
