@@ -38,7 +38,7 @@ class Publishers(unittest.TestCase):
                 body(reply)
 
     def test_only_one_get_per_fixed_source(self):
-        self.assertEqual(set(TARGETS), {"rootca3", "e2m03", "apple", "schema",
+        self.assertEqual(set(TARGETS), {"rootca3", "e2m04", "apple", "schema",
                                        "amazon_policy", "apple_policy"})
         self.assertEqual(url("apple"), "https://valid.apple.com/ct/log_list/current_log_list.json")
         self.assertEqual(url("apple_policy"), "https://raw.githubusercontent.com/apple/"

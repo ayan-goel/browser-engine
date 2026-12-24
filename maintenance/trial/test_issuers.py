@@ -1,17 +1,24 @@
 """Replay pinned CRLs at their synthetic clock without selecting a browser path."""
 
+import base64
 import hashlib
 import json
+import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 if __package__:
+    # The other modules import each other by plain name.
+    sys.path.insert(0, str(Path(__file__).parent))
     from . import issuers
 else:
     import issuers
+from publishers import TARGETS
+from review import ISSUERS
 
 
 BASE = Path(__file__).resolve().parents[2]
@@ -49,9 +56,9 @@ class IssuerTests(unittest.TestCase):
     def check(self, name="issuer-list", now=ISSUED, signer="issuer", raw=None):
         # Replace the entire pin in the test process only. The caller has no
         # trust, command or fixture override in the maintenance interface.
-        with patch.object(issuers, "_PINS", {"e2m03": self.pins[signer]}):
+        with patch.object(issuers, "_PINS", {"e2m04": self.pins[signer]}):
             data = fixture(name) if raw is None else raw
-            return issuers.check_crl("e2m03", data, now)
+            return issuers.check_crl("e2m04", data, now)
 
     def test_both_signatures_and_exact_fields(self):
         for signer in ("issuer", "root"):
@@ -83,9 +90,9 @@ class IssuerTests(unittest.TestCase):
                 self.check(raw=data)
 
     def test_actual_roles_and_changed_pins(self):
-        self.assertEqual(set(issuers._PINS), {"rootca3", "e2m03"})
+        self.assertEqual(set(issuers._PINS), {"rootca3", "e2m04"})
         for role, subject in (("rootca3", "CN=Amazon Root CA 3,O=Amazon,C=US"),
-                              ("e2m03", "CN=Amazon ECDSA 256 M03,O=Amazon,C=US")):
+                              ("e2m04", "CN=Amazon ECDSA 256 M04,O=Amazon,C=US")):
             pin = issuers._PINS[role]
             self.assertEqual(issuers._issuer(pin, ISSUED)[1], subject)
             with self.assertRaises(ValueError):
@@ -97,6 +104,62 @@ class IssuerTests(unittest.TestCase):
                 issuers._issuer((self.pins["issuer"][0], pin[1]), ISSUED)
         with self.assertRaises(ValueError):
             self.check(signer="leaf")
+
+    def openssl(self, *args):
+        return subprocess.check_output([issuers._TOOL[0], *args], text=True, stderr=subprocess.STDOUT,
+                                       env={"OPENSSL_CONF": "/dev/null", "LC_ALL": "C"})
+
+    def test_pinned_authority_has_exactly_the_reviewed_fields(self):
+        # ADR 241 lists these values. The digest already fixes the bytes, so
+        # this proves that the reviewed description belongs to them.
+        path = str(issuers._PINS["e2m04"][0])
+        report = self.openssl(
+            "x509", "-inform", "DER", "-in", path, "-noout", "-nameopt", "RFC2253", "-serial",
+            "-subject", "-issuer", "-dates", "-ext",
+            "basicConstraints,keyUsage,subjectKeyIdentifier,authorityKeyIdentifier,crlDistributionPoints")
+        self.assertEqual([" ".join(line.split()) for line in report.splitlines() if line.strip()], [
+            "serial=07731272B752AC8ADCCB0A3027F7DFEC18424A",
+            "subject=CN=Amazon ECDSA 256 M04,O=Amazon,C=US",
+            "issuer=CN=Amazon Root CA 3,O=Amazon,C=US",
+            "notBefore=Aug 23 22:34:28 2022 GMT", "notAfter=Aug 23 22:34:28 2030 GMT",
+            "X509v3 Basic Constraints: critical", "CA:TRUE, pathlen:0",
+            "X509v3 Key Usage: critical", "Digital Signature, Certificate Sign, CRL Sign",
+            "X509v3 Subject Key Identifier:",
+            "20:76:A0:E1:59:26:ED:45:B4:02:72:19:C2:4D:AE:77:37:B4:1B:49",
+            "X509v3 Authority Key Identifier:",
+            "AB:B6:DB:D7:06:9E:37:AC:30:86:07:91:70:C7:9C:C4:19:B1:78:C0",
+            "X509v3 CRL Distribution Points:", "Full Name:",
+            "URI:http://crl.rootca3.amazontrust.com/rootca3.crl"])
+        key = self.openssl("x509", "-inform", "DER", "-in", path, "-noout", "-pubkey")
+        raw = base64.b64decode("".join(key.splitlines()[1:-1]))
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "f1d71264818e9242405d5ef5307da5b0526e1bc4f61a4900ab7a06c1d0b8b07a")
+
+    def test_pinned_root_signed_the_pinned_authority(self):
+        def verify(root):
+            with tempfile.TemporaryDirectory() as temp:
+                files = []
+                for index, path in enumerate((root, issuers._PINS["e2m04"][0])):
+                    files.append(str(Path(temp) / f"{index}.pem"))
+                    self.openssl("x509", "-inform", "DER", "-in", str(path), "-out", files[-1])
+                return self.openssl("verify", "-no-CApath", "-no-CAstore", "-attime", str(ISSUED),
+                                    "-CAfile", *files)
+
+        self.assertTrue(verify(issuers._PINS["rootca3"][0]).endswith(": OK\n"))
+        with self.assertRaises(subprocess.CalledProcessError):
+            verify(self.pins["root"][0])
+
+    def test_no_other_issuer_remains_and_the_browser_agrees(self):
+        self.assertEqual({key: TARGETS[key] for key in issuers._PINS}, {
+            "rootca3": ("crl.rootca3.amazontrust.com", "/rootca3.crl"),
+            "e2m04": ("crl.e2m04.amazontrust.com", "/e2m04.crl")})
+        self.assertEqual(set(ISSUERS), set(issuers._PINS))
+        for path in Path(issuers.__file__).parent.glob("*.py"):
+            self.assertNotRegex(path.read_text(), "e2m0[0-35-9]|256 M0[0-35-9]", path.name)
+        source = (BASE / "crates/tls/src/certificate/trial/material.rs").read_text()
+        # Both copies keep the root first.
+        self.assertEqual(re.findall('"([0-9a-f]{64})"', source),
+                         [issuers._PINS[key][1] for key in ("rootca3", "e2m04")])
 
     def test_input_refusal_precedes_tool(self):
         with patch.object(subprocess, "run") as run:

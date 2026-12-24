@@ -29,6 +29,8 @@ evolved and what has been demonstrated.
 | What do the offline CT tests establish? | [Embedded counts](decisions/113-ct-model.md) and [historical signature verification](decisions/121-ct-reference.md) |
 | Can the browser verify a certificate timestamp itself? | [Offline SCT verifier](decisions/239-sct-verifier.md) |
 | How would one day's evidence reach the broker? | [Compiled bundle for one page](decisions/240-trial-evidence.md) |
+| Which issuer and page types may the trial use? | [M04 in place of M03](decisions/241-issuer-m04.md) |
+| What are the exact trial steps? | [Trial runbook](trial-day.md), which stops first |
 | What is left before one live page? | [First load list](first-load.md) |
 | Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |
 | Which ring sources produced which Apple Silicon objects? | [Release compiler evidence](decisions/139-apple-inputs.md) |

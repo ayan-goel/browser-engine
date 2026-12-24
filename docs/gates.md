@@ -284,7 +284,7 @@ The Security.framework approval covers an offline experiment only.
 Use synthetic or historical public certificates, disable fetching before
 evaluation and leave the keychain unchanged. No production use, public
 loads or browser update feed. Only the separate [manual trial tool](decisions/160-trial-maintenance.md)
-may retrieve Amazon issuer CRLs and Apple CT data with publisher review
+may retrieve the Root CA 3 and M04 CRLs and Apple CT data with publisher review
 materials. No more than one pre-trial batch per 24 hours. Keep the private
 record outside browser profiles and require verified provenance, freshness,
 reuse terms and rollback checks. No evidence enters the browser.
@@ -298,6 +298,8 @@ use synthetic lists. The following still block a trial snapshot.
 - Neither publisher's reuse permission is recorded.
 - The first batch received HTTP 403 for Amazon's repository page and
   accepted neither CRL. Every source must succeed in one batch.
+- A root CA may sign its CRL less often than our 24-hour limit needs, and
+  the tool keeps no schema or policy text to review. See [ADR 241](decisions/241-issuer-m04.md#problems-this-exposed).
 - Norton's network extension is active on the development Mac. If it
   intercepts HTTPS, the fetch will refuse its certificate.
 

@@ -10,13 +10,14 @@ from types import MappingProxyType
 from state import Refused
 
 LIMIT = 4 << 20
-# The historical path supplies the issuer names. Keep the fetch targets
-# independent of downloaded certificates, HTML and response headers.
+# Both CRL addresses match the pinned certificates and the approval in
+# ADR 241. Keep the fetch targets independent of downloaded certificates,
+# HTML and response headers.
 # The policy uses GitHub's raw file because the page around it changes on
 # every request and could never match a reviewed digest.
 TARGETS = MappingProxyType({
     "rootca3": ("crl.rootca3.amazontrust.com", "/rootca3.crl"),
-    "e2m03": ("crl.e2m03.amazontrust.com", "/e2m03.crl"),
+    "e2m04": ("crl.e2m04.amazontrust.com", "/e2m04.crl"),
     "apple": ("valid.apple.com", "/ct/log_list/current_log_list.json"),
     "schema": ("valid.apple.com", "/ct/log_list/current_log_list_schema.json"),
     "amazon_policy": ("www.amazontrust.com", "/repository/"),

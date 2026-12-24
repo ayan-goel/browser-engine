@@ -1,6 +1,7 @@
 # What stands between main and one live page
 
-**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 11 updated 2026-12-24.**
+**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 16 updated 2026-12-24.**
+**The exact steps are in the [trial runbook](trial-day.md), which stops first.**
 
 The goal is one public HTTPS page, opened once by hand on the development
 Mac. This is the order to do the work in. It approves nothing and turns
@@ -46,7 +47,7 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | 10 | Let the day's verified data reach the broker. Ayan approved it for the one load (Q3), and [the route](decisions/240-trial-evidence.md#the-bundle) exists with an empty bundle. Left: fill it from the reviewed fetch | Trial day |
 | 11 | Repeat the age, rollback and signature checks at the point of use, including the issue time that webpki [ignores](decisions/103-certificate-status.md#fresh-status-remains-open). Done for synthetic data and one compiled page. Left: real lists, their cost and the trial recipe of item 19 | Offline |
 | 12 | Record whether we may keep and use the Apple and Amazon data | Ayan, Q4 |
-| 13 | Get one complete refresh. The [first batch](progress.md#manual-trial-evidence) got HTTP 403 for Amazon's policy page and accepted no revocation list. Norton may also intercept the fetch | Ayan, Q5 |
+| 13 | Get one complete refresh. The [first batch](progress.md#manual-trial-evidence) got HTTP 403 for Amazon's policy page and accepted no revocation list. One missing source refuses the batch, the root's list may be [older than our 24 hours](decisions/241-issuer-m04.md#problems-this-exposed), and Norton may intercept the fetch | Ayan, Q5 |
 
 The refresh takes two batches at least 24 hours apart. The first is only
 for review. The second must return the same bytes to be kept. Revocation
@@ -57,8 +58,8 @@ lists then last at most 24 hours, so the load must follow within that day.
 | # | Item | Mark |
 | --- | --- | --- |
 | 14 | [Page session](decisions/095-page-session.md), [wire format](decisions/097-broker-service.md) and [signed composition](decisions/096-signed-pages.md) with compiled replies | Done |
-| 15 | Choose the page. Only two issuers have an approved revocation source, so its certificate must come from Amazon ECDSA 256 M03 under Amazon Root CA 3 | Ayan, Q6 |
-| 16 | Check the page against our limits before the day: HTML up to 64 KiB, each sheet up to 64 KiB, 1 MiB in total, [reviewed headers](decisions/097-broker-service.md#static-response-policy), P-256 and AES-128-GCM, readable without scripts | Ayan, Q6 |
+| 15 | Choose the page. Its certificate must come from [Amazon ECDSA 256 M04](decisions/241-issuer-m04.md) under Amazon Root CA 3, the only approved pair. The [candidate](#candidate-first-page) does. Left: the final go on the day | Ayan, Q9 |
+| 16 | Check the page against our limits before the day: HTML up to 64 KiB, each sheet up to 64 KiB, 1 MiB in total, [reviewed headers](decisions/097-broker-service.md#static-response-policy), P-256 and AES-128-GCM, readable without scripts. The candidate's certificate [passed](decisions/241-issuer-m04.md#the-leaf-seen-there). Its stylesheet, logo and GET headers are unchecked, and reading contents needs a new yes | Offline |
 | 17 | Connect the address bar to the page session. [Browser.app](decisions/109-isolation-matrix.md) contains no session or services, and its [address policy](../crates/browser/src/entry.rs) sends nothing | Offline |
 | 18 | Package the real network child. The [service](../crates/platform-macos/Broker/Service/main.swift) launches the compiled-reply child, and no recipe packages [the other one](../tests/network-child.mk) | Offline |
 | 19 | Write the separate trial build that would give the broker network permission. Keep it unsigned and unrun. The [build guard](../tests/network-child.sh) must change in the same commit | Offline |
@@ -103,7 +104,11 @@ Recorded 2026-12-23, 7:37 PM ET, relayed by the lead's assigning session:
 | Q8 | Rust may be updated inside the project only | Any macOS update or system install |
 | Q9 | Asked on the day | Everything until then |
 
-He added at 7:38 PM: "make sure we are being safe and not doing anything
+At 00:38 ET on 2026-12-24 he approved M04's revocation list in place of
+M03's and set a limit: checks before the trial read certificates and headers
+from his Mac only, and nobody fetches page contents without asking.
+
+He added at 7:38 PM on 2026-12-23: "make sure we are being safe and not doing anything
 dangerous." Safety comes before speed. Checks fail closed, only the one
 approved page and its same-origin files may load, and any step that could
 weaken the Mac or touch personal data stops for his decision.
@@ -123,10 +128,10 @@ negotiated TLS 1.3 with AES-128-GCM, X25519 and P-256. HEAD gives 403,
 while GET gives 200. The subresources were not checked.
 
 Its certificate, valid 2026-12-19 through 2027-02-23, comes from **Amazon
-ECDSA 256 M04** under Root CA 3. Only M03 has an approved revocation
-source. Using this page needs Ayan's approval of
-`crl.e2m04.amazontrust.com/e2m04.crl` in its place, a pinned M04 issuer and
-a repeat of every check on the day. Nothing has fetched that list.
+ECDSA 256 M04** under Root CA 3. Only M03 had an approved revocation
+source then. At 00:38 ET Ayan approved `crl.e2m04.amazontrust.com/e2m04.crl`
+[in its place](decisions/241-issuer-m04.md), and M04 is now pinned. Every check
+repeats on the day. Nothing has fetched that list.
 
 ## Questions for Ayan
 

@@ -95,7 +95,7 @@ class Restart(unittest.TestCase):
         self.trial(NEXT, BOTH, NOW + DAY)
         record = self.folder / RECORD
         original = json.loads(record.read_bytes())
-        for key in ("checked", "ct", "pins", "data", "rootca3", "e2m03"):
+        for key in ("checked", "ct", "pins", "data", "rootca3", "e2m04"):
             damaged = deepcopy(original)
             del damaged["snapshots"][1][key]
             record.write_text(json.dumps(damaged))
@@ -112,7 +112,7 @@ class Restart(unittest.TestCase):
     def test_rewritten_digests_cannot_replace_a_list_or_crl(self):
         self.trial(NEXT, BOTH, NOW + DAY)
         for index in (0, 1):
-            for key, raw in (("apple", ct_list(900, 90)), ("rootca3", b"changed"), ("e2m03", b"changed")):
+            for key, raw in (("apple", ct_list(900, 90)), ("rootca3", b"changed"), ("e2m04", b"changed")):
                 saved = self.read()
                 item = saved[index]
                 item["data"][key] = b64encode(raw).decode()
@@ -128,6 +128,6 @@ class Restart(unittest.TestCase):
         for key in ("number", "issued", "expires"):
             for transform in (float, lambda n: n + 1):
                 saved = self.read()
-                saved[0]["e2m03"][key] = transform(saved[0]["e2m03"][key])
+                saved[0]["e2m04"][key] = transform(saved[0]["e2m04"][key])
                 with self.assertRaises(Refused):
                     restore(saved, lambda: NOW, (FIRST,), verify)

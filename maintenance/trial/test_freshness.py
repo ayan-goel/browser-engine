@@ -52,18 +52,18 @@ class Freshness(unittest.TestCase):
         checksums = (FIXTURES.parent / "SHA256SUMS").read_text().splitlines()
         self.pins = {Path(f).stem: (FIXTURES / Path(f).name, h) for h, f in
                      (row.split() for row in checksums)}
-        self.pin = patch.object(issuers, "_PINS", {"e2m03": self.pins["issuer"]})
+        self.pin = patch.object(issuers, "_PINS", {"e2m04": self.pins["issuer"]})
         self.pin.start()
         self.addCleanup(self.pin.stop)
 
     def test_restore_rechecks_both_synthetic_signatures_at_use(self):
         files = inputs()
         reviews = (policy(files),)
-        for role, name in (("rootca3", "root-list"), ("e2m03", "issuer-list")):
+        for role, name in (("rootca3", "root-list"), ("e2m04", "issuer-list")):
             path, pin = self.pins[name]
             files[role] = path.read_bytes()
             self.assertEqual(digest(files[role]), pin)
-        pins = {"rootca3": self.pins["root"], "e2m03": self.pins["issuer"]}
+        pins = {"rootca3": self.pins["root"], "e2m04": self.pins["issuer"]}
         with patch.object(issuers, "_PINS", pins):
             item = evaluate(files, ISSUE - 5, ISSUE, reviews, issuers.check_crl)
             verify = unittest.mock.Mock(wraps=issuers.check_crl)
@@ -73,8 +73,8 @@ class Freshness(unittest.TestCase):
                 verify.assert_any_call(role, files[role], ISSUE + 1)
             wrong, pin = self.pins["wrong-key"]
             self.assertEqual(digest(wrong.read_bytes()), pin)
-            item["data"]["e2m03"] = b64encode(wrong.read_bytes()).decode()
-            item["e2m03"]["sha256"] = pin
+            item["data"]["e2m04"] = b64encode(wrong.read_bytes()).decode()
+            item["e2m04"]["sha256"] = pin
             with self.assertRaisesRegex(Refused, "CRL verification"):
                 restore([item], lambda: ISSUE + 1, reviews, issuers.check_crl)
 
@@ -83,7 +83,7 @@ class Freshness(unittest.TestCase):
         raw = path.read_bytes()
         self.assertEqual(digest(raw), pin)
         with self.assertRaises(issuers.SignedRefusal) as failure:
-            issuers.check_crl("e2m03", raw, at)
+            issuers.check_crl("e2m04", raw, at)
         self.assertEqual(failure.exception.category, expected)
         return failure.exception
 
@@ -123,7 +123,7 @@ class Freshness(unittest.TestCase):
 
     def test_unverified_data_never_gets_a_signed_time_receipt(self):
         with self.assertRaises(ValueError) as failure:
-            issuers.check_crl("e2m03", self.pins["wrong-key"][0].read_bytes(), ISSUE)
+            issuers.check_crl("e2m04", self.pins["wrong-key"][0].read_bytes(), ISSUE)
         self.assertNotIsInstance(failure.exception, issuers.SignedRefusal)
 
     def test_scope_failure_retains_only_authenticated_dates(self):

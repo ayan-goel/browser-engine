@@ -8,6 +8,34 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## M04 issuer and trial runbook
+
+**2026-12-24 · Revision 0.98-m04.1 · M4 · F03, S03–S04**
+
+Ayan approved M04's revocation list in place of M03's.
+[ADR 241](decisions/241-issuer-m04.md) pins that certificate, replaces M03 in
+the maintenance tool and names the only two issuers the browser's bundle may
+open for. Replacing M03 was chosen over allowing both, so no unused source
+stays approved. The [trial runbook](trial-day.md) stops before step 1 today.
+
+One TLS handshake from the Mac supplied the public certificates, with no HTTP
+request, and its temporary folder was deleted. The pinned Root CA 3 verified
+M04 in OpenSSL and ring. The leaf seen there passed our name, path, key,
+validity and extension rules in a temporary test and is not committed. No
+CRL, list or page was fetched. The bundle and `APPROVED` stay `None`.
+
+Three problems now block the trial besides the missing build. The policy page
+that answered 403 blocks every batch. The tool discards the schema that a
+person must review. The root's list may be older than our 24-hour limit.
+
+On Linux all 59 maintenance tests passed with and without Python optimization,
+three of them new. All 145 TLS tests passed in debug and release, two of them
+new. The runbook's certificate and deadline commands matched their expected
+output against saved and synthetic input, after the first version of the
+certificate split lost its files and was fixed. On the Mac only the record
+check ran. It showed no snapshots and the daily limit clear. No batch, signed
+build, Mac test suite or workspace suite was run.
+
 ## Flex, Field Notes and one-page evidence
 
 **2026-12-24 · Revision 0.99 · M4, M6, M7 · X1, D01, B01–B05, F03, R05–R09, S03**

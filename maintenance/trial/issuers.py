@@ -14,14 +14,16 @@ else:
 
 
 _BASE = Path(__file__).resolve().parents[2]
+# ADR 241 approves exactly these two issuers. The browser's compiled bundle
+# repeats both digests, and a test compares the two copies.
 _PINS = {
     "rootca3": (
         _BASE / "tests/ct-reference/amazon-root-ca-3.der",
         "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
     ),
-    "e2m03": (
-        _BASE / "crates/tls/tests/chains/amazon/e2m03.cer",
-        "493e78eee8cca1f26e6494ed924985af3fa9e6110eaa61c3214e8d73b4047316",
+    "e2m04": (
+        _BASE / "crates/tls/tests/issuers/e2m04.der",
+        "d241192cce57d438986723972dd6f18b5a3a3456a708e8f273d147223ab6fa5d",
     ),
 }
 _TOOL = (

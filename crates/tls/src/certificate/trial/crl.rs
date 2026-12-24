@@ -56,8 +56,9 @@ pub(super) fn read(der: &[u8], issuer: &EndEntityCert<'_>) -> Result<Status, Ref
     })
 }
 
-/// Returns the complete signed element and its signature.
-fn split(der: &[u8]) -> Option<(&[u8], &[u8])> {
+/// Returns the complete signed element and its signature. Certificates and
+/// revocation lists share this outer structure.
+pub(super) fn split(der: &[u8]) -> Option<(&[u8], &[u8])> {
     let body = only(der, SEQUENCE)?;
     let mut outer = Der(body);
     outer.optional(SEQUENCE)?;

@@ -31,6 +31,7 @@ check:
 	shasum -a 256 -c crates/tls/tests/rsa/SHA256SUMS
 	shasum -a 256 -c crates/tls/tests/receipts/SHA256SUMS
 	shasum -a 256 -c crates/tls/tests/chains/SHA256SUMS
+	shasum -a 256 -c crates/tls/tests/issuers/SHA256SUMS
 	shasum -a 256 -c crates/tls/tests/status/SHA256SUMS
 	cargo fmt --all -- --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings

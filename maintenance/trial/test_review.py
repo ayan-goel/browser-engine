@@ -64,7 +64,7 @@ class Review(unittest.TestCase):
     def test_a_list_expires_at_every_use(self):
         saved = json.loads(json.dumps([self.proof(fetched=NOW - MAX_AGE + 10)]))
         self.assertEqual(restore(saved, lambda: NOW + 9, self.reviews, verify),
-                         {k: FILES[k] for k in ("apple", "rootca3", "e2m03")})
+                         {k: FILES[k] for k in ("apple", "rootca3", "e2m04")})
         for start, end in ((NOW + 10, NOW + 10), (NOW + 9, NOW + 10), (NOW + 9, NOW + 8),
                            (NOW - 1, NOW - 1), (NOW, False)):
             clock = iter((start, end))
@@ -79,7 +79,7 @@ class Review(unittest.TestCase):
             return verify(*args)
 
         restore(saved, lambda: order.append("clock") or NOW, self.reviews, audit)
-        self.assertEqual(order, ["clock", "rootca3", "e2m03", "rootca3", "e2m03", "clock"])
+        self.assertEqual(order, ["clock", "rootca3", "e2m04", "rootca3", "e2m04", "clock"])
 
     def test_issuer_limits_are_unchanged(self):
         for change in ({"issued": NOW - DAY}, {"issued": NOW + 1}, {"expires": NOW}, {"number": -1},

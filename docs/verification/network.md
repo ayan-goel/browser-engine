@@ -929,6 +929,12 @@ environment and private CA descriptor. The [decision](../decisions/159-issuer-ch
 distinguishes real signature controls from simulated report changes.
 Neither command supplies a CRL for the Amazon path or tests a public load.
 
+For [M04](../decisions/241-issuer-m04.md) the same module checks every reviewed
+field, the Root CA 3 signature, a refusal under another root and that the
+browser's bundle names the same two digests. Also run
+`sha256sum -c crates/tls/tests/issuers/SHA256SUMS`. The [trial runbook](../trial-day.md)
+is the only place with commands for a real batch.
+
 ## Controlled HTTPS
 
 Run `cargo test -p transport --locked`. Inspect the [synthetic exchanges](../../crates/transport/tests/exchange.rs)

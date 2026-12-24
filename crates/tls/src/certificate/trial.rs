@@ -67,6 +67,11 @@ impl Trial {
     /// fails when none was reviewed or when any check on it fails.
     pub fn open(clock: fn() -> SystemTime) -> Result<Self> {
         let material = material::REVIEWED.ok_or(Error::Certificate)?;
+        // A digest typed for the wrong issuer must stop the build's one use,
+        // not load a page under a list nobody approved.
+        if !material.approved() {
+            return Err(Error::Certificate);
+        }
         let trial = Self::with(material, clock);
         trial.check()?;
         Ok(trial)

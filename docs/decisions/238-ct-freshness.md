@@ -95,6 +95,12 @@ review. Keep the review for each retained set after the current one, up to
 three in all. A policy page may change while the list does not, so a review
 is identified by all four digests.
 
+The two CRLs now come from Root CA 3 and [M04](241-issuer-m04.md). A set
+saved with M03 is refused. The review has no field for the issuers.
+
+The tool prints digests and field names and then discards the schema and
+policies, so a review needs a way to read them that does not exist yet.
+
 ## Policy target
 
 Apple archived support article 103214 in favor of its [CT policy](https://github.com/apple/apple-root-program/blob/main/ct/ct-policy.md).

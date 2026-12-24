@@ -15,6 +15,7 @@ use crate::certificate::{
 use rcgen::CertifiedKey;
 use std::{cell::Cell, time::Duration};
 
+mod authority;
 mod bundle;
 mod clock;
 mod coverage;

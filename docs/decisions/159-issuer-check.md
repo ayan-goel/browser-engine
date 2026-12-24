@@ -16,7 +16,10 @@ and a nonnegative integer Unix second. Only two roles select an issuer.
 | Role | Fixed input | SHA-256 |
 | --- | --- | --- |
 | `rootca3` | [Amazon Root CA 3](../../tests/ct-reference/amazon-root-ca-3.der) | `18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4` |
-| `e2m03` | [Amazon ECDSA 256 M03](../../crates/tls/tests/chains/amazon/e2m03.cer) | `493e78eee8cca1f26e6494ed924985af3fa9e6110eaa61c3214e8d73b4047316` |
+| `e2m04` | [Amazon ECDSA 256 M04](../../crates/tls/tests/issuers/e2m04.der) | `d241192cce57d438986723972dd6f18b5a3a3456a708e8f273d147223ab6fa5d` |
+
+[ADR 241](241-issuer-m04.md) replaced M03 with M04. The earlier evidence
+used the M03 pin.
 
 Pin the complete issuer before using its subject or public key. Require
 a valid CA with certificate and CRL signing usage at the supplied second.

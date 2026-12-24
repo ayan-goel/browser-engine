@@ -15,8 +15,9 @@ on the development Mac only before an offline trial. Reserve one batch
 per rolling 24 hours before any request, including failed attempts.
 Use only the six fixed [HTTPS targets](../../maintenance/trial/publishers.py).
 
-- Amazon Trust Services publishes the Root CA 3 and ECDSA 256 M03 CRLs.
-  The two historical distribution points identify the names and paths.
+- Amazon Trust Services publishes the Root CA 3 and ECDSA 256 M04 CRLs.
+  Ayan approved M04 [in place of M03](241-issuer-m04.md) on 2026-12-24.
+  The pinned certificates' distribution points identify the names and paths.
   Use HTTPS only. Review the publisher's repository terms.
 - Apple's CT Log Program publishes the current list, schema and policy.
   Check the exact publication and terms. Never follow addresses in a list,

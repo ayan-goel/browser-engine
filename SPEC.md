@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.99 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 0.98-m04.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1049,7 +1049,8 @@ before public loading. This approval does not open the gate.
   one more mark behind a feature and a compiler flag that no recipe sets.
   Compile in the page, the exact digests, the fetch second and the lowest
   accepted versions and list numbers. Parse the CT list with a closed set
-  of fields and refuse the whole list on any defect. Before each lookup and
+  of fields and refuse the whole list on any defect. Refuse to open a bundle
+  for any issuers but Root CA 3 and M04. Before each lookup and
   again on each certificate, recheck every digest, version, signature,
   number, age and issuer against a new clock reading. Refuse a clock that
   moves back. Admit one exact page and its same-origin CSS and images and
@@ -1067,7 +1068,7 @@ before public loading. This approval does not open the gate.
   For manual pre-trial maintenance on the Mac, allow a separate
   [offline CRL check](docs/decisions/159-issuer-check.md) with the
   installed Homebrew OpenSSL 3.6.2 command. Accept one complete DER list
-  under 4 MiB for the pinned Amazon Root CA 3 or ECDSA 256 M03 issuer.
+  under 4 MiB for the pinned Amazon Root CA 3 or ECDSA 256 M04 issuer.
   Verify CA and CRL signing usage, issuer, signature, unrestricted scope,
   number and signed times. Reject future issues, age at or above 24 hours,
   expiry at equality and unsupported structures. Return staging metadata
@@ -1079,7 +1080,12 @@ before public loading. This approval does not open the gate.
   public connections or production integration.
   Only the separate [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
-  and ECDSA 256 M03 and Apple's CT log list and verification materials.
+  and ECDSA 256 M04 and Apple's CT log list and verification materials.
+  [M04 replaced M03](docs/decisions/241-issuer-m04.md) with Ayan's approval,
+  so M03 has no approved source. Before a trial read only certificates and
+  headers of the candidate site, and only from the Mac. Fetch no page
+  contents from anywhere without asking him. Follow the [trial runbook](docs/trial-day.md),
+  which stops unless every step matches.
   At most one refresh in 24 hours. No background, OCSP, per-site requests,
   browsing data or uploads. Check authenticity, reuse terms and rollback.
   Reject at signed CRL expiry or 24 hours from issue, whichever comes
@@ -1351,6 +1357,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.98-m04.1 | 2026-12-24 | [M04 issuer and trial runbook](docs/progress.md#m04-issuer-and-trial-runbook) replaces M03 with Amazon ECDSA 256 M04 as the one approved leaf issuer and writes the stop-first steps for the trial (M4, F03, S03–S04). Nothing was fetched except one public certificate chain. |
 | 0.96-notes.6 | 2026-12-24 | [Signed checks for Field Notes](docs/progress.md#signed-checks-for-field-notes) record the page, host and packaged runs after correcting the tab diagnostic for the start page (M7, D01, S01). |
 | 0.99 | 2026-12-24 | [Flex, Field Notes and one-page evidence](docs/progress.md#flex-field-notes-and-one-page-evidence) registers 997 local observations and joins the chosen browser design (M4, M6, M7, X1, D01, B01–B05, F03, R05–R09, S03). |
 | 0.96-notes.6 | 2026-12-24 | [Signed checks for Field Notes](docs/progress.md#signed-checks-for-field-notes) record the page and host runs and correct the packaged tab diagnostic for the start page (M7, D01, S01). |

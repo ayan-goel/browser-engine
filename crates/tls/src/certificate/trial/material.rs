@@ -36,6 +36,29 @@ pub(super) struct Issuer {
     pub floor: [u8; 20],
 }
 
+/// SHA-256 of the Amazon Root CA 3 and Amazon ECDSA 256 M04 certificates, in
+/// the order of `Material::issuers`. INVARIANT: ADR 241 approves a revocation
+/// source for these two alone, and a filled bundle cannot name another.
+pub(super) const APPROVED: [&str; 2] = [
+    "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+    "d241192cce57d438986723972dd6f18b5a3a3456a708e8f273d147223ab6fa5d",
+];
+
+impl Material {
+    /// Compares the reviewed digests. The evidence check then compares the
+    /// certificate bytes with the same digests before using them.
+    pub fn approved(&self) -> bool {
+        self.issuers.iter().zip(APPROVED).all(|(issuer, pin)| {
+            let hex: String = issuer
+                .certificate_sha256
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
+            hex == pin
+        })
+    }
+}
+
 /// INVARIANT: Stays `None` until Ayan gives the final go for one page and one
 /// build (item 27 of docs/first-load.md). Even a build with both switches
 /// refuses to start without it. Never commit the publishers' bytes: include

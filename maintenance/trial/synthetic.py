@@ -16,5 +16,5 @@ def inputs(version=525, asset=33, **extra):
 
 
 def policy(files):
-    pins = {key: digest(data) for key, data in files.items() if key not in ("rootca3", "e2m03")}
+    pins = {key: digest(data) for key, data in files.items() if key not in ("rootca3", "e2m04")}
     return Policy(pins, revision(files["apple"]), "fixture receipt", "fixture Apple", "fixture Amazon")

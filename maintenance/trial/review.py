@@ -7,7 +7,7 @@ from ct_freshness import (Checked, Revision, fingerprint, follows, fresh, revisi
 from publishers import TARGETS, LIMIT, digest, url
 from state import Refused, DAY
 
-ISSUERS = ("rootca3", "e2m03")
+ISSUERS = ("rootca3", "e2m04")
 SAVED = {*ISSUERS, "apple"}
 PINS = set(TARGETS) - set(ISSUERS)
 

@@ -56,6 +56,9 @@ for tiled logs, for example, would be refused today.
 - `version` may be text or a number. `assetVersion` must be a number. Both
   rules match the [maintenance tool](238-ct-freshness.md#what-is-recorded-and-refused).
 
+The maintenance tool discards the schema after printing its digest, so this
+comparison [has no approved way](241-issuer-m04.md#problems-this-exposed) yet.
+
 ## The bundle
 
 The [material](../../crates/tls/src/certificate/trial/material.rs) is one
@@ -64,7 +67,8 @@ digest, fetch second and lowest accepted versions, and for each issuer the
 certificate, CRL, both digests and the lowest accepted CRL number. It is
 `None`. `Trial::open` takes a clock and no evidence, so a caller cannot
 supply any. The page and its evidence sit in one record so that neither
-can be approved without the other.
+can be approved without the other. The only issuers it opens for are Root
+CA 3 and [M04](241-issuer-m04.md), named by digest in that order.
 
 The [checks](../../crates/tls/src/certificate/trial/evidence.rs) keep nothing
 between calls. All of them run when the child starts, before every lookup and
@@ -115,6 +119,8 @@ claims sockets and exits when that fails, which it always does today. The
 switch, a default feature and a filled bundle.
 
 ## What a person must do on the day
+
+The [trial runbook](../trial-day.md) holds the exact steps and stops first.
 
 1. Compare the field table with the pinned schema.
 2. Fill the constant from the maintenance receipt. Include the bytes from
