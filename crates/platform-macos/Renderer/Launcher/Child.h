@@ -11,6 +11,8 @@ typedef struct {
     long cpu_us;
     long peak_bytes;
     bool cancelled;
+    // Never resumed by this owner, so no CPU charge can be required.
+    bool held;
 } Measurement;
 
 typedef struct {

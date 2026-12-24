@@ -13,6 +13,9 @@ mod limits;
 #[cfg(target_os = "macos")]
 mod resident;
 
+#[cfg(all(target_os = "macos", feature = "launch-faults"))]
+mod faults;
+
 #[cfg(all(target_os = "macos", feature = "paint-checkpoint"))]
 #[allow(unsafe_code)]
 fn hold_paint(packet: &[u8]) -> Option<()> {
@@ -50,6 +53,8 @@ fn execute() -> Option<()> {
         (Some("--page"), None) => 8,
         _ => return None,
     };
+    #[cfg(all(target_os = "macos", feature = "launch-faults"))]
+    faults::before(ids);
     let mut packet = Vec::new();
     io::stdin()
         .lock()
@@ -60,7 +65,13 @@ fn execute() -> Option<()> {
     if mode == 8 && ids == [1, 32, 32] {
         return hold_paint(&packet);
     }
-    let output = isolator::serve(mode, ids, &packet).ok()?;
+    #[cfg_attr(
+        not(all(target_os = "macos", feature = "launch-faults")),
+        expect(unused_mut)
+    )]
+    let mut output = isolator::serve(mode, ids, &packet).ok()?;
+    #[cfg(all(target_os = "macos", feature = "launch-faults"))]
+    faults::after(ids, &mut output);
     #[cfg(target_os = "macos")]
     resident::check_peak();
     io::stdout().lock().write_all(&output).ok()

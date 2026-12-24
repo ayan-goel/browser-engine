@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.97 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 0.98-launch.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -297,11 +297,29 @@ invalid or expired grants and honor revocation. Require one exclusive
 wait owner and per-child terminal usage. This cannot enforce identity
 before entry or replace launch binding in either service.
 
-A [proposed worker contract](docs/decisions/236-worker-contract.md) would
-let the parent confirm a held worker's running image before giving it
-any page bytes or authority, in place of selection by the system before
-entry. Evaluate it only on signed synthetic fixtures. It is not adopted.
-The current requirements govern both services until the owner accepts it.
+Workers start under the [worker contract](docs/decisions/236-worker-contract.md)
+that Ayan accepted on 2026-12-23 for offline use. It replaces selection
+of the image by the system before entry. The renderer and broker owners
+implement it. Both services keep their previous launch until those owners
+pass every case.
+
+- Start each worker suspended, with two private pipes, null stderr, no
+  environment and only its operation numbers and role as arguments.
+- Watch it for exec, fork and exit. Then check the running image against
+  its sealed identifier, exact code hash and, in a developer build, signing
+  team. Send a page, address or request only after that check passes.
+- Allow one operation, which for the broker is one document. Stop a worker
+  with SIGKILL. Return its slot only on that worker's own final status and
+  usage within the S03 ceilings.
+- Refuse on any failure. Never retry it or use another launch. A refused
+  image, an uncertain end or missing usage closes admission in that service.
+- A worker must end when its parent does, including while it is held.
+  Its status and usage are lost in that case.
+
+Another process of the same user can wake a held worker early. An
+unapproved image could then run briefly in the service's sandbox without
+any page data. Ayan accepted this for both roles. Public loading, the
+network child and every permission stay as they were.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -1237,6 +1255,7 @@ Disabled capabilities stay disabled if isolation cannot be demonstrated.
 | Page IPC v4 | 32-byte header, 1 MiB request payload including 64 KiB HTML and the v2 resource records, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | macOS fixture worker (v1–v4) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
+| macOS broker child | 3 CPU seconds and 256 MiB resident memory per document, no file growth |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
 | Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 64 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
@@ -1318,6 +1337,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.98-launch.1 | 2026-12-24 | [Verified worker launch](docs/progress.md#verified-worker-launch) accepts the worker contract and tests it with the real renderer and broker child (M4, M5, A03, N01–N02, S01–S04). Owner decision. Public loading stays off. |
 | 0.97 | 2026-12-24 | [Box, text, table and trust evidence](docs/progress.md#box-text-table-and-trust-evidence) registers 898 local observations and joins the offline certificate, document and worker studies (M4, M5, M6, X1, A03, F03, J01–J03, R05–R09, S01–S04). |
 | 0.95-table.4 | 2026-12-23 | [Collapsed borders](docs/progress.md#collapsed-borders) resolve and paint shared solid borders under the slot budget offline (M6, X1, R05–R09, S03, V01–V02). |
 | 0.95-table.3 | 2026-12-23 | [Border spacing](docs/progress.md#border-spacing) separates cells with inherited gaps and clips the layers behind them offline (M6, X1, R05–R09, V01–V02). |

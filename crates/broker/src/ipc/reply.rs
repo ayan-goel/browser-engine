@@ -71,7 +71,7 @@ impl Id {
                     // INVARIANT: The child reduces failures to its contract
                     // first. Never write a code the other end must refuse.
                     Error::Dns | Error::Oversize => return Err(error),
-                    Error::Io(_) | Error::Cleanup { .. } => return Err(error),
+                    Error::Io(_) | Error::Untrusted | Error::Cleanup { .. } => return Err(error),
                 };
                 let status = match error {
                     Error::Missing => Some(404),

@@ -1,13 +1,21 @@
 # 236 · A revised launch and shutdown contract for workers
 
-**Proposed · 2026-12-23 · M4, M5 · A03, S01–S04 · Offline study, not adopted**
+**Accepted for both workers · 2026-12-23 · M4, M5 · A03, S01–S04 · Offline only**
+
+Ayan accepted option B for the renderer and the broker on 2026-12-23 at
+7:37 PM ET, with the [residual risk](#residual-risk) below. The question
+and answer are [Q1 of the first load list](../first-load.md#answers-from-ayan).
+It allows building and testing this launch offline. It does not turn on
+public browsing, grant any permission or approve a network child.
+[What was built](#as-built) differs from the study in a few named ways.
 
 [ADR 184](184-service-contract.md) found no documented macOS service that
 gives all three current requirements for one worker: the system selects
 the approved image before entry, each operation gets a fresh process and
 the parent gets that process's final status and usage. Ayan approved
 designing and testing a revision offline. This record changes no launch
-path and closes no gate.
+path and closes no gate. The text up to
+the evaluation is the study as proposed.
 
 ## Options
 
@@ -27,7 +35,7 @@ the control against a replaced file, and that file still receives nothing.
 C loses the disposable worker entirely. Keeping the current contract is
 also possible. It leaves public loading blocked until Apple offers more.
 
-## Proposed contract
+## Contract
 
 Replace "the system selects the approved image before entry" with
 "no worker receives page bytes, an address, a descriptor beyond its two
@@ -129,17 +137,64 @@ other macOS versions, unapproved-image access denials and combined load
 were not tested. The [signed Rust broker check](../verification/network.md#signed-rust-broker-owner)
 covers forced stop and cleanup failure on the existing broker path only.
 
-## If accepted
+## As built
 
-Port the contract to the [renderer owner](151-raster-owner.md) and the
-[broker owner](134-broker-reap.md) separately, add the watcher to both
-workers and repeat every case above with real workloads. Then run the
-access denials on an unapproved image. S1–S3 and the
-[M4 and M5 gates](../gates.md#m4-and-m5--shared-isolation) stay open until then.
-Prefer A or a supported successor if Apple adds forced stop and per-worker
-usage to it.
+One rule serves both parents. [Identity](../../crates/platform-macos/Renderer/Identity.swift)
+checks the live process for its role identifier and exact code hash. A
+developer build also requires its signing leaf and team. An ad hoc build
+has no team, and the hash covers the flag that says so. The file check
+before launch stays, with the same rule.
 
-## Decision for Ayan
+| Step | Renderer | Broker |
+| --- | --- | --- |
+| Hold, watch, confirm, resume | [PageHeld.c](../../crates/platform-macos/Renderer/Launcher/PageHeld.c) | [hold.rs](../../crates/broker/src/ipc/launch/process/hold.rs) |
+| Stop, wait and usage | [PageWait.h](../../crates/platform-macos/Renderer/Launcher/PageWait.h) | [process.rs](../../crates/broker/src/ipc/launch/process.rs) |
+| Slots | One at a time per service | [Pool](../../crates/broker/src/pool.rs), 8 per origin and 16 in all |
+| Worker watches its parent | [Reply pipe and parent number](../../crates/isolator/src/resident.rs) | [Request pipe](../../crates/broker/src/ipc/guard.rs) |
+
+These points replace or add to the numbered contract:
+
+- **Process group.** A held child leads its own group. The study never
+  killed a parent during the hold. The real test did, and the paused
+  child stayed suspended with no parent to end it. macOS hangs up an
+  orphaned group that has a stopped member, so the child now ends there.
+- **Arguments.** The child's command line has its tab, document and
+  operation numbers and its role. An unconfirmed image can read these. They
+  grant nothing, and no address or page byte is among them.
+- **No nonce.** The wire formats are unchanged. A reply is tied to its
+  worker by a private pipe to one unreaped process and by an operation
+  number that never repeats in one service.
+- **Early wake.** The real workers print nothing before a request, so an
+  approved image that someone else wakes early is not noticed. It passes
+  the same check, has received nothing before it and goes on normally. An
+  unapproved image that is woken early is refused.
+- **Exec or fork.** Seen after the reply, either one discards it and
+  retires the service. The page may already have been sent by then.
+- **Ceilings.** The broker child now has the renderer's limits of 3 CPU
+  seconds and 256 MiB, both in the child and at its final wait. Going over
+  closes admission.
+- **Slots.** Missing usage now keeps the broker slot charged for good. It
+  used to free the slot. [ADR 134](134-broker-reap.md) has the older rule.
+- **Refusals.** A refused image closes admission in either service until
+  the app is reopened. A crash of the broker child does the same.
+
+**Lost parent.** Nobody can collect the worker's status or usage then, and
+no slot count survives to need them. The renderer worker leaves because
+the interpreter's own thread watches for this. Page content cannot reach
+that thread. The broker child does the same. A worker whose native code
+had been taken over could ignore it. Its limits would still apply, and
+it would hold only what it already had.
+
+The compiled-reply child is the only broker child that this launch starts.
+The [network child](093-live-broker.md) does not install these limits yet.
+It must before anything launches it.
+
+Results are in [the progress log](../progress.md#verified-worker-launch) and
+the steps in [the verification guide](../verification.md#verified-launch-study).
+Prefer option A or a supported successor if Apple adds forced stop and
+per-worker usage to it.
+
+## The question Ayan answered
 
 Today's rule says macOS itself must refuse a wrong worker program before
 any of its code runs. No supported macOS feature does that and also lets the

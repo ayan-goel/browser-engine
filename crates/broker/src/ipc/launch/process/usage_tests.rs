@@ -1,4 +1,7 @@
+use super::hold::within_limits;
 use super::wait::usage;
+use crate::ipc::Terminal;
+use std::os::unix::process::ExitStatusExt;
 
 fn sample() -> libc::rusage {
     // SAFETY: All fields are integer counters or timevals. Initialize
@@ -57,4 +60,17 @@ fn rejects_overflow_within_one_clock_and_across_clocks() {
         raw.ru_maxrss = i64::MAX;
         assert_eq!(usage(&raw), None);
     }
+}
+
+#[test]
+fn a_confirmed_child_must_end_at_or_below_both_ceilings() {
+    let terminal = |cpu_micros, peak_bytes| Terminal {
+        status: std::process::ExitStatus::from_raw(0),
+        cpu_micros,
+        peak_bytes,
+    };
+    assert!(within_limits(&terminal(2_999_999, (256 << 20) - 1)));
+    assert!(within_limits(&terminal(3_000_000, 256 << 20)));
+    assert!(!within_limits(&terminal(3_000_001, 1)));
+    assert!(!within_limits(&terminal(1, (256 << 20) + 1)));
 }

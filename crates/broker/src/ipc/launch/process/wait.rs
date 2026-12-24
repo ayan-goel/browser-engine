@@ -7,7 +7,7 @@ pub(super) struct Report {
     pub usage: Option<(u64, u64)>,
 }
 
-pub(super) fn poll(pid: libc::pid_t) -> io::Result<Option<Report>> {
+pub(super) fn poll(pid: libc::pid_t, started: bool) -> io::Result<Option<Report>> {
     let mut raw = 0;
     // SAFETY: rusage contains numeric counters and timevals. Zeroes are
     // valid and leave a missing peak detectable if the OS omits usage.
@@ -20,7 +20,12 @@ pub(super) fn poll(pid: libc::pid_t) -> io::Result<Option<Report>> {
     }
     Ok(Some(Report {
         status: ExitStatus::from_raw(raw),
-        usage: usage(&counters),
+        // A child killed while held may never have been charged any time.
+        usage: if started {
+            usage(&counters)
+        } else {
+            sample(&counters)
+        },
     }))
 }
 
@@ -36,13 +41,17 @@ pub(super) fn matched(pid: libc::pid_t, result: libc::pid_t) -> io::Result<bool>
 }
 
 pub(super) fn usage(raw: &libc::rusage) -> Option<(u64, u64)> {
+    // A sub-resolution sample cannot establish a positive measurement.
+    sample(raw).filter(|(cpu, peak)| *cpu > 0 && *peak > 0)
+}
+
+fn sample(raw: &libc::rusage) -> Option<(u64, u64)> {
     let cpu = micros(raw.ru_utime)?.checked_add(micros(raw.ru_stime)?)?;
     let peak = u64::try_from(raw.ru_maxrss).ok()?;
     // Darwin reports bytes. Linux reports KiB, including for wait4.
     #[cfg(target_os = "linux")]
     let peak = peak.checked_mul(1024)?;
-    // A sub-resolution sample cannot establish a positive measurement.
-    (cpu > 0 && peak > 0).then_some((cpu, peak))
+    Some((cpu, peak))
 }
 
 fn micros(time: libc::timeval) -> Option<u64> {

@@ -1,7 +1,7 @@
 use super::Client;
 use crate::ipc::{Budget, Contract, Delivery, Error};
 use resources::{Subresource, Url};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 impl Client<'_> {
     pub fn id(&self) -> u64 {
@@ -42,7 +42,7 @@ impl Client<'_> {
         let slot = self.pool.wait(url.origin(), &budget)?;
         self.current = Some((document, slot));
         let result = self.channel.navigate_with(document, url.as_str(), budget);
-        self.release_if_idle();
+        self.release_after(result.as_ref().err());
         result
     }
 
@@ -86,7 +86,7 @@ impl Client<'_> {
             return Err(Error::Stale);
         }
         let result = self.channel.fetch_with(document, role, target, budget);
-        self.release_if_idle();
+        self.release_after(result.as_ref().err());
         result
     }
 
@@ -112,11 +112,17 @@ impl Client<'_> {
 
     pub fn close(&mut self) -> Result<(), Error> {
         let result = self.channel.close();
-        self.release_if_idle();
+        self.release_after(result.as_ref().err());
         result
     }
 
-    fn release_if_idle(&mut self) {
+    fn release_after(&mut self, failure: Option<&Error>) {
+        // Close first. A load waiting for this slot must see the refusal.
+        if self.pool.confirm.is_some()
+            && matches!(failure, Some(Error::Untrusted | Error::Cleanup { .. }))
+        {
+            self.pool.closed.store(true, Ordering::Release);
+        }
         // An abnormal exit is a failure with a confirmed wait. A failed
         // wait, including during the first navigation, still occupies a slot.
         if !self.channel.occupied() {

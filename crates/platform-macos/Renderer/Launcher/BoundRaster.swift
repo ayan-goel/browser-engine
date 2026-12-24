@@ -15,8 +15,8 @@ final class BoundRaster {
 
     func launch(_ job: RenderJob, _ packet: UnsafePointer<UInt8>, _ count: Int, _ deadline: UInt64,
                 _ caller: Int32, sent: @escaping () -> Void) -> PageRun {
-        page_exchange(job, packet, count, deadline, caller, sent, { input, output, mode in
-            self.start(job, input, output, String(cString: mode!), deadline)
+        page_exchange(job, packet, count, deadline, caller, sent, { _, ends, mode in
+            self.start(job, ends.input, ends.output, String(cString: mode!), deadline)
         }, { transfer, complete in
             self.finish(transfer!, complete).rawValue
         })

@@ -20,6 +20,9 @@ A lost wait right or a foreign result permanently disarms the owner
 and retains its slot. An interrupted wait shares the original cleanup
 deadline. A nonterminal notification leaves the child owned.
 
+[ADR 236](236-worker-contract.md#as-built) replaces the release on unusable
+measurements. That slot now stays charged.
+
 Only a matching exit or signal consumes the wait. Release that reservation
 even on abnormal exit or unusable measurements. Return a cleanup error
 in either case, preserving any triggering operation. Do not retry the

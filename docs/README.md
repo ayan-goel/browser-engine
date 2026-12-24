@@ -39,7 +39,7 @@ evolved and what has been demonstrated.
 | Which identity does an XPC service launch constraint check? | [Responsible app and parent constraints](decisions/161-service-seal.md) |
 | Can a managed service satisfy both worker contracts? | [Apple service and extension lifecycle review](decisions/184-service-contract.md) |
 | Can the service run a fixed raster without a nested tool? | [Embedded interpreter and lifetime limits](decisions/169-xpc-raster.md) |
-| What launch and shutdown contract is proposed for workers? | [Options, evidence and the open decision](decisions/236-worker-contract.md) |
+| How are workers checked, stopped and accounted for? | [Accepted worker contract](decisions/236-worker-contract.md) and [its real-program study](verification.md#verified-launch-study) |
 | What can a parent withhold after its child starts? | [Cooperative page release and its limits](decisions/142-release-handshake.md) |
 | Which isolation checks ran on the two-service build? | [Five-role evidence matrix](decisions/109-isolation-matrix.md) and [instrumented composition](decisions/129-composition-access.md) |
 | Which M2 shell and profile results apply to the app? | [Shell evidence and storage audit](m2-readiness.md) |

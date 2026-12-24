@@ -4,6 +4,8 @@
 
 #[path = "public/checks.rs"]
 mod checks;
+#[path = "public/confirm.rs"]
+mod confirm;
 #[path = "controlled-broker.rs"]
 #[expect(dead_code, reason = "The fixture child also carries its self-check.")]
 mod controlled;
@@ -14,6 +16,7 @@ fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.is_empty() || (cfg!(test) && args[0] != "--child") {
         checks::run();
+        confirm::run();
         return ExitCode::SUCCESS;
     }
     controlled::child(&args, true)

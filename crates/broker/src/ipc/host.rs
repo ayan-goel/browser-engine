@@ -1,6 +1,6 @@
 use super::wire::{ATTEMPTS, Id, REFERENCE_LIMIT, URL_LIMIT};
 use super::worker::Worker;
-use super::{Budget, Contract, Delivery, Error, Process, Subresource, Url};
+use super::{Budget, Confirm, Contract, Delivery, Error, Process, Subresource, Url};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
@@ -10,6 +10,7 @@ use std::sync::atomic::AtomicBool;
 pub struct Tab {
     contract: Contract,
     path: PathBuf,
+    confirm: Option<Confirm>,
     tab: u64,
     last: u64,
     worker: Option<Worker>,
@@ -33,6 +34,7 @@ impl Tab {
         Ok(Self {
             contract,
             path: executable.into(),
+            confirm: None,
             tab,
             last: 0,
             worker: None,
@@ -43,6 +45,13 @@ impl Tab {
             style_blocks: None,
             attempts: 0,
         })
+    }
+
+    /// Hold every later child until `confirm` accepts its running image.
+    /// Fixed for the life of the tab. No failure selects another launch.
+    pub(crate) fn confirming(mut self, confirm: Option<Confirm>) -> Self {
+        self.confirm = confirm;
+        self
     }
 
     pub fn navigate(
@@ -77,14 +86,19 @@ impl Tab {
         self.contract.admit(&url)?;
         let id = Id::first(self.contract, self.tab, document)?;
         budget.check()?;
-        let child = super::launch::spawn(&self.path, id)?;
+        let child = super::launch::spawn(&self.path, id, self.confirm.is_some())?;
         self.terminal = None;
-        self.worker = Some(Worker {
+        let worker = self.worker.insert(Worker {
             id,
             child,
             remaining: self.contract.total(),
         });
         self.attempts = 0;
+        if let Some(confirm) = self.confirm
+            && let Err(error) = worker.admit(confirm, &budget)
+        {
+            return Err(self.retire(error));
+        }
         let delivery = self.exchange(None, url.document_key(), &url, budget)?;
         self.base = Some(delivery.final_url.clone());
         Ok(delivery)
@@ -216,7 +230,11 @@ impl Tab {
         let result = process.terminate();
         if process.reaped() {
             self.terminal = process.terminal();
-            self.pending = None;
+            // INVARIANT: A slot returns only on this worker's own final
+            // status and usage. Without usage it stays charged for good.
+            if self.terminal.is_some() {
+                self.pending = None;
+            }
         }
         result
     }

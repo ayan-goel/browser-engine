@@ -8,6 +8,48 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Verified worker launch
+
+**2026-12-24 · Revision 0.98-launch.1 · M4, M5 · A03, N01–N02, S01–S04**
+
+Ayan accepted [ADR 236](decisions/236-worker-contract.md) for both workers,
+offline only. The new owners start the real renderer and the real broker
+child paused, check the running image and only then send anything.
+
+The [study](verification.md#verified-launch-study) passed all its cases in
+debug and release on macOS 27.2.1 arm64 with the local development identity.
+
+| Case | Observed for both workers |
+| --- | --- |
+| Wrong hash, wrong identifier, wrong team, other team | Refused with no request sent. Ad hoc control without the team rule passed. |
+| File swapped before launch, swapped and restored, or swapped under a running worker | Refused with no request sent |
+| Killed while held, or an unapproved image woken early | Refused with no request sent |
+| Approved image woken early | Not noticed. It passed the check and worked. |
+| Early exit, stale reply | Nothing published |
+| Ignored SIGTERM, then Stop | Ended by our SIGKILL with usage |
+| Over 3 CPU seconds or 256 MiB | Ended by its own limit, refused by the parent and admission closed |
+| Parent killed while the worker was held, idle or busy | Worker gone after 1.5–112 ms. No status or usage. |
+| 24 documents and 24 pages at once | 16 documents at most, the rest waited, 6 loads stopped and recovered, no child or descriptor left |
+
+The renderer alone also covers caller loss, an expired or lost caller during
+the hold, and exec or fork. The last two retire the service but can come
+after the page was sent. An unapproved broker image that was woken early
+was denied all six file and socket operations. In release the page left
+after a median 1.7 ms and at most 2.7 ms over 150 launches. That includes
+starting the paused process.
+
+**A gap in the first study.** The first full run left a paused worker alive
+after its parent was killed. The C study had never killed a parent during
+the hold. Held workers now lead their own process group, so macOS ends them.
+
+Other failed runs came from the study itself. A fixed 300 ms wait for a busy
+worker was too short on a loaded Mac, so it now reads the kernel's record of
+the ignored signal. Timing 150 debug pages took longer than a minute, so
+that measurement is now limited by time. No expected result was relaxed.
+
+A broker child that crashes or passes a ceiling still closes the broker until
+the app is reopened. That is safe but costs availability.
+
 ## Box, text, table and trust evidence
 
 **2026-12-24 · Revision 0.97 · M4, M5, M6 · X1, A03, F03, J01–J03, R05–R09, S01–S04**
@@ -207,7 +249,7 @@ The first draft consumed the early output it was checking for. It was
 changed to poll before the first Mac run. Real renderer and
 broker workloads, other macOS versions, access denials from an unapproved
 image and the workspace-wide suites were not run. Next is the
-[owner decision](decisions/236-worker-contract.md#decision-for-ayan).
+[owner decision](decisions/236-worker-contract.md#the-question-ayan-answered).
 
 ## Text spacing and case
 

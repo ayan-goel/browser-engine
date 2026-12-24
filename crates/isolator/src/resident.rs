@@ -18,14 +18,37 @@ pub fn check_peak() {
     }
 }
 
+#[allow(unsafe_code)]
+fn orphaned(parent: libc::pid_t) -> bool {
+    // The launcher closes this worker's input after the request, so only
+    // the reply pipe and the parent's number can show that it died. It
+    // keeps the read end open until this process has been reaped.
+    let mut reply = libc::pollfd {
+        fd: libc::STDOUT_FILENO,
+        events: libc::POLLOUT | libc::POLLHUP,
+        revents: 0,
+    };
+    let closed = libc::POLLHUP | libc::POLLERR | libc::POLLNVAL;
+    // SAFETY: getppid has no preconditions and poll borrows exactly one
+    // initialized entry for this call.
+    unsafe {
+        libc::getppid() != parent || libc::poll(&mut reply, 1, 0) < 0 || reply.revents & closed != 0
+    }
+}
+
+/// Watch the deadline, the memory ceiling and the parent for as long as
+/// this process lives. The guest cannot reach or stop this thread.
+#[allow(unsafe_code)]
 pub fn start(deadline: Instant) -> bool {
     check_peak();
+    // SAFETY: getppid has no preconditions.
+    let parent = unsafe { libc::getppid() };
     // The launcher independently checks wait4 at reap. A high-water mark
     // retains brief excursions even between these live samples.
     std::thread::Builder::new()
         .spawn(move || {
             loop {
-                if Instant::now() >= deadline {
+                if Instant::now() >= deadline || orphaned(parent) {
                     process::exit(1);
                 }
                 check_peak();

@@ -8,6 +8,7 @@ fn abnormal_exit_is_reported_even_when_already_waitable() {
     let mut child = launch::spawn(
         &std::env::current_exe().unwrap(),
         Id::first(Contract::Fixture, 1, 1).unwrap(),
+        false,
     )
     .unwrap();
     let Some(Child::Owned(pid)) = child.process.child else {

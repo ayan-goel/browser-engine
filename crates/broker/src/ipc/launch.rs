@@ -2,7 +2,8 @@
 mod pipe;
 mod process;
 
-pub(super) use pipe::{nonblocking, wait_ready};
+pub(super) use pipe::{nonblocking, silent, wait_ready};
+pub use process::Confirm;
 pub(crate) use process::Process;
 
 use super::wire::Id;
@@ -24,9 +25,14 @@ pub(super) struct Child {
     pub process: Process,
 }
 
-pub(super) fn spawn(executable: &Path, id: Id) -> io::Result<Child> {
+/// A held child is suspended before its first instruction. It gets only its
+/// two pipes, null stderr and the numbers of its document until confirmed.
+pub(super) fn spawn(executable: &Path, id: Id, held: bool) -> io::Result<Child> {
     #[cfg(test)]
     let _guard = PIPE_OBSERVATION.lock().unwrap();
+    if held && !process::owns_wait() {
+        return Err(io::ErrorKind::Unsupported.into());
+    }
     let path = CString::new(executable.as_os_str().as_encoded_bytes())?;
     let tab = CString::new(id.tab.to_string())?;
     let document = CString::new(id.document.to_string())?;
@@ -56,7 +62,7 @@ pub(super) fn spawn(executable: &Path, id: Id) -> io::Result<Child> {
     unsafe {
         check(libc::posix_spawnattr_init(attrs.as_mut_ptr()))?;
         let attrs = Attributes(attrs.assume_init_mut());
-        configure(attrs.0)?;
+        configure(attrs.0, held)?;
         check(libc::posix_spawn_file_actions_init(actions.as_mut_ptr()))?;
         let actions = Actions(actions.assume_init_mut());
         check(libc::posix_spawn_file_actions_adddup2(
@@ -96,17 +102,34 @@ pub(super) fn spawn(executable: &Path, id: Id) -> io::Result<Child> {
     Ok(Child {
         input,
         output,
-        process: Process::new(pid),
+        process: if held {
+            Process::held(pid)
+        } else {
+            Process::new(pid)
+        },
     })
 }
 
-fn configure(attrs: &mut libc::posix_spawnattr_t) -> io::Result<()> {
+fn configure(attrs: &mut libc::posix_spawnattr_t, held: bool) -> io::Result<()> {
     #[cfg(not(any(target_os = "macos", all(target_os = "linux", target_env = "gnu"))))]
     return Err(io::ErrorKind::Unsupported.into());
 
     let flags = libc::POSIX_SPAWN_SETSIGDEF;
     #[cfg(target_os = "macos")]
-    let flags = flags | libc::POSIX_SPAWN_CLOEXEC_DEFAULT;
+    let flags = flags
+        | libc::POSIX_SPAWN_CLOEXEC_DEFAULT
+        | if held {
+            // INVARIANT: A held child leads its own process group. If this
+            // parent dies, the kernel hangs up that orphaned group. The
+            // child would otherwise stay suspended for good.
+            libc::POSIX_SPAWN_START_SUSPENDED
+                | libc::POSIX_SPAWN_SETPGROUP
+                | libc::POSIX_SPAWN_SETSIGMASK
+        } else {
+            0
+        };
+    // Linux has no suspended spawn and no signed images. Its test runner
+    // still checks the order and every refusal, never the hold itself.
     let mut signals = MaybeUninit::uninit();
     // SAFETY: sigemptyset initializes this local set before use. Match
     // Rust's SIGPIPE reset while preserving the inherited signal mask.
@@ -116,7 +139,18 @@ fn configure(attrs: &mut libc::posix_spawnattr_t) -> io::Result<()> {
         {
             return Err(io::Error::last_os_error());
         }
+        if held && libc::sigaddset(signals.as_mut_ptr(), libc::SIGHUP) != 0 {
+            return Err(io::Error::last_os_error());
+        }
         check(libc::posix_spawnattr_setsigdefault(attrs, signals.as_ptr()))?;
+        if held {
+            // A blocked hangup could not end the child before it runs.
+            if libc::sigemptyset(signals.as_mut_ptr()) != 0 {
+                return Err(io::Error::last_os_error());
+            }
+            check(libc::posix_spawnattr_setsigmask(attrs, signals.as_ptr()))?;
+            check(libc::posix_spawnattr_setpgroup(attrs, 0))?;
+        }
         check(libc::posix_spawnattr_setflags(attrs, flags as _))
     }
 }
