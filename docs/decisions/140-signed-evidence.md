@@ -288,6 +288,21 @@ windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
 Both caller refusals, stopped reply rejection, style policy, failure
 retention and Back passed.
 
+## Local file and verified worker build at `7bc3185`
+
+The [signed inventory](../../tests/composition/arm64-7bc3185.json)
+covers tree `69d3cfd29abb272a02b3aeee0e75b2b2feb4c056`. Its SHA-256
+including LF is
+`084babb69d2f83e991236cdf40929d2e364a0c3e572d31550d81198f437f28d9`.
+Only Raster contained the 3,850,837-byte guest. The five direct import
+lists and tool versions matched `de71d2f`. The lock
+digest changed because the script package now names the already locked
+libc as an optional dependency. No package was added.
+Both signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Both caller refusals, stopped reply rejection, style policy, failure
+retention and Back passed.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
