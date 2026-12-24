@@ -86,6 +86,8 @@ pub(crate) struct Flex {
     pub wrap: Wrap,
     // Distribution of completed lines across the container.
     pub lines: Content,
+    // Explicit grid values, absent on every element that sets none.
+    pub(in crate::css) grid: Option<Box<crate::css::grid::Grid>>,
 }
 
 pub(super) static INITIAL: Flex = Flex {
@@ -100,4 +102,5 @@ pub(super) static INITIAL: Flex = Flex {
     direction: Direction::Row,
     wrap: Wrap::None,
     lines: Content::Normal,
+    grid: None,
 };

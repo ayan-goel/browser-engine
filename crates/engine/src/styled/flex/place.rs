@@ -10,13 +10,13 @@ impl ItemBox<'_> {
         self.edge.map_or(Edges::all(0.), InlineBox::margin)
     }
 
-    pub(super) fn vertical(&self) -> f64 {
+    pub fn vertical(&self) -> f64 {
         let inset = self.inset();
         let margin = self.margin();
         inset.top + inset.bottom + margin.top + margin.bottom
     }
 
-    pub(super) fn open(
+    pub fn open(
         &mut self,
         flow: &mut Flow<'_>,
         style: &Computed,
@@ -66,14 +66,14 @@ impl ItemBox<'_> {
         content.max(0.)
     }
 
-    pub(super) fn stretched(&self, line: f64) -> f64 {
+    pub fn stretched(&self, line: f64) -> f64 {
         self.height
             .unwrap_or_else(|| self.tall.fit((line - self.vertical()).max(0.)))
     }
 
     // The caller supplies the used content height, already stretched where
     // alignment asks for it, and the item's outer top edge.
-    pub(super) fn paint(&self, scene: &mut Scene, top: f64, height: f64) -> Option<f64> {
+    pub fn paint(&self, scene: &mut Scene, top: f64, height: f64) -> Option<f64> {
         let edge = self.edge?;
         let inset = edge.inset();
         let rect = Rect {

@@ -2,6 +2,7 @@ use super::*;
 
 mod block;
 mod contexts;
+mod descend;
 mod inline_box;
 mod overflow;
 use contexts::Contexts;
@@ -207,47 +208,24 @@ pub(super) fn walk<'a>(
                         continue;
                     }
                 }
-                if style.display.is_grid() && probe.is_none() {
-                    let heights = contexts.heights;
-                    grid::Rows::begin(
-                        &mut contexts.grids,
-                        (id, style),
-                        &mut pending,
-                        &mut flow,
-                        sizes,
-                        heights,
-                    );
-                }
-                if name == "br" {
-                    lines.finish(&mut flow, Some(style.line_height));
-                }
                 style
             }
             _ => continue,
         };
-        if style.display.is_flex() {
-            if let Some(probe) = probe {
-                // Atomic variants already took the cell-span path above.
-                let bounds = sizes.boxes[&id];
-                let width = match probe {
-                    table::Probe::Min => bounds.minimum,
-                    table::Probe::Max => bounds.preferred,
-                };
-                lines.widest = lines.widest.max(flow.block.x + width);
-            } else {
-                let parent = visit::Entry {
-                    id,
-                    inherited: style,
-                    link,
-                };
-                pending.push(flex::row(parent, input, &mut flow, sizes, contexts.heights));
-            }
-            continue;
-        }
-        Visit::children(&mut pending, &node.children, style, link);
-        if let Some(plan) = plan {
-            plan.prepend(id, style, &mut pending);
-        }
+        let parent = visit::Entry {
+            id,
+            inherited: style,
+            link,
+        };
+        descend::descend(
+            &mut contexts,
+            parent,
+            input,
+            &mut pending,
+            &mut lines,
+            &mut flow,
+            sizes,
+        );
     }
     lines.finish(&mut flow, None);
     flow.contain_floats();

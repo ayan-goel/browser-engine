@@ -127,6 +127,17 @@ pass measures the column. [Row placement](../../crates/engine/src/styled/grid.rs
 collects boxes and rendered text from the ordinary line builder, then
 translates the row scenes and paints stretched item boxes behind them.
 
+[Explicit grids](../decisions/243-grid-tracks.md) use a [second cursor](../../crates/engine/src/styled/tracks.rs).
+[Areas](../../crates/engine/src/styled/tracks/areas.rs) assign cells,
+[axis expansion](../../crates/engine/src/styled/tracks/axis.rs) repeats
+the [compressed lists](../../crates/engine/src/css/grid/list.rs), and the
+[sizer](../../crates/engine/src/styled/tracks/size.rs) with its
+[contribution steps](../../crates/engine/src/styled/tracks/steps.rs) works
+on plain numbers. [Items](../../crates/engine/src/styled/tracks/items.rs)
+and [rows](../../crates/engine/src/styled/tracks/rows.rs) connect boxes to
+it. [Descent](../../crates/engine/src/styled/traversal/descend.rs) picks
+the formatter below each opened box.
+
 The [flex cursor](../../crates/engine/src/styled/flex.rs) shares
 [box child discovery](../../crates/engine/src/styled/visit.rs) with tables
 and intrinsic widths with atomic boxes. It [groups text](../../crates/engine/src/styled/flex/items.rs),

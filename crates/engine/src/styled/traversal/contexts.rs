@@ -15,7 +15,8 @@ pub(super) struct Contexts<'a> {
     // Used limits of the latest opened box. A row or grid reads them
     // before any child opens, while its containing block is known.
     pub heights: crate::css::Bounds,
-    measuring_cell: bool,
+    /// Set while a table measures one of its cells.
+    pub probe: Option<table::Probe>,
 }
 
 impl<'a> Contexts<'a> {
@@ -35,7 +36,7 @@ impl<'a> Contexts<'a> {
             offsets,
             sticky: Default::default(),
             heights: Default::default(),
-            measuring_cell: probe.is_some(),
+            probe,
         }
     }
 
@@ -45,8 +46,11 @@ impl<'a> Contexts<'a> {
         lines: &mut Lines<'a>,
         flow: &mut Flow<'a>,
     ) {
-        if self.block_style.display.is_grid() && !self.measuring_cell && flow.atomic.probe.is_none()
-        {
+        // A table directly inside explicit tracks also reports the grid as
+        // its block. Its cursor owns the slot, so no streamed row may open.
+        let placed = matches!(pending.last(), Some(Visit::Tracks(_)));
+        let streamed = self.block_style.display.is_grid() && !placed;
+        if streamed && self.probe.is_none() && flow.atomic.probe.is_none() {
             lines.finish(flow, None);
             self.grids
                 .last_mut()
@@ -134,6 +138,10 @@ impl<'a> Contexts<'a> {
                 self.block_style = cursor.advance(flow, lines, pending, sizes, &mut self.grids);
                 lines.enter(self.block_style);
             }
+            Visit::Tracks(cursor) => {
+                self.block_style = cursor.advance(flow, lines, pending, sizes, &mut self.grids);
+                lines.enter(self.block_style);
+            }
             Visit::Table(cursor) => {
                 lines.finish(flow, None);
                 flow.contain_floats();
@@ -178,7 +186,7 @@ impl<'a> Contexts<'a> {
                     .pop()
                     .expect("every block suspends its parent");
                 lines.finish_block(flow, resume);
-                if self.measuring_cell {
+                if self.probe.is_some() {
                     self.widths.close(&flow.block, lines, self.block_style);
                 }
                 let clipping = self

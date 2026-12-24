@@ -18,11 +18,11 @@ impl ItemBox<'_> {
         })
     }
 
-    pub(super) fn main_autos(&self) -> (bool, bool) {
+    pub fn main_autos(&self) -> (bool, bool) {
         self.autos(self.column)
     }
 
-    pub(super) fn cross_autos(&self) -> (bool, bool) {
+    pub fn cross_autos(&self) -> (bool, bool) {
         self.autos(!self.column)
     }
 
@@ -55,7 +55,7 @@ impl ItemBox<'_> {
     }
 
     // Heights add nothing to the widths of a column.
-    pub(super) fn cross_contribution(&self, content: Widths) -> Widths {
+    pub fn cross_contribution(&self, content: Widths) -> Widths {
         match self.edge {
             None => content,
             // An image or control was measured at its used size.

@@ -11,6 +11,7 @@ mod parse;
 #[cfg(test)]
 mod tests;
 mod values;
+pub(super) use parse::{align, keyword, wide};
 pub(crate) use values::{Align, Basis, Content, Direction, Flex, Wrap};
 use values::{INITIAL, Size};
 
@@ -43,6 +44,7 @@ pub(super) struct Draft {
     direction: Choice<Direction>,
     wrap: Choice<Wrap>,
     lines: Choice<Content>,
+    pub(super) grid: Option<Box<super::grid::Draft>>,
 }
 
 impl Property {
@@ -98,7 +100,7 @@ impl Property {
 
 impl Draft {
     pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Option<Box<Flex>> {
-        let (first, parent) = (&INITIAL, parent.flex());
+        let (first, inherited, parent) = (&INITIAL, parent, parent.flex());
         let length = |m| match m {
             Measure::Percent(n) => Length::Percent(n),
             _ => Length::Px(m.pixels(output.font.size, rem)),
@@ -122,6 +124,7 @@ impl Draft {
                 .resolve(first.direction, parent.direction, |v| v),
             wrap: self.wrap.resolve(first.wrap, parent.wrap, |v| v),
             lines: self.lines.resolve(first.lines, parent.lines, |v| v),
+            grid: self.grid.and_then(|v| v.resolve(output, inherited, rem)),
         };
         (value != INITIAL).then(|| Box::new(value))
     }

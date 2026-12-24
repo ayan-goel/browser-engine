@@ -16,25 +16,29 @@ mod place;
 mod schedule;
 mod size;
 mod wrap;
+pub(super) use align::{Aside, Layer, shift};
+pub(super) use items::collect;
+pub(super) use justify::Spacing;
+pub(super) use schedule::{Context, contents};
 
-struct ItemBox<'a> {
-    range: Range<usize>,
-    edge: Option<InlineBox<'a>>,
-    image: Option<Picture>,
+pub(super) struct ItemBox<'a> {
+    pub range: Range<usize>,
+    pub edge: Option<InlineBox<'a>>,
+    pub image: Option<Picture>,
     main: line::Flexible,
-    column: bool,
+    pub column: bool,
     // Outer start edge along the main axis.
     start: f64,
-    x: f64,
-    width: f64,
-    height: Option<f64>,
+    pub x: f64,
+    pub width: f64,
+    pub height: Option<f64>,
     // Used content limits against the container at placement.
-    wide: Bounds,
-    tall: Bounds,
+    pub wide: Bounds,
+    pub tall: Bounds,
     // Controls and images can compress below their natural width.
-    replaced: bool,
+    pub replaced: bool,
     first: usize,
-    align: Align,
+    pub align: Align,
 }
 
 pub(super) struct Cursor<'a> {
@@ -55,13 +59,12 @@ pub(super) struct Cursor<'a> {
     aside: Option<align::Aside>,
 }
 
-pub(super) fn row<'a>(
+/// The children that take part in layout, across boxless wrappers.
+pub(super) fn in_flow<'a>(
     parent: Entry<'a>,
     input: &'a Input<'a>,
     flow: &mut Flow<'a>,
-    sizes: &mut atomic::Sizes,
-    heights: Bounds,
-) -> Visit<'a> {
+) -> Vec<Entry<'a>> {
     let mut children = parent.children(input);
     // A positioned child contributes neither a flex basis nor a text
     // boundary. Default alignment puts its static origin at content start.
@@ -79,6 +82,17 @@ pub(super) fn row<'a>(
             true
         }
     });
+    children
+}
+
+pub(super) fn row<'a>(
+    parent: Entry<'a>,
+    input: &'a Input<'a>,
+    flow: &mut Flow<'a>,
+    sizes: &mut atomic::Sizes,
+    heights: Bounds,
+) -> Visit<'a> {
+    let children = in_flow(parent, input, flow);
     let style = parent.inherited.flex();
     let mut items = items::collect(&children, style, input, flow, sizes);
     let mut intrinsic = Widths::default();
@@ -211,7 +225,18 @@ impl<'a> Cursor<'a> {
             item.open(flow, style, top, line)
         };
         self.outer = Some(std::mem::replace(&mut flow.block, block));
+        // Resume below the contents, once they have all been laid out.
+        let resume = pending.len();
+        pending.push(Visit::Finish);
+        let context = Context {
+            input: self.input,
+            parent: self.parent.inherited,
+            children: &self.children,
+        };
+        let item = &mut self.items[self.next];
+        let style = contents(item, context, flow, lines, pending, sizes, grids);
         self.next += 1;
-        self.schedule(flow, lines, pending, sizes, grids)
+        pending[resume] = Visit::Flex(self);
+        style
     }
 }

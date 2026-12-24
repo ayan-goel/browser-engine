@@ -6,7 +6,7 @@ use crate::css::{
     border::BorderProperty,
     color::Color,
     dimensions::DimensionProperty,
-    flex, gradient, limits, radius, sticky, table, text_spacing,
+    flex, gradient, grid, limits, radius, sticky, table, text_spacing,
     token::Token::{self, *},
     typography::TextProperty,
 };
@@ -27,6 +27,7 @@ pub(super) enum Property {
     Sticky(sticky::Property),
     Limit(limits::Property),
     Flex(flex::Property),
+    Grid(grid::Property),
     ListStyleType(Choice<ListStyleType>),
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
@@ -73,6 +74,9 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         {
             Property::Dimension(DimensionProperty::parse(name, values)?)
         }
+        s if s.starts_with("grid-") || matches!(s, "justify-items" | "justify-self") => {
+            Property::Grid(grid::Property::parse(name, values)?)
+        }
         // The flex module rejects every name that nobody above claimed.
         _ => Property::Flex(flex::Property::parse(name, values)?),
     })
@@ -89,6 +93,7 @@ impl Property {
             Property::Sticky(value) => value.apply(style),
             Property::Limit(value) => value.apply(style),
             Property::Flex(value) => value.apply(style),
+            Property::Grid(ref value) => value.apply(style),
             Property::Position(value) => style.position = value,
             Property::Sizing(value) => style.sizing = value,
             Property::Overflow(value) => value.apply(style),

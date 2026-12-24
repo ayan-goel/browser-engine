@@ -22,6 +22,7 @@ pub(super) use size::{Blocks, Probe, image_width};
 
 use crate::css::Edges;
 use cells::Placed;
+pub(super) use span::Slots;
 use span::Span;
 use visit::Entry;
 

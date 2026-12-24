@@ -74,7 +74,7 @@ fn count(text: &str) -> Option<usize> {
 
 /// Grid slots beyond the first one of each cell, shared by all tables in
 /// a document. Cells themselves are already bounded by the parsed DOM.
-pub(super) struct Slots(usize);
+pub(in crate::styled) struct Slots(usize);
 
 impl Default for Slots {
     fn default() -> Self {
@@ -106,7 +106,7 @@ impl Slots {
     }
 
     /// Place every cell and return the number of columns.
-    pub fn assign(&mut self, groups: &mut [Group<'_>], declared: usize) -> usize {
+    pub(super) fn assign(&mut self, groups: &mut [Group<'_>], declared: usize) -> usize {
         let mut columns = declared;
         let mut spanning = false;
         for group in &mut *groups {

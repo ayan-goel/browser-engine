@@ -27,6 +27,8 @@ mod edges;
 mod flex;
 pub(crate) use flex::{Align, Basis, Content, Direction, Flex, Wrap};
 mod float;
+mod grid;
+pub(crate) use grid::{Breadth, Flow, Grid, Line, MAX_TRACKS, Repeat, Tracks};
 #[cfg(test)]
 mod float_tests;
 mod lengths;

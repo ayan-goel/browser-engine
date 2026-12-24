@@ -1,6 +1,6 @@
 use super::token::Token::{self, Number};
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Measure {
     Px(f64),
     Em(f64),

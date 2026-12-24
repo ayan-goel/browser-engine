@@ -14,6 +14,7 @@ pub(super) enum Visit<'a> {
     ResumeSequence,
     CloseAtomic(Float),
     Flex(Box<flex::Cursor<'a>>),
+    Tracks(Box<tracks::Cursor<'a>>),
     RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),

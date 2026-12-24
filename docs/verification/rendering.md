@@ -1821,3 +1821,22 @@ Require every [original fragment](../../tests/compat/flex_layout.md) and
 separately the pinned observations. Record the two fixed
 [paint pauses](../decisions/071-paint-checkpoint.md) as measured. Never
 move a sample offset to pass them.
+
+## Explicit grid tracks
+
+Run on offline Linux with Rust 1.88.0, one job and incremental builds
+off. Repeat the engine and Clippy commands with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib --test grid_tracks --test flex_layout --test box_limits --test mixed_contexts --test table_spans --test wpt
+cargo clippy --offline --locked -p engine --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features embedded --test grid_tracks -- -D warnings
+cargo test --offline --locked --release -p isolator --features embedded --test grid_tracks --test grid --test flex_layout --test flex --test mixed_contexts -- --test-threads=1
+```
+
+Require every [original fragment](../../tests/compat/grid_tracks.md) and
+separately the pinned observations. [Unit tests](../../crates/engine/src/styled/tracks/tests.rs)
+compare placement with a cell-by-cell search and fractions with the
+specified restarts, and check the slot budget on both sides of its limit.

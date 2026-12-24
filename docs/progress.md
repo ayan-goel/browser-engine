@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Explicit grid tracks
+
+**2026-12-24 · Revision 0.99-grid.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+Offline grids accept sized and repeated tracks, line and span placement,
+column flow and alignment on both axes. [ADR 243](decisions/243-grid-tracks.md)
+records the two paths, the compressed lists and the shared
+[slot ceiling](decisions/233-table-spans.md). Plain grids keep their
+streamed rows, except that alignment now applies to them through the new
+path. Names, areas, dense packing and subgrid stay rejected as whole
+declarations.
+
+Forcing the older grid tests through the new path found a table item that
+opened a row in the wrong grid. A regression case now covers it alone and
+inside an outer plain grid. With that fixed all 27 passed once anchors used the
+content edge as before. The new path points an `id` at the border edge.
+Three expectations in the new tests were derived wrongly and corrected
+against the specification, not the output: one spanning share and two rows
+after a flexible one.
+
+On Linux the full engine suite passed 762 tests in debug. The library and
+seven affected integration groups passed 610 in release. The rebuilt guest
+matched native bytes in 38 release tests across nine groups, including
+1,000-track lists repeated 70 times. Strict scoped Clippy, formatting, the
+source guard and the document check passed. The workspace suite, paint
+diagnostics and Mac were not run for this step.
+
+The 107 fragments are not yet in the local total or the serial isolation
+run. No UI, permission, network, script or distribution change.
+
 ## Bound broker study after the worker contract
 
 **2026-12-24 · Revision 1.00-bound.1 · M4 · A03, S01–S04**
@@ -248,6 +278,7 @@ service, because a direct child would inherit the host's container and
 profile. The grant uses a separate entitlement file and package, so the
 ordinary reader and every existing recipe stay as they were. The cost is
 a second package to build. No code, permission or package has changed yet.
+
 ## M04 issuer and trial runbook
 
 **2026-12-24 · Revision 0.98-m04.1 · M4 · F03, S03–S04**

@@ -1,5 +1,7 @@
 # 177 · Implicit grid rows
 
+[ADR 243](243-grid-tracks.md) adds explicit tracks, placement and alignment.
+
 **Offline fixtures · 2026-12-23 · M6 · X1, R04–R09, S03, V01–V04**
 
 ## Roles and items

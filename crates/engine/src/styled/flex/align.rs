@@ -4,7 +4,7 @@
 use super::*;
 use crate::css::{Flex, Wrap};
 
-pub(super) struct Layer {
+pub(in crate::styled) struct Layer {
     pub scene: Scene,
     pub height: f64,
     // Extent of the formatted content, ignoring a declared height.
@@ -14,37 +14,48 @@ pub(super) struct Layer {
 }
 
 #[derive(Default)]
-pub(super) struct Aside {
+pub(in crate::styled) struct Aside {
     outer: Scene,
     pub layers: Vec<Layer>,
 }
 
 impl ItemBox<'_> {
-    pub(super) fn stretches(&self) -> bool {
+    pub fn stretches(&self) -> bool {
         matches!(self.align, Align::Normal | Align::Stretch) && self.cross_autos() == (false, false)
     }
 
-    // Automatic margins win over alignment but only absorb positive space.
-    pub(super) fn offset(&self, free: f64, shift: f64, flipped: bool) -> f64 {
-        // Reversed wrapping swaps the flex-relative edges of each line.
-        let (start, end) = if flipped { (free, 0.) } else { (0., free) };
-        match self.cross_autos() {
-            (false, false) => match self.align {
-                Align::Start => 0.,
-                Align::End => free,
-                Align::FlexEnd => end,
-                Align::Center => free / 2.,
-                Align::Baseline => shift,
-                _ => start,
-            },
-            (true, true) => free.max(0.) / 2.,
-            (true, false) => free.max(0.),
-            (false, true) => 0.,
-        }
+    pub fn offset(&self, free: f64, baseline: f64, flipped: bool) -> f64 {
+        shift(self.align, self.cross_autos(), free, baseline, flipped)
     }
 
-    pub(super) fn on_baseline(&self) -> bool {
+    pub fn on_baseline(&self) -> bool {
         self.align == Align::Baseline && self.cross_autos() == (false, false)
+    }
+}
+
+/// Offset of an outer box within its slot. Automatic margins win over
+/// alignment but only absorb positive space.
+pub(in crate::styled) fn shift(
+    align: Align,
+    autos: (bool, bool),
+    free: f64,
+    baseline: f64,
+    flipped: bool,
+) -> f64 {
+    // Reversed wrapping swaps the flex-relative edges of each line.
+    let (start, end) = if flipped { (free, 0.) } else { (0., free) };
+    match autos {
+        (false, false) => match align {
+            Align::Start => 0.,
+            Align::End => free,
+            Align::FlexEnd => end,
+            Align::Center => free / 2.,
+            Align::Baseline => baseline,
+            _ => start,
+        },
+        (true, true) => free.max(0.) / 2.,
+        (true, false) => free.max(0.),
+        (false, true) => 0.,
     }
 }
 

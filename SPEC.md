@@ -566,6 +566,14 @@ owner and the ordinary service builds separate.
   as auto, content or a gap-style length, and the `flex` shorthand.
   Accept all four `flex-direction` keywords, `flex-wrap`, the
   `flex-flow` shorthand and `align-content`.
+  For [grid tracks](docs/decisions/243-grid-tracks.md), cascade non-inherited
+  `grid-template-columns` and `grid-template-rows` with lengths, percentages,
+  calc, fr, auto, min-content, max-content, minmax and repeat, including
+  auto-fill and auto-fit. Accept `grid-auto-columns`, `grid-auto-rows`,
+  `grid-auto-flow` as row or column, `grid-column`, `grid-row` and their
+  start and end longhands with numbers and spans, `justify-items` and
+  `justify-self`. Reject names, areas, dense packing, subgrid and lists
+  above 1,000 tracks as a unit.
   In offline fixtures accept [position](docs/decisions/182-position-flow.md)
   as static (initial), absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
   Cascade top independently as auto, zero or a signed px, em or rem
@@ -900,7 +908,15 @@ owner and the ordinary service builds separate.
   space to automatic margins before justify-content. Align items at
   the start, center, end or first shared baseline, or stretch automatic
   heights. Apply
-  the row gap between implicit grid rows. Leave other grid alignment open.
+  the row gap between implicit grid rows.
+  For grids with [explicit tracks, placement or alignment](docs/decisions/243-grid-tracks.md),
+  place items by line and span and the rest sparsely in source order.
+  Size columns from both intrinsic contributions, format each item once
+  at its final width and then size rows. Distribute tracks and align items
+  on both axes. Give items a definite height only in rows that cannot
+  depend on contents. Charge explicit tracks, extra cells and skipped
+  tracks to the slot budget and fall back to implicit placement beyond it.
+  Paint, text, links and targets stay in source order.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
@@ -913,8 +929,8 @@ owner and the ordinary service builds separate.
   Defer column element spans, caption-side, general
   table sizing, other collapsed border styles, general float placement,
   other explicit insets, relative positioning, nested sticky contexts,
-  complex collapse, multi-line flex columns, `order`, explicit Grid tracks, placement
-  controls, general Grid sizing and alignment, and vertical writing.
+  complex collapse, multi-line flex columns, `order`, named Grid lines and areas,
+  dense packing, subgrid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
   and test fallback. Only complex shaping may use a library such as rustybuzz.
@@ -1418,6 +1434,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.99-grid.1 | 2026-12-24 | [Explicit grid tracks](docs/progress.md#explicit-grid-tracks) add sized and repeated tracks, placement and alignment to offline grids under the slot budget (M6, X1, R05–R09, S03, V01–V04). |
 | 1.00-bound.1 | 2026-12-24 | [Bound broker study after the worker contract](docs/progress.md#bound-broker-study-after-the-worker-contract) corrects how that study stops its child (M4, A03, S01–S04). No product or gate change. |
 | 1.00 | 2026-12-24 | [Local file and verified workers](docs/progress.md#local-file-and-verified-workers) joins the picked local page and the approved worker launch (M4, M5, M7, A03, B12, J01–J03, N01–N02, S01–S04). |
 | 0.98-launch.2 | 2026-12-24 | [Services on the verified launch](docs/progress.md#services-on-the-verified-launch) move both offline services to confirmed workers and remove the old v4 launch (M4, M5, A03, N01–N02, S01–S04). |

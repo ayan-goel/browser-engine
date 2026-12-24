@@ -217,7 +217,7 @@ Fit an inline or run-in grid between the minimum and preferred widths
 and align to the first row. Resolve item widths against the used track.
 Include both margins in each row without adjoining its neighbors.
 Share surplus height equally, stretching auto boxes with fixed margins.
-Leave explicit track and placement properties unsupported.
+Any property below selects explicit tracks instead.
 
 For [single-line flex](../decisions/176-flex-flow.md), accept `flex`
 alone or with one outer role in either order. Accept `inline-flex`
@@ -284,8 +284,42 @@ its content height. Without a line of text its baseline is the bottom
 border edge. An aligned container exposes the shared baseline, or that
 of its first item. Table items align inside their existing slot. A
 positioned child keeps its static origin at the content start. In an
-[implicit grid](../decisions/177-grid-flow.md) only the row gap has an
-effect. It separates rows before surplus height is shared.
+[implicit grid](../decisions/177-grid-flow.md) the row gap separates rows
+before surplus height is shared.
+
+For [grid tracks](../decisions/243-grid-tracks.md), `grid-template-columns`
+and `grid-template-rows` accept none or a list of track sizes. A size is a
+nonnegative px, em, rem or percentage length, additive calc, a nonnegative
+fr, auto, min-content, max-content or `minmax()` without a flexible minimum.
+`repeat()` takes a count from 1 to 1,000, auto-fill or auto-fit. One list
+may repeat automatically once if every track has a definite side. A list
+above 1,000 tracks is invalid. `grid-auto-columns` and `grid-auto-rows`
+accept sizes without repeat. `grid-auto-flow` accepts row or column.
+
+`grid-column` and `grid-row` take one or two of auto, a nonzero integer or
+span with a positive integer, separated by a slash. An omitted end is auto.
+Both have start and end longhands. Lines more than 1,000 tracks from the
+first explicit one clamp to that edge. `justify-items` and `justify-self`
+accept the align-items keywords, left and right, and the latter auto. All
+are non-inherited, take the CSS-wide and rollback keywords and accept
+`var()`. Reject names, areas, dense, subgrid, `fit-content()`, the other
+shorthands and anything else as a whole declaration.
+
+Place items with both lines first, then those locked to a row, then the
+rest sparsely in source order. Size columns, format each item once at its
+area's width, then size rows. An unknown percentage track acts as auto.
+Percentage rows then resolve against the resulting height. Empty auto-fit
+tracks and their gaps collapse. `justify-content` and `align-content`
+distribute tracks, with normal and stretch enlarging automatic ones.
+Percentages on an item use its area. Its height is definite there only if
+every row it covers ignores contents, so `minmax(0,1fr)` in a definite
+height qualifies and `1fr` does not. Baseline items share the lowest
+baseline of their first row. Pictures and controls keep their size unless
+stretch is explicit, and controls always keep their natural height.
+
+One budget of 65,536 slots per document and pass pays for explicit tracks,
+cells after an item's first and tracks skipped to reach a line. Beyond it
+a template becomes implicit and an item takes one automatic cell.
 
 For [block tables](../decisions/172-table-flow.md), retain explicit
 CSS roles independently of tag names. Group orphan rows and cells,

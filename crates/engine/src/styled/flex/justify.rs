@@ -2,7 +2,7 @@
 use super::*;
 use crate::css::{Bounds, Content, Direction};
 
-pub(super) struct Spacing {
+pub(in crate::styled) struct Spacing {
     pub start: f64,
     pub between: f64,
 }

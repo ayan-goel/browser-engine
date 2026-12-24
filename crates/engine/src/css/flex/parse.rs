@@ -9,7 +9,7 @@ use crate::css::token::{
 
 // The unlayered fixture cascade has no UA flex declarations, so both
 // rollback keywords select the initial value of these reset properties.
-pub(super) fn wide<T>(tokens: &[Token<'_>]) -> Option<Choice<T>> {
+pub(in crate::css) fn wide<T>(tokens: &[Token<'_>]) -> Option<Choice<T>> {
     let [Name(word) | EscapedName(word)] = tokens else {
         return None;
     };
@@ -22,7 +22,7 @@ pub(super) fn wide<T>(tokens: &[Token<'_>]) -> Option<Choice<T>> {
         .then_some(Choice::Initial)
 }
 
-pub(super) fn keyword<T: Copy>(tokens: &[Token<'_>], names: &[(&str, T)]) -> Option<T> {
+pub(in crate::css) fn keyword<T: Copy>(tokens: &[Token<'_>], names: &[(&str, T)]) -> Option<T> {
     let [Name(word) | EscapedName(word)] = tokens else {
         return None;
     };
@@ -72,7 +72,7 @@ fn content(tokens: &[Token<'_>]) -> Option<Content> {
     )
 }
 
-fn align(tokens: &[Token<'_>]) -> Option<Align> {
+pub(in crate::css) fn align(tokens: &[Token<'_>]) -> Option<Align> {
     // Comments may leave several adjacent spaces between the two words.
     let mut parts = tokens
         .split(|t| *t == Space)

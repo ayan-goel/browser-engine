@@ -12,7 +12,7 @@ use super::{
 pub(super) const MAX_BYTES: usize = 1024;
 pub(super) const MAX_TERMS: usize = 32;
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Sum {
     px: f64,
     em: f64,

@@ -65,6 +65,8 @@ impl Probe {
 pub(in crate::styled) struct Sizes {
     pub boxes: HashMap<NodeId, Widths>,
     pub blocks: Vec<Probe>,
+    // Grid tracks and cells left in the document, for sizing and placement.
+    pub slots: [table::Slots; 2],
     pictures: HashMap<NodeId, Option<Picture>>,
 }
 

@@ -1,7 +1,7 @@
 use super::*;
 use crate::css::Flex;
 
-pub(super) fn collect<'a>(
+pub(in crate::styled) fn collect<'a>(
     children: &[Entry<'a>],
     parent: &Flex,
     input: &'a Input<'a>,

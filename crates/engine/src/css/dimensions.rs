@@ -41,7 +41,7 @@ impl Size {
     }
 }
 
-fn length(m: Measure, em: f64, rem: f64) -> Length {
+pub(super) fn length(m: Measure, em: f64, rem: f64) -> Length {
     match m {
         Measure::Percent(n) => Length::Percent(n),
         _ => Length::Px(m.pixels(em, rem)),
