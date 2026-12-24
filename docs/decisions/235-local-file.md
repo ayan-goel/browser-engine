@@ -25,7 +25,7 @@ between the exit and a kill.
 The [script crate](../../crates/script) gains a second executable behind
 the `reserved-vm` feature. It does not compile against the published
 rquickjs, because it calls methods that only the [VM reservation](224-vm-queue.md)
-adds. Its build recipe applies that reservation to
+adds. The [build](../../crates/script/reserve/build.sh) applies that reservation to
 digest-checked archives in a private tree. The reader, broker and
 renderer never depend on this crate.
 

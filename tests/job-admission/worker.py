@@ -7,16 +7,16 @@ def install(change):
     tests = Path("crates/script/tests/supervisor")
     # Preserve the existing promise observer. The new counter is exact for
     # enqueues but cannot replace tracking of unsettled reactions.
-    change(src / "admission.rs", "move |count: usize|", "move |ctx: Ctx<'_>, count: usize|")
-    change(src / "admission.rs", "            state.timers.set(count);", """            if !ctx.be_resize_timers(count) {
-                state.reject(Failure::Timers);
-                return false;
-            }
-            state.timers.set(count);""")
+    # The local page executable already charges timers to the native
+    # reservation. Select that same code here for the compiled worker.
+    change(src / "admission.rs", """            #[cfg(feature = "reserved-vm")]
+""", "")
     runtime = src / "runtime.rs"
     change(runtime, "pub mod measure;", "pub mod measure;\npub mod queue_study;")
-    change(runtime, "        let result = self.context.with(|ctx| {", """        self.check()?;
-        let result = self.context.with(|ctx| {""")
+    task = """        let result = self
+            .context
+            .with(|ctx| action(ctx.clone())"""
+    change(runtime, task, "        self.check()?;\n" + task)
     change(runtime, "        self.admission.failure().map_or(Ok(()), Err)", """        self.admission.failure().map_or(Ok(()), Err)?;
         self.context
             .with(|ctx| match (ctx.be_refused(), ctx.be_heap_refused()) {

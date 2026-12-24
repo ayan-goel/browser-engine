@@ -91,14 +91,18 @@
         }
     };
     // Virtual time advances only between tasks, independent of host load.
-    return () => {
-        if (head === timers.length) return false;
+    // A local file instead passes elapsed real time, which never runs back.
+    return (clock, peek) => {
+        if (clock !== undefined) now = max(now, clock);
+        const empty = head === timers.length;
+        if (peek) return empty ? -1 : max(0, timers[head].due - now);
+        if (empty || (clock !== undefined && timers[head].due > now)) return false;
         if (++turns > limit) {
             reject(true);
             throw new RangeError("timer turns");
         }
         const next = timers[head];
-        now = next.due;
+        now = max(now, next.due);
         if (next.period === null) {
             // A one-shot frees its slot before the callback can enqueue work.
             delete timers[head++];

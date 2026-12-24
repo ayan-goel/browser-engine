@@ -21,7 +21,7 @@ cd "$work"
 tar xf source.tar
 export CARGO_TARGET_DIR="$work/target"
 shasum -a 256 -c crates/script/fixtures/SHA256SUMS
-touch .queue-study
+touch .reserved-vm
 python3 -B tests/job-admission/prepare.py
 study=tests/offline-document
 python3 -B "$study/install.py"

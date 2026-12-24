@@ -62,13 +62,18 @@ impl Admission {
             });
         })?;
         let state = self.clone();
-        let resize = Function::new(ctx.clone(), move |count: usize| {
+        let resize = Function::new(ctx.clone(), move |_ctx: Ctx<'_>, count: usize| {
             // Check before inserting a timer and release on cancel or dispatch.
             // A pending promise includes its result even for internal await.
             if count > JOBS || state.unfulfilled.get() > JOBS - count {
                 state.reject(Failure::Timers);
             }
             if state.failure().is_some() {
+                return false;
+            }
+            #[cfg(feature = "reserved-vm")]
+            if !_ctx.be_resize_timers(count) {
+                state.reject(Failure::Timers);
                 return false;
             }
             state.timers.set(count);

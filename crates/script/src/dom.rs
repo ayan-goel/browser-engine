@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 mod attributes;
 mod elements;
+#[cfg(not(feature = "reserved-vm"))]
 pub mod lists;
 
 pub type Shared = Rc<RefCell<Dom>>;
@@ -29,7 +30,7 @@ impl Dom {
 
     // INVARIANT: indices belong to one VM. Never expose arena coordinates
     // or recycle a wrapper index, even after its element is removed.
-    fn register(&mut self, id: NodeId) -> usize {
+    pub fn register(&mut self, id: NodeId) -> usize {
         *self.indices.entry(id).or_insert_with(|| {
             self.handles.push(id);
             self.handles.len() - 1

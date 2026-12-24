@@ -193,6 +193,12 @@
             });
         }, 0);
     });
+    if (!api.read) {
+        delete globalThis.fetch;
+        delete Element.prototype.requestSubmit;
+    }
+    // Only native code holds this object. It never reaches a page script.
+    api.wrap = wrap;
     globalThis.Event = Event;
     const page = {
         querySelector(selector) {
