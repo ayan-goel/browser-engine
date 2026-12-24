@@ -8,6 +8,17 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Local file and verified workers
+
+**2026-12-24 · Revision 1.00 · M4, M5, M7 · A03, B12, J01–J03, N01–N02, S01–S04**
+
+Main reached `8bde023` with both full suites green: 1,506 Linux tests and
+1,513 on Apple Silicon, none ignored. This batch joins the [picked local
+file](decisions/235-local-file.md) and the [verified worker launch](decisions/236-worker-contract.md).
+Their two new source guards met in one file and both stay. The Mac suite
+now also runs the full local file check and the launch study in both
+profiles. Open File remains a separate package. No gate closes here.
+
 ## Services on the verified launch
 
 **2026-12-24 · Revision 0.98-launch.2 · M4, M5 · A03, N01–N02, S01–S04**

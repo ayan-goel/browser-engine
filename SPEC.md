@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.98-launch.2 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 1.00 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1418,6 +1418,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.00 | 2026-12-24 | [Local file and verified workers](docs/progress.md#local-file-and-verified-workers) joins the picked local page and the approved worker launch (M4, M5, M7, A03, B12, J01–J03, N01–N02, S01–S04). |
 | 0.98-launch.2 | 2026-12-24 | [Services on the verified launch](docs/progress.md#services-on-the-verified-launch) move both offline services to confirmed workers and remove the old v4 launch (M4, M5, A03, N01–N02, S01–S04). |
 | 0.98-launch.1 | 2026-12-24 | [Verified worker launch](docs/progress.md#verified-worker-launch) accepts the worker contract and tests it with the real renderer and broker child (M4, M5, A03, N01–N02, S01–S04). Owner decision. Public loading stays off. |
 | 0.99-file.5 | 2026-12-24 | [Field Notes for local files](docs/progress.md#field-notes-for-local-files) restyles the local file window with the shared chrome and joins it to the combined tree (M5, M7, D01, B04, B12). |
