@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-flex.2 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-flex.3 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -543,6 +543,7 @@ owner and the ordinary service builds separate.
   unsafe modifiers, last baseline and other unsupported values as a unit.
   Accept nonnegative `flex-grow` and `flex-shrink` numbers, `flex-basis`
   as auto, content or a gap-style length, and the `flex` shorthand.
+  Accept all four `flex-direction` keywords.
   In offline fixtures accept [position](docs/decisions/182-position-flow.md)
   as static (initial), absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
   Cascade top independently as auto, zero or a signed px, em or rem
@@ -857,7 +858,10 @@ owner and the ordinary service builds separate.
   preserve definite and intrinsic image sizes and carry linked areas,
   decoration and targets with each row. Fit inline and run-in grids as
   atomic boxes at their destination. Reuse iterative measurements.
-  In styled fixtures, lay out one horizontal flex line in source order.
+  In styled fixtures, lay out one flex line along the chosen direction.
+  Reversal moves boxes only. Paint, text, links and targets stay in
+  source order. Size column widths before formatting and settle heights
+  from the measured content. For rows, keep the following rules.
   Group contiguous text into anonymous items and omit whitespace-only
   groups. Measure preferred and minimum widths, shrink proportionally
   down to content floors and allow overflow. Stretch automatic heights
@@ -869,7 +873,7 @@ owner and the ordinary service builds separate.
   by gaps and edges, freezing items at their content minimum. Give positive free
   space to automatic margins before justify-content. Align items at
   the start, center, end or first shared baseline, or stretch automatic
-  heights. Keep paint, text, links and targets in source order. Apply
+  heights. Apply
   the row gap between implicit grid rows. Leave other grid alignment open.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
@@ -1332,6 +1336,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-flex.3 | 2026-12-23 | [Flex directions](docs/progress.md#flex-directions) add columns and both visual reversals (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.2 | 2026-12-23 | [Flexible lengths](docs/progress.md#flexible-lengths) resolve factors and bases on one offline row (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.1 | 2026-12-23 | [Flex gaps and alignment](docs/progress.md#flex-gaps-and-alignment) position one offline row and space implicit grid rows (M6, X1, R05–R09, S03, V01–V04). |
 | 0.97 | 2026-12-24 | [Box, text, table and trust evidence](docs/progress.md#box-text-table-and-trust-evidence) registers 898 local observations and joins the offline certificate, document and worker studies (M4, M5, M6, X1, A03, F03, J01–J03, R05–R09, S01–S04). |

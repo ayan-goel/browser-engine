@@ -9,75 +9,9 @@ use super::{
 mod parse;
 #[cfg(test)]
 mod tests;
-
-/// Alignment of a line's items or of one item. Keep flow-relative and
-/// flex-relative ends distinct, since only the latter follow a reversal.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Align {
-    Auto,
-    Normal,
-    Stretch,
-    Start,
-    End,
-    FlexStart,
-    FlexEnd,
-    Center,
-    Baseline,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Content {
-    Normal,
-    Start,
-    End,
-    Left,
-    Right,
-    FlexStart,
-    FlexEnd,
-    Center,
-    Between,
-    Around,
-    Evenly,
-}
-
-/// The main size before flexing. Auto defers to the size property.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Basis {
-    Auto,
-    Content,
-    Size(Length),
-}
-
-#[derive(Clone, Copy)]
-pub(super) enum Size {
-    Auto,
-    Content,
-    Length(Measure),
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Flex {
-    // Normal gaps are zero in both supported layout modes.
-    row_gap: Length,
-    column_gap: Length,
-    pub justify: Content,
-    pub items: Align,
-    pub own: Align,
-    pub grow: f64,
-    pub shrink: f64,
-    pub basis: Basis,
-}
-
-static INITIAL: Flex = Flex {
-    row_gap: Length::Px(0.),
-    column_gap: Length::Px(0.),
-    justify: Content::Normal,
-    items: Align::Normal,
-    own: Align::Auto,
-    grow: 0.,
-    shrink: 1.,
-    basis: Basis::Auto,
-};
+mod values;
+pub(crate) use values::{Align, Basis, Content, Direction, Flex};
+use values::{INITIAL, Size};
 
 #[derive(Clone, Copy)]
 pub(super) enum Property {
@@ -89,6 +23,7 @@ pub(super) enum Property {
     Grow(Choice<f64>),
     Shrink(Choice<f64>),
     Basis(Choice<Size>),
+    Direction(Choice<Direction>),
     // The shorthand always replaces all three.
     Factors(Choice<f64>, Choice<f64>, Choice<Size>),
 }
@@ -102,6 +37,7 @@ pub(super) struct Draft {
     grow: Choice<f64>,
     shrink: Choice<f64>,
     basis: Choice<Size>,
+    direction: Choice<Direction>,
 }
 
 impl Property {
@@ -113,6 +49,7 @@ impl Property {
             Self::Items(v) | Self::Own(v) => matches!(v, Initial),
             Self::Grow(v) | Self::Shrink(v) => matches!(v, Initial),
             Self::Basis(v) => matches!(v, Initial),
+            Self::Direction(v) => matches!(v, Initial),
             Self::Factors(..) => matches!(self, Self::Factors(Initial, Initial, Initial)),
         }
     }
@@ -140,6 +77,7 @@ impl Property {
             Self::Grow(v) => draft.grow = v,
             Self::Shrink(v) => draft.shrink = v,
             Self::Basis(v) => draft.basis = v,
+            Self::Direction(v) => draft.direction = v,
             Self::Factors(grow, shrink, basis) => {
                 (draft.grow, draft.shrink, draft.basis) = (grow, shrink, basis);
             }
@@ -168,6 +106,9 @@ impl Draft {
                 Size::Content => Basis::Content,
                 Size::Length(m) => Basis::Size(length(m)),
             }),
+            direction: self
+                .direction
+                .resolve(first.direction, parent.direction, |v| v),
         };
         (value != INITIAL).then(|| Box::new(value))
     }

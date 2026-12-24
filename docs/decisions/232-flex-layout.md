@@ -76,6 +76,31 @@ Decorate and append items in source order whatever their coordinates.
 Paint, reverse hit testing, link indices, Find and the
 [accessible projection](219-reader-projection.md) all read that order.
 
+Reversal follows from the same rule. [Placement](../../crates/engine/src/styled/flex/justify.rs)
+walks items in source order and subtracts from the far edge, so nothing
+downstream sees a reordered list. Physical margins swap roles along the
+reversed axis. `start` keeps its writing-mode edge and `flex-start` moves.
+Safe fallback for an overflowing space-around or space-evenly line uses
+`start`, and space-between uses `flex-start`.
+
+## Columns
+
+A column inverts what is known in advance. Its [widths](../../crates/engine/src/styled/flex/column.rs)
+are final before formatting, but its bases are content heights. Format
+each item once at its used width in its own scene, then run the same line
+function on heights and append. The automatic minimum is the measured
+content, capped by a declared height.
+
+Growing an item therefore stretches its box and decoration without
+laying out its children again. A percentage height or a nested centered
+flex box inside a grown item sees the item's own declared height, not
+the flexed one. A second pass would fix this at a cost that doubles
+with each nested column. Controls paint their face while formatting, so
+their height never flexes. A nested flex box with a declared height
+counts that height as content. These gaps stay open.
+
+The intrinsic width of a column is its widest item, without gaps.
+
 ## Implicit grids
 
 Apply only the row gap to [implicit rows](177-grid-flow.md). Subtract gaps

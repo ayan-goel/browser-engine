@@ -134,6 +134,11 @@ impl Computed {
         self.limits().is_none_or(|l| l.0[0] == Length::Auto)
     }
 
+    /// Column items keep their content height only with an auto minimum.
+    pub(crate) fn auto_min_height(&self) -> bool {
+        self.limits().is_none_or(|l| l.0[2] == Length::Auto)
+    }
+
     /// Replaced boxes with a percentage maximum can shrink to nothing in
     /// a container that is still being measured.
     pub(crate) fn percent_max_width(&self) -> bool {

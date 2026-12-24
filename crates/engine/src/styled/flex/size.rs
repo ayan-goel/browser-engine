@@ -1,5 +1,4 @@
 use super::*;
-use crate::css::{Basis, Content};
 
 impl AsMut<line::Flexible> for ItemBox<'_> {
     fn as_mut(&mut self) -> &mut line::Flexible {
@@ -8,11 +7,23 @@ impl AsMut<line::Flexible> for ItemBox<'_> {
 }
 
 impl ItemBox<'_> {
-    fn auto_margins(&self) -> usize {
-        self.edge.map_or(0, |edge| {
+    fn autos(&self, vertical: bool) -> (bool, bool) {
+        self.edge.map_or((false, false), |edge| {
             let margin = edge.style.margin();
-            usize::from(margin.left == Length::Auto) + usize::from(margin.right == Length::Auto)
+            if vertical {
+                (margin.top == Length::Auto, margin.bottom == Length::Auto)
+            } else {
+                (margin.left == Length::Auto, margin.right == Length::Auto)
+            }
         })
+    }
+
+    pub(super) fn main_autos(&self) -> (bool, bool) {
+        self.autos(self.column)
+    }
+
+    pub(super) fn cross_autos(&self) -> (bool, bool) {
+        self.autos(!self.column)
     }
 
     // The automatic minimum is the content floor, capped by a definite
@@ -41,6 +52,16 @@ impl ItemBox<'_> {
         } else {
             self.wide.min
         };
+    }
+
+    // Heights add nothing to the widths of a column.
+    pub(super) fn cross_contribution(&self, content: Widths) -> Widths {
+        match self.edge {
+            None => content,
+            // An image or control was measured at its used size.
+            Some(edge) if self.replaced => Widths::replaced(content.preferred, edge),
+            Some(edge) => content.outer(edge),
+        }
     }
 
     // A flex base size bounds the intrinsic contribution of an item that
@@ -83,46 +104,12 @@ impl ItemBox<'_> {
         }
     }
 
+    // Fixed margins, borders and padding along the main axis.
     pub(super) fn extra(&self) -> f64 {
-        self.edge.map_or(0., |e| e.left() + e.right())
-    }
-}
-
-pub(super) fn distribute(items: &mut [ItemBox<'_>], parent: &Block, gap: f64, content: Content) {
-    let gaps = gap * items.len().saturating_sub(1) as f64;
-    let space = parent.width - gaps - items.iter().map(ItemBox::extra).sum::<f64>();
-    line::resolve(items, space);
-    let mut free = space;
-    for item in items.iter_mut() {
-        item.width = item.main.used;
-        free -= item.width;
-    }
-    // Rounding after a full distribution must not nudge aligned items.
-    if free.abs() <= space.abs() * 1e-12 {
-        free = 0.;
-    }
-    // Automatic margins take positive space before any distribution. On
-    // overflow they are zero and alignment sees the whole deficit.
-    let margins = items.iter().map(ItemBox::auto_margins).sum::<usize>();
-    let mut auto = 0.;
-    if margins > 0 && free > 0. {
-        auto = std::mem::take(&mut free) / margins as f64;
-    }
-    let spacing = justify::Spacing::new(content, free, items.len());
-    let mut x = parent.x + spacing.start;
-    for item in items {
-        if let Some(edge) = item.edge {
-            if edge.style.margin().left == Length::Auto {
-                x += auto;
-            }
-            item.x = x + edge.left();
-            x += item.extra();
-            if edge.style.margin().right == Length::Auto {
-                x += auto;
-            }
+        if self.column {
+            self.vertical()
         } else {
-            item.x = x;
+            self.edge.map_or(0., |e| e.left() + e.right())
         }
-        x += item.width + gap + spacing.between;
     }
 }

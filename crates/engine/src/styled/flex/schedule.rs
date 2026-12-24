@@ -31,6 +31,10 @@ impl<'a> Cursor<'a> {
                 };
             } else {
                 let height = *item.height.get_or_insert(heights.fit(height));
+                if item.column {
+                    // The face is painted here, before heights settle.
+                    (item.main.grow, item.main.shrink) = (0., 0.);
+                }
                 flow.block.height = Some(height);
                 let bounds = Rect {
                     x: flow.block.x,
@@ -39,6 +43,8 @@ impl<'a> Cursor<'a> {
                     height,
                 };
                 face.paint(flow, bounds, edge);
+                // The face is content, so a column cannot collapse it.
+                flow.block.y += height;
             }
             pending.push(Visit::Flex(self));
             return style;

@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Flex directions
+
+**2026-12-23 · Revision 0.95-flex.3 · M6 · X1, R05–R09, S03, V01–V04**
+
+Add column, row-reverse and column-reverse. [Columns](decisions/232-flex-layout.md#columns)
+reuse the line function on heights measured in one formatting pass.
+Reversal subtracts from the far edge while visiting items in source
+order. Text runs, link indices, paint and hits therefore keep source
+order in both reversals.
+
+All 56 [authored fragments](../tests/compat/flex_layout.md) match. A new
+control first failed because a checkbox with `flex: 1` in a column
+collapsed to its borders. Controls now report their face as content.
+In debug and release, 534 engine library tests, 12 box sizing and mixed
+layout tests and 9 pinned vector tests passed. Two hundred fifty nested
+columns measure one word twice, once per pass. Guest replies, pixels
+and hits match under all style masks, including an overlapped reversal.
+
+Children do not see a flexed column height, so nested vertical centering
+inside a grown item stays open. No Mac run, signed build, live load or
+change to any gate.
+
 ## Flexible lengths
 
 **2026-12-23 · Revision 0.95-flex.2 · M6 · X1, R05–R09, S03, V01–V04**

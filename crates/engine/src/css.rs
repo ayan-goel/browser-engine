@@ -25,7 +25,7 @@ mod display;
 mod display_tests;
 mod edges;
 mod flex;
-pub(crate) use flex::{Align, Basis, Content};
+pub(crate) use flex::{Align, Basis, Content, Direction, Flex};
 mod float;
 #[cfg(test)]
 mod float_tests;

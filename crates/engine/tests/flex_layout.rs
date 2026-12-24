@@ -7,6 +7,8 @@ use std::collections::HashSet;
 mod align;
 #[path = "flex_layout/controls.rs"]
 mod controls;
+#[path = "flex_layout/direction.rs"]
+mod direction;
 #[path = "flex_layout/sizes.rs"]
 mod sizes;
 
@@ -21,7 +23,7 @@ struct Case {
     items: &'static [(&'static str, &'static str, Rect)],
 }
 
-const COUNT: usize = 37;
+const COUNT: usize = 56;
 
 fn render(body: &str) -> Scene {
     let html = format!(
@@ -80,7 +82,10 @@ fn authored_flex_layout_matrix() {
     let mut sources = HashSet::new();
     let mut count = 0;
     let mut failed = 0;
-    for case in [align::CASES, sizes::CASES].into_iter().flatten() {
+    for case in [align::CASES, sizes::CASES, direction::CASES]
+        .into_iter()
+        .flatten()
+    {
         let source = fragment(case, false);
         assert!(names.insert(case.name) && sources.insert(source.clone()));
         let scene = render(&source);

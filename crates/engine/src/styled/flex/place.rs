@@ -16,7 +16,13 @@ impl ItemBox<'_> {
         inset.top + inset.bottom + margin.top + margin.bottom
     }
 
-    pub(super) fn open(&mut self, flow: &mut Flow<'_>, style: &Computed, top: f64) -> Block {
+    pub(super) fn open(
+        &mut self,
+        flow: &mut Flow<'_>,
+        style: &Computed,
+        top: f64,
+        line: Option<f64>,
+    ) -> Block {
         let mut block = Block::viewport(self.width);
         block.line_height = style.line_height;
         block.x = self.x;
@@ -26,7 +32,7 @@ impl ItemBox<'_> {
         // children now. An auto line can only stretch decoration later.
         // Items that never stretch keep their automatic content height.
         block.height = self.height.or_else(|| {
-            let line = flow.block.height.filter(|_| self.stretches())?;
+            let line = line.filter(|_| self.stretches())?;
             Some(self.tall.fit((line - self.vertical()).max(0.)))
         });
         if flow.atomic.probe.is_none() {
@@ -43,14 +49,21 @@ impl ItemBox<'_> {
     }
 
     pub(super) fn content_height(&self, block: &Block, top: f64) -> f64 {
-        let content = block.height.unwrap_or_else(|| {
+        let height = block
+            .height
+            .unwrap_or_else(|| self.natural_height(block, top));
+        self.tall.fit(height).max(0.)
+    }
+
+    pub(super) fn natural_height(&self, block: &Block, top: f64) -> f64 {
+        let content = {
             if let Some(pic) = self.image {
                 self.width * f64::from(pic.height) / f64::from(pic.width)
             } else {
                 block.y - top - self.margin().top - self.inset().top
             }
-        });
-        self.tall.fit(content).max(0.)
+        };
+        content.max(0.)
     }
 
     pub(super) fn stretched(&self, line: f64) -> f64 {

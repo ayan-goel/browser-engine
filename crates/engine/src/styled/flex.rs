@@ -1,12 +1,13 @@
-//! Default horizontal flex layout. One cursor owns the row while the
+//! Single-line flex layout. One cursor owns the line while the
 //! existing iterative formatter measures or places each item's contents.
 use super::*;
-use crate::css::{Align, Bounds};
+use crate::css::{Align, Basis, Bounds, Direction};
 use atomic::Widths;
 use std::ops::Range;
 use visit::Entry;
 
 mod align;
+mod column;
 mod items;
 mod justify;
 mod line;
@@ -19,6 +20,9 @@ struct ItemBox<'a> {
     edge: Option<InlineBox<'a>>,
     image: Option<Picture>,
     main: line::Flexible,
+    column: bool,
+    // Outer start edge along the main axis.
+    start: f64,
     x: f64,
     width: f64,
     height: Option<f64>,
@@ -72,14 +76,28 @@ pub(super) fn row<'a>(
         }
     });
     let style = parent.inherited.flex();
-    let mut items = items::collect(&children, style.items, input, flow, sizes);
+    let mut items = items::collect(&children, style, input, flow, sizes);
     let mut intrinsic = Widths::default();
     let mut aside = None;
     if flow.atomic.probe.is_none() {
-        let gap = style.column_gap(Some(flow.block.width));
-        size::distribute(&mut items, &flow.block, gap, style.justify);
-        aside = align::Aside::needed(&items);
-    } else {
+        if !style.direction.vertical() {
+            let width = Some(flow.block.width);
+            let line = justify::Line {
+                start: flow.block.x,
+                length: width,
+                limits: Bounds::default(),
+                gap: style.column_gap(width),
+                content: style.justify,
+                direction: style.direction,
+            };
+            line.distribute(&mut items);
+            for item in &mut items {
+                item.width = item.main.used;
+                item.x = item.start + item.edge.map_or(0., |edge| edge.left());
+            }
+        }
+        aside = align::Aside::needed(&items, style.direction);
+    } else if !style.direction.vertical() {
         // Percentage gaps have no basis yet. Fixed ones separate items
         // under both contributions, since this line never wraps.
         let gaps = style.column_gap(None) * items.len().saturating_sub(1) as f64;
@@ -123,9 +141,13 @@ impl<'a> Cursor<'a> {
                 sizes
                     .boxes
                     .insert(self.children[item.range.start].id, content);
-                let widths = item.contribution(content);
-                self.intrinsic.preferred += widths.preferred + item.extra();
-                self.intrinsic.minimum += widths.minimum + item.extra();
+                if item.column {
+                    self.intrinsic.include(item.cross_contribution(content));
+                } else {
+                    let widths = item.contribution(content);
+                    self.intrinsic.preferred += widths.preferred + item.extra();
+                    self.intrinsic.minimum += widths.minimum + item.extra();
+                }
             } else {
                 flow.block.gap();
                 flow.scene.height = flow.scene.height.max(flow.block.y);
@@ -145,19 +167,25 @@ impl<'a> Cursor<'a> {
                 sizes.boxes.insert(self.parent.id, self.intrinsic);
                 probe.widths.include(self.intrinsic);
             } else if let Some(aside) = self.aside.take() {
-                self.align(aside, flow);
+                if self.parent.inherited.flex().direction.vertical() {
+                    self.stack(aside, flow);
+                } else {
+                    self.align(aside, flow);
+                }
             } else {
                 self.finish(flow);
             }
             return self.parent.inherited;
         };
         let style = item.edge.map_or(self.parent.inherited, |e| e.style);
+        // Only a single row already knows the height of its line.
+        let line = flow.block.height.filter(|_| !item.column);
         let block = if let Some(aside) = &mut self.aside {
             aside.begin(flow);
-            item.open(flow, style, 0.)
+            item.open(flow, style, 0., line)
         } else {
             let top = flow.block.y;
-            item.open(flow, style, top)
+            item.open(flow, style, top, line)
         };
         self.outer = Some(std::mem::replace(&mut flow.block, block));
         self.next += 1;

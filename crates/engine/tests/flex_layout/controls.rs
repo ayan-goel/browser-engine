@@ -77,3 +77,57 @@ fn a_stretched_box_without_text_exposes_its_final_bottom_edge() {
     assert_eq!(row("start"), row("stretch"));
     assert!(row("start")[0].2 > 20.);
 }
+
+#[test]
+fn reversal_keeps_text_links_and_paint_in_source_order() {
+    for direction in ["row-reverse", "column-reverse"] {
+        let scene = render(&format!(
+            "<main style='display:flex;flex-direction:{direction}'>\
+             <a href=one>A</a><a href=two>B</a><a href=three>C</a></main>"
+        ));
+        let text: Vec<_> = scene
+            .runs
+            .iter()
+            .map(|r| (r.text.as_str(), r.link))
+            .collect();
+        assert_eq!(text, [("A", Some(0)), ("B", Some(1)), ("C", Some(2))]);
+        assert_eq!(scene.links, ["one", "two", "three"]);
+        let links: Vec<_> = scene.items.iter().filter_map(|i| i.link).collect();
+        assert!(links.is_sorted(), "{links:?}");
+        // The first source item is last on screen.
+        assert!((scene.runs[0].x, scene.runs[0].y) > (scene.runs[2].x, scene.runs[2].y));
+    }
+}
+
+#[test]
+fn columns_contribute_widths_and_nest_inside_other_contexts() {
+    let column = "display:inline-flex;flex-direction:column;gap:5px";
+    let html = format!("<i style='{column}'><b>AAA</b><b style='width:20px'>B</b></i>C");
+    assert_eq!(
+        texts(&html),
+        [at("AAA", 0., 0.), at("B", 0., 15.), at("C", 30., 0.)]
+    );
+    let html = "<main style='display:flex;flex-direction:column;height:60px'>\
+        <div style='flex:1'>H</div><div style='display:flex;justify-content:end'><i>X</i></div>\
+        <input type=checkbox style='flex:1'></main>";
+    // The checkbox keeps 14 px plus two borders and never grows.
+    let rows = texts(html);
+    assert_eq!(rows, [at("H", 0., 0.), at("X", 310., 34.)]);
+}
+
+#[test]
+fn nested_columns_format_each_word_once_per_pass() {
+    use engine::{css, html::parse, styled};
+    let calls = std::cell::Cell::new(0);
+    let html = format!(
+        "<style>i{{display:flex;flex-direction:column;padding-top:1px}}</style>{}X",
+        "<i>".repeat(250)
+    );
+    let doc = parse([html.as_bytes()], None).unwrap();
+    let styles = css::compute(&doc, &|_| None);
+    let scene = styled::layout(&doc, &styles, 320., &|_, _| {
+        calls.set(calls.get() + 1);
+        10.
+    });
+    assert_eq!((calls.get(), scene.runs[0].y), (2, 258.));
+}

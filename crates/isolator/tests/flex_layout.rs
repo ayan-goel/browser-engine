@@ -72,3 +72,18 @@ fn style_masks_resize_flexible_links() {
         check(html, sheet, mask, &boxes);
     }
 }
+
+#[test]
+fn style_masks_reverse_a_column_without_reordering_links() {
+    let html = "<style>main{flex-direction:column-reverse}</style><main>\
+        <a id=one href=one></a><a id=two href=two style='margin-bottom:-10px'></a></main>";
+    let sheet = "main{display:flex;flex-direction:column;width:40px}a{height:20px}";
+    // The second source link stays on top wherever the two boxes overlap.
+    for (mask, one, two) in [(0, 10, 0), (1, 0, 20), (2, 20, 0), (3, 0, 20)] {
+        let boxes = [
+            ("one", RED, [0, one, 40, 20]),
+            ("two", BLUE, [0, two, 40, 20]),
+        ];
+        check(html, sheet, mask, &boxes);
+    }
+}

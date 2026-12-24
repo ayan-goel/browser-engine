@@ -117,3 +117,14 @@ fn shorthand_sets_every_flexible_component() {
     assert_eq!((a.grow, a.shrink, a.basis), (3., 1., px(5.)));
     assert_eq!(style(page, "b").flex().grow, 2.);
 }
+
+#[test]
+fn direction_is_a_single_keyword_without_inheritance() {
+    let page = r"<main style='flex-direction:COLUMN\2dreverse'><p id=a></p>
+        <p id=b style='flex-direction:inherit;flex-direction:row column'></p></main>";
+    assert_eq!(style(page, "a").flex().direction, Direction::Row);
+    assert_eq!(style(page, "b").flex().direction, Direction::ColumnReverse);
+    for bad in ["block", "column reverse", "row row", "1"] {
+        assert!(declarations(&format!("flex-direction:{bad}")).is_empty());
+    }
+}

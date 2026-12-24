@@ -1,4 +1,4 @@
-use super::{Align, Choice, Content, Measure, Property, Size};
+use super::{Align, Choice, Content, Direction, Measure, Property, Size};
 use crate::css::token::{
     Token::{self, EscapedName, Name, Number, Space},
     escaped,
@@ -118,6 +118,18 @@ fn basis(tokens: &[Token<'_>]) -> Option<Size> {
         .or_else(|| Measure::nonnegative(tokens).map(Size::Length))
 }
 
+fn direction(tokens: &[Token<'_>]) -> Option<Direction> {
+    keyword(
+        tokens,
+        &[
+            ("row", Direction::Row),
+            ("row-reverse", Direction::RowReverse),
+            ("column", Direction::Column),
+            ("column-reverse", Direction::ColumnReverse),
+        ],
+    )
+}
+
 fn factors(tokens: &[Token<'_>]) -> Option<Property> {
     let set = |grow, shrink, size| {
         Property::Factors(
@@ -179,6 +191,7 @@ impl Property {
             "flex" => factors(tokens)?,
             "flex-grow" => Self::Grow(choice(tokens, factor)?),
             "flex-shrink" => Self::Shrink(choice(tokens, factor)?),
+            "flex-direction" => Self::Direction(choice(tokens, direction)?),
             "flex-basis" => Self::Basis(choice(tokens, basis)?),
             _ => return None,
         })

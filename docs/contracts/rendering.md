@@ -250,6 +250,16 @@ the width. An unknown percentage uses the content. Growth and shrinking
 stop at the content minimum, capped by a definite width. Table items
 flex their slot, not their grid, and ignore the basis.
 
+`flex-direction` accepts row, row-reverse, column and column-reverse.
+In a column, gaps, factors and justify-content use the height and the
+align properties use the width. A stretched automatic width fills the
+container. Other automatic widths fit the content. Left and right act
+as start. Baseline alignment acts as start. An automatic container
+height leaves no space to distribute. Start and end keep their physical
+edge under reversal, while normal, flex-start and flex-end follow it.
+Form controls keep their natural height. A child's percentage height
+does not see a height set by column flexing.
+
 End and center can overflow the start edge. The three space modes place
 overflowing items from the start. Automatic margins absorb positive free
 space on both axes before alignment. An item that is not stretched keeps

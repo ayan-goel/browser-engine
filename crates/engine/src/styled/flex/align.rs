@@ -3,9 +3,11 @@
 //! scenes with a zero origin. Ordinary rows never enter this path.
 use super::*;
 
-struct Layer {
-    scene: Scene,
+pub(super) struct Layer {
+    pub scene: Scene,
     height: f64,
+    // Extent of the formatted content, ignoring a declared height.
+    pub content: f64,
     // Distance from the outer top edge to the first line, if any.
     first: Option<f64>,
 }
@@ -13,24 +15,17 @@ struct Layer {
 #[derive(Default)]
 pub(super) struct Aside {
     outer: Scene,
-    layers: Vec<Layer>,
+    pub layers: Vec<Layer>,
 }
 
 impl ItemBox<'_> {
-    fn auto_edges(&self) -> (bool, bool) {
-        self.edge.map_or((false, false), |edge| {
-            let margin = edge.style.margin();
-            (margin.top == Length::Auto, margin.bottom == Length::Auto)
-        })
-    }
-
     pub(super) fn stretches(&self) -> bool {
-        matches!(self.align, Align::Normal | Align::Stretch) && self.auto_edges() == (false, false)
+        matches!(self.align, Align::Normal | Align::Stretch) && self.cross_autos() == (false, false)
     }
 
     // Automatic margins win over alignment but only absorb positive space.
-    fn offset(&self, free: f64, shift: f64) -> f64 {
-        match self.auto_edges() {
+    pub(super) fn offset(&self, free: f64, shift: f64) -> f64 {
+        match self.cross_autos() {
             (false, false) => match self.align {
                 Align::End | Align::FlexEnd => free,
                 Align::Center => free / 2.,
@@ -44,21 +39,22 @@ impl ItemBox<'_> {
     }
 
     fn on_baseline(&self) -> bool {
-        self.align == Align::Baseline && self.auto_edges() == (false, false)
+        self.align == Align::Baseline && self.cross_autos() == (false, false)
     }
 }
 
 impl Layer {
     // A box without a line aligns by its bottom border edge.
-    fn baseline(&self, item: &ItemBox<'_>, height: f64) -> f64 {
+    pub fn baseline(&self, item: &ItemBox<'_>, height: f64) -> f64 {
         self.first
             .unwrap_or_else(|| height + item.vertical() - item.margin().bottom)
     }
 }
 
 impl Aside {
-    pub fn needed(items: &[ItemBox<'_>]) -> Option<Self> {
-        (!items.iter().all(ItemBox::stretches)).then(Self::default)
+    pub fn needed(items: &[ItemBox<'_>], direction: Direction) -> Option<Self> {
+        // A column cannot place its second item before sizing the first.
+        (direction.vertical() || !items.iter().all(ItemBox::stretches)).then(Self::default)
     }
 
     pub fn begin(&mut self, flow: &mut Flow<'_>) {
@@ -70,6 +66,7 @@ impl Aside {
         self.layers.push(Layer {
             scene: std::mem::replace(&mut flow.scene, std::mem::take(&mut self.outer)),
             height,
+            content: item.natural_height(&flow.block, 0.),
             first: flow.atomic.first_baseline,
         });
     }

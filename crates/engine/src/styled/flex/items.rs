@@ -1,8 +1,9 @@
 use super::*;
+use crate::css::Flex;
 
 pub(super) fn collect<'a>(
     children: &[Entry<'a>],
-    default: Align,
+    parent: &Flex,
     input: &'a Input<'a>,
     flow: &Flow<'a>,
     sizes: &mut atomic::Sizes,
@@ -34,7 +35,8 @@ pub(super) fn collect<'a>(
         let mut image = None;
         let mut height = None;
         let mut edge = None;
-        let mut align = default;
+        let mut declared = None;
+        let mut align = parent.items;
         let mut replaced = false;
         let (mut wide, mut tall) = Default::default();
         let mut main = line::Flexible::new(0., 0., f64::INFINITY);
@@ -55,7 +57,7 @@ pub(super) fn collect<'a>(
                     anchor: entry.anchor(input),
                     basis: if measuring { 0. } else { flow.block.width },
                 });
-                height = flow.block.dimensions(style, Phase::Place).1;
+                (declared, height) = flow.block.dimensions(style, Phase::Place);
                 if !measuring {
                     wide = style.width_range(Some(flow.block.width));
                     tall = style.height_range(flow.block.width, flow.block.height);
@@ -73,6 +75,8 @@ pub(super) fn collect<'a>(
             edge,
             image,
             main,
+            column: parent.direction.vertical(),
+            start: 0.,
             x: 0.,
             width: 0.,
             height,
@@ -83,7 +87,12 @@ pub(super) fn collect<'a>(
             align,
         };
         if !measuring {
-            item.measure(sizes.boxes[&entry.id], &flow.block);
+            let content = sizes.boxes[&entry.id];
+            if item.column {
+                item.across(content, declared, &flow.block);
+            } else {
+                item.measure(content, &flow.block);
+            }
         }
         items.push(item);
     }
