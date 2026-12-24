@@ -82,7 +82,15 @@ final class BrokerService: NSObject, NSXPCListenerDelegate, BrokerChannel {
                 return
             }
             owner.run(operation: operation, role: role, lease: lease, input: input, length: length,
-                      finished: { lock.withLock { owner.busy = false } }, reply: reply)
+                      finished: { clean in
+                          lock.withLock {
+                              owner.busy = false
+                              // INVARIANT: No later open may start beside a
+                              // child whose termination is unconfirmed.
+                              healthy = healthy && clean
+                              failedCleanup = failedCleanup || !clean
+                          }
+                      }, reply: reply)
         }
     }
 

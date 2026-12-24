@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-document.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.96-contract.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -297,6 +297,12 @@ invalid or expired grants and honor revocation. Require one exclusive
 wait owner and per-child terminal usage. This cannot enforce identity
 before entry or replace launch binding in either service.
 
+A [proposed worker contract](docs/decisions/236-worker-contract.md) would
+let the parent confirm a held worker's running image before giving it
+any page bytes or authority, in place of selection by the system before
+entry. Evaluate it only on signed synthetic fixtures. It is not adopted.
+The current requirements govern both services until the owner accepts it.
+
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
 before processing messages. Verify the nested raster executable against
@@ -364,7 +370,11 @@ use one pinned XPC connection for concurrent documents. Verify the pinned
 synthetic child before launch. Bind operations to the tab and document,
 bound both directions and use one monotonic deadline and caller lease.
 Require checked cleanup on release, expiry or caller loss. Retire a failed
-owner before another load. Grant no network access and keep probes separate.
+owner before another load. If cleanup fails during an exchange, close
+service admission before sending that reply, even if the caller never
+requests release. Keep release available. Grant no network access and
+keep probes separate. The [signed Rust owner check](docs/verification/network.md#signed-rust-broker-owner)
+exercises forced Stop, lease loss, recovery and that refusal.
 
 In the separate [broker owner study](docs/decisions/131-bound-broker.md)
 on macOS 14.4+, launch only the pinned synthetic tool under the same
@@ -1250,6 +1260,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-contract.1 | 2026-12-23 | [Worker contract study](docs/progress.md#worker-contract-study) evaluates a proposed launch and shutdown contract and closes broker admission on failed exchange cleanup (M4, M5, A03, N01–N02, S01–S04). |
 | 0.95-document.1 | 2026-12-23 | [Offline document study](docs/progress.md#offline-document-study) checks a single runtime fixture and final frame in a disposable worker (M5, A03, J01–J03, S01–S03, R08, V01). |
 | 0.95-shape.1 | 2026-12-23 | [Pinned complex shaping](docs/progress.md#pinned-complex-shaping) compares Hebrew clusters, offsets and face resolution (M6, R05–R09, S03). |
 | 0.95-glyphs.1 | 2026-12-23 | [Positioned RTL glyphs](docs/progress.md#positioned-rtl-glyphs) bound supplied design units and use the Rust mask pipeline offline (M6, R07, S03, V01–V02). |

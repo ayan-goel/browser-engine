@@ -329,6 +329,36 @@ and echoed byte. Every case needs output EOF, exit zero and positive
 per-child usage within the fixture limits. See [ADR 142](decisions/142-release-handshake.md)
 for the limits of this evidence.
 
+## Worker contract study
+
+On Linux or Mac, check the [admission rules](../tests/worker-contract/policy.h)
+and the evidence checker from the repository root.
+
+```sh
+mkdir -p target/worker-contract
+for opt in -O0 -O2; do
+    cc -std=gnu17 "$opt" -Wall -Wextra -Werror tests/worker-contract/test_policy.c \
+        -o target/worker-contract/test && target/worker-contract/test || exit 1
+done
+python3 -B tests/worker-contract/test_check.py
+```
+
+On Apple Silicon with macOS 14+, command line tools and exactly one local
+Apple Development identity, run each profile. There is no ad hoc mode.
+A run takes about 90 seconds, opens no window and uses only a private
+temporary bundle. It forks 110,000 short children to wrap the PID space.
+
+```sh
+sh tests/worker-contract/run.sh debug
+sh tests/worker-contract/run.sh release
+```
+
+Require the final `Worker contract evaluation passed`. Case fields are
+name, dynamic OSStatus, markers, confirmed, released, published, ending,
+grace in ms, CPU microseconds and peak bytes. The [harness](../tests/worker-contract/harness.py)
+swaps files only inside its bundle and kills only processes it started.
+See [ADR 236](decisions/236-worker-contract.md) for the proposal and limits.
+
 ## D0 · Documentation
 
 Check local paths, anchors, tables, case IDs, decision index and status claims.
