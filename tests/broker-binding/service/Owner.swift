@@ -32,12 +32,12 @@ final class BrokerOwner {
     }
 
     func run(operation: UInt64, role: UInt8, lease: BrokerLease, input: FileHandle,
-             length: Int, finished: () -> Void, reply: BrokerReply) {
+             length: Int, finished: (Bool) -> Void, reply: BrokerReply) {
         let page = Data("https://fixture.test/color.html".utf8)
         let held = Data("held.png".utf8)
         func refuse() {
             finish(stopped: false)
-            finished()
+            finished(clean)
             reply(tab, document, operation, 10, 0, 0, 0, 0, 0, nil)
         }
         guard tab == 1, (1...3).contains(document),
@@ -67,7 +67,7 @@ final class BrokerOwner {
             guard lease.check() == .live,
                   let source = BrokerPipe.send(page + body, deadline: lease.deadline),
                   lease.check() == .live else { refuse(); return }
-            finished()
+            finished(true)
             reply(tab, document, operation, 0, 0, 1, 0, page.count, body.count, source)
         } catch {
             refuse()

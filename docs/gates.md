@@ -156,6 +156,9 @@ The [cooperative release study](decisions/142-release-handshake.md)
 observed zero early page reads even with a running synthetic helper.
 The parent withheld all page bytes on refusal. These observations
 depend on cooperative code and cannot establish identity before entry.
+The [proposed worker contract](decisions/236-worker-contract.md) combines
+these pieces on signed synthetic workers. It is not accepted and leaves
+S1–S3 open.
 [Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
 [Signed client packets](progress/2026-12-22-services.md#signed-renderer-requests) test exact
@@ -184,6 +187,8 @@ cover blocked reads and writes and retention of unconfirmed slots.
 The [Rust wait checks](verification/network.md#broker-terminal-usage) cover
 per-child usage and forced Stop against a synthetic child ignoring SIGTERM.
 They leave atomic launch binding and signed integration open.
+The [signed Rust owner check](verification/network.md#signed-rust-broker-owner)
+covers forced Stop, lease loss and closed admission after failed cleanup.
 [Signed broker Stop](progress.md#signed-broker-stop) checks a stalled
 reply and explicit recovery on the same service. The separate
 [packaged broker check](verification/network.md#packaged-broker) observed

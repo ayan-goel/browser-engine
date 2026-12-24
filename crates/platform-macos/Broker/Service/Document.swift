@@ -27,10 +27,12 @@ final class BrokerOwner {
     }
 
     func run(operation: UInt64, role: UInt8, lease: BrokerLease, input: FileHandle,
-             length: Int, finished: () -> Void, reply: BrokerReply) {
+             length: Int, finished: (Bool) -> Void, reply: BrokerReply) {
         func fail() {
             let released = close()
-            finished()
+            // Report cleanup before the reply. The caller may load another
+            // tab on that reply and never request a release for this one.
+            finished(released)
             let status: UInt32 = released && BrokerPipe.now >= lease.deadline ? 9 : 10
             reply(tab, document, operation, status, 0, 0, 0, 0, 0, nil)
         }
@@ -62,7 +64,7 @@ final class BrokerOwner {
         output.count = url + body
         let source = BrokerPipe.send(output, deadline: lease.deadline)
         guard (output.isEmpty || source != nil), lease.check() == .live else { fail(); return }
-        finished()
+        finished(true)
         reply(tab, document, operation, result.status, result.http_status, result.media,
               result.style_blocks, url, body, source)
     }

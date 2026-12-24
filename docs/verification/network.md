@@ -1294,6 +1294,20 @@ the retired number and request document 3 on the same XPC connection.
 See [ADR 131](../decisions/131-bound-broker.md). This experiment does
 not exercise the Rust pool or qualify either launch path for public use.
 
+### Signed Rust broker owner
+
+On arm64 macOS 14 or later with cached Cargo dependencies, run
+`sh tests/broker-owner/run.sh debug` and then `release`. Each builds an ad
+hoc signed offscreen pair around the ordinary Rust pool and a synthetic
+child that ignores SIGTERM. Require exact HTML, checked release after Stop
+and after lease EOF without a cancel, then recovery on the same service.
+For the last document the lease stays open until the child exits 1.
+Require an immediate refusal for another tab before any release request,
+a failed release and continued refusal. Checked release accepts only exit
+zero or our SIGKILL, each with positive usage. The client does not see
+which one occurred. The [Rust wait checks](#broker-terminal-usage) test
+signal 9 directly.
+
 ### Packaged broker
 
 On arm64 macOS 14 or later with offline dependencies, run

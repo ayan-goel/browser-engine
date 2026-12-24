@@ -8,6 +8,42 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Worker contract study
+
+**2026-12-23 · Revision 0.96-contract.1 · M4, M5 · A03, N01–N02, S01–S04**
+
+[ADR 236](decisions/236-worker-contract.md) proposes that the parent confirm
+a held worker's running image before releasing any page bytes. It compares
+that with kernel launch binding and with a managed service. The record is
+Proposed. No production launch path, permission or gate changed.
+
+On macOS 27.2.1 arm64 the [signed synthetic study](verification.md#worker-contract-study)
+passed three times in debug and twice in release, with 15 launch cases, three
+file swaps, caller and parent loss, a 64-launch storm and a full PID wrap
+in each. The contract added a median 0.68–0.77 ms per worker over 4,500
+pairs. Two results shape the proposal. Replacing the file
+under an approved running worker is also refused. A worker whose parent
+dies runs until its own alarm unless it watches the pipe, and its status
+and usage are lost either way.
+
+**Salvaged broker check.** The unfinished signed Rust owner test from
+`6b17fe6` was reviewed and [ported](verification/network.md#signed-rust-broker-owner).
+On the current code it failed twice at the refusal of document 5. After an
+exchange whose child cleanup failed, a second tab could still open until
+the first requested release. The service now closes admission before
+sending that reply. The check then passed twice per profile, and the
+packaged broker and bound broker suites passed. The bound study's owner
+reports its cleanup result through the same callback. The abandoned
+Rust-to-Swift terminal observation was dropped because checked release
+already requires our SIGKILL or exit zero, with usage. Its unit tests
+targeted a function that was never written. Number 152 stays unused.
+
+The first draft consumed the early output it was checking for. It was
+changed to poll before the first Mac run. Real renderer and
+broker workloads, other macOS versions, access denials from an unapproved
+image and the workspace-wide suites were not run. Next is the
+[owner decision](decisions/236-worker-contract.md#decision-for-ayan).
+
 ## Text spacing and case
 
 **2026-12-23 · Revision 0.95-spacing.1 · M6 · X1, R05–R09, B04–B05, S03, V01–V04**
