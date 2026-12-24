@@ -20,6 +20,7 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                     try await ChromeChecks.run()
                     try await StartPageChecks.run()
                     try await WindowStateChecks.run()
+                    try await NoticeChecks.run()
                     try await TextChecks.run()
                     try TextProjectionChecks.run()
                     try ShortcutChecks.run()

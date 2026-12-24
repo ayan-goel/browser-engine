@@ -1,28 +1,40 @@
 import AppKit
 
 final class ReaderFind: NSStackView {
-    let field = NSTextField(string: "")
+    let field = ChromeField(string: "")
+    private lazy var plate = FieldPlate(field, symbol: "magnifyingglass")
     let result = NSTextField(labelWithString: "")
 
     init(owner: ReaderWindow) {
         super.init(frame: .zero)
-        field.placeholderString = "Find on Page"
-        field.describe("Find on Page")
-        field.usesSingleLineMode = true
+        field.configure("Find on Page", font: Face.text(), placeholder: "Find on Page")
         field.delegate = owner
         field.target = owner
         field.action = #selector(owner.findNext)
-        field.cell?.sendsActionOnEndEditing = false
-        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.focusChanged = { [weak self] focused in self?.plate.show(focus: focused) }
+        result.font = Face.mono()
+        result.textColor = Tone.detail
+        result.setContentHuggingPriority(.required, for: .horizontal)
+        result.setContentCompressionResistancePriority(.required, for: .horizontal)
         result.describe("Find result")
-        addArrangedSubview(field)
+        addArrangedSubview(plate)
         addArrangedSubview(result)
         addArrangedSubview(SymbolButton("chevron.up", "Previous Match", owner, #selector(owner.findPrevious)))
         addArrangedSubview(SymbolButton("chevron.down", "Next Match", owner, #selector(owner.findNext)))
         addArrangedSubview(SymbolButton("xmark", "Done", owner, #selector(owner.dismissFind)))
-        edgeInsets = NSEdgeInsets(top: 4, left: 16, bottom: 6, right: 12)
+        spacing = 0
+        setCustomSpacing(12, after: plate)
+        setCustomSpacing(8, after: result)
+        edgeInsets = NSEdgeInsets(top: 0, left: 12, bottom: 0, right: 4)
+        heightAnchor.constraint(equalToConstant: 48).isActive = true
         isHidden = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        Tone.canvas.setFill()
+        bounds.fill()
+        Tone.line.setFill()
+        NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
     }
 
     required init?(coder: NSCoder) { nil }

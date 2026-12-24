@@ -21,9 +21,9 @@ extension ReaderWindow {
 }
 
 @MainActor
-final class LibrarySheet: NSObject, NSSearchFieldDelegate {
+final class LibrarySheet: NSObject, NSTextFieldDelegate {
     enum Section: Int { case bookmarks, history, tabs }
-    private static let listHeight: CGFloat = 392
+    private static let listHeight: CGFloat = 440
     let panel: NSPanel
     weak var owner: ReaderWindow?
     let store: LibraryStore
@@ -102,15 +102,12 @@ final class LibrarySheet: NSObject, NSSearchFieldDelegate {
             }
             return
         }
-        content.search.isHidden = section == .tabs
         switch section {
         case .bookmarks:
-            content.search.placeholderString = "Search bookmarks"
-            content.search.describe("Search bookmarks")
+            content.offerSearch("Search bookmarks")
             content.action("Bookmark This Page…") { [weak self] in self?.requestBookmark() }
         case .history:
-            content.search.placeholderString = "Search history"
-            content.search.describe("Search history")
+            content.offerSearch("Search history")
             content.action("Clear History…") { [weak self] in self?.prompt(.clear) }
             content.option("Record history", state.recording) { [weak self] on in
                 self?.apply(.history(on))
@@ -126,10 +123,14 @@ final class LibrarySheet: NSObject, NSSearchFieldDelegate {
                 content.action("Save This Window…") { [weak self] in self?.requestTabs() }
             }
         }
-        if !content.search.isHidden {
+        if !content.searchPlate.isHidden {
             panel.makeFirstResponder(content.search)
-        } else { panel.makeFirstResponder(content.sections) }
+        } else { panel.makeFirstResponder(content.sections.selected) }
         search()
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        if notification.object as? NSTextField === content.search { search() }
     }
 
     @objc func search() {

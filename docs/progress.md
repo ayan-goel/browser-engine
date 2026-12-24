@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Field Notes Library and notices
+
+**2026-12-23 · Revision 0.96-notes.4 · M7 · D01, B04–B05, B08–B10, P03–P04**
+
+The [Library sheet](../crates/platform-macos/LibraryView.swift), Find and
+the [trusted notice](../crates/platform-macos/ReaderNotice.swift) now use
+the Field Notes surfaces. Every prompt, revision check, stale-row refusal
+and shortcut is the same code as before. Each saved page shows its number,
+a name and its complete address. Short confirmations fit their contents,
+and destructive ones use the warning color with the action's own words. An
+empty section says so where its rows would be.
+
+[Notice checks](../crates/platform-macos/NoticeChecks.swift) cover Stop in
+place of Reload, a late delivery after Stop, a refused address together
+with Find and, in the probe build, a transport failure with Retry. No
+trusted line overlaps the page at 1,052 or 440 pt.
+
+Corrected after comparing captures with the mockups: rows ended 8 pt before
+the fields above them, confirmations left most of a sheet empty, and an
+empty list had only a caption at the bottom. The native self-test and the
+navigation suite with fixture replies passed in debug builds on the Mac.
+
 ## Compact and private window states
 
 **2026-12-23 · Revision 0.96-notes.3 · M7 · D01, B01–B05, P01–P02**
