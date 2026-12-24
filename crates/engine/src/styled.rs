@@ -11,6 +11,7 @@ mod floats;
 mod form;
 mod fragments;
 mod grid;
+mod group;
 mod inline;
 mod input;
 mod limits;

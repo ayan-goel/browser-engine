@@ -4,13 +4,14 @@ use super::{
     Computed,
     declaration::{Choice, Specified},
     generated::Generated,
-    token::Token::{self, Name},
+    token::Token::{self, Name, Number},
 };
 
 #[derive(Clone, Copy)]
 pub(super) enum Property {
     Clear(Choice<bool>),
     Hidden(Choice<bool>),
+    Opacity(Choice<f64>),
 }
 
 #[derive(Default)]
@@ -18,6 +19,7 @@ pub(super) struct Draft {
     clear: Choice<bool>,
     // Absent means undeclared, which inherits.
     hidden: Option<Choice<bool>>,
+    opacity: Choice<f64>,
 }
 
 impl Property {
@@ -28,6 +30,14 @@ impl Property {
                 [Name(s)] if s.eq_ignore_ascii_case("both") => Some(true),
                 [Name(s)] if s.eq_ignore_ascii_case("none") => Some(false),
                 _ => None,
+            })?),
+            "opacity" => Self::Opacity(Choice::parse(tokens, false, |v| {
+                let value = match v {
+                    [Number(n, "")] => *n,
+                    [Number(n, "%")] => n / 100.,
+                    _ => return None,
+                };
+                Some(value.clamp(0., 1.))
             })?),
             // Collapse removes table tracks, which this subset cannot do.
             "visibility" => Self::Hidden(Choice::parse(tokens, true, |v| match v {
@@ -48,6 +58,7 @@ impl Property {
         match *self {
             Self::Clear(value) => draft.clear = value,
             Self::Hidden(value) => draft.hidden = Some(value),
+            Self::Opacity(value) => draft.opacity = value,
         }
     }
 }
@@ -56,6 +67,7 @@ impl Draft {
     pub fn resolve(self, parent: &Computed) -> Option<Box<Extra>> {
         let extra = Extra {
             clear: self.clear.resolve(false, parent.clears(), |v| v),
+            opacity: self.opacity.resolve(1., parent.opacity(), |v| v),
             generated: None,
         };
         (extra != Extra::default()).then(|| Box::new(extra))
@@ -70,10 +82,21 @@ pub(super) fn hidden(style: &Specified, parent: &Computed) -> bool {
     choice.resolve(false, parent.hidden(), |v| v)
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Extra {
     clear: bool,
+    opacity: f64,
     generated: Option<Generated>,
+}
+
+impl Default for Extra {
+    fn default() -> Self {
+        Self {
+            clear: false,
+            opacity: 1.,
+            generated: None,
+        }
+    }
 }
 
 impl Computed {
@@ -84,6 +107,11 @@ impl Computed {
     /// Start below every float of the same formatting context.
     pub(crate) fn clears(&self) -> bool {
         self.extra().is_some_and(|e| e.clear)
+    }
+
+    /// Opacity of the element and its contents as one group, from 0 to 1.
+    pub fn opacity(&self) -> f64 {
+        self.extra().map_or(1., |e| e.opacity)
     }
 
     pub(crate) fn generated(&self) -> Option<&Generated> {

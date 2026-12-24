@@ -55,6 +55,7 @@ impl Fragment<'_> {
         }
         flow.scene.height = flow.scene.height.max(rect.y + rect.height);
         boxes::decorate(&mut flow.scene, self.first, rect, style, border, edge.link);
+        group::close(&mut flow.scene, self.first, style);
     }
 }
 

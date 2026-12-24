@@ -83,6 +83,11 @@ impl Collector {
 }
 
 impl Layer {
+    /// The block's own scope closes empty once its items are lifted out.
+    pub fn fade(&mut self, opacity: f64) {
+        group::wrap(&mut self.items, 0, opacity);
+    }
+
     pub fn place(&mut self, scene: &mut Scene, top: Option<f64>, ranges: &mut Vec<StickyRange>) {
         let first = scene.items.len();
         scene.items.append(&mut self.items);

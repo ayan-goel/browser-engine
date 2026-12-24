@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 mod frame;
+mod group;
 mod masks;
 mod measurement;
 mod text;
@@ -21,6 +22,7 @@ use crate::font::{Font as Face, FontError, Shapes};
 use crate::image::Images;
 use crate::layout::{Font, Paint, Rect, Scene};
 use frame::Frame;
+use group::Groups;
 use masks::Masks;
 
 #[derive(Clone, Copy, Debug)]
@@ -125,9 +127,26 @@ impl Painter {
             return Err(PaintError::Cancelled);
         }
         let mut frame = Frame::new(view, top)?;
+        let mut groups = Groups::default();
+        let mut next = 0;
         for (index, item) in scene.items.iter().enumerate() {
+            // A group without ink in this window skips all of its items.
+            if index < next {
+                continue;
+            }
             if cancelled() {
                 return Err(PaintError::Cancelled);
+            }
+            match item.paint {
+                Paint::Group { alpha } => {
+                    next = groups.begin(&mut frame, scene, (index, alpha), view.scroll)?;
+                    continue;
+                }
+                Paint::GroupEnd => {
+                    groups.end(&mut frame)?;
+                    continue;
+                }
+                _ => {}
             }
             // Clips and ink must use the same coordinate space. The band
             // offset still slices the projected surface after rounding.
@@ -138,6 +157,7 @@ impl Painter {
             let bounds = frame.view.project(item.bounds)?;
             let focused = || item.link.is_some() && item.link == view.focus;
             match item.paint {
+                Paint::Group { .. } | Paint::GroupEnd => unreachable!("handled above"),
                 Paint::Text { run, underline, .. }
                 | Paint::StretchedText { run, underline, .. } => {
                     let run = scene.runs.get(run).ok_or(PaintError::MissingRun)?;

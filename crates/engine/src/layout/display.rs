@@ -20,6 +20,26 @@ impl Rect {
         }
     }
 
+    pub(crate) fn inflate(self, across: f64, along: f64) -> Self {
+        Self {
+            x: self.x - across,
+            y: self.y - along,
+            width: self.width + 2. * across,
+            height: self.height + 2. * along,
+        }
+    }
+
+    pub(crate) fn union(self, other: Self) -> Self {
+        let x = self.x.min(other.x);
+        let y = self.y.min(other.y);
+        Self {
+            x,
+            y,
+            width: (self.x + self.width).max(other.x + other.width) - x,
+            height: (self.y + self.height).max(other.y + other.height) - y,
+        }
+    }
+
     fn contains(self, x: f64, y: f64) -> bool {
         x >= self.x && x < self.x + self.width && y >= self.y && y < self.y + self.height
     }
@@ -52,6 +72,11 @@ pub enum Paint {
         color: u32,
     },
     Gradient(crate::css::Linear),
+    /// Everything up to the matching end blends as one layer.
+    Group {
+        alpha: u8,
+    },
+    GroupEnd,
     Image {
         index: usize,
     },

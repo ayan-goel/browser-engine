@@ -89,7 +89,7 @@ impl Frame {
     }
 
     /// Pixel columns and buffer rows whose centers a rectangle covers.
-    fn cover(&self, rect: Rect) -> (Range<usize>, Range<usize>) {
+    pub fn cover(&self, rect: Rect) -> (Range<usize>, Range<usize>) {
         // Half-open pixel-center coverage assigns a shared edge to exactly
         // one tile. Clamp after rounding to keep even fractional clips safe.
         let edge = |v: f64| (v - 0.5).ceil() as usize;
@@ -101,7 +101,7 @@ impl Frame {
         (left..right, top - self.top..bottom - self.top)
     }
 
-    fn row(&mut self, y: usize, columns: &Range<usize>) -> &mut [u8] {
+    pub fn row(&mut self, y: usize, columns: &Range<usize>) -> &mut [u8] {
         let start = y * self.view.width;
         &mut self.pixels[(start + columns.start) * 4..(start + columns.end) * 4]
     }

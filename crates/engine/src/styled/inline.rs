@@ -42,6 +42,7 @@ impl<'a> InlineBox<'a> {
             || style.padding() != Edges::all(Length::Px(0.))
             || self.margin().left != 0.
             || self.margin().right != 0.
+            || style.opacity() < 1.
     }
 
     pub fn margin(self) -> Edges<f64> {

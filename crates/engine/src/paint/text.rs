@@ -29,6 +29,37 @@ pub(super) struct Style {
     pub focused: bool,
 }
 
+fn spacing(frame: &Frame, run: &Run) -> Spacing {
+    run.effect
+        .as_ref()
+        .map_or_else(Spacing::default, |e| e.spacing.scaled(frame.view.scale))
+}
+
+/// How far ink can leave its line box on each side and above or below.
+fn reach(frame: &Frame, run: &Run, stretch: f64) -> (f64, f64) {
+    let size = run.font.size * frame.view.scale;
+    // The pinned faces' global ink bounds fit within two em of the
+    // baseline. Leave a pixel for snapping and preserve italic overhang
+    // without rasterizing every distant line on a scroll.
+    let margin = 2. * size * stretch.max(1.) + 1.;
+    let spacing = spacing(frame, run);
+    // Negative tracking can place ink on either side of its box. Reserve
+    // the largest possible retreat before skipping the run.
+    let retreat = if spacing.letter < 0. || spacing.word < 0. {
+        let step = spacing.letter.min(0.) + spacing.word.min(0.);
+        -step * run.rendered().chars().count() as f64 * stretch
+    } else {
+        0.
+    };
+    (margin + retreat, margin)
+}
+
+/// Every pixel that a run in this projected box can touch.
+pub(super) fn ink(frame: &Frame, run: &Run, bounds: Rect, stretch: f64) -> Rect {
+    let (across, margin) = reach(frame, run, stretch);
+    bounds.inflate(across, margin)
+}
+
 impl Painter {
     pub(super) fn draw_text(
         &mut self,
@@ -43,23 +74,7 @@ impl Painter {
             return Ok(());
         }
         let size = run.font.size * frame.view.scale;
-        // The pinned faces' global ink bounds fit within two em of the
-        // baseline. Leave a pixel for snapping and preserve italic overhang
-        // without rasterizing every distant line on a scroll.
-        let margin = 2. * size * style.stretch.max(1.) + 1.;
-        let spacing = run
-            .effect
-            .as_ref()
-            .map_or_else(Spacing::default, |e| e.spacing.scaled(frame.view.scale));
-        // Negative tracking can place ink on either side of its box. Reserve
-        // the largest possible retreat before skipping the run.
-        let retreat = if spacing.letter < 0. || spacing.word < 0. {
-            let step = spacing.letter.min(0.) + spacing.word.min(0.);
-            -step * run.rendered().chars().count() as f64 * style.stretch
-        } else {
-            0.
-        };
-        let across = margin + retreat;
+        let (across, margin) = reach(frame, run, style.stretch);
         if bounds.y + bounds.height + margin < clip.y
             || bounds.y - margin > clip.y + clip.height
             || bounds.x + bounds.width + across < clip.x
@@ -74,6 +89,7 @@ impl Painter {
             face.metrics(size * style.stretch)?;
         }
         let metrics = face.metrics(size)?;
+        let spacing = spacing(frame, run);
         let shapes = &mut self.shapes;
         let mask = if run.effect.is_some() {
             let text = run.rendered();

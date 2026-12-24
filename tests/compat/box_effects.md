@@ -1,6 +1,6 @@
 # Authored box effects
 
-The [matrix](../../crates/engine/tests/box_effects.rs) fixes **13**
+The [matrix](../../crates/engine/tests/box_effects.rs) fixes **37**
 original page pairs for [ADR 242](../../docs/decisions/242-generated-content.md).
 Each pair holds a page with an effect and a page that reaches the same
 result through plain boxes, explicit sizes and literal colors. No external
@@ -16,6 +16,7 @@ run.
 | Group | Count | Distinctions |
 | --- | ---: | --- |
 | [Visibility](../../crates/engine/tests/box_effects/visibility.rs) | 13 | Blocks, text, links, controls, visible descendants, boxless parents, flex items, table cells, collapsed borders, markers, generated boxes and clips |
+| [Opacity](../../crates/engine/tests/box_effects/opacity.rs) | 24 | Values, overlap, nesting, inline boxes, floats, flex, grid, tables, clips, transforms, positioned and sticky layers, and controls |
 
 Controls beside each group check rejected values and limits.
 [Guest checks](../../crates/isolator/tests/box_effects.rs) compare complete

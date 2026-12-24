@@ -648,6 +648,7 @@ owner and the ordinary service builds separate.
   256 KiB of generated text and omit later boxes. Keep generated nodes
   out of the document, scripts and resource discovery.
   Inherit `visibility` as visible (initial) or hidden and reject collapse.
+  Cascade non-inherited `opacity` as a number or percentage clamped to 0–1.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -932,7 +933,10 @@ owner and the ordinary service builds separate.
   text. Keep it out of find, selection, copying and link names and expose
   it to accessibility as static text. Start a block with `clear: both`
   below every earlier float of its formatting context. Keep the layout of
-  hidden boxes without their paint, text runs, links or hits.
+  hidden boxes without their paint, text runs, links or hits. Composite an
+  element with opacity below 1 as one group with at most 16 open groups,
+  128 MiB of copies and 16 frames of mixed pixels. Refuse a frame past any
+  limit before doing the work.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
@@ -1450,6 +1454,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.99-content.4 | 2026-12-24 | [Opacity groups](docs/progress.md#opacity-groups) fades an element and its contents as one bounded layer (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.3 | 2026-12-24 | [Hidden boxes](docs/progress.md#hidden-boxes) adds inherited `visibility` without a new style field (M6, X1, R05–R09, B04–B05, S03, V01–V04). |
 | 0.99-content.2 | 2026-12-24 | [Counters](docs/progress.md#counters-in-generated-text) adds scoped decimal counters to generated text (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.1 | 2026-12-24 | [Generated boxes](docs/progress.md#generated-boxes) adds `::before`, `::after`, string and attribute content and `clear: both` to styled fixtures (M6, X1, R05–R09, B04–B05, B10, S03, V01–V04). |

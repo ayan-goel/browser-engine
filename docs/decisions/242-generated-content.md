@@ -97,6 +97,33 @@ paints as usual. The value takes the free bit of the packed
 A hidden cell keeps the width of a collapsed border it won, without its
 color. Reject `collapse`, which removes table tracks and flex items.
 
+## Opacity groups
+
+Accept `opacity` as a number or percentage and clamp it to 0–1. Fade an
+element with everything it paints as one group. Two inert items
+[bracket the group](../../crates/engine/src/styled/group.rs) in the
+display list, so decoration, transforms and later stacking move it whole.
+
+The frame is always opaque. [Playback](../../crates/engine/src/paint/group.rs)
+copies the area beneath a group, paints the group straight onto the frame
+and mixes each pixel with its copy. That gives the same color as an
+isolated transparent layer without a second blending mode. The
+alternative of multiplying each item's alpha shows a card's background
+through its own text and borders.
+
+Bound the area by the visible ink of the items. Check three limits before
+copying: 16 open groups, 128 MiB of live copies and 16 frames of mixed
+pixels. Past any of them refuse the frame. A group outside the window or
+at zero opacity skips its items. Faded links still take hits, and their
+text stays readable to find and accessibility, as CSS requires.
+
+Positioned and sticky descendants paint in later layers here. Each fades
+as its own group with the combined opacity of its ancestors, so one that
+overlaps its faded ancestor shows that ancestor through itself. A faded
+element without positioning keeps its place in flow order. Opacity on
+rows, cells and other parts of a table has no effect. The table itself
+fades.
+
 ## Limits of this record
 
 `::marker`, `::first-line`, `::first-letter`, `::selection` and nested

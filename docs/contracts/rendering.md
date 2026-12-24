@@ -478,10 +478,15 @@ effect and false by default.
 | Property | Values | Computed accessor |
 | --- | --- | --- |
 | visibility | visible or hidden, inherited | `hidden()` |
+| opacity | a number or percentage, clamped to 0–1 | `opacity()` |
 
 A hidden box takes its usual space. It adds no display item, text run,
 link or hit area. Visible descendants keep theirs. See
 [ADR 242](../decisions/242-generated-content.md#hidden-boxes).
+
+`Paint::Group` and `Paint::GroupEnd` bracket a [faded group](../decisions/242-generated-content.md#opacity-groups).
+Both have empty bounds and take no hit. Playback refuses unpaired marks
+with `InvalidGeometry` and work past the group limits with `Limit`.
 
 ## Bundled faces
 

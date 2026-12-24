@@ -39,6 +39,11 @@ impl<'a> Entry<'a> {
         if clipping || style.display.independent() || style.clears() {
             flow.contain_floats();
         }
+        let measuring = probe.is_some() || flow.atomic.probe.is_some();
+        // A grid item closes with its row, once its height is known.
+        let group = (!item && !measuring)
+            .then(|| group::Scope::begin(flow, style))
+            .flatten();
         let phase = Phase::new(flow, probe);
         contexts.heights = style.height_range(flow.block.width, flow.block.height);
         if probe.is_some() {
@@ -66,6 +71,9 @@ impl<'a> Entry<'a> {
                 contexts.grids.len(),
                 start.left + start.width,
             );
+        }
+        if let Some(group) = group {
+            pending.push(Visit::Group(group));
         }
         if let Some(transform) = style.block_transform()
             && !item
@@ -160,6 +168,7 @@ impl Entry<'_> {
             self.link,
         );
         face.paint(flow, bounds, edge);
+        group::close(&mut flow.scene, first, style);
     }
 
     pub fn image(

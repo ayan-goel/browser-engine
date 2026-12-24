@@ -19,6 +19,7 @@ pub(super) enum Visit<'a> {
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),
     Transform(transform::Scope<'a>),
+    Group(group::Scope),
     Close(BoxStart, Block, &'a Computed, Option<usize>),
 }
 

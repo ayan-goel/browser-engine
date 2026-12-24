@@ -97,6 +97,7 @@ pub(super) fn block(
     }
     let child = std::mem::replace(&mut flow.block, parent);
     start.close(child, &mut flow.block, style, &mut flow.scene, link);
+    group::close(&mut flow.scene, start.first, style);
 }
 
 #[cfg(test)]

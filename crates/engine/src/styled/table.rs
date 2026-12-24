@@ -101,6 +101,10 @@ pub(super) struct Grid<'a> {
 }
 
 impl<'a> Grid<'a> {
+    pub fn style(&self) -> &'a Computed {
+        self.owner.style
+    }
+
     // Shared borders replace the table's own padding and border.
     fn frame(&self) -> Owner<'_> {
         match &self.collapsed {

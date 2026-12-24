@@ -65,6 +65,8 @@ pub(super) fn place<'a>(
             Job::Point(point) => point,
             Job::Header(index) => {
                 let layer = &mut layers[index];
+                let own = input.styles[&layer.id].opacity();
+                layer.fade(own * group::around(input, layer.id));
                 layer.place(scene, input.styles[&layer.id].top(), &mut sticky);
                 continue;
             }
@@ -111,6 +113,7 @@ pub(super) fn place<'a>(
         let first = scene.items.len();
         let height = scene.height;
         atomic::append(scene, child.scene, 0., 0.);
+        group::wrap(&mut scene.items, first, group::around(input, point.id));
         if containing.fixed {
             // Fixed descendants paint in the viewport even if all ordinary
             // content has scrolled away. They never extend the scroll range.

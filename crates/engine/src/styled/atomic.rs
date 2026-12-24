@@ -188,6 +188,7 @@ impl<'a> Suspended<'a> {
             scene.height = rect.y + rect.height;
             child.scene.height = child.scene.height.max(child.block.y);
             placement::append(&mut scene, child.scene, edge.left(), margin.top + inset.top);
+            group::close(&mut scene, 0, edge.style);
             if side != Float::None {
                 flow.place_float(side, margin.left + rect.width + margin.right, total, scene);
                 return self.outer;

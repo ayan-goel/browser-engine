@@ -162,6 +162,7 @@ impl<'a> Replacement<'a> {
                 flow.block = parent;
             }
         }
+        group::close(&mut flow.scene, first, edge.style);
     }
 }
 

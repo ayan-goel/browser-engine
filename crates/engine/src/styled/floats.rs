@@ -83,6 +83,13 @@ impl Flow<'_> {
         self.scene.height = self.scene.height.max(bottom);
     }
 
+    /// Emit finished floats now, while they keep excluding later lines.
+    pub(super) fn flush_floats(&mut self) {
+        if let Some(floats) = &mut self.floats {
+            self.scene.items.append(&mut floats.paint);
+        }
+    }
+
     pub(super) fn contain_floats(&mut self) {
         // Ordinary descendants share the same absolute edges. Only the
         // independent owner consumes the remaining margin-box height.

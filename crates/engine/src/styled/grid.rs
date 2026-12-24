@@ -185,6 +185,7 @@ impl<'a> Rows<'a> {
             // transparent space. Paint below descendants in source order.
             fallback = rect.y + rect.height;
             boxes::paint_edges(&mut row.scene, 0, rect, style, style.border_width, link);
+            group::close(&mut row.scene, 0, style);
         }
         let y = self.container.y + offset;
         // Inline grids align to the first row, even when later rows have

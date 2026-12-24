@@ -130,8 +130,10 @@ impl Cursor<'_> {
             }
             // Append in source order, so overlap, links and text order never
             // depend on where alignment moved a box.
+            let first = scene.items.len();
             item.paint(scene, y, height);
             atomic::append(scene, layer.scene, 0., y);
+            item.close(scene, first);
         }
         baseline.map(|(y, _)| y)
     }

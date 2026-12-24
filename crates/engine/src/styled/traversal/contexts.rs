@@ -104,6 +104,9 @@ impl<'a> Contexts<'a> {
         self.suspended
             .push(lines.finish_block(flow, Default::default()));
         flow.contain_floats();
+        if let Some(scope) = group::Scope::begin(flow, grid.style()) {
+            pending.push(Visit::Group(scope));
+        }
         self.block_style = grid.open(flow, self.block_style, pending, width, widths);
         lines.enter(self.block_style);
     }
@@ -180,6 +183,7 @@ impl<'a> Contexts<'a> {
                 lines.end(edge, flow);
             }
             Visit::Transform(scope) => scope.finish(flow),
+            Visit::Group(scope) => scope.finish(flow),
             Visit::Close(start, parent, outer, link) => {
                 let resume = self
                     .suspended

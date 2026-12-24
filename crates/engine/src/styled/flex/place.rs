@@ -71,6 +71,13 @@ impl ItemBox<'_> {
             .unwrap_or_else(|| self.tall.fit((line - self.vertical()).max(0.)))
     }
 
+    /// Fade a finished item. Tables fade in their own wrapper.
+    pub(super) fn close(&self, scene: &mut Scene, first: usize) {
+        if let Some(edge) = self.edge {
+            group::close(scene, first, edge.style);
+        }
+    }
+
     // The caller supplies the used content height, already stretched where
     // alignment asks for it, and the item's outer top edge.
     pub fn paint(&self, scene: &mut Scene, top: f64, height: f64) -> Option<f64> {
@@ -132,18 +139,21 @@ impl Cursor<'_> {
             let end = scene.items.len();
             baseline = baseline.or(item.paint(scene, top, item.stretched(line)));
             scene.items[item.first..].rotate_left(end - item.first);
+            item.close(scene, item.first);
         } else if let Some(first) = self.items.first() {
             // Interleave multiple layers in one pass. Negative margins
             // can cause later items to overlap earlier descendants.
             let end = scene.items.len();
             let mut content = scene.items.split_off(first.first).into_iter();
             for (i, item) in self.items.iter().enumerate() {
+                let start = scene.items.len();
                 let bottom = item.paint(scene, top, item.stretched(line));
                 if i == 0 {
                     baseline = baseline.or(bottom);
                 }
                 let next = self.items.get(i + 1).map_or(end, |i| i.first);
                 scene.items.extend(content.by_ref().take(next - item.first));
+                item.close(scene, start);
             }
         }
         flow.atomic.first_baseline = self.previous.or(baseline);

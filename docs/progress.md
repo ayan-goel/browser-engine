@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Opacity groups
+
+**2026-12-24 · Revision 0.99-content.4 · M6 · X1, R05–R09, S03, V01–V04**
+
+[Fade an element with its contents](decisions/242-generated-content.md#opacity-groups)
+by mixing painted pixels with a copy of the area beneath. Copies, depth
+and mixed pixels are limited before the work. Positioned and sticky
+descendants fade as separate groups, which differs from CSS where they
+overlap a faded ancestor.
+
+All 37 [authored pairs](../tests/compat/box_effects.md) match literal
+colors, 24 of them new. On Linux every engine test and strict Clippy
+passed in debug. The guest matched native bytes for nested groups, both
+sides of the depth limit and the earlier sticky and float pages. No Mac run.
+
 ## Hidden boxes
 
 **2026-12-24 · Revision 0.99-content.3 · M6 · X1, R05–R09, B04–B05, S03, V01–V04**
