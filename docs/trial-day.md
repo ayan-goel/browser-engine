@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-24 · Revision 0.98-m04.1 · M4 · Not ready to run**
+**2026-12-24 · Revision 1.01-live.1 · M4 · Not ready to run**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -17,10 +17,9 @@ Do not start step 1 until every row is closed in a reviewed commit.
 | Open | Why it stops the trial |
 | --- | --- |
 | Amazon's policy page answered HTTP 403 | Every batch needs all six sources. Ayan has not answered [Q5](first-load.md#questions-for-ayan) |
-| No way to read the schema and policies a batch fetched | The [field table](decisions/240-trial-evidence.md#reading-the-list) and the terms cannot be reviewed from a digest |
-| No tool moves a staged set into the bundle | Step 9 has no command |
-| No trial build, recipe or signed app | Steps 10 to 12 have no command. Items 3 to 5 and 17 to 20 |
-| Self-audit, versions and signed checks | Items 21 to 24 |
+| The policy pages of a batch cannot be read afterwards | Step 7 needs the exact terms, and only their digest and a few lines remain. The schema is kept since [ADR 244](decisions/244-live-path-app.md) |
+| The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
+| Self-audit, versions and signed checks | Items 4, 5 and 21 to 24 |
 
 Never let these happen, whatever a step says:
 
@@ -54,7 +53,7 @@ Expect exactly `same`. Stop if any file is listed.
 shasum -a 256 -c crates/tls/tests/issuers/SHA256SUMS tests/ct-reference/SHA256SUMS
 ```
 
-Expect `Ran 59 tests`, then `OK`, then three lines ending in `: OK`.
+Expect `Ran 65 tests`, then `OK`, then three lines ending in `: OK`.
 
 **3. Private record and daily limit.** This prints no evidence.
 
@@ -66,7 +65,8 @@ print("snapshots",len(r["snapshots"]),"due",time.time()-r["attempt"]>=86400)'
 ```
 
 Expect `record.json`, a line starting `drwx------`, the line `-rw------- 1`
-and `snapshots 0 due True`. Stop on any other file, permission or count.
+and `snapshots 0 due True`. From the second batch on, `schema.json` is listed
+too. Stop on any other file, permission or count.
 
 **4. Clock.** Run `date -u` and compare it with a phone. Stop if they differ
 by more than a minute. Do not change the clock.
@@ -136,6 +136,7 @@ apple assetVersion ASSET
 apple fetched at SECOND
 schema SIZE SHA256
 schema fields [NAMES]
+schema kept for review
 amazon_policy SIZE SHA256
 amazon_policy policy notices [TEXT]
 apple_policy SIZE SHA256
@@ -159,13 +160,21 @@ print its own version lines.
 | `version` below 525 or `assetVersion` below 33 | Older than the first batch | Stop |
 | `Staged one verified offline snapshot` | A review already exists | Stop. The source is not the reviewed one |
 
-**7. Review.** A person compares the schema with the
+**7. Review.** Print the kept schema. This reads one private file.
+
+```sh
+/opt/homebrew/bin/python3 -IB maintenance/trial/schema.py | less
+```
+
+Expect a first line that equals the receipt's `schema SIZE SHA256` line. Stop
+if it differs. A person then compares the schema with the
 [field table](decisions/240-trial-evidence.md#reading-the-list), reads both
 policies and copies the digests and versions into one
 [`APPROVED` entry](decisions/238-ct-freshness.md#what-a-reviewer-must-fill-in).
 This goes in its own reviewed commit, which also changes the test that
 requires `None`. That commit becomes `REVIEWED`. Stop if anything is unclear.
-**There is no way to read the schema from a batch yet.**
+**The two policies are not kept, so their exact text still cannot be read
+from a batch.**
 
 ## Batch 2, on the trial day
 
@@ -195,14 +204,55 @@ Waiting for a new batch takes another day.
 
 ## The single load
 
-**9. Fill the bundle.** Put the page, digests, fetch second and lowest
-versions in the one [compiled constant](decisions/240-trial-evidence.md#what-a-person-must-do-on-the-day).
-Include the bytes from a private folder and never commit them. **No command
-exists. Stop.**
+Keep one Terminal window for steps 9 to 12 and set these once.
 
-**10. Build and sign.** One recipe, network permission on the broker only,
-then every permission and denial check on that exact file (items 25, 26
-and 28). **No command exists. Stop.**
+```sh
+umask 077
+export TRIAL_PAGE=https://valid.rootca3.demo.amazontrust.com/
+export TRIAL_EVIDENCE_DIR=~/Library/BrowserEngineTrialBundle
+RECEIPT="<path of the batch 2 receipt from step 8>"
+P=crates/platform-macos/LivePath
+```
+
+**9. Fill the bundle.** This checks the staged set, the review, both
+signatures, all dates and the receipt again. It writes three private files
+to a new folder and prints one Rust constant without any publisher bytes.
+
+```sh
+/opt/homebrew/bin/python3 -IB maintenance/trial/bundle.py "$TRIAL_PAGE" "$RECEIPT" >"$TRIAL_EVIDENCE_DIR.rs"; echo "exit $?"
+grep -E 'host|path|fetched|version' "$TRIAL_EVIDENCE_DIR.rs"; ls -l "$TRIAL_EVIDENCE_DIR"
+```
+
+Expect `exit 0`, this page's host and path, the fetch second of batch 2 and
+three files with mode `-rw-------`. Stop on `No bundle.` with any reason.
+
+A person then replaces the `None` line of
+[material.rs](../crates/tls/src/certificate/trial/material.rs) with that text
+and changes the last check of [trial-evidence.sh](../tests/trial-evidence.sh)
+and the test that expects an empty bundle, in one reviewed commit. It holds
+digests, dates and the page, never a publisher's file. Set
+`export TRIAL_COMMIT="$(git rev-parse HEAD)"` and confirm it is the reviewed
+commit. Then ask the [lock](decisions/244-live-path-app.md#the-locked-recipe).
+
+```sh
+rm "$TRIAL_EVIDENCE_DIR.rs"; python3 -IB $P/ready.py
+```
+
+Expect `One page, one commit and matching evidence:` and the page. **Today it
+prints `Trial build refused. the evidence bundle is empty`. Stop.**
+
+**10. Build and sign.** First repeat every offline check on this commit, with
+no network permission. Then build the one trial app. Only its broker service
+gets permission to connect out. This does not open it.
+
+```sh
+make live-path-test && python3 -B tests/live-path/native.py --signed && echo checked
+sh $P/activate.sh
+```
+
+Expect `checked`, then a line that starts `Checked five roles, exact grants`
+and ends with the app digest, then `Packaged target/live-path/trial/Browser.app`.
+Stop on anything else. Items 25, 26 and 28 apply to this exact file.
 
 **11. Ask Ayan for the final go.** Send him this, filled in, after steps 1 to
 10 passed on the same day:
@@ -214,15 +264,30 @@ and 28). **No command exists. Stop.**
 Go on only after a clear yes to **that** page, build and time. No answer, a
 question or an earlier yes means stop. If anything is rebuilt, ask again.
 
-**12. Load once.** Check `minutes left` again and stop below 15. Start the
-approved app, open the address once and record what item 30 lists. **No
-command exists. Stop.**
+**12. Load once.** This is Ayan's hard stop. Without his clear yes to step 11,
+do not run it. Check `minutes left` again and stop below 15.
+
+```sh
+sh $P/open.sh
+```
+
+It repeats the lock and the permission check, then prints the page, commit and
+app digest. Compare all three with the message Ayan answered. A person types
+`open once` and the first 12 characters of the digest. The app then opens
+once. Submit the address once and record what item 30 lists. A second run
+refuses with `an opened trial`. Never delete that mark to run it again.
 
 - Stop if macOS asks for any permission, including local network access.
 - Stop if the address shown is not exactly the approved one.
 - Close the app after one result, whether the page, a blank view or an
   error. Do not reload. A refusal is a valid result.
 
-**13. Retire.** Delete the trial app and its copy of the evidence whatever
-happened. Keep the receipts and the private record. Restore the empty bundle
+**13. Retire.** Delete the trial app, its child and its copy of the evidence
+whatever happened.
+
+```sh
+rm -rf target/live-path/trial target/network-child "$TRIAL_EVIDENCE_DIR"
+```
+
+Keep the receipts and the private record. Restore the empty bundle
 and its guard, then record the result in [progress](progress.md).

@@ -185,9 +185,10 @@ that thread. The broker child does the same. A worker whose native code
 had been taken over could ignore it. Its limits would still apply, and
 it would hold only what it already had.
 
-The compiled-reply child is the only broker child that this launch starts.
-The [network child](093-live-broker.md) does not install these limits yet.
-It must before anything launches it.
+The ordinary services start only the compiled-reply child. The
+[network child](093-live-broker.md) installs the same limits since
+[ADR 244](244-live-path-app.md), whose separate trial app can start it
+without a network permission.
 
 Results are in [the progress log](../progress.md#verified-worker-launch) and
 the steps in [the verification guide](../verification.md#verified-launch-study).

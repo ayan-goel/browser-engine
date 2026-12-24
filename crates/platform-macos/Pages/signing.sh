@@ -1,12 +1,17 @@
-# Sourced by the two-service build and the nested broker build.
+# Sourced by the two-service build, the nested broker build and the trial app.
 # Ad hoc tests and locally developer-signed tests never share containers.
 select_signer() {
     identity=-
     identifier=local.browser-engine.rust
     case "$1" in
         --composition) ;;
-        --signed-composition)
-            identifier=local.browser-engine.rust.signedpages
+        --live-path) identifier=local.browser-engine.livepath ;;
+        --signed-composition|--signed-live-path|--live-trial)
+            case "$1" in
+                --signed-composition) identifier=local.browser-engine.rust.signedpages ;;
+                --signed-live-path) identifier=local.browser-engine.livepath.signed ;;
+                --live-trial) identifier=local.browser-engine.livepath.trial ;;
+            esac
             identity=$(security find-identity -v -p codesigning |
                 awk '/"Apple Development:/ {print toupper($2)}')
             test "${#identity}" = 40 && printf '%s' "$identity" | grep -Eq '^[0-9A-F]{40}$' || exit 1

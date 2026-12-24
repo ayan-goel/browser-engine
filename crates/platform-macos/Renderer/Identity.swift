@@ -2,7 +2,13 @@ import Foundation
 import Security
 
 enum Identity {
-    #if LOCAL_DEVELOPMENT && PAGE_COMPOSITION
+    #if LIVE_TRIAL
+    static let client = "local.browser-engine.livepath.trial"
+    #elseif LIVE_PATH && LOCAL_DEVELOPMENT
+    static let client = "local.browser-engine.livepath.signed"
+    #elseif LIVE_PATH
+    static let client = "local.browser-engine.livepath"
+    #elseif LOCAL_DEVELOPMENT && PAGE_COMPOSITION
     static let client = "local.browser-engine.rust.signedpages"
     #elseif LOCAL_DEVELOPMENT
     static let client = "local.browser-engine.rust.signedcheck"

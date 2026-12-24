@@ -9,3 +9,9 @@ network-child:
 		--target-dir $(NETWORK_CHILD) -p broker --bin network-broker --features network-child
 	@if sh tests/network-child.sh $(NETWORK_CHILD)/release/network-broker 2>/dev/null; then \
 		echo 'The build guard no longer recognizes the network child.' >&2; exit 1; fi
+
+# Linux only. The child has no resolver there, so it can reach nothing.
+.PHONY: network-child-check
+network-child-check: network-child
+	cargo run --locked --offline --release -p broker --example child-check -- \
+		$(CURDIR)/$(NETWORK_CHILD)/release/network-broker

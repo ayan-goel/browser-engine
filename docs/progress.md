@@ -8,6 +8,79 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Address bar to page session
+
+**2026-12-24 · Revision 1.01-live.1 · M4 · A03, B06–B09, F02–F03, N01–N05, S01–S04**
+
+A [separate trial app](decisions/244-live-path-app.md) connects the Field
+Notes address bar and tabs to the existing page session and both offline
+services. `make browser` and `make local-browser` gain none of it. This
+finishes items 17 to 20 of the [first load list](first-load.md) as far as
+they go offline. No permission changed, no host was contacted and no build
+with a network permission exists.
+
+- The [network child](decisions/093-live-broker.md) installs the worker
+  limits before anything else and runs behind the same confirmed launch and
+  accounting. Both were missing before.
+- A new set of [compiled replies](../crates/broker/examples/trial-replies.rs)
+  has a page in the candidate's shape and 13 bad answers. A ledger ends the
+  child on any request it did not plan.
+- The [network recipe](decisions/244-live-path-app.md#the-locked-recipe) is
+  written and refuses at its first check, since the evidence bundle is empty.
+  Starting the app needs one more step that only a person can type.
+- The maintenance tool keeps the latest fetched CT schema in its private
+  folder. The policy pages are still discarded under [ADR 160](decisions/160-trial-maintenance.md),
+  so their exact text cannot be reviewed from a batch. A new
+  [bundle tool](../maintenance/trial/bundle.py) turns a staged set into the
+  compiled constant. The [runbook](trial-day.md) has commands for steps 9, 10
+  and 12, and its hard stop at step 11 is unchanged.
+
+**Mac.** On macOS 27.2.1 arm64, `make live-path-test` passed ad hoc and with
+the local development identity at `50c62c2`, whose code this change set keeps.
+Three variants of five programs each held exactly their sandbox grants. Only
+the child of one variant contained socket code. In that run:
+
+- A page in the candidate's shape loaded from the start page with one request
+  per part. Redirect, Back, reload, scroll, zoom, a link, two tabs and both
+  crossings to bundled pages passed.
+- 13 bad answers kept the old page and pixels and sent one request each. The
+  slow one ended at the 10 s header limit.
+- Stop met a running load 32 and 33 times out of 40 and no late page
+  appeared. Closing a tab or window ended the child too.
+- The real network child failed at its first lookup of a reserved name. A
+  probe in the child's place was refused both files, a connection and a
+  listener that heard nothing.
+- With history consent on, no web address or title was recorded.
+
+`make browser` still holds only the sandbox grant and no session or service
+code. The ordinary self-test and the Rust broker tests passed.
+
+**One unexplained miss.** The first run of the existing [composition load check](../tests/composition/load.py)
+failed with `Unexpected worker counts 8 and 0`. Its sampler never saw the
+renderer worker. Three more runs of the same commit passed. The check was
+not changed. The sampler takes one look about every 20 ms, so a miss is
+possible, but the cause was not proven.
+
+**Found and fixed.** A closed tab that showed a web page could be reopened
+with a dead session, because the reader keeps any tab while no history
+removal is running. Three expectations in the new checks were wrong and were
+corrected: a redirect to the visible page adds no history entry, parts from
+another site are dropped before the broker sees them, and a page is drawn
+again when the notice row changes its height.
+
+**Linux.** All 81 broker unit tests, 18 driver tests and three example
+self-checks passed in debug and release, with 65 maintenance tests, seven
+lock and inspection tests and two bridge tests. The maintenance tests made no
+network call under `strace`. The real child ran there under the service's
+launch, limits and accounting, without a resolver. A filled synthetic bundle
+compiled with both trial switches in a deleted copy, by `cargo check` only.
+
+**Open.** The network recipe was never run, so its signing and the typed
+start are checked by reading and by their refusals only. No person used the
+app, and VoiceOver reads no text of a web page. The candidate's table will
+show as running text, and a stylesheet or logo named by a full address will
+be missing. The whole workspace suite was left to the lead.
+
 ## Panel folder records
 
 **2026-12-24 · Revision 1.00-trace.1 · M5 · B12, S01–S02**

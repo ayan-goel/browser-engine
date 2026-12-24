@@ -102,6 +102,9 @@ The [guard](../../tests/network-child.sh) refuses any other recipe that names
 it, an app dependency on the broker, a tracked network entitlement and any
 built artifact that contains the child. The app and study builds run it.
 
+[ADR 244](244-live-path-app.md) later allowed two more scripts to name this
+child and one file to hold the network grant, all for a separate trial app.
+
 ## What activation still needs
 
 1. **Owner gates.** M2 accepted, [local signing](086-production-launch.md)

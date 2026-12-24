@@ -3,6 +3,13 @@ import Foundation
 enum BrokerPins {
     static let service = Identity.client + ".broker"
     static let child = service + ".child"
+    // Only the recipe that packages the real child names it. A wrong choice
+    // starts nothing, because the sealed hash covers one exact program.
+    #if LIVE_SOCKETS
+    static let tool = "Contents/MacOS/Network"
+    #else
+    static let tool = "Contents/MacOS/Controlled"
+    #endif
 
     static func caller() -> String? {
         Identity.clientRequirement(from: .main)

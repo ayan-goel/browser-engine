@@ -167,7 +167,8 @@ test peer. No application linkage or live mode. See [ADR 037](../decisions/037-c
 ## Network child
 
 [live.rs](../../crates/broker/src/live.rs) holds the public driver and the
-`network-broker` entry. It is not activated. See [ADR 093](../decisions/093-live-broker.md).
+`network-broker` entry. It is not activated. See [ADR 093](../decisions/093-live-broker.md). It installs the [worker
+guard](../../crates/broker/src/ipc/guard.rs) first, and the [trial app](shell.md#trial-app) can package it without a permission.
 Start with `Broker::public()` and `Intent::Live`. For each dispatched hop the
 driver checks `tls::Moment`, takes the name from `unresolved_host`, looks it
 up, pins the complete set and connects through [Sockets](../../crates/broker/src/sockets.rs).

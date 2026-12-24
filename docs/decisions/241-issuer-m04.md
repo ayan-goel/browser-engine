@@ -101,9 +101,11 @@ candidate's logo type was not checked, so it may be missing.
    cannot happen under today's rule. Only Ayan can change that rule.
 2. **Amazon's policy page blocks every batch.** It answered HTTP 403, and one
    missing source refuses the whole set. Question 5 is still unanswered.
-3. **Nobody can read the schema from a batch.** The tool prints a digest and
-   the top field names, then discards the bytes. The field table of
-   [ADR 240](240-trial-evidence.md#reading-the-list) cannot be compared that way.
+3. **Nobody can read the schema from a batch.** Solved for the schema by
+   [keeping it privately](160-trial-maintenance.md#local-record). The two policy
+   pages are still discarded. Until then the tool printed a digest and
+   the top field names, then discarded the bytes. The field table of
+   [ADR 240](240-trial-evidence.md#reading-the-list) could not be compared that way.
 
 ## Alternatives
 

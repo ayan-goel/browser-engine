@@ -88,7 +88,12 @@ final class ModeLabel: NSTextField {
     private var privateMode = false
 
     convenience init(privateMode: Bool) {
-        self.init(labelWithString: privateMode ? "Private · Offline" : "Offline")
+        #if LIVE_TRIAL
+        let reach = "One-page trial"
+        #else
+        let reach = "Offline"
+        #endif
+        self.init(labelWithString: privateMode ? "Private · " + reach : reach)
         self.privateMode = privateMode
         font = Face.text(12, .medium)
         textColor = color

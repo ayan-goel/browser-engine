@@ -47,7 +47,11 @@ extension ReaderSnapshot {
         context.interpolationQuality = .none
         context.draw(bitmap, in: bounds)
         context.restoreGState()
+        drawThumb(in: bounds)
+    }
 
+    @MainActor
+    func drawThumb(in bounds: NSRect) {
         let height = scene.height * zoom
         if height > bounds.height {
             let thumb = max(25, bounds.height * bounds.height / height)

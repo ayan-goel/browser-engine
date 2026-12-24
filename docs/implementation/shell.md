@@ -214,3 +214,21 @@ The [pipe](../../crates/platform-macos/LocalFile/WorkerPipe.swift) sizes
 every read from the host's own request. The [run](../../crates/platform-macos/LocalFile/LocalRun.swift)
 sends one operation at a time, merges view changes and schedules page
 timers. It knows no path. See [ADR 235](../decisions/235-local-file.md).
+
+## Trial app
+
+Only the [separate target](../../crates/platform-macos/LivePath/build.sh)
+defines `LIVE_PATH`. Without it the shared host files compile as before.
+
+| Part | Job |
+| --- | --- |
+| [LiveTab](../../crates/platform-macos/LivePath/LiveTab.swift) | One tab's session, on the main thread. Joins its state with the bundled reader's frame |
+| [LiveHub](../../crates/platform-macos/LivePath/LiveHub.swift) | The one broker client and renderer client, call order, leases and confirmed releases |
+| [LivePage](../../crates/platform-macos/LivePath/LivePage.swift) | Checked frames of the committed page, scroll and clicks |
+| [LiveFailure](../../crates/platform-macos/LivePath/LiveFailure.swift) | The browser's words for each reason |
+| [Bridge](../../crates/platform-macos/LivePath/bridge.rs) | One Rust archive and the address decision |
+| [Broker recipe](../../crates/platform-macos/LivePath/broker.sh) | The broker service with one of three children |
+| [Lock](../../crates/platform-macos/LivePath/ready.py), [recipe](../../crates/platform-macos/LivePath/activate.sh), [start](../../crates/platform-macos/LivePath/open.sh) | The trial day, refused today |
+
+`ReaderPage` offers each action to the live tab first and passes each bundled
+frame through it. See [ADR 244](../decisions/244-live-path-app.md).

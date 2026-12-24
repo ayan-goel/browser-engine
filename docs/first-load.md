@@ -1,6 +1,6 @@
 # What stands between main and one live page
 
-**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 16 updated 2026-12-24.**
+**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 20 updated 2026-12-24.**
 **The exact steps are in the [trial runbook](trial-day.md), which stops first.**
 
 The goal is one public HTTPS page, opened once by hand on the development
@@ -43,7 +43,7 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | 6 | TLS 1.3, path, name, time and [exclusion checks](decisions/103-certificate-status.md) | Done |
 | 7 | [Signature checks on embedded CT timestamps](decisions/239-sct-verifier.md), tested offline | Done |
 | 8 | Accept our own CT code for a live load, as a refusal only. Ayan said yes (Q2) | Done |
-| 9 | Turn a reviewed Apple list into the verifier's log set. The [strict reader](decisions/240-trial-evidence.md#reading-the-list) passes on synthetic lists. Left: compare its fields with Apple's schema, which we do not hold | Offline, then item 13 |
+| 9 | Turn a reviewed Apple list into the verifier's log set. The [strict reader](decisions/240-trial-evidence.md#reading-the-list) passes on synthetic lists. The tool now [keeps the schema](decisions/160-trial-maintenance.md#local-record) of each batch. Left: compare its fields with Apple's schema, which we do not hold yet | Offline, then item 13 |
 | 10 | Let the day's verified data reach the broker. Ayan approved it for the one load (Q3), and [the route](decisions/240-trial-evidence.md#the-bundle) exists with an empty bundle. Left: fill it from the reviewed fetch | Trial day |
 | 11 | Repeat the age, rollback and signature checks at the point of use, including the issue time that webpki [ignores](decisions/103-certificate-status.md#fresh-status-remains-open). Done for synthetic data and one compiled page. Left: real lists, their cost and the trial recipe of item 19 | Offline |
 | 12 | Record whether we may keep and use the Apple and Amazon data | Ayan, Q4 |
@@ -60,10 +60,10 @@ lists then last at most 24 hours, so the load must follow within that day.
 | 14 | [Page session](decisions/095-page-session.md), [wire format](decisions/097-broker-service.md) and [signed composition](decisions/096-signed-pages.md) with compiled replies | Done |
 | 15 | Choose the page. Its certificate must come from [Amazon ECDSA 256 M04](decisions/241-issuer-m04.md) under Amazon Root CA 3, the only approved pair. The [candidate](#candidate-first-page) does. Left: the final go on the day | Ayan, Q9 |
 | 16 | Check the page against our limits before the day: HTML up to 64 KiB, each sheet up to 64 KiB, 1 MiB in total, [reviewed headers](decisions/097-broker-service.md#static-response-policy), P-256 and AES-128-GCM, readable without scripts. The candidate's certificate [passed](decisions/241-issuer-m04.md#the-leaf-seen-there). Its stylesheet, logo and GET headers are unchecked, and reading contents needs a new yes | Offline |
-| 17 | Connect the address bar to the page session. [Browser.app](decisions/109-isolation-matrix.md) contains no session or services, and its [address policy](../crates/browser/src/entry.rs) sends nothing | Offline |
-| 18 | Package the real network child. The service [launch](decisions/236-worker-contract.md#as-built) is ready and tested with the compiled-reply child. No recipe packages [the other one](../tests/network-child.mk), which must first install the worker limits | Offline |
-| 19 | Write the separate trial build that would give the broker network permission. Keep it unsigned and unrun. The [build guard](../tests/network-child.sh) must change in the same commit | Offline |
-| 20 | Pass N2 and N3 through that app with compiled replies, including redirects, bad peers and no second request | Offline |
+| 17 | Connect the address bar to the page session, in a [separate trial app](decisions/244-live-path-app.md) with compiled replies. [Browser.app](decisions/109-isolation-matrix.md) still contains no session or services and sends nothing | Done |
+| 18 | Give the network child the worker limits, verified launch and accounting of the compiled-reply child, and [package it](decisions/244-live-path-app.md#three-broker-children) without a network permission, where a lookup fails | Done |
+| 19 | Write the separate trial build that would give the broker network permission. The [recipe](decisions/244-live-path-app.md#the-locked-recipe) exists unsigned and unrun, and refuses while the bundle is empty | Done |
+| 20 | Pass N2 and N3 through that app with compiled replies, including redirects, bad peers and no second request. [Shown](progress.md#address-bar-to-page-session) on an offline build. Item 24 repeats it on the final one | Done |
 | 21 | Close or waive the rest of [M2](gates.md#m2--shell-and-privacy), which must be accepted before M4 | Ayan, Q7 |
 
 ## 4. The exact build

@@ -7,7 +7,7 @@ guard let root = Bundle.main.object(forInfoDictionaryKey: "AccessRoot") as? Stri
       let port = UInt16(raw), let checks = AccessChecks.attempts(root, port: port),
       AccessChecks.denied(checks) else { exit(1) }
 #endif
-let executable = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/Controlled")
+let executable = Bundle.main.bundleURL.appendingPathComponent(BrokerPins.tool)
 // Rust calls this for each paused child, before the child gets a request.
 // Build the rule again each time from this service's sealed Info.plist.
 let configured = executable.withUnsafeFileSystemRepresentation { path in

@@ -36,6 +36,10 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         guard !privateMode, library?.clearing != true, let frame = try? page.snapshot() else {
             return false
         }
+        #if LIVE_PATH
+        // A web page's session ended with its tab. Nothing is left to reopen.
+        guard frame.url.hasPrefix("fixture://reader/") else { return false }
+        #endif
         // The current address alone misses hidden Back and Forward entries.
         // Block matching closes and reopens until the disk result is known.
         guard let key = library?.removingVisit else { return true }
@@ -148,6 +152,9 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         // A retained tab can outlive a close and be reopened without a new
         // local snapshot. Retire its old delivery independently of the view.
         page.retireStudyDelivery()
+        #elseif LIVE_PATH
+        // A live page is never kept for reopening. Release its services now.
+        page.live.close()
         #endif
         let removed = tabs.remove(at: selected)
         rail.remove(removed.button)
@@ -177,6 +184,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
             tab.page.stopLoading()
             #if PAGE_STUDY
             tab.page.retireStudyDelivery()
+            #elseif LIVE_PATH
+            tab.page.live.close()
             #endif
         }
         librarySheet?.dismiss()

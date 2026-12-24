@@ -224,6 +224,7 @@
 | [241 · M04 as the leaf issuer](241-issuer-m04.md) | Owner decision, offline code | M4, F03, S03–S04, M04 pin replacing M03, leaf rules, allowed page types and open trial problems |
 | [242 · Generated content and box effects](242-generated-content.md) | Offline fixtures | M6, X1, R05–R09, B04–B05, B10, S03, V01–V04, pseudo-element boxes in a layout overlay, scoped counters, marked generated text, hidden boxes, opacity groups and outer shadows |
 | [243 · Explicit grid tracks](243-grid-tracks.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, bounded track lists, sparse placement, track sizing and alignment on both axes |
+| [244 · Trial app for the page session](244-live-path-app.md) | Offline, network recipe locked | M4, A03, B06–B09, F02–F03, N01–N05, S01–S04, address bar and tabs, three broker children, exact request ledger and the lock before any network grant |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

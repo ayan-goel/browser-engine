@@ -45,7 +45,8 @@ class PublicText(HTMLParser):
 
 
 def describe(key, data):
-    # Report only bounded public metadata. Never save unreviewed responses
+    # Report only bounded public metadata. The schema alone is also kept, as
+    # inert bytes for review. Never save another unreviewed response
     # or accept operator names, links or publisher text as instructions.
     print(key, len(data), digest(data))
     if key in {"apple", "schema"}:
@@ -96,6 +97,10 @@ def refresh(folder, get, verify, clock):
                 if key in ISSUERS:
                     record = verify(key, raw, clock())
                     print(key, "signature and dates accepted", record["issued"], record["expires"])
+                if key == "schema":
+                    # Before any verdict, so a refused batch can be reviewed.
+                    state.keep_schema(raw)
+                    print(key, "kept for review")
                 if key == "apple":
                     fetched = started
                     print(key, "fetched at", fetched)
