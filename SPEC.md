@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-document.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.96-notes.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -50,15 +50,14 @@ pages must look distinctive, beautiful and polished as one browser. Avoid generi
 AI-default styling. Before UI work, read and apply `frontend-ui-engineering` and
 use `blob:designs` for mockups. Study real browsers and design systems, mock
 multiple options before building and compare the result with screenshots.
-Start [M7](docs/decisions/191-reader-chrome.md) with offline alternatives for browser-owned chrome. Compare
-expanded and compact layouts, privacy and failure states against the
-existing reader. Keep the signed reader and its behavior unchanged
-during design. In the offscreen study only, let a new tab show the
-three bundled chapters. Publish the selected page and address together
-after delivery. In the expanded rail, test independent local readers
-with retained zoom and scroll. Bind selection and close actions to
-current controls. Background completion must preserve the foreground
-address and selection. Keep the private study free of Library destinations.
+The owner chose the [Field Notes direction](docs/decisions/234-field-notes-app.md)
+on 2026-12-23 from two [compared layouts](docs/decisions/191-reader-chrome.md).
+Use a pine tab rail with an ivory selected sheet and folded page numbers.
+Keep native window buttons in a titled window, 44 pt targets, visible focus
+and Reduce Motion. Below 900 pt or 480 pt high, open the same rail over the
+page. Keep one set of tabs, one address field and one Library behind both
+arrangements. Never let the chrome style, resize or read the page beyond
+its viewport. Compare each implemented state with its mockup.
 Full M7 acceptance still requires M6 and D1 evidence.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
@@ -1250,6 +1249,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-notes.1 | 2026-12-23 | [Field Notes rail and address row](docs/progress.md#field-notes-rail-and-address-row) replace the tab strip and toolbar in the app after the owner's choice (M7, D01, B01–B05). |
 | 0.95-document.1 | 2026-12-23 | [Offline document study](docs/progress.md#offline-document-study) checks a single runtime fixture and final frame in a disposable worker (M5, A03, J01–J03, S01–S03, R08, V01). |
 | 0.95-shape.1 | 2026-12-23 | [Pinned complex shaping](docs/progress.md#pinned-complex-shaping) compares Hebrew clusters, offsets and face resolution (M6, R05–R09, S03). |
 | 0.95-glyphs.1 | 2026-12-23 | [Positioned RTL glyphs](docs/progress.md#positioned-rtl-glyphs) bound supplied design units and use the Rust mask pipeline offline (M6, R07, S03, V01–V02). |

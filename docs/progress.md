@@ -8,6 +8,32 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Field Notes rail and address row
+
+**2026-12-23 · Revision 0.96-notes.1 · M7 · D01, B01–B05**
+
+The owner chose Field Notes at 2:08 PM ET. [ADR 234](decisions/234-field-notes-app.md)
+moves it into the app. Sixteen mockups of the states the study never
+covered came first, in light and dark: crowded tabs, the compact drawer,
+private and minimum windows, a long draft, failure with Find, Library and
+Settings. The [rail](../crates/platform-macos/TabRail.swift) replaces the
+tab strip and the [address row](../crates/platform-macos/Toolbar.swift)
+replaces the toolbar. They land together because the old toolbar could not
+fit 440 pt beside the native window buttons.
+
+[Chrome checks](../crates/platform-macos/ChromeChecks.swift) cover native
+buttons free of browser controls at two sizes, clicks through the hidden
+title bar, 16 tabs, selection, closing, the drawer, focus and Escape.
+Two existing checks changed with the design. The overflow check reads the
+rail instead of the strip. The spoken order now lists the rail first at
+1,052 pt and the tab count first at 440 pt. The signed diagnostics widen
+their window by the rail so the raster stays 1,024 pt wide. No assertion
+about addresses, drafts, history or stale actions changed.
+
+On the Mac with Rust 1.88.0, the native self-test, the reader action shell
+and the navigation suite with fixture replies passed in debug builds. All
+windows stayed offscreen.
+
 ## Offline document study
 
 **2026-12-23 · Revision 0.95-document.1 · M5 · A03, J01–J03, S01–S03, R08, V01**

@@ -14,6 +14,7 @@ extension ReaderWindow: NSMenuItemValidation {
         text.invalidateDocument()
         page.send("reload")
     }
+    @objc func stopPage() { page.stopLoading() }
     @objc func larger() { page.send("zoom-in") }
     @objc func smaller() { page.send("zoom-out") }
     @objc func actualSize() { page.send("zoom-reset") }
@@ -22,7 +23,7 @@ extension ReaderWindow: NSMenuItemValidation {
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
-        case #selector(showLibrary), #selector(bookmarkPage):
+        case #selector(showLibrary), #selector(showHistory), #selector(showSavedTabs), #selector(bookmarkPage):
             return library != nil && tabCount > 0 && librarySheet == nil
         case #selector(goBack): return back.isEnabled
         case #selector(goForward): return forward.isEnabled
@@ -76,17 +77,19 @@ extension ReaderWindow: NSMenuItemValidation {
     #endif
 }
 
-private extension NSMenu {
+extension NSMenu {
     func section(_ title: String) -> NSMenu {
         let menu = NSMenu(title: title)
         addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = menu
         return menu
     }
 
-    func command(_ title: String, _ selector: Selector, _ key: String, shift: Bool = false) {
+    func command(_ title: String, _ selector: Selector, _ key: String, shift: Bool = false,
+                 symbol: String? = nil) {
         // AppKit matches the shifted character as well as its modifier mask.
         let equivalent = shift ? key.uppercased() : key
         let item = addItem(withTitle: title, action: selector, keyEquivalent: equivalent)
+        if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
         if shift { item.keyEquivalentModifierMask = [.command, .shift] }
     }
 }

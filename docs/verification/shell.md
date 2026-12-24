@@ -66,6 +66,13 @@ Manually test ⌘+/−/0 and moving the window between displays. Check that the
 File and Document menus affect only the key window. Close an ordinary tab,
 switch to a private window and verify ⇧⌘T stays unavailable there.
 
+[Chrome checks](../../crates/platform-macos/ChromeChecks.swift) cover the rail,
+its drawer, crowded tabs and the native window buttons at 1,052 × 781 and
+440 × 300 pt. They write reviewable pictures of the whole window frame to
+`target/chrome/`. Compare each with [ADR 234](../decisions/234-field-notes-app.md)
+in light and dark. The window buttons look inactive because no check
+orders a window onto the screen.
+
 [Shortcut checks](../../crates/platform-macos/ShortcutChecks.swift) supply an
 offscreen key window for native menu dispatch. [Text checks](../../crates/platform-macos/TextChecks.swift)
 exercise find, link drag versus click, a separate test pasteboard, accessibility

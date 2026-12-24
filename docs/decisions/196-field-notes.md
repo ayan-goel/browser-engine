@@ -47,3 +47,5 @@ Only the current page survives selection in the original picker comparison.
 focus and accepts no input. No user profile, saved visits, live loads,
 default tab behavior or production window changes. Keep D1 open for
 a design choice, actual tab switching, keyboard and accessibility review.
+
+The owner chose this direction on 2026-12-23. [ADR 234](234-field-notes-app.md) records the app.

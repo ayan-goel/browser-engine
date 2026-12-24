@@ -1,34 +1,19 @@
 import AppKit
 
 extension ReaderWindow: NSTextFieldDelegate {
-    func makeToolbar() -> NSStackView {
-        let home = button("house", "Home", #selector(goHome))
-        let reload = button("arrow.clockwise", "Reload", #selector(refresh))
+    func makeToolbar() -> Toolbar {
         location.target = self
         location.action = #selector(submitAddress)
         location.delegate = self
-        location.cell?.sendsActionOnEndEditing = false
-        location.usesSingleLineMode = true
-        location.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        location.textColor = .secondaryLabelColor
-        // Preserve the scheme and host when a narrow field cannot show
-        // the entire path. Editing still exposes the full value.
-        location.lineBreakMode = .byTruncatingTail
-        location.describe("Document address")
-        location.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        location.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        location.configure("Document address", font: Face.mono())
+        return Toolbar(owner: self)
+    }
 
-        let engine = NSTextField(labelWithString: privateMode ? "Private · Offline" : "Rust · Offline")
-        engine.font = .systemFont(ofSize: 12, weight: .semibold)
-        engine.textColor = .systemTeal
-        engine.setContentHuggingPriority(.required, for: .horizontal)
-        let bar = NSStackView(views: [back, forward, home, location, reload, engine])
-        bar.distribution = .fill
-        bar.edgeInsets = NSEdgeInsets(top: 0, left: 14, bottom: 0, right: 18)
-        bar.spacing = 6
-        bar.setCustomSpacing(8, after: home)
-        bar.setCustomSpacing(8, after: reload)
-        return bar
+    func adaptControls() { toolbar.arrange(compact: compactChrome, canPin: fitsRail) }
+
+    /// The address row always repeats the last commit unless it is being edited.
+    func showCommittedAddress() {
+        toolbar.address.show(committed: (try? page.snapshot().url) ?? "")
     }
 
     @objc func editAddress() {
@@ -74,7 +59,7 @@ extension ReaderWindow: NSTextFieldDelegate {
         // AppKit sends end-editing before the Return action. Keep its input until submission.
         let movement = notification.userInfo?["NSTextMovement"] as? Int
         guard tabCount > 0, movement != NSTextMovement.return.rawValue else { return }
-        location.stringValue = (try? page.snapshot().url) ?? ""
+        showCommittedAddress()
     }
 
     func control(
@@ -88,6 +73,6 @@ extension ReaderWindow: NSTextFieldDelegate {
     @objc func cancelEditing() {
         currentTab.draft = nil
         window.makeFirstResponder(page)
-        location.stringValue = (try? page.snapshot().url) ?? ""
+        showCommittedAddress()
     }
 }

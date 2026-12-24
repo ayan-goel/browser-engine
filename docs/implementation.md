@@ -22,7 +22,7 @@ It has no network or user-selected file entitlement.
    presents Rust pixels and invalidates the backing image on scale changes.
    Stale generation numbers cannot address newer frames.
 6. The [shell](../crates/platform-macos/ReaderWindow.swift) owns independent
-   [tabs](../crates/platform-macos/TabStrip.swift) and attaches the selected
+   [tabs](../crates/platform-macos/ReaderTab.swift) in the [rail](../crates/platform-macos/TabRail.swift) and attaches the selected
    reader to a clipped viewport. [Menus](../crates/platform-macos/ReaderMenu.swift)
    route actions through the key window. The [address editor](../crates/platform-macos/ReaderAddress.swift)
    hands submitted text to the [Rust classifier](implementation/shell.md#address-entry)

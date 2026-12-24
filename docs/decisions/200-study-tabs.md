@@ -43,3 +43,5 @@ run. No history recording, storage, profile, live URL or production
 tab changes. Actual key handling, focus, accessible traversal,
 overflow selection and last-tab behavior need their own verification
 before adopting this design. D1 stays open.
+
+The owner chose this direction on 2026-12-23. [ADR 234](234-field-notes-app.md) records the app.

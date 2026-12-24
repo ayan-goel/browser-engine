@@ -36,7 +36,7 @@ final class Workflow {
         view.isHidden = true
         // Use the existing trusted chrome stack. Reserving space here keeps
         // the reader's clipped viewport and link coordinates independent.
-        let chrome = reader.location.superview?.superview as! NSStackView
+        let chrome = reader.layout.chrome
         // AppKit can pass a dirty rectangle that extends into earlier
         // siblings. The panel must never paint over the address or tabs.
         view.clipsToBounds = true
