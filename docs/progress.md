@@ -45,6 +45,10 @@ Ayan chose on 2026-12-23, and the unused [one-page evidence bundle](decisions/24
 Register the flex cases for [997 local observations](../tests/compat/README.md).
 The [paint pauses](decisions/071-paint-checkpoint.md) moved to 6,325,000.
 
+The previous batch passed both full suites at `fcd99fb` and is on main:
+1,422 Linux tests and 1,429 on Apple Silicon, none ignored. At `6aaa276`
+this batch passed 1,504 on Linux. Its Mac results follow separately.
+
 Mac work now takes turns. An overlap of three helpers and the full suite
 drove the owner's Mac to a load near 60 during a call, so that suite was
 stopped and recorded as unrun. Heavy jobs share one lock, run at low
