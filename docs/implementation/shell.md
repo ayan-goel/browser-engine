@@ -197,3 +197,20 @@ The [access build](../decisions/129-composition-access.md) compiles an
 extra same-file extension with a private copy of this driver. It submits
 a mismatched scan and an out-of-order fetch on the two existing clients.
 Only that build includes the startup guards and checked tools.
+
+## Open File
+
+Only the [separate package](../../crates/platform-macos/LocalFile/build.sh)
+compiles these files. [Open File](../../crates/platform-macos/LocalFile/OpenFile.swift)
+holds the one chooser and accepts only the app's own menu item as a sender.
+[PickedFile](../../crates/platform-macos/LocalFile/PickedFile.swift) reads
+once through its descriptor and forgets the path.
+
+The [service](../../crates/platform-macos/LocalFile/Service/main.swift)
+owns the worker. It waits without reaping, then reaps under the same lock
+that Stop uses, so a kill can only reach a child it still owns. Host and
+service pin each other's signed code as in [ADR 050](../decisions/050-launch-identity.md).
+The [pipe](../../crates/platform-macos/LocalFile/WorkerPipe.swift) sizes
+every read from the host's own request. The [run](../../crates/platform-macos/LocalFile/LocalRun.swift)
+sends one operation at a time, merges view changes and schedules page
+timers. It knows no path. See [ADR 235](../decisions/235-local-file.md).

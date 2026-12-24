@@ -1399,6 +1399,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-file.3 | 2026-12-24 | [Open File package](docs/progress.md#open-file-package) adds one menu action, one read and a labeled window in a separate signed package (M5, A03, B12, S01–S04). |
 | 0.96-file.2 | 2026-12-23 | [Local page worker](docs/progress.md#local-page-worker) runs bounded scripts against the reserved VM and refuses to start without a sandbox (M5, J01–J03, S01–S03). |
 | 0.96-file.1 | 2026-12-23 | [Local file contract](docs/progress.md#local-file) records the owner's read-only grant for one picked HTML file and its threat review (M5, A03, B12, J01–J03, S01–S04). |
 | 0.98-m04.1 | 2026-12-24 | [M04 issuer and trial runbook](docs/progress.md#m04-issuer-and-trial-runbook) replaces M03 with Amazon ECDSA 256 M04 as the one approved leaf issuer and writes the stop-first steps for the trial (M4, F03, S03–S04). Nothing was fetched except one public certificate chain. |

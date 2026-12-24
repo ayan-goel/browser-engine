@@ -84,6 +84,16 @@ verify: check native-test signed-host-test
 	@otool -L $(BINARY) > target/frameworks.txt
 	@! grep -Eq '/(Web[K]it|WebCore|JavaScriptCore)\.framework/' target/frameworks.txt
 
+# A separate package with the owner-approved Open File action. The ordinary
+# browser target keeps no file grant.
+.PHONY: local-browser local-file-test
+local-browser:
+	sh crates/platform-macos/LocalFile/build.sh
+
+local-file-test:
+	sh crates/platform-macos/LocalFile/build.sh --checks
+	python3 -B tests/local-file/native.py
+
 launcher-test:
 	mkdir -p target
 	python3 tests/launch-study/check.py > target/launcher.csv.partial

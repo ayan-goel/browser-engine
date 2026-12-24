@@ -120,42 +120,64 @@ fn denied() -> bool {
 }
 
 // No reviewed sandbox exists on another system, so the feature stays off.
-#[cfg(all(not(target_os = "macos"), not(feature = "unconfined-test")))]
+#[cfg(not(any(
+    target_os = "macos",
+    feature = "unconfined-test",
+    feature = "denial-root-test"
+)))]
 fn denied() -> bool {
     false
 }
 
 /// Only a permission error proves the sandbox. A missing file or a closed
 /// port says nothing about it, so either one refuses the page.
-#[cfg(all(target_os = "macos", not(feature = "unconfined-test")))]
+#[cfg(all(
+    any(target_os = "macos", feature = "denial-root-test"),
+    not(feature = "unconfined-test")
+))]
 fn denied() -> bool {
     use std::io::{ErrorKind, Result};
     use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
     fn refused<T>(result: Result<T>) -> bool {
         result.is_err_and(|e| e.kind() == ErrorKind::PermissionDenied)
     }
+    // INVARIANT: folders come first and end the check when one opens. An
+    // unconfined worker therefore stops before it tries any socket.
+    let folders = targets().is_some_and(|all| all.iter().all(|at| refused(std::fs::read_dir(at))));
     let loopback = SocketAddr::from((Ipv4Addr::LOCALHOST, 9));
-    let soon = Duration::from_millis(200);
-    home().is_some_and(|home| refused(std::fs::read_dir(home)))
-        && refused(std::fs::read_dir("/private/tmp"))
-        && refused(TcpStream::connect_timeout(&loopback, soon))
+    folders
+        && refused(TcpStream::connect_timeout(
+            &loopback,
+            Duration::from_millis(200),
+        ))
         && refused(TcpListener::bind((Ipv4Addr::LOCALHOST, 0)))
 }
 
-/// The account's real home, not the container that HOME would name.
-#[cfg(all(target_os = "macos", not(feature = "unconfined-test")))]
+/// The control's synthetic folder. No argument, file or running process can
+/// choose it, and no packaging recipe may enable this feature.
+#[cfg(all(feature = "denial-root-test", not(feature = "unconfined-test")))]
+fn targets() -> Option<Vec<std::path::PathBuf>> {
+    Some(vec![env!("LOCAL_PAGE_DENIAL_ROOT").into()])
+}
+
+/// The account's real home, not the container that HOME would name, and the
+/// shared temporary folder. The shipping worker has no other list.
+#[cfg(all(
+    target_os = "macos",
+    not(any(feature = "denial-root-test", feature = "unconfined-test"))
+))]
 #[allow(unsafe_code)]
-fn home() -> Option<std::path::PathBuf> {
+fn targets() -> Option<Vec<std::path::PathBuf>> {
     use std::os::unix::ffi::OsStrExt;
     // SAFETY: Only the main thread calls the account database. Copy the
     // returned C string before any later call could replace the record.
-    unsafe {
+    let home = unsafe {
         let record = libc::getpwuid(libc::getuid());
         if record.is_null() || (*record).pw_dir.is_null() {
             return None;
         }
         let bytes = std::ffi::CStr::from_ptr((*record).pw_dir).to_bytes();
-        let path = std::path::PathBuf::from(std::ffi::OsStr::from_bytes(bytes));
-        (path.is_absolute() && path.parent().is_some()).then_some(path)
-    }
+        std::path::PathBuf::from(std::ffi::OsStr::from_bytes(bytes))
+    };
+    (home.is_absolute() && home.parent().is_some()).then(|| vec![home, "/private/tmp".into()])
 }
