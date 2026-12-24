@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.96-notes.5 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.96-notes.6 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1250,6 +1250,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-notes.6 | 2026-12-24 | [Signed checks for Field Notes](docs/progress.md#signed-checks-for-field-notes) record the page and host runs and correct the packaged tab diagnostic for the start page (M7, D01, S01). |
 | 0.96-notes.5 | 2026-12-24 | [Field Notes menus and settings](docs/progress.md#field-notes-menus-and-settings) add a Settings sheet for the two saved preferences, a page menu and a reviewed capture set (M7, D01, B01–B05, B10, P03–P04). |
 | 0.96-notes.4 | 2026-12-23 | [Field Notes Library and notices](docs/progress.md#field-notes-library-and-notices) restyle the existing sheet, Find and failure lines without changing their owners (M7, D01, B04–B05, B08–B10, P03–P04). |
 | 0.96-notes.3 | 2026-12-23 | [Compact and private window states](docs/progress.md#compact-and-private-window-states) check private omissions, long addresses and contrast at three window sizes (M7, D01, B01–B05, P01–P02). |
