@@ -160,7 +160,9 @@ impl<'a> Declaration<'a> {
     /// Whether a generated box can come from this rule at all.
     pub(super) fn sets_content(&self) -> bool {
         match &self.value {
-            Value::Ready(property) => matches!(property, Property::Content(_)),
+            Value::Ready(property) => {
+                matches!(property, Property::Content(p) if p.is_content())
+            }
             Value::Pending(name, _) => name == "content",
             Value::Custom(_) => false,
         }

@@ -69,7 +69,9 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
             Property::Background(gradient::Background::parse(name, values)?)
         }
         "clear" => Property::Extra(extra::Property::parse(name, values)?),
-        "content" => Property::Content(generated::Property::parse(name, values)?),
+        "content" | "counter-reset" | "counter-increment" => {
+            Property::Content(generated::Property::parse(name, values)?)
+        }
         "border-radius" => Property::Radius(radius::Radius::parse(values)?),
         s if s.starts_with("border") => Property::Border(BorderProperty::parse(name, values)?),
         s if s.starts_with("margin")

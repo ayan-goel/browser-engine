@@ -43,6 +43,26 @@ hide its content.
 Replaced elements and controls without child boxes generate nothing.
 `content` has no effect on an element itself.
 
+## Counters
+
+Accept `counter-reset` and `counter-increment` with up to eight names,
+each with an optional 32-bit integer, and `counter(name)` as a content
+piece in decimal. A counter belongs to the element that resets it, its
+descendants and its later siblings. An increment without a counter in
+scope opens one there. Boxes with `display: none` neither count nor open
+a scope. Values saturate.
+
+[One walk](../../crates/engine/src/css/generated/counters.rs) in document
+order assigns every value after the cascade, since a trailing box counts
+after its owner's descendants. It runs only if a generated box reads a
+counter. Keep at most 64 counters active and ignore further ones, so one
+lookup scans a fixed number of names.
+
+Reject `counters()`, other counter styles, `counter-set`, `reversed()`
+and `inherit` on both properties. Reject the implicit `list-item`
+counter. List markers keep their own numbering, and accepting the name
+would write a different number beside them.
+
 ## Who may read generated text
 
 Each generated run carries a [mark](../../crates/engine/src/layout/effect.rs)

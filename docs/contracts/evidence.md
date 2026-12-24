@@ -144,7 +144,7 @@ For [72 local box limits](../../tests/compat/box_limits.md) compare each
 complete scene with a control that states the used geometry. Keep the
 generated flex rows, measured containers, viewport edges, masks and
 depth checks outside that count.
-For [24 generated content cases](../../tests/compat/generated_content.md),
+For [34 generated content cases](../../tests/compat/generated_content.md),
 require equality with a document that writes each box out as an element.
 Keep them apart from the pinned observations.
 

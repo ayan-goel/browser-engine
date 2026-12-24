@@ -1,6 +1,6 @@
 # Authored generated content
 
-The [matrix](../../crates/engine/tests/generated_content.rs) fixes **24**
+The [matrix](../../crates/engine/tests/generated_content.rs) fixes **34**
 original fragments for [ADR 242](../../docs/decisions/242-generated-content.md).
 Each row declares a `::before` and an `::after` rule and marks where the
 boxes belong in the page. The runner writes a second document with
@@ -20,9 +20,10 @@ count, timeout or crash fails the run.
 | [Text](../../crates/engine/tests/generated_content/boxes.rs) | 10 | Escapes, adjacent strings, attributes, fonts, wrapping, case, preserved breaks, collapsed spaces and custom properties |
 | [Boxes](../../crates/engine/tests/generated_content/boxes.rs) | 10 | Block, inline-block, padded inline, table, both clearfix forms, flex and grid items, a float and a positioned box |
 | [Placement](../../crates/engine/tests/generated_content/boxes.rs) | 4 | Block children, nested owners, an empty link and a table cell |
+| [Counters](../../crates/engine/tests/generated_content/counters.rs) | 10 | Numbering, steps, nested and sibling scopes, implicit counters, hidden elements, several names and trailing boxes |
 
 [Controls](../../crates/engine/tests/generated_content/controls.rs) check
-rejected values and selectors, both document limits, replaced owners,
+rejected values and selectors, the document and counter limits, replaced owners,
 links, edits and clearing. [Guest checks](../../crates/isolator/tests/generated_content.rs)
 compare complete replies and literal pixels under each style mask. Neither
 adds rows. Keep the [592 pinned observations](../wpt/README.md#combined-observations)

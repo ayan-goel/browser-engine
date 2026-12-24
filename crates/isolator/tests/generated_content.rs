@@ -70,6 +70,23 @@ fn generated_text_matches_the_same_text_in_the_document() {
 }
 
 #[test]
+fn style_masks_change_a_counter_before_its_number_is_written() {
+    let html = "<style>p{counter-increment:n 3}</style>\
+        <main style='counter-reset:n 40'><p>x</p><p>x</p></main>";
+    let sheet = "p{margin:0;counter-increment:n}p::before,b{content:counter(n);font-weight:400}\
+        b,i{overflow-wrap:break-word;font-style:normal}";
+    let plain = sheet.replace("p::before,", "");
+    for (mask, first, second) in [(0, 43, 46), (1, 41, 42), (2, 3, 6), (3, 1, 2)] {
+        let written = format!("<p><b>{first}</b><i>x</i></p><p><b>{second}</b><i>x</i></p>");
+        let made = render(&html.replace(">x<", "><i>x</i><"), sheet, mask, 0);
+        assert!(
+            made.rgba == render(&written, &plain, 0, 0).rgba,
+            "mask {mask}"
+        );
+    }
+}
+
+#[test]
 fn a_long_list_of_markers_stays_inside_the_worker_limits() {
     let list = "<li>row</li>".repeat(400);
     let sheet = "li::before{content:'- '}li::after{content:'';display:table;clear:both}";

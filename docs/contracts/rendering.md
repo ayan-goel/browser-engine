@@ -454,12 +454,14 @@ of a selector. Each adds the weight of one type selector. See
 
 | Property | Values |
 | --- | --- |
-| content | none, normal, or 1–16 strings and `attr(name)` pieces with at most 4,096 literal bytes |
+| content | none, normal, or 1–16 strings, `attr(name)` and `counter(name)` pieces with at most 4,096 literal bytes |
 | clear | none or both, on in-flow blocks |
+| counter-reset, counter-increment | none, or 1–8 names, each with an optional 32-bit integer |
 
 Decode CSS string escapes, including line continuations. Replace NUL,
 surrogates and values past U+10FFFF with U+FFFD. Match attribute names in
-lowercase. Accept custom properties in `content`. A box exists only when
+lowercase. Match counter names exactly and write values in decimal. An
+unknown counter reads zero. Accept custom properties in `content`. A box exists only when
 its content is a list and its display is not none.
 
 The computed map holds each generated box under a handle past the end of

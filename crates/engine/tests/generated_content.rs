@@ -7,6 +7,8 @@ use std::collections::HashSet;
 mod boxes;
 #[path = "generated_content/controls.rs"]
 mod controls;
+#[path = "generated_content/counters.rs"]
+mod counters;
 
 struct Case {
     name: &'static str,
@@ -20,7 +22,7 @@ struct Case {
     texts: &'static [&'static str],
 }
 
-const COUNT: usize = 24;
+const COUNT: usize = 34;
 
 fn render(rules: &str, body: &str) -> Scene {
     let html = format!("<style>body{{margin:0;line-height:20px}}{rules}</style>{body}");
@@ -91,7 +93,7 @@ fn authored_generated_content_matrix() {
     let mut names = HashSet::new();
     let mut count = 0;
     let mut failed = 0;
-    for case in boxes::CASES {
+    for case in boxes::CASES.iter().chain(counters::CASES) {
         assert!(names.insert(case.name));
         let scene = generated(case);
         let expected = explicit(case);

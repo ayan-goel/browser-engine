@@ -71,8 +71,8 @@ pub(super) fn resolve<'a>(
             attributes.get("style").map_or("", String::as_str)
         };
         let variables = sheets.apply(doc, (id, side), name, inline, &mut specified, inherited);
-        let content = boxes.content(&mut specified);
-        if side.is_some() && content.is_none() {
+        let source = boxes.source(id, side, &mut specified);
+        if side.is_some() && source.is_none() {
             continue;
         }
         let sides = match side {
@@ -168,8 +168,8 @@ pub(super) fn resolve<'a>(
             result.set_effects(effects);
         }
         result.set_table(separation);
-        if let (Some(side), Some(content)) = (side, content) {
-            boxes.store((id, side), content, result);
+        if let (Some(side), Some(source)) = (side, source) {
+            boxes.store((id, side), source, result);
             continue;
         }
         boxes.queue(id, name, result.display, sides);

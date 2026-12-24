@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Counters in generated text
+
+**2026-12-24 · Revision 0.99-content.2 · M6 · X1, R05–R09, S03, V01–V04**
+
+Add `counter-reset`, `counter-increment` and decimal `counter()` under
+[ADR 242](decisions/242-generated-content.md#counters). One walk after
+the cascade numbers boxes in document order and only runs when a box
+reads a counter. Numbering inside the cascade was rejected because it
+visits a trailing box before its owner's descendants.
+
+All 34 [authored fragments](../tests/compat/generated_content.md) match,
+ten of them new. On Linux the 164 CSS unit tests and the eleven controls
+passed in debug. The guest matched native bytes for a counter under each
+style mask, and its three earlier tests passed again. No Mac run.
+
 ## Generated boxes
 
 **2026-12-24 · Revision 0.99-content.1 · M6 · X1, R05–R09, B04–B05, B10, S03, V01–V04**

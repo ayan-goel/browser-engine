@@ -1,5 +1,6 @@
 //! Grammar of `content`. Unsupported pieces reject the whole declaration,
 //! so an earlier supported value can still win.
+use super::counters;
 use crate::css::{
     calc::MAX_BYTES,
     token::{
@@ -19,6 +20,8 @@ pub(in crate::css) enum Piece {
     Text(String),
     /// Lowercase name of an attribute on the originating element.
     Attribute(String),
+    /// Innermost counter of this name, written in decimal.
+    Counter(Rc<str>),
 }
 
 pub(super) fn parse(tokens: &[Token<'_>]) -> Option<Option<Rc<[Piece]>>> {
@@ -33,8 +36,10 @@ pub(super) fn parse(tokens: &[Token<'_>]) -> Option<Option<Rc<[Piece]>>> {
     let mut bytes = 0;
     for token in tokens.iter().filter(|t| **t != Space) {
         let piece = piece(*token)?;
-        let (Piece::Text(text) | Piece::Attribute(text)) = &piece;
-        bytes += text.len();
+        bytes += match &piece {
+            Piece::Text(text) | Piece::Attribute(text) => text.len(),
+            Piece::Counter(name) => name.len(),
+        };
         if pieces.len() == MAX_PIECES || bytes > MAX_TEXT {
             return None;
         }
@@ -59,7 +64,21 @@ fn function(name: &str, args: &[Token<'_>]) -> Option<Piece> {
         [Name(key)] if escaped::matches(name, "attr") => {
             Some(Piece::Attribute(key.to_ascii_lowercase()))
         }
+        [key, rest @ ..] if escaped::matches(name, "counter") && decimal(rest) => {
+            Some(Piece::Counter(counters::name(key)?.into()))
+        }
         _ => None,
+    }
+}
+
+/// Only the initial counter style is available. Naming it is allowed.
+fn decimal(rest: &[Token<'_>]) -> bool {
+    match trim(rest) {
+        [] => true,
+        [Delim(','), style @ ..] => {
+            matches!(trim(style), [Name(s)] if s.eq_ignore_ascii_case("decimal"))
+        }
+        _ => false,
     }
 }
 
