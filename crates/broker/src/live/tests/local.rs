@@ -60,7 +60,15 @@ pub fn local<'a>(listener: &TcpListener, stopped: &'a dyn Fn() -> bool) -> Local
 }
 
 /// Answer one connection and return the plaintext the client sent.
-pub fn answer(listener: TcpListener, mut peer: Peer) -> thread::JoinHandle<Vec<u8>> {
+pub fn answer(listener: TcpListener, peer: Peer) -> thread::JoinHandle<Vec<u8>> {
+    answer_with(listener, peer, REPLY)
+}
+
+pub fn answer_with(
+    listener: TcpListener,
+    mut peer: Peer,
+    reply: &'static [u8],
+) -> thread::JoinHandle<Vec<u8>> {
     thread::spawn(move || {
         let (mut socket, _) = listener.accept().unwrap();
         let mut request = Vec::new();
@@ -76,7 +84,7 @@ pub fn answer(listener: TcpListener, mut peer: Peer) -> thread::JoinHandle<Vec<u
                 let mut plain = [0; 4096];
                 if let Ok(n) = peer.server.reader().read(&mut plain) {
                     request.extend(&plain[..n]);
-                    peer.server.writer().write_all(REPLY).unwrap();
+                    peer.server.writer().write_all(reply).unwrap();
                     peer.server.send_close_notify();
                 }
             }

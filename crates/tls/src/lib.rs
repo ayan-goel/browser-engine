@@ -11,6 +11,8 @@ mod session;
 mod tickets;
 mod wire;
 
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+pub use certificate::Trial;
 pub use certificate::{Moment, Trust};
 pub use handshake::{Authenticated, Handshake};
 pub use session::Session;

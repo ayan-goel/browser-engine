@@ -217,6 +217,7 @@
 | [237 · CT publication statement search](237-ct-statement.md) | No qualifying source | M4, F03, S03–S04, candidate Apple statements, what each binds and the closest alternative |
 | [238 · CT list freshness](238-ct-freshness.md) | Owner decision, offline code | M4, F03, S03–S04, seven days from our own verified fetch, version rollback refusal and the reviewer record |
 | [239 · Embedded timestamp verifier](239-sct-verifier.md) | Offline component | M4, F03, S03–S04, precertificate rebuild, ring signature checks and a log set no ordinary build can construct |
+| [240 · Trial evidence bundle](240-trial-evidence.md) | Offline component, empty | M4, F03, S03–S04, strict CT list reader, two CRLs rechecked at use and one compiled page |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

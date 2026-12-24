@@ -1,7 +1,7 @@
 //! The reviewed log set. Ordinary builds contain its rules but no way to
 //! construct one.
 #![cfg_attr(
-    not(test),
+    not(any(test, all(feature = "trial-evidence", trial_evidence))),
     expect(
         dead_code,
         reason = "No reviewed log source is approved for this build."
@@ -23,17 +23,20 @@ pub(super) const MAX_LOGS: usize = 512;
 const MAX_KEY: usize = 1_100;
 
 /// Marks a log set whose source, freshness and rollback checks succeeded.
-/// INVARIANT: Outside unit tests this has no variants. A production variant
-/// needs its own decision, an approved source and the M4 activation review.
+/// INVARIANT: An ordinary build has no variants. Only the trial evidence of
+/// ADR 240 adds one, under a feature and a compiler flag no recipe sets.
 #[derive(Clone, Copy, Debug)]
 pub(in super::super) enum Verified {
     #[cfg(test)]
     Fixture,
+    /// Carries a token that only the trial's complete recheck can produce.
+    #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+    Trial(super::super::trial::Checked),
 }
 
 // An ordinary build stops compiling here if the marker ever gains a value,
 // since a match with no arms must cover every variant.
-#[cfg(not(test))]
+#[cfg(not(any(test, all(feature = "trial-evidence", trial_evidence))))]
 const _: fn(Verified) -> std::convert::Infallible = |marker| match marker {};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -139,7 +142,7 @@ impl Log {
 }
 
 /// The two key types RFC 6962 section 2.1.4 permits.
-pub(super) enum Key {
+pub(in super::super) enum Key {
     P256(Box<[u8]>),
     Rsa(Box<[u8]>),
 }
@@ -154,7 +157,7 @@ const RSA: &[u8] = &[
 ];
 
 impl Key {
-    fn read(spki: &[u8]) -> Option<Self> {
+    pub(in super::super) fn read(spki: &[u8]) -> Option<Self> {
         let mut fields = super::der::Der(only(spki, SEQUENCE)?);
         let algorithm = fields.optional(SEQUENCE)?;
         // The leading zero says that no bits of the key are unused.
@@ -170,7 +173,7 @@ impl Key {
 
     /// Requires SHA-256 and the scheme that belongs to this key. ring also
     /// refuses RSA keys below 2,048 bits and points off the curve.
-    pub(super) fn verify(&self, scheme: [u8; 2], message: &[u8], proof: &[u8]) -> bool {
+    pub(in super::super) fn verify(&self, scheme: [u8; 2], message: &[u8], proof: &[u8]) -> bool {
         let (algorithm, key): (&dyn signature::VerificationAlgorithm, _) = match (self, scheme) {
             (Self::P256(key), [4, 3]) => (&signature::ECDSA_P256_SHA256_ASN1, key),
             (Self::Rsa(key), [4, 1]) => (&signature::RSA_PKCS1_2048_8192_SHA256, key),

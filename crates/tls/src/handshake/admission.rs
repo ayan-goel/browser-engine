@@ -4,19 +4,18 @@ use rcgen::{BasicConstraints, CertificateParams, CertifiedKey, DnType, IsCa, Key
 use rustls::{ServerConfig, ServerConnection, pki_types::PrivatePkcs8KeyDer};
 use std::time::{Duration, UNIX_EPOCH};
 
+mod trial;
+
 const NAME: &str = "fixture.test";
 
-fn peer(creds: &CertifiedKey, mut hello: &[u8]) -> Vec<u8> {
+fn peer(chain: Vec<CertificateDer<'static>>, key: &KeyPair, mut hello: &[u8]) -> Vec<u8> {
     #[expect(deprecated, reason = "Match the offline client's P-256 profile.")]
     let mut config =
         ServerConfig::builder_with_provider(rustls::crypto::ring::default_provider().into())
             .with_protocol_versions(&[&rustls::version::TLS13])
             .unwrap()
             .with_no_client_auth()
-            .with_single_cert(
-                vec![creds.cert.der().clone()],
-                PrivatePkcs8KeyDer::from(creds.key_pair.serialize_der()).into(),
-            )
+            .with_single_cert(chain, PrivatePkcs8KeyDer::from(key.serialize_der()).into())
             .unwrap();
     config.alpn_protocols.push(b"http/1.1".to_vec());
     let mut server = ServerConnection::new(config.into()).unwrap();
@@ -35,6 +34,17 @@ fn exchange(
     root: &[u8],
     trust: Trust<'_>,
 ) -> Result<Authenticated> {
+    let chain = vec![creds.cert.der().clone()];
+    exchange_chain(name, chain, &creds.key_pair, root, trust)
+}
+
+fn exchange_chain(
+    name: &str,
+    chain: Vec<CertificateDer<'static>>,
+    key: &KeyPair,
+    root: &[u8],
+    trust: Trust<'_>,
+) -> Result<Authenticated> {
     let substitute = !matches!(trust, Trust::Explicit(_));
     let (mut client, hello) = Handshake::begin(name, trust)?;
     // Isolate the status veto from unknown-root failure. Only this test
@@ -43,7 +53,7 @@ fn exchange(
         let flight = client.0.as_mut().unwrap();
         flight.identity.use_fixture_root(root);
     }
-    let bytes = peer(creds, &hello);
+    let bytes = peer(chain, key, &hello);
     let mut rest = bytes.as_slice();
     while !rest.is_empty() {
         let (record, next) = rest.split_at(record_len(rest).unwrap());

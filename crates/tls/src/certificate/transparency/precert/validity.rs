@@ -35,7 +35,8 @@ impl Lifetime {
     }
 }
 
-fn time(fields: &mut Der<'_>) -> Option<u64> {
+/// Reads one UTCTime or GeneralizedTime. RFC 5280 requires seconds and Z.
+pub(in super::super::super) fn time(fields: &mut Der<'_>) -> Option<u64> {
     let (year, rest) = if let Some(text) = fields.optional(UTC) {
         let (digits, rest) = text.split_at_checked(2)?;
         let short = number(digits)?;
@@ -51,18 +52,21 @@ fn time(fields: &mut Der<'_>) -> Option<u64> {
     let (pairs, []) = clock.as_chunks::<2>() else {
         return None;
     };
-    let &[month, day, hour, minute, second] = pairs else {
-        return None;
-    };
-    let (month, day) = (number(&month)?, number(&day)?);
-    let (hour, minute, second) = (number(&hour)?, number(&minute)?, number(&second)?);
+    instant(year, pairs.try_into().ok()?)
+}
+
+/// Converts decimal month, day, hour, minute and second pairs in UTC.
+pub(in super::super) fn instant(year: u64, pairs: &[[u8; 2]; 5]) -> Option<u64> {
+    let [month, day, hour, minute, second] = pairs;
+    let (month, day) = (number(month)?, number(day)?);
+    let (hour, minute, second) = (number(hour)?, number(minute)?, number(second)?);
     if hour > 23 || minute > 59 || second > 59 {
         return None;
     }
     Some(days(year, month, day)? * DAY + hour * 3600 + minute * 60 + second)
 }
 
-fn number(digits: &[u8]) -> Option<u64> {
+pub(in super::super) fn number(digits: &[u8]) -> Option<u64> {
     digits.iter().try_fold(0, |value, digit| {
         digit
             .is_ascii_digit()

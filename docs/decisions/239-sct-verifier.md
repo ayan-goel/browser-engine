@@ -13,8 +13,8 @@ It replaces the instructions in ADRs [103](103-certificate-status.md) and
 [ADR 013](013-one-engine.md) as forbidding it, because certificate validation
 belongs to audited libraries. That question is **not settled for production**.
 This code is an extra veto after webpki. It implements no cryptography, but
-nobody outside the project has reviewed it. Whether Ayan accepts it for a
-live load is an open item in the [first load list](../first-load.md#2-certificate-evidence).
+nobody outside the project has reviewed it. Ayan later [accepted it](../first-load.md#answers-from-ayan)
+for one live load, as a refusal only.
 
 ## What is checked
 
@@ -51,6 +51,10 @@ count. An operator that changed must be supplied as unknown, because crediting
 either name could count one operator twice.
 
 ## The log set cannot exist in production
+
+[ADR 240](240-trial-evidence.md) later added a list reader and a second
+marker value behind two build switches. The text below still describes every
+ordinary build.
 
 [Snapshot](../../crates/tls/src/certificate/transparency/snapshot.rs) needs a
 marker value that says its source was verified. That marker has a variant

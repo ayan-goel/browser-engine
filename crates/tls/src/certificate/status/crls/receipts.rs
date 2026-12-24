@@ -7,7 +7,7 @@ use crate::certificate::{
 };
 use crate::wire::{message, vector};
 use fixture::{Entry, State, Verified};
-use rcgen::{CertificateParams, CustomExtension, KeyPair, date_time_ymd};
+use rcgen::{CertificateParams, CertifiedKey, CustomExtension, KeyPair, date_time_ymd};
 use ring::{
     digest::{SHA256, digest},
     rand::SystemRandom,
@@ -18,13 +18,13 @@ use webpki::{BorrowedCertRevocationList, CertRevocationList, EndEntityCert, Erro
 
 const RECEIPTS: &[u64] = &[1, 3, 6, 1, 4, 1, 11129, 2, 4, 2];
 
-struct Log {
+pub(in crate::certificate) struct Log {
     key: EcdsaKeyPair,
-    spki: Vec<u8>,
+    pub spki: Vec<u8>,
 }
 
 impl Log {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let rng = SystemRandom::new();
         let algorithm = &ECDSA_P256_SHA256_ASN1_SIGNING;
         let pkcs8 = EcdsaKeyPair::generate_pkcs8(algorithm, &rng).unwrap();
@@ -50,7 +50,7 @@ impl Log {
 
 /// Issues the same leaf twice, first without receipts to obtain the bytes
 /// that the logs sign and then with their receipts embedded.
-fn issue(chain: &Chain, logs: &[Log]) -> rcgen::Certificate {
+pub(in crate::certificate) fn issue(chain: &Chain, logs: &[Log]) -> CertifiedKey {
     let mut params = CertificateParams::new(vec!["fixture.test".into()]).unwrap();
     params.serial_number = Some(LEAF.into());
     params.crl_distribution_points.push(distribution());
@@ -78,7 +78,11 @@ fn issue(chain: &Chain, logs: &[Log]) -> rcgen::Certificate {
     params
         .custom_extensions
         .push(CustomExtension::from_oid_content(RECEIPTS, value));
-    sign(params)
+    let cert = sign(params);
+    CertifiedKey {
+        cert,
+        key_pair: key,
+    }
 }
 
 fn snapshot(logs: &[Log], operators: [u16; 2], fetched: u64) -> Snapshot {
@@ -105,7 +109,7 @@ fn parse(list: &rcgen::CertificateRevocationList) -> CertRevocationList<'_> {
 fn admission_needs_current_status_and_receipts_for_the_same_path() {
     let chain = Chain::new();
     let logs = [Log::new(), Log::new()];
-    let issued = issue(&chain, &logs);
+    let issued = issue(&chain, &logs).cert;
     let leaf = EndEntityCert::try_from(issued.der()).unwrap();
     let issuers = std::slice::from_ref(chain.issuer.cert.der());
     let at = Moment::check(UNIX_EPOCH + Duration::from_secs(ISSUE)).unwrap();

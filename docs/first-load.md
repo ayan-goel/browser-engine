@@ -1,6 +1,6 @@
 # What stands between main and one live page
 
-**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23.**
+**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 11 updated 2026-12-24.**
 
 The goal is one public HTTPS page, opened once by hand on the development
 Mac. This is the order to do the work in. It approves nothing and turns
@@ -41,10 +41,10 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | --- | --- | --- |
 | 6 | TLS 1.3, path, name, time and [exclusion checks](decisions/103-certificate-status.md) | Done |
 | 7 | [Signature checks on embedded CT timestamps](decisions/239-sct-verifier.md), tested offline | Done |
-| 8 | Accept or reject our own CT code for a live load | Ayan, Q2 |
-| 9 | Turn a reviewed Apple list into the verifier's log set. Nothing reads the JSON, operator history or date ranges in Rust yet | Offline |
-| 10 | Let the day's verified data reach the broker. There is no route, and the present approval covers offline tests only | Ayan, Q3 |
-| 11 | Build that route with the same age, rollback and signature checks at the point of use. webpki [ignores a revocation list's issue time](decisions/103-certificate-status.md#fresh-status-remains-open), so our code must check it | Offline |
+| 8 | Accept our own CT code for a live load, as a refusal only. Ayan said yes (Q2) | Done |
+| 9 | Turn a reviewed Apple list into the verifier's log set. The [strict reader](decisions/240-trial-evidence.md#reading-the-list) passes on synthetic lists. Left: compare its fields with Apple's schema, which we do not hold | Offline, then item 13 |
+| 10 | Let the day's verified data reach the broker. Ayan approved it for the one load (Q3), and [the route](decisions/240-trial-evidence.md#the-bundle) exists with an empty bundle. Left: fill it from the reviewed fetch | Trial day |
+| 11 | Repeat the age, rollback and signature checks at the point of use, including the issue time that webpki [ignores](decisions/103-certificate-status.md#fresh-status-remains-open). Done for synthetic data and one compiled page. Left: real lists, their cost and the trial recipe of item 19 | Offline |
 | 12 | Record whether we may keep and use the Apple and Amazon data | Ayan, Q4 |
 | 13 | Get one complete refresh. The [first batch](progress.md#manual-trial-evidence) got HTTP 403 for Amazon's policy page and accepted no revocation list. Norton may also intercept the fetch | Ayan, Q5 |
 

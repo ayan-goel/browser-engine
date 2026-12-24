@@ -7,7 +7,8 @@ use rustls_pki_types::{CertificateDer, SubjectPublicKeyInfoDer, UnixTime};
 use std::time::{SystemTime, UNIX_EPOCH};
 use webpki::{
     CertRevocationList, EndEntityCert, Error, ExpirationPolicy, KeyUsage, RevocationCheckDepth,
-    RevocationOptions, RevocationOptionsBuilder, UnknownStatusPolicy, ring as algorithms,
+    RevocationOptions, RevocationOptionsBuilder, UnknownStatusPolicy, VerifiedPath,
+    ring as algorithms,
 };
 
 #[derive(Debug, PartialEq)]
@@ -18,6 +19,9 @@ pub(super) enum Refusal {
     /// No reviewed log set was supplied. Ordinary builds always stop here.
     MissingTransparency,
     Transparency(Failure),
+    /// The compiled bundle failed its own checks at the point of use.
+    #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+    Evidence(super::trial::Refusal),
 }
 
 impl From<Refusal> for TlsError {
@@ -28,14 +32,17 @@ impl From<Refusal> for TlsError {
             | Refusal::Certificate(_)
             | Refusal::MissingTransparency
             | Refusal::Transparency(_) => Self::Certificate,
+            #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+            Refusal::Evidence(_) => Self::Certificate,
         }
     }
 }
 
 /// Both strict revocation status and embedded transparency held for one path.
 /// INVARIANT: The evidence needs a reviewed log set, which has no constructor
-/// outside unit tests. No peer data or test observation can stand in for it.
+/// in an ordinary build. No peer data or test observation can stand in for it.
 #[derive(Debug)]
+#[cfg_attr(test, expect(dead_code, reason = "Holding the evidence is the proof."))]
 pub(super) struct PublicAdmission(Evidence);
 
 impl Identity {
@@ -44,6 +51,10 @@ impl Identity {
         cert: &EndEntityCert<'_>,
         intermediates: &[CertificateDer<'_>],
     ) -> Result<(), Refusal> {
+        #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+        if let Some(trial) = &self.trial {
+            return trial.admit(self, cert, intermediates);
+        }
         if let Some(at) = self.public_at {
             // No authenticated issuer corpus or log set ships. Never substitute
             // a list from Certificate, the OS or the synthetic review.
@@ -109,12 +120,21 @@ impl Identity {
                 now,
                 KeyUsage::server_auth(),
                 revocation,
-                Some(&|path| self.status.check(path)),
+                Some(&|path| self.veto(path)),
             )
             .map_err(Refusal::Certificate)?;
         cert.verify_is_valid_for_subject_name(&self.host)
             .map_err(|_| Refusal::Name)?;
         Ok(path.issuer_spki().into_owned())
+    }
+
+    /// Each rule here may only refuse a path that webpki already built.
+    fn veto(&self, path: &VerifiedPath<'_>) -> Result<(), Error> {
+        #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+        if let Some(trial) = &self.trial {
+            trial.covers(path)?;
+        }
+        self.status.check(path)
     }
 }
 

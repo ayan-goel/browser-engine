@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-flex.5 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.98-logset.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1043,8 +1043,18 @@ before public loading. This approval does not open the gate.
   malformed structures. Give no credit to repeated, future, unknown or
   ineligible entries. It may only veto. Require a log set marked as
   verified and less than seven days from its fetch. Only unit tests can
-  construct that mark. Production use of this unaudited code needs Ayan's
-  decision, an approved log source and the M4 review.
+  construct that mark in an ordinary build. Ayan accepted this unaudited
+  code for one live load as a refusal only. Webpki keeps the trust decision.
+  The [trial evidence bundle](docs/decisions/240-trial-evidence.md) may add
+  one more mark behind a feature and a compiler flag that no recipe sets.
+  Compile in the page, the exact digests, the fetch second and the lowest
+  accepted versions and list numbers. Parse the CT list with a closed set
+  of fields and refuse the whole list on any defect. Before each lookup and
+  again on each certificate, recheck every digest, version, signature,
+  number, age and issuer against a new clock reading. Refuse a clock that
+  moves back. Admit one exact page and its same-origin CSS and images and
+  refuse every other address before DNS. No refresh, storage, new permission
+  or real data. The reviewed bundle is absent, so even that build refuses.
   For the [isolated Mac test](docs/decisions/150-mac-crypto.md) only,
   use the installed Homebrew OpenSSL 3.6.2 libcrypto to verify historical
   embedded SCT signatures and signed synthetic CRL dates after mandatory
@@ -1105,7 +1115,7 @@ before public loading. This approval does not open the gate.
   redirects, require fresh authenticated revocation status for every
   non-anchor and authenticated CT for the same verified path at that
   checked moment. Missing evidence must end the handshake without a
-  session or GET. Neither source is available in this build. Preserve
+  session or GET. Neither source is available in an ordinary build. Preserve
   the separate controlled Mozilla and explicit fixture policies.
   Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
@@ -1341,6 +1351,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.98-logset.1 | 2026-12-24 | [CT list and trial evidence](docs/progress.md#ct-list-and-trial-evidence) parses a synthetic CT list and rechecks a compiled bundle for one page behind an unused build flag (M4, F03, S03–S04). Ordinary builds and the empty bundle still refuse. |
 | 0.95-flex.5 | 2026-12-24 | [Flex size limits](docs/progress.md#flex-size-limits) join minimum and maximum sizes with factors, wrapping, columns and gaps (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.4 | 2026-12-23 | [Flex wrapping](docs/progress.md#flex-wrapping) breaks offline rows into independently sized lines (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.3 | 2026-12-23 | [Flex directions](docs/progress.md#flex-directions) add columns and both visual reversals (M6, X1, R05–R09, S03, V01–V04). |

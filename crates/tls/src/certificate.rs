@@ -9,8 +9,12 @@ mod clock;
 mod roots;
 mod status;
 mod transparency;
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+mod trial;
 
 pub use clock::Moment;
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+pub use trial::Trial;
 
 const P256_SHA256: u16 = 0x0403;
 const P384_SHA384: u16 = 0x0503;
@@ -35,12 +39,18 @@ pub enum Trust<'a> {
     /// Require fresh revocation and CT evidence at this checked moment.
     /// The reviewed roots alone cannot authorize a public session.
     Public(Moment),
+    /// The compiled evidence for one page. INVARIANT: An ordinary build has
+    /// no such variant, so nothing there can ask for it (ADR 240).
+    #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+    Trial(Trial),
 }
 
 pub struct Identity {
     host: ServerName<'static>,
     roots: Cow<'static, [TrustAnchor<'static>]>,
     public_at: Option<Moment>,
+    #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+    trial: Option<Trial>,
     status: status::Policy<'static>,
 }
 
@@ -50,6 +60,13 @@ impl Identity {
         if name.ends_with('.') || name.contains('_') {
             return Err(Error::Name);
         }
+        #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+        let trial = match &trust {
+            // The evidence covers one name. Refuse another before ClientHello.
+            Trust::Trial(trial) if trial.host() != name => return Err(Error::Name),
+            Trust::Trial(trial) => Some(trial.clone()),
+            _ => None,
+        };
         // INVARIANT: The caller selects one trust source. Peer certificates
         // can supply intermediates only, even when the selected path fails.
         let (roots, public_at) = match trust {
@@ -61,11 +78,15 @@ impl Identity {
             }
             Trust::Mozilla => (Cow::Borrowed(roots::mozilla()?), None),
             Trust::Public(at) => (Cow::Borrowed(roots::mozilla()?), Some(at)),
+            #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+            Trust::Trial(_) => (Cow::Borrowed(roots::mozilla()?), None),
         };
         Ok(Self {
             host: ServerName::DnsName(dns.to_owned()),
             roots,
             public_at,
+            #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+            trial,
             status: status::reviewed()?,
         })
     }
@@ -140,6 +161,9 @@ fn invalid_proof_and_certificate_count_are_distinct_failures() {
         assert_eq!(identity.validate(&body).err(), Some(expected));
     }
 }
+
+#[cfg(test)]
+pub(crate) use trial::tests::Approved;
 
 #[cfg(test)]
 mod rsa;

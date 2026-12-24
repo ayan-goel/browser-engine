@@ -84,7 +84,7 @@ fn strict_crls_require_coverage_authenticity_and_unexpired_status() {
 }
 
 mod admission;
-mod fixtures;
+pub(in crate::certificate) mod fixtures;
 mod historical;
 mod issuer;
-mod receipts;
+pub(in crate::certificate) mod receipts;

@@ -5,6 +5,10 @@ use super::{Failure, der::*};
 mod validity;
 
 pub(super) use validity::Lifetime;
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+pub(in super::super) use validity::time;
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+pub(super) use validity::{instant, number};
 
 // 1.3.6.1.4.1.11129.2.4.2 lists receipts and .3 poisons a precertificate.
 const RECEIPTS: &[u8] = &[0x2b, 0x06, 0x01, 0x04, 0x01, 0xd6, 0x79, 0x02, 0x04, 0x02];

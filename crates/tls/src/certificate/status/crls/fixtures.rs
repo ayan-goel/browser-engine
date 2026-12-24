@@ -7,23 +7,23 @@ use std::time::Duration;
 
 // The deterministic instant lies inside the existing root review window.
 // Each run uses ephemeral keys. Only the in-memory generator supplies status.
-pub(super) const ISSUE: u64 = 1_798_761_600;
-pub(super) const DAY: u64 = 86_400;
-pub(super) const LEAF: u64 = 5;
-pub(super) const INTERMEDIATE: u64 = 7;
+pub(in crate::certificate) const ISSUE: u64 = 1_798_761_600;
+pub(in crate::certificate) const DAY: u64 = 86_400;
+pub(in crate::certificate) const LEAF: u64 = 5;
+pub(in crate::certificate) const INTERMEDIATE: u64 = 7;
 
-pub(super) struct Authority {
+pub(in crate::certificate) struct Authority {
     pub cert: Certificate,
     pub key: KeyPair,
 }
 
-pub(super) struct Chain {
+pub(in crate::certificate) struct Chain {
     pub root: Authority,
     pub issuer: Authority,
     pub leaf: Certificate,
 }
 
-fn ca(name: &str) -> CertificateParams {
+pub(in crate::certificate) fn ca(name: &str) -> CertificateParams {
     let mut params = CertificateParams::default();
     params.distinguished_name.push(DnType::CommonName, name);
     params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
@@ -31,7 +31,7 @@ fn ca(name: &str) -> CertificateParams {
     params
 }
 
-pub(super) fn distribution() -> CrlDistributionPoint {
+pub(in crate::certificate) fn distribution() -> CrlDistributionPoint {
     // A URI in the certificate must never trigger automatic status retrieval.
     CrlDistributionPoint {
         uris: vec!["http://status.invalid/fixture.crl".into()],
@@ -67,7 +67,7 @@ impl Chain {
     }
 }
 
-pub(super) fn list(revoked: u64) -> CertificateRevocationListParams {
+pub(in crate::certificate) fn list(revoked: u64) -> CertificateRevocationListParams {
     let issue = date_time_ymd(2027, 1, 1);
     CertificateRevocationListParams {
         this_update: issue,

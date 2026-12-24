@@ -5,6 +5,14 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+# The one-page trial needs this feature and `--cfg trial_evidence`. Either
+# one alone adds no code, so a feature union cannot open public admission.
+[features]
+trial-evidence = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(trial_evidence)"] }
+
 [dependencies]
 ring = "0.17.14"
 rustls-pki-types = "1"

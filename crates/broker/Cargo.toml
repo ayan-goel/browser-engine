@@ -10,6 +10,8 @@ publish.workspace = true
 # union nor a workspace build can produce the executable.
 [features]
 network-child = []
+# Also inert without `--cfg trial_evidence`. No recipe selects either one.
+trial-evidence = ["tls/trial-evidence"]
 
 [[bin]]
 name = "network-broker"
@@ -18,7 +20,7 @@ required-features = ["network-child"]
 test = false
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(network_child)"] }
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(network_child)", "cfg(trial_evidence)"] }
 
 [dependencies]
 libc = "0.2.192"

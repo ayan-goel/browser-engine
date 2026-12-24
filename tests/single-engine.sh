@@ -12,3 +12,4 @@ if grep -Eq 'security\.(network|files)\.' crates/platform-macos/Bundle/Browser.e
     exit 1
 fi
 sh tests/network-child.sh
+sh tests/trial-evidence.sh

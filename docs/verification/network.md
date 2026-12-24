@@ -709,6 +709,39 @@ and require no network calls. To test the production guard in a disposable
 copy, remove `cfg(test)` from the marker's variant and require an ordinary
 library build to fail with E0004.
 
+### CT list and trial evidence
+
+Run the [ADR 240](../decisions/240-trial-evidence.md) checks. All lists,
+chains and keys are synthetic, and nothing is fetched.
+
+```sh
+cargo test --locked --offline -p tls -p broker
+cargo test --locked --offline -p tls -p broker --release
+sh tests/trial-evidence.sh
+```
+
+Check both switches by hand in a separate target directory. No recipe may
+name them. Each switch alone must leave the ordinary test passing.
+
+```sh
+cargo test --locked --offline -p tls --test ordinary \
+    --features trial-evidence --target-dir target/one
+RUSTFLAGS='--cfg trial_evidence' cargo test --locked --offline -p tls \
+    --test ordinary --target-dir target/one
+RUSTFLAGS='--cfg trial_evidence' cargo test --locked --offline -p tls -p broker \
+    --features tls/trial-evidence,broker/trial-evidence --target-dir target/trial
+```
+
+Require a refusal for each [list defect](../../crates/tls/src/certificate/transparency/list/tests/entries.rs),
+[reader limit](../../crates/tls/src/certificate/transparency/list/tests/reader.rs),
+[digest or version](../../crates/tls/src/certificate/trial/tests/bundle.rs),
+[age or clock change](../../crates/tls/src/certificate/trial/tests/clock.rs),
+[CRL fault](../../crates/tls/src/certificate/trial/tests/lists.rs) and
+[uncovered path](../../crates/tls/src/certificate/trial/tests/coverage.rs).
+Require the [page rule](../../crates/broker/src/live/tests/trial.rs) to refuse
+every other address with no evidence check and no lookup. The child built
+with both trial and network switches must exit with "no reviewed evidence".
+
 ### Historical CT reference
 
 Run the opt-in [ADR 121](../decisions/121-ct-reference.md) check from

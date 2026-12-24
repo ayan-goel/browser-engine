@@ -8,6 +8,42 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## CT list and trial evidence
+
+**2026-12-24 · Revision 0.98-logset.1 · M4 · F03, S03–S04**
+
+[ADR 240](decisions/240-trial-evidence.md) adds the offline parts of items
+9 to 11 of the [first load list](first-load.md). A strict reader turns a
+synthetic CT list into the verifier's log set. A compiled bundle for one page
+rechecks the list, both CRLs and the clock before each lookup and again on
+each certificate. The bundle is empty and no recipe builds it. No data was
+fetched and no permission, dependency or gate changed.
+
+Fields outside a fixed table refuse the list. That table was **not compared
+with Apple's schema**, because the repository has no copy and this work was
+offline. A mismatch would refuse a real list, never admit one. Compare them
+when the schema is next fetched for review.
+
+The bundle needs a feature and a compiler flag, like the network child. A
+feature alone was rejected because another package could turn it on. The
+checks keep no result between calls, which costs repeated parsing and was
+chosen so that no answer can outlive its evidence.
+
+On Linux x86-64 with Rust 1.88.0 all 143 TLS tests passed in debug and
+release, 51 of them new. All 95 broker tests passed in both, six of them new.
+Both crates passed again with the switches on. Each switch alone left the
+ordinary test passing. In disposable copies, adding a marker value or a trust
+source to an ordinary build failed with E0004, and the guard refused a
+recipe, a default feature and a filled bundle. The child built with every
+switch exited before claiming sockets, and a trace showed no network calls.
+The release library contains none of the reader's field names.
+
+Two new tests first failed on their own fixtures. One list was shorter than
+the 64 KiB it meant to exceed. The other expected the path rule to refuse a
+foreign root, but webpki refused its CRL signature first, so the rule is now
+also checked alone. The workspace suites, Mac harnesses, signed builds and
+the cost with real list sizes were not run or measured.
+
 ## Flex size limits
 
 **2026-12-24 · Revision 0.95-flex.5 · M6 · X1, R05–R09, S03, V01–V04**

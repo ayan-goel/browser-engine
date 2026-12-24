@@ -7,14 +7,21 @@ use super::Moment;
 use ring::digest::{SHA256, digest};
 use rustls_pki_types::SubjectPublicKeyInfoDer;
 
-mod der;
+pub(super) mod der;
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+pub(super) mod list;
 mod policy;
 mod precert;
 mod receipts;
 mod snapshot;
 
 pub(super) use snapshot::Snapshot;
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+pub(super) use snapshot::Verified;
+#[cfg(not(any(test, all(feature = "trial-evidence", trial_evidence))))]
 use snapshot::Verified;
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+pub(super) use {precert::time, snapshot::Key};
 
 /// Every cause ends the public handshake with the same certificate failure.
 /// The distinctions exist so tests can prove which rule refused an input.
@@ -38,6 +45,7 @@ pub(super) enum Failure {
 /// INVARIANT: The snapshot's marker has no values in an ordinary build, so
 /// neither this proof nor a public session can exist there.
 #[derive(Debug)]
+#[cfg_attr(test, expect(dead_code, reason = "Holding the marker is the proof."))]
 pub(super) struct Evidence(Verified);
 
 /// The caller passes the exact leaf and issuer key from the path that webpki

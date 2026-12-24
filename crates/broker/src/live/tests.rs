@@ -10,6 +10,7 @@ use std::time::{Instant, UNIX_EPOCH};
 mod child;
 mod local;
 mod preflight;
+mod trial;
 use local::{answer, local};
 #[path = "../../../tls/tests/support/mod.rs"]
 #[expect(dead_code, reason = "The TLS suite also defines negative peers.")]

@@ -5,7 +5,7 @@ use crate::driver::Hop;
 use crate::ipc;
 use crate::sockets::{Authority, Sockets, poll};
 use crate::{Channel, Error, Outcome, settle};
-use resources::broker::{Broker, Completion, Ticket};
+use resources::broker::{Broker, Completion, Dispatch, Ticket};
 use std::io::{self, BufRead, ErrorKind, Write};
 use std::net::{IpAddr, SocketAddr};
 use std::process::ExitCode;
@@ -16,6 +16,8 @@ use transport::Exchange;
 mod lookup;
 #[cfg(test)]
 mod tests;
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+mod trial;
 
 /// Printed on a refused launch. The build guard searches finished artifacts
 /// for these bytes, so keep them reachable from `main`.
@@ -44,7 +46,9 @@ pub(crate) struct Clocks<'a> {
     pub cancelled: &'a AtomicBool,
 }
 
-/// Drive one public hop. Trust is fixed here and never a parameter.
+/// Drive one public hop. Trust is fixed here and never a parameter. A trial
+/// build drops this path, so it cannot load a page outside its scope.
+#[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
 pub(crate) fn drive(
     broker: &mut Broker,
     ticket: Ticket,
@@ -52,7 +56,9 @@ pub(crate) fn drive(
     io: &mut impl PublicIo,
 ) -> Outcome {
     // Judge the clock first. A wrong clock must not even cause a lookup.
-    let trust = tls::Moment::check(clocks.wall).map(tls::Trust::Public);
+    let trust = tls::Moment::check(clocks.wall)
+        .map(tls::Trust::Public)
+        .map_err(|error| Error::Exchange(transport::Error::Tls(error)));
     drive_with(broker, ticket, clocks, io, trust)
 }
 
@@ -61,7 +67,7 @@ fn drive_with(
     ticket: Ticket,
     clocks: Clocks<'_>,
     io: &mut impl PublicIo,
-    trust: Result<tls::Trust<'_>, tls::Error>,
+    trust: Result<tls::Trust<'_>, Error>,
 ) -> Outcome {
     let mut hop = Hop {
         broker,
@@ -73,9 +79,7 @@ fn drive_with(
         wait: Broker::remaining,
         other_timeouts: Vec::new(),
     };
-    let result = trust
-        .map_err(|error| Error::Exchange(transport::Error::Tls(error)))
-        .and_then(|trust| run(&mut hop, io, trust));
+    let result = trust.and_then(|trust| run(&mut hop, io, trust));
     settle(hop, result)
 }
 
@@ -102,13 +106,27 @@ fn run(
     hop.transfer(stream, exchange, &hello)
 }
 
+#[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
 fn serve(
-    [tab, document]: [u64; 2],
+    ids: [u64; 2],
     input: impl BufRead,
     output: impl Write,
     stopped: &dyn Fn() -> bool,
     wall: fn() -> SystemTime,
     io: &mut impl PublicIo,
+) -> Result<(), ipc::Error> {
+    serve_with(ids, input, output, stopped, wall, |broker, work, clocks| {
+        drive(broker, work.ticket, clocks, io)
+    })
+}
+
+fn serve_with(
+    [tab, document]: [u64; 2],
+    input: impl BufRead,
+    output: impl Write,
+    stopped: &dyn Fn() -> bool,
+    wall: fn() -> SystemTime,
+    mut hop: impl FnMut(&mut Broker, Dispatch, Clocks<'_>) -> Outcome,
 ) -> Result<(), ipc::Error> {
     ipc::serve_public(tab, document, input, output, |broker, work, start| {
         let cancelled = AtomicBool::new(false);
@@ -123,7 +141,7 @@ fn serve(
             elapsed: &elapsed,
             cancelled: &cancelled,
         };
-        drive(broker, work.ticket, clocks, io)
+        hop(broker, work, clocks)
     })
 }
 
@@ -139,6 +157,13 @@ pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
             .map(<[u64; 2]>::from),
         _ => None,
     };
+    // Open the bundle before claiming sockets. A trial child without fresh,
+    // reviewed evidence ends here and can reach nothing.
+    #[cfg(all(feature = "trial-evidence", trial_evidence))]
+    let Some(admit) = trial::open() else {
+        eprintln!("{MARK}: no reviewed evidence");
+        return ExitCode::FAILURE;
+    };
     // Claim the authority only for a launch that names its document.
     let Some((ids, authority)) = ids.and_then(|ids| Authority::claim().map(|a| (ids, a))) else {
         eprintln!("{MARK}: start this only from the broker service");
@@ -147,12 +172,17 @@ pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     let stdin = io::stdin();
     let stopped = || poll::hung_up(&stdin);
     let mut sockets = Sockets::new(authority, &stopped);
-    let served = serve(
+    let (input, output) = (stdin.lock(), io::stdout().lock());
+    #[cfg(not(all(feature = "trial-evidence", trial_evidence)))]
+    let served = serve(ids, input, output, &stopped, SystemTime::now, &mut sockets);
+    #[cfg(all(feature = "trial-evidence", trial_evidence))]
+    let served = trial::serve(
         ids,
-        stdin.lock(),
-        io::stdout().lock(),
+        input,
+        output,
         &stopped,
         SystemTime::now,
+        admit,
         &mut sockets,
     );
     if served.is_ok() {

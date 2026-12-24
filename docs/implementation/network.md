@@ -120,6 +120,8 @@ path and revocation checks. Its [leaf reader](../../crates/tls/src/certificate/t
 [counts](../../crates/tls/src/certificate/transparency/policy.rs) are private.
 [Admission](../../crates/tls/src/certificate/admission.rs) passes no log set
 from the handshake, and [ordinary builds cannot make one](../decisions/239-sct-verifier.md#the-log-set-cannot-exist-in-production).
+The [trial evidence](../decisions/240-trial-evidence.md) is a separate build
+with an empty bundle that refuses to start.
 The standalone [Linux reference](../../tests/ct-reference/main.c) uses
 [OpenSSL CT](../../tests/ct-reference/embedded.c) on one historical path.
 It shares only fixed fixture bytes with the Rust tests.
