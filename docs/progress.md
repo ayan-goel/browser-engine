@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Three directions to replace Field Notes
+
+**2026-12-24 · Revision 1.01-design.1 · M7 · D01, B01–B05, P01–P02**
+
+Ayan said the shipped window looks vibe coded. The [audit](design/directions/README.md)
+agrees and lists why, screen by screen. Three static directions differ in where
+tabs live, how the address works, what a new tab is for and how a private
+window is marked. [ADR 245](decisions/245-design-directions.md) is Proposed and
+recommends B, Galley. The app is unchanged until he picks.
+
+Recoloring the current window was rejected, since its composition is the fault.
+Three rounds were drawn. The first two were dropped for stock private windows,
+an unexplained B and an A with no idea of its own.
+
+Nine 2,104 × 1,562 captures were rendered offscreen on the Mac with its fonts
+and active window buttons. Page pixels came from the engine in this tree. Visits,
+bookmarks and reading positions are sample data. Contrast was computed. Keyboard,
+VoiceOver, narrow windows and dark appearance were not drawn. No Rust, Swift or
+test file changed, so no build or test suite was run for this entry.
+
 ## Defaults, trial app and launch counts
 
 **2026-12-25 · Revision 1.02 · M4, M6 · X1, A03, R05–R09, S01–S03**

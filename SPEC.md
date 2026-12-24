@@ -59,6 +59,8 @@ page. Start new tabs and windows on the three bundled chapters with an empty
 address, and leave that page only on a commit. Keep one set of tabs, one address field and one Library behind both
 arrangements. Never let the chrome style, resize or read the page beyond
 its viewport. Compare each implemented state with its mockup.
+The owner rejected this look on 2026-12-24. [Three static directions](docs/design/directions/README.md)
+are [proposed](docs/decisions/245-design-directions.md), and the app stays unchanged until he picks one.
 Full M7 acceptance still requires M6 and D1 evidence.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
@@ -1488,6 +1490,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.01-design.1 | 2026-12-24 | [Three directions to replace Field Notes](docs/progress.md#three-directions-to-replace-field-notes) audits the shipped window and compares nine static captures (M7, D01, B01–B05, P01–P02). No shipping change. |
 | 1.02 | 2026-12-25 | [Defaults, trial app and launch counts](docs/progress.md#defaults-trial-app-and-launch-counts) registers 1,254 local observations (M4, M6, X1, A03, R05–R09, S01–S03). |
 | 1.02-html.1 | 2026-12-25 | [HTML defaults](docs/progress.md#html-defaults) lays out plain tables and legacy table attributes below author CSS and settles the default cell alignment (M6, X1, R05–R09, S03, V01–V04). |
 | 1.01-count.1 | 2026-12-25 | [Counted service load](docs/progress.md#counted-service-load) judges the composition load by the launch owners' own counts and explains the missed renderer (M4, A03, S01–S03). No product or gate change. |

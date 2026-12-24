@@ -226,6 +226,7 @@
 | [243 · Explicit grid tracks](243-grid-tracks.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, bounded track lists, sparse placement, track sizing and alignment on both axes |
 | [244 · Trial app for the page session](244-live-path-app.md) | Offline, network recipe locked | M4, A03, B06–B09, F02–F03, N01–N05, S01–S04, address bar and tabs, three broker children, exact request ledger and the lock before any network grant |
 | [247 · HTML defaults](247-html-defaults.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, UA styles for tables and common elements, legacy table attributes as hints and the default cell alignment |
+| [245 · Replacing the Field Notes look](245-design-directions.md) | **Proposed** | M7, D01, B01–B05, P01–P02, audit of the shipped window and three static directions |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
