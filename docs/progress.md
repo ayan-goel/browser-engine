@@ -37,7 +37,18 @@ asked separately on the day.
 
 Signed studies had used a random bundle name on every run, which left
 665 sandbox containers in the owner's Library. They now use
-[fixed names](verification.md#effects-on-the-mac). Nothing was removed.
+[fixed names](verification.md#effects-on-the-mac). With his separate
+approval, 635 randomly named ones were removed on 2026-12-24 after a dry
+run. Links were deleted as links, and all 668 recorded targets, nine of
+them already absent, were unchanged afterwards. The other 30 stay.
+
+At `85d3ec7` two clean Apple Silicon builds agreed on the [remapped guest](decisions/139-apple-inputs.md)
+with the 66 other rows unchanged, and the [signed composition](decisions/140-signed-evidence.md)
+passed. Their logs differ only in unit test duration. An earlier Linux
+suite run at `d3324ed` failed once in the script supervisor, where the
+100 ms deadline fired before the job limit on a loaded machine. The
+script package was unchanged. It now waits for idle CPU and runs once,
+with the same limits and assertions.
 
 ## Collapsed borders
 

@@ -264,6 +264,18 @@ Both caller refusals, stopped reply rejection, style policy, failure
 retention and Back passed. The separate native codec and VM queue
 studies are absent from this application.
 
+## Box, text and table build at `85d3ec7`
+
+The [signed inventory](../../tests/composition/arm64-85d3ec7.json)
+covers tree `0b6cf5eaab0391cbf61899fc7b1635718b8d810c`. Its SHA-256
+including LF is
+`3c982142df2d77911e8b57909ee661a40d316381e3d87c0b8b5847a70307fb05`.
+Only Raster contained the 3,805,640-byte guest. The five direct import
+lists, tool versions and lock digest matched `dda7541`. Both signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Both caller refusals, stopped reply rejection, style policy, failure
+retention and Back passed. No new container name was created.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
