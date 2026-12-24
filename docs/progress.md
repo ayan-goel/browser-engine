@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Collapsed borders
+
+**2026-12-23 · Revision 0.95-table.4 · M6 · X1, R05–R09, S03, V01–V02**
+
+Before the change 7 of 18 [authored cases](../tests/compat/table_spans.md#collapsed-borders)
+matched and three of the five controls failed. The caption control
+passed because one cell looks the same either way. The first budget
+control passed too, so its borders were changed until the two modes gave
+different heights. [ADR 233](decisions/233-table-spans.md#collapsed-borders)
+adds shared borders. All cases and controls now pass on Linux x86-64 with
+Rust 1.88.0 in debug and release.
+
+The [guest controls](../crates/isolator/tests/table_spans.rs) matched
+native bytes. A lattice that uses all 65,536 slots finished within the
+fixed fuel, the next size kept separate borders and a replay recovered.
+One new guest fixture first failed because its reference blocks had the
+wrong height. The reference was corrected by hand and the engine was not
+changed for it.
+
+The [allocation example](../crates/engine/examples/viewport-alloc/main.rs)
+printed identical layout and paint counts to `099e3ef` for index,
+guide, color, 1,000 and 10,000 nodes. It does not cover the style pass.
+
+In release, the same two [paint checkpoints](decisions/071-paint-checkpoint.md)
+that failed after [positioned glyphs](#positioned-rtl-glyphs) failed on
+this guest too. The other five library tests passed. No sample offset
+was searched for or changed.
+
+No dependency, permission, UI or gate change.
+
 ## Border spacing
 
 **2026-12-23 · Revision 0.95-table.3 · M6 · X1, R05–R09, V01–V02**

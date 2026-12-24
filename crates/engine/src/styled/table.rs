@@ -6,7 +6,10 @@ use std::collections::HashSet;
 mod captions;
 pub(super) use captions::Captions;
 mod cells;
+mod collapse;
 mod columns;
+mod joints;
+mod lattice;
 mod layers;
 mod place;
 mod repair;
@@ -17,6 +20,7 @@ mod tracks;
 pub(super) use place::Cursor;
 pub(super) use size::{Blocks, Probe, image_width};
 
+use crate::css::Edges;
 use cells::Placed;
 use span::Span;
 use visit::Entry;
@@ -52,6 +56,8 @@ struct Cell<'a> {
     owner: Option<Owner<'a>>,
     parent: &'a Computed,
     span: Span,
+    // Used border widths. A collapsed grid substitutes its halves.
+    border: Edges<f64>,
     content: Vec<Entry<'a>>,
 }
 
@@ -86,10 +92,40 @@ pub(super) struct Grid<'a> {
     columns: Vec<size::Track>,
     // Horizontal and vertical space around every cell.
     gap: [f64; 2],
+    collapsed: Option<Box<collapse::Collapsed>>,
     // Row spans make earlier geometry depend on later rows, and spacing
-    // splits every layer into cells painted at the end. Other grids
+    // or shared borders paint across cells at the end. Other grids
     // finish and paint each row as it closes, with no retained cells.
     settles: bool,
+}
+
+impl<'a> Grid<'a> {
+    // Shared borders replace the table's own padding and border.
+    fn frame(&self) -> Owner<'_> {
+        match &self.collapsed {
+            Some(shared) => Owner {
+                style: &shared.frame,
+                ..self.owner
+            },
+            None => self.owner,
+        }
+    }
+}
+
+impl Cell<'_> {
+    fn inset(&self, owner: Owner<'_>, basis: f64) -> Edges<f64> {
+        let edges = owner.inset(basis);
+        let own = owner.style.border_width;
+        if own == self.border {
+            return edges;
+        }
+        Edges {
+            top: edges.top - own.top + self.border.top,
+            right: edges.right - own.right + self.border.right,
+            bottom: edges.bottom - own.bottom + self.border.bottom,
+            left: edges.left - own.left + self.border.left,
+        }
+    }
 }
 
 #[derive(Default)]

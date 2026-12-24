@@ -1,7 +1,8 @@
 //! Inherited table model. Ordinary elements carry no field for it.
 use super::{
-    Computed, Display,
+    Computed, Display, Edges, Length,
     declaration::Choice,
+    lengths::BoxLengths,
     token::{Token, escaped},
     units::Measure,
     visual::Draft,
@@ -10,10 +11,12 @@ use super::{
 // Saturate far beyond any page, so sums of gaps stay finite and exact.
 const MAX_GAP: f64 = 16_777_216.;
 
-/// Horizontal and vertical `border-spacing` in CSS pixels.
+/// Horizontal and vertical `border-spacing` in CSS pixels, and whether
+/// `border-collapse` asks for shared borders instead.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Separation {
     pub gap: [f64; 2],
+    pub collapse: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -31,6 +34,18 @@ fn wide<T>(tokens: &[Token<'_>]) -> Option<Choice<T>> {
         .iter()
         .any(|name| escaped::matches(word, name))
         .then_some(Choice::Inherit)
+}
+
+pub(super) fn collapse(tokens: &[Token<'_>]) -> Option<Choice<bool>> {
+    if let Some(choice) = wide(tokens) {
+        return Some(choice);
+    }
+    let [Token::Name(word) | Token::EscapedName(word)] = tokens else {
+        return None;
+    };
+    [("collapse", true), ("separate", false)]
+        .into_iter()
+        .find_map(|(name, value)| escaped::matches(word, name).then_some(Choice::Value(value)))
 }
 
 impl Spacing {
@@ -86,6 +101,9 @@ impl Inherited {
                 v.0.map(|m| m.pixels(output.font.size, rem).min(MAX_GAP))
             });
         }
+        if let Some(choice) = draft.and_then(|d| d.collapse) {
+            own.collapse = choice.resolve(false, outer.collapse, |v| v);
+        }
         if own != outer {
             self.0.push((depth, own));
         }
@@ -119,5 +137,28 @@ impl Computed {
     /// anonymous one. Other elements report the initial value.
     pub(crate) fn separation(&self) -> Separation {
         self.table().unwrap_or_default()
+    }
+
+    /// The table box of a collapsed grid. It has no padding or radius, and
+    /// its border only reserves the outer halves that the grid paints.
+    pub(crate) fn collapsed_frame(&self, border: Edges<f64>) -> Self {
+        let mut frame = self.clone();
+        frame.border_width = border;
+        frame.border_color = 0;
+        let align = self.vertical_align();
+        let geometry = frame.geometry_mut();
+        (geometry.lengths, geometry.units) = BoxLengths::split(
+            self.box_sizing(),
+            self.width(),
+            self.height(),
+            self.margin(),
+            Edges::all(Length::Px(0.)),
+        );
+        geometry.units.set_vertical(align);
+        if let Some(effects) = frame.effects_mut() {
+            effects.radius = None;
+            effects.colors = None;
+        }
+        frame
     }
 }

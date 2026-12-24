@@ -21,6 +21,7 @@ pub(super) struct Draft {
     pub radius: super::declaration::Choice<super::radius::Radius>,
     // Absent means undeclared, which inherits for both table properties.
     pub spacing: Option<super::declaration::Choice<super::table_model::Spacing>>,
+    pub collapse: Option<super::declaration::Choice<bool>>,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
     pub limits: super::limits::Draft,
     pub text: super::text_spacing::Draft,
@@ -121,6 +122,13 @@ impl Computed {
         match &self.model {
             Model::Plain(_) => None,
             Model::Extended(data) => Some(&data.1),
+        }
+    }
+
+    pub(super) fn effects_mut(&mut self) -> Option<&mut Effects> {
+        match &mut self.model {
+            Model::Plain(_) => None,
+            Model::Extended(data) => Some(&mut data.1),
         }
     }
 

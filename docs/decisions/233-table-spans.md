@@ -99,10 +99,41 @@ group and column background to the cells that start in it. A
 missing cell shows the table instead of the row. Painting it would need
 storage for slots without a box.
 
+## Collapsed borders
+
+[`border-collapse`](../../crates/engine/src/styled/table/collapse.rs)
+inherits and accepts `separate` or `collapse`. Apply CSS 2.2 §17.6.2
+to the two border styles the engine has, solid and none. None never
+wins. The widest border wins, then cell, row, row group, column, column
+group and table in that order, then the upper or left box. Rows,
+groups and columns only have borders in this mode.
+
+Center each winner on its grid line and give the smaller half of an odd
+width to the box above or to the left, which keeps hairlines on whole
+pixels. A cell reserves the largest half along each side. The table
+reserves the outer halves as its own border and loses its padding,
+spacing and corner radius. CSS 2.2 lets the outer half spill into the
+margin. Reserving it follows later browser practice and keeps ink inside
+the table box.
+
+A dense lattice names the cell in every slot, including missing ones.
+Its rows × columns are charged to the same 65,536 slots before
+allocation. A refused table keeps separate touching borders, which look
+heavier but lose no content. [Lookups](../../crates/engine/src/styled/table/lattice.rs)
+compare the few boxes at an edge, so stored strokes are unnecessary.
+
+CSS leaves joints open. [Painting](../../crates/engine/src/styled/table/joints.rs)
+gives each joint to its widest border, then to a horizontal one, and
+merges touching pieces of one border. Pieces never overlap, so a
+translucent color blends once. The winning box's link owns the hit area
+of its border.
+
 ## Limits and rollback
 
 `span` on column elements, `rowspan` across groups, percentage column
-widths and fixed table layout are not implemented. No HTML default,
+widths and fixed table layout are not implemented. Neither are `hidden`
+or the dashed, double and 3D border styles, which the border parser still
+rejects. No HTML default,
 image lookup, dependency, permission, UI or gate change. Rollback
 removes the attribute reader and settling together and rebuilds the
 guest. No persisted state changes.

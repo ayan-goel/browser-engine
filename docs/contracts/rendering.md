@@ -500,6 +500,12 @@ mean top. Other values leave the earlier declaration in place.
 px, em or rem. One value sets both. `unset` and the rollback keywords
 inherit. Reject negative, percentage, nonzero unitless and extra values.
 
+`border-collapse` takes `separate` or `collapse` with the same keywords.
+A collapsed grid ignores spacing and the table's padding and radius. A
+border of width w covers ⌊w ÷ 2⌋ px before its grid line and the rest
+after it. Charge rows × columns to the slot budget. A refused grid uses
+separate borders without spacing.
+
 ## Fixture rendering
 
 **Fixture compositor.** [ADR 021](../decisions/021-cpu-paint.md) defines the

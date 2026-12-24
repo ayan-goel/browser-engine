@@ -46,10 +46,10 @@ impl Owner<'_> {
         }
     }
 
-    pub(super) fn minimum_height(self, basis: f64) -> f64 {
+    pub(super) fn minimum_height(self, border: Edges<f64>, basis: f64) -> f64 {
         let declared = self.style.height().pixels(None);
         self.style
-            .content_size(Some(basis), (None, declared))
+            .content_size_within(border, Some(basis), (None, declared))
             .1
             .unwrap_or_default()
     }
@@ -59,7 +59,7 @@ impl Owner<'_> {
     // A table height is a floor. Its maximum can lower a declared floor
     // but never the rows, which CSS 2.2 leaves undefined.
     fn table_height(self, basis: f64) -> f64 {
-        let declared = self.minimum_height(basis);
+        let declared = self.minimum_height(self.style.border_width, basis);
         self.style.height_range(basis, None).fit(declared)
     }
 }
@@ -98,6 +98,7 @@ impl<'a> Grid<'a> {
         if self.inline {
             flow.atomic.first_baseline = None;
         }
+        let frame = self.frame();
         pending.push(Visit::Table(Box::new(Cursor {
             grid: self,
             tracks: Tracks::new(widths, flow.block.x, self.gap[0]),
@@ -110,7 +111,7 @@ impl<'a> Grid<'a> {
             group_band: Band::start(flow, None),
             row_band: Band::start(flow, None),
             bottom: flow.block.y,
-            minimum: flow.block.y + self.owner.table_height(basis),
+            minimum: flow.block.y + frame.table_height(basis),
             baselines: Baselines {
                 first: flow.atomic.first_baseline,
                 last: flow.atomic.baseline,
@@ -190,7 +191,7 @@ impl<'a> Cursor<'a> {
         }
         flow.atomic.first_baseline = self.baselines.first;
         flow.atomic.baseline = self.baselines.last;
-        self.grid.owner.style
+        self.grid.frame().style
     }
 
     fn close_row(&mut self, row: &Row<'_>, flow: &mut Flow<'_>) {
@@ -232,7 +233,7 @@ impl<'a> Cursor<'a> {
                 width,
                 height: self.bottom - self.row_band.top,
             };
-            cell.decorate(scene, rect);
+            cell.decorate(scene, rect, cell.border);
         }
         scene.items[self.row_band.first..].rotate_left(end - self.row_band.first);
         self.row_band.paint(flow, row.owner);

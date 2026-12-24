@@ -142,3 +142,51 @@ fn spacing_shows_the_table_under_both_style_policies() {
         assert_eq!(frame.hit_test(4, 6), None, "mask {mask}");
     }
 }
+
+#[test]
+fn collapsed_borders_match_blocks_and_answer_hits() {
+    let table = "<style>table{border-collapse:collapse}</style>\
+         <table><tr><a href=x style='display:table-cell;width:20px;height:20px;border:2px solid blue'></a>\
+         <td style='width:20px;border:4px solid lime'></td></tr></table>";
+    let frame = equal(
+        table,
+        "<div style='margin-top:1px;width:24px;height:24px;background:blue'></div>\
+         <div style='margin:-22px 0 0 2px;width:20px;height:20px;background:white'></div>\
+         <div style='margin:-23px 0 0 22px;width:28px;height:26px;background:lime'></div>\
+         <div style='margin:-22px 0 0 26px;width:20px;height:18px;background:white'></div>",
+        0,
+    );
+    for (x, y, link) in [
+        (0, 1, Some("x")),
+        (21, 12, Some("x")),
+        (22, 12, None),
+        (12, 24, Some("x")),
+        (12, 25, None),
+    ] {
+        assert_eq!(frame.hit_test(x, y), link, "({x}, {y})");
+    }
+    for mask in 1..4 {
+        draw(format!("{ROLES}{table}"), mask, 0);
+    }
+}
+
+#[test]
+fn a_full_border_lattice_finishes_within_the_fixed_fuel() {
+    // 256 × 256 slots charge the whole budget with only 511 cells.
+    let page = |rows: usize| {
+        draw(
+            format!(
+                "{ROLES}<style>table{{border-collapse:collapse}}td{{height:1px;border:2px solid blue}}</style>\
+                 <table><tr>{}</tr>{}</table>",
+                "<td></td>".repeat(256),
+                "<tr><td></td></tr>".repeat(rows - 1)
+            ),
+            0,
+            0,
+        )
+        .content_height
+    };
+    assert_eq!(page(256), 256 * 3 + 2);
+    assert_eq!(page(257), 257 * 5);
+    assert_eq!(page(256), 256 * 3 + 2);
+}

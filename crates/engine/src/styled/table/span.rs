@@ -92,14 +92,17 @@ impl Slots {
     // depends on it. A refused cell becomes 1 × 1 and leaves the remainder
     // for later cells, so one hostile span cannot reject the document.
     fn charge(&mut self, span: Span) -> Span {
-        let extra = span.columns * span.rows - 1;
-        match self.0.checked_sub(extra) {
-            Some(rest) => {
-                self.0 = rest;
-                span
-            }
-            None => Span::ONE,
+        if self.take(span.columns * span.rows - 1) {
+            span
+        } else {
+            Span::ONE
         }
+    }
+
+    pub fn take(&mut self, count: usize) -> bool {
+        let rest = self.0.checked_sub(count);
+        self.0 = rest.unwrap_or(self.0);
+        rest.is_some()
     }
 
     /// Place every cell and return the number of columns.

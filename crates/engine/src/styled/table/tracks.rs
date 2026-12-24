@@ -38,10 +38,10 @@ impl Row<'_> {
 }
 
 impl Cell<'_> {
-    pub(super) fn decorate(&self, scene: &mut Scene, rect: Rect) {
+    pub(super) fn decorate(&self, scene: &mut Scene, rect: Rect, border: Edges<f64>) {
         if let Some(o) = self.owner {
             let first = scene.items.len();
-            boxes::decorate(scene, first, rect, o.style, o.style.border_width, o.link);
+            boxes::decorate(scene, first, rect, o.style, border, o.link);
         }
     }
 }

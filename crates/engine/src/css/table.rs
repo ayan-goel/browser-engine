@@ -3,20 +3,23 @@ use super::{
     Computed,
     declaration::{Choice, Specified},
     lengths::BoxUnits,
-    table_model::Spacing,
+    table_model::{Spacing, collapse},
     token::{Token, escaped},
+    visual::Draft,
 };
 
 #[derive(Clone, Copy)]
 pub(super) enum Property {
     Vertical(Choice<VerticalAlign>),
     Spacing(Choice<Spacing>),
+    Collapse(Choice<bool>),
 }
 
 impl Property {
     pub fn parse(name: &str, tokens: &[Token<'_>]) -> Option<Self> {
         Some(match name {
             "vertical-align" => Self::Vertical(VerticalAlign::parse(tokens)?),
+            "border-collapse" => Self::Collapse(collapse(tokens)?),
             "border-spacing" => Self::Spacing(Spacing::parse(tokens)?),
             _ => return None,
         })
@@ -25,11 +28,14 @@ impl Property {
     pub fn apply(self, style: &mut Specified) {
         match self {
             Self::Vertical(value) => style.vertical = value,
-            Self::Spacing(value) => {
-                style.visual.get_or_insert_with(Default::default).spacing = Some(value);
-            }
+            Self::Spacing(value) => draft(style).spacing = Some(value),
+            Self::Collapse(value) => draft(style).collapse = Some(value),
         }
     }
+}
+
+fn draft(style: &mut Specified) -> &mut Draft {
+    style.visual.get_or_insert_with(Default::default)
 }
 
 /// Cell contents within the cell's used height. An undeclared cell keeps
@@ -81,7 +87,7 @@ impl BoxUnits {
         [Top, Baseline, Middle, Bottom][usize::from((self.axes >> 2) & 3)]
     }
 
-    fn set_vertical(&mut self, value: VerticalAlign) {
+    pub(super) fn set_vertical(&mut self, value: VerticalAlign) {
         self.axes = (self.axes & Self::AXES) | ((value as u8) << 2);
     }
 }

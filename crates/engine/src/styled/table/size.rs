@@ -69,7 +69,7 @@ impl<'a> Grid<'a> {
     // Captions span the table's border box. They can widen the wrapper
     // without changing the grid's relative distribution of free space.
     fn floor(&self, basis: f64) -> f64 {
-        let p = self.owner.inset(basis);
+        let p = self.frame().inset(basis);
         self.caption_min - p.left - p.right
     }
 
@@ -86,18 +86,19 @@ impl<'a> Grid<'a> {
     }
 
     pub fn horizontal(&self, basis: f64) -> f64 {
-        self.owner.horizontal(basis)
+        self.frame().horizontal(basis)
     }
 
     pub fn widths(&self, available: f64) -> (f64, Vec<f64>) {
         let Track { min, max } = self.limits();
         let target = self
-            .owner
+            .frame()
             .style
             .content_width(Some(available))
-            .unwrap_or_else(|| (available - self.owner.horizontal(available)).min(max));
-        // The measured columns stay a floor under any maximum.
-        let limits = self.owner.style.width_range(Some(available));
+            .unwrap_or_else(|| (available - self.frame().horizontal(available)).min(max));
+        // The measured columns stay a floor under any maximum. Limits use
+        // the frame because collapsed tables keep half of their outer lines.
+        let limits = self.frame().style.width_range(Some(available));
         let target = limits.fit(target).max(min).max(self.floor(available));
         // CSS 2.2 leaves surplus distribution to the UA. Interpolate
         // between measured bounds, then share explicit excess equally.
@@ -120,18 +121,18 @@ impl Grid<'_> {
     pub fn nested_width(&self, probe: Probe) -> f64 {
         let grid = self;
         let limits = grid.limits();
-        let declared = grid.owner.style.content_width(Some(0.));
+        let declared = grid.frame().style.content_width(Some(0.));
         let natural = match probe {
             Probe::Min => limits.min,
             Probe::Max => limits.max,
         };
-        grid.owner
+        grid.frame()
             .style
             .width_range(None)
             .fit(declared.unwrap_or(natural))
             .max(limits.min)
             .max(self.floor(0.))
-            + grid.owner.horizontal(0.)
+            + grid.frame().horizontal(0.)
     }
 }
 
@@ -144,9 +145,16 @@ impl<'a> Cell<'a> {
         let mut limits = crate::css::Bounds::default();
         let caption = self.parent.display == Display::TableCaption && self.owner.is_some();
         if let Some(owner) = self.owner {
-            limits = owner.style.width_range(None);
-            minimum = limits.fit(owner.style.content_width(Some(0.)).unwrap_or_default());
-            let p = owner.inset(0.);
+            let style = owner.style;
+            let declared = (style.width().pixels(Some(0.)), None);
+            limits = style.width_range_within(self.border, None);
+            minimum = limits.fit(
+                style
+                    .content_size_within(self.border, Some(0.), declared)
+                    .0
+                    .unwrap_or_default(),
+            );
+            let p = self.inset(owner, 0.);
             edges = if caption {
                 owner.horizontal(0.)
             } else {

@@ -8,8 +8,12 @@ use engine::{
 };
 use std::collections::HashSet;
 
+#[path = "table_borders/collapse.rs"]
+mod collapse;
 #[path = "table_borders/controls.rs"]
 mod controls;
+#[path = "table_borders/limits.rs"]
+mod limits;
 
 struct Case {
     name: &'static str,

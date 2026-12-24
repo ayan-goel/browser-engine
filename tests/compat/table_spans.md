@@ -32,6 +32,15 @@ one and two values, relative lengths, inheritance and resets, rejected
 values, spans, definite widths, groups and columns. Keep this count
 separate as well.
 
+## Collapsed borders
+
+A fourth [matrix](../../crates/engine/tests/table_borders/collapse.rs)
+fixes **18** cases. One observation is every pixel at both 160 and 1,024
+px, compared with painted blocks at coordinates worked out by hand. The
+cases cover even and odd widths, each kind of conflict, ties, spans,
+ignored padding and spacing, backgrounds, inheritance, resets and
+rejected values. Keep this count separate.
+
 ## Separate controls
 
 [Native controls](../../crates/engine/tests/table_spans/controls.rs)
@@ -54,4 +63,8 @@ in both profiles.
 
 At revision 0.95-table.2 2 spacing cases passed and 14 failed.
 [Revision 0.95-table.3](../../docs/progress.md#border-spacing) passed 16 of 16
+in both profiles.
+
+At revision 0.95-table.3 7 collapse cases passed and 11 failed.
+[Revision 0.95-table.4](../../docs/progress.md#collapsed-borders) passed 18 of 18
 in both profiles.

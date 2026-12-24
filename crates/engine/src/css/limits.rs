@@ -1,7 +1,7 @@
 //! Box limits keep their own cascade slots. The ordinary dimensions stay
 //! declared values, since a limit applies only to the used size.
 use super::{
-    Computed, Length,
+    Computed, Edges, Length,
     declaration::{Choice, Specified},
     dimensions::{Size, edge},
     token::Token::{self, Name},
@@ -104,11 +104,16 @@ impl Computed {
     /// Without a basis, a cyclic percentage has no effect and percentage
     /// padding contributes nothing. Placement resolves both again.
     pub(crate) fn width_range(&self, basis: Option<f64>) -> Bounds {
+        self.width_range_within(self.border_width, basis)
+    }
+
+    /// Collapsed cells are limited around their half of the shared border.
+    pub(crate) fn width_range_within(&self, border: Edges<f64>, basis: Option<f64>) -> Bounds {
         let Some(Limits([min, max, ..])) = self.limits() else {
             return Bounds::default();
         };
         let content = |v: &Length| {
-            self.content_size(Some(basis.unwrap_or(0.)), (v.pixels(basis), None))
+            self.content_size_within(border, Some(basis.unwrap_or(0.)), (v.pixels(basis), None))
                 .0
         };
         Bounds::new((content(min), content(max)))

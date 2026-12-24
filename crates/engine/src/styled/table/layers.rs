@@ -49,8 +49,14 @@ impl<'a> Cursor<'a> {
             if let Some(owner) = cell.cell.owner {
                 owner.locate_at(scene, self.rows[cell.row].top);
             }
-            cell.cell.decorate(scene, self.rect(cell));
+            // Shared borders belong to grid lines, above every background.
+            let border = match self.grid.collapsed {
+                Some(_) => Edges::all(0.),
+                None => cell.cell.border,
+            };
+            cell.cell.decorate(scene, self.rect(cell), border);
         }
+        self.paint_shared(scene);
         scene.items[self.first..].rotate_left(end - self.first);
     }
 
@@ -125,9 +131,7 @@ impl<'a> Cursor<'a> {
                 band.owner.locate_at(scene, y);
             }
             for cell in &self.cells {
-                let column = cell.cell.span.column;
-                let at = layer.partition_point(|b| b.range.end <= column);
-                let Some(band) = layer.get(at).filter(|b| b.range.contains(&column)) else {
+                let Some(band) = columns::at(layer, cell.cell.span.column) else {
                     continue;
                 };
                 let (x, width) = self.tracks.band(band.range.clone());

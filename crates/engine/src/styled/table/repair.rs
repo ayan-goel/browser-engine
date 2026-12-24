@@ -9,6 +9,7 @@ impl<'a> Entry<'a> {
             owner: Some(owner),
             parent: owner.style,
             span: Span::read(self, input),
+            border: owner.style.border_width,
             content: self.children(input),
         }
     }
@@ -95,8 +96,17 @@ pub(super) fn collect<'a>(
                     work.push((false, cell.content.clone()));
                 }
             }
-            let gap = input.styles[&entry.id].separation().gap;
+            let model = input.styles[&entry.id].separation();
+            let collapsed = model
+                .collapse
+                .then(|| {
+                    collapse::Collapsed::build(owner, &mut groups, &declared, columns, &mut slots)
+                })
+                .flatten();
+            // A collapsed grid over the budget falls back to touching cells.
+            let gap = if model.collapse { [0.; 2] } else { model.gap };
             let settles = gap != [0.; 2]
+                || collapsed.is_some()
                 || groups
                     .iter()
                     .flat_map(|g| &g.rows)
@@ -113,6 +123,7 @@ pub(super) fn collect<'a>(
                     groups,
                     columns: vec![size::Track::default(); columns],
                     gap,
+                    collapsed,
                     settles,
                 },
             ));
@@ -209,6 +220,7 @@ fn cells<'a>(input: &Input<'a>, entries: &[Entry<'a>]) -> Vec<Cell<'a>> {
                 owner: None,
                 parent: first.inherited,
                 span: Span::ONE,
+                border: Edges::all(0.),
                 content: run.to_vec(),
             });
         }

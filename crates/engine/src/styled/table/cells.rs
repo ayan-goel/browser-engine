@@ -105,11 +105,11 @@ impl<'a> Open<'a> {
         let mut minimum = top;
         let mut bottom_inset = 0.;
         if let Some(owner) = cell.owner {
-            let p = owner.inset(basis);
+            let p = cell.inset(owner, basis);
             block.x += p.left;
             block.y += p.top;
             block.width = (block.width - p.left - p.right).max(0.);
-            minimum = block.y + owner.minimum_height(basis) + p.bottom;
+            minimum = block.y + owner.minimum_height(cell.border, basis) + p.bottom;
             bottom_inset = p.bottom;
         }
         flow.atomic.first_baseline = None;

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-table.3 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-table.4 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -831,6 +831,10 @@ owner and the ordinary service builds separate.
   start. Keep undeclared cells at the top until HTML table defaults exist.
   Inherit `border-spacing` of one or two nonnegative lengths. Show only
   the table background in the gaps and let spanning cells cross them.
+  Inherit `border-collapse`. Resolve solid and absent borders by width,
+  then cell, row, row group, column, column group and table, then the
+  upper or left box. Charge rows × columns to the slot budget and keep
+  separate borders when it does not fit.
   Apply non-spanning column and group width constraints and paint their
   backgrounds behind row groups. Ignore column children and non-column
   boxes inside column groups. Stack top captions outside the grid border,
@@ -863,7 +867,7 @@ owner and the ordinary service builds separate.
   box and its in-flow contents down only as far as the containing
   block's content bottom allows. With auto top, keep the flow position.
   Defer column element spans, caption-side, general
-  table sizing and alignment, border collapse, general float placement,
+  table sizing, other collapsed border styles, general float placement,
   other explicit insets, relative positioning, nested sticky contexts,
   complex collapse, other Flexbox modes and properties, explicit Grid tracks, placement
   controls, general Grid sizing and alignment, and vertical writing.
@@ -1314,6 +1318,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-table.4 | 2026-12-23 | [Collapsed borders](docs/progress.md#collapsed-borders) resolve and paint shared solid borders under the slot budget offline (M6, X1, R05–R09, S03, V01–V02). |
 | 0.95-table.3 | 2026-12-23 | [Border spacing](docs/progress.md#border-spacing) separates cells with inherited gaps and clips the layers behind them offline (M6, X1, R05–R09, V01–V02). |
 | 0.95-table.2 | 2026-12-23 | [Cell alignment](docs/progress.md#cell-alignment) moves finished contents to the top, middle, bottom or row baseline offline (M6, X1, R05–R09, V01–V02). |
 | 0.95-table.1 | 2026-12-23 | [Table spans](docs/progress.md#table-spans) place bounded column and row spans and grow shared tracks offline (M6, X1, R05–R09, S03, V01–V02). |

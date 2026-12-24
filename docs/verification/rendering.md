@@ -1794,7 +1794,8 @@ export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
 cargo test --offline --locked --release -p isolator --features embedded --test table_spans -- --test-threads=1
 ```
 
-Require the [24 span, 20 alignment and 16 spacing cases](../../tests/compat/table_spans.md), pixel
+Require the [24 span, 20 alignment, 16 spacing and 18 collapse cases](../../tests/compat/table_spans.md), pixel
 equality with explicit blocks, hits on both sides of each boundary, the
 column clamp at 999, 1,000 and 1,001 and the slot budget below and above
-its limit followed by a clean replay. The guest must match native bytes.
+its limit followed by a clean replay. Repeat that for a collapsed
+256 × 256 grid and one more row. The guest must match native bytes.

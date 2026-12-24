@@ -13,6 +13,12 @@ pub(super) struct Layer<'a> {
     pub range: Range<usize>,
 }
 
+/// The band of one ordered layer that defines a column.
+pub(super) fn at<'l, 'a>(layer: &'l [Layer<'a>], column: usize) -> Option<&'l Layer<'a>> {
+    let index = layer.partition_point(|band| band.range.end <= column);
+    layer.get(index).filter(|band| band.range.contains(&column))
+}
+
 impl<'a> Columns<'a> {
     pub fn push(&mut self, entry: Entry<'a>, input: &Input<'a>) {
         let owner = entry.owner(input);

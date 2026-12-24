@@ -1,5 +1,5 @@
 use super::{
-    Computed, Length,
+    Computed, Edges, Length,
     declaration::Choice,
     token::{Token, escaped},
 };
@@ -67,11 +67,20 @@ impl Computed {
         basis: Option<f64>,
         declared: (Option<f64>, Option<f64>),
     ) -> (Option<f64>, Option<f64>) {
+        self.content_size_within(self.border_width, basis, declared)
+    }
+
+    /// Collapsed cells replace their own border with half of a shared one.
+    pub(crate) fn content_size_within(
+        &self,
+        b: Edges<f64>,
+        basis: Option<f64>,
+        declared: (Option<f64>, Option<f64>),
+    ) -> (Option<f64>, Option<f64>) {
         if self.box_sizing() == BoxSizing::ContentBox {
             return declared;
         }
         let p = self.padding();
-        let b = self.border_width;
         let inset = |v: Length, border| Some(v.pixels(basis)? + border);
         let width = declared
             .0

@@ -23,7 +23,7 @@ impl<'a> Grid<'a> {
         width: f64,
         widths: Vec<f64>,
     ) -> &'a Computed {
-        let owner = self.owner;
+        let owner = self.frame();
         let basis = flow.block.width;
         let (start, child) = BoxStart::open(
             &mut flow.block,
@@ -90,7 +90,7 @@ impl<'a> Captions<'a> {
             caption.schedule(pending);
             return owner.style;
         }
-        let owner = self.grid.owner;
+        let owner = self.grid.frame();
         self.start
             .after_captions(&mut self.child, flow.block.next_y(), flow.scene.items.len());
         flow.block = self.child;

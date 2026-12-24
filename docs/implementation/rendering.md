@@ -62,7 +62,9 @@ leaves the entire prior font in place. See [ADR 198](../decisions/198-font-short
 after box repair and before cell measurement. A grid with a row span
 [settles](../../crates/engine/src/styled/table/settle.rs) row heights once
 its last cell closes, moves each cell's scene ranges and paints its
-[layers](../../crates/engine/src/styled/table/layers.rs) together. See
+[layers](../../crates/engine/src/styled/table/layers.rs) together. Spacing
+and [shared borders](../../crates/engine/src/styled/table/collapse.rs)
+use the same path. See
 [ADR 233](../decisions/233-table-spans.md).
 
 The [bundled face registry](../../crates/engine/src/css/typography/faces.rs)
