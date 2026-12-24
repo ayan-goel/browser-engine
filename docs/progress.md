@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed checks for Field Notes
+
+**2026-12-24 · Revision 0.96-notes.6 · M7 · D01, S01**
+
+On the Mac at `1934fb9`, the ad hoc signed page suite and signed host suite
+passed with the new window. They reused fixed bundle names, and the set of
+test containers under those names was the same before and after.
+
+The packaged renderer suite failed at that commit. Its
+[tab diagnostic](../crates/platform-macos/Renderer/PackagedTab.swift) opens
+a tab with New Tab and then expects the home address after Stop, but a new
+tab now shows the start page with an empty address. The successful open
+case had already drawn the isolated page. The diagnostic now asks for a
+document tab. Its assertions are unchanged.
+
+The corrected packaged suite has not run yet. Mac work was paused while the
+owner used the machine. Repeat `make packaged-test` before relying on it.
+
 ## Field Notes menus and settings
 
 **2026-12-24 · Revision 0.96-notes.5 · M7 · D01, B01–B05, B10, P03–P04**

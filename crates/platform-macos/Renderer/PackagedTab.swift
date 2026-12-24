@@ -44,7 +44,8 @@ final class PackagedTab {
         // The isolated raster is exactly 1024 pixels wide, beside the rail.
         host.window.setContentSize(NSSize(width: 1024 + TabRail.width, height: 640))
         host.window.contentView?.layoutSubtreeIfNeeded()
-        host.newTab()
+        // Compare a visible document. A start page would show no address.
+        host.newDocument()
         let page = host.page
         let owner = PackagedTab(RenderLease { [weak page] in
             // The launcher has already closed the request pipe. Stop on
