@@ -228,7 +228,7 @@ extension LibrarySheet {
         pending = nil
         searchID = UUID()
         content.search.stringValue = ""
-        content.reset()
+        content.reset(settings ? "Settings" : "Library")
         content.note("Saving…")
     }
 }

@@ -59,6 +59,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         if let library = self.library {
             NotificationCenter.default.addObserver(self, selector: #selector(discardClosedPage(_:)),
                 name: LibraryStore.clearingHistory, object: library)
+            NotificationCenter.default.addObserver(self, selector: #selector(showBookmark),
+                name: LibraryStore.changed, object: library)
         }
         prepareWindow()
         assemble([toolbar, find], notice: issue, viewport: viewport)
@@ -170,6 +172,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         NotificationCenter.default.removeObserver(self, name: LibraryStore.clearingHistory, object: library)
+        NotificationCenter.default.removeObserver(self, name: LibraryStore.changed, object: library)
         for tab in tabs {
             tab.page.stopLoading()
             #if PAGE_STUDY

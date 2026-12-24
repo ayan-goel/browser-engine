@@ -8,6 +8,39 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Field Notes menus and settings
+
+**2026-12-24 · Revision 0.96-notes.5 · M7 · D01, B01–B05, B10, P03–P04**
+
+[Settings](../crates/platform-macos/SettingsRows.swift) opens with ⌘, or
+from the foot of the rail. It is the Library sheet showing only Record
+history, Allow saving tabs and their reset, with the same store revisions
+and reviews. Private windows have no Settings. The address bookmark fills
+when that exact page is saved and then opens its rename review. The menu
+bar gains View, Settings, Stop and the Library sections. The
+[page menu](../crates/platform-macos/MoreMenu.swift) repeats existing
+commands with their shortcuts and has none of its own.
+
+[Settings checks](../crates/platform-macos/SettingsChecks.swift) change
+and cancel preferences in a temporary store, compare both menus, require
+one owner per shortcut and open each rail section. The first Settings
+capture put the reset above the switches, unlike its mockup. It is now the
+last row.
+
+Ten reviewed captures are in `docs/design`:
+[reading](design/app-reading-light.png), [start](design/app-start-light.png),
+[crowded tabs](design/app-crowded-light.png), [compact drawer](design/app-drawer-dark.png),
+[private window](design/app-private-dark.png), [long draft](design/app-address-light.png),
+[Find](design/app-find-light.png), [retry](design/app-retry-dark.png),
+[Library](design/app-library-dark.png) and [Settings](design/app-settings-light.png).
+They are quantized to 256 colors. The window buttons are gray because no
+test window became key.
+
+On the Mac the native self-test, navigation suite with fixture replies,
+reader action shell and offscreen desktop rehearsal passed. The visible
+desktop run, VoiceOver itself, full screen, the drawer animation, native
+menu tracking and a second display were not run, so D1 stays open.
+
 ## Field Notes Library and notices
 
 **2026-12-23 · Revision 0.96-notes.4 · M7 · D01, B04–B05, B08–B10, P03–P04**

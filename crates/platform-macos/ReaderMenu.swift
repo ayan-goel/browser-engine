@@ -28,12 +28,17 @@ extension ReaderWindow: NSMenuItemValidation {
              #selector(selectAll(_:)):
             // These act on a document, and the start page has none to offer.
             return tabCount > 0 && !currentTab.showsStart
-        case #selector(showLibrary), #selector(showHistory), #selector(showSavedTabs), #selector(bookmarkPage):
+        case #selector(showLibrary), #selector(showHistory), #selector(showSavedTabs),
+             #selector(bookmarkPage), #selector(showSettings):
             return library != nil && tabCount > 0 && librarySheet == nil
                 && (item.action != #selector(bookmarkPage) || !currentTab.showsStart)
         case #selector(goBack): return back.isEnabled
         case #selector(goForward): return forward.isEnabled
         case #selector(reopenTab): return canReopen
+        case #selector(stopPage): return tabCount > 0 && (try? page.snapshot().pending) != nil
+        case #selector(toggleRail):
+            item.title = rail.isHidden ? "Show Tabs" : "Hide Tabs"
+            return tabCount > 0
         case #selector(previousTab), #selector(nextTab): return tabCount > 1
         default: return tabCount > 0
         }
@@ -45,12 +50,18 @@ extension ReaderWindow: NSMenuItemValidation {
         // Keeping a target here would direct later windows to the first reader.
         let bar = NSMenu()
         let app = bar.section("Browser")
+        app.command("Settings…", #selector(showSettings), ",")
+        app.addItem(.separator())
+        app.command("Hide Browser", #selector(NSApplication.hide(_:)), "h")
+        app.addItem(.separator())
         app.command("Quit Browser", #selector(NSApplication.terminate(_:)), "q")
         let file = bar.section("File")
         file.command("New Window", #selector(ReaderApp.newWindow), "n")
         file.command("New Private Window", #selector(ReaderApp.newPrivateWindow), "n", shift: true)
+        file.addItem(.separator())
         file.command("New Tab", #selector(newTab), "t")
         file.command("Reopen Closed Tab", #selector(reopenTab), "t", shift: true)
+        file.addItem(.separator())
         file.command("Close Tab", #selector(closeTab), "w")
         file.command("Close Window", #selector(NSWindow.performClose(_:)), "w", shift: true)
         let edit = bar.section("Edit")
@@ -58,6 +69,7 @@ extension ReaderWindow: NSMenuItemValidation {
         edit.command("Copy", #selector(NSText.copy(_:)), "c")
         edit.command("Paste", #selector(NSText.paste(_:)), "v")
         edit.command("Select All", #selector(NSText.selectAll(_:)), "a")
+        edit.addItem(.separator())
         edit.command("Find on Page", #selector(showFind), "f")
         edit.command("Find Next", #selector(findNext), "g")
         edit.command("Find Previous", #selector(findPrevious), "g", shift: true)
@@ -66,15 +78,23 @@ extension ReaderWindow: NSMenuItemValidation {
         document.command("Back", #selector(goBack), "[")
         document.command("Forward", #selector(goForward), "]")
         document.command("Reload", #selector(refresh), "r")
+        document.command("Stop", #selector(stopPage), ".")
         document.command("Home", #selector(goHome), "")
-        document.addItem(.separator())
-        document.command("Zoom In", #selector(larger), "+")
-        document.command("Zoom Out", #selector(smaller), "-")
-        document.command("Actual Size", #selector(actualSize), "0")
+        let view = bar.section("View")
+        view.command("Hide Tabs", #selector(toggleRail), "")
+        view.addItem(.separator())
+        view.command("Zoom In", #selector(larger), "+")
+        view.command("Zoom Out", #selector(smaller), "-")
+        view.command("Actual Size", #selector(actualSize), "0")
         let library = bar.section("Library")
         library.command("Show Library", #selector(showLibrary), "L", shift: true)
+        library.command("History", #selector(showHistory), "y")
+        library.command("Saved Tabs", #selector(showSavedTabs), "")
+        library.addItem(.separator())
         library.command("Bookmark This Page…", #selector(bookmarkPage), "d")
         let windows = bar.section("Window")
+        windows.command("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m")
+        windows.addItem(.separator())
         windows.command("Previous Tab", #selector(previousTab), "{")
         windows.command("Next Tab", #selector(nextTab), "}")
         NSApp.windowsMenu = windows

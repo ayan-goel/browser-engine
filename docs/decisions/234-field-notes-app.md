@@ -9,6 +9,13 @@ direction from the study into the shipping window. It replaces the
 horizontal tab strip and the first toolbar. There is no second chrome and
 no setting to restore the old one.
 
+The reviewed states are [reading](../design/app-reading-light.png),
+[start](../design/app-start-light.png), [crowded tabs](../design/app-crowded-light.png),
+[compact drawer](../design/app-drawer-dark.png), [private](../design/app-private-dark.png),
+[long draft](../design/app-address-light.png), [Find](../design/app-find-light.png),
+[retry](../design/app-retry-dark.png), [Library](../design/app-library-dark.png)
+and [Settings](../design/app-settings-light.png).
+
 ## Window
 
 Keep a titled AppKit window with its own close, minimize and zoom buttons.
@@ -71,9 +78,21 @@ sheet at a section and shows no saved records itself.
 
 Section tabs, switches and buttons are native controls with custom
 drawing. They keep their titles, keyboard equivalents and accessibility
-roles. A system segmented control was tried in the first design and
-rejected, since its accent color and shape belong to another product. The
+roles. The previous sheet used a system segmented control. It was
+replaced because its accent color and shape belong to another product. The
 cost is that a future AppKit appearance will not restyle them.
+
+## Menus and settings
+
+The menu bar stays native, with one owner for each shortcut. The page menu
+in the address row holds what a compact window has no room for and binds
+its entries to that window.
+
+Settings shows only the two preferences that already exist. Appearance
+follows the system, because an override would need a new stored record and
+would let the chrome disagree with system contrast settings. A separate
+preferences window was rejected, since consent would then have two places
+with different rules about stale revisions.
 
 ## Limits
 
