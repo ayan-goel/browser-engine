@@ -71,7 +71,7 @@ descendant reflow. Interleave each decoration with its descendants in
 one pass to preserve overlapping paint and reverse hits. The temporary
 item buffer can move content once at each enclosing depth.
 
-This fixture subset leaves cross-axis auto margin distribution, further
+At this revision the subset left cross-axis auto margin distribution, further
 percentage reflow after stretch, intrinsic aspect-ratio transfers,
 general table wrapper sizing, vertical text, reordering, wrapping and
 flex properties open. Tables keep their own box inside the assigned

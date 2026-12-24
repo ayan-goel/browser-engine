@@ -11,6 +11,8 @@ mod controls;
 mod direction;
 #[path = "flex_layout/sizes.rs"]
 mod sizes;
+#[path = "flex_layout/wrap.rs"]
+mod wrap;
 
 /// Border box in CSS pixels relative to the container's content origin.
 type Rect = [f64; 4];
@@ -23,7 +25,7 @@ struct Case {
     items: &'static [(&'static str, &'static str, Rect)],
 }
 
-const COUNT: usize = 56;
+const COUNT: usize = 73;
 
 fn render(body: &str) -> Scene {
     let html = format!(
@@ -82,7 +84,7 @@ fn authored_flex_layout_matrix() {
     let mut sources = HashSet::new();
     let mut count = 0;
     let mut failed = 0;
-    for case in [align::CASES, sizes::CASES, direction::CASES]
+    for case in [align::CASES, sizes::CASES, direction::CASES, wrap::CASES]
         .into_iter()
         .flatten()
     {

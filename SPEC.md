@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-flex.3 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-flex.4 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -543,7 +543,8 @@ owner and the ordinary service builds separate.
   unsafe modifiers, last baseline and other unsupported values as a unit.
   Accept nonnegative `flex-grow` and `flex-shrink` numbers, `flex-basis`
   as auto, content or a gap-style length, and the `flex` shorthand.
-  Accept all four `flex-direction` keywords.
+  Accept all four `flex-direction` keywords, `flex-wrap`, the
+  `flex-flow` shorthand and `align-content`.
   In offline fixtures accept [position](docs/decisions/182-position-flow.md)
   as static (initial), absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
   Cascade top independently as auto, zero or a signed px, em or rem
@@ -858,7 +859,9 @@ owner and the ordinary service builds separate.
   preserve definite and intrinsic image sizes and carry linked areas,
   decoration and targets with each row. Fit inline and run-in grids as
   atomic boxes at their destination. Reuse iterative measurements.
-  In styled fixtures, lay out one flex line along the chosen direction.
+  In styled fixtures, lay out flex items along the chosen direction.
+  Wrap rows into lines by hypothetical size and distribute the lines
+  across a definite height. Keep columns on one line.
   Reversal moves boxes only. Paint, text, links and targets stay in
   source order. Size column widths before formatting and settle heights
   from the measured content. For rows, keep the following rules.
@@ -887,7 +890,7 @@ owner and the ordinary service builds separate.
   Defer column element spans, caption-side, general
   table sizing, other collapsed border styles, general float placement,
   other explicit insets, relative positioning, nested sticky contexts,
-  complex collapse, other Flexbox modes and properties, explicit Grid tracks, placement
+  complex collapse, multi-line flex columns, `order`, explicit Grid tracks, placement
   controls, general Grid sizing and alignment, and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -1336,6 +1339,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-flex.4 | 2026-12-23 | [Flex wrapping](docs/progress.md#flex-wrapping) breaks offline rows into independently sized lines (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.3 | 2026-12-23 | [Flex directions](docs/progress.md#flex-directions) add columns and both visual reversals (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.2 | 2026-12-23 | [Flexible lengths](docs/progress.md#flexible-lengths) resolve factors and bases on one offline row (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.1 | 2026-12-23 | [Flex gaps and alignment](docs/progress.md#flex-gaps-and-alignment) position one offline row and space implicit grid rows (M6, X1, R05–R09, S03, V01–V04). |

@@ -128,3 +128,52 @@ fn direction_is_a_single_keyword_without_inheritance() {
         assert!(declarations(&format!("flex-direction:{bad}")).is_empty());
     }
 }
+
+#[test]
+fn flow_shorthand_resets_the_omitted_component() {
+    use Direction::*;
+    for (value, direction, wrap) in [
+        ("flex-flow:wrap", Row, Wrap::Forward),
+        ("flex-flow:wrap-reverse column", Column, Wrap::Reverse),
+        ("flex-flow:column-reverse", ColumnReverse, Wrap::None),
+        (
+            "flex-direction:column;flex-wrap:wrap",
+            Column,
+            Wrap::Forward,
+        ),
+        (
+            "flex-flow:column wrap;flex-direction:unset",
+            Row,
+            Wrap::Forward,
+        ),
+        ("flex-flow:column wrap;flex-flow:initial", Row, Wrap::None),
+        ("flex-flow:row wrap;flex-flow:wrap wrap", Row, Wrap::Forward),
+    ] {
+        let flex = style(&format!("<p id=x style='{value}'>"), "x")
+            .flex()
+            .clone();
+        assert_eq!((flex.direction, flex.wrap), (direction, wrap), "{value}");
+    }
+    for bad in [
+        "flex-flow:",
+        "flex-flow:row column",
+        "flex-flow:row wrap wrap",
+        "flex-flow:row inherit",
+        "flex-wrap:row",
+        "flex-wrap:balance",
+        "flex-direction:wrap",
+        "align-content:left",
+        "align-content:baseline",
+        "align-content:auto",
+        "flex-order:1",
+    ] {
+        assert!(declarations(bad).is_empty(), "{bad}");
+    }
+    let page = "<main style='flex-flow:column wrap;align-content:end'>\
+        <p id=x style='flex-flow:inherit;align-content:inherit'></p></main>";
+    let flex = style(page, "x").flex().clone();
+    assert_eq!(
+        (flex.direction, flex.wrap, flex.lines),
+        (Column, Wrap::Forward, Content::End)
+    );
+}

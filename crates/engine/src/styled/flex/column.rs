@@ -16,7 +16,7 @@ impl ItemBox<'_> {
             }
         });
         self.width = self.wide.fit(width);
-        self.x = parent.x + left + self.offset(available - self.width, 0.);
+        self.x = parent.x + left + self.offset(available - self.width, 0., false);
     }
 
     fn settle(&mut self, content: f64, parent: &Block) {

@@ -260,6 +260,16 @@ edge under reversal, while normal, flex-start and flex-end follow it.
 Form controls keep their natural height. A child's percentage height
 does not see a height set by column flexing.
 
+`flex-wrap` accepts nowrap, wrap and wrap-reverse. `flex-flow` takes
+a direction, a wrap keyword or both in either order and resets the
+omitted one. `align-content` accepts the justify-content keywords except
+left and right. Break a row before an item whose size, margins and gap
+would exceed the width. Size, justify and align each line on its own.
+Normal and stretch share a positive remainder of a definite height
+equally among lines. The row gap separates lines. In wrap-reverse the
+first line is lowest and flex-start, flex-end, normal and stretch use
+the swapped edges. Columns compute these values but keep one line.
+
 End and center can overflow the start edge. The three space modes place
 overflowing items from the start. Automatic margins absorb positive free
 space on both axes before alignment. An item that is not stretched keeps

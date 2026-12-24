@@ -131,3 +131,33 @@ fn nested_columns_format_each_word_once_per_pass() {
     });
     assert_eq!((calls.get(), scene.runs[0].y), (2, 258.));
 }
+
+#[test]
+fn wrapping_narrows_the_minimum_and_keeps_the_first_line_baseline() {
+    let html = |width| {
+        format!(
+            "<main style='width:{width}px'>X<i style='display:inline-flex;flex-wrap:wrap;gap:5px'>\
+             <b>AAA</b><b>BB</b></i></main>"
+        )
+    };
+    let wide = [at("X", 0., 0.), at("AAA", 10., 0.), at("BB", 45., 0.)];
+    assert_eq!(texts(&html(65)), wide);
+    // The outer line breaks first. Then the box fits the 40 px column.
+    let narrow = [at("X", 0., 0.), at("AAA", 0., 10.), at("BB", 0., 25.)];
+    assert_eq!(texts(&html(40)), narrow);
+}
+
+#[test]
+fn a_wide_wrapped_list_keeps_source_order_and_reflows() {
+    let items: String = (0..1200)
+        .map(|n| format!("<a href=l{n} style='flex:0 0 40px'>{}</a>", n % 10))
+        .collect();
+    let scene = render(&format!(
+        "<main style='display:flex;flex-wrap:wrap'>{items}</main>"
+    ));
+    assert_eq!((scene.height, scene.runs.len()), (1500., 1200));
+    for (index, run) in scene.runs.iter().enumerate() {
+        let cell = ((index % 8 * 40) as f64, (index / 8 * 10) as f64);
+        assert_eq!((run.x, run.y, run.link), (cell.0, cell.1, Some(index)));
+    }
+}

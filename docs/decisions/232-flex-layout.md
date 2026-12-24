@@ -101,6 +101,26 @@ counts that height as content. These gaps stay open.
 
 The intrinsic width of a column is its widest item, without gaps.
 
+## Wrapping
+
+[Break rows](../../crates/engine/src/styled/flex/wrap.rs) before formatting,
+from sizes the intrinsic pass already produced. Compare each item's base
+size after its limits, as specified, then size every line separately. An
+item wider than the row takes a line alone. A small relative tolerance
+keeps equal fractions together. The work is linear in the items.
+
+[Stack the lines](../../crates/engine/src/styled/flex/lines.rs) after their
+items are formatted, since heights are unknown until then. Every wrapped
+container uses the per-item scenes above. A wrap-reverse container
+subtracts line offsets from the bottom, like a reversed main axis, and
+still appends in source order. The first source line gives the baseline.
+The minimum intrinsic width becomes the widest single item. The preferred
+width remains one unbroken line.
+
+Keep columns on one line. Without a definite height a column never
+breaks. With one, breaking needs content heights first and then a second
+format of stretched items at each line's width.
+
 ## Implicit grids
 
 Apply only the row gap to [implicit rows](177-grid-flow.md). Subtract gaps
@@ -112,7 +132,7 @@ gaps to zero. The single column has no column gap.
 
 Positioned children keep their static origin at the content start.
 Grid item alignment stays open. Overflow still applies only to
-[ordinary blocks](212-overflow.md). Items receive no percentage reflow after
+[ordinary blocks](212-overflow.md). There is no `order` property. Items receive no percentage reflow after
 stretching. The document, font, hit, geometry, memory and fuel limits
 are unchanged, as are the UI, permissions, network, scripts and distribution.
 

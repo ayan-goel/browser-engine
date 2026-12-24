@@ -8,6 +8,41 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Flex wrapping
+
+**2026-12-23 · Revision 0.95-flex.4 · M6 · X1, R05–R09, S03, V01–V04**
+
+Add flex-wrap, flex-flow and align-content. [Rows break](decisions/232-flex-layout.md#wrapping)
+before formatting and each line sizes, justifies and aligns on its own.
+Wrap-reverse stacks lines from the bottom while text, links, paint and
+hits keep source order. Columns stay on one line.
+
+All 73 [authored fragments](../tests/compat/flex_layout.md) match. The
+unmodified engine at `6cc221a` matched 8. One fragment first failed at
+40.40 px instead of 40. A line height shorter than its font puts the
+baseline below the item, and that negative descent had been clamped to
+zero since 0.95-flex.1. Both extents are now signed.
+
+In debug and release, 535 engine library tests, 10 matrix controls, 12
+box sizing and mixed layout tests and 9 pinned vector tests passed. In
+the release guest, 28 flex, grid, mixed, table, box sizing and image
+admission tests and 18 position, float, form, page, overflow and sticky
+tests passed. Strict scoped Clippy, formatting, documentation and the
+single-engine guard passed.
+
+Both fixed [paint pauses](decisions/071-paint-checkpoint.md) fail. The
+base passes them with 230 then 25,280 pixels. Their offsets are unchanged
+and need review. The same fixture takes 6,886,983 fuel instead of
+6,784,169. Ordinary pages also cost more, at 300 paragraphs 44,172,129
+instead of 42,185,937 and at 300 grid items 35,893,603 instead of
+32,183,916. Inert padding moved these totals by less than 0.02%, so
+binary layout does not explain them. The cause is still open.
+
+Computed, declaration and specified styles remain 232, 176 and 568
+bytes. An element that already carries effects gains one eight-byte
+pointer in its heap extension. No Mac run, signed build, live load,
+workspace suite or change to any gate.
+
 ## Flex directions
 
 **2026-12-23 · Revision 0.95-flex.3 · M6 · X1, R05–R09, S03, V01–V04**

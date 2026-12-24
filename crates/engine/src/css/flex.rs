@@ -6,11 +6,12 @@ use super::{
     units::Measure,
 };
 
+mod flow;
 mod parse;
 #[cfg(test)]
 mod tests;
 mod values;
-pub(crate) use values::{Align, Basis, Content, Direction, Flex};
+pub(crate) use values::{Align, Basis, Content, Direction, Flex, Wrap};
 use values::{INITIAL, Size};
 
 #[derive(Clone, Copy)]
@@ -23,7 +24,9 @@ pub(super) enum Property {
     Grow(Choice<f64>),
     Shrink(Choice<f64>),
     Basis(Choice<Size>),
-    Direction(Choice<Direction>),
+    // A missing component keeps the earlier value. The shorthand sets both.
+    Flow(Option<Choice<Direction>>, Option<Choice<Wrap>>),
+    Lines(Choice<Content>),
     // The shorthand always replaces all three.
     Factors(Choice<f64>, Choice<f64>, Choice<Size>),
 }
@@ -38,6 +41,8 @@ pub(super) struct Draft {
     shrink: Choice<f64>,
     basis: Choice<Size>,
     direction: Choice<Direction>,
+    wrap: Choice<Wrap>,
+    lines: Choice<Content>,
 }
 
 impl Property {
@@ -45,11 +50,13 @@ impl Property {
         use Choice::Initial;
         match self {
             Self::Gap(pair) => pair.iter().flatten().all(|v| matches!(v, Initial)),
-            Self::Justify(v) => matches!(v, Initial),
+            Self::Justify(v) | Self::Lines(v) => matches!(v, Initial),
             Self::Items(v) | Self::Own(v) => matches!(v, Initial),
             Self::Grow(v) | Self::Shrink(v) => matches!(v, Initial),
             Self::Basis(v) => matches!(v, Initial),
-            Self::Direction(v) => matches!(v, Initial),
+            Self::Flow(a, b) => {
+                a.is_none_or(|v| matches!(v, Initial)) && b.is_none_or(|v| matches!(v, Initial))
+            }
             Self::Factors(..) => matches!(self, Self::Factors(Initial, Initial, Initial)),
         }
     }
@@ -77,7 +84,11 @@ impl Property {
             Self::Grow(v) => draft.grow = v,
             Self::Shrink(v) => draft.shrink = v,
             Self::Basis(v) => draft.basis = v,
-            Self::Direction(v) => draft.direction = v,
+            Self::Flow(direction, wrap) => {
+                draft.direction = direction.unwrap_or(draft.direction);
+                draft.wrap = wrap.unwrap_or(draft.wrap);
+            }
+            Self::Lines(v) => draft.lines = v,
             Self::Factors(grow, shrink, basis) => {
                 (draft.grow, draft.shrink, draft.basis) = (grow, shrink, basis);
             }
@@ -109,6 +120,8 @@ impl Draft {
             direction: self
                 .direction
                 .resolve(first.direction, parent.direction, |v| v),
+            wrap: self.wrap.resolve(first.wrap, parent.wrap, |v| v),
+            lines: self.lines.resolve(first.lines, parent.lines, |v| v),
         };
         (value != INITIAL).then(|| Box::new(value))
     }

@@ -1,6 +1,6 @@
 # Authored flexible boxes
 
-The [matrix](../../crates/engine/tests/flex_layout.rs) fixes **56**
+The [matrix](../../crates/engine/tests/flex_layout.rs) fixes **73**
 original fragments for [ADR 232](../../docs/decisions/232-flex-layout.md).
 Each row lists container and item styles beside a hand-derived border
 box for every item. The runner writes a second document with only block
@@ -19,6 +19,7 @@ duplicate, changed count, timeout or crash fails the run.
 | [Alignment](../../crates/engine/tests/flex_layout/align.rs) | 20 | Fixed, percentage and shrinking gaps, every distribution, both overflow rules, automatic margins, cross alignment, baselines and grid rows |
 | [Flexible sizes](../../crates/engine/tests/flex_layout/sizes.rs) | 17 | Weighted, fractional and zero factors, bases, shorthands, box sizing, content floors and recovery |
 | [Directions](../../crates/engine/tests/flex_layout/direction.rs) | 19 | Column sizing, distribution, widths and margins, and both reversals with source-ordered overlap |
+| [Wrapping](../../crates/engine/tests/flex_layout/wrap.rs) | 17 | Breaks, gaps, per-line sizing and margins, line distribution, both reversals and baselines |
 
 [Controls](../../crates/engine/tests/flex_layout/controls.rs) check
 intrinsic widths, nested placement, baselines, tables and static origins.

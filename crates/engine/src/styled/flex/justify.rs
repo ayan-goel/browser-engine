@@ -2,17 +2,16 @@
 use super::*;
 use crate::css::{Bounds, Content, Direction};
 
-#[derive(Debug, Default, PartialEq)]
-struct Spacing {
-    start: f64,
-    between: f64,
+pub(super) struct Spacing {
+    pub start: f64,
+    pub between: f64,
 }
 
 impl Spacing {
     // Offsets run from the main start edge. Distribution never overlaps
     // items. With no spare space it falls back to a start edge, while end
     // and center overflow on purpose.
-    fn new(content: Content, free: f64, count: usize, direction: Direction) -> Self {
+    pub fn new(content: Content, free: f64, count: usize, direction: Direction) -> Self {
         let n = count as f64;
         // Writing-mode start is the main end of a reversed line.
         let (start, end) = if direction.reversed() {

@@ -1,7 +1,7 @@
-//! Single-line flex layout. One cursor owns the line while the
+//! Flex layout. One cursor owns every line of a container while the
 //! existing iterative formatter measures or places each item's contents.
 use super::*;
-use crate::css::{Align, Basis, Bounds, Direction};
+use crate::css::{Align, Basis, Bounds, Direction, Wrap};
 use atomic::Widths;
 use std::ops::Range;
 use visit::Entry;
@@ -11,9 +11,11 @@ mod column;
 mod items;
 mod justify;
 mod line;
+mod lines;
 mod place;
 mod schedule;
 mod size;
+mod wrap;
 
 struct ItemBox<'a> {
     range: Range<usize>,
@@ -40,6 +42,8 @@ pub(super) struct Cursor<'a> {
     parent: Entry<'a>,
     children: Vec<Entry<'a>>,
     items: Vec<ItemBox<'a>>,
+    // Line ends. Empty for a container that never wraps.
+    breaks: Vec<usize>,
     next: usize,
     outer: Option<Block>,
     heights: Bounds,
@@ -79,6 +83,7 @@ pub(super) fn row<'a>(
     let mut items = items::collect(&children, style, input, flow, sizes);
     let mut intrinsic = Widths::default();
     let mut aside = None;
+    let mut breaks = Vec::new();
     if flow.atomic.probe.is_none() {
         if !style.direction.vertical() {
             let width = Some(flow.block.width);
@@ -90,18 +95,29 @@ pub(super) fn row<'a>(
                 content: style.justify,
                 direction: style.direction,
             };
-            line.distribute(&mut items);
+            if style.wrap == Wrap::None {
+                line.distribute(&mut items);
+            } else {
+                breaks = wrap::breaks(&items, flow.block.width, line.gap);
+                let mut start = 0;
+                for &end in &breaks {
+                    line.distribute(&mut items[start..end]);
+                    start = end;
+                }
+            }
             for item in &mut items {
                 item.width = item.main.used;
                 item.x = item.start + item.edge.map_or(0., |edge| edge.left());
             }
         }
-        aside = align::Aside::needed(&items, style.direction);
+        aside = align::Aside::needed(&items, style);
     } else if !style.direction.vertical() {
         // Percentage gaps have no basis yet. Fixed ones separate items
-        // under both contributions, since this line never wraps.
+        // unless every one can take a line of its own.
         let gaps = style.column_gap(None) * items.len().saturating_sub(1) as f64;
-        intrinsic.minimum = gaps;
+        if style.wrap == Wrap::None {
+            intrinsic.minimum = gaps;
+        }
         intrinsic.preferred = gaps;
     }
     Visit::Flex(Box::new(Cursor {
@@ -109,6 +125,7 @@ pub(super) fn row<'a>(
         parent,
         children,
         items,
+        breaks,
         next: 0,
         outer: None,
         heights,
@@ -146,7 +163,12 @@ impl<'a> Cursor<'a> {
                 } else {
                     let widths = item.contribution(content);
                     self.intrinsic.preferred += widths.preferred + item.extra();
-                    self.intrinsic.minimum += widths.minimum + item.extra();
+                    let minimum = widths.minimum + item.extra();
+                    if self.parent.inherited.flex().wrap == Wrap::None {
+                        self.intrinsic.minimum += minimum;
+                    } else {
+                        self.intrinsic.minimum = self.intrinsic.minimum.max(minimum);
+                    }
                 }
             } else {
                 flow.block.gap();
@@ -179,7 +201,8 @@ impl<'a> Cursor<'a> {
         };
         let style = item.edge.map_or(self.parent.inherited, |e| e.style);
         // Only a single row already knows the height of its line.
-        let line = flow.block.height.filter(|_| !item.column);
+        let single = !item.column && self.parent.inherited.flex().wrap == Wrap::None;
+        let line = flow.block.height.filter(|_| single);
         let block = if let Some(aside) = &mut self.aside {
             aside.begin(flow);
             item.open(flow, style, 0., line)

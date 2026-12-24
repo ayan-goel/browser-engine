@@ -64,6 +64,13 @@ impl Direction {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Wrap {
+    None,
+    Forward,
+    Reverse,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Flex {
     // Normal gaps are zero in both supported layout modes.
@@ -76,6 +83,9 @@ pub(crate) struct Flex {
     pub shrink: f64,
     pub basis: Basis,
     pub direction: Direction,
+    pub wrap: Wrap,
+    // Distribution of completed lines across the container.
+    pub lines: Content,
 }
 
 pub(super) static INITIAL: Flex = Flex {
@@ -88,4 +98,6 @@ pub(super) static INITIAL: Flex = Flex {
     shrink: 1.,
     basis: Basis::Auto,
     direction: Direction::Row,
+    wrap: Wrap::None,
+    lines: Content::Normal,
 };

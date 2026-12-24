@@ -87,3 +87,38 @@ fn style_masks_reverse_a_column_without_reordering_links() {
         check(html, sheet, mask, &boxes);
     }
 }
+
+#[test]
+fn style_masks_wrap_three_links_and_reverse_the_lines() {
+    let html = "<style>main{flex-wrap:wrap;gap:10px}</style><main><a id=one href=one></a>\
+        <a id=two href=two></a><a id=three href=three></a></main>";
+    let sheet = "main{display:flex;width:100px}a{flex:0 0 40px;height:20px}";
+    const LIME: [u8; 4] = [0, 255, 0, 255];
+    for mask in 0..4 {
+        // Without the element styles the third link overflows to 120 px.
+        let (two, three) = if mask & 1 == 0 {
+            (50, (0, 30))
+        } else {
+            (40, (80, 0))
+        };
+        let boxes = [
+            ("one", RED, [0, 0, 40, 20]),
+            ("two", BLUE, [two, 0, 40, 20]),
+            ("three", LIME, [three.0, three.1, 40, 20]),
+        ];
+        check(html, sheet, mask, &boxes);
+        let attribute = html.replace("<main>", "<main style='flex-flow:wrap-reverse'>");
+        let (one, two, three) = match mask {
+            0 => ([0, 30], [50, 30], [0, 0]),
+            1 => ([0, 20], [40, 20], [0, 0]),
+            2 => ([0, 0], [50, 0], [0, 30]),
+            _ => ([0, 0], [40, 0], [80, 0]),
+        };
+        let boxes = [
+            ("one", RED, [one[0], one[1], 40, 20]),
+            ("two", BLUE, [two[0], two[1], 40, 20]),
+            ("three", LIME, [three[0], three[1], 40, 20]),
+        ];
+        check(&attribute, sheet, mask, &boxes);
+    }
+}
