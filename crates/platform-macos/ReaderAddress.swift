@@ -5,7 +5,12 @@ extension ReaderWindow: NSTextFieldDelegate {
         location.target = self
         location.action = #selector(submitAddress)
         location.delegate = self
-        location.configure("Document address", font: Face.mono(), placeholder: "Open a local page")
+        #if LIVE_PATH
+        let hint = "Enter an address"
+        #else
+        let hint = "Open a local page"
+        #endif
+        location.configure("Document address", font: Face.mono(), placeholder: hint)
         return Toolbar(owner: self)
     }
 

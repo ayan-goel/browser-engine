@@ -63,7 +63,10 @@ write debris, malformed history or concurrent writer.
 
 Store the attempt second, and at most the current and previous complete
 verified set of two CRLs and one CT list with their rollback metadata.
-No policy pages, browsing URLs, history or profile identifiers. A new
+Beside it, keep only the [latest fetched schema](244-live-path-app.md) as
+`schema.json`, mode 0600, for a person to compare with the reader's field
+table. It may come from a refused batch, approves nothing and is never read
+back for a decision. No policy pages, browsing URLs, history or profile identifiers. A new
 attempt cannot treat stale evidence as fresh. The record assumes an
 intact private directory and trusted local clock and code. It cannot
 detect wholesale deletion, restoration of a full older directory or a

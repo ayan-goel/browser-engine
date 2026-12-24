@@ -79,7 +79,12 @@ final class LibraryStore: NSObject {
     static func canOffer(_ address: String) -> Bool {
         // The offline reader can commit only bundled pages. Exclude decorations
         // before review or queueing. Rust still validates exact membership.
-        !address.contains("#") && !address.contains("?") && address.utf8.count <= 128
+        #if LIVE_PATH
+        // The records hold bundled pages only. Offering another address would
+        // fail the write, and no live address may be stored in any case.
+        guard address.hasPrefix("fixture://reader/") else { return false }
+        #endif
+        return !address.contains("#") && !address.contains("?") && address.utf8.count <= 128
     }
 
     func apply(_ edit: Edit, at revision: UInt64) -> Bool {

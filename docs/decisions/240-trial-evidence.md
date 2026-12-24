@@ -56,8 +56,9 @@ for tiled logs, for example, would be refused today.
 - `version` may be text or a number. `assetVersion` must be a number. Both
   rules match the [maintenance tool](238-ct-freshness.md#what-is-recorded-and-refused).
 
-The maintenance tool discards the schema after printing its digest, so this
-comparison [has no approved way](241-issuer-m04.md#problems-this-exposed) yet.
+The maintenance tool now [keeps the fetched schema](160-trial-maintenance.md#local-record)
+in its private folder, so [step 7](../trial-day.md#batch-1-for-review-only) can
+make this comparison. No batch has run since.
 
 ## The bundle
 
@@ -123,10 +124,12 @@ switch, a default feature and a filled bundle.
 The [trial runbook](../trial-day.md) holds the exact steps and stops first.
 
 1. Compare the field table with the pinned schema.
-2. Fill the constant from the maintenance receipt. Include the bytes from
-   the private directory. **Never commit them.** Commit only digests,
-   floors, the fetch second and the page.
-3. Change the guard in the same reviewed commit and add the one recipe.
+2. Print the constant with the [bundle tool](../../maintenance/trial/bundle.py)
+   and compare it with the maintenance receipt. The bytes stay in a private
+   folder. **Never commit them.** Commit only digests, floors, the fetch
+   second and the page.
+3. Change the guard in the same reviewed commit. The [one recipe](244-live-path-app.md#the-locked-recipe)
+   exists and refuses until then.
 4. Destroy that executable afterwards. It contains the publishers' data.
 
 ## Limits and alternatives

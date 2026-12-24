@@ -1,4 +1,8 @@
-"""One private, serialized record keeps the refresh limit across restarts."""
+"""One private, serialized record keeps the refresh limit across restarts.
+
+The latest fetched CT schema may lie beside it for a person to read. It is
+review material only. No decision here ever reads it back.
+"""
 import fcntl
 import json
 import os
@@ -14,6 +18,8 @@ class Refused(ValueError):
 # a bounded envelope for verification metadata and the rollback record.
 MAX_RECORD = 34 << 20
 RECORD = "record.json"
+SCHEMA = "schema.json"
+MAX_SCHEMA = 4 << 20
 DAY = 86400
 
 
@@ -65,17 +71,13 @@ class Store:
 
     def _read(self):
         # Losing a previous record must not silently reset the daily limit.
-        if os.listdir(self.fd) != [RECORD]:
+        names = set(os.listdir(self.fd))
+        if names - {SCHEMA} != {RECORD}:
             raise Refused("missing record or interrupted write")
-        try:
-            fd = os.open(RECORD, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self.fd)
-        except OSError as error:
-            raise Refused("unavailable record") from error
-        with os.fdopen(fd, "rb") as file:
-            check(fd, stat.S_IFREG | 0o600)
-            raw = file.read(MAX_RECORD + 1)
-        if len(raw) > MAX_RECORD:
-            raise Refused("oversized record")
+        if SCHEMA in names:
+            # Refuse a linked or shared copy, though only a person reads it.
+            self._open(SCHEMA, MAX_SCHEMA)
+        raw = self._open(RECORD, MAX_RECORD)
         data = json.loads(raw, object_pairs_hook=unique)
         if (not isinstance(data, dict) or set(data) != {"attempt", "snapshots"}
                 or type(data["attempt"]) is not int or data["attempt"] <= 0
@@ -84,11 +86,27 @@ class Store:
             raise Refused("invalid record")
         return data["attempt"], data["snapshots"]
 
+    def _open(self, name, limit):
+        try:
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self.fd)
+        except OSError as error:
+            raise Refused("unavailable record") from error
+        with os.fdopen(fd, "rb") as file:
+            check(fd, stat.S_IFREG | 0o600)
+            raw = file.read(limit + 1)
+        if len(raw) > limit:
+            raise Refused("oversized record")
+        return raw
+
     def _commit(self, at, snapshots, before_replace=None):
         raw = json.dumps({"attempt": at, "snapshots": snapshots}, sort_keys=True,
                          separators=(",", ":"), allow_nan=False).encode("ascii")
         if len(raw) > MAX_RECORD:
             raise Refused("oversized record")
+        self._write(RECORD, raw, before_replace)
+        self.last, self.snapshots = at, snapshots
+
+    def _write(self, target, raw, before_replace=None):
         name = ".writing-" + secrets.token_hex(12)
         fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=self.fd)
         try:
@@ -102,12 +120,24 @@ class Store:
             # existing snapshots and the charged daily attempt.
             if before_replace is not None:
                 before_replace()
-            os.replace(name, RECORD, src_dir_fd=self.fd, dst_dir_fd=self.fd)
+            os.replace(name, target, src_dir_fd=self.fd, dst_dir_fd=self.fd)
         except BaseException:
             os.unlink(name, dir_fd=self.fd)
             raise
         os.fsync(self.fd)
-        self.last, self.snapshots = at, snapshots
+
+    def keep_schema(self, raw):
+        """Keep the exact fetched bytes for review, and only the latest ones.
+
+        INVARIANT: a kept schema approves nothing. Refresh and restore compare
+        digests with a person's review and never open this file for a decision.
+        """
+        if not self.reserved or type(raw) is not bytes or not 0 < len(raw) <= MAX_SCHEMA:
+            raise Refused("no reservation or invalid schema")
+        self._write(SCHEMA, raw)
+
+    def schema(self):
+        return self._open(SCHEMA, MAX_SCHEMA)
 
     def reserve(self, now):
         # A failed download still consumes the interval. Charge it before

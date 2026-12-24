@@ -1,0 +1,7 @@
+body { margin: 0; background: #f3f1ea; color: #22302c; font-family: sans-serif; }
+#page { width: 640px; margin: 24px auto; padding: 24px; background: #ffffff; }
+h1 { font-size: 28px; color: #163933; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #b9c2b8; padding: 8px 12px; text-align: left; }
+th { background: #dfe6dc; }
+a { color: #835031; }

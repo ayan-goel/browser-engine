@@ -74,6 +74,15 @@ final class PageSession {
         try take(session_scroll(handle, document, offset))
     }
 
+    func resize(_ width: UInt16, _ height: UInt16) throws -> [PageEffect] {
+        try take(session_resize(handle, width, height))
+    }
+
+    // A point in one frame the person can see. Rust resolves any link there.
+    func activate(_ document: UInt64, _ operation: UInt64, _ x: UInt16, _ y: UInt16) throws -> [PageEffect] {
+        try take(session_activate(handle, document, operation, x, y))
+    }
+
     func broker(_ input: BrokerReceipt) throws -> [PageEffect] {
         let status = input.url.withUnsafeBytes { address in
             input.body.withUnsafeBytes { body in

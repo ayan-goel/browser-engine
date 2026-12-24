@@ -44,3 +44,9 @@ harness = false
 name = "public-broker"
 test = true
 harness = false
+
+# Compiled replies for the trial app of ADR 244. Never a network child.
+[[example]]
+name = "trial-replies"
+test = true
+harness = false

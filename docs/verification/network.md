@@ -28,6 +28,10 @@ wrong clock. The [child tests](../../crates/broker/src/live/tests/child.rs)
 send frames over the pipe format. On macOS two more cases ask the real system
 service for records held on that machine, using its local-only scope.
 
+The child installs the worker limits first. One test proves the order and
+that a failed limit ends the launch. The [trial app checks](shell.md#trial-app-checks)
+start the real program under the service's launch.
+
 Run `make network-child`, then `sh tests/network-child.sh` with each built app
 or study artifact. The recipe requires the guard to recognize the real child.
 No test contacts a public address or resolver. A public lookup, a public
@@ -881,6 +885,12 @@ For [restoration](../decisions/170-ct-window.md), inject a second clock
 sample immediately after both issuer verifications. Require refusal if
 a CRL or the CT list check expires or the clock regresses. Verify the
 order of the clock samples and issuer checks as well.
+
+The [state tests](../../maintenance/trial/test_state.py) also cover the kept
+schema: private, unlinked, replaced whole, never in the record and refused
+before a batch if anyone changed its permissions. The [bundle tests](../../maintenance/trial/test_bundle.py)
+turn a staged synthetic set into the compiled constant and require that a
+changed receipt, review, signature, date or page leaves no folder behind.
 
 The [review tests](../../maintenance/trial/test_review.py) require exact
 pins, versions, a fetch receipt and both reuse decisions. A review cannot

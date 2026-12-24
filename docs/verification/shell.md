@@ -721,3 +721,34 @@ A person must still check the real panel once. Run `make local-browser`,
 open `target/local-file/Browser.app`, choose File, Open File and pick one
 page. Confirm that folders and other file types cannot be chosen, that the
 page works, and that nothing about it appears in Library afterwards.
+
+## Trial app checks
+
+These cover [ADR 244](../decisions/244-live-path-app.md). On any host run
+`python3 -B tests/live-path/test_ready.py`, `python3 -B tests/live-path/test_inspect.py`,
+`sh crates/platform-macos/LivePath/rust.sh --test`,
+`cargo test --locked --offline -p broker --example trial-replies` and
+`sh tests/network-child.sh`. On Linux also run `make network-child-check`,
+which starts the real child through the service's own pool. It has no
+resolver there, so it can reach nothing.
+
+On an Apple Silicon Mac run `make live-path-test`, and
+`python3 -B tests/live-path/native.py --signed` with the existing local
+identity. Follow the [rules for his Mac](../verification.md#effects-on-the-mac).
+The names are fixed, no window appears and nothing leaves the Mac. The run
+builds three variants, inspects all five programs of each and then requires:
+
+| Part | Requires |
+| --- | --- |
+| Page | Start page until the commit, pending apart from committed, one request per part, colors from all three parts, redirect, Back, reload, scroll, zoom, a link |
+| Bundled pages | Six refused addresses stay refused over a web page and never reach the broker. Crossing both ways |
+| Tabs | A held load in one tab neither shows in nor stops another |
+| Refusals | 13 bad answers keep the page and its pixels, say the right thing, offer Retry only for an HTTP status or timeout and send one request each |
+| Stop and close | At the document, at an image and at 40 moments of a short load. The child is gone within 2 s and no late page appears |
+| Records | With consent on, only the bundled page is recorded. No live address or title in the records or container |
+| Control | One unplanned request ends the child and every later load |
+| Real child | A reserved name fails at the lookup, twice, with a clean end and usage |
+| Probe | Six refusals in the child's place, with a listener that hears nothing |
+
+The run writes pictures to `target/live-path/pictures`. Review them against
+the [Field Notes captures](../design/app-reading-light.png).

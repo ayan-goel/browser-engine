@@ -74,6 +74,9 @@ class Refresh(unittest.TestCase):
             self.assertEqual(calls, list(TARGETS))
             with Store(Path(temp) / "a") as store:
                 self.assertEqual((store.last, store.snapshots), (123 * DAY, []))
+                # The refused batch leaves its schema, and nothing else, to read.
+                self.assertEqual(store.schema(), files["schema"])
+            self.assertEqual({p.name for p in (Path(temp) / "a").iterdir()}, {"record.json", "schema.json"})
             # The receipt carries every value a reviewer has to copy.
             for text in (digest(files["apple"]), "version 525", "assetVersion 33", f"fetched at {123 * DAY}"):
                 self.assertIn(text, output.getvalue())

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.00 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 1.01-live.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -321,8 +321,25 @@ of the image by the system before entry.
 
 Another process of the same user can wake a held worker early. An
 unapproved image could then run briefly in the service's sandbox without
-any page data. Ayan accepted this for both roles. Public loading, the
-network child and every permission stay as they were.
+any page data. Ayan accepted this for both roles. Public loading and
+every permission stay as they were. The unshipped network child installs the
+same limits before it opens evidence, claims sockets or reads a request.
+
+Join the address bar to the page session only in the separate
+[trial app](docs/decisions/244-live-path-app.md). The ordinary browser and the
+Open File package contain neither the session nor a service and refuse every
+web address.
+
+- Send only a public HTTPS address to the session. Leave all other text to
+  the bundled reader. Keep the committed page, address, title and history
+  until the replacement commits.
+- Stop, Close and a new address retire a load at once. No later answer may
+  change the tab. Require the broker child's confirmed end before any pixel.
+- Never record, save, bookmark or reopen a web page, with or without consent.
+- Build it without a network permission. The one recipe that would grant it,
+  to the broker service alone, must refuse unless one exact page is named and
+  the reviewed evidence for that page is complete. Opening the page then
+  still needs Ayan's final go, typed by a person for that exact build.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -1418,6 +1435,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.01-live.1 | 2026-12-24 | [Address bar to page session](docs/progress.md#address-bar-to-page-session) adds a separate trial app without a network permission, gives the network child the worker limits, passes N2 and N3 cases through the app with compiled replies and writes the locked network recipe (M4, A03, B06–B09, F02–F03, N01–N05, S01–S04). The maintenance tool keeps the fetched CT schema for review. Public loading stays off. |
 | 1.00 | 2026-12-24 | [Local file and verified workers](docs/progress.md#local-file-and-verified-workers) joins the picked local page and the approved worker launch (M4, M5, M7, A03, B12, J01–J03, N01–N02, S01–S04). |
 | 0.98-launch.2 | 2026-12-24 | [Services on the verified launch](docs/progress.md#services-on-the-verified-launch) move both offline services to confirmed workers and remove the old v4 launch (M4, M5, A03, N01–N02, S01–S04). |
 | 0.98-launch.1 | 2026-12-24 | [Verified worker launch](docs/progress.md#verified-worker-launch) accepts the worker contract and tests it with the real renderer and broker child (M4, M5, A03, N01–N02, S01–S04). Owner decision. Public loading stays off. |

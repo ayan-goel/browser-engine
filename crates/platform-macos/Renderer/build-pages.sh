@@ -42,6 +42,9 @@ case "${2:-}" in
         ;;
     ""|--composition) set -- ;;
     --signed-composition) set -- -D LOCAL_DEVELOPMENT -D PAGE_COMPOSITION ;;
+    --live-path) set -- -D LIVE_PATH ;;
+    --signed-live-path) set -- -D LIVE_PATH -D LOCAL_DEVELOPMENT ;;
+    --live-trial) set -- -D LIVE_PATH -D LOCAL_DEVELOPMENT -D LIVE_TRIAL ;;
     *) exit 2 ;;
 esac
 # Link exactly one process owner. The ordinary one confirms a paused child.

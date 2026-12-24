@@ -42,7 +42,7 @@ final class BrokerOwner {
         if role == 0 {
             // INVARIANT: Only this fixed path can launch. A mismatch fails
             // before allocating an owner, even when another tab is healthy.
-            let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/Controlled")
+            let tool = Bundle.main.bundleURL.appendingPathComponent(BrokerPins.tool)
             guard let pin = Identity.workerRequirement(BrokerPins.child),
                   Identity.verify(tool, against: pin) == errSecSuccess,
                   lease.check() == .live else { fail(); return }

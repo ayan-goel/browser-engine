@@ -145,18 +145,24 @@ fn serve_with(
     })
 }
 
+/// The tab and document of an exact launch by the broker service.
+///
+/// INVARIANT: The worker limits of ADR 236 are in force before anything can
+/// claim sockets, open evidence or read a request. The compiled-reply child
+/// installs the same ones, so the owner accounts for both alike.
+fn admit(args: &[String], limit: impl FnOnce() -> bool) -> Option<[u64; 2]> {
+    let [mode, tab, document] = args else {
+        return None;
+    };
+    let ids = [tab.parse().ok()?, document.parse().ok()?];
+    (mode == "--child" && limit()).then_some(ids)
+}
+
 /// Entry point of the network-broker executable. The owner passes identities
 /// on the command line and everything else over the private pipes.
 pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     let args: Vec<_> = args.collect();
-    let ids = match args.as_slice() {
-        [mode, tab, document] if mode == "--child" => tab
-            .parse()
-            .ok()
-            .zip(document.parse().ok())
-            .map(<[u64; 2]>::from),
-        _ => None,
-    };
+    let ids = admit(&args, ipc::guard::install);
     // Open the bundle before claiming sockets. A trial child without fresh,
     // reviewed evidence ends here and can reach nothing.
     #[cfg(all(feature = "trial-evidence", trial_evidence))]

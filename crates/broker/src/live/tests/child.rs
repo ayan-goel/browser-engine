@@ -101,6 +101,24 @@ fn a_launch_without_exact_arguments_is_refused() {
 }
 
 #[test]
+fn the_limits_come_first_and_a_failed_limit_ends_the_launch() {
+    let exact = ["--child", "7", "3"].map(str::to_owned);
+    let tried = std::cell::Cell::new(0);
+    let limit = |installed| {
+        tried.set(tried.get() + 1);
+        installed
+    };
+    assert_eq!(super::super::admit(&exact, || limit(true)), Some([7, 3]));
+    assert_eq!(super::super::admit(&exact, || limit(false)), None);
+    assert_eq!(tried.get(), 2);
+    // Another launch never reaches them, so it changes nothing about itself.
+    let other = ["--serve", "7", "3"].map(str::to_owned);
+    assert_eq!(super::super::admit(&other, || limit(true)), None);
+    assert_eq!(super::super::admit(&exact[..2], || limit(true)), None);
+    assert_eq!(tried.get(), 2);
+}
+
+#[test]
 fn a_name_without_addresses_is_reported_as_dns() {
     let (tag, lookups) = ask("https://absent.example.org/", &[], plausible);
     assert_eq!((tag, lookups.len()), (0x40 | 19, 1));

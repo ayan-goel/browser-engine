@@ -1,0 +1,121 @@
+//! One planned hop through the real scheduler, DNS parser, TLS and HTTP.
+use super::site::{Act, Step};
+use super::support::{Fault, Memory, Peer};
+use broker::{Channel, ControlledIo, Controls, Outcome};
+use resources::broker::{Broker, Dispatch};
+use std::io;
+use std::net::{Ipv6Addr, SocketAddr};
+use std::time::{Duration, Instant};
+
+const PINNED: ([u8; 4], u16) = ([93, 184, 216, 34], 443);
+
+pub fn drive(
+    broker: &mut Broker,
+    work: &Dispatch,
+    step: Step,
+    ids: [u16; 2],
+    start: &Instant,
+) -> Outcome {
+    if matches!(step.act, Act::Hold) {
+        // Long enough that only Stop or a lost owner can end it in a test.
+        std::thread::sleep(Duration::from_secs(60));
+        std::process::exit(1);
+    }
+    let mut peer = Peer::new(matches!(step.act, Act::Expired), true);
+    // rustls holds 64 KiB by default and would cut the oversized bodies.
+    peer.server.set_buffer_limit(None);
+    let root = match step.act {
+        Act::Certificate => Peer::new(false, true).root,
+        _ => peer.root.clone(),
+    };
+    let mut memory = Memory {
+        peer: Some(peer),
+        stride: usize::MAX,
+        response: step.act.response().unwrap_or_default(),
+        ..Memory::default()
+    };
+    match step.act {
+        Act::PrivateAnswer => memory.v6 = Ipv6Addr::LOCALHOST.octets().to_vec(),
+        Act::OtherPeer => {
+            // The stream reports the usual address, not this checked one.
+            memory.v4 = Some([93, 184, 216, 35]);
+            memory.fault = Fault::WrongPeer;
+        }
+        Act::Trickle => memory.stride = 1,
+        _ => {}
+    }
+    let stop = memory.stop.clone();
+    let controls = Controls {
+        resolver: "192.0.2.1:53".parse().unwrap(),
+        ids,
+        elapsed: &|| start.elapsed(),
+        cancelled: &stop,
+    };
+    let pause = Duration::from_millis(400);
+    let outcome = if matches!(step.act, Act::Trickle) {
+        let mut slow = Slow(&mut memory, pause);
+        broker::drive_fixture(broker, work.ticket, controls, &mut slow, &root)
+    } else {
+        broker::drive_fixture(broker, work.ticket, controls, &mut memory, &root)
+    };
+    check(&memory, step, ids);
+    outcome
+}
+
+/// The traffic of this hop alone. A failed assertion ends the process, which
+/// the app reports as a lost service instead of the expected reason.
+fn check(memory: &Memory, step: Step, ids: [u16; 2]) {
+    assert_eq!(memory.resolver_calls, 1);
+    assert_eq!(memory.questions, [1, 28]);
+    assert_eq!(memory.query_ids, ids);
+    let peer = match step.act {
+        Act::PrivateAnswer => None,
+        Act::OtherPeer => Some(([93, 184, 216, 35], 443)),
+        _ => Some(PINNED),
+    };
+    let peers: Vec<_> = peer.map(SocketAddr::from).into_iter().collect();
+    assert_eq!(memory.connections, peers);
+    if step.act.response().is_some() {
+        let request = format!(
+            "GET {} HTTP/1.1\r\nHost: fixture.test\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
+            step.target
+        );
+        assert_eq!(memory.server_name.as_deref(), Some("fixture.test"));
+        assert!(memory.request == request.as_bytes());
+    } else {
+        // INVARIANT: A peer that failed any check never receives a request.
+        assert!(memory.request.is_empty());
+    }
+    if matches!(step.act, Act::PrivateAnswer | Act::OtherPeer) {
+        assert_eq!(memory.writes, 0);
+    }
+}
+
+/// Real waiting between single bytes, below the limit of one wait.
+struct Slow<'a>(&'a mut Memory, Duration);
+struct SlowChannel<T>(T, Duration);
+
+impl ControlledIo for Slow<'_> {
+    fn udp(&mut self, resolver: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
+        self.0.udp(resolver, wait)
+    }
+
+    fn tcp(&mut self, pinned: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
+        Ok(SlowChannel(self.0.tcp(pinned, wait)?, self.1))
+    }
+}
+
+impl<T: Channel> Channel for SlowChannel<T> {
+    fn peer_addr(&self) -> io::Result<SocketAddr> {
+        self.0.peer_addr()
+    }
+
+    fn send(&mut self, bytes: &[u8], wait: Duration) -> io::Result<usize> {
+        self.0.send(bytes, wait)
+    }
+
+    fn receive(&mut self, bytes: &mut [u8], wait: Duration) -> io::Result<(usize, SocketAddr)> {
+        std::thread::sleep(self.1);
+        self.0.receive(bytes, wait)
+    }
+}

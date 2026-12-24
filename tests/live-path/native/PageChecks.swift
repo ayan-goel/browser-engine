@@ -1,0 +1,185 @@
+import AppKit
+
+/// A page in the candidate's shape: address, commit, pixels and movement.
+@MainActor
+final class PageChecks: LiveCase {
+    init() { super.init(start: true) }
+
+    func run() async throws {
+        try await firstLoad()
+        try await movement()
+        try await view()
+        try await bundledPages()
+        try await tabs()
+        host.window.close()
+        try await Self.settled()
+        print("Loaded, moved, scrolled, resized and crossed to bundled pages")
+    }
+
+    private func firstLoad() async throws {
+        try require(host.currentTab.showsStart && host.location.stringValue.isEmpty, "start page")
+        submit("fixture.test")
+        // Nothing about the tab may change before the commit.
+        try require(host.currentTab.showsStart && host.currentTab.name == "New Tab", "start left early")
+        try require(loading == "Loading https://fixture.test/", "pending label")
+        try require(host.location.stringValue.isEmpty && !host.back.isEnabled, "pending address shown as committed")
+        try require(host.toolbar.reload.toolTip == "Stop", "no Stop control")
+        try await until("first commit") { try !host.currentTab.showsStart || frame.error != nil }
+        try require(try frame.url == Self.site + "/" && frame.title == Self.title, "wrong commit")
+        try require(host.location.stringValue == Self.site + "/" && host.currentTab.name == Self.title, "address row")
+        try require(loading == nil && issue == nil, "leftover notice")
+        try require(host.toolbar.reload.toolTip == "Reload", "no Reload control")
+        // One request per part, in the page's order. The child's own ledger
+        // would have ended it on any other.
+        try require(hub.opened == [Self.site + "/"] && hub.fetched == ["style.css", "logo.png"], "requests")
+        try await Self.settled()
+        try capture("live-page")
+        try ink()
+        try capture("live-page-dark", dark: true)
+        try capture("live-page-compact", width: 480)
+        host.window.appearance = nil
+        host.window.setContentSize(NSSize(width: 1052, height: 781))
+        host.window.contentView?.layoutSubtreeIfNeeded()
+    }
+
+    /// The sheet's page color, its table heading and the logo's own colors
+    /// can only come from the three delivered parts.
+    private func ink() throws {
+        guard let image = host.page.bitmapImageRepForCachingDisplay(in: host.page.bounds) else { throw LiveFault("surface") }
+        host.page.cacheDisplay(in: host.page.bounds, to: image)
+        var seen = Set<[Int]>()
+        for y in stride(from: 0, to: image.pixelsHigh, by: 2) {
+            for x in stride(from: 0, to: image.pixelsWide, by: 2) {
+                guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                seen.insert([color.redComponent, color.greenComponent, color.blueComponent].map { Int(($0 * 255).rounded()) })
+            }
+        }
+        // The capture passes through the display's profile, which moves a
+        // saturated color most. Nothing else on the page is orange.
+        for (name, wanted, near) in [("sheet", [0xf3, 0xf1, 0xea], 3), ("table", [0xdf, 0xe6, 0xdc], 3),
+                                     ("logo", [0xee, 0xb2, 0x8b], 24)] {
+            try require(seen.contains { zip($0, wanted).allSatisfy { abs($0 - $1) <= near } }, "no \(name) color, nearest \(nearest(wanted, seen))")
+        }
+    }
+
+    private func nearest(_ wanted: [Int], _ seen: Set<[Int]>) -> [Int] {
+        func distance(_ color: [Int]) -> Int { zip(color, wanted).map { abs($0 - $1) }.reduce(0, +) }
+        return seen.min { distance($0) < distance($1) } ?? []
+    }
+
+    private func movement() async throws {
+        let opens = hub.opened.count
+        // The redirect ends at the page's own address, which alone is shown.
+        try await load("/moved")
+        // It led back to the visible page, so history gains no copy of it.
+        try require(try frame.url == Self.site + "/" && !host.back.isEnabled, "redirect")
+        try require(hub.opened.count == opens + 1, "a redirect opened twice")
+        try await load("/heavy")
+        try require(host.back.isEnabled && !host.forward.isEnabled, "no way back")
+        host.goBack()
+        try await until("back") { try frame.pending == nil }
+        try require(try frame.url == Self.site + "/" && host.forward.isEnabled && !host.back.isEnabled, "back")
+        // The page names three parts elsewhere. Its scan drops them, and
+        // the sheet that redirects elsewhere is left out by the child.
+        let parts = hub.fetched
+        try await load("/foreign", title: "Foreign parts")
+        try require(hub.fetched == parts + ["moved.css", "logo.png"], "foreign parts asked for")
+        try await load("/heavy")
+        host.refresh()
+        try require(loading == "Loading https://fixture.test/heavy", "reload label")
+        try await until("reload") { try frame.pending == nil }
+        try require(try frame.error == nil && frame.url == Self.site + "/heavy", "reload")
+        try await Self.settled()
+    }
+
+    private func view() async throws {
+        try await load("/")
+        host.window.setContentSize(NSSize(width: 700, height: 300))
+        host.window.contentView?.layoutSubtreeIfNeeded()
+        // Each view height has its own bands and extent. Wait for them.
+        try await until("frame at the new size") { try frame.scene.height < 600 }
+        try await Self.settled()
+        let top = try pixels()
+        host.page.send("scroll", 150)
+        try await Self.settled()
+        try require(try frame.scroll > 50, "scroll \(try frame.scroll) of \(try frame.scene.height)")
+        try await until("scrolled band") { try pixels() != top }
+        for _ in 0..<5 { host.larger() }
+        try require(try abs(frame.zoom - 1.5) < 0.02, "zoom")
+        host.actualSize()
+        host.page.send("scroll", -1000)
+        try require(try frame.scroll == 0, "clamp")
+        host.window.setContentSize(NSSize(width: 1052, height: 781))
+        host.window.contentView?.layoutSubtreeIfNeeded()
+        try await Self.settled()
+        // Find the page's one link by its effect. Clicks elsewhere do nothing.
+        let opens = hub.opened.count
+        let x = (host.page.bounds.width - 640) / 2 + 60
+        for y in stride(from: 60.0, to: 700, by: 6) where hub.opened.count == opens { host.page.send("click", x, y) }
+        if hub.opened.count == opens { try capture("live-no-link") }
+        try require(hub.opened.count == opens + 1 && hub.opened.last == Self.site + "/again.html", """
+            link at \(x) of \(host.page.bounds), scroll \(try frame.scroll), zoom \(try frame.zoom), \(try frame.error ?? "")
+            """)
+        try await until("link load") { try frame.pending == nil }
+        try require(try frame.url == Self.site + "/again.html" && frame.error == nil, "link commit")
+        try await Self.settled()
+    }
+
+    private func bundledPages() async throws {
+        try await load("/")
+        let before = try pixels(), opens = hub.opened.count
+        // The bundled reader still refuses all it refused, over this page.
+        for address in ["http://fixture.test/", "file:///etc/hosts", "https://127.0.0.1/", "https://router.local/",
+                        "javascript:void(0)", "two words"] {
+            submit(address)
+            try require(try frame.error != nil && frame.url == Self.site + "/", "accepted " + address)
+            try require(issue != nil && host.location.stringValue == Self.site + "/", "refusal hidden")
+        }
+        try require(hub.opened.count == opens, "a refused address reached the broker")
+        host.page.send("scroll", 1)
+        host.stopPage()
+        submit("guide.html")
+        try require(try frame.url == Self.site + "/" && frame.pending == "fixture://reader/guide.html", "left early")
+        await host.page.settle()
+        try require(try frame.url == "fixture://reader/guide.html" && frame.error == nil, "bundled page")
+        try require(try !frame.scene.runs.isEmpty && pixels() != before, "live pixels remained")
+        try await Self.settled()
+        // Home is already loaded under the live page, so it opens at once.
+        try await load("/")
+        host.goHome()
+        await host.page.settle()
+        try require(try frame.url == "fixture://reader/index.html", "home")
+        try await Self.settled()
+    }
+
+    private func tabs() async throws {
+        host.newDocument()
+        let first = host.page
+        submit(Self.site + "/hold")
+        host.newDocument()
+        try require(loading == nil, "another tab's load shown")
+        try await load0()
+        host.previousTab()
+        try require(host.page === first && loading == "Loading https://fixture.test/hold", "tab state")
+        host.stopPage()
+        try await Self.settled()
+        host.nextTab()
+        try require(try frame.url == Self.site + "/", "stop reached a sibling")
+    }
+
+    /// Like `load`, while another tab still holds a broker child.
+    private func load0() async throws {
+        submit(Self.site + "/")
+        try await until("load beside a held tab") { try frame.pending == nil && frame.title == Self.title }
+        try require(!hub.idle, "the held tab ended")
+    }
+
+    /// This child is a probe. It must be refused two files, one connection
+    /// and one listener before it may answer, so a page proves all of them.
+    func probed() async throws {
+        try await load("/color.html", title: "The color of a pixel")
+        host.window.close()
+        try await Self.settled()
+        print("The broker child's place refused both files, a connection and a listener")
+    }
+}

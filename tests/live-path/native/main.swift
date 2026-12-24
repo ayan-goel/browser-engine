@@ -1,0 +1,38 @@
+import AppKit
+
+// Usage: Browser --pages | --refusals | --stops | --records | --control
+//        Browser --sockets | --access
+// Windows stay unordered, so nothing appears or takes focus.
+final class ReaderApp: NSObject, NSApplicationDelegate {
+    @MainActor @objc func newWindow() {}
+    @MainActor @objc func newPrivateWindow() {}
+}
+
+// The Library and focus code read this global from the program entry point.
+let selfTest = true
+let app = ShellTestApplication.shared
+let delegate = ReaderApp()
+app.delegate = delegate
+app.setActivationPolicy(.prohibited)
+let arguments = Array(CommandLine.arguments.dropFirst())
+Task { @MainActor in
+    do {
+        switch arguments {
+        case ["--pages"]: try await PageChecks().run()
+        case ["--refusals"]: try await RefusalChecks().run()
+        case ["--stops"]: try await StopChecks().run()
+        case ["--records"]: try await PrivacyChecks().run()
+        case ["--control"]: try await RefusalChecks().control()
+        case ["--sockets"]: try await RefusalChecks().withoutPermission()
+        case ["--access"]: try await PageChecks().probed()
+        default: throw LiveFault("usage")
+        }
+        try await LiveCase.settled()
+        print("Live path checks passed.")
+        exit(EXIT_SUCCESS)
+    } catch {
+        FileHandle.standardError.write(Data("Live path checks failed: \(error)\n".utf8))
+        exit(EXIT_FAILURE)
+    }
+}
+app.run()

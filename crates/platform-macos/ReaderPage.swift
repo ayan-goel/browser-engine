@@ -46,6 +46,20 @@ final class ReaderPage: NSView {
     #if PACKAGED_RENDERER
     var packaged: PackagedTab?
     #endif
+    #if LIVE_PATH
+    // Only the trial app of ADR 244 has a second source of pages.
+    private(set) lazy var live = LiveTab(self)
+
+    /// Show a frame that the live session already joined with this reader.
+    func install(_ frame: ReaderSnapshot) { show(frame) }
+
+    /// Stop the bundled half without showing its frame.
+    func stopBundled() {
+        guard let frame = try? bridge.send("stop", 0, 0) else { return }
+        navigation.removeWaiting(for: self)
+        live.settled(frame)
+    }
+    #endif
     private var bitmap: CGImage?
     private var current: ReaderSnapshot?
     var onPresent: ((ReaderSnapshot) -> Void)?
@@ -67,6 +81,9 @@ final class ReaderPage: NSView {
     }
 
     func send(_ action: String, _ a: Double = 0, _ b: Double = 0) {
+        #if LIVE_PATH
+        if live.takes(action, a, b) { return }
+        #endif
         #if PAGE_STUDY
         // The fixed raster has no local DOM. Never dispatch input against
         // the home document that occupied this tab before delivery.
@@ -118,6 +135,14 @@ final class ReaderPage: NSView {
     }
 
     private func present(_ frame: ReaderSnapshot) {
+        #if LIVE_PATH
+        show(live.compose(frame))
+        #else
+        show(frame)
+        #endif
+    }
+
+    private func show(_ frame: ReaderSnapshot) {
         bitmap = nil
         current = frame
         onPresent?(frame)
@@ -175,6 +200,8 @@ final class ReaderPage: NSView {
         }
         #elseif PACKAGED_RENDERER
         if packaged?.draw(current, in: bounds) == true { return }
+        #elseif LIVE_PATH
+        if live.draw(current, in: bounds, backing: window?.backingScaleFactor ?? 1) { return }
         #endif
         if bitmap == nil {
             bitmap = bridge.bitmap(for: current, size: bounds.size,
