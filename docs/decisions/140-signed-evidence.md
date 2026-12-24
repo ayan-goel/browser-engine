@@ -276,6 +276,18 @@ windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
 Both caller refusals, stopped reply rejection, style policy, failure
 retention and Back passed. No new container name was created.
 
+## Flex and Field Notes build at `de71d2f`
+
+The [signed inventory](../../tests/composition/arm64-de71d2f.json)
+covers tree `a85e46fc41ffba98ab629251f2afdcb3f87f21fb`. Its SHA-256
+including LF is
+`d9ea24c4f45e8b1b44fddb0cc796c1ba6d74d683bef038bbbb2f524acdc6845c`.
+Only Raster contained the 3,850,837-byte guest. The five direct import
+lists, tool versions and lock digest matched `85d3ec7`. Both signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Both caller refusals, stopped reply rejection, style policy, failure
+retention and Back passed.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
