@@ -22,7 +22,7 @@ service="$app/Contents/XPCServices/Launcher.xpc"
 tool="$service/Contents/MacOS/Raster"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/XPCServices" "$app/Contents/Resources"
 clang "$cc" -Wall -Wextra -Werror -fblocks "$study/Child.c" \
-    "$src/Launcher/PageChild.c" "$src/Launcher/PageSpawn.c" -o "$work/control"
+    "$src/Launcher/PageChild.c" "$src/Launcher/PageHeld.c" -o "$work/control"
 "$work/control"
 clang "$cc" -Wall -Wextra -Werror -fblocks "$study/Wait.c" "$src/Launcher/PageChild.c" -o "$work/wait"
 "$work/wait"

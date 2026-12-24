@@ -214,7 +214,11 @@ Never retry or replace the prior commit automatically.
 [ADR 042](../decisions/042-broker-ipc.md) describes the process lifetime.
 The [launcher](../../crates/broker/src/ipc/launch.rs) sets up only the two
 pipes and null stderr using [spawn actions](../decisions/082-broker-stdio.md).
-Keep exclusive child wait rights with the worker. On Linux the offline
+`Pool::confirmed` starts each child suspended and passes its number to the
+service's [check](../../crates/broker/src/ipc/launch/process/hold.rs) before
+the first request. The signed service has no other pool. Linux cannot hold
+a child, so its tests cover only the order and the refusals. Keep
+exclusive child wait rights with the worker. On Linux the offline
 runner needs glibc 2.34 or later.
 
 Under [ADR 087](../decisions/087-broker-stop.md), set the operation's
@@ -231,7 +235,9 @@ After cleanup, read [terminal evidence](../decisions/134-broker-reap.md)
 with `Tab::terminal(document)` or `Client::terminal(document)`. A match
 returns exit status, CPU microseconds and peak resident bytes for the
 last child on this tab. A running or unconfirmed child has no reading.
-`Cleanup::InvalidUsage` carries the reaped status without a measurement.
+`Cleanup::InvalidUsage` carries the reaped status without a measurement
+and keeps the slot charged. `Cleanup::Excess` reports a confirmed child
+that went over a ceiling.
 The [child](../../crates/broker/src/ipc/child.rs) has no renderer connection.
 Do not include this executable, its synthetic peer or test trust in the app.
 

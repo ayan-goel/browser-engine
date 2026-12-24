@@ -16,13 +16,15 @@ def check_artifact(role, symbols, binary, instrumented):
         raise ValueError(f"Unexpected socket imports in {role}")
 
 
-def check_bound_launcher(symbols):
-    # Match the separate v4 proof. A linked alternate owner makes a
-    # successful page an ambiguous test of the launch requirement.
-    forbidden = {b"_posix_spawn", b"_wait4", b"_waitpid", b"_kill", b"_proc_pidinfo"}
-    if symbols & forbidden or b"_getrusage" not in symbols or not any(
+def check_owner(symbols):
+    # Both services must hold, watch, check, stop and reap their own child.
+    # A linked alternate owner would make a successful page ambiguous.
+    required = {b"_posix_spawn", b"_posix_spawnattr_setpgroup", b"_kevent", b"_kill", b"_wait4",
+                b"_SecCodeCopyGuestWithAttributes", b"_SecCodeCheckValidity"}
+    forbidden = {b"_wait", b"_waitid", b"_proc_pidinfo"}
+    if not required <= symbols or symbols & forbidden or any(
             b"launchRequirement" in name for name in symbols):
-        raise ValueError("Missing launch constraint or unexpected process owner")
+        raise ValueError("Missing confirmation or unexpected process owner")
 
 
 def check_receipt(code, output):

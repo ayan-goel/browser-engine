@@ -30,10 +30,10 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | # | Item | Mark |
 | --- | --- | --- |
 | 1 | [Renderer isolation](gates.md#m4-and-m5--shared-isolation): the interpreter denies page code files and sockets, and signed workers were refused outside access | Done |
-| 2 | Choose how a worker's identity is checked at launch. [No macOS service](decisions/184-service-contract.md) meets today's rule | Ayan, Q1 |
-| 3 | Build that launch for the renderer and the broker, then repeat every stop, crash and swap case with the real programs | Offline |
+| 2 | Choose how a worker's identity is checked at launch. Ayan accepted the [browser's own check](decisions/236-worker-contract.md) for both workers | Done |
+| 3 | Build that launch for the renderer and the broker, then [repeat every stop, crash and swap case](progress.md#verified-worker-launch) with the real programs | Done |
 | 4 | Resolve the two [paint checkpoints](decisions/071-paint-checkpoint.md) that fail on the current renderer | Offline |
-| 5 | Finish S2 and S3 on the signed path: refused messages, combined load, memory, cancellation and recovery | Offline |
+| 5 | Finish S2 and S3 on the signed path. [Refused messages, combined load, worker memory, cancellation and recovery](gates.md#m4-and-m5--shared-isolation) are shown. The table there lists what is left | Offline |
 
 ## 2. Certificate evidence
 
@@ -60,7 +60,7 @@ lists then last at most 24 hours, so the load must follow within that day.
 | 15 | Choose the page. Only two issuers have an approved revocation source, so its certificate must come from Amazon ECDSA 256 M03 under Amazon Root CA 3 | Ayan, Q6 |
 | 16 | Check the page against our limits before the day: HTML up to 64 KiB, each sheet up to 64 KiB, 1 MiB in total, [reviewed headers](decisions/097-broker-service.md#static-response-policy), P-256 and AES-128-GCM, readable without scripts | Ayan, Q6 |
 | 17 | Connect the address bar to the page session. [Browser.app](decisions/109-isolation-matrix.md) contains no session or services, and its [address policy](../crates/browser/src/entry.rs) sends nothing | Offline |
-| 18 | Package the real network child. The [service](../crates/platform-macos/Broker/Service/main.swift) launches the compiled-reply child, and no recipe packages [the other one](../tests/network-child.mk) | Offline |
+| 18 | Package the real network child. The service [launch](decisions/236-worker-contract.md#as-built) is ready and tested with the compiled-reply child. No recipe packages [the other one](../tests/network-child.mk), which must first install the worker limits | Offline |
 | 19 | Write the separate trial build that would give the broker network permission. Keep it unsigned and unrun. The [build guard](../tests/network-child.sh) must change in the same commit | Offline |
 | 20 | Pass N2 and N3 through that app with compiled replies, including redirects, bad peers and no second request | Offline |
 | 21 | Close or waive the rest of [M2](gates.md#m2--shell-and-privacy), which must be accepted before M4 | Ayan, Q7 |

@@ -2,6 +2,10 @@
 
 **Controlled M4 · 2026-12-22 · A03, B13, N01–N02, S01–S04**
 
+**Superseded in part.** [ADR 236](236-worker-contract.md#as-built) replaces
+the ordinary launch with a held and confirmed one. Its wait and cleanup
+rules below still apply, now in [PageWait.h](../../crates/platform-macos/Renderer/Launcher/PageWait.h).
+
 Keep [two owners](128-bound-raster.md). The ordinary service has
 exclusive wait rights. The opt-in build has an OS launch requirement.
 Neither provides all the properties required for public input.
@@ -36,7 +40,7 @@ the same image before replacing either owner.
 
 ## Ordinary service
 
-[PageSpawn](../../crates/platform-macos/Renderer/Launcher/PageSpawn.c)
+The original owner, PageSpawn.c,
 retains the existing strict preflight, trusted unchanged bundle assumption,
 close-by-default spawn and one serial waiter. Keep the sealed service's
 wait separate. Require SIG_DFL and no SA_NOCLDWAIT before launching and

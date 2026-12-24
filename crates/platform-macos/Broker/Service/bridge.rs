@@ -1,6 +1,6 @@
 //! Service-only ABI. One process pool owns admission across all tabs.
 //! The service configures its fixed nested executable exactly once.
-use broker::ipc::{Budget, Error, LeaseState};
+use broker::ipc::{Budget, Confirm, Error, LeaseState};
 use broker::pool::{Client, Pool};
 use resources::{MediaType, Subresource, page};
 use std::ffi::{CStr, OsStr, c_char, c_void};
@@ -118,14 +118,16 @@ impl Document {
 }
 
 #[unsafe(no_mangle)]
-unsafe extern "C" fn broker_configure(path: *const c_char) -> bool {
-    if path.is_null() {
+unsafe extern "C" fn broker_configure(path: *const c_char, confirm: Option<Confirm>) -> bool {
+    // No check means no pool. Nothing here can start an unconfirmed child.
+    let (false, Some(confirm)) = (path.is_null(), confirm) else {
         return false;
-    }
+    };
     // SAFETY: The Swift service borrows its NUL-terminated bundle path
     // through this call. Pool copies it and no peer chooses the path.
     let bytes = unsafe { CStr::from_ptr(path) }.to_bytes();
-    Pool::public(Path::new(OsStr::from_bytes(bytes))).is_ok_and(|pool| POOL.set(pool).is_ok())
+    Pool::confirmed(Path::new(OsStr::from_bytes(bytes)), confirm)
+        .is_ok_and(|pool| POOL.set(pool).is_ok())
 }
 
 #[unsafe(no_mangle)]
@@ -184,7 +186,8 @@ unsafe extern "C" fn broker_exchange(
     let budget = Budget::leased_public(&stop, &check);
     doc.execute(operation, role, text, budget, bytes)
         .unwrap_or_else(|error| {
-            doc.failed_cleanup |= matches!(error, Error::Cleanup { .. });
+            // A refused image retires the service like an uncertain end.
+            doc.failed_cleanup |= matches!(error, Error::Cleanup { .. } | Error::Untrusted);
             ResultFields::failure(&error)
         })
 }

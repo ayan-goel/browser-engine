@@ -18,6 +18,7 @@ check:
 	python3 -B tests/composition/test_pins.py
 	python3 -B tests/composition/test_artifacts.py
 	python3 -B tests/composition/test_linkage.py
+	python3 -B tests/composition/test_load.py
 	python3 -B tests/verified-launch/test_check.py
 	python3 -B tests/owned-launch/test_receipts.py
 	python3 -B tests/composition/access/test_controls.py

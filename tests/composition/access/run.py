@@ -32,7 +32,7 @@ def check(root, signed):
         build = ["sh", "tests/composition/access/build.sh", work]
         identifier = "local.browser-engine.rust"
         if signed:
-            build.append("--signed-bound")
+            build.append("--signed")
             identifier += ".signedpages"
         subprocess.run(build, env=env, check=True)
         selection = (work / "selection").read_bytes()
@@ -59,7 +59,7 @@ def check(root, signed):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--signed-bound"]) or sys.platform != "darwin":
-        raise SystemExit("Use no arguments or --signed-bound on Apple Silicon macOS")
+    if sys.argv[1:] not in ([], ["--signed"]) or sys.platform != "darwin":
+        raise SystemExit("Use no arguments or --signed on Apple Silicon macOS")
     with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.composition.") as directory:
-        check(Path(directory), sys.argv[1:] == ["--signed-bound"])
+        check(Path(directory), sys.argv[1:] == ["--signed"])

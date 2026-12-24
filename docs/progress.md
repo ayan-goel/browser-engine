@@ -8,6 +8,37 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Services on the verified launch
+
+**2026-12-24 · Revision 0.98-launch.2 · M4, M5 · A03, N01–N02, S01–S04**
+
+The page service and the broker service now start only [confirmed workers](decisions/236-worker-contract.md#as-built).
+The old v4 launch is deleted, and the broker bridge has no way to make a
+pool without the check. A [source guard](../tests/single-engine.sh) refuses
+a service that names an unchecked owner. The compositions and the
+instrumented access build use the same launch. The sealed v2 diagnostic,
+the Foundation-bound study and older studies keep their own.
+
+A new [load check](../tests/composition/Load.swift) runs against the two
+ordinary services. Eight tabs hold a full origin while a ninth waits. One
+stuck load is stopped and its slot goes to the ninth. The renderer draws 96
+exact pages for eight tabs, stops one more and refuses five changed
+headers without a worker. A [sampler](../tests/composition/load.py) requires
+eight broker children and one renderer worker at the peak, each at most 256 MiB.
+
+On macOS 27.2.1 arm64, the page service, paint stop and broker owner suites
+passed in debug and release. The ad hoc and developer-signed compositions,
+the signed access run, the packaged broker suite and the Rust broker tests
+passed too. The compositions and the access run build release only. In the
+signed access run all five roles were denied all six file and socket operations.
+
+The first load check did not compile. The next one passed, but its sampler
+saw no process, because `ps` cut long paths and a worker reports only its
+bare name. It then found workers by their parent, but the full state
+lasted only milliseconds and could fall between two samples. The load now
+holds that state for a second. The expected counts never changed. No
+permission, dependency, UI or public access change.
+
 ## Verified worker launch
 
 **2026-12-24 · Revision 0.98-launch.1 · M4, M5 · A03, N01–N02, S01–S04**
@@ -34,9 +65,10 @@ debug and release on macOS 27.2.1 arm64 with the local development identity.
 The renderer alone also covers caller loss, an expired or lost caller during
 the hold, and exec or fork. The last two retire the service but can come
 after the page was sent. An unapproved broker image that was woken early
-was denied all six file and socket operations. In release the page left
-after a median 1.7 ms and at most 2.7 ms over 150 launches. That includes
-starting the paused process.
+was denied all six file and socket operations. In two quiet release
+runs of 150 launches the page left after a median 1.5–1.7 ms and at most
+4.0 ms, counted from the start of the launch. On a heavily loaded Mac the
+median was 10.6 ms and the largest 27.2 ms.
 
 **A gap in the first study.** The first full run left a paused worker alive
 after its parent was killed. The C study had never killed a parent during

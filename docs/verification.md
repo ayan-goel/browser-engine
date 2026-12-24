@@ -208,12 +208,12 @@ receipts describe only the test entry points. A failed launch, timeout
 or absent receipt fails verification.
 
 With explicit local signing approval and one valid Apple Development
-identity on arm64 macOS 14.4+, also run
-`python3 -B tests/composition/access/run.py --signed-bound`. This
-[combined variant](decisions/132-signed-access.md) needs both caller
-rejection receipts, the same denial evidence, a Foundation launch
-requirement and child resource checks in Launcher. Reject a linked
-pathname spawn, separate wait, direct signal or private sampler.
+identity on arm64 macOS 14+, also run
+`python3 -B tests/composition/access/run.py --signed`. It needs both caller
+rejection receipts and the same denial evidence. Both services must import
+the hold, watch, live identity check, signal and wait of the
+[confirmed launch](decisions/236-worker-contract.md) and no Foundation launch
+requirement or private sampler. This replaces the [bound variant](decisions/132-signed-access.md).
 Never substitute an ad hoc run for this check.
 
 On either platform run `python3 -B tests/composition/access/test_controls.py`

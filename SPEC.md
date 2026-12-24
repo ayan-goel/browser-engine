@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.98-launch.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 0.98-launch.2 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -297,11 +297,9 @@ invalid or expired grants and honor revocation. Require one exclusive
 wait owner and per-child terminal usage. This cannot enforce identity
 before entry or replace launch binding in either service.
 
-Workers start under the [worker contract](docs/decisions/236-worker-contract.md)
+Both services start workers under the [worker contract](docs/decisions/236-worker-contract.md)
 that Ayan accepted on 2026-12-23 for offline use. It replaces selection
-of the image by the system before entry. The renderer and broker owners
-implement it. Both services keep their previous launch until those owners
-pass every case.
+of the image by the system before entry.
 
 - Start each worker suspended, with two private pipes, null stderr, no
   environment and only its operation numbers and role as arguments.
@@ -1337,6 +1335,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.98-launch.2 | 2026-12-24 | [Services on the verified launch](docs/progress.md#services-on-the-verified-launch) move both offline services to confirmed workers and remove the old v4 launch (M4, M5, A03, N01–N02, S01–S04). |
 | 0.98-launch.1 | 2026-12-24 | [Verified worker launch](docs/progress.md#verified-worker-launch) accepts the worker contract and tests it with the real renderer and broker child (M4, M5, A03, N01–N02, S01–S04). Owner decision. Public loading stays off. |
 | 0.97 | 2026-12-24 | [Box, text, table and trust evidence](docs/progress.md#box-text-table-and-trust-evidence) registers 898 local observations and joins the offline certificate, document and worker studies (M4, M5, M6, X1, A03, F03, J01–J03, R05–R09, S01–S04). |
 | 0.95-table.4 | 2026-12-23 | [Collapsed borders](docs/progress.md#collapsed-borders) resolve and paint shared solid borders under the slot budget offline (M6, X1, R05–R09, S03, V01–V02). |

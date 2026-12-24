@@ -4,7 +4,7 @@ import socket
 import tempfile
 import unittest
 
-from controls import check_bound_launcher, check_artifact, check_receipt, quiet, snapshot
+from controls import check_artifact, check_owner, check_receipt, quiet, snapshot
 
 
 class Controls(unittest.TestCase):
@@ -29,14 +29,15 @@ class Controls(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check_artifact(role, symbols, b"", False)
 
-    def test_bound_launcher(self):
-        bound = {b"launchRequirement", b"_getrusage"}
-        check_bound_launcher(bound)
-        for symbols in [set(), {b"_getrusage"}, {b"launchRequirement"}, bound | {b"_posix_spawn"},
-                        bound | {b"_waitpid"}, bound | {b"_kill"}, bound | {b"_wait4"},
-                        bound | {b"_proc_pidinfo"}]:
+    def test_owner(self):
+        owner = {b"_posix_spawn", b"_posix_spawnattr_setpgroup", b"_kevent", b"_kill", b"_wait4",
+                 b"_SecCodeCopyGuestWithAttributes", b"_SecCodeCheckValidity"}
+        check_owner(owner | {b"_getrusage"})
+        weaker = [owner - {name} for name in owner]
+        for symbols in weaker + [owner | {name} for name in (
+                b"_waitid", b"_proc_pidinfo", b"_$sSo6NSTaskC17launchRequirement")]:
             with self.assertRaises(ValueError):
-                check_bound_launcher(symbols)
+                check_owner(symbols)
 
     def test_receipt(self):
         success = (b"Rejected a mismatched scan and a skipped broker operation\n"

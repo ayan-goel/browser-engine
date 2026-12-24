@@ -16,11 +16,10 @@ out="$CARGO_TARGET_DIR/release"
 # development identity. Pass its public pin inside the private scratch.
 case "${2:-}" in
     "") select_signer --composition ;;
-    --signed-bound) select_signer --signed-composition ;;
+    --signed) select_signer --signed-composition ;;
     *) exit 2 ;;
 esac
 printf '%s\n' "$identity" > "$work/selection"
-target=14.0
 sandbox="$host/Bundle/Browser.entitlements"
 app="$work/Browser.app"
 services="$app/Contents/XPCServices"
@@ -40,7 +39,7 @@ stage() {
 }
 compile() {
     if test "$identity" != -; then set -- -D LOCAL_DEVELOPMENT -D PAGE_COMPOSITION "$@"; fi
-    swiftc -swift-version 5 -warnings-as-errors -target "arm64-apple-macosx$target" -O \
+    swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
         -module-cache-path "$CARGO_TARGET_DIR/access-swift" tests/macos/AccessChecks.swift "$@"
 }
 service() {
@@ -73,21 +72,13 @@ PY
 rustc --edition 2024 -O -D warnings "$testdir/raster.rs" -L "dependency=$out/deps" \
     --extern libc="$libc" --extern isolator="$out/libisolator.rlib" -o "$bundle/Contents/MacOS/Raster"
 clang -O2 -Wall -Wextra -Werror -fblocks -c "$launcher/PageChild.c" -o "$work/child.o"
-# Link exactly one process owner. The instrumented launcher uses the
-# same transfer object and the same owner selection as build-pages.sh.
-if [ "$identity" = - ]; then
-    clang -O2 -Wall -Wextra -Werror -fblocks -c "$launcher/PageSpawn.c" -o "$work/spawn.o"
-    set -- -import-objc-header "$launcher/PageChild.h" "$work/spawn.o"
-else
-    target=14.4
-    set -- -import-objc-header "$launcher/PageIO.h" -D BOUND_RASTER \
-        "$launcher/BoundHelper.swift" "$launcher/BoundRaster.swift"
-fi
-compile -D PACKAGED_RENDERER "$@" "$work/child.o" \
+# Link the same single process owner as build-pages.sh.
+clang -O2 -Wall -Wextra -Werror -fblocks -c "$launcher/PageHeld.c" -o "$work/held.o"
+compile -D PACKAGED_RENDERER -import-objc-header "$launcher/PageChild.h" \
+    "$work/child.o" "$work/held.o" \
     "$src/Identity.swift" "$src/MessagePipe.swift" "$src/PageChannel.swift" "$work/Launcher/main.swift" \
     -o "$bundle/Contents/MacOS/Launcher"
 service Raster "$identifier.launcher" raster NestedCDHash
-target=14.0
 
 stage "$services/Broker.xpc" "$broker/Service" "$broker/Service" Broker "$identifier.broker"
 cargo build --release --locked --offline -p broker -p resources --lib

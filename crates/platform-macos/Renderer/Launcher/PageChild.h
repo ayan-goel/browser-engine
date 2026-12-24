@@ -13,9 +13,6 @@ typedef struct {
 // Both buffers are caller-owned malloc allocations. Only a complete run
 // transfers response bytes. The request stays borrowed until launch returns.
 uint8_t *page_receive(RenderJob job, int source, size_t count, uint64_t deadline, int caller);
-PageRun page_launch(const char *path, RenderJob job, const uint8_t *bytes, size_t count,
-                    uint64_t deadline, int caller, void (^sent)(void));
-
 // Launch suspended and resume only after confirm accepts the running image.
 // The block sees a child that has received nothing but its pipes, null
 // stderr and the numbers of this operation.

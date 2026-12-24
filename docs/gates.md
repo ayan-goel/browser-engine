@@ -131,8 +131,9 @@ Stop and recovery during suspended paint on the ordinary service and
 retirement on the bound service. The signed witness stayed connected
 through loss of the sole lease writer. Require full peer loss coverage,
 atomic binding and bounded forced termination with terminal per-child
-usage on the same build. Both default services still require trusted,
-unchanged paths.
+usage on the same build. The v2 diagnostic
+still requires a trusted, unchanged path. The v4 and broker services no
+longer do.
 The [service signing study](decisions/161-service-seal.md) separately
 checks the responsible app and direct parent rules in signed metadata.
 Keep message checks, atomic worker selection and terminal accounting
@@ -156,9 +157,20 @@ The [cooperative release study](decisions/142-release-handshake.md)
 observed zero early page reads even with a running synthetic helper.
 The parent withheld all page bytes on refusal. These observations
 depend on cooperative code and cannot establish identity before entry.
-The [proposed worker contract](decisions/236-worker-contract.md) combines
-these pieces on signed synthetic workers. It is not accepted and leaves
-S1–S3 open.
+Ayan accepted the [worker contract](decisions/236-worker-contract.md) on
+2026-12-23. Both offline services now use it. The parent, not the system,
+selects the image, with the residual risk recorded there. This settles
+the atomic selection requirement above for these two services. S1–S3
+stay open for the items in this table.
+
+| Gate | Shown on the signed offline path | Not shown |
+| --- | --- | --- |
+| S1 | Wrong hash, identifier, team and swapped files refused before any request. Workers get two pipes and null stderr. All six file and socket operations denied in the app, both services and both workers, and in an unapproved broker image woken early. | The denials use instrumented copies of each role. Storage shared inside a service's container stays open under [ADR 038](decisions/038-renderer-storage.md). An unapproved image in the renderer service, other macOS versions and the network child were not tested. |
+| S2 | Changed version, tab, document, operation and length refused before a worker starts, between valid pages. Stale worker replies, skipped broker operations and late results refused. No frame returned on refusal. | Only a skipped operation was sent to the signed broker service. A full set of malformed broker requests was not. History writes on rejection need the real address bar. |
+| S3 | 3 CPU seconds and 256 MiB enforced per worker for both roles. Eight tabs through both services with a full origin, Stop and recovery. Sixteen documents and four pages at once on the owners. | No live limit on the total of all workers or on the shell and services. Each ceiling in the specification was not repeated on this path. The final build and toolchain are not chosen. |
+
+A killed parent loses its worker's status and usage. The worker itself ends,
+in every state tested, including while held.
 [Native access checks](progress/2026-12-22-isolation.md#launcher-access-checks) cover external
 synthetic files, profile records and IPv4 loopback on this route.
 [Signed client packets](progress/2026-12-22-services.md#signed-renderer-requests) test exact
