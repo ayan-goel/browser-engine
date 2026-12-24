@@ -1849,14 +1849,15 @@ off. Repeat the engine and Clippy commands with `--release`.
 ```sh
 sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
-cargo test --offline --locked -p engine --lib --test generated_content --test selector_lists --test text_spacing --test wpt
+cargo test --offline --locked -p engine --lib --test generated_content --test box_effects --test selector_lists --test text_spacing --test wpt
 cargo test --offline --locked -p browser bridge
 cargo clippy --offline --locked -p engine -p browser --lib --tests -- -D warnings
-cargo clippy --offline --locked -p isolator --features embedded --test generated_content -- -D warnings
-cargo test --offline --locked --release -p isolator --features embedded --test generated_content -- --test-threads=1
+cargo clippy --offline --locked -p isolator --features embedded --test generated_content --test box_effects -- -D warnings
+cargo test --offline --locked --release -p isolator --features embedded --test generated_content --test box_effects -- --test-threads=1
 ```
 
 Require every [generated content fragment](../../tests/compat/generated_content.md)
+and [box effect pair](../../tests/compat/box_effects.md)
 of [ADR 242](../decisions/242-generated-content.md), both document limits
 at, below and above their bounds and the marked rows of the frame ABI.
 On a Mac also run the native self-test. Its

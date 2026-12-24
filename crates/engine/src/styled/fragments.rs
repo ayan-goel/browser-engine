@@ -148,6 +148,10 @@ pub(super) fn paint<'a>(
                 let right = x + span.width - fragment.edge.margin().right;
                 fragment.paint(flow, right, height, true, ruby_row);
             }
+            // Hidden text holds its advance. Search, copying and accessibility
+            // read scene runs, so leaving it out hides it from them as well.
+            Part::Text(_, style) | Part::Tabs(_, style) | Part::Marker(_, style)
+                if style.hidden => {}
             Part::Text(text, style) | Part::Tabs(text, style) | Part::Marker(text, style) => {
                 let run = Run {
                     text,

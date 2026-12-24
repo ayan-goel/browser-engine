@@ -127,6 +127,7 @@ pub(super) fn resolve<'a>(
             specified.wrap,
             &mut result,
         );
+        result.set_hidden(extra::hidden(&specified, parent));
         result.set_float(float);
         if root {
             rem = result.font.size;

@@ -23,7 +23,7 @@ pub(in crate::styled) fn background(
     style: &Computed,
     link: Option<usize>,
 ) {
-    if rect.width <= 0. || rect.height <= 0. {
+    if style.hidden() || rect.width <= 0. || rect.height <= 0. {
         return;
     }
     let curve = style.curve(rect);
@@ -101,6 +101,10 @@ pub(in crate::styled) fn paint_edges(
     b: crate::css::Edges<f64>,
     link: Option<usize>,
 ) {
+    // A hidden box keeps its geometry. Its visible descendants still paint.
+    if style.hidden() {
+        return;
+    }
     let bottom = rect.y + rect.height;
     // Auto block heights and sliced inline widths become final on close.
     // Keep each decoration below its descendants but above earlier siblings.

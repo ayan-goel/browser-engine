@@ -206,7 +206,7 @@ pub(super) const CASES: &[Case] = &[
         "",
         "content:'-'",
         "content:'+'",
-        "<table><tr><td class=t>{b}a{a}</td><td>b</td></tr></table>",
+        "<main style='display:table'><i class=t style='display:table-cell'>{b}a{a}</i><i style='display:table-cell'>b</i></main>",
         ["-", "+"]
     ),
 ];

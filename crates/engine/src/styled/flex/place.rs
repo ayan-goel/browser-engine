@@ -94,6 +94,7 @@ impl ItemBox<'_> {
         if let Some(picture) = self.image
             && self.width > 0.
             && height > 0.
+            && !edge.style.hidden()
         {
             scene.items.push(Item {
                 bounds: Rect {

@@ -473,6 +473,16 @@ out of search, selection, copied text and link names. Expose them as
 static text to accessibility. `Effect::generated` is part of the public
 effect and false by default.
 
+## Box effects
+
+| Property | Values | Computed accessor |
+| --- | --- | --- |
+| visibility | visible or hidden, inherited | `hidden()` |
+
+A hidden box takes its usual space. It adds no display item, text run,
+link or hit area. Visible descendants keep theirs. See
+[ADR 242](../decisions/242-generated-content.md#hidden-boxes).
+
 ## Bundled faces
 
 In [eligible sheets](../decisions/221-bundled-faces.md), accept

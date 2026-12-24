@@ -146,7 +146,9 @@ generated flex rows, measured containers, viewport edges, masks and
 depth checks outside that count.
 For [34 generated content cases](../../tests/compat/generated_content.md),
 require equality with a document that writes each box out as an element.
-Keep them apart from the pinned observations.
+For the [13 box effect pairs](../../tests/compat/box_effects.md) require
+equality with plain boxes and literal colors. Keep both groups apart from
+the pinned observations.
 
 For [24 local overflow-wrap cases](../../tests/compat/overflow_wrap.md)
 compare the ordered lines and height. Keep additional table, mask,

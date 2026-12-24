@@ -50,10 +50,16 @@ impl Contest {
         let Some(owner) = owner else { return };
         let width = side.of(owner.style.border_width);
         if width > self.0.map_or(0., |s| s.width) {
+            // A hidden winner still reserves its width on the shared line.
+            let shown = !owner.style.hidden();
             self.0 = Some(Stroke {
                 width,
-                color: side.of(owner.style.border_colors()),
-                link: owner.link,
+                color: if shown {
+                    side.of(owner.style.border_colors())
+                } else {
+                    0
+                },
+                link: owner.link.filter(|_| shown),
             });
         }
     }

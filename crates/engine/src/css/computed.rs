@@ -87,9 +87,9 @@ enum LineUnit {
     Px,
 }
 
-// One byte keeps three inherited tags within the existing map bucket.
-// The low two bits identify the coefficient followed by three for alignment
-// and two for emergency wrapping.
+// One byte keeps four inherited tags within the existing map bucket.
+// The low two bits identify the coefficient followed by three for alignment,
+// two for emergency wrapping and the top bit for hidden boxes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct LineTags(u8);
 
@@ -107,7 +107,17 @@ impl Computed {
 
     pub fn overflow_wrap(&self) -> OverflowWrap {
         use OverflowWrap::*;
-        [Normal, Anywhere, BreakWord][usize::from(self.geometry().line_tags.0 >> 5)]
+        [Normal, Anywhere, BreakWord][usize::from((self.geometry().line_tags.0 >> 5) & 3)]
+    }
+
+    /// The box keeps its space but neither paints nor takes a hit.
+    pub fn hidden(&self) -> bool {
+        self.geometry().line_tags.0 & 0x80 != 0
+    }
+
+    /// Call after `set_line`, which replaces every tag.
+    pub(super) fn set_hidden(&mut self, hidden: bool) {
+        self.geometry_mut().line_tags.0 |= u8::from(hidden) << 7;
     }
 
     pub fn computed_line_height(&self) -> LineHeight {

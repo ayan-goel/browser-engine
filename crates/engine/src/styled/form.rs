@@ -91,7 +91,7 @@ impl<'a> Face<'a> {
     }
 
     pub fn paint(self, flow: &mut Flow<'_>, bounds: Rect, edge: InlineBox<'_>) {
-        if bounds.width <= 0. || bounds.height <= 0. {
+        if edge.style.hidden() || bounds.width <= 0. || bounds.height <= 0. {
             return;
         }
         let text = match self {

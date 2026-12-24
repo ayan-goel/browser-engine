@@ -112,6 +112,9 @@ pub(super) fn emit(
     link: Option<usize>,
     ordinal: i64,
 ) -> Option<Outside> {
+    if style.hidden() {
+        return None;
+    }
     let text = label(style, ordinal, "")?;
     // The gap is outside the border. Keep it out of both the hit region
     // and line breaking so the content column survives multi-digit labels.

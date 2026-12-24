@@ -87,6 +87,16 @@ with it is the other common form. Reject `left`, `right` and the logical
 sides. The float edges do not record which side is still open. `clear`
 has no effect on floats, tables or inline boxes here.
 
+## Hidden boxes
+
+Inherit `visibility` as visible or hidden. A hidden box keeps its layout
+and emits no paint, hit area or text run, so find, copying, links and
+accessibility skip it with no rule of their own. A visible descendant
+paints as usual. The value takes the free bit of the packed
+[line tags](../../crates/engine/src/css/computed.rs), so no element grows.
+A hidden cell keeps the width of a collapsed border it won, without its
+color. Reject `collapse`, which removes table tracks and flex items.
+
 ## Limits of this record
 
 `::marker`, `::first-line`, `::first-letter`, `::selection` and nested

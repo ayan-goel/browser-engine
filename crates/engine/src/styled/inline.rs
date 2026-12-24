@@ -90,6 +90,7 @@ pub(super) struct Inline<'a> {
     // Ordinary text carries no reference and keeps the direct callback.
     pub effect: Option<&'a crate::layout::Effect>,
     pub inside: bool,
+    pub hidden: bool,
 }
 
 impl<'a> Inline<'a> {
@@ -107,6 +108,7 @@ impl<'a> Inline<'a> {
             link: link.and_then(|i| NonZeroUsize::new(i + 1)),
             effect: style.text_effect(),
             inside: false,
+            hidden: style.hidden(),
         }
     }
 

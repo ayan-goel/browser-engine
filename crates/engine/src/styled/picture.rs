@@ -80,7 +80,7 @@ pub(super) fn block(
             width: flow.block.width,
             height: flow.block.height.unwrap_or_default(),
         };
-        if bounds.width > 0. && bounds.height > 0. {
+        if bounds.width > 0. && bounds.height > 0. && !style.hidden() {
             flow.scene.items.push(Item {
                 bounds,
                 clip: None,

@@ -134,7 +134,7 @@ impl<'a> Replacement<'a> {
         match self.content {
             Content::Control(face) => face.paint(flow, bounds, edge),
             Content::Decoded(index) => {
-                if bounds.width > 0. && bounds.height > 0. {
+                if bounds.width > 0. && bounds.height > 0. && !edge.style.hidden() {
                     scene.items.push(Item {
                         bounds,
                         clip: None,
@@ -146,7 +146,9 @@ impl<'a> Replacement<'a> {
             Content::Alternative(text) => {
                 // Preserve linked space without publishing a fictitious
                 // image handle. Alt text can overflow a fixed-height box.
-                boxes::fill(scene, bounds, 0, edge.link);
+                if !edge.style.hidden() {
+                    boxes::fill(scene, bounds, 0, edge.link);
+                }
                 let mut child = Block::viewport(bounds.width);
                 child.x = bounds.x;
                 child.y = bounds.y;

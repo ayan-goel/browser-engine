@@ -10,11 +10,14 @@ use super::{
 #[derive(Clone, Copy)]
 pub(super) enum Property {
     Clear(Choice<bool>),
+    Hidden(Choice<bool>),
 }
 
 #[derive(Default)]
 pub(super) struct Draft {
     clear: Choice<bool>,
+    // Absent means undeclared, which inherits.
+    hidden: Option<Choice<bool>>,
 }
 
 impl Property {
@@ -24,6 +27,12 @@ impl Property {
             "clear" => Self::Clear(Choice::parse(tokens, false, |v| match v {
                 [Name(s)] if s.eq_ignore_ascii_case("both") => Some(true),
                 [Name(s)] if s.eq_ignore_ascii_case("none") => Some(false),
+                _ => None,
+            })?),
+            // Collapse removes table tracks, which this subset cannot do.
+            "visibility" => Self::Hidden(Choice::parse(tokens, true, |v| match v {
+                [Name(s)] if s.eq_ignore_ascii_case("hidden") => Some(true),
+                [Name(s)] if s.eq_ignore_ascii_case("visible") => Some(false),
                 _ => None,
             })?),
             _ => return None,
@@ -38,6 +47,7 @@ impl Property {
             .get_or_insert_with(Default::default);
         match *self {
             Self::Clear(value) => draft.clear = value,
+            Self::Hidden(value) => draft.hidden = Some(value),
         }
     }
 }
@@ -50,6 +60,14 @@ impl Draft {
         };
         (extra != Extra::default()).then(|| Box::new(extra))
     }
+}
+
+/// Every element inherits visibility, so its value shares the packed line
+/// tags instead of the optional storage above.
+pub(super) fn hidden(style: &Specified, parent: &Computed) -> bool {
+    let extra = style.visual.as_ref().and_then(|v| v.extra.as_ref());
+    let choice = extra.and_then(|e| e.hidden).unwrap_or(Choice::Inherit);
+    choice.resolve(false, parent.hidden(), |v| v)
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Hidden boxes
+
+**2026-12-24 · Revision 0.99-content.3 · M6 · X1, R05–R09, B04–B05, S03, V01–V04**
+
+[Inherit visibility](decisions/242-generated-content.md#hidden-boxes) as
+visible or hidden in the spare bit beside alignment and wrapping. Hidden
+text stays out of the scene, which removes it from find, copying and
+accessibility together. Painting it transparent was simpler but would
+have left it searchable.
+
+All 13 [authored pairs](../tests/compat/box_effects.md) match plain boxes.
+On Linux all 545 engine unit tests, both new test targets and strict
+Clippy passed in debug. The new [guest test](../crates/isolator/tests/box_effects.rs)
+matched native bytes under each style mask. No Mac run.
+
 ## Counters in generated text
 
 **2026-12-24 · Revision 0.99-content.2 · M6 · X1, R05–R09, S03, V01–V04**
