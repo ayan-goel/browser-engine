@@ -211,6 +211,7 @@
 | [236 · Worker launch contract](236-worker-contract.md) | **Proposed** | M4, M5, A03, S01–S04, parent confirmation of a held worker, forced stop and per-worker accounting |
 | [237 · CT publication statement search](237-ct-statement.md) | No qualifying source | M4, F03, S03–S04, candidate Apple statements, what each binds and the closest alternative |
 | [238 · CT list freshness](238-ct-freshness.md) | Owner decision, offline code | M4, F03, S03–S04, seven days from our own verified fetch, version rollback refusal and the reviewer record |
+| [239 · Embedded timestamp verifier](239-sct-verifier.md) | Offline component | M4, F03, S03–S04, precertificate rebuild, ring signature checks and a log set no ordinary build can construct |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

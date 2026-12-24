@@ -8,6 +8,7 @@ mod admission;
 mod clock;
 mod roots;
 mod status;
+mod transparency;
 
 pub use clock::Moment;
 

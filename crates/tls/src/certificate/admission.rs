@@ -1,6 +1,9 @@
-use super::{Identity, Moment};
+use super::{
+    Identity, Moment,
+    transparency::{self, Evidence, Failure, Snapshot},
+};
 use crate::Error as TlsError;
-use rustls_pki_types::{CertificateDer, UnixTime};
+use rustls_pki_types::{CertificateDer, SubjectPublicKeyInfoDer, UnixTime};
 use std::time::{SystemTime, UNIX_EPOCH};
 use webpki::{
     CertRevocationList, EndEntityCert, Error, ExpirationPolicy, KeyUsage, RevocationCheckDepth,
@@ -12,24 +15,28 @@ pub(super) enum Refusal {
     Certificate(Error),
     Clock,
     Name,
+    /// No reviewed log set was supplied. Ordinary builds always stop here.
     MissingTransparency,
+    Transparency(Failure),
 }
 
 impl From<Refusal> for TlsError {
     fn from(reason: Refusal) -> Self {
         match reason {
             Refusal::Name => Self::Name,
-            Refusal::Clock | Refusal::Certificate(_) | Refusal::MissingTransparency => {
-                Self::Certificate
-            }
+            Refusal::Clock
+            | Refusal::Certificate(_)
+            | Refusal::MissingTransparency
+            | Refusal::Transparency(_) => Self::Certificate,
         }
     }
 }
 
-// No approved verifier binds fresh status and embedded SCTs to a path.
-// INVARIANT: No peer data or test observation can construct this proof.
+/// Both strict revocation status and embedded transparency held for one path.
+/// INVARIANT: The evidence needs a reviewed log set, which has no constructor
+/// outside unit tests. No peer data or test observation can stand in for it.
 #[derive(Debug)]
-pub(super) enum PublicAdmission {}
+pub(super) struct PublicAdmission(Evidence);
 
 impl Identity {
     pub(super) fn admit(
@@ -38,9 +45,9 @@ impl Identity {
         intermediates: &[CertificateDer<'_>],
     ) -> Result<(), Refusal> {
         if let Some(at) = self.public_at {
-            // No authenticated issuer corpus ships. Never substitute a
-            // list from Certificate, the OS or the synthetic review.
-            self.public_admission(cert, intermediates, at, &[])?;
+            // No authenticated issuer corpus or log set ships. Never substitute
+            // a list from Certificate, the OS or the synthetic review.
+            self.public_admission(cert, intermediates, at, &[], None)?;
         } else {
             let now = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -56,6 +63,7 @@ impl Identity {
         intermediates: &[CertificateDer<'_>],
         at: Moment,
         lists: &[&CertRevocationList<'_>],
+        logs: Option<&Snapshot>,
     ) -> Result<PublicAdmission, Refusal> {
         // INVARIANT: Judge the path and any signed lists in one webpki
         // check at the exact pre-lookup moment. Even when lists are missing,
@@ -67,39 +75,46 @@ impl Identity {
                 return Err(Refusal::Certificate(error));
             }
         };
-        self.verify_server(cert, intermediates, at.unix(), Some(options))?;
+        let issuer = self.verify_server(cert, intermediates, at.unix(), Some(options))?;
 
-        // webpki discards the SCT signatures. Even complete signed CRLs
-        // cannot establish transparency for the selected leaf and issuer.
-        Err(Refusal::MissingTransparency)
+        // webpki discards the SCT signatures, so complete signed CRLs alone
+        // cannot admit a path. Check receipts last, against the issuer key of
+        // the path that already passed every other rule at the same moment.
+        let logs = logs.ok_or(Refusal::MissingTransparency)?;
+        transparency::verify(cert.der().as_ref(), &issuer, logs, at)
+            .map(PublicAdmission)
+            .map_err(Refusal::Transparency)
     }
 
+    /// Returns the issuer key that signed the leaf on the selected path.
     pub(super) fn verify_server(
         &self,
         cert: &EndEntityCert<'_>,
         intermediates: &[CertificateDer<'_>],
         now: UnixTime,
         revocation: Option<RevocationOptions<'_>>,
-    ) -> Result<(), Refusal> {
-        cert.verify_for_usage(
-            &[
-                algorithms::ECDSA_P256_SHA256,
-                algorithms::ECDSA_P384_SHA384,
-                algorithms::RSA_PSS_2048_8192_SHA256_LEGACY_KEY,
-                algorithms::RSA_PSS_2048_8192_SHA384_LEGACY_KEY,
-                algorithms::RSA_PKCS1_2048_8192_SHA256,
-                algorithms::RSA_PKCS1_2048_8192_SHA384,
-            ],
-            &self.roots,
-            intermediates,
-            now,
-            KeyUsage::server_auth(),
-            revocation,
-            Some(&|path| self.status.check(path)),
-        )
-        .map_err(Refusal::Certificate)?;
+    ) -> Result<SubjectPublicKeyInfoDer<'static>, Refusal> {
+        let path = cert
+            .verify_for_usage(
+                &[
+                    algorithms::ECDSA_P256_SHA256,
+                    algorithms::ECDSA_P384_SHA384,
+                    algorithms::RSA_PSS_2048_8192_SHA256_LEGACY_KEY,
+                    algorithms::RSA_PSS_2048_8192_SHA384_LEGACY_KEY,
+                    algorithms::RSA_PKCS1_2048_8192_SHA256,
+                    algorithms::RSA_PKCS1_2048_8192_SHA384,
+                ],
+                &self.roots,
+                intermediates,
+                now,
+                KeyUsage::server_auth(),
+                revocation,
+                Some(&|path| self.status.check(path)),
+            )
+            .map_err(Refusal::Certificate)?;
         cert.verify_is_valid_for_subject_name(&self.host)
-            .map_err(|_| Refusal::Name)
+            .map_err(|_| Refusal::Name)?;
+        Ok(path.issuer_spki().into_owned())
     }
 }
 

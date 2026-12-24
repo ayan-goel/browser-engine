@@ -66,6 +66,10 @@ swap signatures between separately decoded SCTs without editing a
 certificate. This isolates signature rejection from path failure.
 An invalid status alone cannot diagnose the cause on arbitrary input.
 
+[ADR 239](239-sct-verifier.md) later added the reconstruction to the TLS
+crate as an offline component, checked against this reference. The conflict
+with ADR 013 described here still needs an owner decision before live use.
+
 **No approved audited option identified in the locked scope.**
 [webpki 0.103.17](113-ct-model.md#authenticated-integration) discards
 the signatures. Its [generic verifier](https://github.com/rustls/webpki/blob/7d4f8d83cc13d3f4169ef774aebb6319a376e000/src/end_entity.rs#L138-L170)

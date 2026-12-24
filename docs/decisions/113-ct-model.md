@@ -56,6 +56,10 @@ signatures on Linux. It provides no input to this model or the broker.
 
 ## Authenticated integration
 
+[ADR 239](239-sct-verifier.md) later added an offline verifier and replaces
+the instruction below not to write one. Approval for live use and an
+authenticated log set are still missing.
+
 Keep trials blocked pending a separately approved verifier. The locked
 [webpki accessor](https://docs.rs/rustls-webpki/0.103.17/webpki/struct.EndEntityCert.html#method.sct_log_timestamps)
 exposes IDs and times only. Its [parser](https://github.com/rustls/webpki/blob/7d4f8d83cc13d3f4169ef774aebb6319a376e000/src/sct.rs#L62-L85)

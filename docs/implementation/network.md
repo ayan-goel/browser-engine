@@ -112,7 +112,14 @@ at the beginning of the public clock window.
 
 The [CT model](../../crates/tls/tests/transparency/model.rs) compiles
 only in the [offline test](../verification/network.md#embedded-ct-counts).
-It has no entry point in the TLS library. The handshake has no CT verifier.
+It has no entry point in the TLS library. The separate
+[SCT verifier](../../crates/tls/src/certificate/transparency.rs) runs after
+path and revocation checks. Its [leaf reader](../../crates/tls/src/certificate/transparency/precert.rs),
+[list parser](../../crates/tls/src/certificate/transparency/receipts.rs),
+[log set](../../crates/tls/src/certificate/transparency/snapshot.rs) and
+[counts](../../crates/tls/src/certificate/transparency/policy.rs) are private.
+[Admission](../../crates/tls/src/certificate/admission.rs) passes no log set
+from the handshake, and [ordinary builds cannot make one](../decisions/239-sct-verifier.md#the-log-set-cannot-exist-in-production).
 The standalone [Linux reference](../../tests/ct-reference/main.c) uses
 [OpenSSL CT](../../tests/ct-reference/embedded.c) on one historical path.
 It shares only fixed fixture bytes with the Rust tests.

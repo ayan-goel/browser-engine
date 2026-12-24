@@ -8,6 +8,37 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Embedded timestamp verification
+
+**2026-12-23 · Revision 0.96-sct.1 · M4 · F03, S03–S04**
+
+[ADR 239](decisions/239-sct-verifier.md) adds signature, log and count
+checks for embedded certificate timestamps to the TLS crate, after webpki.
+Production still supplies no log set and refuses every public session. The
+type that marks a log set as verified has no values outside unit tests. A
+control that gave it one stopped the ordinary build with E0004.
+
+Ignoring an invalid timestamp follows the [count model](decisions/113-ct-model.md).
+Refusing the leaf instead would be stricter, but one retired log would then
+block a site with enough good ones. Fixtures live inside the TLS crate since
+the Mac harnesses copy only that crate. The cost is a second copy of three
+public keys, which the reference runner compares byte for byte.
+
+On Linux x86-64 with Rust 1.88.0, ten of the 20 verifier tests first failed against
+a rebuild step that refused every leaf. With the real one, all 92 TLS tests
+passed in debug and release. That is 64 unit tests, 21 of them new, and
+28 existing integration tests. Strict TLS Clippy passed in both profiles.
+All 97 transport and broker tests passed in debug. The release certificate tests made
+no network calls. The [OpenSSL reference](verification/network.md#historical-ct-reference)
+verified three historical and two synthetic timestamps with its expected refusals.
+
+[The first load list](first-load.md) orders 30 items from here to one live
+page and states nine questions for Ayan. It changes no approval.
+
+The workspace suites, Mac harnesses, signed builds and timing were not run.
+No real log set or live certificate was used. No dependency, permission or
+gate change.
+
 ## CT list check time
 
 **2026-12-23 · Revision 0.96-ct.2 · M4 · F03, S03–S04**

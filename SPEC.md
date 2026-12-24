@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.96-ct.2 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.96-sct.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -996,6 +996,16 @@ before public loading. This approval does not open the gate.
   Keep the [Linux CT reference](docs/decisions/121-ct-reference.md)
   separate from the browser. Check only pinned historical fixtures
   offline under explicit trust. No result supplies broker evidence.
+  In the [offline SCT verifier](docs/decisions/239-sct-verifier.md), rebuild
+  the precertificate from the leaf that webpki accepted, bind it to the
+  issuer key of the same path and verify each embedded timestamp with ring.
+  Accept only P-256 ECDSA or RSA PKCS#1 with SHA-256. Bound the leaf to
+  65,535 bytes, the list to 16 entries and the log set to 512 logs. Refuse
+  malformed structures. Give no credit to repeated, future, unknown or
+  ineligible entries. It may only veto. Require a log set marked as
+  verified and less than seven days from its fetch. Only unit tests can
+  construct that mark. Production use of this unaudited code needs Ayan's
+  decision, an approved log source and the M4 review.
   For the [isolated Mac test](docs/decisions/150-mac-crypto.md) only,
   use the installed Homebrew OpenSSL 3.6.2 libcrypto to verify historical
   embedded SCT signatures and signed synthetic CRL dates after mandatory
@@ -1292,6 +1302,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-sct.1 | 2026-12-23 | [Embedded timestamp verification](docs/progress.md#embedded-timestamp-verification) checks SCT signatures and counts offline, and the [first load list](docs/first-load.md) orders what remains (M4, F03, S03–S04). Public admission stays closed. |
 | 0.96-ct.2 | 2026-12-23 | [CT list check time](docs/progress.md#ct-list-check-time) counts freshness from our own verified fetch, with version rollback refusal (M4, F03, S03–S04). Owner decision. Public admission stays closed. |
 | 0.96-contract.1 | 2026-12-23 | [Worker contract study](docs/progress.md#worker-contract-study) evaluates a proposed launch and shutdown contract and closes broker admission on failed exchange cleanup (M4, M5, A03, N01–N02, S01–S04). |
 | 0.95-spacing.1 | 2026-12-23 | [Text spacing and case](docs/progress.md#text-spacing-and-case) add tracking, word spacing, case mapping and first-line indentation while runs keep their source text (M6, X1, R05–R09, B04–B05, S03, V01–V04). |

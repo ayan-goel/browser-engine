@@ -1,0 +1,138 @@
+# What stands between main and one live page
+
+**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23.**
+
+The goal is one public HTTPS page, opened once by hand on the development
+Mac. This is the order to do the work in. It approves nothing and turns
+nothing on. The [gate checklist](gates.md) stays the authority for each case.
+
+Two parallel records are described here but not linked, because they are not
+on this branch yet: ADR 236 (worker launch) and ADR 238 (CT list freshness).
+
+| Mark | Meaning |
+| --- | --- |
+| Done | Evidence is recorded. Repeat it only where a later item says so. |
+| Offline | Work we can finish without any connection |
+| Trial day | Must happen on the day, on the Mac, with the exact build |
+| Ayan | Needs a decision. The question is below. |
+
+## Already approved
+
+- [Broker-only DNS and public HTTPS GET](decisions/036-broker-authority.md),
+  with same-origin CSS and images. This is approval in principle. It takes
+  effect only after the gates pass.
+- [macOS name resolution](decisions/093-live-broker.md#resolver-roadmap) for the first reads.
+- A [self-audit](decisions/149-personal-audit.md) instead of an outside audit.
+- The [manual refresh](decisions/160-trial-maintenance.md) of Amazon's
+  revocation lists and Apple's CT list, for offline tests only.
+- The CT list's age counts from our own verified fetch (ADR 238).
+- [Local development signing](decisions/100-local-identity.md) for offline checks only.
+
+## 1. Workers
+
+| # | Item | Mark |
+| --- | --- | --- |
+| 1 | [Renderer isolation](gates.md#m4-and-m5--shared-isolation): the interpreter denies page code files and sockets, and signed workers were refused outside access | Done |
+| 2 | Choose how a worker's identity is checked at launch. [No macOS service](decisions/184-service-contract.md) meets today's rule | Ayan, Q1 |
+| 3 | Build that launch for the renderer and the broker, then repeat every stop, crash and swap case with the real programs | Offline |
+| 4 | Resolve the two [paint checkpoints](decisions/071-paint-checkpoint.md) that fail on the current renderer | Offline |
+| 5 | Finish S2 and S3 on the signed path: refused messages, combined load, memory, cancellation and recovery | Offline |
+
+## 2. Certificate evidence
+
+| # | Item | Mark |
+| --- | --- | --- |
+| 6 | TLS 1.3, path, name, time and [exclusion checks](decisions/103-certificate-status.md) | Done |
+| 7 | [Signature checks on embedded CT timestamps](decisions/239-sct-verifier.md), tested offline | Done |
+| 8 | Accept or reject our own CT code for a live load | Ayan, Q2 |
+| 9 | Turn a reviewed Apple list into the verifier's log set. Nothing reads the JSON, operator history or date ranges in Rust yet | Offline |
+| 10 | Let the day's verified data reach the broker. There is no route, and the present approval covers offline tests only | Ayan, Q3 |
+| 11 | Build that route with the same age, rollback and signature checks at the point of use. webpki [ignores a revocation list's issue time](decisions/103-certificate-status.md#fresh-status-remains-open), so our code must check it | Offline |
+| 12 | Record whether we may keep and use the Apple and Amazon data | Ayan, Q4 |
+| 13 | Get one complete refresh. The [first batch](progress.md#manual-trial-evidence) got HTTP 403 for Amazon's policy page and accepted no revocation list. Norton may also intercept the fetch | Ayan, Q5 |
+
+The refresh takes two batches at least 24 hours apart. The first is only
+for review. The second must return the same bytes to be kept. Revocation
+lists then last at most 24 hours, so the load must follow within that day.
+
+## 3. The page and the app
+
+| # | Item | Mark |
+| --- | --- | --- |
+| 14 | [Page session](decisions/095-page-session.md), [wire format](decisions/097-broker-service.md) and [signed composition](decisions/096-signed-pages.md) with compiled replies | Done |
+| 15 | Choose the page. Only two issuers have an approved revocation source, so its certificate must come from Amazon ECDSA 256 M03 under Amazon Root CA 3 | Ayan, Q6 |
+| 16 | Check the page against our limits before the day: HTML up to 64 KiB, each sheet up to 64 KiB, 1 MiB in total, [reviewed headers](decisions/097-broker-service.md#static-response-policy), P-256 and AES-128-GCM, readable without scripts | Ayan, Q6 |
+| 17 | Connect the address bar to the page session. [Browser.app](decisions/109-isolation-matrix.md) contains no session or services, and its [address policy](../crates/browser/src/entry.rs) sends nothing | Offline |
+| 18 | Package the real network child. The [service](../crates/platform-macos/Broker/Service/main.swift) launches the compiled-reply child, and no recipe packages [the other one](../tests/network-child.mk) | Offline |
+| 19 | Write the separate trial build that would give the broker network permission. Keep it unsigned and unrun. The [build guard](../tests/network-child.sh) must change in the same commit | Offline |
+| 20 | Pass N2 and N3 through that app with compiled replies, including redirects, bad peers and no second request | Offline |
+| 21 | Close or waive the rest of [M2](gates.md#m2--shell-and-privacy), which must be accepted before M4 | Ayan, Q7 |
+
+## 4. The exact build
+
+| # | Item | Mark |
+| --- | --- | --- |
+| 22 | Settle the macOS and Rust versions. Rust 1.88.0 no longer gets security fixes, and the Mac's 27.2.1 was [behind 27.3.1](decisions/105-audit-scope.md#signed-build-and-closure) | Ayan, Q8 |
+| 23 | Finish the [self-audit](self-audit.md) on that source, toolchain and signed build. Every boundary there is open, partial or blocked | Offline |
+| 24 | Repeat the signed denial, stop and recovery checks on that build | Offline |
+
+## 5. Trial day
+
+Do these in order. Stop on any difference and stay offline.
+
+| # | Item | Mark |
+| --- | --- | --- |
+| 25 | Repeat the [root, exclusion](decisions/054-broker-trust.md#maintenance-and-scope), advisory and address registry comparisons. The compiled roots stop working on 2027-03-22, and [webpki's support](decisions/105-audit-scope.md#maintenance-and-advisory-gaps) needs review by 2027-02-24 | Trial day |
+| 26 | Confirm the kept evidence is still fresh and covers this page's certificates | Trial day |
+| 27 | Give the final go for one named page and one build | Ayan, Q9 |
+| 28 | Sign the trial build with network permission on the broker only. Recheck permissions and denials on every program | Trial day |
+| 29 | Check the resolver, connection and any local network prompt on the Mac, as [ADR 093](decisions/093-live-broker.md#what-activation-still-needs) lists | Trial day |
+| 30 | Open the page once. Record address, pixels, connections, refusals and storage as [B6 static](gates.md#m4--static-browsing). Then retire the trial build | Trial day |
+
+## Questions for Ayan
+
+**Q1. May the browser check a worker's identity itself, while the worker is
+paused, instead of macOS refusing it?** Other software running as you could
+swap the file and wake it early. That program could then run briefly, without
+page data. In the broker it could also briefly reach the network. You can
+say yes for both, for the renderer only, or no. ADR 236 has the details.
+Yes for the renderer only still leaves the broker blocking this list.
+
+**Q2. Will you accept certificate transparency code that we wrote and tested
+ourselves?** Your rule asks for audited certificate checking. The audited
+library still decides whether to trust the certificate, and our code can only
+say no. A mistake in it could let through a certificate that was never
+publicly logged. If no, we need a reviewed library that does this.
+
+**Q3. May that day's checked revocation and CT data be used by the browser
+for this one load?** You approved it for offline tests only.
+
+**Q4. Are you satisfied that Apple's and Amazon's terms allow you to keep
+and use this data privately?** We found no clear permission for the
+[Apple list](decisions/237-ct-statement.md#reuse). This is your call, not a technical check.
+
+**Q5. If Norton blocks the refresh, will you pause its web inspection for
+those few minutes?** Also, may we replace the Amazon policy address if it
+keeps answering 403? The address is part of what you approved.
+
+**Q6. Which page should be first, and may we look at its certificate and
+headers once from the Mac beforehand?** It needs an Amazon-issued certificate
+of the kind above. We cannot tell which sites qualify without connecting.
+If you want another site, its issuer's revocation list needs your approval too.
+
+**Q7. Will you accept M2 without a move between displays of different
+sharpness?** Both displays reported the same scale, so that check never ran.
+Otherwise, connect one with a different scale. Recovery of the final
+packaged services is also open, and items 3 and 24 would cover it.
+
+**Q8. May we update Rust and macOS before the final build?** The alternative
+is to accept the old versions for one load. Updating means repeating
+the signed checks.
+
+**Q9. On the day: do you approve opening this one page with this one
+build?** Earlier answers do not count as this approval.
+
+## Not needed for the first load
+
+Scripts, forms, cookies, downloads, the new browser design, bookmarks for live
+pages, our own DNS and distribution stay off or separate.

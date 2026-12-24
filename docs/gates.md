@@ -221,8 +221,12 @@ expired before the clock window. No real CRLs or durable rollback protection.
 policy arithmetic only. A [separate Linux test](verification/network.md#historical-ct-reference)
 verified the three historical Amazon signatures. [Authenticated evidence](decisions/113-ct-model.md#authenticated-integration)
 is still required on every hop. The [TLS veto](verification/network.md#public-certificate-admission)
-prevents a session without it. Public issuer coverage, a CT verifier
-and end-to-end GET and redirect controls remain open.
+prevents a session without it. The [offline SCT verifier](decisions/239-sct-verifier.md)
+now checks signatures, log eligibility and counts, and one synthetic path
+passed with signed CRLs as well. No build outside unit tests can construct
+its log set. Public issuer coverage, a reviewed log set, acceptance of that
+code for live use and end-to-end GET and redirect controls remain open.
+The [first load list](first-load.md) puts all of these in order.
 The [offline Apple evaluation](decisions/148-offline-trust.md) confirmed
 the exact supplied Amazon chain, but returned no positive revocation
 or CT evidence. The caller's sandbox cannot account for trust daemon

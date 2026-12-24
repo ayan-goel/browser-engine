@@ -1,0 +1,9 @@
+enabled_logs = VectorEcdsa, VectorRsa
+
+[VectorEcdsa]
+description = VectorEcdsa
+key = MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEW/rKmflWs2JJj9Dl1C3ea+sU/fSkLduNc2CvUmoZonh+aHudaz+vqdOFPaWe8lFEmAJ5Z1JYe+T4DmWU8sBhA==
+
+[VectorRsa]
+description = VectorRsa
+key = MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtdRyktN25jp8RCHtR7u63yS/8vU+Wbb8HJ/qjRghVIHFiIohM7ea4uWW7axWhb4+s+3Gvf0MQRzCLARyQAaXtqLfzigvXyRxQFztOpE/IQqbZUr8Q/3K4j6YU+3vgwI2uNxxy6Zo/g3n0Cw3j7feQw4iSCOrfbIaAA5L3d5PgXnZ3CwVxWpkVJM/ClunzyNM8mliUmSRJRndrCjGenS9w6ydYROnE6hjS8H8RyieJU/GZBodLr3ndPQCw80jtpha8JkDSDTV6fqm91C30zkvlVPOYw8LnmHYhuRlaW6+cPZ7z4nNQQ2CyJcdVttE7S8ICvnr0zn4qCoymzkOB1h1QwIDAQAB

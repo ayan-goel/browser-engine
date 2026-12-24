@@ -128,7 +128,8 @@ help without changing [ADR 020](020-tls.md).
 
 [ADR 113](113-ct-model.md) exercises these counts on synthetic inputs.
 [ADR 121](121-ct-reference.md) verifies three historical signatures
-with a separate Linux test. The product verifier still needs a separate decision.
+with a separate Linux test. [ADR 239](239-sct-verifier.md) adds an offline
+verifier in Rust. Using it for a live load still needs a separate decision.
 
 ### Proposed owner decision
 

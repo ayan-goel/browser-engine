@@ -685,13 +685,37 @@ both input orders when a current log shares an operator with retired logs.
 Expect three webpki observations for Amazon and zero for TÜBİTAK.
 Neither count proves CT. The signature cases use labels only.
 
+### Embedded timestamp verification
+
+Run the [ADR 239](../decisions/239-sct-verifier.md) checks in both profiles.
+The [fixtures](../../crates/tls/tests/receipts/SHA256SUMS) are synthetic except
+for the Amazon keys. Never rerun the generator over the reviewed files.
+
+```sh
+sha256sum -c crates/tls/tests/receipts/SHA256SUMS
+cargo test --locked --offline -p tls
+cargo test --locked --offline -p tls --release
+cargo clippy --locked --offline -p tls --all-targets -- -D warnings
+sh tests/ct-reference/run.sh
+```
+
+Require three valid Amazon timestamps and two synthetic ones, and no full
+credit after any [changed byte](../../crates/tls/src/certificate/transparency/tests/mutations.rs)
+of a signed body. Require the [counts](../../crates/tls/src/certificate/transparency/tests/policy.rs)
+to match the separate model. In the [joined control](../../crates/tls/src/certificate/status/crls/receipts.rs)
+require admission with both CRLs and timestamps, refusal without either and
+refusal of the same leaf in the handshake. On Linux trace the unit binary
+and require no network calls. To test the production guard in a disposable
+copy, remove `cfg(test)` from the marker's variant and require an ordinary
+library build to fail with E0004.
+
 ### Historical CT reference
 
 Run the opt-in [ADR 121](../decisions/121-ct-reference.md) check from
 a trusted immutable checkout on Linux with a C11 compiler, GNU linker,
 CT-enabled OpenSSL 3 headers and `libcrypto.so.3`, GNU sha256sum and
 strace with tracing permitted. The [runner](../../tests/ct-reference/run.sh)
-checks six hashes before compiling. It uses installed OpenSSL headers
+checks both fixture manifests before compiling. It uses installed OpenSSL headers
 under `/usr/local/include/node` if the system CT header is missing.
 Review the printed header and runtime versions. No dependency download.
 
@@ -709,8 +733,10 @@ extension on the TÜBİTAK leaf separately. Require three embedded
 signatures, each valid at its own millisecond and at the path instant.
 Each must report unknown log with an empty store and invalid with
 the other issuer, a clock one millisecond early or a swapped signature.
-Require the untouched original to verify again. Require exit zero and
-an empty network trace. The Rust checks establish path and model
+Require the untouched original to verify again. For the [synthetic
+leaf](../../tests/ct-reference/vector.c) require OpenSSL's precertificate to
+match the pinned bytes, one ECDSA and one RSA signature to verify, and six
+changes to each to fail. Require exit zero and an empty trace for both. The Rust checks establish path and model
 behavior independently. They never consume the C results.
 
 To review the [key material](../../tests/ct-reference/logs.cnf) again,

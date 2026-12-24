@@ -1,0 +1,5 @@
+48e1ca4c5b9fec15f74abae4fff1f1f3693633f2ae46f87a6bce5f9cc915e54f  crates/tls/tests/receipts/issuer.der
+5ae11db109e8c44f5fbf695bd81a51460d45656a91ebc4f7e04f7bcb2055a7e7  crates/tls/tests/receipts/leaf.der
+ea1fa883d25c904e9b3210514a9e87240767ed47ab9d1c1af233c9a9541fb322  crates/tls/tests/receipts/precert.der
+d9c24c921fa3e40648389b8aa6063326b404e0660fab7042b3854b53608e1406  crates/tls/tests/receipts/amazon.cnf
+c5d5e3afca57fca02e00a36756c834988eae23275a7317497ed8356f22446a46  crates/tls/tests/receipts/vector.cnf

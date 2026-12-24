@@ -22,8 +22,9 @@ distinct. Never accept a certificate-only result on this path.
 Use the strict webpki CRL settings from [ADR 112](112-issuer-status.md).
 Empty input yields unknown status. With lists, check every non-anchor,
 deny unknown status and enforce signed expiry in the same path search.
-Even a successful CRL check leaves CT unverified. The public proof type
-has no values. The public handshake accepts no verdict, log count, unchecked
+Even a successful CRL check leaves CT unverified. [ADR 239](239-sct-verifier.md)
+later added the CT check behind a log set that ordinary builds cannot
+construct. The public proof type has no values. The public handshake accepts no verdict, log count, unchecked
 time, issuer list or test root. The private checks take signed
 test lists only in unit tests. No issuer corpus ships.
 

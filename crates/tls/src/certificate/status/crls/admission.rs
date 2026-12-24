@@ -21,7 +21,7 @@ fn public_status_requires_both_issuer_coverage_and_transparency() {
     // of the test review. These lists never enter a client handshake.
     let check = |lists: &[&CertRevocationList<'_>], at| {
         identity
-            .public_admission(&leaf, issuers, at, lists)
+            .public_admission(&leaf, issuers, at, lists, None)
             .unwrap_err()
     };
     let root = chain.root.current();

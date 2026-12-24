@@ -27,6 +27,8 @@ evolved and what has been demonstrated.
 | What can macOS report about a historical path? | [Offline Apple trust study](decisions/148-offline-trust.md) |
 | Can a verified path and name authorize a public GET? | [Public certificate admission](decisions/135-status-veto.md) |
 | What do the offline CT tests establish? | [Embedded counts](decisions/113-ct-model.md) and [historical signature verification](decisions/121-ct-reference.md) |
+| Can the browser verify a certificate timestamp itself? | [Offline SCT verifier](decisions/239-sct-verifier.md) |
+| What is left before one live page? | [First load list](first-load.md) |
 | Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |
 | Which ring sources produced which Apple Silicon objects? | [Release compiler evidence](decisions/139-apple-inputs.md) |
 | What does guest storage denial establish for M4? | [Internal readiness review](m4-readiness.md) |
