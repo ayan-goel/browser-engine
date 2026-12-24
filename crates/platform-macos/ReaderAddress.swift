@@ -16,7 +16,7 @@ extension ReaderWindow: NSTextFieldDelegate {
         // The start page is browser content. It never borrows an address.
         let shown = currentTab.showsStart ? "" : (try? page.snapshot().url) ?? ""
         toolbar.address.show(committed: shown)
-        toolbar.address.symbol = currentTab.showsStart ? "magnifyingglass" : "doc.text"
+        toolbar.address.resting = currentTab.showsStart ? "magnifyingglass" : "doc.text"
         toolbar.address.setBookmark(hidden: currentTab.showsStart)
     }
 
