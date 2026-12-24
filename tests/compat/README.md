@@ -31,7 +31,8 @@ Nothing here represents measurements of a live site.
 | [Box limits](box_limits.md) | 72 | Match an unlimited twin with the hand-computed size written out. |
 | [Text spacing](text_spacing.md) | 48 | Match placed runs, breaks and source text at one width. |
 | [Table spans, alignment and borders](table_spans.md) | 78 | Match cell, line and border geometry in one table. |
-| Total | 898 | Count each input once. |
+| [Flexible boxes](flex_layout.md) | 99 | Match explicit block geometry, links and order. |
+| Total | 997 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

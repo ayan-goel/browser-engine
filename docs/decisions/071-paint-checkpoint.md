@@ -147,6 +147,11 @@ growing window in each protocol, 6,422,000 through 6,430,000. Pause at its
 midpoint, 6,427,000. The second slice, single attempt, diagnostic range
 and pixel checks are unchanged.
 
+The [flex and Field Notes batch](../progress.md#flex-field-notes-and-one-page-evidence)
+made the fixture cheaper and moved both fills down past the same range. A
+4,000-unit scan from 6 to 7 million found one window in each protocol,
+6,320,000 through 6,328,000. Pause at 6,325,000 with the same checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

@@ -8,6 +8,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Flex, Field Notes and one-page evidence
+
+**2026-12-24 · Revision 0.99 · M4, M6, M7 · X1, D01, B01–B05, F03, R05–R09, S03**
+
+Join flex alignment, sizing, columns and wrapping, the [Field Notes window](decisions/234-field-notes-app.md)
+Ayan chose on 2026-12-23, and the unused [one-page evidence bundle](decisions/240-trial-evidence.md).
+Register the flex cases for [997 local observations](../tests/compat/README.md).
+The [paint pauses](decisions/071-paint-checkpoint.md) moved to 6,325,000.
+
+Mac work now takes turns. An overlap of three helpers and the full suite
+drove the owner's Mac to a load near 60 during a call, so that suite was
+stopped and recorded as unrun. Heavy jobs share one lock, run at low
+priority with two build jobs and wait while a call is active.
+
 ## Signed checks for Field Notes
 
 **2026-12-24 · Revision 0.96-notes.6 · M7 · D01, S01**
