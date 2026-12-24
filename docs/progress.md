@@ -37,8 +37,9 @@ tab now shows the start page with an empty address. The successful open
 case had already drawn the isolated page. The diagnostic now asks for a
 document tab. Its assertions are unchanged.
 
-The corrected packaged suite has not run yet. Mac work was paused while the
-owner used the machine. Repeat `make packaged-test` before relying on it.
+At `30a1c6e` the corrected packaged suite passed, including Stop, close,
+recovery and the four mismatched pins. The native self-test passed again,
+and the test containers were still unchanged.
 
 ## Field Notes menus and settings
 

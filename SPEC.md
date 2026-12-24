@@ -1351,6 +1351,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-notes.6 | 2026-12-24 | [Signed checks for Field Notes](docs/progress.md#signed-checks-for-field-notes) record the page, host and packaged runs after correcting the tab diagnostic for the start page (M7, D01, S01). |
 | 0.99 | 2026-12-24 | [Flex, Field Notes and one-page evidence](docs/progress.md#flex-field-notes-and-one-page-evidence) registers 997 local observations and joins the chosen browser design (M4, M6, M7, X1, D01, B01–B05, F03, R05–R09, S03). |
 | 0.96-notes.6 | 2026-12-24 | [Signed checks for Field Notes](docs/progress.md#signed-checks-for-field-notes) record the page and host runs and correct the packaged tab diagnostic for the start page (M7, D01, S01). |
 | 0.96-notes.5 | 2026-12-24 | [Field Notes menus and settings](docs/progress.md#field-notes-menus-and-settings) add a Settings sheet for the two saved preferences, a page menu and a reviewed capture set (M7, D01, B01–B05, B10, P03–P04). |
