@@ -14,7 +14,7 @@ study=tests/launch-pages
 mkdir -p target
 work=$(mktemp -d "$(pwd -P)/target/launch-pages.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-build=$(uuidgen)
+build=$(sh tests/study-id.sh "launch-pages-$version-$kind${1:-}")
 . "$study/profile.sh"
 page_profile "$version" "$kind" "$build"
 app="$work/Browser.app"

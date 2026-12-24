@@ -27,9 +27,9 @@ cp crates/engine/src/font/fixture/OFL.txt "$app/Contents/Resources/"
 cp crates/protocol/macos/Info.plist "$app/Contents/"
 cp tests/macos/xpc/Info.plist "$service/Contents/"
 
-# Keep both roles unique per build. Use the ordinary requirement builders
+# Keep both roles unique per variant. Use the ordinary requirement builders
 # with a private compile-time client name, never a runtime selector.
-build=$(uuidgen)
+build=$(sh tests/study-id.sh "xpc-raster-$1-$development")
 case "$build" in *[!0-9A-F-]*) exit 1 ;; esac
 test "${#build}" = 36
 client="local.browser-engine.xpc-raster-$build"

@@ -35,6 +35,10 @@ on 2026-12-23. The [checklist](first-load.md) records each answer. Public
 loading stays off, and the final go for one page and one build is still
 asked separately on the day.
 
+Signed studies had used a random bundle name on every run, which left
+665 sandbox containers in the owner's Library. They now use
+[fixed names](verification.md#effects-on-the-mac). Nothing was removed.
+
 ## Collapsed borders
 
 **2026-12-23 · Revision 0.95-table.4 · M6 · X1, R05–R09, S03, V01–V02**

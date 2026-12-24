@@ -16,9 +16,9 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$service/Contents/MacO
 cp "$host/Bundle/Info.plist" "$app/Contents"
 cp "$broker/Service/Info.plist" "$service/Contents"
 cp tests/fixtures/color.html "$app/Contents/Resources"
-# Compile both pinned peers with one fresh role. Never edit Renderer or
-# reuse an identifier while an earlier XPC instance could still be alive.
-id="local.browser-engine.owner.$(uuidgen)"
+# Compile both pinned peers with one fixed role and never edit Renderer.
+# Run one copy at a time. Exact hash pins refuse an earlier instance.
+id="local.browser-engine.owner.$(sh tests/study-id.sh "broker-owner")"
 sed "s/local.browser-engine.rust/$id/g" "$host/Renderer/Identity.swift" >"$work/Identity.swift"
 case "${1:-}" in
     debug) set -- ; rust=-Copt-level=0; swift=-Onone; out=debug ;;

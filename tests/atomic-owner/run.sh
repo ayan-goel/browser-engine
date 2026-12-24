@@ -15,7 +15,7 @@ export TMPDIR="$work" MACOSX_DEPLOYMENT_TARGET=14.4
 app="$work/Driver.app"
 mac="$app/Contents/MacOS"
 mkdir -p "$mac"
-id=local.browser-engine.atomic-owner.$(uuidgen)
+id=local.browser-engine.atomic-owner.$(sh tests/study-id.sh atomic-owner)
 info="$app/Contents/Info.plist"
 plutil -create xml1 "$info"
 plutil -insert CFBundleIdentifier -string "$id" "$info"

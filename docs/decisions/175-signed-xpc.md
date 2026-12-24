@@ -23,7 +23,7 @@ beyond App Sandbox. No new certificate, account or installation.
 The [service signature](../../tests/xpc-raster/development.py) covers
 its checker, interpreter and single embedded guest. Insert that final
 CDHash into the signed client. No reverse CDHash is possible because
-it would introduce a signing cycle. Both roles have fresh identifiers
+it would introduce a signing cycle. Both roles have distinct [fixed identifiers](../verification.md#effects-on-the-mac)
 and matching build UUIDs. Do not export signer or team details.
 
 Before connection the [client](../../tests/xpc-raster/client/main.swift)

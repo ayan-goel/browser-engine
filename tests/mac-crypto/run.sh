@@ -41,7 +41,7 @@ for manifest in crates/tls/tests/chains/SHA256SUMS tests/ct-reference/SHA256SUMS
     done <"$manifest"
 done
 info="$app/Contents/Info.plist"
-id=local.browser-engine.crypto.$(uuidgen)
+id=local.browser-engine.crypto.$(sh tests/study-id.sh mac-crypto)
 plutil -create xml1 "$info"
 plutil -insert CFBundleIdentifier -string "$id" "$info"
 plutil -insert CFBundleExecutable -string Check "$info"

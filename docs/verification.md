@@ -66,6 +66,21 @@ Manually test ⌘+/−/0 and moving the window between displays.
 The [embedded XPC raster](verification/renderer.md#embedded-xpc-raster)
 is a separate opt-in test. No make target activates it.
 
+## Effects on the Mac
+
+macOS creates a container in `~/Library/Containers` for every sandboxed
+test app and keeps it. On 2026-12-24 Ayan approved these signed runs with
+containers named `local.browser-engine.*` only, synthetic data and no
+network. Everything else stays inside the project or a private temporary
+folder. Never point a control at his home folder.
+
+Derive each bundle identifier from [one fixed label](../tests/study-id.sh)
+per suite and variant, never from a random value. Random names left 665
+containers in three days. Run one copy of a suite at a time. Exact code
+hash pins, not fresh names, tell two builds apart. Removing old containers
+needs his separate approval. `StudyBuild` values may stay random because
+they name no container.
+
 ## Signed service composition
 
 Run `sh tests/single-engine.sh` from the root with Python 3 and the locked

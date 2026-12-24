@@ -14,7 +14,7 @@ trap 'rm -rf "$work"' EXIT
 export TMPDIR="$work" MACOSX_DEPLOYMENT_TARGET=14.0
 app="$work/Admission.app"
 mac="$app/Contents/MacOS"
-id=local.browser-engine.owned-admission.$(uuidgen)
+id=local.browser-engine.owned-admission.$(sh tests/study-id.sh owned-admission)
 mkdir -p "$mac"
 info="$app/Contents/Info.plist"
 plutil -create xml1 "$info"

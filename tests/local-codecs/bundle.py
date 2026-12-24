@@ -56,7 +56,7 @@ def build(work, opt):
     if set(imports(executable)) != {"/usr/lib/libSystem.B.dylib", "@executable_path/../Frameworks/libavif.16.dylib"}:
         raise ValueError("unexpected decoder dependency")
     (app / "Info.plist").write_bytes(plistlib.dumps({
-        "CFBundleIdentifier": "local.browser-engine.images." + str(uuid.uuid4()),
+        "CFBundleIdentifier": "local.browser-engine.images." + str(uuid.uuid5(uuid.NAMESPACE_DNS, "images.browser-engine.local")),
         "CFBundleExecutable": "Decode", "CFBundlePackageType": "APPL"}))
     run(["codesign", "--force", "--sign", "-", "--timestamp=none", "--entitlements",
          ROOT / "crates/protocol/macos/Worker.entitlements", app.parent], check=True)

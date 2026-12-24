@@ -46,7 +46,7 @@ export SWIFT_MODULE_CACHE_PATH="$work/swift-cache" CLANG_MODULE_CACHE_PATH="$wor
 app="$work/Offline.app"
 mac="$app/Contents/MacOS"
 mkdir -p "$mac"
-id=local.browser-engine.offline-trust.$(uuidgen)
+id=local.browser-engine.offline-trust.$(sh tests/study-id.sh offline-trust)
 info="$app/Contents/Info.plist"
 plutil -create xml1 "$info"
 plutil -insert CFBundleIdentifier -string "$id" "$info"

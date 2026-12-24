@@ -17,9 +17,9 @@ app="$work/Browser.app"
 services="$app/Contents/XPCServices"
 study=tests/service-seal
 
-# Keep the session prefix and a fresh random suffix. The fixture profile
+# Keep the session prefix and a fixed suffix per profile. The fixture profile
 # compiles this same namespace into all three XPC peers.
-random=$(uuidgen)
+random=$(sh tests/study-id.sh "service-seal-$1")
 build="$2-${random#*-}"
 . tests/launch-pages/profile.sh
 page_profile "$1" ordinary "$build"

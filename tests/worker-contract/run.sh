@@ -15,7 +15,7 @@ grants=crates/platform-macos/Bundle/Browser.entitlements
 inherit=crates/platform-macos/Renderer/Launcher/Raster.entitlements
 app="$work/Contract.app"
 mac="$app/Contents/MacOS"
-id=local.browser-engine.worker-contract.$(uuidgen)
+id=local.browser-engine.worker-contract.$(sh tests/study-id.sh worker-contract)
 mkdir -p "$mac"
 info="$app/Contents/Info.plist"
 plutil -create xml1 "$info"

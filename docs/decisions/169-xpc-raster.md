@@ -12,7 +12,8 @@ the interpreter. Leave both existing paths and all gates unchanged.
 ## Two signed roles
 
 Build only the [offscreen pair](../../tests/xpc-raster/run.sh).
-Give each build a new UUID and distinct app and service identifiers.
+Give each variant a [fixed UUID](../verification.md#effects-on-the-mac) and
+distinct app and service identifiers. Until 2026-12-24 each build was new.
 Sign the service first and seal its exact CDHash in the app. Retain
 only App Sandbox in each signature. Check each signed role, its direct
 links and the paired requirements before starting the client.
