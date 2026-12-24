@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-table.4 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.97 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1318,6 +1318,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.97 | 2026-12-24 | [Box, text, table and trust evidence](docs/progress.md#box-text-table-and-trust-evidence) registers 898 local observations and joins the offline certificate, document and worker studies (M4, M5, M6, X1, A03, F03, J01–J03, R05–R09, S01–S04). |
 | 0.95-table.4 | 2026-12-23 | [Collapsed borders](docs/progress.md#collapsed-borders) resolve and paint shared solid borders under the slot budget offline (M6, X1, R05–R09, S03, V01–V02). |
 | 0.95-table.3 | 2026-12-23 | [Border spacing](docs/progress.md#border-spacing) separates cells with inherited gaps and clips the layers behind them offline (M6, X1, R05–R09, V01–V02). |
 | 0.95-table.2 | 2026-12-23 | [Cell alignment](docs/progress.md#cell-alignment) moves finished contents to the top, middle, bottom or row baseline offline (M6, X1, R05–R09, V01–V02). |

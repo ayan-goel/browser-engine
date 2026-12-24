@@ -28,7 +28,10 @@ Nothing here represents measurements of a live site.
 | [Block transforms](basic_transforms.md) | 36 | Check the transformed rectangle or unchanged fallback. |
 | [Sticky headers](sticky_flow.md) | 32 | Match the header and underlying content across document scroll. |
 | [Bundled font faces](bundled_faces.md) | 48 | Resolve physical font, inheritance, recovery width and fallback. |
-| Total | 700 | Count each input once. |
+| [Box limits](box_limits.md) | 72 | Match an unlimited twin with the hand-computed size written out. |
+| [Text spacing](text_spacing.md) | 48 | Match placed runs, breaks and source text at one width. |
+| [Table spans, alignment and borders](table_spans.md) | 78 | Match cell, line and border geometry in one table. |
+| Total | 898 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

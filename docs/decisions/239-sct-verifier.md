@@ -22,7 +22,7 @@ Run last, on the leaf and the issuer key of the path webpki selected, at the
 same checked second as every other rule. Any failure ends the handshake.
 
 1. **Log set.** Refuse one fetched in the future or at least seven days ago.
-   This matches the list rule Ayan chose on 2026-12-23 (ADR 238).
+   This matches the list rule Ayan chose on 2026-12-23 ([ADR 238](238-ct-freshness.md)).
 2. **Leaf.** Read it as strict DER of at most 65,535 bytes. Require version 3
    and exactly one noncritical SCT extension. Refuse a precertificate poison
    and a leaf with no other extension.

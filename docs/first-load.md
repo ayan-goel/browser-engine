@@ -6,9 +6,6 @@ The goal is one public HTTPS page, opened once by hand on the development
 Mac. This is the order to do the work in. It approves nothing and turns
 nothing on. The [gate checklist](gates.md) stays the authority for each case.
 
-Two parallel records are described here but not linked, because they are not
-on this branch yet: ADR 236 (worker launch) and ADR 238 (CT list freshness).
-
 | Mark | Meaning |
 | --- | --- |
 | Done | Evidence is recorded. Repeat it only where a later item says so. |
@@ -25,7 +22,7 @@ on this branch yet: ADR 236 (worker launch) and ADR 238 (CT list freshness).
 - A [self-audit](decisions/149-personal-audit.md) instead of an outside audit.
 - The [manual refresh](decisions/160-trial-maintenance.md) of Amazon's
   revocation lists and Apple's CT list, for offline tests only.
-- The CT list's age counts from our own verified fetch (ADR 238).
+- The CT list's age counts from our own verified fetch ([ADR 238](decisions/238-ct-freshness.md)).
 - [Local development signing](decisions/100-local-identity.md) for offline checks only.
 
 ## 1. Workers
@@ -89,13 +86,36 @@ Do these in order. Stop on any difference and stay offline.
 | 29 | Check the resolver, connection and any local network prompt on the Mac, as [ADR 093](decisions/093-live-broker.md#what-activation-still-needs) lists | Trial day |
 | 30 | Open the page once. Record address, pixels, connections, refusals and storage as [B6 static](gates.md#m4--static-browsing). Then retire the trial build | Trial day |
 
+## Answers from Ayan
+
+Recorded 2026-12-23, 7:37 PM ET, relayed by the lead's assigning session:
+"Yep do all of it". The questions stay below as they were asked.
+
+| Question | Answer | What it still does not allow |
+| --- | --- | --- |
+| Q1 | Yes, for the renderer and the broker | Turning on public browsing |
+| Q2 | Yes, our CT code may refuse. The audited library keeps the trust decision | Approving a certificate the library rejects |
+| Q3 | Yes, for the one live load on that day | Any other use of the data |
+| Q4 | Yes, private copies are fine | Sharing them |
+| Q5 | Not answered. Nothing about Norton or a new Amazon address is approved | Changing or pausing Norton |
+| Q6 | Yes, look up a few candidate sites' certificates and headers from the Mac | Loading a page |
+| Q7 | Yes, skip the check between displays of different scale | Skipping any other M2 check |
+| Q8 | Rust may be updated inside the project only | Any macOS update or system install |
+| Q9 | Asked on the day | Everything until then |
+
+He added at 7:38 PM: "make sure we are being safe and not doing anything
+dangerous." Safety comes before speed. Checks fail closed, only the one
+approved page and its same-origin files may load, and any step that could
+weaken the Mac or touch personal data stops for his decision.
+
 ## Questions for Ayan
 
 **Q1. May the browser check a worker's identity itself, while the worker is
 paused, instead of macOS refusing it?** Other software running as you could
 swap the file and wake it early. That program could then run briefly, without
 page data. In the broker it could also briefly reach the network. You can
-say yes for both, for the renderer only, or no. ADR 236 has the details.
+say yes for both, for the renderer only, or no. [ADR 236](decisions/236-worker-contract.md)
+has the details.
 Yes for the renderer only still leaves the broker blocking this list.
 
 **Q2. Will you accept certificate transparency code that we wrote and tested

@@ -8,6 +8,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Box, text, table and trust evidence
+
+**2026-12-24 · Revision 0.97 · M4, M5, M6 · X1, A03, F03, J01–J03, R05–R09, S01–S04**
+
+Join font cascade storage, positioned glyphs, the pinned shaper, the
+offline document study, box limits, text spacing, table spans, CT list
+check time, embedded timestamp verification and the proposed worker
+contract. Register the three new CSS groups, for
+[898 local observations](../tests/compat/README.md).
+
+Box limits and collapsed borders met in table sizing. A limit measured
+around the declared border would subtract it twice, so tables now use
+the collapsed frame and cells use [their half of the shared line](../crates/engine/src/css/limits.rs).
+[Two controls](../crates/engine/tests/table_borders/limits.rs) compare
+hand-computed cell edges and limited tables with explicit sizes.
+
+Both paint pauses missed on the combined guest and lay outside the
+diagnostic range. The [calibration record](decisions/071-paint-checkpoint.md)
+explains the wide scan and the new point of 6,427,000 units. On Linux v2
+then counted 16,000 and 48,640 pixels. Limits, the second slice and the
+pixel checks are unchanged. Flex alignment is still separate.
+
+Ayan answered the [first load questions](first-load.md#questions-for-ayan)
+on 2026-12-23. The [checklist](first-load.md) records each answer. Public
+loading stays off, and the final go for one page and one build is still
+asked separately on the day.
+
 ## Collapsed borders
 
 **2026-12-23 · Revision 0.95-table.4 · M6 · X1, R05–R09, S03, V01–V02**

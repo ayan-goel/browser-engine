@@ -140,6 +140,13 @@ white rows after the second pause. Keep the second slice, mandatory
 single attempt, diagnostic range and pixel checks unchanged.
 See [the reader and image results](../progress.md#reader-and-image-verification).
 
+The [box, text and table batch](../progress.md#box-text-table-and-trust-evidence)
+moved both fills past the 80,000-unit diagnostic range. An uncommitted
+2,000-unit scan of the combined guest from 6 to 9 million fuel found one
+growing window in each protocol, 6,422,000 through 6,430,000. Pause at its
+midpoint, 6,427,000. The second slice, single attempt, diagnostic range
+and pixel checks are unchanged.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point
