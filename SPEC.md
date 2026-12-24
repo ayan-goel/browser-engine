@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.96-notes.2 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.96-notes.3 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1351,6 +1351,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-notes.3 | 2026-12-23 | [Compact and private window states](docs/progress.md#compact-and-private-window-states) check private omissions, long addresses and contrast at three window sizes (M7, D01, B01–B05, P01–P02). |
 | 0.96-notes.2 | 2026-12-23 | [Field Notes start page](docs/progress.md#field-notes-start-page) gives new tabs and windows the bundled contents page without a false address (M7, D01, B01–B05). |
 | 0.96-notes.1 | 2026-12-23 | [Field Notes rail and address row](docs/progress.md#field-notes-rail-and-address-row) replace the tab strip and toolbar in the app after the owner's choice (M7, D01, B01–B05). |
 | 0.98-page.1 | 2026-12-24 | [Candidate first page](docs/first-load.md#candidate-first-page) records certificates and headers for one manual load, with its issuer still unapproved (M4, F03, S03–S04). |

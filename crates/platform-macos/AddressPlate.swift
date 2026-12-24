@@ -19,6 +19,14 @@ final class AddressPlate: FieldPlate {
     required init?(coder: NSCoder) { nil }
     override var trailing: CGFloat { bookmark?.isHidden == false ? 40 : 10 }
 
+    /// The mark says whether the text is a commit, a draft or an invitation.
+    var resting = "doc.text" { didSet { show(focus: focused) } }
+
+    override func show(focus: Bool) {
+        super.show(focus: focus)
+        symbol = focus && resting == "doc.text" ? "pencil" : resting
+    }
+
     func setBookmark(hidden: Bool) {
         guard let bookmark, bookmark.isHidden != hidden else { return }
         bookmark.isHidden = hidden

@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Compact and private window states
+
+**2026-12-23 · Revision 0.96-notes.3 · M7 · D01, B01–B05, P01–P02**
+
+[Window state checks](../crates/platform-macos/WindowStateChecks.swift)
+run private windows at 1,052 × 781, 440 × 744 and 440 × 300 pt. No Library
+control, bookmark, reopen action or menu entry is offered. The status text
+stays whole and clear of the address. The rail says in the Library's place
+that a private window keeps nothing.
+
+A 270-character committed address keeps its scheme and host visible at both
+widths. Editing selects all of it, changes the mark to a pencil and thickens
+the edge. Escape restores the committed style. The checks also compute
+contrast for 13 text pairs and the focus edge in standard and increased
+contrast, light and dark: at least 4.5:1 for text and 3:1 for the edge.
+
+Reviewed the captures against the mockups. The only difference corrected
+was the missing pencil while editing. The native self-test passed in a
+debug build on the Mac with every window offscreen. VoiceOver itself and
+the system Increase Contrast switch were not turned on.
+
 ## Field Notes start page
 
 **2026-12-23 · Revision 0.96-notes.2 · M7 · D01, B01–B05**
