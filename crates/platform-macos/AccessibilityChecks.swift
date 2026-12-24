@@ -6,38 +6,45 @@ enum AccessibilityChecks {
     typealias Failure = ReaderChecks.Failure
 
     static func run(_ host: ReaderWindow) async throws {
+        host.window.setContentSize(NSSize(width: 1052, height: 781))
+        host.window.contentView?.layoutSubtreeIfNeeded()
+        try checkChrome(host, ["New Tab", "Tab, Reading the web", "Close Tab", "Offline", "Back", "Forward",
+                               "Reload", "Home", "Document address", "More", "Document", "FIELD NOTES / 01"])
         // At this width the first link needs at least two lines.
         host.window.setContentSize(NSSize(width: 440, height: 520))
         host.window.contentView?.layoutSubtreeIfNeeded()
-        try checkChrome(host)
+        try checkChrome(host, ["Show Tabs, 1 open", "Offline", "New Tab", "Back", "Forward", "Reload",
+                               "Document address", "More", "Document", "FIELD NOTES / 01"])
         try checkReadingOrder(host.page, host.text)
         try await checkWrappedLinks(host)
         print("Accessibility order passed.")
     }
 
     /// Depth-first order of the elements an assistive client can reach.
-    private static func labels(_ element: Any, into found: inout [String]) {
+    static func labels(_ element: Any, into found: inout [String]) {
         guard let item = element as? NSAccessibilityProtocol else { return }
-        if item.isAccessibilityElement(), let label = item.accessibilityLabel(), !label.isEmpty {
-            found.append(label)
+        if item.isAccessibilityElement() {
+            // Static text has no label. An assistive client reads its value.
+            let label = item.accessibilityLabel() ?? ""
+            let spoken = label.isEmpty && item.accessibilityRole() == .staticText
+                ? item.accessibilityValue() as? String ?? "" : label
+            if !spoken.isEmpty { found.append(spoken) }
         }
         for child in NSAccessibility.unignoredChildren(from: item.accessibilityChildren() ?? []) {
             labels(child, into: &found)
         }
     }
 
-    private static func checkChrome(_ host: ReaderWindow) throws {
+    private static func checkChrome(_ host: ReaderWindow, _ expected: [String]) throws {
         guard let root = host.window.contentView else { throw Failure("Missing content view") }
         var found: [String] = []
         labels(root, into: &found)
-        let expected = ["Tab, Reading the web", "New Tab", "Close Tab", "Back", "Forward", "Home",
-                        "Document address", "Reload", "Document", "FIELD NOTES / 01"]
         // Compare positions, so a control AppKit adds between two of ours
         // does not matter but a missing or reordered control does.
         var start = 0
         for label in expected {
             guard let next = found[start...].firstIndex(of: label) else {
-                throw Failure("\(label) is missing or out of order in \(found.prefix(16))")
+                throw Failure("\(label) is missing or out of order in \(found.prefix(24))")
             }
             start = next + 1
         }

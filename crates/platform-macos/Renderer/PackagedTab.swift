@@ -41,7 +41,8 @@ final class PackagedTab {
         let queue = ReaderQueue()
         let host = ReaderWindow(navigation: queue)
         defer { host.window.close() }
-        host.window.setContentSize(NSSize(width: 1024, height: 640))
+        // The isolated raster is exactly 1024 pixels wide, beside the rail.
+        host.window.setContentSize(NSSize(width: 1024 + TabRail.width, height: 640))
         host.window.contentView?.layoutSubtreeIfNeeded()
         host.newTab()
         let page = host.page

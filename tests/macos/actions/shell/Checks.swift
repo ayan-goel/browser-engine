@@ -47,12 +47,14 @@ extension ActionHost {
                 root.layoutSubtreeIfNeeded()
                 precondition(window.isVisible == ReaderApp.visible && !panel.isHiddenOrHasHiddenAncestor)
                 let bounds = panel.convert(panel.bounds, to: root)
-                precondition(root.bounds.contains(bounds) && bounds.width == CGFloat(width))
+                // The panel spans the page column, never the tabs beside it.
+                let column = CGFloat(width) - (reader.compactChrome ? 0 : TabRail.width)
+                precondition(root.bounds.contains(bounds) && bounds.width == column)
                 precondition(!bounds.intersects(reader.page.convert(reader.page.bounds, to: root)))
                 precondition(!bounds.intersects(reader.location.convert(reader.location.bounds, to: root)))
                 let bitmap = root.bitmapImageRepForCachingDisplay(in: root.bounds)!
                 root.cacheDisplay(in: root.bounds, to: bitmap)
-                for control in [reader.location, reader.currentTab.button] {
+                for control in [reader.location, reader.compactChrome ? reader.tabsControl : reader.currentTab.button] {
                     requirePaint(control, in: root, bitmap: bitmap)
                 }
                 let data = bitmap.representation(using: .png, properties: [:])!

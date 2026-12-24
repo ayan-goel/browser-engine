@@ -18,9 +18,9 @@ final class ReaderFind: NSStackView {
         result.describe("Find result")
         addArrangedSubview(field)
         addArrangedSubview(result)
-        addArrangedSubview(owner.button("chevron.up", "Previous Match", #selector(owner.findPrevious)))
-        addArrangedSubview(owner.button("chevron.down", "Next Match", #selector(owner.findNext)))
-        addArrangedSubview(owner.button("xmark", "Done", #selector(owner.dismissFind)))
+        addArrangedSubview(SymbolButton("chevron.up", "Previous Match", owner, #selector(owner.findPrevious)))
+        addArrangedSubview(SymbolButton("chevron.down", "Next Match", owner, #selector(owner.findNext)))
+        addArrangedSubview(SymbolButton("xmark", "Done", owner, #selector(owner.dismissFind)))
         edgeInsets = NSEdgeInsets(top: 4, left: 16, bottom: 6, right: 12)
         isHidden = true
     }

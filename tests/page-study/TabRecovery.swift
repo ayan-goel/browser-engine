@@ -8,7 +8,8 @@ enum TabRecovery {
     static func run(_ primary: TabLauncher, seen: inout Set<Int32>) throws {
         let (host, page, reload, fullHeight) = DispatchQueue.main.sync {
             let host = ReaderWindow()
-            host.window.setContentSize(NSSize(width: 1024, height: 640))
+            // Keep the page at the raster's 1024 points, beside the rail.
+            host.window.setContentSize(NSSize(width: 1024 + TabRail.width, height: 640))
             host.window.contentView?.layoutSubtreeIfNeeded()
             return (host, host.page, TabReload(), host.page.bounds.height)
         }

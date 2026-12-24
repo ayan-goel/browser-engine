@@ -79,12 +79,9 @@ enum ShellChecks {
         guard didClose, other.tabCount == 0 else { throw Failure("Last tab left a window open") }
         for _ in 0..<8 { normal.newTab() }
         normal.window.contentView?.layoutSubtreeIfNeeded()
-        guard let chrome = normal.window.contentView?.subviews.first,
-              let strip = chrome.subviews.compactMap({ $0 as? TabStrip }).first,
-              let scroll = strip.arrangedSubviews.first as? NSScrollView,
-              let buttons = scroll.documentView as? NSStackView,
-              let last = buttons.arrangedSubviews.last as? NSButton,
-              last.state == .on, !last.visibleRect.isEmpty,
+        let last = normal.currentTab.button
+        guard normal.rail.rows.last === last, last.state == .on, last.visibleRect.contains(last.bounds),
+              normal.rail.rows.filter({ $0.state == .on }).count == 1,
               last.accessibilityLabel()?.contains("Reading the web") == true else {
             throw Failure("Selected tab is inaccessible after overflow")
         }

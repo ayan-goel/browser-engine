@@ -1,14 +1,18 @@
 import AppKit
 
 extension ReaderWindow {
-    @objc func showLibrary() { presentLibrary(bookmark: false) }
-    @objc func bookmarkPage() { presentLibrary(bookmark: true) }
+    @objc func showLibrary() { presentLibrary(.bookmarks) }
+    @objc func showHistory() { presentLibrary(.history) }
+    @objc func showSavedTabs() { presentLibrary(.tabs) }
+    @objc func bookmarkPage() { presentLibrary(.bookmarks, bookmark: true) }
 
-    private func presentLibrary(bookmark: Bool) {
+    private func presentLibrary(_ section: LibrarySheet.Section, bookmark: Bool = false) {
         guard let library, librarySheet == nil, tabCount > 0 else { return }
+        closeDrawer()
         // End editing without submitting. The tab still owns its suspended draft.
         window.makeFirstResponder(page)
         let sheet = LibrarySheet(owner: self, store: library)
+        sheet.content.sections.selectedSegment = section.rawValue
         librarySheet = sheet
         if !selfTest { window.beginSheet(sheet.panel) }
         sheet.display()

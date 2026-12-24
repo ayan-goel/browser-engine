@@ -17,6 +17,7 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                     #endif
                     try await ReaderChecks.run(host)
                     try await ShellChecks.run()
+                    try await ChromeChecks.run()
                     try await TextChecks.run()
                     try TextProjectionChecks.run()
                     try ShortcutChecks.run()

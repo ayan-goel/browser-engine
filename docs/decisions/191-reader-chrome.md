@@ -82,3 +82,5 @@ Use the real history and retry owners, including stale-action refusal.
 Keep [D1](../verification.md#d1--browser-design) open. Menus, settings,
 and the remaining failure states need separate implementation and review.
 [ADR 196](196-field-notes.md) extends the study with an illustrated start and local chapter navigation. Removing the study needs no migration.
+
+The owner chose this direction on 2026-12-23. [ADR 234](234-field-notes-app.md) records the app.

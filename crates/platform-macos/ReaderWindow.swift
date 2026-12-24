@@ -1,18 +1,10 @@
 import AppKit
 
-private final class ReaderSurface: NSView {
-    override func draw(_ dirtyRect: NSRect) {
-        // Offscreen captures omit the NSWindow backdrop behind native controls.
-        NSColor.windowBackgroundColor.setFill()
-        dirtyRect.fill()
-    }
-}
-
 @MainActor
 final class ReaderWindow: NSObject, NSWindowDelegate {
     let window = NSWindow(
-        contentRect: NSRect(x: 0, y: 0, width: 940, height: 730),
-        styleMask: [.titled, .closable, .miniaturizable, .resizable],
+        contentRect: NSRect(x: 0, y: 0, width: 1052, height: 781),
+        styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
         backing: .buffered, defer: false
     )
 
@@ -32,7 +24,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private var tabs: [ReaderTab] = []
     private var selected = 0
     private var closedPage: ReaderPage?
-    private lazy var strip = TabStrip(owner: self)
+    let layout = ChromeLayout()
+    private(set) lazy var rail = TabRail(owner: self)
     var tabCount: Int { tabs.count }
     var page: ReaderPage { tabs[selected].page }
     var canReopen: Bool { closedPage.map(canRetain) ?? false }
@@ -47,11 +40,13 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         return frame.canKeepClosed(key)
     }
 
-    let location = NSTextField(string: "")
+    let location = ChromeField(string: "")
     var currentTab: ReaderTab { tabs[selected] }
     private let issue = ReaderNotice()
-    private(set) lazy var back = button("chevron.left", "Back", #selector(goBack))
-    private(set) lazy var forward = button("chevron.right", "Forward", #selector(goForward))
+    private(set) lazy var toolbar = makeToolbar()
+    var tabsControl: TabChip { toolbar.tabs }
+    var back: NSButton { toolbar.back }
+    var forward: NSButton { toolbar.forward }
 
     init(privateMode: Bool = false, library: LibraryStore? = nil, navigation: ReaderQueue? = nil) {
         self.navigation = navigation ?? ReaderQueue()
@@ -62,41 +57,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
             NotificationCenter.default.addObserver(self, selector: #selector(discardClosedPage(_:)),
                 name: LibraryStore.clearingHistory, object: library)
         }
-        window.isReleasedWhenClosed = false
-        // AppKit must not merge privacy contexts or restore a previous session.
-        window.tabbingMode = .disallowed
-        window.isRestorable = false
-        window.delegate = self
-        window.contentMinSize = NSSize(width: 440, height: 300)
-        window.center()
-        let root = ReaderSurface()
-        window.contentView = root
-        // INVARIANT: Page paint must never cover trusted controls, even during offscreen capture.
-        viewport.clipsToBounds = true
-        let toolbar = makeToolbar()
-        let divider = NSBox()
-        divider.boxType = .separator
-        let chrome = NSStackView(views: [strip, toolbar, find])
-        chrome.orientation = .vertical
-        chrome.alignment = .width
-        chrome.spacing = 0
-        for view in [chrome, issue, divider, viewport] {
-            root.addSubview(view)
-            view.translatesAutoresizingMaskIntoConstraints = false
-            view.leadingAnchor.constraint(equalTo: root.leadingAnchor).isActive = true
-            view.trailingAnchor.constraint(equalTo: root.trailingAnchor).isActive = true
-        }
-        NSLayoutConstraint.activate([
-            chrome.topAnchor.constraint(equalTo: root.topAnchor),
-            strip.heightAnchor.constraint(equalToConstant: 36),
-            toolbar.heightAnchor.constraint(equalToConstant: 48),
-            issue.topAnchor.constraint(equalTo: chrome.bottomAnchor),
-            divider.topAnchor.constraint(equalTo: issue.bottomAnchor),
-            divider.heightAnchor.constraint(equalToConstant: 1),
-            viewport.topAnchor.constraint(equalTo: divider.bottomAnchor),
-            viewport.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-        ])
-        root.layoutSubtreeIfNeeded()
+        prepareWindow()
+        assemble([toolbar, find], notice: issue, viewport: viewport)
         newTab()
     }
 
@@ -105,7 +67,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private func append(_ page: ReaderPage) {
         let tab = ReaderTab(page: page, owner: self)
         tabs.append(tab)
-        strip.add(tab.button)
+        rail.add(tab.button)
         select(tabs.count - 1)
     }
 
@@ -127,15 +89,19 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         selected = index
         let tab = tabs[index]
         for item in tabs { item.button.state = item === tab ? .on : .off }
-        strip.reveal(tab.button)
+        updateTabs()
+        rail.reveal(tab.button)
         viewport.addSubview(page)
         page.autoresizingMask = [.width, .height]
         text.attach(to: page)
         page.frame = viewport.bounds
         if let frame = try? page.snapshot() { present(frame) }
         else { showIssue(ReaderBridge.Failure.unavailable.localizedDescription) }
-        window.makeFirstResponder(page)
+        closeDrawer()
+        focusContent()
     }
+
+    func focusContent() { window.makeFirstResponder(page) }
 
     func present(_ snapshot: ReaderSnapshot) {
         // Input can target the displayed page while a reload is in flight.
@@ -145,11 +111,17 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         if let result = text.present(snapshot) { find.result.stringValue = result }
         let title = snapshot.title.isEmpty ? "Offline Reader" : snapshot.title
         window.title = privateMode ? "Private · " + title : title
-        if location.currentEditor() == nil { location.stringValue = snapshot.url }
+        if location.currentEditor() == nil { toolbar.address.show(committed: snapshot.url) }
         back.isEnabled = snapshot.canBack
         forward.isEnabled = snapshot.canForward
+        toolbar.show(loading: snapshot.pending != nil, owner: self)
         issue.show(snapshot.error, pending: snapshot.pending, failed: snapshot.failedAddress,
                    retry: snapshot.retry, page: page)
+    }
+
+    func updateTabs() {
+        rail.update()
+        toolbar.tabs.count = tabs.count
     }
 
     @objc func closeTab() {
@@ -164,7 +136,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         page.retireStudyDelivery()
         #endif
         let removed = tabs.remove(at: selected)
-        strip.remove(removed.button)
+        rail.remove(removed.button)
         // Retain one ordinary fixture reader in RAM. Never retain private pages
         // or fragments, which can carry user-entered data.
         if !removed.visitedFragment, canRetain(removed.page) {
