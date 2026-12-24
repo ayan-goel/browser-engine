@@ -82,9 +82,10 @@ enum ShellChecks {
         let last = normal.currentTab.button
         guard normal.rail.rows.last === last, last.state == .on, last.visibleRect.contains(last.bounds),
               normal.rail.rows.filter({ $0.state == .on }).count == 1,
-              last.accessibilityLabel()?.contains("Reading the web") == true else {
+              last.accessibilityLabel() == "Tab, New Tab" else {
             throw Failure("Selected tab is inaccessible after overflow")
         }
+        normal.newDocument()
         try await checkAddress(normal)
         normal.window.close()
         print("Shell checks passed.")
@@ -102,7 +103,9 @@ enum ShellChecks {
         guard editor.string == guide else { throw Failure("Reflow replaced a draft") }
         host.newTab()
         host.editAddress()
-        guard host.location.stringValue == start else { throw Failure("Draft leaked between tabs") }
+        guard host.location.stringValue.isEmpty, host.currentTab.draft == nil else {
+            throw Failure("Draft leaked between tabs")
+        }
         host.previousTab()
         guard host.location.stringValue == start else { throw Failure("Draft spoofed a commit") }
         host.editAddress()

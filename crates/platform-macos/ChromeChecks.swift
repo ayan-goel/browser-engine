@@ -49,7 +49,7 @@ enum ChromeChecks {
         settle(host, 1052, 781)
         let pages = [LibraryChecks.home, LibraryChecks.guide, LibraryChecks.color]
         for index in 1..<16 {
-            host.newTab()
+            host.newDocument()
             host.page.open(pages[index % 3])
             await host.page.settle()
         }

@@ -5,7 +5,7 @@ extension ReaderWindow: NSTextFieldDelegate {
         location.target = self
         location.action = #selector(submitAddress)
         location.delegate = self
-        location.configure("Document address", font: Face.mono())
+        location.configure("Document address", font: Face.mono(), placeholder: "Open a local page")
         return Toolbar(owner: self)
     }
 
@@ -13,7 +13,11 @@ extension ReaderWindow: NSTextFieldDelegate {
 
     /// The address row always repeats the last commit unless it is being edited.
     func showCommittedAddress() {
-        toolbar.address.show(committed: (try? page.snapshot().url) ?? "")
+        // The start page is browser content. It never borrows an address.
+        let shown = currentTab.showsStart ? "" : (try? page.snapshot().url) ?? ""
+        toolbar.address.show(committed: shown)
+        toolbar.address.symbol = currentTab.showsStart ? "magnifyingglass" : "doc.text"
+        toolbar.address.setBookmark(hidden: currentTab.showsStart)
     }
 
     @objc func editAddress() {
@@ -27,9 +31,9 @@ extension ReaderWindow: NSTextFieldDelegate {
         // Leave editing first so the next snapshot always shows the committed URL.
         let address = location.currentEditor()?.string ?? location.stringValue
         currentTab.draft = nil
-        window.makeFirstResponder(page)
+        focusContent()
         resetFind()
-        page.open(address)
+        if currentTab.showsStart { openFromStart(address) } else { page.open(address) }
     }
 
     func controlTextDidBeginEditing(_ notification: Notification) {
@@ -72,7 +76,7 @@ extension ReaderWindow: NSTextFieldDelegate {
 
     @objc func cancelEditing() {
         currentTab.draft = nil
-        window.makeFirstResponder(page)
+        focusContent()
         showCommittedAddress()
     }
 }

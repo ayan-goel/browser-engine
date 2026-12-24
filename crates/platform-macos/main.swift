@@ -7,7 +7,7 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !selfTest { library = LibraryStore(directory: LibraryStore.applicationDirectory) }
-        let host = ReaderWindow(library: library, navigation: navigation)
+        let host = ReaderWindow(library: library, navigation: navigation, start: !selfTest)
         NSApp.mainMenu = host.menu()
         if selfTest {
             Task { @MainActor in
@@ -18,6 +18,7 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                     try await ReaderChecks.run(host)
                     try await ShellChecks.run()
                     try await ChromeChecks.run()
+                    try await StartPageChecks.run()
                     try await TextChecks.run()
                     try TextProjectionChecks.run()
                     try ShortcutChecks.run()
@@ -66,8 +67,8 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
         }
     }
 
-    @MainActor @objc func newWindow() { show(ReaderWindow(library: library, navigation: navigation)) }
-    @MainActor @objc func newPrivateWindow() { show(ReaderWindow(privateMode: true, navigation: navigation)) }
+    @MainActor @objc func newWindow() { show(ReaderWindow(library: library, navigation: navigation, start: true)) }
+    @MainActor @objc func newPrivateWindow() { show(ReaderWindow(privateMode: true, navigation: navigation, start: true)) }
 
     @MainActor
     private func show(_ host: ReaderWindow) {

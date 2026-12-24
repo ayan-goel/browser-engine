@@ -78,7 +78,7 @@ final class TabRail: Plate {
         count.setAccessibilityLabel("\(rows.count) open")
         let titles = Dictionary(grouping: rows, by: \.title).mapValues(\.count)
         for row in rows {
-            row.detail = titles[row.title, default: 0] > 1 ? row.pageKey : nil
+            row.detail = !row.start && titles[row.title, default: 0] > 1 ? row.pageKey : nil
             row.toolTip = row.title
         }
         needsLayout = true

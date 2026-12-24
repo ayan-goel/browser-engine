@@ -46,7 +46,7 @@ extension ReaderWindow {
     }
 
     @objc func dismissFind() {
-        window.makeFirstResponder(page)
+        focusContent()
         resetFind()
     }
 

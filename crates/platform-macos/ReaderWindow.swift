@@ -24,6 +24,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private var tabs: [ReaderTab] = []
     private var selected = 0
     private var closedPage: ReaderPage?
+    private var closedStart = false
+    private(set) lazy var start = StartPage(owner: self)
     let layout = ChromeLayout()
     private(set) lazy var rail = TabRail(owner: self)
     var tabCount: Int { tabs.count }
@@ -48,7 +50,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     var back: NSButton { toolbar.back }
     var forward: NSButton { toolbar.forward }
 
-    init(privateMode: Bool = false, library: LibraryStore? = nil, navigation: ReaderQueue? = nil) {
+    init(privateMode: Bool = false, library: LibraryStore? = nil, navigation: ReaderQueue? = nil,
+         start: Bool = false) {
         self.navigation = navigation ?? ReaderQueue()
         self.library = privateMode ? nil : library
         self.privateMode = privateMode
@@ -59,13 +62,20 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         }
         prepareWindow()
         assemble([toolbar, find], notice: issue, viewport: viewport)
-        newTab()
+        if start { newTab() } else { newDocument() }
     }
 
-    @objc func newTab() { append(ReaderPage(navigation: navigation)) }
+    /// The person's own new tab begins at the start page, ready for an address.
+    @objc func newTab() {
+        append(ReaderPage(navigation: navigation), start: true)
+        window.makeFirstResponder(location)
+    }
 
-    private func append(_ page: ReaderPage) {
-        let tab = ReaderTab(page: page, owner: self)
+    /// A tab that shows its document at once, such as an opened bookmark.
+    func newDocument() { append(ReaderPage(navigation: navigation), start: false) }
+
+    private func append(_ page: ReaderPage, start: Bool) {
+        let tab = ReaderTab(page: page, owner: self, start: start)
         tabs.append(tab)
         rail.add(tab.button)
         select(tabs.count - 1)
@@ -84,7 +94,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         // Detaching inactive pages also keeps their links out of the accessibility tree.
         text.detach()
         resetFind()
-        viewport.subviews.first?.removeFromSuperview()
+        viewport.subviews.forEach { $0.removeFromSuperview() }
         window.makeFirstResponder(nil)
         selected = index
         let tab = tabs[index]
@@ -101,7 +111,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         focusContent()
     }
 
-    func focusContent() { window.makeFirstResponder(page) }
+    func focusContent() { window.makeFirstResponder(currentTab.showsStart ? start : page) }
 
     func present(_ snapshot: ReaderSnapshot) {
         // Input can target the displayed page while a reload is in flight.
@@ -109,11 +119,13 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         if snapshot.replacedDocument { text.invalidateDocument() }
         if text.address != snapshot.url { resetFind() }
         if let result = text.present(snapshot) { find.result.stringValue = result }
-        let title = snapshot.title.isEmpty ? "Offline Reader" : snapshot.title
+        showStart(snapshot)
+        let title = currentTab.name
         window.title = privateMode ? "Private · " + title : title
-        if location.currentEditor() == nil { toolbar.address.show(committed: snapshot.url) }
+        if location.currentEditor() == nil { showCommittedAddress() }
         back.isEnabled = snapshot.canBack
         forward.isEnabled = snapshot.canForward
+        toolbar.reload.isEnabled = !currentTab.showsStart || snapshot.pending != nil
         toolbar.show(loading: snapshot.pending != nil, owner: self)
         issue.show(snapshot.error, pending: snapshot.pending, failed: snapshot.failedAddress,
                    retry: snapshot.retry, page: page)
@@ -141,6 +153,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         // or fragments, which can carry user-entered data.
         if !removed.visitedFragment, canRetain(removed.page) {
             closedPage = removed.page
+            closedStart = removed.showsStart
         }
         select(min(selected, tabs.count - 1))
     }
@@ -152,7 +165,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     @objc func reopenTab() {
         guard let closedPage, canRetain(closedPage) else { return }
         self.closedPage = nil
-        append(closedPage)
+        append(closedPage, start: closedStart)
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -166,7 +179,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         librarySheet?.dismiss()
         text.detach()
         resetFind()
-        viewport.subviews.first?.removeFromSuperview()
+        viewport.subviews.forEach { $0.removeFromSuperview() }
         window.makeFirstResponder(nil)
         location.stringValue = ""
         tabs.removeAll()

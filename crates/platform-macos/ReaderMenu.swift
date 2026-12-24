@@ -5,6 +5,7 @@ extension ReaderWindow: NSMenuItemValidation {
     @objc func goForward() { page.send("forward") }
     @objc func goHome() {
         // Home can replace the current entry without changing its address.
+        leaveStart()
         resetFind()
         page.send("home")
     }
@@ -23,8 +24,13 @@ extension ReaderWindow: NSMenuItemValidation {
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(showFind), #selector(findNext), #selector(findPrevious), #selector(refresh),
+             #selector(selectAll(_:)):
+            // These act on a document, and the start page has none to offer.
+            return tabCount > 0 && !currentTab.showsStart
         case #selector(showLibrary), #selector(showHistory), #selector(showSavedTabs), #selector(bookmarkPage):
             return library != nil && tabCount > 0 && librarySheet == nil
+                && (item.action != #selector(bookmarkPage) || !currentTab.showsStart)
         case #selector(goBack): return back.isEnabled
         case #selector(goForward): return forward.isEnabled
         case #selector(reopenTab): return canReopen

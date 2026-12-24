@@ -19,6 +19,12 @@ final class AddressPlate: FieldPlate {
     required init?(coder: NSCoder) { nil }
     override var trailing: CGFloat { bookmark?.isHidden == false ? 40 : 10 }
 
+    func setBookmark(hidden: Bool) {
+        guard let bookmark, bookmark.isHidden != hidden else { return }
+        bookmark.isHidden = hidden
+        needsLayout = true
+    }
+
     /// Emphasize where the page comes from. Only a committed address may use
     /// this style. A draft stays plain so it cannot pass for one.
     func show(committed address: String) {

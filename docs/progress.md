@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Field Notes start page
+
+**2026-12-23 · Revision 0.96-notes.2 · M7 · D01, B01–B05**
+
+New tabs and windows open on the [start page](../crates/platform-macos/StartPage.swift)
+with focus in an empty address field. [ADR 234](decisions/234-field-notes-app.md#start-page)
+explains why it covers the tab's own home document instead of creating a
+second reader. [Stillwater](../crates/platform-macos/Stillwater.swift) is
+now drawn from path data, so no image file ships and dark mode has its own
+evening palette.
+
+[Start page checks](../crates/platform-macos/StartPageChecks.swift) cover
+the empty address, unavailable document actions, spoken order, arrow keys,
+commit, a retired chapter row, the already committed first chapter, reopen,
+a refused address, a background commit and three 44 pt rows down to
+440 × 300 pt. The first run dismissed the page on its first frame, which
+the existing shell check caught. Three existing cases now ask for a
+document tab or expect the title New Tab. Their address, draft and overflow
+assertions are otherwise unchanged. The native self-test passed in a debug
+build on the Mac, with every window offscreen.
+
 ## Field Notes rail and address row
 
 **2026-12-23 · Revision 0.96-notes.1 · M7 · D01, B01–B05**
