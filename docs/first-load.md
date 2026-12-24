@@ -108,6 +108,26 @@ dangerous." Safety comes before speed. Checks fail closed, only the one
 approved page and its same-origin files may load, and any step that could
 weaken the Mac or touch personal data stops for his decision.
 
+## Candidate first page
+
+On 2026-12-24 the lead read certificates and response headers of three
+Amazon Trust Services hosts from the Mac, sending no cookies. One plain
+request from the Linux build computer also read the candidate's HTML.
+Our browser opened nothing.
+
+`https://valid.rootca3.demo.amazontrust.com/` is Amazon's own page for
+testing trust in Root CA 3. It returned 1,283 bytes of `text/html` with a
+Content-Length, one same-origin stylesheet, one same-origin logo and a
+single inline script that only prints the browser name and stays off. It
+negotiated TLS 1.3 with AES-128-GCM, X25519 and P-256. HEAD gives 403,
+while GET gives 200. The subresources were not checked.
+
+Its certificate, valid 2026-12-19 through 2027-02-23, comes from **Amazon
+ECDSA 256 M04** under Root CA 3. Only M03 has an approved revocation
+source. Using this page needs Ayan's approval of
+`crl.e2m04.amazontrust.com/e2m04.crl` in its place, a pinned M04 issuer and
+a repeat of every check on the day. Nothing has fetched that list.
+
 ## Questions for Ayan
 
 **Q1. May the browser check a worker's identity itself, while the worker is

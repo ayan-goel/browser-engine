@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.98-logset.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 0.98-page.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1351,6 +1351,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.98-page.1 | 2026-12-24 | [Candidate first page](docs/first-load.md#candidate-first-page) records certificates and headers for one manual load, with its issuer still unapproved (M4, F03, S03–S04). |
 | 0.98-logset.1 | 2026-12-24 | [CT list and trial evidence](docs/progress.md#ct-list-and-trial-evidence) parses a synthetic CT list and rechecks a compiled bundle for one page behind an unused build flag (M4, F03, S03–S04). Ordinary builds and the empty bundle still refuse. |
 | 0.95-flex.5 | 2026-12-24 | [Flex size limits](docs/progress.md#flex-size-limits) join minimum and maximum sizes with factors, wrapping, columns and gaps (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.4 | 2026-12-23 | [Flex wrapping](docs/progress.md#flex-wrapping) breaks offline rows into independently sized lines (M6, X1, R05–R09, S03, V01–V04). |

@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Candidate first page
+
+**2026-12-24 · Revision 0.98-page.1 · M4 · F03, S03–S04**
+
+[Three Amazon hosts](first-load.md#candidate-first-page) were checked for
+certificates and headers only, as Ayan allowed. Amazon's Root CA 3 test
+page fits the size, TLS and content limits. Its issuer is M04 instead of
+the approved M03, so it waits for his decision. A page from Amazon's own
+test set was preferred to a public site because it is small, static and
+exists to be opened by an unfamiliar client. No page was opened in this
+browser, no list was fetched and no gate changed.
+
 ## CT list and trial evidence
 
 **2026-12-24 · Revision 0.98-logset.1 · M4 · F03, S03–S04**
