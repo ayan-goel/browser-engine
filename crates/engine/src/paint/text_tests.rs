@@ -10,6 +10,7 @@ fn text_scene(text: &str, font: Font, width: f64) -> Scene {
         text: text.into(),
         font,
         link: None,
+        effect: None,
     };
     Scene {
         items: vec![Item {

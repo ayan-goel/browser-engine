@@ -27,13 +27,13 @@ impl Lines<'_> {
         if let Some(space) = self.separator.take()
             && probe.started
         {
-            probe.line += measure(" ", space.style.font);
+            probe.line += space.style.measure(" ", measure);
         }
-        let font = self.font();
+        let strut = self.strut();
         let mut minimum = 0.;
         for span in &mut self.word {
             span.measure(measure);
-            span.position_tabs(minimum, font, measure);
+            span.position_tabs(minimum, strut, measure);
             minimum += match span.part {
                 Part::Atomic(metrics) => metrics.minimum,
                 Part::Image(image) => image.minimum(),
@@ -41,11 +41,11 @@ impl Lines<'_> {
             };
         }
         if minimum.is_finite() {
-            minimum = emergency::minimum(&self.word, measure, font, hanging, minimum);
+            minimum = emergency::minimum(&self.word, measure, strut, hanging, minimum);
         }
         probe.widths.minimum = probe.widths.minimum.max(minimum);
         for mut span in self.word.drain(..) {
-            span.position_tabs(probe.line, font, measure);
+            span.position_tabs(probe.line, strut, measure);
             probe.line += span.width;
         }
         probe.started = true;

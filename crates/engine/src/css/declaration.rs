@@ -142,6 +142,7 @@ enum Property {
     Sizing(Choice<BoxSizing>),
     Float(Choice<Float>),
     Wrap(Choice<OverflowWrap>),
+    Spacing(super::text_spacing::Property),
     Overflow(Choice<super::Overflow>),
     Display(Choice<Display>),
     Position(Choice<Position>),
@@ -170,6 +171,9 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "position" => Property::Position(Position::parse(values)?),
         "overflow" => Property::Overflow(super::Overflow::parse(values)?),
         "overflow-wrap" | "word-wrap" => Property::Wrap(OverflowWrap::parse(values)?),
+        "letter-spacing" | "word-spacing" | "text-transform" | "text-indent" => {
+            Property::Spacing(super::text_spacing::Property::parse(name, values)?)
+        }
         "float" => Property::Float(Float::parse(values)?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
         "list-style-type" => {
@@ -241,6 +245,7 @@ impl Property {
             Property::Sizing(value) => style.sizing = value,
             Property::Overflow(value) => value.apply(style),
             Property::Wrap(value) => style.wrap = value,
+            Property::Spacing(value) => value.apply(style),
             Property::Float(value) => style.float = value,
             Property::Display(value) => style.display = value,
             Property::ListStyleType(value) => style.list_style_type = value,

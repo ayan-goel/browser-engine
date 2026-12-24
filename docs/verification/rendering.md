@@ -1713,6 +1713,34 @@ declared sides, compare the link bounds, ID, following text and total
 advance at both widths. With one side, check the transition from measured
 alt text to the decoded aspect ratio. Never emit an unavailable image index.
 
+## Text spacing
+
+Run the [48 authored pairs and controls](../../tests/compat/text_spacing.md)
+for [ADR 231](../decisions/231-text-spacing.md) offline with the cached
+Rust 1.88.0 toolchain, one job and incremental builds off. Build the
+release guest once. Repeat the tests and Clippy with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --locked --offline -p engine --no-fail-fast
+cargo test --locked --offline -p browser -p protocol --no-fail-fast
+cargo clippy --locked --offline -p engine --all-targets -- -D warnings
+cargo test --locked --offline -p isolator --features embedded,paint-checkpoint --lib --test text_spacing --test overflow_wrap --no-fail-fast -- --test-threads=1 --nocapture
+cargo clippy --locked --offline -p isolator --features embedded,paint-checkpoint --lib --test text_spacing -- -D warnings
+```
+
+Require the existing 232-byte style, 176-byte declaration, 592-byte
+specified style, 88-byte span and 712-byte suspended-line ceilings. In
+the guest, block the style element with mask bit zero and the attribute
+with bit one. The first link then spans 45 or 30 px and the second
+starts at 10 or 0 px and ends at 50 or 25 px. Require 2,048 expanded
+letters to paint, 2,049 to fail Layout and a fresh page to match the
+original afterwards. Compare ordinary allocations with [cascade](#cascade-costs)
+and [short line](#short-line-measurement) probes against `40fff81`.
+Record the [paint checkpoints](../decisions/071-paint-checkpoint.md)
+separately and never move their offsets here.
+
 ## Emergency text wrapping
 
 Use offline Linux with the cached Rust 1.88.0 toolchain, one job

@@ -5,7 +5,10 @@ mod curve;
 pub use curve::Curve;
 mod display;
 pub use display::{Item, Paint, Rect};
+mod effect;
 mod flow;
+pub(crate) use effect::ends_inside;
+pub use effect::{Case, Effect};
 use flow::Flow;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -34,7 +37,7 @@ struct Style {
     pre: bool,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(PartialEq)]
 pub struct Run {
     pub text: String,
     pub x: f64,
@@ -43,6 +46,8 @@ pub struct Run {
     pub height: f64,
     pub font: Font,
     pub link: Option<usize>,
+    /// Owned only by runs whose rendering differs from their source.
+    pub effect: Option<Box<Effect>>,
 }
 
 #[derive(Default, PartialEq)]
@@ -115,6 +120,24 @@ pub(crate) struct Origin {
     pub link: Option<usize>,
     pub x: f64,
     pub y: f64,
+}
+
+impl std::fmt::Debug for Run {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut run = f.debug_struct("Run");
+        run.field("text", &self.text)
+            .field("x", &self.x)
+            .field("y", &self.y)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("font", &self.font)
+            .field("link", &self.link);
+        // Ordinary dumps stay comparable with revisions before effects.
+        if let Some(effect) = &self.effect {
+            run.field("effect", effect);
+        }
+        run.finish()
+    }
 }
 
 impl std::fmt::Debug for Scene {

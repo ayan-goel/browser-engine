@@ -31,7 +31,7 @@ impl<'a> Lines<'a> {
         }
     }
 
-    pub fn text(&mut self, text: &str, style: Inline, mode: WhiteSpace, flow: &mut Flow<'_>) {
+    pub fn text(&mut self, text: &str, style: Inline<'a>, mode: WhiteSpace, flow: &mut Flow<'_>) {
         if !mode.collapses() {
             for (i, part) in text.split('\n').enumerate() {
                 if i != 0 {
@@ -94,7 +94,7 @@ impl<'a> Lines<'a> {
     pub(super) fn append(
         &mut self,
         text: &str,
-        style: Inline,
+        style: Inline<'a>,
         mode: WhiteSpace,
         flow: &mut Flow<'_>,
     ) {
@@ -112,9 +112,10 @@ impl<'a> Lines<'a> {
         self.boundary_wraps = Some(wraps);
     }
 
-    pub(super) fn insert_text(&mut self, at: usize, text: &str, style: Inline) {
+    pub(super) fn insert_text(&mut self, at: usize, text: &str, style: Inline<'a>) {
         if at == 0 || !self.word[at - 1].append(text, style) {
-            self.word.insert(at, Span::pending(text, style));
+            self.word
+                .insert(at, Span::pending(text, style.following(&self.word[..at])));
         }
     }
 

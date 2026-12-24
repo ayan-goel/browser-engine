@@ -142,6 +142,7 @@ pub(super) fn paint<'a>(
                         },
                     });
             }
+            Part::Indent => {}
             Part::End => {
                 let fragment = active.pop().expect("inline visits are paired");
                 let right = x + span.width - fragment.edge.margin().right;
@@ -155,13 +156,14 @@ pub(super) fn paint<'a>(
                     width: span.width,
                     height: style.line_height,
                     font: style.font,
-                    link: style.link,
+                    link: style.link(),
+                    effect: style.effect().map(Box::new),
                 };
                 let scene = &mut flow.scene;
                 scene.items.push(Item {
                     bounds: run.bounds(),
                     clip: None,
-                    link: style.link,
+                    link: style.link(),
                     paint: Paint::Text {
                         run: scene.runs.len(),
                         color: Some(style.color),

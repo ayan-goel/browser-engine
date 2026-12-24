@@ -16,7 +16,7 @@ pub(super) fn walk<'a>(
     probe: Option<table::Probe>,
 ) -> (Flow<'a>, f64, Vec<sticky::Layer>) {
     let mut contexts = Contexts::new(block_style, probe, input.offsets);
-    let mut lines = Lines::for_block(block_style);
+    let mut lines = Lines::container(block_style);
     lines.table_probe = probe;
     let plan = &input.plan;
     let ruby = ruby::Context::new(input.doc, input.styles, &input.trimmed, plan.as_ref());

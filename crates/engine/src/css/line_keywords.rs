@@ -50,7 +50,10 @@ impl TextAlign {
     }
 }
 
-fn inherited<T, const N: usize>(tokens: &[Token<'_>], names: [(&str, T); N]) -> Option<Choice<T>> {
+pub(super) fn inherited<T, const N: usize>(
+    tokens: &[Token<'_>],
+    names: [(&str, T); N],
+) -> Option<Choice<T>> {
     let [Token::Name(word) | Token::EscapedName(word)] = tokens else {
         return None;
     };

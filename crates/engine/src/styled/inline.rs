@@ -1,5 +1,6 @@
 use super::*;
 use crate::css::{Edges, OverflowWrap};
+use std::num::NonZeroUsize;
 
 #[derive(Clone, Copy)]
 pub(super) struct InlineBox<'a> {
@@ -77,17 +78,22 @@ impl<'a> InlineBox<'a> {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-pub(super) struct Inline {
+pub(super) struct Inline<'a> {
     pub font: Font,
     pub line_height: f64,
     pub color: u32,
     pub underline: bool,
     pub wrap: OverflowWrap,
-    pub link: Option<usize>,
+    // A one-based index pays for the effect reference below, so spans
+    // and suspended lines keep their storage budgets.
+    link: Option<NonZeroUsize>,
+    // Ordinary text carries no reference and keeps the direct callback.
+    pub effect: Option<&'a crate::layout::Effect>,
+    pub inside: bool,
 }
 
-impl Inline {
-    pub fn new(style: &Computed, link: Option<usize>) -> Self {
+impl<'a> Inline<'a> {
+    pub fn new(style: &'a Computed, link: Option<usize>) -> Self {
         Self {
             font: style.font,
             line_height: style.line_height,
@@ -98,8 +104,14 @@ impl Inline {
             } else {
                 OverflowWrap::Normal
             },
-            link,
+            link: link.and_then(|i| NonZeroUsize::new(i + 1)),
+            effect: style.text_effect(),
+            inside: false,
         }
+    }
+
+    pub fn link(&self) -> Option<usize> {
+        self.link.map(|i| i.get() - 1)
     }
 }
 
@@ -107,9 +119,10 @@ impl Inline {
 pub(super) enum Part<'a> {
     Start(InlineBox<'a>),
     End,
-    Text(String, Inline),
-    Tabs(String, Inline),
-    Marker(String, Inline),
+    Indent,
+    Text(String, Inline<'a>),
+    Tabs(String, Inline<'a>),
+    Marker(String, Inline<'a>),
     Image(Replacement<'a>),
     Ruby(Box<ruby::Column<'a>>),
     Atomic(atomic::Metrics),
@@ -126,8 +139,8 @@ pub(super) struct Span<'a> {
     pub width: f64,
 }
 
-impl Span<'_> {
-    pub fn pending(text: &str, style: Inline) -> Self {
+impl<'a> Span<'a> {
+    pub fn pending(text: &str, style: Inline<'a>) -> Self {
         Self {
             part: Part::Text(text.to_owned(), style),
             width: 0.,
@@ -136,13 +149,14 @@ impl Span<'_> {
 
     pub fn measure(&mut self, measure: Measure<'_>) {
         if let Part::Text(text, style) | Part::Marker(text, style) = &self.part {
-            self.width = measure(text, style.font);
+            self.width = style.measure(text, measure);
         }
     }
 
-    pub fn append(&mut self, text: &str, style: Inline) -> bool {
+    pub fn append(&mut self, text: &str, style: Inline<'a>) -> bool {
         if let Part::Text(buffer, current) = &mut self.part
-            && *current == style
+            // The buffer already determines whether this piece starts a word.
+            && *current == (Inline { inside: current.inside, ..style })
         {
             buffer.push_str(text);
             return true;
@@ -153,7 +167,7 @@ impl Span<'_> {
     pub fn height(&self) -> f64 {
         match self.part {
             Part::Start(edge) => edge.style.line_height,
-            Part::End | Part::Atomic(_) | Part::Origin { .. } => 0.,
+            Part::End | Part::Indent | Part::Atomic(_) | Part::Origin { .. } => 0.,
             Part::Text(_, style) | Part::Tabs(_, style) | Part::Marker(_, style) => {
                 style.line_height
             }

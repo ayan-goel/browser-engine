@@ -38,7 +38,9 @@ pub(super) fn width(
     let width = match image {
         Some(picture) => picture.size(style, block, phase).0,
         None => block.dimensions(style, phase).0.unwrap_or_else(|| {
-            let text = attrs.get("alt").map_or(0., |s| measure(s, style.font));
+            let text = attrs
+                .get("alt")
+                .map_or(0., |s| style.text_width(s, measure));
             phase.width_range(style, block.width).fit(text)
         }),
     };

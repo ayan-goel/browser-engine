@@ -1,5 +1,5 @@
 use super::{Face, Font, FontError, Frame, PaintError, Painter, Rect};
-use crate::layout::Run;
+use crate::{font::Spacing, layout::Run};
 
 pub(super) fn faces() -> Result<[Face<'static>; 8], FontError> {
     Ok([
@@ -47,10 +47,23 @@ impl Painter {
         // baseline. Leave a pixel for snapping and preserve italic overhang
         // without rasterizing every distant line on a scroll.
         let margin = 2. * size * style.stretch.max(1.) + 1.;
+        let spacing = run
+            .effect
+            .as_ref()
+            .map_or_else(Spacing::default, |e| e.spacing.scaled(frame.view.scale));
+        // Negative tracking can place ink on either side of its box. Reserve
+        // the largest possible retreat before skipping the run.
+        let retreat = if spacing.letter < 0. || spacing.word < 0. {
+            let step = spacing.letter.min(0.) + spacing.word.min(0.);
+            -step * run.rendered().chars().count() as f64 * style.stretch
+        } else {
+            0.
+        };
+        let across = margin + retreat;
         if bounds.y + bounds.height + margin < clip.y
             || bounds.y - margin > clip.y + clip.height
-            || bounds.x + bounds.width + margin < clip.x
-            || bounds.x - margin > clip.x + clip.width
+            || bounds.x + bounds.width + across < clip.x
+            || bounds.x - across > clip.x + clip.width
         {
             return Ok(());
         }
@@ -61,9 +74,17 @@ impl Painter {
             face.metrics(size * style.stretch)?;
         }
         let metrics = face.metrics(size)?;
-        let mask = self.masks.get(key, size, &run.text, || {
-            Ok(face.rasterize_cached(key, &mut self.shapes, &run.text, size, &mut *cancelled)?)
-        })?;
+        let shapes = &mut self.shapes;
+        let mask = if run.effect.is_some() {
+            let text = run.rendered();
+            self.masks.spaced(key, size, spacing, &text, || {
+                Ok(face.rasterize_spaced(key, shapes, &text, size, spacing, &mut *cancelled)?)
+            })?
+        } else {
+            self.masks.get(key, size, &run.text, || {
+                Ok(face.rasterize_cached(key, shapes, &run.text, size, &mut *cancelled)?)
+            })?
+        };
         // Distribute extra leading equally above ascent and below descent.
         // Always snap ties upward numerically. Rounding away from zero would
         // move a half-pixel baseline two rows as it scrolls past the origin.

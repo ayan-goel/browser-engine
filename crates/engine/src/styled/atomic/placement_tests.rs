@@ -15,6 +15,7 @@ fn child(count: usize) -> Scene {
             height: 18.,
             font: Font::default(),
             link: Some(i),
+            effect: None,
         };
         scene.items.push(Item {
             bounds: run.bounds(),

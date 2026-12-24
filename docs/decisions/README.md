@@ -207,6 +207,7 @@
 | [228 · Offline document study](228-offline-document.md) | Offline study | M5, A03, J01–J03, S01–S03, R08, V01, one supplied synthetic page and one exact frame |
 | [229 · Pinned complex shaping](229-pinned-shaper.md) | Offline comparison | M6, R05–R09, S03, local HarfBuzz positions replayed through Rust masks |
 | [230 · Box limits](230-box-limits.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, minimum and maximum sizes across existing layout modes |
+| [231 · Text spacing and case](231-text-spacing.md) | Offline fixtures | M6, X1, R05–R09, B04–B05, S03, V01–V04, source-preserving runs, tracking after kerning and first-line indentation |
 | [237 · CT publication statement search](237-ct-statement.md) | No qualifying source | M4, F03, S03–S04, candidate Apple statements, what each binds and the closest alternative |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)

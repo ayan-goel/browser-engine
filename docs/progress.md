@@ -8,6 +8,60 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Text spacing and case
+
+**2026-12-23 · Revision 0.95-spacing.1 · M6 · X1, R05–R09, B04–B05, S03, V01–V04**
+
+[ADR 231](decisions/231-text-spacing.md) adds letter-spacing, word-spacing,
+text-transform and text-indent. Runs keep source characters. One small
+effect derives the rendered text, advance and prefix for layout, paint
+and the reader bridge. Mapping scalars in order makes an offset table
+unnecessary, at the cost of remapping when a case-mapped run is measured.
+Spacing follows kerning. Trailing letter spacing remains at line ends,
+unlike the CSS Text recommendation, so adjacent runs stay additive.
+Bidirectional text, calculations, variables and locale rules are absent.
+
+On Linux x86-64 with Rust 1.88.0 at `40fff81`, 45 of the 48
+[authored pairs](../tests/compat/text_spacing.md) failed before the
+change. All 48 and seven controls passed in debug and release. Three
+controls first failed on wrong expected values in the tests: a fitting
+40 px line, an unplanned wrap and ink outside the sampled view. The
+first engine version also exceeded the span and suspended-line budgets
+by eight bytes each. A one-based link index restored both ceilings.
+
+In each profile the [scoped checks](verification/rendering.md#text-spacing)
+passed 662 engine tests, including the 592 pinned observations, and
+the three new guest tests with the existing overflow-wrap ones. Release
+also passed the alignment, form and bundled face guests. The browser and
+protocol packages passed 171 debug tests. Strict scoped Clippy, formatting,
+documentation, the single-engine guard and staged whitespace passed.
+
+Both profiles failed the same two [paint checkpoints](decisions/071-paint-checkpoint.md)
+with `Output`. On the final guest the release diagnostic suggested
+6,293,000 fuel for both, at 35,840 then 68,480 pixels for v2 and
+37,120 then 69,760 for v4. The offsets are unchanged. Repeat on the
+combined guest before choosing new ones. Debug guest tests and the
+browser and protocol packages last ran before the final edits, which
+only changed debug formatting.
+
+Against `40fff81`, [short line](../benchmarks/short-layout.md) scenes and
+frames were byte-identical on all 11 pages at two widths. Layout made the
+same number of allocation requests. Each run grew by one pointer, which
+raised requested bytes by 0.0001–1.8%. The unmodified script stops on
+any byte difference, so the same probes were run directly. Repeated
+[cascade](../benchmarks/cascade.md) captures requested identical bytes
+except 400 more on the theme page, at equal call counts. Its paired
+median changes ranged from −7.9 to 9.7% on a shared machine at load
+5–6. Only the first narrow index row exceeded its own deviation, at
+2.6 ± 1.3%. Most rows leaned slower, so these captures cannot exclude
+a small cascade cost.
+The first cascade attempt stopped on a debug dump that showed the new
+absent field. Dumps now omit it.
+
+No full workspace suite, signed build, Mac run or live loading.
+Registration in the serial isolation run and the local corpus total
+remain for integration.
+
 ## CT publication statement search
 
 **2026-12-23 · Revision 0.96-ct.1 · M4 · F03, S03–S04**

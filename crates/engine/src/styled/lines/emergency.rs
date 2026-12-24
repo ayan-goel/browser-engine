@@ -5,7 +5,7 @@ use cuts::{Cut, cuts, fitting};
 struct Group<'s, 'a> {
     spans: &'s [Span<'a>],
     measure: Measure<'s>,
-    font: Font,
+    strut: spacing::Strut,
     hang: f64,
     intrinsic: bool,
 }
@@ -14,7 +14,7 @@ impl<'s, 'a> Group<'s, 'a> {
     fn new(
         spans: &'s [Span<'a>],
         measure: Measure<'s>,
-        font: Font,
+        strut: spacing::Strut,
         hanging: usize,
         width: f64,
         intrinsic: bool,
@@ -29,7 +29,7 @@ impl<'s, 'a> Group<'s, 'a> {
         Self {
             spans,
             measure,
-            font,
+            strut,
             hang,
             intrinsic,
         }
@@ -52,25 +52,30 @@ impl<'s, 'a> Group<'s, 'a> {
                     text.len()
                 };
                 let piece = &text[left..right];
+                let style = if left > 0 {
+                    style.after(&text[..left])
+                } else {
+                    *style
+                };
                 if piece.len() != text.len() {
-                    advance = (self.measure)(piece, style.font);
+                    advance = style.measure(piece, self.measure);
                 }
                 if let Some(line) = &mut output {
                     line.push(Span {
-                        part: Part::Text(piece.to_owned(), *style),
+                        part: Part::Text(piece.to_owned(), style),
                         width: advance,
                     });
                 }
             } else if let Some(line) = &mut output {
                 let mut next = span.clone();
-                next.position_tabs(offset + width, self.font, self.measure);
+                next.position_tabs(offset + width, self.strut, self.measure);
                 advance = next.width;
                 line.push(next);
             } else if self.hang == 0. && matches!(span.part, Part::Tabs(..)) {
                 // A counted tab can move to a different stop after a cut.
                 // Hanging tabs instead cancel against the original suffix.
                 let mut tab = span.clone();
-                tab.position_tabs(offset + width, self.font, self.measure);
+                tab.position_tabs(offset + width, self.strut, self.measure);
                 advance = tab.width;
             } else if self.intrinsic
                 && let Part::Atomic(metrics) = span.part
@@ -89,11 +94,11 @@ impl<'s, 'a> Group<'s, 'a> {
 pub(super) fn minimum(
     spans: &[Span<'_>],
     measure: Measure<'_>,
-    font: Font,
+    strut: spacing::Strut,
     hanging: usize,
     width: f64,
 ) -> f64 {
-    let group = Group::new(spans, measure, font, hanging, width, true);
+    let group = Group::new(spans, measure, strut, hanging, width, true);
     let mut breaks = cuts(spans, true).peekable();
     if breaks.peek().is_none() {
         return width - group.hang;
@@ -119,7 +124,7 @@ impl<'a> Lines<'a> {
             return false;
         }
         let mut spans = std::mem::take(&mut self.word);
-        let group = Group::new(&spans, flow.measure, self.font(), hanging, width, false);
+        let group = Group::new(&spans, flow.measure, self.strut(), hanging, width, false);
         self.place_slices(flow, &group, minimum);
         // Leave the final slice open for an ordinary separator and word.
         self.line_hang = hanging;

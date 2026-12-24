@@ -73,7 +73,7 @@ impl<'a> Suspended<'a> {
             kind: Kind::Root(id, edge),
             outer,
             wraps,
-            lines: mem::replace(lines, Lines::for_block(style)),
+            lines: mem::replace(lines, Lines::container(style)),
             flow: mem::replace(flow, child),
         }
     }

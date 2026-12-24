@@ -147,6 +147,9 @@ depth checks outside that count.
 For [24 local overflow-wrap cases](../../tests/compat/overflow_wrap.md)
 compare the ordered lines and height. Keep additional table, mask,
 depth, work and whole-run checks outside that count.
+For [48 local text spacing cases](../../tests/compat/text_spacing.md)
+compare pixels, hits and height with explicit geometry. Keep prefix,
+form, limit and guest checks outside that count.
 Separately compare [flow aliases](../decisions/118-display-flow.md)
 with the canonical block and inline scenes and CPU frames on a local fixture.
 For [list items](../decisions/145-list-flow.md), check outside marker

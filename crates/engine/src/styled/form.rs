@@ -76,7 +76,7 @@ impl<'a> Face<'a> {
             Self::Field(_, size) | Self::Password(_, size) => {
                 f64::from(size) * measure("0", style.font) + 8.
             }
-            Self::Button(text) => measure(&caption(text), style.font) + 16.,
+            Self::Button(text) => style.text_width(&caption(text), measure) + 16.,
             Self::Checkbox(_) => return (14., 14.),
             Self::Radio(_) => return (16., 16.),
         };
@@ -105,7 +105,7 @@ impl<'a> Face<'a> {
             return;
         }
         let style = edge.style;
-        let width = (flow.measure)(&text, style.font);
+        let width = style.text_width(&text, flow.measure);
         // A small internal gutter protects italic ink from the frame. Clip
         // both painting and hits, even when the full advance exceeds the box.
         let gap = 4_f64.min(bounds.width / 4.);
@@ -130,6 +130,7 @@ impl<'a> Face<'a> {
             height: style.line_height,
             font: style.font,
             link: edge.link,
+            effect: style.owned_effect(),
         };
         flow.scene.items.push(Item {
             bounds: run.bounds(),

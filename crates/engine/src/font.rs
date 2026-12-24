@@ -12,6 +12,7 @@ mod sfnt;
 mod shape;
 mod shapes;
 mod simple;
+mod spacing;
 
 #[cfg(test)]
 mod metrics_tests;
@@ -29,6 +30,7 @@ pub use raster::Mask;
 use sfnt::{Directory, signed, unsigned};
 pub(crate) use shape::{MAX_SCALARS, is_mark};
 pub(crate) use shapes::Shapes;
+pub use spacing::Spacing;
 
 const SERIF: &[u8] = include_bytes!("font/fixture/LiberationSerif-Regular.ttf");
 

@@ -86,7 +86,7 @@ impl<'a> Entry<'a> {
             pending.push(Visit::MeasureBox(id));
         }
         contexts.block_style = style;
-        lines.block_style = Some(style);
+        lines.enter(style);
         if let Some(anchor) = id_attr {
             flow.scene
                 .anchors

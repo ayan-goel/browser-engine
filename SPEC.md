@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.96-ct.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-spacing.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -584,6 +584,13 @@ owner and the ordinary service builds separate.
   Inherit [overflow-wrap](docs/decisions/194-overflow-wrap.md) as normal
   (initial), anywhere or break-word. Cascade word-wrap as the same property.
   Reject unsupported values as a unit. Expose `Computed::overflow_wrap()`.
+  Inherit [text spacing and case](docs/decisions/231-text-spacing.md).
+  Accept normal or signed px, em and rem for `letter-spacing` and
+  `word-spacing`, one signed length or percentage for `text-indent` and
+  none, uppercase, lowercase or capitalize for `text-transform`. Reject
+  other values as a unit. Reset all four on form controls by default.
+  Map case through standard scalar mappings, at most three scalars for
+  each source scalar, and keep the source for every text consumer.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -715,6 +722,14 @@ owner and the ordinary service builds separate.
   breaks from alignment but retain their painted and linked advances.
   Count fitting whitespace on forced and final lines and keep overflowing
   lines at the leading edge. Defer justification and other directions.
+  Add [letter spacing](docs/decisions/231-text-spacing.md) after every
+  Latin cluster and word spacing after each space or no-break space.
+  Retain kerning. Measure, wrap, paint, underline and hit-test the
+  rendered characters. Search, copy and expose the source characters,
+  mapping each source prefix to its rendered advance. Never divide one
+  source letter's expansion. Indent only the first formatted line of a
+  block container and count that advance in fitting, alignment and
+  intrinsic widths. Count rendered scalars against the 4,096 run limit.
   In styled horizontal lines, keep ordinary break opportunities first.
   With anywhere or break-word, split a still overflowing identifier or link
   between complete Latin clusters on a fresh line. Preserve combining marks,
@@ -1265,6 +1280,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-spacing.1 | 2026-12-23 | [Text spacing and case](docs/progress.md#text-spacing-and-case) add tracking, word spacing, case mapping and first-line indentation while runs keep their source text (M6, X1, R05–R09, B04–B05, S03, V01–V04). |
 | 0.96-ct.1 | 2026-12-23 | [CT publication statement search](docs/progress.md#ct-publication-statement-search) found no Apple statement binding the exact list to its publication time (M4, F03, S03–S04). No trust or gate change. |
 | 0.95-limits.1 | 2026-12-23 | [Box limits](docs/progress.md#box-limits) add minimum and maximum sizes to existing layout modes (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-document.1 | 2026-12-23 | [Offline document study](docs/progress.md#offline-document-study) checks a single runtime fixture and final frame in a disposable worker (M5, A03, J01–J03, S01–S03, R08, V01). |

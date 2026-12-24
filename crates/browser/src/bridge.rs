@@ -119,7 +119,7 @@ pub unsafe extern "C" fn reader_prefix(
         }
         end += c.len_utf8();
     }
-    s.painter.measure(&run.text[..end], run.font)
+    run.prefix(end, &|text, font| s.painter.measure(text, font))
 }
 
 /// # Safety

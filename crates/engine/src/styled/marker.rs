@@ -88,7 +88,7 @@ fn label(style: &Computed, ordinal: i64, suffix: &str) -> Option<String> {
     }
 }
 
-pub(super) fn inside(edge: InlineBox<'_>, ordinal: i64) -> Option<inline::Span<'static>> {
+pub(super) fn inside(edge: InlineBox<'_>, ordinal: i64) -> Option<inline::Span<'_>> {
     // CSS Lists gives the marker preformatted whitespace. Its suffix is
     // measured and hittable even on an empty item. Keep the run separate
     // so neither collapsing nor shaping can merge it into authored text.
@@ -115,7 +115,7 @@ pub(super) fn emit(
     let text = label(style, ordinal, "")?;
     // The gap is outside the border. Keep it out of both the hit region
     // and line breaking so the content column survives multi-digit labels.
-    let width = (flow.measure)(&text, style.font);
+    let width = style.text_width(&text, flow.measure);
     let run = Run {
         text,
         font: style.font,
@@ -124,6 +124,7 @@ pub(super) fn emit(
         width,
         height: style.line_height,
         link,
+        effect: style.owned_effect(),
     };
     let scene = &mut flow.scene;
     scene.items.push(Item {

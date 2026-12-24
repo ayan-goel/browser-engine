@@ -1,5 +1,5 @@
 use super::PaintError;
-use crate::font::Mask;
+use crate::font::{Mask, Spacing};
 use std::collections::VecDeque;
 
 const MAX_RUNS: usize = 512;
@@ -8,6 +8,7 @@ const MAX_BYTES: usize = 16 << 20;
 struct Entry {
     face: usize,
     size: f64,
+    spacing: Spacing,
     text: String,
     mask: Mask,
 }
@@ -32,13 +33,26 @@ impl Masks {
         text: &str,
         rasterize: impl FnOnce() -> Result<Mask, PaintError>,
     ) -> Result<&Mask, PaintError> {
+        self.spaced(face, size, Spacing::default(), text, rasterize)
+    }
+
+    /// Key rendered text and physical spacing, never the source characters.
+    pub fn spaced(
+        &mut self,
+        face: usize,
+        size: f64,
+        spacing: Spacing,
+        text: &str,
+        rasterize: impl FnOnce() -> Result<Mask, PaintError>,
+    ) -> Result<&Mask, PaintError> {
         // Scroll and recoloring change placement and blending only. Exact
         // physical size and face identity prevent zoom or style aliasing.
-        if let Some(i) = self
-            .entries
-            .iter()
-            .position(|entry| entry.face == face && entry.size == size && entry.text == text)
-        {
+        if let Some(i) = self.entries.iter().position(|entry| {
+            entry.face == face
+                && entry.size == size
+                && entry.spacing == spacing
+                && entry.text == text
+        }) {
             return Ok(&self.entries[i].mask);
         }
 
@@ -48,6 +62,7 @@ impl Masks {
         let entry = Entry {
             face,
             size,
+            spacing,
             text: text.into(),
             mask,
         };

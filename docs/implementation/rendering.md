@@ -189,6 +189,14 @@ or pixel length from [computed_line_height()](../../crates/engine/src/css/comput
 Layout still reads used pixels from `line_height`. The [line tag](../decisions/180-line-normal.md)
 shares a byte with [text alignment](../decisions/189-text-align.md)
 and [overflow-wrap](../decisions/194-overflow-wrap.md).
+[Text spacing and case](../decisions/231-text-spacing.md) share one
+[optional value](../../crates/engine/src/css/text_spacing.rs) in the
+style extension. [Inline spans](../../crates/engine/src/styled/spacing.rs)
+borrow it and scene runs own a small [effect](../../crates/engine/src/layout/effect.rs)
+that derives rendered text and advances from the source. The
+[shaper](../../crates/engine/src/font/spacing.rs) moves glyph pens after
+kerning. A [leading span](../../crates/engine/src/styled/lines/indent.rs)
+holds the first-line indentation.
 Expression trees expire with the cascade. The [line builder](../../crates/engine/src/styled/lines.rs)
 tracks pending and committed pre-wrap suffix lengths. The
 [fragment emitter](../../crates/engine/src/styled/fragments.rs) shifts

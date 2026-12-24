@@ -101,7 +101,7 @@ impl<'a> Contexts<'a> {
             .push(lines.finish_block(flow, Default::default()));
         flow.contain_floats();
         self.block_style = grid.open(flow, self.block_style, pending, width, widths);
-        lines.block_style = Some(self.block_style);
+        lines.enter(self.block_style);
     }
 
     pub fn resume(
@@ -128,17 +128,17 @@ impl<'a> Contexts<'a> {
                 lines.finish(flow, None);
                 flow.contain_floats();
                 self.block_style = captions.advance(flow, pending);
-                lines.block_style = Some(self.block_style);
+                lines.enter(self.block_style);
             }
             Visit::Flex(cursor) => {
                 self.block_style = cursor.advance(flow, lines, pending, sizes, &mut self.grids);
-                lines.block_style = Some(self.block_style);
+                lines.enter(self.block_style);
             }
             Visit::Table(cursor) => {
                 lines.finish(flow, None);
                 flow.contain_floats();
                 self.block_style = cursor.advance(flow, pending);
-                lines.block_style = Some(self.block_style);
+                lines.enter(self.block_style);
             }
             Visit::GridRow => self
                 .grids
@@ -227,7 +227,7 @@ impl<'a> Contexts<'a> {
                         .close(self.suspended.len(), &start, self.block_style, flow);
                 }
                 self.block_style = outer;
-                lines.block_style = Some(outer);
+                lines.leave(outer);
             }
         }
     }

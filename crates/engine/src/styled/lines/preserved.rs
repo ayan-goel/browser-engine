@@ -1,10 +1,11 @@
 use super::*;
+use spacing::Strut;
 
-impl Lines<'_> {
+impl<'a> Lines<'a> {
     pub(super) fn preserved(
         &mut self,
         mut text: &str,
-        style: Inline,
+        style: Inline<'a>,
         mode: WhiteSpace,
         flow: &mut Flow<'_>,
     ) {
@@ -41,7 +42,7 @@ impl Lines<'_> {
         &mut self,
         mut spaces: &str,
         tabs: bool,
-        style: Inline,
+        style: Inline<'a>,
         mode: WhiteSpace,
         flow: &mut Flow<'_>,
     ) {
@@ -59,11 +60,17 @@ impl Lines<'_> {
                 // in the pinned fonts. Batch those that fit, avoiding a
                 // quadratic scan of every prefix. Always try at least one.
                 let step = if tabs {
-                    tab_grid(self.font(), style.font, flow.measure).2
+                    tab_grid(self.strut(), style.font, flow.measure).2
                 } else {
-                    (flow.measure)(" ", style.font)
+                    style.measure(" ", flow.measure)
                 };
-                let fit = ((flow.line_width() - self.width) / step) as usize;
+                // Negative tracking can cancel the stride. Every remaining
+                // separator then fits, so the batch still ends the run.
+                let fit = if step > 0. {
+                    ((flow.line_width() - self.width) / step) as usize
+                } else {
+                    spaces.len()
+                };
                 fit.clamp(1, spaces.len() - 1)
             };
             if tabs {
@@ -89,15 +96,15 @@ impl Lines<'_> {
     }
 }
 
-fn tab_grid(block: Font, inline: Font, measure: Measure<'_>) -> (f64, f64, f64) {
-    let step = 8. * measure(" ", block);
+fn tab_grid(block: Strut, inline: Font, measure: Measure<'_>) -> (f64, f64, f64) {
+    let step = (8. * (measure(" ", block.font) + block.extra)).max(0.);
     let minimum = measure("0", inline) / 2.;
     let stride = if step < minimum { 2. * step } else { step };
     (step, minimum, stride)
 }
 
 impl Span<'_> {
-    pub(super) fn position_tabs(&mut self, x: f64, block_font: Font, measure: Measure<'_>) {
+    pub(super) fn position_tabs(&mut self, x: f64, block: Strut, measure: Measure<'_>) {
         let Part::Tabs(blanks, style) = &self.part else {
             return;
         };
@@ -107,7 +114,7 @@ impl Span<'_> {
             self.width = f64::INFINITY;
             return;
         }
-        let (step, minimum, stride) = tab_grid(block_font, style.font, measure);
+        let (step, minimum, stride) = tab_grid(block, style.font, measure);
         if step == 0. {
             self.width = 0.;
             return;
@@ -135,7 +142,7 @@ pub(super) fn fit_width(
             break;
         }
         match &span.part {
-            Part::Start(_) | Part::End | Part::Origin { .. } => continue,
+            Part::Start(_) | Part::End | Part::Indent | Part::Origin { .. } => continue,
             Part::Ruby(_) | Part::Atomic(_) | Part::Image(_) | Part::Marker(..) => break,
             Part::Tabs(blanks, _) => {
                 count = count.saturating_sub(blanks.len());
@@ -151,7 +158,7 @@ pub(super) fn fit_width(
                 }
                 width -= span.width;
                 if !prefix.is_empty() {
-                    width += measure(prefix, style.font);
+                    width += style.measure(prefix, measure);
                     break;
                 }
             }

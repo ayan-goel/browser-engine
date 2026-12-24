@@ -127,13 +127,16 @@ pub(super) fn resolve<'a>(
         let (solid, colors) = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);
-        if specified.visual.is_some() || colors.is_some() {
+        let draft = specified.visual.as_ref().map(|v| v.text);
+        let text = text_spacing::resolve(draft, control.is_some(), parent, em, rem);
+        if specified.visual.is_some() || colors.is_some() || text.is_some() {
             let mut effects = specified
                 .visual
                 .map_or_else(visual::Effects::default, |draft| {
                     draft.resolve(&result, parent, rem)
                 });
             effects.colors = colors;
+            effects.text = text;
             result.set_effects(effects);
         }
         let child_context = context.descend(specified.inline_size, &result);

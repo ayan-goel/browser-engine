@@ -1,7 +1,7 @@
 # Rendering and fixture formats
 
 **R05 escapes.** Recognize simple and hexadecimal CSS escapes in RGB, RGBA,
-HSL and HSLA function names, `text-align`, `overflow-wrap`, `word-wrap` and `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
+HSL and HSLA function names, `text-align`, `letter-spacing`, `word-spacing`, `text-transform`, `text-indent`, `overflow-wrap`, `word-wrap` and `float` values, supported `list-style-type` keywords and the [table roles](../decisions/172-table-flow.md) alongside display
 keywords `flex`, `inline-flex`, `grid`, `inline-grid`, `inline-block`, `flow`, `flow-root`, `block`, `inline`, `run-in`, `list-item`, `contents`,
 `ruby`, `ruby-base` and `ruby-text`.
 Consume at most one optional whitespace terminator after a hex escape.
@@ -317,6 +317,41 @@ inside the first fragment. Include the suffix in line fitting and link
 hits. Keep an immediately following word with the marker and keep
 the marker with a directly marked atomic image. Preserve focus on
 marker-only links. Omit the run and its advance for marker type none.
+
+## Text spacing and case
+
+Inherit four [text properties](../decisions/231-text-spacing.md).
+
+| Property | Values | Computed accessor |
+| --- | --- | --- |
+| letter-spacing | normal or a signed px, em or rem length | `letter_spacing()` in pixels |
+| word-spacing | normal or a signed px, em or rem length | `word_spacing()` in pixels |
+| text-transform | none, uppercase, lowercase or capitalize | `text_transform()` |
+| text-indent | a signed px, em or rem length or a percentage | `text_indent()` |
+
+Accept bare zero as a length. Resolve em against the declaring element's
+font and inherit the pixels. Ignore a declaration with any other value,
+including `calc()`, `var()`, percentage spacing, several transforms or
+the indentation keywords. Form controls start from the initial values
+and accept the first three on their own label.
+
+`Run::text` holds source characters. `Run::rendered()` returns the
+painted characters. `Run::prefix(end, measure)` returns the advance
+before a source byte offset on a scalar boundary. The optional
+`Run::effect` is absent when both texts and advances agree. Custom
+measurement functions receive rendered text without spacing.
+
+Add letter spacing after every base with its marks, including the last
+on a line. Skip zero-width format characters. Add word spacing after
+U+0020 and U+00A0. Keep kerning. Clamp a run's advance at zero.
+Capitalize the first alphanumeric scalar of each word. Apostrophes,
+full stops, underscores, soft hyphens and marks do not end a word, and
+inline edges, line cuts and ruby columns do not start one.
+
+Indent the first line that contains content or a forced break. Skip
+anonymous lines after a child block. Resolve a percentage against the
+containing content width, or zero in an intrinsic pass. The indentation
+has no paint or hit of its own.
 
 ## Bundled faces
 

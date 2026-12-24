@@ -1,7 +1,7 @@
 use super::{
     Bounds, Font,
     FontError::*,
-    Result,
+    Result, Spacing,
     shapes::{Shape, Shapes, Work},
 };
 use std::sync::Arc;
@@ -85,12 +85,28 @@ impl Font<'_> {
         shapes: &mut Shapes,
         text: &str,
         px: f64,
+        cancelled: impl FnMut() -> bool,
+    ) -> Result<Mask> {
+        self.rasterize_spaced(face, shapes, text, px, Spacing::default(), cancelled)
+    }
+
+    /// Spacing uses the same physical pixels as the font size.
+    pub(crate) fn rasterize_spaced(
+        &self,
+        face: usize,
+        shapes: &mut Shapes,
+        text: &str,
+        px: f64,
+        spacing: Spacing,
         mut cancelled: impl FnMut() -> bool,
     ) -> Result<Mask> {
         if cancelled() {
             return Err(Cancelled);
         }
-        let run = self.shape(text, px)?;
+        let mut run = self.shape(text, px)?;
+        if spacing != Spacing::default() {
+            spacing.apply(text, &mut run);
+        }
         let scale = self.scale(px)?;
         render(run.glyphs, run.advance, scale, cancelled, |glyph, work| {
             let shape = shapes.get(self, face, px, glyph.id, scale, work)?;

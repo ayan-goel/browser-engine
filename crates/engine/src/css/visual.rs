@@ -21,6 +21,7 @@ pub(super) struct Draft {
     pub radius: super::declaration::Choice<super::radius::Radius>,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
     pub limits: super::limits::Draft,
+    pub text: super::text_spacing::Draft,
 }
 
 impl Draft {
@@ -47,11 +48,12 @@ impl Draft {
             radius,
             colors: None,
             limits: self.limits.resolve(output, parent, rem),
+            text: None,
         }
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub(crate) struct Effects {
     pub overflow: super::Overflow,
     pub sticky: super::sticky::Offsets,
@@ -61,6 +63,29 @@ pub(crate) struct Effects {
     pub gradient: Option<super::Linear>,
     // Boxed so other decorated elements pay for one pointer.
     pub limits: Option<Box<super::limits::Limits>>,
+    /// Shared by every descendant that inherits the same values.
+    pub text: Option<std::sync::Arc<super::text_spacing::TextStyle>>,
+}
+
+// Replay compares these dumps across revisions, including decorated
+// elements that have no text effect or size limits.
+impl std::fmt::Debug for Effects {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut s = f.debug_struct("Effects");
+        s.field("overflow", &self.overflow)
+            .field("sticky", &self.sticky)
+            .field("transform", &self.transform)
+            .field("radius", &self.radius)
+            .field("colors", &self.colors)
+            .field("gradient", &self.gradient);
+        if let Some(limits) = &self.limits {
+            s.field("limits", limits);
+        }
+        if let Some(text) = &self.text {
+            s.field("text", text);
+        }
+        s.finish()
+    }
 }
 
 // Keep the original full-precision payload inline for ordinary boxes.

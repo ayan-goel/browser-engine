@@ -22,6 +22,7 @@ mod position;
 mod replacement;
 mod ruby;
 mod run_in;
+mod spacing;
 mod sticky;
 mod table;
 mod transform;

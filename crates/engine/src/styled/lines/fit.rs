@@ -15,12 +15,12 @@ impl<'a> Lines<'a> {
         if flow.floats.is_some() {
             // Tabs use the containing block origin, even when an exclusion
             // displaces the first word or the group moves to another band.
-            let font = self.font();
+            let strut = self.strut();
             let mut offset = flow.line_offset();
             loop {
                 width = 0.;
                 for span in &mut self.word {
-                    span.position_tabs(offset + width, font, flow.measure);
+                    span.position_tabs(offset + width, strut, flow.measure);
                     width += span.width;
                 }
                 let fit = if hanging > 0 {
@@ -49,15 +49,18 @@ impl<'a> Lines<'a> {
         // every prefix of a long nowrap sequence would be quadratic.
         self.trailing = None;
         let hanging = std::mem::take(&mut self.pending_hang);
+        if self.indents {
+            self.indent_first(flow);
+        }
         if let Some(probe) = &mut flow.atomic.probe {
             self.measure_group(probe, flow.measure, hanging);
             return;
         }
-        let font = self.font();
+        let strut = self.strut();
         let mut standalone = 0.;
         for span in &mut self.word {
             span.measure(flow.measure);
-            span.position_tabs(standalone, font, flow.measure);
+            span.position_tabs(standalone, strut, flow.measure);
             standalone += span.width;
         }
         let space = self.separator.take();
@@ -108,7 +111,7 @@ impl<'a> Lines<'a> {
                 }
             }
             let mut next = span.clone();
-            next.position_tabs(offset + candidate, font, flow.measure);
+            next.position_tabs(offset + candidate, strut, flow.measure);
             candidate += next.width;
             if let Some(last) = tail.replace(next) {
                 merged.push(last);

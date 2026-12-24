@@ -3,6 +3,7 @@ pub(super) use blocks::Continuation;
 mod content;
 mod emergency;
 mod fit;
+mod indent;
 mod intrinsic;
 mod preserved;
 
@@ -19,8 +20,8 @@ enum Next {
 
 // A collapsed space may fall inside a box that opens or closes at
 // the break. Keep its position relative to edges until the word fits.
-struct Space {
-    style: Inline,
+struct Space<'a> {
+    style: Inline<'a>,
     openings: usize,
     closings: usize,
     wraps: bool,
@@ -43,9 +44,11 @@ pub(super) struct Lines<'a> {
     word: Vec<Span<'a>>,
     opening: Vec<InlineBox<'a>>,
     active: Vec<Fragment<'a>>,
-    separator: Option<Space>,
-    space: Option<Space>,
+    separator: Option<Space<'a>>,
+    space: Option<Space<'a>>,
     suppress_space: bool,
+    // The next line is its container's first and may take an indentation.
+    indents: bool,
     after_image: bool,
     boundary_wraps: Option<bool>,
     content_count: usize,
@@ -164,6 +167,7 @@ impl<'a> Lines<'a> {
             );
             self.width = 0.;
             self.line_hang = 0;
+            self.indents = false;
         }
     }
 }

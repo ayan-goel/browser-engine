@@ -80,6 +80,7 @@ impl<'a> Flow<'a> {
                 height: (style.font.size * 1.25).ceil(),
                 font: style.font,
                 link: style.link,
+                effect: None,
             });
         }
 
@@ -102,6 +103,7 @@ impl<'a> Flow<'a> {
             self.scene.runs.push(Run {
                 width: (self.measure)(&prefix, first.font),
                 text: prefix,
+                effect: None,
                 ..*first
             });
             first.width = (self.measure)(&first.text, first.font);
@@ -183,6 +185,7 @@ impl Flow<'_> {
             height: (font.size * 1.25).ceil(),
             font,
             link: None,
+            effect: None,
         });
         self.line_start = self.scene.runs.len();
     }
