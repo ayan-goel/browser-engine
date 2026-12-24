@@ -17,7 +17,7 @@ mod schedule;
 mod size;
 mod wrap;
 pub(super) use align::{Aside, Layer, shift};
-pub(super) use items::collect;
+pub(super) use items::{collect, in_flow};
 pub(super) use justify::Spacing;
 pub(super) use schedule::{Context, contents};
 
@@ -49,6 +49,7 @@ pub(super) struct Cursor<'a> {
     // Line ends. Empty for a container that never wraps.
     breaks: Vec<usize>,
     next: usize,
+    turns: column::Turns,
     outer: Option<Block>,
     heights: Bounds,
     natural: f64,
@@ -57,32 +58,6 @@ pub(super) struct Cursor<'a> {
     previous: Option<f64>,
     // Present only if some item can move across the line.
     aside: Option<align::Aside>,
-}
-
-/// The children that take part in layout, across boxless wrappers.
-pub(super) fn in_flow<'a>(
-    parent: Entry<'a>,
-    input: &'a Input<'a>,
-    flow: &mut Flow<'a>,
-) -> Vec<Entry<'a>> {
-    let mut children = parent.children(input);
-    // A positioned child contributes neither a flex basis nor a text
-    // boundary. Default alignment puts its static origin at content start.
-    children.retain(|entry| {
-        if input
-            .styles
-            .get(&entry.id)
-            .is_some_and(Computed::positioned)
-        {
-            if flow.atomic.probe.is_none() {
-                position::capture(&mut flow.scene, &flow.block, entry.id, entry.link);
-            }
-            false
-        } else {
-            true
-        }
-    });
-    children
 }
 
 pub(super) fn row<'a>(
@@ -97,6 +72,7 @@ pub(super) fn row<'a>(
     let mut items = items::collect(&children, style, input, flow, sizes);
     let mut intrinsic = Widths::default();
     let mut aside = None;
+    let mut turns = column::Turns::default();
     let mut breaks = Vec::new();
     if flow.atomic.probe.is_none() {
         if !style.direction.vertical() {
@@ -125,6 +101,7 @@ pub(super) fn row<'a>(
             }
         }
         aside = align::Aside::needed(&items, style);
+        turns = column::Turns::new(&items, &flow.block);
     } else if !style.direction.vertical() {
         // Percentage gaps have no basis yet. Fixed ones separate items
         // unless every one can take a line of its own.
@@ -141,6 +118,7 @@ pub(super) fn row<'a>(
         items,
         breaks,
         next: 0,
+        turns,
         outer: None,
         heights,
         natural: 0.,
@@ -166,7 +144,7 @@ impl<'a> Cursor<'a> {
             lines.finish(flow, None);
             lines.marker = None;
             flow.contain_floats();
-            let item = &self.items[self.next - 1];
+            let item = &self.items[self.turns.item(self.next - 1)];
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 let content = std::mem::take(probe).widths;
                 sizes
@@ -198,7 +176,11 @@ impl<'a> Cursor<'a> {
             }
             flow.block = parent;
         }
-        let Some(item) = self.items.get_mut(self.next) else {
+        if self.turns.ready(self.next) {
+            self.flex_waiting(&flow.block);
+        }
+        let turn = self.turns.item(self.next);
+        let Some(item) = self.items.get_mut(turn) else {
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 sizes.boxes.insert(self.parent.id, self.intrinsic);
                 probe.widths.include(self.intrinsic);
@@ -233,7 +215,7 @@ impl<'a> Cursor<'a> {
             parent: self.parent.inherited,
             children: &self.children,
         };
-        let item = &mut self.items[self.next];
+        let item = &mut self.items[turn];
         let style = contents(item, context, flow, lines, pending, sizes, grids);
         self.next += 1;
         pending[resume] = Visit::Flex(self);

@@ -163,3 +163,59 @@ fn a_wide_wrapped_list_keeps_source_order_and_reflows() {
         assert_eq!((run.x, run.y, run.link), (cell.0, cell.1, Some(index)));
     }
 }
+
+#[test]
+fn a_column_item_that_ignores_its_contents_shows_them_its_flexed_height() {
+    let column = |main: &str, body: &str| {
+        texts(&format!(
+            "<main style='display:flex;flex-direction:column;{main}'><i>H</i>\
+             <div style='{body}'><p style='margin:0;height:50%'>P</p>Q</div><i>F</i></main>"
+        ))
+    };
+    let rows = |q, f| {
+        [
+            at("H", 0., 0.),
+            at("P", 0., 10.),
+            at("Q", 0., q),
+            at("F", 0., f),
+        ]
+    };
+    // Between two rows of text the body grows to 80 px or shrinks to it.
+    let tall = "height:100px";
+    assert_eq!(column(tall, "flex:1;min-height:0"), rows(50., 90.));
+    assert_eq!(column(tall, "height:200px;min-height:0"), rows(50., 90.));
+    assert_eq!(
+        column(tall, "flex:1;min-height:0;max-height:40px"),
+        rows(30., 50.)
+    );
+    // An automatic minimum or container height still needs the contents.
+    assert_eq!(column(tall, "flex:1"), rows(20., 90.));
+    assert_eq!(
+        column("min-height:100px", "flex:1;min-height:0"),
+        rows(20., 90.)
+    );
+}
+
+#[test]
+fn late_column_items_nest_and_keep_source_order() {
+    let fill = "display:flex;flex-direction:column;flex:1;min-height:0";
+    let scene = render(&format!(
+        "<main style='display:flex;flex-direction:column;height:100px'>\
+         <div style='{fill}'><a href=one style='display:flex;align-items:center;flex:1;min-height:0'>A</a>\
+         <a href=two>B</a></div><a href=three>C</a></main>"
+    ));
+    let runs: Vec<_> = scene
+        .runs
+        .iter()
+        .map(|r| (r.text.as_str(), r.y, r.link))
+        .collect();
+    // The inner box keeps 90 px and centers A in the 80 px above B.
+    let expected = [
+        ("A", 35., Some(0)),
+        ("B", 80., Some(1)),
+        ("C", 90., Some(2)),
+    ];
+    assert_eq!(runs, expected);
+    let links: Vec<_> = scene.items.iter().filter_map(|i| i.link).collect();
+    assert!(links.is_sorted(), "{links:?}");
+}

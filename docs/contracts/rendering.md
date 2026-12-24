@@ -258,7 +258,9 @@ as start. Baseline alignment acts as start. An automatic container
 height leaves no space to distribute. Start and end keep their physical
 edge under reversal, while normal, flex-start and flex-end follow it.
 Form controls keep their natural height. A child's percentage height
-does not see a height set by column flexing.
+sees a height set by column flexing only if the column's height is
+definite and the item has an explicit minimum height and a definite
+basis. An item with an automatic minimum exposes its declared height.
 
 `flex-wrap` accepts nowrap, wrap and wrap-reverse. `flex-flow` takes
 a direction, a wrap keyword or both in either order and resets the

@@ -1,6 +1,32 @@
 use super::*;
 use crate::css::Flex;
 
+/// The children that take part in layout, across boxless wrappers.
+pub(in crate::styled) fn in_flow<'a>(
+    parent: Entry<'a>,
+    input: &'a Input<'a>,
+    flow: &mut Flow<'a>,
+) -> Vec<Entry<'a>> {
+    let mut children = parent.children(input);
+    // A positioned child contributes neither a flex basis nor a text
+    // boundary. Default alignment puts its static origin at content start.
+    children.retain(|entry| {
+        if input
+            .styles
+            .get(&entry.id)
+            .is_some_and(Computed::positioned)
+        {
+            if flow.atomic.probe.is_none() {
+                position::capture(&mut flow.scene, &flow.block, entry.id, entry.link);
+            }
+            false
+        } else {
+            true
+        }
+    });
+    children
+}
+
 pub(in crate::styled) fn collect<'a>(
     children: &[Entry<'a>],
     parent: &Flex,

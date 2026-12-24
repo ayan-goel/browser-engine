@@ -90,11 +90,17 @@ each item once at its used width in its own scene, then run the same line
 function on heights and append. The automatic minimum is the measured
 content, capped by a declared height.
 
-Growing an item therefore stretches its box and decoration without
-laying out its children again. A percentage height or a nested centered
-flex box inside a grown item sees the item's own declared height, not
-the flexed one. A second pass would fix this at a cost that doubles
-with each nested column. Controls paint their face while formatting, so
+Growing such an item stretches its box and decoration without laying
+out its children again. Some items never needed their contents. In a
+column of definite height, an item with a definite basis and an explicit
+minimum, such as `flex:1;min-height:0`, [waits](../../crates/engine/src/styled/flex/column.rs)
+until the others are formatted. The column then settles, and the item is
+formatted once with its flexed height as definite. Percentage children
+and nested centered boxes fill it. Append in source order as before.
+
+An item with an automatic minimum must be measured first, so its children
+still see only a declared height. Specified layout formats it twice. That
+cost doubles with each nested column, so this case stays open. Controls paint their face while formatting, so
 their height never flexes. A nested flex box with a declared height
 counts that height as content. These gaps stay open.
 
@@ -148,7 +154,7 @@ gaps to zero. The single column has no column gap.
 
 Positioned children keep their static origin at the content start.
 Grid item alignment stays open. Overflow still applies only to
-[ordinary blocks](212-overflow.md). There is no `order` property. Items receive no percentage reflow after
+[ordinary blocks](212-overflow.md). There is no `order` property. Measured items receive no percentage reflow after
 stretching. The document, font, hit, geometry, memory and fuel limits
 are unchanged, as are the UI, permissions, network, scripts and distribution.
 

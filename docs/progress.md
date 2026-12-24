@@ -8,6 +8,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Definite column item heights
+
+**2026-12-24 · Revision 0.99-grid.2 · M6 · X1, R05–R09, S03, V01–V04**
+
+Partly close the column gap in [ADR 232](decisions/232-flex-layout.md#columns).
+In a flex column of definite height, an item with a definite basis and an
+explicit minimum height now formats after its siblings, once, with its
+flexed height definite. An item with an automatic minimum, including plain
+`flex:1`, still exposes only its declared height. Formatting it twice
+was rejected because the cost doubles with each nested column.
+
+On Linux the full engine suite passed 764 tests in debug. The library and
+seven affected integration groups passed 612 in release. The rebuilt guest
+matched native bytes in 36 release tests across eight groups. All seven
+paint-checkpoint library tests passed without moving an offset. Strict
+scoped Clippy passed in both engine profiles and for both guest tests, as
+did formatting, the source guard and the document check. The workspace
+suite, serial isolation run and Mac were not run.
+
 ## Explicit grid tracks
 
 **2026-12-24 · Revision 0.99-grid.1 · M6 · X1, R05–R09, S03, V01–V04**

@@ -895,7 +895,8 @@ owner and the ordinary service builds separate.
   stretched sizes, line breaking and automatic container heights by them.
   Reversal moves boxes only. Paint, text, links and targets stay in
   source order. Size column widths before formatting and settle heights
-  from the measured content. For rows, keep the following rules.
+  from the measured content. Format items that ignore their contents last,
+  with their flexed height definite. For rows, keep the following rules.
   Group contiguous text into anonymous items and omit whitespace-only
   groups. Measure preferred and minimum widths, shrink proportionally
   down to content floors and allow overflow. Stretch automatic heights
@@ -1434,6 +1435,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.99-grid.2 | 2026-12-24 | [Definite column item heights](docs/progress.md#definite-column-item-heights) let children of a flexed item resolve percentages when its size ignores them (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-grid.1 | 2026-12-24 | [Explicit grid tracks](docs/progress.md#explicit-grid-tracks) add sized and repeated tracks, placement and alignment to offline grids under the slot budget (M6, X1, R05–R09, S03, V01–V04). |
 | 1.00-bound.1 | 2026-12-24 | [Bound broker study after the worker contract](docs/progress.md#bound-broker-study-after-the-worker-contract) corrects how that study stops its child (M4, A03, S01–S04). No product or gate change. |
 | 1.00 | 2026-12-24 | [Local file and verified workers](docs/progress.md#local-file-and-verified-workers) joins the picked local page and the approved worker launch (M4, M5, M7, A03, B12, J01–J03, N01–N02, S01–S04). |

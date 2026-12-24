@@ -62,7 +62,8 @@ settle once the other items are done. Items only in those rows format last
 with a definite height, so percentage children resolve and nested centered
 boxes fill the row. A plain `1fr` keeps its automatic minimum and must see
 the contents first. A second format would close that case at a cost that
-doubles with every nested grid.
+doubles with every nested grid. [Flex columns](232-flex-layout.md#columns)
+follow the same rule for items with an explicit minimum height.
 
 Percentage rows under an automatic height first act as auto and then
 resolve against the result. Percentage gaps stay zero there, as in ADR 232.

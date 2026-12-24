@@ -137,3 +137,19 @@ fn style_masks_release_limits_on_flexible_links() {
         check(html, sheet, mask, &boxes);
     }
 }
+
+#[test]
+fn style_masks_give_children_the_final_height_of_a_column_item() {
+    let html = "<style>div{min-height:0}</style><main><a id=one href=one></a>\
+        <div style='flex:1'><a id=two href=two></a></div></main>";
+    let sheet = "main{display:flex;flex-direction:column;height:100px}\
+        #one{height:20px}#two{display:block;height:50%}div{flex:0 0 40px}";
+    // Without the minimum the percentage has no basis and stays empty.
+    for (mask, height) in [(0, 40), (1, 0), (2, 20), (3, 0)] {
+        let boxes = [
+            ("one", RED, [0, 0, 120, 20]),
+            ("two", BLUE, [0, 20, 120, height]),
+        ];
+        check(html, sheet, mask, &boxes);
+    }
+}
