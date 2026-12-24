@@ -10,12 +10,12 @@ import unittest
 from unittest.mock import patch
 
 import issuers
-from publishers import TARGETS, digest
+from publishers import digest
 from refresh import reason, refresh
 from review import evaluate
 from snapshots import restore
 from state import DAY, Refused, Store
-from synthetic import policy
+from synthetic import inputs, policy
 
 ISSUE = 1798761600
 FIXTURES = Path(__file__).resolve().parents[2] / "tests/mac-crypto/fixtures"
@@ -25,7 +25,7 @@ class Freshness(unittest.TestCase):
     def test_expiry_during_final_verification_never_publishes(self):
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
             folder = Path(temp) / "private"
-            files = dict.fromkeys(TARGETS, b"{}")
+            files = inputs()
             elapsed = 0
 
             def verify(key, data, now):
@@ -33,7 +33,7 @@ class Freshness(unittest.TestCase):
                 elapsed += 1
                 return dict(issued=ISSUE, expires=ISSUE + 4, number=7, sha256=digest(data))
 
-            reviews = (policy(files, ISSUE, ISSUE),)
+            reviews = (policy(files),)
             with patch("refresh.APPROVED", reviews), self.assertRaisesRegex(Refused, "CRL lifetime"):
                 refresh(folder, files.__getitem__, verify, lambda: ISSUE + elapsed)
             self.assertEqual(elapsed, 4)
@@ -57,15 +57,15 @@ class Freshness(unittest.TestCase):
         self.addCleanup(self.pin.stop)
 
     def test_restore_rechecks_both_synthetic_signatures_at_use(self):
-        files = dict.fromkeys(TARGETS, b"{}")
-        reviews = (policy(files, ISSUE - 5, ISSUE),)
+        files = inputs()
+        reviews = (policy(files),)
         for role, name in (("rootca3", "root-list"), ("e2m03", "issuer-list")):
             path, pin = self.pins[name]
             files[role] = path.read_bytes()
             self.assertEqual(digest(files[role]), pin)
         pins = {"rootca3": self.pins["root"], "e2m03": self.pins["issuer"]}
         with patch.object(issuers, "_PINS", pins):
-            item = evaluate(files, ISSUE, reviews, issuers.check_crl)
+            item = evaluate(files, ISSUE - 5, ISSUE, reviews, issuers.check_crl)
             verify = unittest.mock.Mock(wraps=issuers.check_crl)
             restored = restore([item], lambda: ISSUE + 1, reviews, verify)
             for role in pins:
@@ -87,18 +87,19 @@ class Freshness(unittest.TestCase):
         self.assertEqual(failure.exception.category, expected)
         return failure.exception
 
-    def test_clock_rollback_and_ct_expiry_during_final_sync(self):
-        for final in (ISSUE - 1, ISSUE + 1):
+    def test_clock_rollback_or_a_late_final_check_never_publishes(self):
+        for final in (ISSUE - 1, ISSUE + 7 * DAY):
             with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
                 folder = Path(temp) / "local"
-                files = dict.fromkeys(TARGETS, b"{}")
-                clock = iter([ISSUE, ISSUE, ISSUE, ISSUE, final])
+                files = inputs()
+                # One reservation, six request starts, two issuer checks, one commit.
+                clock = iter([ISSUE] * 10 + [final])
 
                 def verify(key, data, now):
                     return dict(issued=now, expires=now + 60, number=1, sha256=digest(data))
 
-                reviews = (policy(files, ISSUE - 7 * DAY, ISSUE - 7 * DAY),)
-                error = "clock rollback" if final < ISSUE else "CT publication age"
+                reviews = (policy(files),)
+                error = "clock rollback" if final < ISSUE else "CT list check expired"
                 with patch("refresh.APPROVED", reviews), self.assertRaisesRegex(Refused, error):
                     refresh(folder, files.__getitem__, verify, lambda: next(clock))
                 self.assertIsNone(next(clock, None))

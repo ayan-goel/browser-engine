@@ -138,7 +138,7 @@
 | [159 · Offline CRL staging](159-issuer-check.md) | Manual maintenance only | M4, F03, S04, pinned issuer signatures, full list scope, number and times |
 | [160 · Manual trial maintenance](160-trial-maintenance.md) | Offline tests only | M4, F03, S04, fixed publishers, freshness and private rollback record |
 | [161 · Service signing study](161-service-seal.md) | Opt-in only | M4, A03, S01–S04, responsible app and parent constraints alongside XPC requirements |
-| [162 · CT publication bounds](162-ct-age.md) | Synthetic diagnostic | M4, F03, S03–S04, exact list and source identity, seven-day intervals and ordering, no authentication |
+| [162 · CT publication bounds](162-ct-age.md) | Superseded in part by 238 | M4, F03, S03–S04, exact list and source identity, seven-day intervals and ordering, no authentication |
 | [163 · Breaks in preserved whitespace](163-space-finish.md) | Offline | M6, X1, R05–R06, R08–R09, S03, V01–V04, break-spaces and preserve-breaks with nowrap |
 | [164 · Inline flow list items](164-inline-list.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, measured inside markers, shared ordinals, wrapping and linked fragments |
 | [165 · Joined text measurement](165-line-speed.md) | Offline | M6, R06–R09, S03, V01–V04, one exact prefix per layout, pair kerning and bounded fallback |
@@ -146,7 +146,7 @@
 | [167 · Signed CRL timing](167-crl-time.md) | Manual maintenance | M4, F03, S04, issuer dates, refusal categories and a final clock check |
 | [168 · Development launch rules](168-team-seal.md) | Opt-in offline | M4, A03, S01–S04, team and role checks in a separate signed composition |
 | [169 · Embedded XPC raster](169-xpc-raster.md) | Opt-in offline | M4, A03, R08–R09, S01–S04, paired XPC identities, static Wasmi guest and one operation per activation |
-| [170 · CT snapshot intervals](170-ct-window.md) | Offline controls | M4, F03, S03–S04, publication bounds, local review binding and issuer rechecks across restarts |
+| [170 · CT snapshot intervals](170-ct-window.md) | Superseded in part by 238 | M4, F03, S03–S04, publication bounds, local review binding and issuer rechecks across restarts |
 | [171 · Atomic flow roots](171-atomic-flow.md) | Offline fixtures | M6, X1, R04–R09, S03, V01–V04, intrinsic widths, independent lines, baseline alignment and run-in fixup |
 | [172 · Block table flow](172-table-flow.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, structural repair, intrinsic column widths and row group painting |
 | [173 · Positioned line prefixes](173-metrics-speed.md) | Offline | M6, R06–R09, S03, V01–V04, short joins, combining marks and fallback glyphs |
@@ -210,6 +210,7 @@
 | [231 · Text spacing and case](231-text-spacing.md) | Offline fixtures | M6, X1, R05–R09, B04–B05, S03, V01–V04, source-preserving runs, tracking after kerning and first-line indentation |
 | [236 · Worker launch contract](236-worker-contract.md) | **Proposed** | M4, M5, A03, S01–S04, parent confirmation of a held worker, forced stop and per-worker accounting |
 | [237 · CT publication statement search](237-ct-statement.md) | No qualifying source | M4, F03, S03–S04, candidate Apple statements, what each binds and the closest alternative |
+| [238 · CT list freshness](238-ct-freshness.md) | Owner decision, offline code | M4, F03, S03–S04, seven days from our own verified fetch, version rollback refusal and the reviewer record |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

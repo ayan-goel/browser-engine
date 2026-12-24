@@ -2,9 +2,10 @@
 
 from base64 import b64decode, b64encode
 
-from ct_evidence import second
-from publishers import LIMIT, digest
-from review import ISSUERS, SAVED, compare, dates, publication, reviewed, verified_crl
+from ct_freshness import second
+from publishers import LIMIT
+from review import (ISSUERS, SAVED, compare, dates, key, matches, observation, reviewed,
+                    verified_crl)
 from state import Refused
 
 
@@ -23,22 +24,21 @@ def _decode(text):
 
 
 def _recheck(item, when, policies, verify):
-    if (set(item) != {"checked", "claim", "pins", "data", *ISSUERS}
+    if (set(item) != {"checked", "ct", "pins", "data", *ISSUERS}
             or not second(item["checked"]) or not second(when) or when < item["checked"]
             or type(item["data"]) is not dict or set(item["data"]) != SAVED):
         raise Refused("invalid snapshot")
     try:
-        claim = publication(item)
-        policy = policies[claim.list_sha256]
-        if item["pins"] != policy.pins or claim != policy.claim:
-            raise Refused("snapshot differs from local review")
+        checked = observation(item)
+        policy = policies[key(item["pins"])]
+        if checked.fetched > item["checked"]:
+            raise Refused("CT check later than its snapshot")
         dates(item, when)
-    except (KeyError, TypeError) as error:
+    except (AttributeError, KeyError, TypeError) as error:
         raise Refused("incomplete or unreviewed snapshot") from error
 
     files = {name: _decode(item["data"][name]) for name in SAVED}
-    if digest(files["apple"]) != claim.list_sha256:
-        raise Refused("changed CT list")
+    matches(checked, files["apple"], policy)
     for role in ISSUERS:
         if verified_crl(role, files[role], when, verify) != item[role]:
             raise Refused("changed CRL evidence")
@@ -50,11 +50,11 @@ def check_history(snapshots, policies, verify):
     # its original checked second without releasing its bytes for use.
     if type(snapshots) is not list or not 1 <= len(snapshots) <= 2:
         raise Refused("missing or invalid snapshot history")
-    by_list = reviewed(policies)
+    by_pins = reviewed(policies)
     for item in snapshots:
         if type(item) is not dict:
             raise Refused("invalid snapshot")
-        _recheck(item, item.get("checked"), by_list, verify)
+        _recheck(item, item.get("checked"), by_pins, verify)
     if len(snapshots) == 2:
         compare(snapshots[1], snapshots[0])
 
@@ -67,7 +67,7 @@ def restore(snapshots, clock, policies, verify):
     # Recheck current issuer validity at use. A previous review alone
     # cannot authorize fallback if the current list is absent or stale.
     current = policies[0]
-    files = _recheck(snapshots[0], now, {current.claim.list_sha256: current}, verify)
+    files = _recheck(snapshots[0], now, {key(current.pins): current}, verify)
     # Each issuer validation can run several external commands. A review
     # can expire while they run, just as it can during a refresh write.
     end = clock()

@@ -8,7 +8,7 @@ from unittest.mock import patch
 from publishers import TARGETS, digest
 from refresh import PublicText, reason, refresh
 from state import DAY, Refused, Store
-from synthetic import policy
+from synthetic import inputs, policy
 
 
 class Refresh(unittest.TestCase):
@@ -22,23 +22,79 @@ class Refresh(unittest.TestCase):
         parser.feed("<script>license</script><a href='other'>Terms of use</a><p>copyright\x1b</p>")
         self.assertEqual(parser.parts, ["'Terms of use'", "'copyright\\x1b'"])
 
+    def test_notices_in_plain_text_are_found_past_the_first_line(self):
+        parser = PublicText()
+        parser.feed("x" * 300 + "\n\nCopyright Example. All rights reserved.\n")
+        self.assertEqual(parser.parts, ["'Copyright Example. All rights reserved.'"])
+
+    def attempt(self, folder, clock, get=None):
+        files = inputs()
+
+        def verify(key, raw, now):
+            return dict(issued=now, expires=now + 60, sha256=digest(raw), number=1)
+
+        with patch("refresh.APPROVED", (policy(files),)), redirect_stdout(StringIO()):
+            refresh(folder, get or files.__getitem__, verify, clock)
+
+    def test_list_is_dated_before_its_request_and_survives_no_clock_step(self):
+        with tempfile.TemporaryDirectory() as temp:
+            now = 123 * DAY
+            files = inputs()
+
+            def slow(key):
+                nonlocal now
+                now += 5
+                return files[key]
+
+            self.attempt(Path(temp) / "a", lambda: now, slow)
+            with Store(Path(temp) / "a") as store:
+                # The two CRL requests take ten seconds before this one starts.
+                item = store.snapshots[0]
+                self.assertEqual((item["ct"]["fetched"], item["checked"]), (123 * DAY + 10, 123 * DAY + 30))
+
+            # Step the clock forward for the list request, then back again.
+            start = 200 * DAY
+            clock = iter([start] * 5 + [start + 9] + [start] * 5)
+            with self.assertRaisesRegex(Refused, "clock rollback"):
+                self.attempt(Path(temp) / "b", lambda: next(clock))
+
+    def test_an_unreviewed_fetch_is_discarded_after_one_request_each(self):
+        with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()) as output:
+            calls, files = [], inputs()
+
+            def get(key):
+                calls.append(key)
+                return files[key]
+
+            def verify(key, raw, now):
+                return dict(issued=now, expires=now + 60, sha256=digest(raw), number=1)
+
+            with self.assertRaisesRegex(Refused, "unreviewed"):
+                refresh(Path(temp) / "a", get, verify, lambda: 123 * DAY)
+            self.assertEqual(calls, list(TARGETS))
+            with Store(Path(temp) / "a") as store:
+                self.assertEqual((store.last, store.snapshots), (123 * DAY, []))
+            # The receipt carries every value a reviewer has to copy.
+            for text in (digest(files["apple"]), "version 525", "assetVersion 33", f"fetched at {123 * DAY}"):
+                self.assertIn(text, output.getvalue())
+
     def test_failed_attempt_charges_day_and_keeps_prior_snapshot(self):
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
             folder = Path(temp) / "owner"
             date = 123 * DAY
             calls = []
+            files = inputs()
 
             def get(key):
                 calls.append(key)
                 if date > 123 * DAY and key == "rootca3":
                     raise Refused("publisher unavailable")
-                return b"{}"
+                return files[key]
 
             def verify(key, raw, now):
                 return dict(issued=now, expires=now + 60, sha256=digest(raw), number=123)
 
-            files = dict.fromkeys(TARGETS, b"{}")
-            with patch("refresh.APPROVED", (policy(files, date, date),)):
+            with patch("refresh.APPROVED", (policy(files),)):
                 refresh(folder, get, verify, lambda: date)
                 date += DAY
                 with self.assertRaises(Refused):

@@ -22,9 +22,9 @@ Use only the six fixed [HTTPS targets](../../maintenance/trial/publishers.py).
   Check the exact publication and terms. Never follow addresses in a list,
   certificate, response header, legal notice or page.
 
-Use the existing Homebrew Python with its explicit CA file and hostname
-checks. No client credentials or cookies. Disable environment overrides
-by starting with an empty environment and isolated interpreter. Accept
+Use the existing Homebrew Python with the Mac's own root bundle and hostname
+checks, as [ADR 238](238-ct-freshness.md) specifies. No client credentials
+or cookies. Disable environment overrides by starting with an empty environment and isolated interpreter. Accept
 only 200, identity coding and bounded bodies. Limit socket waits to ten
 seconds and the batch to two minutes. These are host maintenance
 requests. They say nothing about the browser's proposed TLS stack.
@@ -33,23 +33,20 @@ requests. They say nothing about the browser's proposed TLS stack.
 
 [ADR 159](159-issuer-check.md) checks both immutable issuer pins and
 complete signed lists. Reject a CRL at signed expiry or age 24 hours,
-whichever comes first. Reject CT age over seven days, future dates,
-changed content under the same revision and regressions of either CRL
-number, issue time, review clock or CT publication time. Recheck every
+whichever comes first. Reject a CT list seven days after our own fetch,
+future dates, changed content under the same revision and regressions of either CRL
+number, issue time, review clock or CT list version. Recheck every
 component before accepting the complete set. [ADR 167](167-crl-time.md)
 also checks time immediately before replacing the record.
 
-Only an authenticated publication with established reuse permission
-can supply a [review](../../maintenance/trial/review.py). No such record
-is included. A later change would need the exact reviewed list digest,
-authenticated publication bounds, schema and both policy digests, with
-the grounds for reuse and provenance recorded. Neither a hash computed
-from a download nor the retrieval time establishes those facts.
-A successful HTTPS connection alone cannot authorize a snapshot.
+Only a reviewed fetch with established reuse permission can supply a
+[review](../../maintenance/trial/review.py). No such record is included.
+[ADR 238](238-ct-freshness.md#what-a-reviewer-must-fill-in) lists its fields
+and replaces the publication requirement. A successful HTTPS connection
+alone cannot authorize a snapshot.
 The tool reports bounded metadata and policy excerpts for manual review.
 It cannot turn them into approval. An unreviewed set is discarded.
-[ADR 170](170-ct-window.md) applies the [interval model](162-ct-age.md)
-to synthetic reviews and rechecks each retained set against independent
+[ADR 170](170-ct-window.md) rechecks each retained set against independent
 review material and both issuer signatures on restart.
 
 ## Local record

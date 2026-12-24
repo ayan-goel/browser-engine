@@ -8,6 +8,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## CT list check time
+
+**2026-12-23 · Revision 0.96-ct.2 · M4 · F03, S03–S04**
+
+At 14:25 ET Ayan chose to count the CT list's age from our own verified
+fetch and to read Apple's policy from its GitHub repository.
+[ADR 238](decisions/238-ct-freshness.md) defines both, the residual risk
+and the reviewer's record. It replaces the publication intervals, so the
+old diagnostic and its interval tests were removed with that rule. Cases
+that still apply moved to the new review and restart tests.
+
+Defining a verified connection exposed two weak points. The tool trusted
+Homebrew's root bundle, which the user account can write. On the Mac it
+also held a Norton root that Apple's bundle lacks. The tool now uses only
+Apple's bundle. It also accepted a body with no length or chunk framing,
+where a cut connection looks complete. That is now refused.
+
+A Mac check found Norton's network extension active. Whether it intercepts
+these hosts was not tested. If it does, the fetch will now fail closed.
+
+On Linux with Python 3.12.3 all 56 offline tests passed with and without
+Python optimization, and a trace recorded no network system calls. The
+Mac loaded all 123 certificates from its system bundle with the same steps.
+The full suite was not run there. No list or CRL was requested. Public
+documentation was the only network read. `APPROVED` stays `None` and
+public admission stays closed.
+
 ## Worker contract study
 
 **2026-12-23 · Revision 0.96-contract.1 · M4, M5 · A03, N01–N02, S01–S04**
@@ -3608,7 +3635,7 @@ revision. This can reject corrections with overlapping dates.
 The initial test lacked the module. A subsequent control found that
 two different lists could cite the same statement and reach only the
 generic missing-authentication result. The model now identifies that
-conflict separately. All nine [publication tests](verification/network.md#ct-publication-bounds)
+conflict separately. All nine [publication tests](https://github.com/ayan-goel/browser-engine/blob/40fff81/docs/verification/network.md#ct-publication-bounds)
 and four existing `test_review.py` cases passed with `python3 -IB` and
 `-IBO` unittest discovery on x86-64 Linux, Python 3.12.3. No skipped
 cases. Rust formatting, the single-engine guard, validation of 197

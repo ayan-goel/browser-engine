@@ -34,11 +34,14 @@ class PublicText(HTMLParser):
     def handle_data(self, data):
         # A manual reviewer can read limited policy notices, never input
         # links or arbitrary markup. No excerpt can grant reuse permission.
-        if not self.ignored and len(self.parts) < 10:
-            excerpt = " ".join(data.split())
-            if re.search(r"licen[sc]e|reuse|reproduction|redistribut|copyright|terms of use|permission",
-                         excerpt, re.I):
-                self.parts.append(ascii(excerpt[:220]))
+        if not self.ignored:
+            # Apple's policy is Markdown, which arrives as one run of text.
+            for line in data.splitlines():
+                excerpt = " ".join(line.split())
+                if len(self.parts) < 10 and re.search(
+                        r"licen[sc]e|reuse|reproduction|redistribut|copyright|terms of use|permission",
+                        excerpt, re.I):
+                    self.parts.append(ascii(excerpt[:220]))
 
 
 def describe(key, data):
@@ -82,24 +85,31 @@ def refresh(folder, get, verify, clock):
             check_history(state.snapshots, APPROVED, verify)
         state.reserve(clock())
         files = {}
+        fetched = None
         for key in TARGETS:
             try:
+                # Date the list from before its request. Time spent waiting
+                # can then only shorten the seven days, never extend them.
+                started = clock()
                 raw = get(key)
                 describe(key, raw)
                 if key in ISSUERS:
                     record = verify(key, raw, clock())
                     print(key, "signature and dates accepted", record["issued"], record["expires"])
+                if key == "apple":
+                    fetched = started
+                    print(key, "fetched at", fetched)
                 files[key] = raw
             except (Refused, OSError, ValueError, http.client.HTTPException) as error:
                 print(key, reason(error))
         # Recheck the complete set at a single commit instant. Never publish
         # partial results or revive a prior snapshot after an error.
         now = clock()
-        if now < state.last:
+        if now < state.last or (fetched is not None and not state.last <= fetched <= now):
             raise Refused("clock rollback")
         if APPROVED is None:
-            print("No reviewed CT publication and publisher reuse permissions")
-        candidate = evaluate(files, now, APPROVED, verify)
+            print("No reviewed CT list fetch and publisher reuse permissions")
+        candidate = evaluate(files, fetched, now, APPROVED, verify)
         if state.snapshots:
             compare(state.snapshots[0], candidate)
 

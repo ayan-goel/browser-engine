@@ -1,5 +1,4 @@
 """Model a new process by reopening a private record between synthetic trials."""
-
 from base64 import b64encode
 from contextlib import redirect_stdout
 from copy import deepcopy
@@ -11,18 +10,16 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from publishers import TARGETS, digest
+from publishers import digest
 from refresh import refresh
 from snapshots import restore
 from state import DAY, RECORD, Refused, Store
-from synthetic import policy
-
+from synthetic import ct_list, inputs, policy
 
 NOW = 100 * DAY
-FILES = dict.fromkeys(TARGETS, b"{}")
-FIRST = policy(FILES, NOW - 7 * DAY, NOW - 6 * DAY)
-NEXT = {**FILES, "apple": b'{"second":true}'}
-SECOND = policy(NEXT, NOW, NOW + DAY, b"next statement")
+FILES, NEXT = inputs(), inputs(526, 34)
+FIRST, SECOND = policy(FILES), policy(NEXT)
+BOTH = (SECOND, FIRST)
 
 
 def verify(role, data, now):
@@ -39,52 +36,72 @@ class Restart(unittest.TestCase):
         self.folder = Path(work.name) / "private"
         self.trial(FILES, (FIRST,), NOW)
 
-    def trial(self, files, reviews, at, end=None):
-        # The fifth sample follows the candidate write and sync.
-        clock = iter([at] * 4 + [at if end is None else end])
+    def trial(self, files, reviews, at):
         with patch("refresh.APPROVED", reviews), redirect_stdout(StringIO()):
-            refresh(self.folder, files.__getitem__, verify, lambda: next(clock))
+            refresh(self.folder, files.__getitem__, verify, lambda: at)
 
     def read(self):
         with Store(self.folder) as state:
             return state.snapshots
 
-    def test_expired_prior_still_orders_revisions_but_cannot_authorize_use(self):
-        reviews = (SECOND, FIRST)
+    def test_a_later_check_of_the_same_list_renews_its_time(self):
+        # Past day seven the first check is spent, but a new one still counts.
+        self.trial(FILES, (FIRST,), NOW + 8 * DAY)
+        self.assertEqual([item["ct"]["fetched"] for item in self.read()], [NOW + 8 * DAY, NOW])
+        self.assertEqual(restore(self.read(), lambda: NOW + 8 * DAY, (FIRST,), verify)["apple"],
+                         FILES["apple"])
+
+    def test_expired_set_still_vetoes_an_older_list(self):
+        self.trial(NEXT, BOTH, NOW + DAY)
+        before = self.read()
+        later = NOW + 30 * DAY
+        with self.assertRaisesRegex(Refused, "CT list check expired"):
+            restore(before, lambda: later, BOTH, verify)
+        with self.assertRaisesRegex(Refused, "CT rollback"):
+            self.trial(FILES, (FIRST, SECOND), later)
+        with Store(self.folder) as state:
+            self.assertEqual((state.last, state.snapshots), (later, before))
+
+    def test_same_version_with_other_bytes_is_refused_across_restart(self):
+        self.trial(NEXT, BOTH, NOW + DAY)
+        before = self.read()
+        changed = inputs(526, 34, operators=[1])
+        # The history needs the held review, so a second one for the same
+        # version is ambiguous. Without it the held set is unreviewed.
+        for reviews in ((policy(changed), SECOND, FIRST), (policy(changed), FIRST)):
+            with self.assertRaises(Refused):
+                self.trial(changed, reviews, NOW + 2 * DAY)
+        self.assertEqual(self.read(), before)
+
+    def test_policy_change_with_the_same_list_needs_its_own_review(self):
+        moved = {**FILES, "apple_policy": b"new policy text"}
         with self.assertRaises(Refused):
-            restore(self.read(), lambda: NOW, reviews, verify)
-        self.trial(NEXT, reviews, NOW + DAY)
+            self.trial(moved, (FIRST,), NOW + DAY)
+        self.trial(moved, (policy(moved), FIRST), NOW + 2 * DAY)
+        self.assertEqual(len(self.read()), 2)
+
+    def test_missing_reviews_and_reordered_history_are_refused(self):
+        self.trial(NEXT, BOTH, NOW + DAY)
         saved = self.read()
-        self.assertEqual(len(saved), 2)
-        self.assertEqual(restore(saved, lambda: NOW + DAY + 1, reviews, verify)["apple"], NEXT["apple"])
-        for bad in (None, (SECOND,), (SECOND, replace(FIRST, source=b"changed")), (SECOND, FIRST, FIRST)):
+        self.assertEqual(restore(saved, lambda: NOW + DAY + 1, BOTH, verify)["apple"], NEXT["apple"])
+        for bad in (None, (SECOND,), (FIRST, SECOND), (SECOND, FIRST, FIRST)):
             with self.assertRaises(Refused):
                 restore(saved, lambda: NOW + DAY, bad, verify)
         for changed in (saved[::-1], [saved[1]], [], saved + [saved[1]]):
             with self.assertRaises(Refused):
-                restore(changed, lambda: NOW + DAY, reviews, verify)
+                restore(changed, lambda: NOW + DAY, BOTH, verify)
 
-    def test_replay_of_a_still_fresh_list_fails_across_restart(self):
-        self.trial(NEXT, (SECOND, FIRST), NOW + DAY)
-        third = {**FILES, "apple": b'{"third":true}'}
-        later = policy(third, NOW + DAY + 1, NOW + 2 * DAY, b"third statement")
-        self.trial(third, (later, SECOND, FIRST), NOW + 2 * DAY)
-        before = self.read()
-        with self.assertRaisesRegex(Refused, "CT rollback"):
-            self.trial(NEXT, (SECOND, later), NOW + 3 * DAY)
-        self.assertEqual(self.read(), before)
-
-    def test_conflicting_review_or_corrupt_prior_stops_before_reservation(self):
-        self.trial(NEXT, (SECOND, FIRST), NOW + DAY)
+    def test_corrupt_prior_or_review_stops_before_reservation(self):
+        self.trial(NEXT, BOTH, NOW + DAY)
         record = self.folder / RECORD
         original = json.loads(record.read_bytes())
-        for key in ("checked", "claim", "pins", "data", "rootca3", "e2m03"):
+        for key in ("checked", "ct", "pins", "data", "rootca3", "e2m03"):
             damaged = deepcopy(original)
             del damaged["snapshots"][1][key]
             record.write_text(json.dumps(damaged))
             before = record.read_bytes()
             with self.subTest(key=key), self.assertRaises(Refused):
-                self.trial({}, (SECOND, FIRST), NOW + 2 * DAY)
+                self.trial({}, BOTH, NOW + 2 * DAY)
             self.assertEqual(record.read_bytes(), before)
         record.write_text(json.dumps(original))
         for reviews in (None, (SECOND,), (SECOND, FIRST, replace(FIRST, apple_reuse="different"))):
@@ -92,52 +109,25 @@ class Restart(unittest.TestCase):
                 self.trial({}, reviews, NOW + 2 * DAY)
         self.assertEqual(json.loads(record.read_bytes()), original)
 
-    def test_local_digest_rewrite_cannot_replace_either_list_or_issuer(self):
-        self.trial(NEXT, (SECOND, FIRST), NOW + DAY)
+    def test_rewritten_digests_cannot_replace_a_list_or_crl(self):
+        self.trial(NEXT, BOTH, NOW + DAY)
         for index in (0, 1):
-            for key in ("apple", "rootca3", "e2m03"):
+            for key, raw in (("apple", ct_list(900, 90)), ("rootca3", b"changed"), ("e2m03", b"changed")):
                 saved = self.read()
                 item = saved[index]
-                item["data"][key] = b64encode(b"changed").decode()
+                item["data"][key] = b64encode(raw).decode()
                 if key == "apple":
-                    item["pins"][key] = item["claim"]["list_sha256"] = digest(b"changed")
+                    item["pins"][key] = item["ct"]["sha256"] = digest(raw)
+                    item["ct"].update(version=900, asset_version=90)
                 else:
-                    item[key]["sha256"] = digest(b"changed")
+                    item[key]["sha256"] = digest(raw)
                 with self.subTest(index=index, key=key), self.assertRaises(Refused):
-                    restore(saved, lambda: NOW + DAY, (SECOND, FIRST), verify)
+                    restore(saved, lambda: NOW + DAY, BOTH, verify)
 
-    def test_no_inferred_bound_or_unverified_local_metadata(self):
-        for key, value in (("source_sha256", digest(b"other")), ("earliest", NOW - 7 * DAY + 1),
-                           ("latest", NOW), ("earliest", None)):
-            saved = self.read()
-            saved[0]["claim"][key] = value
-            with self.assertRaises(Refused):
-                restore(saved, lambda: NOW, (FIRST,), verify)
+    def test_rewritten_issuer_metadata_is_refused(self):
         for key in ("number", "issued", "expires"):
             for transform in (float, lambda n: n + 1):
                 saved = self.read()
                 saved[0]["e2m03"][key] = transform(saved[0]["e2m03"][key])
                 with self.assertRaises(Refused):
                     restore(saved, lambda: NOW, (FIRST,), verify)
-        saved = self.read()
-        del saved[0]["claim"]
-        saved[0]["published"] = NOW
-        with self.assertRaises(Refused):
-            restore(saved, lambda: NOW, (FIRST,), verify)
-
-    def test_touching_interval_fails_across_restart(self):
-        touching = policy(NEXT, FIRST.claim.latest, NOW, b"second")
-        before = self.read()
-        with self.assertRaisesRegex(Refused, "CT rollback"):
-            self.trial(NEXT, (touching, FIRST), NOW + DAY)
-        self.assertEqual(self.read(), before)
-
-    def test_earliest_expires_at_sync_and_preserves_existing_pair(self):
-        self.trial(NEXT, (SECOND, FIRST), NOW + DAY)
-        before = self.read()
-        boundary = NOW + 7 * DAY
-        with self.assertRaisesRegex(Refused, "CT publication age"):
-            self.trial(NEXT, (SECOND, FIRST), boundary, boundary + 1)
-        with Store(self.folder) as state:
-            self.assertEqual(state.last, boundary)
-            self.assertEqual(state.snapshots, before)

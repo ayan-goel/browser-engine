@@ -85,6 +85,10 @@ for the retained trial snapshot. This is a reading, not legal advice.
 
 ## Consequences
 
+**Later the same day** Ayan chose freshness from our own check and the new
+policy target. [ADR 238](238-ct-freshness.md) records both. The text below
+is the position before that decision.
+
 Keep `APPROVED` as `None`, the six targets, the seven-day limit and
 [public admission](135-status-veto.md) unchanged. Version 511 reportedly
 stood from 2026-03-31 to 2026-10-15, so revisions can be months apart. A

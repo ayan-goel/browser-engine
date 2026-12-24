@@ -2,8 +2,9 @@
 from base64 import b64encode
 from dataclasses import asdict, dataclass
 
-from ct_evidence import AppleClaim, fingerprint, ordered, second, well_formed, within_window
-from publishers import TARGETS, LIMIT, digest
+from ct_freshness import (Checked, Revision, fingerprint, follows, fresh, revision, second,
+                          valid_revision, well_formed)
+from publishers import TARGETS, LIMIT, digest, url
 from state import Refused, DAY
 
 ISSUERS = ("rootca3", "e2m03")
@@ -13,62 +14,80 @@ PINS = set(TARGETS) - set(ISSUERS)
 
 @dataclass(frozen=True)
 class Policy:
-    """A local review and references to the three required decisions."""
+    """One person's review of a set this tool fetched and then discarded.
+
+    pins: SHA-256 of the list, schema and both policies from the receipt.
+    revision: both version numbers printed for that list.
+    receipt: where the fetch receipt is recorded, with its UTC time.
+    apple_reuse, amazon_reuse: where each publisher's permission is recorded.
+    """
 
     pins: dict[str, str]
-    claim: AppleClaim
-    source: bytes
-    provenance: str
+    revision: Revision
+    receipt: str
     apple_reuse: str
     amazon_reuse: str
 
 
-# Only a reviewed publisher-authenticated list and specific permitted
-# reuse terms may supply pins. Never learn a pin from the first download.
+# INVARIANT: stays None until a person reviews a real fetch. The review never
+# supplies a check time. Only a later fetch of the same bytes can do that.
 APPROVED = None
+
+
+def key(pins):
+    # A policy page can change while the list does not, so the whole set of
+    # pins identifies a review and one list may appear in more than one.
+    return tuple(sorted(pins.items()))
 
 
 def reviewed(policies):
     # Only the first review can stage a set. Allow at most one additional
     # review per retained snapshot so neither snapshot supplies its own pins.
     if type(policies) is not tuple or not policies or len(policies) > 3:
-        raise Refused("unreviewed CT provenance or reuse terms")
-    by_list = {}
-    sources = set()
+        raise Refused("unreviewed CT list or reuse terms")
+    by_pins = {}
+    lists = {}
     for policy in policies:
-        if type(policy) is not Policy or not well_formed(policy.claim):
+        if type(policy) is not Policy or not valid_revision(policy.revision):
             raise Refused("invalid CT review")
-        decisions = (policy.provenance, policy.apple_reuse, policy.amazon_reuse)
+        decisions = (policy.receipt, policy.apple_reuse, policy.amazon_reuse)
         if any(type(ref) is not str or not ref.strip() for ref in decisions):
-            raise Refused("missing provenance or reuse review")
-        claim = policy.claim
+            raise Refused("missing fetch receipt or reuse review")
         if (type(policy.pins) is not dict or set(policy.pins) != PINS
-                or not all(fingerprint(value) for value in policy.pins.values())
-                or policy.pins["apple"] != claim.list_sha256
-                or type(policy.source) is not bytes or not 0 < len(policy.source) <= LIMIT
-                or digest(policy.source) != claim.source_sha256):
-            raise Refused("invalid publisher pins or source")
-        if claim.list_sha256 in by_list or claim.source_sha256 in sources:
-            raise Refused("ambiguous publication review")
-        by_list[claim.list_sha256] = policy
-        sources.add(claim.source_sha256)
-    return by_list
+                or not all(fingerprint(value) for value in policy.pins.values())):
+            raise Refused("invalid publisher pins")
+        # Two reviews must not give one version two lists.
+        sha256 = policy.pins["apple"]
+        if key(policy.pins) in by_pins or lists.setdefault(policy.revision.version, sha256) != sha256:
+            raise Refused("ambiguous CT review")
+        by_pins[key(policy.pins)] = policy
+    return by_pins
 
 
-def publication(item):
+def observation(item):
     try:
-        claim = AppleClaim(**item["claim"])
+        checked = Checked(**item["ct"])
         expected = item["pins"]["apple"]
     except (KeyError, TypeError) as error:
-        raise Refused("missing or malformed CT claim") from error
-    if not well_formed(claim) or claim.list_sha256 != expected:
-        raise Refused("invalid CT claim")
-    return claim
+        raise Refused("missing or malformed CT check") from error
+    # A record from an earlier target is not evidence about the current one.
+    if not well_formed(checked) or checked.sha256 != expected or checked.url != url("apple"):
+        raise Refused("invalid CT check")
+    return checked
+
+
+def matches(checked, raw, policy):
+    # Read the versions from the bytes each time. Neither the saved record
+    # nor the review can restate them to avoid the rollback check.
+    if digest(raw) != checked.sha256:
+        raise Refused("changed CT list or version")
+    if not policy.revision == revision(raw) == Revision(checked.version, checked.asset_version):
+        raise Refused("changed CT list or version")
 
 
 def dates(item, now):
-    if not within_window(publication(item), now):
-        raise Refused("invalid CT publication age")
+    if not fresh(observation(item), now):
+        raise Refused("CT list check expired or in the future")
     for role in ISSUERS:
         record = item[role]
         if (any(type(record[k]) is not int for k in ("issued", "expires", "number"))
@@ -87,7 +106,7 @@ def verified_crl(role, raw, now, verify):
     return {key: record[key] for key in ("number", "issued", "expires", "sha256")}
 
 
-def evaluate(files, now, policies, verify):
+def evaluate(files, fetched, now, policies, verify):
     if (set(files) != set(TARGETS)
             or any(type(data) is not bytes or not 0 < len(data) <= LIMIT for data in files.values())):
         raise Refused("incomplete publisher set")
@@ -96,13 +115,16 @@ def evaluate(files, now, policies, verify):
     pins = {name: digest(files[name]) for name in PINS}
     if pins != current.pins:
         raise Refused("unreviewed publisher set")
-    if not within_window(current.claim, now):
-        raise Refused("invalid CT publication age")
-    item = {"claim": asdict(current.claim), "pins": pins, "checked": now}
+    checked = Checked(url("apple"), pins["apple"], current.revision.version,
+                      current.revision.asset_version, fetched)
+    matches(checked, files["apple"], current)
+    item = {"ct": asdict(checked), "pins": pins, "checked": now}
+    if not fresh(observation(item), now):
+        raise Refused("CT list check expired or in the future")
     for role in ISSUERS:
         item[role] = verified_crl(role, files[role], now, verify)
     dates(item, now)
-    item["data"] = {key: b64encode(files[key]).decode("ascii") for key in SAVED}
+    item["data"] = {name: b64encode(files[name]).decode("ascii") for name in SAVED}
     return item
 
 
@@ -115,5 +137,6 @@ def compare(old, new):
                 or (right["number"] == left["number"] and left != right)):
             raise Refused("CRL rollback or conflicting revision")
     if (not second(old["checked"]) or not second(new["checked"])
-            or new["checked"] < old["checked"] or not ordered(publication(old), publication(new))):
+            or observation(new).fetched < old["checked"]
+            or not follows(observation(old), observation(new))):
         raise Refused("CT rollback or conflicting revision")

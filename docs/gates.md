@@ -283,13 +283,18 @@ may retrieve Amazon issuer CRLs and Apple CT data with publisher review
 materials. No more than one pre-trial batch per 24 hours. Keep the private
 record outside browser profiles and require verified provenance, freshness,
 reuse terms and rollback checks. No evidence enters the browser.
-The [CT publication model](decisions/162-ct-age.md) checks interval
-arithmetic on synthetic claims only. The [offline snapshot tests](decisions/170-ct-window.md)
-preserve both bounds and recheck retained issuer evidence on restart.
-Apple-authenticated publication bounds for the exact list and reviewed
-reuse terms remain missing. A [wider search](decisions/237-ct-statement.md)
-found no qualifying statement. The current list may also be months past
-the seven-day limit. Changing that rule or its source needs Ayan's decision.
+The CT list's age counts from [our own verified fetch](decisions/238-ct-freshness.md)
+under Ayan's decision of 2026-12-23. The list expires after seven days
+and cannot go back to a lower version. A stale list from Apple's host still
+passes if its versions are not lower. The [offline tests](verification/network.md#ct-list-freshness)
+use synthetic lists. The following still block a trial snapshot.
+
+- No fetch has been reviewed, so `APPROVED` is `None`.
+- Neither publisher's reuse permission is recorded.
+- The first batch received HTTP 403 for Amazon's repository page and
+  accepted neither CRL. Every source must succeed in one batch.
+- Norton's network extension is active on the development Mac. If it
+  intercepts HTTPS, the fetch will refuse its certificate.
 
 ### Before adding network privilege
 

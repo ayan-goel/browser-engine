@@ -786,22 +786,24 @@ Check the exact issue second, one second before expiry and the instant
 of expiry. Check age 86,399 and 86,400 seconds separately. A different
 archive, changed input or failed control must stop the run.
 
-### CT publication bounds
+### CT list freshness
 
-Run the [synthetic diagnostic tests](../../maintenance/trial/test_ct_evidence.py)
-from the repository root. Neither command runs a refresh.
+These tests cover [ADR 238](../decisions/238-ct-freshness.md) without a
+network call. None of them runs a refresh against a publisher.
 
 ```sh
-python3 -IB -m unittest discover -s maintenance/trial -p test_ct_evidence.py
-python3 -IBO -m unittest discover -s maintenance/trial -p test_ct_evidence.py
+for name in test_ct_freshness test_connection test_publishers test_review; do
+  python3 -IB -m unittest discover -s maintenance/trial -p "$name.py"
+done
 ```
 
-Check changed list and statement bytes, both byte caps, digest syntax,
-exact and uncertain publication times, rollback and source reuse. At
-604,800 seconds the oldest possible publication still fits. One second
-earlier or a latest bound one second in the future must fail the age
-check. Even perfectly matching inputs must report missing authentication.
-See [ADR 162](../decisions/162-ct-age.md) for the missing publisher evidence.
+[Freshness](../../maintenance/trial/test_ct_freshness.py) must pass at
+604,799 seconds and fail at 604,800. Refuse lower versions, one version
+with two digests and any noncanonical version. [Connection tests](../../maintenance/trial/test_connection.py)
+complete real TLS handshakes in memory with throwaway certificates. Only
+a trusted chain with the exact DNS name may finish. [Publisher tests](../../maintenance/trial/test_publishers.py)
+refuse redirects, partial or unframed bodies, proxy variables and a root
+bundle that is not system owned.
 
 ### Manual trial evidence
 
@@ -818,21 +820,17 @@ during verification and a clock change before replacement. In each
 case reopen the record and verify the charged attempt with no new set.
 For [restoration](../decisions/170-ct-window.md), inject a second clock
 sample immediately after both issuer verifications. Require refusal if
-a CRL expires, the earliest CT date becomes too old or the clock regresses.
-Verify the order of the clock samples and issuer checks as well.
+a CRL or the CT list check expires or the clock regresses. Verify the
+order of the clock samples and issuer checks as well.
 
-The [interval tests](../../maintenance/trial/test_ct_window.py) require
-the entire publication range to fit, including at the seven-day limit.
-Check exact repeats, malformed bounds, changed list or statement bytes,
-ambiguous reviews and missing provenance or reuse decisions.
-The [restart tests](../../maintenance/trial/test_trial_restart.py)
-reopen synthetic records and check both retained sets. Refuse replay,
-touching intervals, changed bytes with rewritten digests and unavailable
-prior reviews. Expiry of the earliest bound during sync must preserve
-both preceding sets. The [signature test](../../maintenance/trial/test_freshness.py)
+The [review tests](../../maintenance/trial/test_review.py) require exact
+pins, versions, a fetch receipt and both reuse decisions. A review cannot
+supply a check time. The [restart tests](../../maintenance/trial/test_trial_restart.py)
+reopen synthetic records and check both retained sets. A repeated fetch of
+the same list renews its time. An expired set must still refuse an older
+list. The [signature test](../../maintenance/trial/test_freshness.py)
 rechecks both pinned synthetic CRLs at use and rejects a wrong-key
-replacement. [ADR 170](../decisions/170-ct-window.md) describes the
-local review assumptions. No real publication review is configured.
+replacement. No real review is configured.
 
 On Linux, use `strace -f -qq -e trace=%network -e signal=none` with
 a fresh output file around the ordinary unittest invocation. Check exit
@@ -847,7 +845,7 @@ env -i PATH=/usr/bin:/bin LC_ALL=C /opt/homebrew/bin/python3 -IB -c \
   'import sys; sys.path.insert(0,"maintenance/trial"); import refresh; refresh.main()' --before-offline-trial
 ```
 
-No accepted publication is pinned in this revision. Expect refusal.
+No fetch has been reviewed in this revision. Expect refusal.
 Inspect the receipt and protect the private rollback record. Do not
 repeat, reset the record or follow redirects. No periodic job is set up.
 

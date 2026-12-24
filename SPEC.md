@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.96-contract.1 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.96-ct.2 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1024,27 +1024,29 @@ before public loading. This approval does not open the gate.
   At most one refresh in 24 hours. No background, OCSP, per-site requests,
   browsing data or uploads. Check authenticity, reuse terms and rollback.
   Reject at signed CRL expiry or 24 hours from issue, whichever comes
-  first. Reject CT lists over seven days old or missing authenticated
-  provenance. Keep only current and previous verified snapshots and a
+  first. Accept a CT list only from our own verified fetch of the fixed
+  Apple URL less than seven days ago. No publication statement is needed.
+  Keep only current and previous verified snapshots and a
   rollback record in a private owner-only Mac directory outside profiles.
   [Separate signature and freshness evidence](docs/decisions/167-crl-time.md)
   in the maintenance receipt. Recheck dates immediately before publishing
   a snapshot. A verified date alone never establishes scope or coverage.
   Fail closed on gaps. Offline tests only. No browser grants or linkage.
-  In the [offline CT publication model](docs/decisions/162-ct-age.md),
-  bind the exact list and detached source bytes to one local claim.
-  Require the entire possible publication interval to lie between seven
-  days ago and the checked second, inclusive. Refuse ambiguous ordering
-  across revisions. This diagnostic cannot authenticate a claim, approve
-  reuse or supply the manual tool with a publication time.
-  The [search for a publication statement](docs/decisions/237-ct-statement.md)
-  found no qualifying source. The seven-day limit and refusal stand.
-  For [offline trial snapshots](docs/decisions/170-ct-window.md), preserve
-  both bounds and both digests through staging, comparison and restart.
-  Check the whole interval again before replacement and at use. Recheck
-  every retained set against a unique local review, its detached source,
-  all four publisher pins and both issuer signatures. Use expired history
-  only to reject rollback. No authenticated review or reuse approval exists.
+  Under the [CT list check rule](docs/decisions/238-ct-freshness.md), one
+  direct HTTPS attempt must verify the chain against the Mac's own root
+  bundle and the exact host name, follow no redirect or proxy setting
+  and receive a complete, framed body. Record the URL, SHA-256, both list
+  versions and the second before the request began. Refuse a lower list
+  version or assetVersion, different bytes under the same version, clock
+  regression and any use at or after seven days. Check again on staging,
+  restart and return. A stale list served by Apple or by whoever can speak
+  for its host passes if its versions are not lower.
+  Recheck every retained set against a unique local review of the list,
+  schema and both policies and against both issuer signatures. Use expired
+  history only to reject rollback. No reviewed fetch or reuse approval exists.
+  This replaces the publication intervals of ADRs [162](docs/decisions/162-ct-age.md)
+  and [170](docs/decisions/170-ct-window.md). The [statement search](docs/decisions/237-ct-statement.md)
+  explains why. Read Apple's CT policy from its [policy repository](https://github.com/apple/apple-root-program/blob/main/ct/ct-policy.md).
   Recheck the [complete evidence window](docs/decisions/170-ct-window.md)
   when returning offline snapshot bytes after issuer verification. Refuse
   clock regression or expiry during verification without falling back.
@@ -1290,6 +1292,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.96-ct.2 | 2026-12-23 | [CT list check time](docs/progress.md#ct-list-check-time) counts freshness from our own verified fetch, with version rollback refusal (M4, F03, S03–S04). Owner decision. Public admission stays closed. |
 | 0.96-contract.1 | 2026-12-23 | [Worker contract study](docs/progress.md#worker-contract-study) evaluates a proposed launch and shutdown contract and closes broker admission on failed exchange cleanup (M4, M5, A03, N01–N02, S01–S04). |
 | 0.95-spacing.1 | 2026-12-23 | [Text spacing and case](docs/progress.md#text-spacing-and-case) add tracking, word spacing, case mapping and first-line indentation while runs keep their source text (M6, X1, R05–R09, B04–B05, S03, V01–V04). |
 | 0.96-ct.1 | 2026-12-23 | [CT publication statement search](docs/progress.md#ct-publication-statement-search) found no Apple statement binding the exact list to its publication time (M4, F03, S03–S04). No trust or gate change. |

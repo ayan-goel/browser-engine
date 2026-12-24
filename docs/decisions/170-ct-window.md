@@ -1,6 +1,10 @@
 # 170 · CT snapshot intervals
 
-**2026-12-22 · M4 · F03, S03–S04 · Offline controls only**
+**2026-12-22 · M4 · F03, S03–S04 · Superseded in part**
+
+[ADR 238](238-ct-freshness.md) replaces the claim, detached source and
+publication ordering. The restart checks, issuer rechecks and second clock
+sample on return remain. The rest is kept as history.
 
 [ADR 162](162-ct-age.md) defines a closed publication interval. A
 single guessed second could hide expiry, a future date or overlapping
@@ -24,7 +28,7 @@ The tests supply synthetic reviews in memory. References identify
 where decisions would be recorded. Checking their presence and hashing
 the inputs cannot establish permission or authenticity. There is no
 review loader, new request, assumed publisher format or signer.
-`APPROVED` stays `None`. The [diagnostic](../../maintenance/trial/ct_evidence.py)
+`APPROVED` stays `None`. The [diagnostic](https://github.com/ayan-goel/browser-engine/blob/40fff81/maintenance/trial/ct_evidence.py)
 shares the interval and ordering rules and still returns a refusal for
 every input. No diagnostic outcome serves as approval.
 

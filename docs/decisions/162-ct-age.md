@@ -1,6 +1,10 @@
 # 162 · CT publication bounds
 
-**2026-12-22 · M4 · F03, S03–S04 · Synthetic diagnostic only**
+**2026-12-22 · M4 · F03, S03–S04 · Superseded in part**
+
+[ADR 238](238-ct-freshness.md) replaces the publication requirement and
+interval with the time of our own verified fetch. The diagnostic below was
+removed. The reasoning is kept as history.
 
 [ADR 160](160-trial-maintenance.md) requires an authenticated Apple
 publication no more than seven days old. The [first batch](../progress.md#manual-trial-evidence)
@@ -30,7 +34,7 @@ synthetic counts model](113-ct-model.md) have separate purposes.
 
 ## Offline model
 
-The [diagnostic](../../maintenance/trial/ct_evidence.py) models a local
+The [diagnostic](https://github.com/ayan-goel/browser-engine/blob/40fff81/maintenance/trial/ct_evidence.py) models a local
 transcription for the single Apple list in [the fixed targets](../../maintenance/trial/publishers.py).
 Its four fields are two lowercase 64-digit SHA-256 values for the list
 and a distinct detached statement, plus earliest and latest publication
