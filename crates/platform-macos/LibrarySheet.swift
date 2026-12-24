@@ -4,14 +4,17 @@ extension ReaderWindow {
     @objc func showLibrary() { presentLibrary(.bookmarks) }
     @objc func showHistory() { presentLibrary(.history) }
     @objc func showSavedTabs() { presentLibrary(.tabs) }
+    /// Preferences share the Library's store, reviews and single sheet.
+    @objc func showSettings() { presentLibrary(.bookmarks, settings: true) }
     @objc func bookmarkPage() { presentLibrary(.bookmarks, bookmark: true) }
 
-    private func presentLibrary(_ section: LibrarySheet.Section, bookmark: Bool = false) {
+    private func presentLibrary(_ section: LibrarySheet.Section, bookmark: Bool = false,
+                                settings: Bool = false) {
         guard let library, librarySheet == nil, tabCount > 0 else { return }
         closeDrawer()
         // End editing without submitting. The tab still owns its suspended draft.
         window.makeFirstResponder(page)
-        let sheet = LibrarySheet(owner: self, store: library)
+        let sheet = LibrarySheet(owner: self, store: library, settings: settings)
         sheet.content.sections.selectedSegment = section.rawValue
         librarySheet = sheet
         if !selfTest { window.beginSheet(sheet.panel) }
@@ -24,10 +27,12 @@ extension ReaderWindow {
 final class LibrarySheet: NSObject, NSTextFieldDelegate {
     enum Section: Int { case bookmarks, history, tabs }
     private static let listHeight: CGFloat = 440
+    private static let settingsHeight: CGFloat = 364
     let panel: NSPanel
     weak var owner: ReaderWindow?
     let store: LibraryStore
     let content = LibraryView()
+    let settings: Bool
     var section: Section { Section(rawValue: content.sections.selectedSegment) ?? .bookmarks }
     var revision: UInt64?
     var pending: LibraryPrompt?
@@ -35,14 +40,15 @@ final class LibrarySheet: NSObject, NSTextFieldDelegate {
     private var readInFlight = false
     private var repeatSearch = false
 
-    init(owner: ReaderWindow, store: LibraryStore) {
+    init(owner: ReaderWindow, store: LibraryStore, settings: Bool = false) {
+        self.settings = settings
         self.owner = owner
         self.store = store
         let width = min(520, owner.window.contentView?.bounds.width ?? 520)
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: Self.listHeight),
                         styleMask: [.titled], backing: .buffered, defer: false)
         super.init()
-        panel.title = "Library"
+        panel.title = settings ? "Settings" : "Library"
         panel.isRestorable = false
         panel.isReleasedWhenClosed = false
         panel.contentView = content
@@ -82,14 +88,15 @@ final class LibrarySheet: NSObject, NSTextFieldDelegate {
     }
 
     @objc func display() {
-        if content.bounds.height != Self.listHeight {
-            panel.setContentSize(NSSize(width: content.bounds.width, height: Self.listHeight))
+        let height = settings ? Self.settingsHeight : Self.listHeight
+        if content.bounds.height != height {
+            panel.setContentSize(NSSize(width: content.bounds.width, height: height))
         }
         searchID = UUID()
         repeatSearch = false
         pending = nil
         revision = store.state?.revision
-        content.reset()
+        content.reset(settings ? "Settings" : "Library")
         guard let state = store.state else {
             if let failure = store.failure {
                 content.note(failure.libraryMessage)
@@ -102,6 +109,7 @@ final class LibrarySheet: NSObject, NSTextFieldDelegate {
             }
             return
         }
+        if settings { showSettings(state); return }
         switch section {
         case .bookmarks:
             content.offerSearch("Search bookmarks")
@@ -134,7 +142,7 @@ final class LibrarySheet: NSObject, NSTextFieldDelegate {
     }
 
     @objc func search() {
-        guard pending == nil, let state = store.state else { return }
+        guard !settings, pending == nil, let state = store.state else { return }
         let id = UUID()
         searchID = id
         content.clearRows()

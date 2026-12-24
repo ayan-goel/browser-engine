@@ -27,6 +27,13 @@ final class AddressPlate: FieldPlate {
         symbol = focus && resting == "doc.text" ? "pencil" : resting
     }
 
+    /// A filled mark means this exact address is already bookmarked.
+    func setBookmark(saved: Bool) {
+        bookmark?.symbol = saved ? "bookmark.fill" : "bookmark"
+        bookmark?.describe(saved ? "Edit Bookmark" : "Bookmark This Page")
+        bookmark?.toolTip = saved ? "Edit Bookmark" : "Bookmark This Page"
+    }
+
     func setBookmark(hidden: Bool) {
         guard let bookmark, bookmark.isHidden != hidden else { return }
         bookmark.isHidden = hidden

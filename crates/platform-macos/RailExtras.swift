@@ -81,12 +81,16 @@ final class RailExtras: Plate {
 /// Names the browser at the foot of the rail.
 final class RailFooter: Plate {
     private let name = NSTextField(labelWithString: "Offline Reader")
+    private let settings: SymbolButton?
 
     init(owner: ReaderWindow) {
+        settings = owner.library == nil ? nil : SymbolButton("slider.horizontal.3", "Settings", owner,
+            #selector(owner.showSettings), tint: Tone.railText, glow: Tone.railHover)
         super.init(frame: .zero)
         name.font = Face.text(13, .medium)
         name.textColor = Tone.railText
         addSubview(name)
+        if let settings { addSubview(settings) }
     }
 
     required init?(coder: NSCoder) { nil }
@@ -98,5 +102,6 @@ final class RailFooter: Plate {
     override func layout() {
         super.layout()
         name.frame = NSRect(x: 39, y: 13, width: bounds.width - 87, height: 18)
+        settings?.frame = NSRect(x: bounds.width - 40, y: 0, width: 40, height: 44)
     }
 }

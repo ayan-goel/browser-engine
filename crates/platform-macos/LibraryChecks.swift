@@ -68,6 +68,7 @@ enum LibraryChecks {
         try await checkVisitRemoval(in: parent)
         try await LibraryControlChecks.checkHistory(in: parent)
         try await LibraryControlChecks.checkBookmarks(in: parent)
+        try await SettingsChecks.run(in: parent)
         try await LibraryControlChecks.run(root)
     }
 }

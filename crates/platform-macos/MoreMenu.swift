@@ -16,6 +16,7 @@ extension ReaderWindow {
             menu.addItem(.separator())
             menu.command("Bookmark This Page…", #selector(bookmarkPage), "d", symbol: "bookmark")
             menu.command("Show Library", #selector(showLibrary), "L", shift: true, symbol: "books.vertical")
+            menu.command("Settings…", #selector(showSettings), ",", symbol: "slider.horizontal.3")
         }
         // Bind the entries to this window. The menu can outlive a focus change.
         for item in menu.items where item.action != nil { item.target = self }

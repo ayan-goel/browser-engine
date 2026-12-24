@@ -18,6 +18,12 @@ extension ReaderWindow: NSTextFieldDelegate {
         toolbar.address.show(committed: shown)
         toolbar.address.resting = currentTab.showsStart ? "magnifyingglass" : "doc.text"
         toolbar.address.setBookmark(hidden: currentTab.showsStart)
+        showBookmark()
+    }
+
+    @objc func showBookmark() {
+        guard tabCount > 0, let key = try? page.snapshot().url else { return }
+        toolbar.address.setBookmark(saved: library?.state?.bookmarks.contains { $0.key == key } == true)
     }
 
     @objc func editAddress() {
