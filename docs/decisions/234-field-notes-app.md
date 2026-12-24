@@ -62,6 +62,19 @@ Stillwater is drawn from path literals in the browser. A bundled image was
 rejected because the packaged and test builds have different resources, and
 a second palette needed no second file.
 
+## Library and notices
+
+Keep the sheet, its reviews and its store. A permanent Library column was
+rejected in the [earlier review](../progress/2026-12-21-records.md#native-offline-library)
+because it crowds out complete addresses. The rail therefore opens the
+sheet at a section and shows no saved records itself.
+
+Section tabs, switches and buttons are native controls with custom
+drawing. They keep their titles, keyboard equivalents and accessibility
+roles. A system segmented control was tried in the first design and
+rejected, since its accent color and shape belong to another product. The
+cost is that a future AppKit appearance will not restyle them.
+
 ## Limits
 
 The page renderer, its colors and its bridge are unchanged. No entitlement,

@@ -38,7 +38,7 @@ extension LibrarySheet {
                 content.row([content.address(key, label: label), open, rename, remove])
             }
         case .history:
-            message = state.recording ? "No visits yet." : "Turn on Record history to keep future visits."
+            message = state.recording ? "Pages you open will appear here." : "Turn on Record history to keep future visits."
             for key in state.history {
                 let remove = content.button("Remove…") { [weak self, rows = searchID] in
                     guard let self, owner?.library === store, searchID == rows else { return }
@@ -62,6 +62,10 @@ extension LibrarySheet {
         let empty = section == .bookmarks ? state.bookmarks.isEmpty
             : section == .history ? state.history.isEmpty : state.tabs.isEmpty
         if empty {
+            let marks: [(String, String)] = [("bookmark", "No bookmarks yet"), ("clock.arrow.circlepath", "No visits yet"),
+                                             ("rectangle.on.rectangle", "No saved tabs")]
+            let mark = marks[section.rawValue]
+            content.empty(mark.0, content.search.stringValue.isEmpty ? mark.1 : "Nothing found")
             content.note(content.search.stringValue.isEmpty ? message : "No matches.")
         } else if section == .bookmarks && state.bookmarks.count == 1 {
             content.note("Press ⌘Return to open this bookmark in a new tab.")
@@ -132,7 +136,7 @@ extension LibrarySheet {
         case .rename(let key, let label):
             content.name.stringValue = label
             content.row([content.address(key)])
-            content.row([content.name])
+            content.row([content.namePlate])
             content.note("Use letters, numbers, spaces, hyphens or apostrophes. Limit 64 UTF-8 bytes.")
         case .removeVisit(let key):
             content.row([content.address(key)])
@@ -159,13 +163,18 @@ extension LibrarySheet {
         // Fit the reviewed address and consequences above the action.
         // Plain Return in search must never authorize a deletion.
         switch intent {
+        case .bookmark, .remove, .rename:
+            var height: CGFloat = 216
+            if case .rename = intent { height = 292 }
+            panel.setContentSize(NSSize(width: content.bounds.width, height: height))
         case .removeVisit:
             confirm.hasDestructiveAction = true
             confirm.keyEquivalent = "\r"
             confirm.keyEquivalentModifierMask = .command
-            panel.setContentSize(NSSize(width: content.bounds.width, height: 196))
+            panel.setContentSize(NSSize(width: content.bounds.width, height: 256))
         case .clear, .reset, .disable:
-            panel.setContentSize(NSSize(width: content.bounds.width, height: 152))
+            confirm.hasDestructiveAction = true
+            panel.setContentSize(NSSize(width: content.bounds.width, height: 196))
         default: break
         }
         if case .rename = intent {
