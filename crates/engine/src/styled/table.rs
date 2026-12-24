@@ -84,7 +84,10 @@ pub(super) struct Grid<'a> {
     declared: columns::Columns<'a>,
     groups: Vec<Group<'a>>,
     columns: Vec<size::Track>,
-    // Row spans make earlier geometry depend on later rows. Other grids
+    // Horizontal and vertical space around every cell.
+    gap: [f64; 2],
+    // Row spans make earlier geometry depend on later rows, and spacing
+    // splits every layer into cells painted at the end. Other grids
     // finish and paint each row as it closes, with no retained cells.
     settles: bool,
 }

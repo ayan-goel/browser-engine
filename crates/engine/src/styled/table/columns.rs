@@ -8,9 +8,9 @@ pub(super) struct Columns<'a> {
     tracks: Vec<Layer<'a>>,
 }
 
-struct Layer<'a> {
-    owner: Owner<'a>,
-    range: Range<usize>,
+pub(super) struct Layer<'a> {
+    pub owner: Owner<'a>,
+    pub range: Range<usize>,
 }
 
 impl<'a> Columns<'a> {
@@ -48,14 +48,14 @@ impl<'a> Columns<'a> {
 
     // Explicit column minima precede spanning cells and group constraints.
     pub fn constrain(&self, tracks: &mut [size::Track]) {
-        Self::apply(&self.tracks, tracks);
+        Self::apply(&self.tracks, tracks, 0.);
     }
 
-    pub fn constrain_groups(&self, tracks: &mut [size::Track]) {
-        Self::apply(&self.groups, tracks);
+    pub fn constrain_groups(&self, tracks: &mut [size::Track], gap: f64) {
+        Self::apply(&self.groups, tracks, gap);
     }
 
-    fn apply(layers: &[Layer<'_>], tracks: &mut [size::Track]) {
+    fn apply(layers: &[Layer<'_>], tracks: &mut [size::Track], gap: f64) {
         // Spread only the remaining deficit so wide cells keep their
         // measured floor.
         for layer in layers {
@@ -64,12 +64,19 @@ impl<'a> Columns<'a> {
             let declared = boxes::px(style.width(), 0.).unwrap_or_default();
             let wanted = style.width_range(None).fit(declared);
             let current: f64 = columns.iter().map(|c| c.min).sum();
-            let extra = (wanted - current).max(0.) / columns.len() as f64;
+            // A group's width includes the spacing between its columns.
+            let inner = gap * (columns.len() - 1) as f64;
+            let extra = (wanted - inner - current).max(0.) / columns.len() as f64;
             for column in columns {
                 column.min += extra;
                 column.max = column.max.max(column.min);
             }
         }
+    }
+
+    /// Groups first. Each list is ordered by disjoint column ranges.
+    pub fn layers(&self) -> [&[Layer<'a>]; 2] {
+        [&self.groups, &self.tracks]
     }
 
     // Emit group bands before track bands. The caller moves the combined

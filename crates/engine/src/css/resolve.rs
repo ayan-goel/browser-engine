@@ -19,6 +19,7 @@ pub(super) fn resolve<'a>(
     let initial = Computed::default();
     let mut styles = HashMap::with_capacity(ids.len());
     let mut rem = INITIAL_SIZE;
+    let mut tables = table_model::Inherited::default();
     // Preorder keeps the inheritance stack bounded by HTML nesting depth.
     // Keep only metadata that cannot be recovered from the public values.
     let mut ancestors: Vec<Ancestor<'_>> = vec![(
@@ -39,6 +40,7 @@ pub(super) fn resolve<'a>(
         {
             ancestors.pop();
         }
+        tables.leave(ancestors.len());
         let &(_, parent_solid, context, ref inherited, parent_request) =
             ancestors.last().expect("preorder includes every parent");
         if let Some(positions) = &mut sheets.positions {
@@ -128,8 +130,10 @@ pub(super) fn resolve<'a>(
         let (solid, colors) = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);
-        let draft = specified.visual.as_ref().map(|v| v.text);
-        let text = text_spacing::resolve(draft, control.is_some(), parent, em, rem);
+        let draft = specified.visual.as_deref();
+        let separation = tables.enter(ancestors.len(), draft, &result, parent, rem);
+        let spacing = draft.map(|v| v.text);
+        let text = text_spacing::resolve(spacing, control.is_some(), parent, em, rem);
         if specified.visual.is_some() || colors.is_some() || text.is_some() {
             let mut effects = specified
                 .visual
@@ -140,6 +144,7 @@ pub(super) fn resolve<'a>(
             effects.text = text;
             result.set_effects(effects);
         }
+        result.set_table(separation);
         let child_context = context.descend(specified.inline_size, &result);
         ancestors.push((id, solid, child_context, variables, request));
         styles.insert(id, result);

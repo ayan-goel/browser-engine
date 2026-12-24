@@ -5,23 +5,29 @@ use super::*;
 pub(super) struct Tracks {
     pub widths: Vec<f64>,
     pub starts: Vec<f64>,
+    gap: f64,
 }
 
 impl Tracks {
-    pub fn new(widths: Vec<f64>, mut x: f64) -> Self {
+    pub fn new(widths: Vec<f64>, mut x: f64, gap: f64) -> Self {
         let mut starts = Vec::with_capacity(widths.len());
         for width in &widths {
+            x += gap;
             starts.push(x);
             x += width;
         }
-        Self { widths, starts }
+        Self {
+            widths,
+            starts,
+            gap,
+        }
     }
 
-    pub fn span(&self, span: Span) -> (f64, f64) {
-        (
-            self.starts[span.column],
-            self.widths[span.range()].iter().sum(),
-        )
+    /// Left edge and width, including any spacing inside the range.
+    pub fn band(&self, range: std::ops::Range<usize>) -> (f64, f64) {
+        let inner = self.gap * range.len().saturating_sub(1) as f64;
+        let start = self.starts[range.start];
+        (start, self.widths[range].iter().sum::<f64>() + inner)
     }
 }
 

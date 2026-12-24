@@ -24,6 +24,14 @@ CSS-wide keywords, rejected values, row spans and inline boxes. The font
 offset comes from the pinned ascent and descent, as the source explains.
 Keep this count separate from the 24 span cases.
 
+## Border spacing
+
+A third [matrix](../../crates/engine/tests/table_borders.rs) fixes **16**
+cases. Each also matches the size of the table's background. They cover
+one and two values, relative lengths, inheritance and resets, rejected
+values, spans, definite widths, groups and columns. Keep this count
+separate as well.
+
 ## Separate controls
 
 [Native controls](../../crates/engine/tests/table_spans/controls.rs)
@@ -42,4 +50,8 @@ skips. [Revision 0.95-table.1](../../docs/progress.md#table-spans) passed
 
 At revision 0.95-table.1 4 alignment cases passed and 16 failed.
 [Revision 0.95-table.2](../../docs/progress.md#cell-alignment) passed 20 of 20
+in both profiles.
+
+At revision 0.95-table.2 2 spacing cases passed and 14 failed.
+[Revision 0.95-table.3](../../docs/progress.md#border-spacing) passed 16 of 16
 in both profiles.

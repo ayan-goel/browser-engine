@@ -78,6 +78,27 @@ the same single shift as a settled row. An inline table exports its
 first row's shared baseline, then the first line in that row, then
 the row's bottom edge.
 
+## Separated borders
+
+Accept one or two nonnegative lengths for
+[`border-spacing`](../../crates/engine/src/css/table_model.rs), initially
+zero and inherited. Reject percentages and more values. Saturate a gap at
+16,777,216 px so that sums stay finite. Spacing surrounds every column
+and row and counts toward a definite table size. Spanning cells include
+the gaps they cross.
+
+The value inherits, but only a table box reads it. Keep a short stack of
+changed values during style resolution and store the result on table
+wrappers. A misplaced internal box stores the value around it, which its
+anonymous table inherits. Giving every descendant a copy would add
+an allocation per element. Pages without the property allocate nothing.
+
+CSS 2.2 §17.6.1 shows the table's own background between cells. A
+spaced table settles like one with row spans and clips each row,
+group and column background to the cells that start in it. A
+missing cell shows the table instead of the row. Painting it would need
+storage for slots without a box.
+
 ## Limits and rollback
 
 `span` on column elements, `rowspan` across groups, percentage column

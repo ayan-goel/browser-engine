@@ -177,7 +177,9 @@ fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "letter-spacing" | "word-spacing" | "text-transform" | "text-indent" => {
             Property::Spacing(super::text_spacing::Property::parse(name, values)?)
         }
-        "vertical-align" => Property::Table(super::table::Property::parse(name, values)?),
+        "vertical-align" | "border-spacing" => {
+            Property::Table(super::table::Property::parse(name, values)?)
+        }
         "float" => Property::Float(Float::parse(values)?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
         "list-style-type" => {

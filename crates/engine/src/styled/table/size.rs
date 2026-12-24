@@ -56,9 +56,10 @@ impl<'a> Grid<'a> {
             column.min = column.min.max(bounds.min);
             column.max = column.max.max(bounds.max);
         }
+        let gap = self.gap[0];
         self.declared.constrain(&mut self.columns);
-        span::widen(&mut self.columns, wide);
-        self.declared.constrain_groups(&mut self.columns);
+        span::widen(&mut self.columns, wide, gap);
+        self.declared.constrain_groups(&mut self.columns, gap);
         for caption in &self.captions {
             let min = caption.measure(input, tables, sizes).min;
             self.caption_min = self.caption_min.max(min);
@@ -73,9 +74,14 @@ impl<'a> Grid<'a> {
     }
 
     fn limits(&self) -> Track {
+        // Spacing surrounds every column. A grid without one has no edges.
+        let gaps = match self.columns.len() {
+            0 => 0.,
+            count => self.gap[0] * (count + 1) as f64,
+        };
         Track {
-            min: self.columns.iter().map(|c| c.min).sum(),
-            max: self.columns.iter().map(|c| c.max).sum(),
+            min: self.columns.iter().map(|c| c.min).sum::<f64>() + gaps,
+            max: self.columns.iter().map(|c| c.max).sum::<f64>() + gaps,
         }
     }
 

@@ -1,5 +1,5 @@
 use super::{
-    Computed,
+    Computed, Separation,
     computed::LineTags,
     lengths::{BoxLengths, BoxUnits},
     space::Spacing,
@@ -19,6 +19,8 @@ pub(super) struct Draft {
     pub sticky: super::sticky::Draft,
     pub transform: super::declaration::Choice<super::Transform>,
     pub radius: super::declaration::Choice<super::radius::Radius>,
+    // Absent means undeclared, which inherits for both table properties.
+    pub spacing: Option<super::declaration::Choice<super::table_model::Spacing>>,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
     pub limits: super::limits::Draft,
     pub text: super::text_spacing::Draft,
@@ -94,7 +96,7 @@ impl std::fmt::Debug for Effects {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Model {
     Plain(Geometry),
-    Extended(Box<(Geometry, Effects)>),
+    Extended(Box<(Geometry, Effects, Option<Box<Separation>>)>),
 }
 
 impl Computed {
@@ -124,7 +126,29 @@ impl Computed {
 
     pub(super) fn set_effects(&mut self, effects: Effects) {
         if effects != Effects::default() {
-            self.model = Model::Extended(Box::new((self.geometry().clone(), effects)));
+            self.model = Model::Extended(Box::new((self.geometry().clone(), effects, None)));
+        }
+    }
+
+    pub(super) fn table(&self) -> Option<Separation> {
+        match &self.model {
+            Model::Plain(_) => None,
+            Model::Extended(data) => data.2.as_deref().copied(),
+        }
+    }
+
+    // Call after `set_effects`, which replaces the whole extension.
+    pub(super) fn set_table(&mut self, value: Separation) {
+        if value == Separation::default() {
+            return;
+        }
+        let value = Some(Box::new(value));
+        match &mut self.model {
+            Model::Plain(geometry) => {
+                let data = (geometry.clone(), Effects::default(), value);
+                self.model = Model::Extended(Box::new(data));
+            }
+            Model::Extended(data) => data.2 = value,
         }
     }
 }
@@ -152,6 +176,9 @@ impl std::fmt::Debug for Computed {
             .field("background", &self.background);
         if let Some(effects) = self.effects() {
             s.field("effects", effects);
+        }
+        if let Some(table) = self.table() {
+            s.field("table", &table);
         }
         s.finish()
     }

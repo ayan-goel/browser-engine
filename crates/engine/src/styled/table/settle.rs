@@ -23,19 +23,19 @@ impl RowBox {
 }
 
 impl Placed<'_> {
-    pub(super) fn used_height(&self, rows: &[RowBox]) -> f64 {
-        rows[self.row..self.end_row()]
-            .iter()
-            .map(|r| r.height)
-            .sum()
+    pub(super) fn used_height(&self, rows: &[RowBox], gap: f64) -> f64 {
+        let rows = &rows[self.row..self.end_row()];
+        rows.iter().map(|r| r.height).sum::<f64>() + gap * (rows.len() - 1) as f64
     }
 }
 
 impl Cursor<'_> {
     pub(super) fn settle(&mut self, flow: &mut Flow<'_>) {
         self.grow_rows();
+        let gap = self.grid.gap[1];
         let mut y = self.top;
         for row in &mut self.rows {
+            y += gap;
             row.top = y;
             y += row.height;
         }
@@ -53,12 +53,13 @@ impl Cursor<'_> {
                 self.baselines.publish(row.top, row.baseline);
                 previous = Some(cell.row);
             }
-            let height = cell.used_height(&self.rows);
+            let height = cell.used_height(&self.rows, gap);
             let dy = row.top - cell.top + cell.offset(row.baseline.offset, height);
             cell.shift(&mut flow.scene, dy, &mut self.baselines);
         }
         self.baselines.first = self.baselines.first.or(fallback);
-        flow.block.y = y;
+        // Spacing also closes the grid, unless there was no row to frame.
+        flow.block.y = y + if self.rows.is_empty() { 0. } else { gap };
     }
 
     // CSS 2.2 §17.5.3 requires only that the rows together contain the cell.
@@ -68,9 +69,10 @@ impl Cursor<'_> {
         let mut tall: Vec<&Placed<'_>> =
             self.cells.iter().filter(|c| c.cell.span.rows > 1).collect();
         tall.sort_by_key(|c| c.cell.span.rows);
+        let gap = self.grid.gap[1];
         for cell in tall {
             let bottom = cell.bottom(self.rows[cell.row].baseline.offset);
-            let deficit = bottom - cell.top - cell.used_height(&self.rows);
+            let deficit = bottom - cell.top - cell.used_height(&self.rows, gap);
             if deficit <= 0. {
                 continue;
             }

@@ -496,6 +496,10 @@ Read `Computed::vertical_align()` on cells. Accept one of `top`,
 `unset` mean baseline. `revert`, `revert-layer` and no declaration
 mean top. Other values leave the earlier declaration in place.
 
+`border-spacing` takes a horizontal and an optional vertical length in
+px, em or rem. One value sets both. `unset` and the rollback keywords
+inherit. Reject negative, percentage, nonzero unitless and extra values.
+
 ## Fixture rendering
 
 **Fixture compositor.** [ADR 021](../decisions/021-cpu-paint.md) defines the

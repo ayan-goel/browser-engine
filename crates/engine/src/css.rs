@@ -61,6 +61,8 @@ mod space;
 mod space_trim_tests;
 mod sticky;
 mod table;
+mod table_model;
+pub(crate) use table_model::Separation;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

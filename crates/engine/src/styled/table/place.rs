@@ -100,7 +100,7 @@ impl<'a> Grid<'a> {
         }
         pending.push(Visit::Table(Box::new(Cursor {
             grid: self,
-            tracks: Tracks::new(widths, flow.block.x),
+            tracks: Tracks::new(widths, flow.block.x, self.gap[0]),
             group: 0,
             row: 0,
             next: 0,
@@ -150,7 +150,7 @@ impl<'a> Cursor<'a> {
                 if let Some(owner) = cell.owner.filter(|_| !settles) {
                     owner.locate(flow);
                 }
-                let (x, width) = self.tracks.span(cell.span);
+                let (x, width) = self.tracks.band(cell.span.range());
                 // Only a cell that may move keeps its anchors apart.
                 let movable = settles
                     || cell
@@ -225,7 +225,7 @@ impl<'a> Cursor<'a> {
         let scene = &mut flow.scene;
         let end = scene.items.len();
         for cell in &row.cells {
-            let (x, width) = self.tracks.span(cell.span);
+            let (x, width) = self.tracks.band(cell.span.range());
             let rect = Rect {
                 x,
                 y: self.row_band.top,

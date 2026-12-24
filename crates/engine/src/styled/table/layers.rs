@@ -7,15 +7,24 @@ use place::Cursor;
 impl<'a> Cursor<'a> {
     pub(super) fn paint_layers(&self, flow: &mut Flow<'_>) {
         let end = flow.scene.items.len();
-        self.grid
-            .declared
-            .paint(flow, &self.tracks.widths, self.top);
-        let (x, width) = (flow.block.x, flow.block.width);
+        let separate = self.grid.gap != [0.; 2];
+        if separate {
+            self.separate_columns(&mut flow.scene);
+        } else {
+            self.grid
+                .declared
+                .paint(flow, &self.tracks.widths, self.top);
+        }
+        let inset = self.grid.gap[0];
+        let (x, width) = (flow.block.x + inset, flow.block.width - 2. * inset);
         let scene = &mut flow.scene;
         let mut next = 0;
+        let mut rest = &self.cells[..];
         for group in &self.grid.groups {
             let rows = &self.rows[next..next + group.rows.len()];
             next += rows.len();
+            let cells;
+            (cells, rest) = rest.split_at(group.rows.iter().map(|r| r.cells.len()).sum());
             let Some(owner) = group.owner else { continue };
             let y = match rows.first() {
                 Some(row) => row.top,
@@ -29,7 +38,11 @@ impl<'a> Cursor<'a> {
                 width,
                 height,
             };
-            boxes::background(scene, rect, owner.style, owner.link);
+            if separate {
+                self.behind(scene, owner, rect, cells);
+            } else {
+                boxes::background(scene, rect, owner.style, owner.link);
+            }
         }
         self.paint_rows(scene, x, width);
         for cell in &self.cells {
@@ -42,12 +55,12 @@ impl<'a> Cursor<'a> {
     }
 
     fn rect(&self, cell: &Placed<'_>) -> Rect {
-        let (x, width) = self.tracks.span(cell.cell.span);
+        let (x, width) = self.tracks.band(cell.cell.span.range());
         Rect {
             x,
             y: self.rows[cell.row].top,
             width,
-            height: cell.used_height(&self.rows),
+            height: cell.used_height(&self.rows, self.grid.gap[1]),
         }
     }
 
@@ -71,15 +84,61 @@ impl<'a> Cursor<'a> {
                 width,
                 height: row.height,
             };
+            if self.grid.gap != [0.; 2] {
+                self.behind(scene, owner, rect, own);
+                continue;
+            }
             if carried.is_empty() {
                 boxes::background(scene, rect, owner.style, owner.link);
                 continue;
             }
             self.paint_between(scene, owner, rect, &carried);
-            for cell in own.iter().filter(|c| c.cell.span.rows > 1) {
-                let area = self.rect(cell);
-                let height = area.height;
-                clipped(scene, owner, Rect { height, ..rect }, area);
+            let tall = own.iter().filter(|c| c.cell.span.rows > 1);
+            self.behind(scene, owner, rect, tall);
+        }
+    }
+
+    // CSS 2.2 §17.6.1 shows only the table's own background in the spacing.
+    // Paint each other layer behind the cells that start in it. A missing
+    // cell has no box and leaves its slot to the table.
+    fn behind<'c>(
+        &self,
+        scene: &mut Scene,
+        owner: Owner<'_>,
+        rect: Rect,
+        cells: impl IntoIterator<Item = &'c Placed<'a>>,
+    ) where
+        'a: 'c,
+    {
+        for cell in cells {
+            let clip = self.rect(cell);
+            let height = rect.height.max(clip.y + clip.height - rect.y);
+            clipped(scene, owner, Rect { height, ..rect }, clip);
+        }
+    }
+
+    fn separate_columns(&self, scene: &mut Scene) {
+        let y = self.rows.first().map_or(self.top, |r| r.top);
+        let bottom = self.rows.last().map_or(y, |r| r.top + r.height);
+        for layer in self.grid.declared.layers() {
+            for band in layer {
+                band.owner.locate_at(scene, y);
+            }
+            for cell in &self.cells {
+                let column = cell.cell.span.column;
+                let at = layer.partition_point(|b| b.range.end <= column);
+                let Some(band) = layer.get(at).filter(|b| b.range.contains(&column)) else {
+                    continue;
+                };
+                let (x, width) = self.tracks.band(band.range.clone());
+                let clip = self.rect(cell);
+                let rect = Rect {
+                    x,
+                    y,
+                    width: width.max(clip.x + clip.width - x),
+                    height: bottom - y,
+                };
+                clipped(scene, band.owner, rect, clip);
             }
         }
     }
@@ -95,7 +154,7 @@ impl<'a> Cursor<'a> {
     ) {
         let mut holes: Vec<_> = carried
             .iter()
-            .map(|c| self.tracks.span(c.cell.span))
+            .map(|c| self.tracks.band(c.cell.span.range()))
             .collect();
         holes.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut x = rect.x;

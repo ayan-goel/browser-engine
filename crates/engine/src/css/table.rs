@@ -3,18 +3,21 @@ use super::{
     Computed,
     declaration::{Choice, Specified},
     lengths::BoxUnits,
+    table_model::Spacing,
     token::{Token, escaped},
 };
 
 #[derive(Clone, Copy)]
 pub(super) enum Property {
     Vertical(Choice<VerticalAlign>),
+    Spacing(Choice<Spacing>),
 }
 
 impl Property {
     pub fn parse(name: &str, tokens: &[Token<'_>]) -> Option<Self> {
         Some(match name {
             "vertical-align" => Self::Vertical(VerticalAlign::parse(tokens)?),
+            "border-spacing" => Self::Spacing(Spacing::parse(tokens)?),
             _ => return None,
         })
     }
@@ -22,6 +25,9 @@ impl Property {
     pub fn apply(self, style: &mut Specified) {
         match self {
             Self::Vertical(value) => style.vertical = value,
+            Self::Spacing(value) => {
+                style.visual.get_or_insert_with(Default::default).spacing = Some(value);
+            }
         }
     }
 }

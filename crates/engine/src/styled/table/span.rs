@@ -181,11 +181,13 @@ fn compact(groups: &mut [Group<'_>], declared: usize) -> usize {
 // CSS 2.2 §17.5.2.2 leaves the split open and asks for about the same
 // amount per column. Settle narrower spans first so that a wide heading
 // only adds what its columns still lack.
-pub(super) fn widen(tracks: &mut [size::Track], mut cells: Vec<(Span, size::Track)>) {
+pub(super) fn widen(tracks: &mut [size::Track], mut cells: Vec<(Span, size::Track)>, gap: f64) {
     cells.sort_by_key(|(span, _)| span.columns);
     for (span, bounds) in cells {
         let tracks = &mut tracks[span.range()];
-        let share = |total: f64, wanted: f64| (wanted - total).max(0.) / span.columns as f64;
+        let inner = gap * (span.columns - 1) as f64;
+        let share =
+            |total: f64, wanted: f64| (wanted - inner - total).max(0.) / span.columns as f64;
         let extra = share(tracks.iter().map(|t| t.min).sum(), bounds.min);
         for track in &mut *tracks {
             track.min += extra;

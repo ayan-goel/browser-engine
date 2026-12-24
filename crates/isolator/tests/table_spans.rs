@@ -121,3 +121,24 @@ fn aligned_cells_move_links_and_text_together() {
         assert_eq!(frame.hit_test(x, y), link, "({x}, {y})");
     }
 }
+
+#[test]
+fn spacing_shows_the_table_under_both_style_policies() {
+    let table = "<style>table{border-spacing:4px 6px}</style>\
+         <table style='background:red'><tr style='height:20px;background:blue'>\
+         <a href=x style='display:table-cell;width:20px'></a><td style='width:10px'></td></tr></table>";
+    let shown = equal(
+        table,
+        "<div style='width:42px;height:32px;background:red'></div>\
+         <div style='margin:-26px 0 0 4px;width:20px;height:20px;background:blue'></div>\
+         <div style='margin:-20px 0 0 28px;width:10px;height:20px;background:blue'></div>",
+        0,
+    );
+    assert_eq!(shown.hit_test(3, 10), None);
+    assert_eq!(shown.hit_test(4, 6), Some("x"));
+    assert_eq!(shown.hit_test(24, 10), None);
+    for mask in 1..4 {
+        let frame = draw(format!("{ROLES}{table}"), mask, 0);
+        assert_eq!(frame.hit_test(4, 6), None, "mask {mask}");
+    }
+}

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-table.2 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-table.3 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -812,7 +812,7 @@ owner and the ordinary service builds separate.
   Use the same columns inside block ruby and moved run-ins. Leave complex
   structures to ordinary flow as described in ADR 174.
   In styled fixtures, lay out horizontal tables with separate
-  cell borders and zero spacing. Repair missing tables, rows and cells
+  cell borders and zero initial spacing. Repair missing tables, rows and cells
   without mutating the DOM. Share content-sized columns, reflow cells
   at used widths and place each row below the tallest preceding cell.
   Move the first header and footer groups to their visual positions
@@ -829,6 +829,8 @@ owner and the ordinary service builds separate.
   Accept `vertical-align` of top, middle, bottom or baseline on cells.
   Align baseline cells by their first line across the row where they
   start. Keep undeclared cells at the top until HTML table defaults exist.
+  Inherit `border-spacing` of one or two nonnegative lengths. Show only
+  the table background in the gaps and let spanning cells cross them.
   Apply non-spanning column and group width constraints and paint their
   backgrounds behind row groups. Ignore column children and non-column
   boxes inside column groups. Stack top captions outside the grid border,
@@ -1312,6 +1314,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-table.3 | 2026-12-23 | [Border spacing](docs/progress.md#border-spacing) separates cells with inherited gaps and clips the layers behind them offline (M6, X1, R05–R09, V01–V02). |
 | 0.95-table.2 | 2026-12-23 | [Cell alignment](docs/progress.md#cell-alignment) moves finished contents to the top, middle, bottom or row baseline offline (M6, X1, R05–R09, V01–V02). |
 | 0.95-table.1 | 2026-12-23 | [Table spans](docs/progress.md#table-spans) place bounded column and row spans and grow shared tracks offline (M6, X1, R05–R09, S03, V01–V02). |
 | 0.96-sct.1 | 2026-12-23 | [Embedded timestamp verification](docs/progress.md#embedded-timestamp-verification) checks SCT signatures and counts offline, and the [first load list](docs/first-load.md) orders what remains (M4, F03, S03–S04). Public admission stays closed. |

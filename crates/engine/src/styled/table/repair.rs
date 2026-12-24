@@ -95,11 +95,13 @@ pub(super) fn collect<'a>(
                     work.push((false, cell.content.clone()));
                 }
             }
-            let settles = groups
-                .iter()
-                .flat_map(|g| &g.rows)
-                .flat_map(|r| &r.cells)
-                .any(|c| c.span.rows > 1);
+            let gap = input.styles[&entry.id].separation().gap;
+            let settles = gap != [0.; 2]
+                || groups
+                    .iter()
+                    .flat_map(|g| &g.rows)
+                    .flat_map(|r| &r.cells)
+                    .any(|c| c.span.rows > 1);
             grids.push((
                 entry.id,
                 Grid {
@@ -110,6 +112,7 @@ pub(super) fn collect<'a>(
                     declared,
                     groups,
                     columns: vec![size::Track::default(); columns],
+                    gap,
                     settles,
                 },
             ));

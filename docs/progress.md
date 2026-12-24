@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Border spacing
+
+**2026-12-23 · Revision 0.95-table.3 · M6 · X1, R05–R09, V01–V02**
+
+Before the change 2 of 16 [authored cases](../tests/compat/table_spans.md#border-spacing)
+matched. Five of the first six controls failed. The sixth only bounds
+extreme values. [ADR 233](decisions/233-table-spans.md#separated-borders)
+adds inherited `border-spacing`. Every case and control now passes on
+Linux x86-64 with Rust 1.88.0 in debug and release, and the guest
+matches native bytes.
+
+`Computed` keeps its size and pages without the property allocate no more
+than before. Elements that already carry effects have one more pointer in
+their extension. No gate or limit change.
+
 ## Cell alignment
 
 **2026-12-23 · Revision 0.95-table.2 · M6 · X1, R05–R09, V01–V02**
