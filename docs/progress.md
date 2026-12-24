@@ -8,6 +8,45 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Flex size limits
+
+**2026-12-24 · Revision 0.95-flex.5 · M6 · X1, R05–R09, S03, V01–V04**
+
+Rebase flex onto box limits, text spacing and table spans at `4beef5a`
+and [join the limits](decisions/232-flex-layout.md#size-limits) to every
+flexible step. The specified freeze loop replaces the sorted shrink.
+Limits also bound stretched sizes, column widths and heights, line breaks
+and automatic container heights. Split declaration routing into its own
+module. The flex entries below record counts from before the rebase.
+
+All 99 [authored fragments](../tests/compat/flex_layout.md) match,
+including 26 that combine limits with growth, shrinking, bases, wrapping
+and gaps. All 72 box limit pairs and 500 generated shrink rows still
+pass. Release passed 544 engine library tests and 195 integration tests.
+Debug passed the same library tests and 77 flex, limit, table, sizing,
+text and pinned vector tests. Sixty release guest tests passed. Strict
+scoped Clippy, formatting and the single-engine guard passed.
+
+Layout and paint allocations match `4beef5a` on five documents. Guest
+fuel, which includes parsing and paint, moved as follows.
+
+| Document | `4beef5a` | Flex | Change |
+| --- | ---: | ---: | ---: |
+| One empty paragraph | 6,167,783 | 6,112,506 | -0.9% |
+| Paint fixture | 6,911,628 | 6,810,444 | -1.5% |
+| 300 paragraphs | 44,468,797 | 45,469,161 | +2.2% |
+| 300 grid items | 34,940,759 | 35,520,380 | +1.7% |
+| 300 default flex items | 41,210,100 | 43,310,564 | +5.1% |
+
+Ordinary paragraphs take no new branch in layout. Shared helpers moved
+in and out of line between the two builds, which is a likely but
+unproven cause. Padding the binary did not move fuel. Marking the flex
+entry points out of line changed nothing and was dropped. The same two
+fixed [paint pauses](decisions/071-paint-checkpoint.md) fail on
+`4beef5a` and here. Their offsets are unchanged.
+
+No Mac run, signed build, live load, workspace suite or gate change.
+
 ## Flex wrapping
 
 **2026-12-23 · Revision 0.95-flex.4 · M6 · X1, R05–R09, S03, V01–V04**

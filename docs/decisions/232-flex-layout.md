@@ -37,9 +37,8 @@ intrinsic widths. Percentage gaps count as zero until the width is known.
 Implement [§9.7](https://www.w3.org/TR/css-flexbox-1/#resolve-flexible-lengths)
 in one [line function](../../crates/engine/src/styled/flex/line.rs) that knows
 nothing about boxes or axes. It reads a base size, two limits and two
-factors and writes a used size. Placement currently supplies the
-automatic content minimum and an infinite maximum, so later size
-properties only fill in those two fields.
+factors and writes a used size. [Size limits](#size-limits) enter only
+through those two fields.
 
 This replaces the sorted shrink from [ADR 176](176-flex-flow.md#sizing). With
 growth, both limits and factors below one, sorting a single ratio no
@@ -120,6 +119,23 @@ width remains one unbroken line.
 Keep columns on one line. Without a definite height a column never
 breaks. With one, breaking needs content heights first and then a second
 format of stretched items at each line's width.
+
+## Size limits
+
+[Box limits](230-box-limits.md) fill in both limits of the line function,
+which follows the specified loop. Freeze inflexible items, share the
+space, clamp, then freeze the side with the larger total violation and
+repeat. This replaces the sorted shrink of ADR 230. That sort was exact
+for shrinking but had no counterpart for growth with both limits. Its
+500 generated rows now check the shared loop. Keep the base unlimited,
+since shrinking weighs by it, and compare limited sizes when breaking.
+
+An explicit minimum on the main axis replaces the content floor, even
+below it. A maximum caps that floor. On the cross axis, limits bound
+stretched and fitted sizes. A minimum or maximum container height makes
+an automatic column length definite only where it changes the natural
+one. Intrinsic contributions apply the flex base bounds first, then the
+limits, and compress replaced items with a percentage maximum.
 
 ## Implicit grids
 

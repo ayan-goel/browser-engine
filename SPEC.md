@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 0.95-flex.4 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
+**Revision 0.95-flex.5 · 2026-12-23 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -861,7 +861,9 @@ owner and the ordinary service builds separate.
   atomic boxes at their destination. Reuse iterative measurements.
   In styled fixtures, lay out flex items along the chosen direction.
   Wrap rows into lines by hypothetical size and distribute the lines
-  across a definite height. Keep columns on one line.
+  across a definite height. Keep columns on one line. Resolve flexible
+  lengths under [box limits](docs/decisions/230-box-limits.md) and bound
+  stretched sizes, line breaking and automatic container heights by them.
   Reversal moves boxes only. Paint, text, links and targets stay in
   source order. Size column widths before formatting and settle heights
   from the measured content. For rows, keep the following rules.
@@ -1339,6 +1341,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.95-flex.5 | 2026-12-24 | [Flex size limits](docs/progress.md#flex-size-limits) join minimum and maximum sizes with factors, wrapping, columns and gaps (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.4 | 2026-12-23 | [Flex wrapping](docs/progress.md#flex-wrapping) breaks offline rows into independently sized lines (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.3 | 2026-12-23 | [Flex directions](docs/progress.md#flex-directions) add columns and both visual reversals (M6, X1, R05–R09, S03, V01–V04). |
 | 0.95-flex.2 | 2026-12-23 | [Flexible lengths](docs/progress.md#flexible-lengths) resolve factors and bases on one offline row (M6, X1, R05–R09, S03, V01–V04). |

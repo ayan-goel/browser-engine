@@ -41,6 +41,9 @@ height:auto could not release a height attribute and a limited image
 was squashed. As a result a percentage height without a basis now
 computes to auto instead of falling back to the attribute.
 
+[ADR 232](232-flex-layout.md#size-limits) replaces the sort below with the
+specified loop, which also covers growth.
+
 [Flex items](176-flex-flow.md) shrink from their unlimited basis. Hold an
 item at its maximum until the common factor reaches it, then freeze it
 at its minimum. Sort at most two events per item. Repeated freezing from

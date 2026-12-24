@@ -270,6 +270,13 @@ equally among lines. The row gap separates lines. In wrap-reverse the
 first line is lowest and flex-start, flex-end, normal and stretch use
 the swapped edges. Columns compute these values but keep one line.
 
+[Box limits](../decisions/230-box-limits.md) clamp items while factors
+resolve. The space they free or claim goes to the other items. An
+explicit minimum replaces the content minimum on the main axis. Rows
+break by limited sizes. Stretching stops at a maximum. A minimum or
+maximum container height counts as definite where it changes the
+natural height, so a column can grow, shrink or distribute within it.
+
 End and center can overflow the start edge. The three space modes place
 overflowing items from the start. Automatic margins absorb positive free
 space on both axes before alignment. An item that is not stretched keeps

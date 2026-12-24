@@ -122,3 +122,18 @@ fn style_masks_wrap_three_links_and_reverse_the_lines() {
         check(&attribute, sheet, mask, &boxes);
     }
 }
+
+#[test]
+fn style_masks_release_limits_on_flexible_links() {
+    let html = "<style>#one{max-width:20px}</style>\
+        <main><a id=one href=one></a><a id=two href=two style='min-width:90px'></a></main>";
+    let sheet = "main{display:flex;width:100px;height:20px}a{flex:1}";
+    // The minimum leaves 10 px, below the other link's maximum.
+    for (mask, one, two) in [(0, 10, 90), (1, 10, 90), (2, 20, 80), (3, 50, 50)] {
+        let boxes = [
+            ("one", RED, [0, 0, one, 20]),
+            ("two", BLUE, [one, 0, two, 20]),
+        ];
+        check(html, sheet, mask, &boxes);
+    }
+}

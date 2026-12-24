@@ -9,6 +9,8 @@ mod align;
 mod controls;
 #[path = "flex_layout/direction.rs"]
 mod direction;
+#[path = "flex_layout/limits.rs"]
+mod limits;
 #[path = "flex_layout/sizes.rs"]
 mod sizes;
 #[path = "flex_layout/wrap.rs"]
@@ -25,7 +27,7 @@ struct Case {
     items: &'static [(&'static str, &'static str, Rect)],
 }
 
-const COUNT: usize = 73;
+const COUNT: usize = 99;
 
 fn render(body: &str) -> Scene {
     let html = format!(
@@ -58,6 +60,7 @@ fn fragment(case: &Case, explicit: bool) -> String {
             bottom = y + h;
             html += &format!(
                 ";display:block;box-sizing:border-box;width:{w}px;height:{h}px;\
+                 min-width:0;max-width:none;min-height:0;max-height:none;\
                  margin:{top}px 0 0 {x}px"
             );
         }
@@ -84,9 +87,15 @@ fn authored_flex_layout_matrix() {
     let mut sources = HashSet::new();
     let mut count = 0;
     let mut failed = 0;
-    for case in [align::CASES, sizes::CASES, direction::CASES, wrap::CASES]
-        .into_iter()
-        .flatten()
+    for case in [
+        align::CASES,
+        sizes::CASES,
+        direction::CASES,
+        wrap::CASES,
+        limits::CASES,
+    ]
+    .into_iter()
+    .flatten()
     {
         let source = fragment(case, false);
         assert!(names.insert(case.name) && sources.insert(source.clone()));

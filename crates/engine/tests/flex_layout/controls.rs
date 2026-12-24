@@ -58,6 +58,8 @@ fn intrinsic_contributions_follow_inflexible_bases() {
         ("1 0 50px", 50.),
         ("1", 30.),
         ("0 1 0", 10.),
+        ("0 0 50px;max-width:40px", 40.),
+        ("1;min-width:45px", 45.),
     ] {
         let html = format!("<i style='display:inline-flex'><b style='flex:{flex}'>A B</b></i>C");
         let rows = texts(&html);
