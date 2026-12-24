@@ -7,6 +7,8 @@ mod contract;
 #[cfg(test)]
 mod control_tests;
 mod failure;
+#[allow(unsafe_code)]
+pub mod guard;
 mod host;
 #[allow(unsafe_code)]
 mod launch;
@@ -29,6 +31,7 @@ mod worker;
 pub use child::{serve, serve_public};
 pub(crate) use contract::Contract;
 pub use host::Tab;
+pub use launch::Confirm;
 pub(crate) use launch::Process;
 pub use worker::{Budget, LeaseState};
 
@@ -56,6 +59,8 @@ pub enum Cleanup {
     Nonterminal,
     InvalidUsage(std::process::ExitStatus),
     UnexpectedExit(std::process::ExitStatus),
+    /// The confirmed child went over a worker ceiling.
+    Excess(Terminal),
 }
 
 impl Cleanup {
@@ -82,6 +87,8 @@ pub enum Error {
         failure: Cleanup,
     },
     Stale,
+    /// The child's running image was not confirmed or has changed.
+    Untrusted,
     /// The control stream or receipt violated the IPC contract.
     Malformed,
     /// The network protocol failed before static content was accepted.

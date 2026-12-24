@@ -3,6 +3,9 @@
 
 #[path = "controlled/checks.rs"]
 mod checks;
+#[cfg(test)]
+#[path = "controlled/faults.rs"]
+mod faults;
 #[path = "controlled/fixtures.rs"]
 mod fixtures;
 #[path = "controlled/marker.rs"]
@@ -42,6 +45,9 @@ pub(crate) fn main() -> ExitCode {
 pub(crate) fn child(args: &[String], public: bool) -> ExitCode {
     if let [mode, tab, document] = args {
         if mode == "--child" {
+            if !ipc::guard::install() {
+                return ExitCode::FAILURE;
+            }
             #[cfg(test)]
             marker::check_stdio();
             // Each hop gets a separate pair on an exclusive memory channel.
@@ -104,6 +110,8 @@ fn deliver(
         std::thread::sleep(std::time::Duration::from_secs(5));
         std::process::exit(1);
     }
+    #[cfg(test)]
+    faults::run(path);
     let response = if let Some(probe) = probe {
         probe.response(&work, ids)
     } else if let Some(response) = fixtures::fixture(path) {

@@ -10,6 +10,7 @@ embedded = []
 cost-probe = ["embedded"]
 host-probe = ["embedded"]
 paint-checkpoint = ["embedded"]
+launch-faults = ["embedded"]
 denial-probe = ["embedded"]
 
 [dependencies]

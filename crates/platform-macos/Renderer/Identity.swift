@@ -59,6 +59,34 @@ enum Identity {
         return "identifier \"\(identifier)\" and cdhash H\"\(hash)\""
     }
 
+    // The rule for a worker this service starts itself. Role and exact code
+    // hash always apply. A developer build also requires its signing team.
+    // An ad hoc build has no team, and the hash covers its ad hoc flag.
+    static func workerRequirement(_ identifier: String, key: String = "NestedCDHash") -> String? {
+        guard let pin = nestedRequirement(identifier, key: key) else { return nil }
+        #if LOCAL_DEVELOPMENT
+        guard let signer = developmentSigner(.main) else { return nil }
+        return pin + " and " + signer
+        #else
+        return pin
+        #endif
+    }
+
+    // Check the image the kernel loaded, whatever its path holds now. Only
+    // a parent that has not reaped this child may pass its number.
+    static func verify(running pid: pid_t, against expression: String) -> OSStatus {
+        var code: SecCode?
+        var requirement: SecRequirement?
+        let query = [kSecGuestAttributePid: pid] as CFDictionary
+        let found = SecCodeCopyGuestWithAttributes(nil, query, [], &code)
+        guard found == errSecSuccess, let code else {
+            return found == errSecSuccess ? errSecParam : found
+        }
+        guard SecRequirementCreateWithString(expression as CFString, [], &requirement) == errSecSuccess,
+              let requirement else { return errSecParam }
+        return SecCodeCheckValidity(code, .noNetworkAccess, requirement)
+    }
+
     static func verify(_ url: URL, against expression: String) -> OSStatus {
         var code: SecStaticCode?
         var requirement: SecRequirement?

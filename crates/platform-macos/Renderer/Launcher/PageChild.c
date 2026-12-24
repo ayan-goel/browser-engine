@@ -31,7 +31,7 @@ PageRun page_exchange(RenderJob job, const uint8_t *bytes, size_t count,
         return result;
     }
     char *mode = job.mode == 1 ? "--page-sheets" : job.mode == 2 ? "--page-images" : "--page";
-    pid_t pid = active(&transfer) ? launch(input[0], output[1], mode) : 0;
+    pid_t pid = active(&transfer) ? launch(&transfer, (PageEnds){input[0], output[1], output[0]}, mode) : 0;
     close(input[0]);
     close(output[1]);
     bool delivered = pid > 0 && send_packet(input[1], bytes, count, &transfer);
@@ -51,11 +51,15 @@ PageRun page_exchange(RenderJob job, const uint8_t *bytes, size_t count,
     if (delivered) sent();
 #endif
     uint8_t *reply = delivered ? receive_reply(job, output[0], &transfer) : NULL;
+    // INVARIANT: Hold the reply end until the child is gone. The worker
+    // takes a hangup there as the loss of this process and exits by itself.
+    if (pid > 0) {
+        result.pid = pid;
+        result.receipt = finish(&transfer, reply != NULL);
+    }
     close(output[0]);
     if (pid < 0) return (PageRun){.receipt = Untrusted};
     if (!pid) return result;
-    result.pid = pid;
-    result.receipt = finish(&transfer, reply != NULL);
     if (result.receipt == Complete) {
         result.bytes = reply;
         result.count = Header + payload(reply);

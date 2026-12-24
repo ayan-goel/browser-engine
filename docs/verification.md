@@ -372,7 +372,40 @@ Require the final `Worker contract evaluation passed`. Case fields are
 name, dynamic OSStatus, markers, confirmed, released, published, ending,
 grace in ms, CPU microseconds and peak bytes. The [harness](../tests/worker-contract/harness.py)
 swaps files only inside its bundle and kills only processes it started.
-See [ADR 236](decisions/236-worker-contract.md) for the proposal and limits.
+See [ADR 236](decisions/236-worker-contract.md) for the limits. The
+[next study](#verified-launch-study) repeats these cases with the real workers.
+
+## Verified launch study
+
+This runs the [accepted worker contract](decisions/236-worker-contract.md)
+with the interpreted renderer and the compiled-reply broker child. It uses
+the production owners in [C](../crates/platform-macos/Renderer/Launcher/PageHeld.c)
+and [Rust](../crates/broker/src/pool.rs) and the services' own identity check.
+Run it on Apple Silicon with macOS 14+ and exactly one Apple Development
+identity. It opens no window. Its only listener is a loopback port that
+proves the access probe works outside the sandbox.
+
+```sh
+python3 -B tests/verified-launch/test_check.py
+sh tests/verified-launch/run.sh debug
+sh tests/verified-launch/run.sh release
+```
+
+Require the final `Verified launch study passed`. The [checker](../tests/verified-launch/check.py)
+lists the exact receipt for each case. Renderer fields are identity status,
+receipt, whether it names the child, whether the page was sent, whether
+a frame came back and whether the child was reaped. Broker fields are
+identity status, page, part, close, ending, CPU microseconds, peak bytes,
+the next tab and whether a child is left.
+
+A test build of each worker has [deliberate](../crates/isolator/src/faults.rs)
+[faults](../crates/broker/examples/controlled/faults.rs). The run stops if an
+ordinary worker contains one. The latency lines describe one busy Mac and
+are not a limit.
+
+For the services themselves, run the [composition](#signed-service-composition),
+[access](#composed-access-checks), [page service](verification/renderer.md#raster-wait-ownership)
+and [broker owner](verification/network.md#signed-rust-broker-owner) suites.
 
 ## D0 · Documentation
 

@@ -1,10 +1,10 @@
 //! Host-side admission for single-document children. One pool is shared by
 //! all windows. Each child issues at most one exchange at a time.
-use crate::ipc::{Budget, Contract, Error, Process, Tab};
+use crate::ipc::{Budget, Confirm, Contract, Error, Process, Tab};
 use resources::Origin;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
 mod client;
@@ -14,6 +14,8 @@ mod tests;
 pub struct Pool {
     contract: Contract,
     path: PathBuf,
+    confirm: Option<Confirm>,
+    closed: AtomicBool,
     next: AtomicU64,
     active: Mutex<Vec<Reservation>>,
 }
@@ -41,6 +43,16 @@ impl Pool {
         Self::under(Contract::Public, path)
     }
 
+    /// The same pool for the signed service. Each child stays suspended
+    /// until `confirm` accepts its running image. A refused image or an
+    /// unclean end closes the pool for good.
+    pub fn confirmed(path: &Path, confirm: Confirm) -> Result<Self, Error> {
+        Ok(Self {
+            confirm: Some(confirm),
+            ..Self::under(Contract::Public, path)?
+        })
+    }
+
     fn under(contract: Contract, path: &Path) -> Result<Self, Error> {
         if !path.is_absolute() {
             return Err(Error::Denied);
@@ -48,6 +60,8 @@ impl Pool {
         Ok(Self {
             contract,
             path: path.into(),
+            confirm: None,
+            closed: AtomicBool::new(false),
             next: AtomicU64::new(1),
             active: Mutex::new(Vec::new()),
         })
@@ -68,7 +82,7 @@ impl Pool {
         Ok(Client {
             id,
             pool: self,
-            channel: Tab::under(self.contract, id, &self.path)?,
+            channel: Tab::under(self.contract, id, &self.path)?.confirming(self.confirm),
             current: None,
             last: 0,
         })
@@ -92,6 +106,11 @@ impl Pool {
         // Check both ceilings under one short lock. Never hold it while
         // launching, waiting for a pipe, or terminating a worker.
         let mut active = self.active.lock().map_err(|_| Error::Denied)?;
+        // Read under the lock. The slot of a failed child is returned only
+        // after its owner has closed the pool.
+        if self.closed.load(Ordering::Acquire) {
+            return Err(Error::Untrusted);
+        }
         if active.len() >= 16
             || active
                 .iter()

@@ -183,3 +183,57 @@ fn a_public_load_waits_for_a_slot_inside_its_own_deadline() {
     assert!(matches!(result, Some(Error::Io(_))));
     assert_eq!(pool.active.lock().unwrap().len(), 7);
 }
+
+extern "C" fn refuse(_: i32) -> bool {
+    false
+}
+
+#[test]
+fn an_unmeasured_end_keeps_its_slot_charged() {
+    use crate::ipc::Cleanup;
+    use std::os::unix::process::ExitStatusExt;
+    let pool = Pool::new(Path::new("/controlled-broker")).unwrap();
+    let url = Url::parse("https://fixture.test/color.html").unwrap();
+    let mut tab = pool.tab().unwrap();
+    tab.current = Some((1, pool.enter(url.origin()).unwrap()));
+    let status = std::process::ExitStatus::from_raw(libc::SIGKILL);
+    tab.channel.pending = Some(Process::unmeasured(status));
+    for _ in 0..2 {
+        assert_eq!(
+            tab.close(),
+            Err(Error::Cleanup {
+                operation: None,
+                failure: Cleanup::InvalidUsage(status),
+            })
+        );
+        assert!(tab.occupied());
+    }
+    drop(tab);
+    assert_eq!(pool.active.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn one_unclean_end_closes_only_a_confirmed_pool() {
+    use std::os::unix::process::ExitStatusExt;
+    let path = Path::new("/nonexistent-child");
+    let url = Url::parse("https://docs.example.org/").unwrap();
+    for (pool, closes) in [
+        (Pool::public(path).unwrap(), false),
+        (Pool::confirmed(path, refuse).unwrap(), true),
+    ] {
+        let mut tab = pool.client(1).unwrap();
+        let mut other = pool.client(2).unwrap();
+        tab.current = Some((1, pool.enter(url.origin()).unwrap()));
+        let status = std::process::ExitStatus::from_raw(libc::SIGSEGV);
+        tab.channel.pending = Some(Process::scripted([Ok(Some(status))]));
+        assert!(matches!(tab.close(), Err(Error::Cleanup { .. })));
+        // The slot itself is free. Only admission differs.
+        assert!(pool.active.lock().unwrap().is_empty());
+        let next = other.navigate(1, url.as_str(), &AtomicBool::new(false));
+        if closes {
+            assert_eq!(next.err(), Some(Error::Untrusted));
+        } else {
+            assert!(matches!(next, Err(Error::Io(_))));
+        }
+    }
+}

@@ -216,6 +216,7 @@
 | [234 · Field Notes in the app](234-field-notes-app.md) | Bundled reader | M7, D01, B01–B05, B08–B10, P01–P02, tab rail, address row, start page and Library in one native window |
 | [235 · Picked local file](235-local-file.md) | Owner approved, separate package | M5, A03, B12, J01–J03, S01–S04, one read-only HTML file and a disposable script worker |
 | [236 · Worker launch contract](236-worker-contract.md) | **Proposed** | M4, M5, A03, S01–S04, parent confirmation of a held worker, forced stop and per-worker accounting |
+| [236 · Worker launch contract](236-worker-contract.md) | Accepted, offline | M4, M5, A03, S01–S04, parent confirmation of a held worker, forced stop and per-worker accounting for the renderer and broker |
 | [237 · CT publication statement search](237-ct-statement.md) | No qualifying source | M4, F03, S03–S04, candidate Apple statements, what each binds and the closest alternative |
 | [238 · CT list freshness](238-ct-freshness.md) | Owner decision, offline code | M4, F03, S03–S04, seven days from our own verified fetch, version rollback refusal and the reviewer record |
 | [239 · Embedded timestamp verifier](239-sct-verifier.md) | Offline component | M4, F03, S03–S04, precertificate rebuild, ring signature checks and a log set no ordinary build can construct |

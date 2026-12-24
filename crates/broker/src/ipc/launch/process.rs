@@ -1,4 +1,9 @@
+mod hold;
 mod wait;
+mod watch;
+
+pub use hold::Confirm;
+pub(super) use hold::owns_wait;
 
 use crate::ipc::{Cleanup, Terminal};
 use std::io;
@@ -12,6 +17,10 @@ pub(crate) struct Process {
     child: Option<Child>,
     signalled: bool,
     reap: Option<Result<Terminal, ExitStatus>>,
+    // Only a held child carries a watch and the S03 ceilings.
+    limited: bool,
+    started: bool,
+    watch: Option<watch::Watch>,
 }
 
 enum Child {
@@ -27,6 +36,9 @@ impl Process {
             child: Some(Child::Owned(pid)),
             signalled: false,
             reap: None,
+            limited: false,
+            started: true,
+            watch: None,
         }
     }
 
@@ -40,7 +52,19 @@ impl Process {
             child: Some(Child::Script(waits.into_iter().collect())),
             signalled: false,
             reap: None,
+            limited: false,
+            started: true,
+            watch: None,
         }
+    }
+
+    // A consumed wait whose counters could not be used.
+    #[cfg(test)]
+    pub(crate) fn unmeasured(status: ExitStatus) -> Self {
+        let mut process = Self::scripted([]);
+        process.child = None;
+        process.reap = Some(Err(status));
+        process
     }
 
     #[cfg(test)]
@@ -70,7 +94,7 @@ impl Process {
         }
         let child = self.child.as_mut().ok_or(Cleanup::LostChild)?;
         loop {
-            match child.wait() {
+            match child.wait(self.started) {
                 Ok(Some(report)) => return self.finish(report.status, report.usage),
                 Ok(None) if !self.signalled => {
                     self.signalled = child.kill()?;
@@ -113,7 +137,11 @@ impl Process {
     }
 
     fn checked(&self, reap: Result<Terminal, ExitStatus>) -> Result<(), Cleanup> {
-        let status = reap.map_err(Cleanup::InvalidUsage)?.status;
+        let terminal = reap.map_err(Cleanup::InvalidUsage)?;
+        if self.limited && !hold::within_limits(&terminal) {
+            return Err(Cleanup::Excess(terminal));
+        }
+        let status = terminal.status;
         if status.success() || (self.signalled && status.signal() == Some(libc::SIGKILL)) {
             Ok(())
         } else {
@@ -141,9 +169,9 @@ impl Child {
         Err(Cleanup::Signal(error.kind()))
     }
 
-    fn wait(&mut self) -> io::Result<Option<wait::Report>> {
+    fn wait(&mut self, started: bool) -> io::Result<Option<wait::Report>> {
         match self {
-            Self::Owned(pid) => wait::poll(*pid),
+            Self::Owned(pid) => wait::poll(*pid, started),
             #[cfg(test)]
             Self::Script(results) => {
                 let status = results

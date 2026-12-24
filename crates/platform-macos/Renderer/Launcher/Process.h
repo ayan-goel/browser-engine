@@ -13,7 +13,8 @@
 #include <time.h>
 #include <unistd.h>
 
-static int start(const char *path, RenderJob job, int input, int output, int progress, char *mode, pid_t *pid) {
+static int spawn(const char *path, RenderJob job, int input, int output, int progress, char *mode,
+                 bool held, pid_t *pid) {
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t attributes;
     int error = posix_spawnattr_init(&attributes);
@@ -32,7 +33,23 @@ static int start(const char *path, RenderJob job, int input, int output, int pro
     snprintf(request, sizeof request, "%" PRIu64, job.request);
     char *args[] = {"Raster", tab, document, request, mode, NULL};
     char *environment[] = {NULL};
-    error = posix_spawnattr_setflags(&attributes, POSIX_SPAWN_CLOEXEC_DEFAULT);
+    short flags = POSIX_SPAWN_CLOEXEC_DEFAULT;
+    if (held) {
+        // INVARIANT: A held child leads its own process group. If this
+        // parent dies, that group is orphaned with a stopped member and
+        // the kernel hangs it up. Otherwise it would stay suspended for
+        // good. SIGHUP must keep its default action for that.
+        flags |= POSIX_SPAWN_START_SUSPENDED | POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF |
+                 POSIX_SPAWN_SETSIGMASK;
+        sigset_t none, hangup;
+        sigemptyset(&none);
+        sigemptyset(&hangup);
+        sigaddset(&hangup, SIGHUP);
+        error = posix_spawnattr_setpgroup(&attributes, 0);
+        if (!error) error = posix_spawnattr_setsigdefault(&attributes, &hangup);
+        if (!error) error = posix_spawnattr_setsigmask(&attributes, &none);
+    }
+    if (!error) error = posix_spawnattr_setflags(&attributes, flags);
     if (!error) error = posix_spawn_file_actions_adddup2(&actions, input, STDIN_FILENO);
     if (!error) error = posix_spawn_file_actions_adddup2(&actions, output, STDOUT_FILENO);
     if (!error) {
@@ -45,6 +62,11 @@ static int start(const char *path, RenderJob job, int input, int output, int pro
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
     return error;
+}
+
+static inline int start(const char *path, RenderJob job, int input, int output, int progress,
+                        char *mode, pid_t *pid) {
+    return spawn(path, job, input, output, progress, mode, false, pid);
 }
 
 typedef struct {

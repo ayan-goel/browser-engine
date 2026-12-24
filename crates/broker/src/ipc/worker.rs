@@ -1,4 +1,4 @@
-use super::launch::{self, Child};
+use super::launch::{self, Child, Confirm};
 use super::wire::Id;
 use super::{Contract, Delivery, Error, Subresource};
 use resources::Origin;
@@ -97,6 +97,23 @@ impl<'a> Budget<'a> {
 }
 
 impl Worker {
+    /// Confirm a held child, then let it run. No request has been written.
+    pub fn admit(&mut self, confirm: Confirm, budget: &Budget<'_>) -> Result<(), Error> {
+        let Child {
+            output, process, ..
+        } = &mut self.child;
+        if !process.confirm(confirm, || launch::silent(output.as_fd())) {
+            return Err(Error::Untrusted);
+        }
+        // A caller that left during the check must not start the child.
+        budget.check()?;
+        if process.resume() {
+            Ok(())
+        } else {
+            Err(Error::Untrusted)
+        }
+    }
+
     pub fn exchange(
         &mut self,
         kind: Option<Subresource>,
@@ -105,6 +122,9 @@ impl Worker {
         budget: &mut Budget<'_>,
     ) -> Result<(Delivery, u8), Error> {
         budget.check()?;
+        if !self.child.process.intact() {
+            return Err(Error::Untrusted);
+        }
         let request = Pipe {
             end: &mut self.child.input,
             received: false,
@@ -116,8 +136,14 @@ impl Worker {
             received: false,
             budget,
         };
-        self.id
-            .read_receipt(response, kind, self.remaining, initial)
+        let reply = self
+            .id
+            .read_receipt(response, kind, self.remaining, initial);
+        // Even a well-formed reply is worthless from another image.
+        if !self.child.process.intact() {
+            return Err(Error::Untrusted);
+        }
+        reply
     }
 }
 

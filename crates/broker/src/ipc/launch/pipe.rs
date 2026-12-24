@@ -36,3 +36,15 @@ pub(in crate::ipc) fn wait_ready(
     }
     Ok(())
 }
+
+/// True while the peer has written nothing and still holds its end open.
+/// Looks without reading. A failed query cannot show silence.
+pub(in crate::ipc) fn silent(pipe: BorrowedFd<'_>) -> bool {
+    let mut interest = libc::pollfd {
+        fd: pipe.as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // SAFETY: poll borrows exactly one initialized entry with a live fd.
+    unsafe { libc::poll(&mut interest, 1, 0) == 0 }
+}

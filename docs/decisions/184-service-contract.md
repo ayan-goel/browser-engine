@@ -57,5 +57,6 @@ retirement and usage to the same instance. Keep the existing
 [gate checklist](../gates.md#m4-and-m5--shared-isolation) until that path
 has been measured. Accepting process reuse or changing the evidence
 required for retirement would change the isolation contract and needs
-a separate owner decision. [ADR 236](236-worker-contract.md) proposes
-such a revision and is not accepted. No code or persistent state changed.
+a separate owner decision. Ayan made it on 2026-12-23 by accepting
+[ADR 236](236-worker-contract.md). This review itself changed no code or
+persistent state.
