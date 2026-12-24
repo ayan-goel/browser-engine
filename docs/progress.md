@@ -10,7 +10,7 @@ See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 
 ## Open File package
 
-**2026-12-24 · Revision 0.96-file.3 · M5 · A03, B12, J01–J03, S01–S04**
+**2026-12-24 · Revisions 0.96-file.3 and 0.96-file.4 · M5 · A03, B12, J01–J03, S01–S04**
 
 `make local-browser` packages the browser with File, Open File. The
 [host files](implementation/shell.md#open-file) read one picked file once,
@@ -58,12 +58,16 @@ same native search. The trace check read the person's global preferences and
 now reads only the app's own. A second click could satisfy the timer check,
 so timers now have a page that receives no input.
 
-**Not run on the Mac.** Work stopped there at 12:46 AM ET to leave the
-machine free. The crash fix and its regression test, the new timer check,
-both changed-worker refusals and the unconfined worker's refusal have not
-run in a signed package. The unconfined control now opens only an empty
-synthetic folder. Its refusal passed on Linux. Nobody has used the real open
-panel, since only a person can answer it.
+**Final Mac run.** At `c4d73eb` the complete native suite passed at a load
+average below four. It added the closed pipe regression, timers on a page
+without input, and an unconfined worker that refused itself against an empty
+synthetic folder. A changed worker was refused twice. The host turned the
+command off for a broken service seal, and the service refused a worker
+outside its own pin. Stop reaped a hung worker in 13 ms.
+
+**Open.** Nobody has used the real open panel, since only a person can
+answer it. The [steps](verification/shell.md#open-file-package) take one
+file. Signing was ad hoc, which proves matching code but no publisher.
 
 ## Local page worker
 

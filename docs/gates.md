@@ -351,7 +351,9 @@ integrity checks separate.
 
 Ayan approved a [read-only local file grant](decisions/235-local-file.md)
 on 2026-12-23. It covers one HTML file he picks and nothing else. It does
-not close S1–S3 for public pages or enable public scripts.
+not close S1–S3 for public pages or enable public scripts. Its [signed
+checks](progress.md#open-file-package) pass on the Mac. A person has yet to
+use the real open panel.
 
 [Signed script checks](verification/script.md#m5-script-experiments) use a separate
 test worker with compiled cases and fixed exit statuses. Keep the reader
