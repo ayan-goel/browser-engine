@@ -8,6 +8,36 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Local page worker
+
+**2026-12-23 · Revision 0.96-file.2 · M5 · J01–J03, S01–S03**
+
+The [VM reservation](decisions/224-vm-queue.md) moved from its study into
+the [script crate](implementation/script.md#local-page-worker) and now
+builds one extra executable. The ordinary worker, reader and shared
+Cargo inputs keep the published wrapper. The lockfile gains one edge from
+script to the existing libc package, used only by the new feature.
+
+An ordinary script error is counted and the page continues. Stopping at the
+first error, as the document study does, would blank many real pages. A
+limit still ends the run and publishes nothing from that task.
+
+On Linux x86-64 with Rust 1.88.0, input tree `b32b4409` passed the
+[worker checks](verification/script.md#local-page-worker) in release. That
+is eight page tests and 14 hostile tests, with strict Clippy on both
+builds. The shipping build exited 20 without output, as it must without a
+sandbox. Both overlay studies first failed because a reformatted line had
+moved away from their patch anchor. With the anchor updated the
+reservation study and the ordinary script tests passed in full. The
+document study passed its five supervisor tests and six of seven worker
+tests in debug. One timer case met the 100 ms task deadline before the
+timer limit, on a host with a load average near nine. Its cause is open.
+
+Two early test expectations were wrong and were corrected before this
+record. The existing color setter rejects a style with other declarations,
+and the depth limit throws an ordinary error instead of ending the run.
+No Mac result yet. Nothing in the app can start this worker.
+
 ## Local file
 
 **2026-12-23 · Revision 0.96-file.1 · M5 · A03, B12, J01–J03, S01–S04**

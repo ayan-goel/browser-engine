@@ -103,3 +103,30 @@ The [document study](../../tests/offline-document/install.py) patches an
 archived copy of this worker that already has the [native reservation](../decisions/224-vm-queue.md).
 It adds a private pipe reader and one reply. The ordinary worker has no
 such mode. See [ADR 228](../decisions/228-offline-document.md).
+
+## Local page worker
+
+The [local page executable](../../crates/script/src/local_page.rs) serves
+one [picked file](../decisions/235-local-file.md) in one process. The
+[build](../../crates/script/reserve/build.sh) patches digest-checked archives
+in a private tree, so the ordinary Cargo inputs stay unpatched. The
+`reserved-vm` feature does not compile against the published wrapper.
+
+[Confinement](../../crates/script/src/local/confine.rs) runs first. It
+starts the watchdog, lowers limits, proves file and socket denial and then
+forbids every later descriptor. Only then does the worker announce itself.
+The [session loop](../../crates/script/src/local.rs) reads one
+[fixed header](../../crates/script/src/local/wire.rs) at a time and paints
+after each task. The [task entry](../../crates/script/src/runtime/local.rs)
+counts ordinary errors and ends the run at any limit.
+
+A click has to find its element, but the display list keeps no element
+handles. [Picking](../../crates/script/src/local/pick.rs) lays the page out
+again with one color per element and reads the topmost one. That costs a
+second layout per click and leaves the shared engine unchanged. An empty
+part of a block also counts as a hit, because every box gets a background.
+
+[Text fields](../../crates/script/src/local/fields.rs) store typing in the
+`value` attribute so the next frame shows it. Elapsed time from the host
+drives the [timer queue](../../crates/script/src/tasks.js), and a late
+interval fires once instead of catching up.

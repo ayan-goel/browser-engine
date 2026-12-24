@@ -15,7 +15,7 @@ echo "Input tree $tree"
 git archive "$tree" Cargo.lock Cargo.toml crates tests/fixtures >"$work/input.tar"
 cd "$work"
 tar xf input.tar
-touch .queue-study
+touch .reserved-vm
 python3 -B "$root/tests/job-admission/prepare.py"
 for profile in dev release; do
     nice -n 12 cargo test --offline --locked --profile "$profile" -p script -- --test-threads=1 --nocapture

@@ -513,3 +513,21 @@ for binary in sys.argv[1:]:
 Expect exit 13 for async-mixed and 0 for async-at. Report any exit 10 as
 a timeout separately. The worker clock excludes process startup. The
 supervisor still bounds the entire process separately.
+
+## Local page worker
+
+On Linux, stage the inputs and run both profiles. Each builds the worker
+twice against the reserved VM.
+
+```sh
+sh tests/local-file/run.sh dev
+sh tests/local-file/run.sh release
+```
+
+The shipping build must exit 20 without output, since Linux has no reviewed
+sandbox. A second build skips only that denial check and can never compile
+on macOS. [Page cases](../../tests/local-file/pages.py) compare frames with
+script-free pages. [Hostile cases](../../tests/local-file/hostile.py) cover
+loops, heap, jobs, timers, recursion, native stalls, the two
+[ADR 034](../decisions/034-job-admission.md) bypasses, malformed messages and
+a kill during native work. Linux results say nothing about the Mac sandbox.

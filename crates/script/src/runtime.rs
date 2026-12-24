@@ -4,8 +4,13 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+#[cfg(not(feature = "reserved-vm"))]
 pub mod boundaries;
+#[cfg(feature = "reserved-vm")]
+mod local;
+#[cfg(not(feature = "reserved-vm"))]
 pub mod measure;
+#[cfg(not(feature = "reserved-vm"))]
 pub mod timer_turns;
 
 const HEAP: usize = 64 * 1024 * 1024;
@@ -37,6 +42,21 @@ pub enum Failure {
     Jobs,
     Timers,
     Mismatch,
+    #[cfg(feature = "reserved-vm")]
+    Document = 18,
+    #[cfg(feature = "reserved-vm")]
+    Sandbox = 20,
+}
+
+/// Classify a thrown value, or None where the VM left no message.
+fn named(ctx: &Ctx<'_>) -> Option<Failure> {
+    let error = ctx.catch();
+    match error.as_exception().and_then(|e| e.message()).as_deref() {
+        Some("Maximum call stack size exceeded") => Some(Failure::Stack),
+        Some("out of memory") => Some(Failure::Heap),
+        Some(_) => Some(Failure::Script),
+        None => None,
+    }
 }
 
 pub struct Vm {
@@ -119,17 +139,9 @@ impl Vm {
         // INVARIANT: all promise reactions share the initiating task's deadline.
         // Check again on return because short jobs can miss the interrupt poll.
         self.deadline.set(TaskDeadline::new(Instant::now()));
-        let result = self.context.with(|ctx| {
-            action(ctx.clone()).map_err(|_| {
-                let error = ctx.catch();
-                match error.as_exception().and_then(|e| e.message()).as_deref() {
-                    Some("Maximum call stack size exceeded") => Some(Failure::Stack),
-                    Some("out of memory") => Some(Failure::Heap),
-                    Some(_) => Some(Failure::Script),
-                    None => None,
-                }
-            })
-        });
+        let result = self
+            .context
+            .with(|ctx| action(ctx.clone()).map_err(|_| named(&ctx)));
         let value = self.task_result(result, || self.unnamed())?;
         for _ in 0..JOBS {
             let job = self.runtime.execute_pending_job();

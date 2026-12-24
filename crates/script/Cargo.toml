@@ -9,11 +9,23 @@ publish.workspace = true
 engine = { path = "../engine" }
 resources = { path = "../resources" }
 rquickjs = "=0.14.0"
+libc = { version = "0.2.192", optional = true }
 
 [features]
 sandbox-test = []
+# Builds only against the patched VM from reserve/build.sh. The published
+# wrapper lacks the methods this needs, so any other build fails.
+reserved-vm = ["dep:libc"]
+# Linux tests only. The worker refuses to compile with it on macOS.
+unconfined-test = ["reserved-vm"]
 
 [[bin]]
 name = "script-worker"
 path = "src/main.rs"
+test = false
+
+[[bin]]
+name = "local-page"
+path = "src/local_page.rs"
+required-features = ["reserved-vm"]
 test = false

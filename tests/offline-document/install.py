@@ -10,7 +10,7 @@ from prepare import change
 
 
 def install():
-    if (HERE.parents[1] != Path.cwd() or not Path(".queue-study").is_file()
+    if (HERE.parents[1] != Path.cwd() or not Path(".reserved-vm").is_file()
             or Path(".git").exists() or not (SRC / "runtime/queue_study.rs").is_file()):
         raise SystemExit("expected the disposable reservation worker")
     shutil.copyfile(HERE / "reference.rs", SRC.parent / "examples/document-reference.rs")
@@ -56,11 +56,6 @@ def install():
            """    if compiled {
         crate::offline::bind(&ctx, &api, shared.clone())?;
     }""")
-    change(SRC / "dom.js", "    globalThis.Event = Event;", """    if (!api.read) {
-        delete globalThis.fetch;
-        delete Element.prototype.requestSubmit;
-    }
-    globalThis.Event = Event;""")
     change(SRC / "admission.rs", "    fn reject(&self,", "    pub(crate) fn reject(&self,")
     change(SRC / "runtime.rs", """    pub fn for_page() -> Result<Self, Failure> {
         Self::build(true)
