@@ -125,6 +125,36 @@ fn removing_one_visit_rejects_wrong_arity_private_and_stale_requests() {
 }
 
 #[test]
+fn a_position_crosses_the_boundary_as_one_bounded_number() {
+    let root = Temporary::new();
+    let mut req = request(&root);
+    let mut send = |action, expected, values: &[&str]| {
+        let fields: Vec<_> = values.iter().map(|&text| Bytes::from(text)).collect();
+        (req.action, req.expected) = (action, expected);
+        (req.fields, req.count) = (fields.as_ptr(), fields.len());
+        // SAFETY: The fields outlive the call. Copy both numbers before the
+        // single release of the reply.
+        unsafe {
+            let reply = profile_run(&req);
+            let first = ((*reply).count > 0).then(|| (*(*reply).rows).position);
+            let result = ((*reply).status, first);
+            profile_release(reply);
+            result
+        }
+    };
+    assert_eq!(send(14, 0, &[GUIDE, "573"]), (4, None));
+    assert_eq!(send(1, 0, &[]), (0, None));
+    assert_eq!(send(14, 1, &[GUIDE, "573"]), (5, None));
+    assert_eq!(send(3, 1, &[GUIDE]), (0, Some(-1)));
+    assert_eq!(send(14, 2, &[GUIDE]), (2, None));
+    assert_eq!(send(14, 2, &[GUIDE, "1001"]), (3, None));
+    assert_eq!(send(14, 2, &[GUIDE, "-1"]), (2, None));
+    assert_eq!(send(14, 2, &[GUIDE, "573"]), (0, Some(573)));
+    assert_eq!(send(12, 0, &["guide"]), (0, Some(573)));
+    assert_eq!(send(14, 2, &[GUIDE, "9"]), (6, None));
+}
+
+#[test]
 fn reopen_query_requires_a_live_current_frame_and_a_fixture_key() {
     use crate::bridge::{reader_event, reader_free, reader_new, reader_release};
 

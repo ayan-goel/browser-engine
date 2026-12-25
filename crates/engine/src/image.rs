@@ -27,6 +27,7 @@ pub enum Expansion {
     JpegBlocks(usize),
 }
 
+#[derive(Clone)]
 pub struct Image {
     pub width: u32,
     pub height: u32,
@@ -54,13 +55,18 @@ impl std::fmt::Display for DecodeError {
 impl std::error::Error for DecodeError {}
 
 /// Indices are valid only in the owning document. Drop the store on replacement.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Images {
     entries: Vec<Image>,
     live_bytes: usize,
 }
 
 impl Images {
+    /// Decoded bytes held now, so a caller can refuse a copy it cannot afford.
+    pub fn live_bytes(&self) -> usize {
+        self.live_bytes
+    }
+
     pub fn decode(&mut self, bytes: &[u8]) -> Result<usize, DecodeError> {
         self.decode_if(bytes, |_, _| true)
     }

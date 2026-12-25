@@ -1,11 +1,12 @@
 # 245 · Replacing the Field Notes look
 
-**Proposed · 2026-12-24 · M7 · D01, B01–B05, P01–P02**
+**Accepted, option B · 2026-12-24 · M7 · D01, B01–B05, P01–P02**
 
 The owner reviewed the shipped window on 2026-12-24 and said it looks vibe
 coded. The [audit](../design/directions/README.md#what-is-wrong-now) agrees.
-[ADR 234](234-field-notes-app.md) stays in force until he chooses, and no
-application code changes with this record.
+At 3:57 PM ET he took the recommendation, with rulers and measurements hidden
+until he turns them on. His choice also approves one saved reading position,
+never in private windows. [ADR 246](246-galley.md) records the result.
 
 ## Options
 

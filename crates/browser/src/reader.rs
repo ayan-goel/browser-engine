@@ -5,6 +5,7 @@ mod resources;
 use resources::Assets;
 mod title;
 use title::document_title;
+pub(crate) mod sheet;
 mod viewport;
 use crate::history::History;
 use crate::site::Page;
