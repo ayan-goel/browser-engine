@@ -107,6 +107,11 @@ Require distinct Broker and Launcher rejection receipts from the two
 Run `python3 -B tests/composition/test_pins.py` for the metadata and
 receipt controls alone on either platform.
 [ADR 096](decisions/096-signed-pages.md) explains the boundary.
+Each run also builds a second copy that counts launches and repeats the
+[load](../tests/composition/Load.swift) on it. Require 97 renderer workers
+started, 97 gone and one at most, and 10 broker children started, 10 gone and
+eight at most. The process listing is a cross-check that can only fail a run.
+Run `python3 -B tests/composition/test_load.py` for its controls alone.
 Require independent signatures, sandbox grants and nested pins, two exact
 windows of the redirected page with its title and one missing image,
 typed certificate, HTTP and connection failures, a stale response after Stop,

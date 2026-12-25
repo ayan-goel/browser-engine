@@ -12,6 +12,8 @@ publish.workspace = true
 network-child = []
 # Also inert without `--cfg trial_evidence`. No recipe selects either one.
 trial-evidence = ["tls/trial-evidence"]
+# Test builds only. The launch owner counts its children and nothing else.
+launch-counts = []
 
 [[bin]]
 name = "network-broker"

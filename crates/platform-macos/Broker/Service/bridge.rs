@@ -202,3 +202,23 @@ unsafe extern "C" fn broker_release(owner: *mut Document) -> bool {
     let mut doc = unsafe { Box::from_raw(owner) };
     doc.client.close().is_ok() && !doc.failed_cleanup
 }
+
+#[cfg(launch_counts)]
+#[repr(C)]
+struct Counts {
+    started: u32,
+    gone: u32,
+    most: u32,
+}
+
+/// Only the counted composition compiles this, with the matching feature.
+#[cfg(launch_counts)]
+#[unsafe(no_mangle)]
+extern "C" fn broker_counts() -> Counts {
+    let [started, gone, most] = broker::ipc::counts::read();
+    Counts {
+        started,
+        gone,
+        most,
+    }
+}

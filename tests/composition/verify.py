@@ -16,9 +16,10 @@ app = Path(sys.argv[1])
 identifier = sys.argv[2]
 instrumented = sys.argv[3:] == ["--access"]
 development = identifier == "local.browser-engine.rust.signedpages"
+counted = sys.argv[3:] == ["--counted"]
 evidence = development and len(sys.argv) == 5 and sys.argv[3] == "--evidence"
 team_seal = development and sys.argv[3:] == ["--team-seal"]
-if sys.argv[3:] and not team_seal and not evidence and not (instrumented and (development or identifier == "local.browser-engine.rust")):
+if sys.argv[3:] and not counted and not team_seal and not evidence and not (instrumented and (development or identifier == "local.browser-engine.rust")):
     raise SystemExit("Unexpected composition mode")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaged"))
 from verify import SANDBOX, check, signature
@@ -47,6 +48,13 @@ def check_link(executable):
     access.check_artifact(executable.name, symbols, executable.read_bytes(), instrumented)
     if executable.name in {"Launcher", "Broker"}:
         access.check_owner(symbols)
+    if executable.name in {"Browser", "Launcher", "Broker"}:
+        # The question and its answer exist in the counted copy only.
+        check((b"launchCounts" in executable.read_bytes()) == counted, "Unexpected launch counters")
+    if not instrumented:
+        # A page can only come from the worker. No other role holds the guest.
+        guest = Path("target/renderer.wasm").read_bytes()
+        artifacts.artifact(executable.name, "arm64", executable.read_bytes(), guest)
 
 
 def verify_bundle(app, identifier):
@@ -74,6 +82,10 @@ if development:
 else:
     check(identifier == "local.browser-engine.rust" and leaf == "-", "Unexpected signing mode")
 
+if counted:
+    print(load.check(app, True))
+    raise SystemExit
+
 if evidence:
     before = artifacts.observe(app, sys.argv[4])
 run = subprocess.run([app / "Contents/MacOS/Browser"], check=True, timeout=90,
@@ -82,7 +94,7 @@ if instrumented:
     access.check_receipt(run.returncode, run.stdout)
 sys.stdout.buffer.write(run.stdout)
 if not instrumented:
-    print(load.check(app))
+    print(load.check(app, False))
 
 if development:
     controls(app, identifier, leaf, verify_bundle)

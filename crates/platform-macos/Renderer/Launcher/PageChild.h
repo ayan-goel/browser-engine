@@ -1,5 +1,6 @@
 #pragma once
 #include "Child.h"
+#include "LaunchCounts.h"
 
 typedef struct {
     int32_t receipt;

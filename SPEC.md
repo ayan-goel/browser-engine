@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.01-live.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 1.01-count.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -427,6 +427,11 @@ the Rust coordinator to both XPC services in a profile-free offline
 build. Resolve only compiled test responses. Release the document broker
 before the first raster and commit only checked replies to the current
 session. Never load the socket child or grant network access in this build.
+
+Judge its concurrent load in a second signed copy whose launch owners count
+the workers they started, confirmed gone and held at once. Require exact
+numbers. A process listing may only add a failure. Ordinary builds contain
+neither the counters nor a way to read them.
 
 In the opt-in [service signing study](docs/decisions/161-service-seal.md),
 package both ordinary services together under fresh ad hoc test identities.
@@ -1477,6 +1482,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.01-count.1 | 2026-12-25 | [Counted service load](docs/progress.md#counted-service-load) judges the composition load by the launch owners' own counts and explains the missed renderer (M4, A03, S01–S03). No product or gate change. |
 | 1.01-live.1 | 2026-12-24 | [Address bar to page session](docs/progress.md#address-bar-to-page-session) adds a separate trial app without a network permission, gives the network child the worker limits, passes N2 and N3 cases through the app with compiled replies and writes the locked network recipe (M4, A03, B06–B09, F02–F03, N01–N05, S01–S04). The maintenance tool keeps the fetched CT schema for review. Public loading stays off. |
 | 1.00-trace.1 | 2026-12-24 | [Panel folder records](docs/progress.md#panel-folder-records) never reach the preferences file, and the trace check now watches the whole run (M5, B12, S01–S02). |
 | 1.01 | 2026-12-24 | [Grid, content and effects](docs/progress.md#grid-content-and-effects) registers 1,194 local observations (M6, X1, R05–R09, S03). |

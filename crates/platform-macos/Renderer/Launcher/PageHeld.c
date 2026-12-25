@@ -1,4 +1,5 @@
 #include "PageWait.h"
+#include <stdatomic.h>
 #include <sys/event.h>
 
 // ADR 236. The operating system holds the child, this owner decides, and
@@ -9,6 +10,26 @@ typedef struct {
     int queue;
     uint32_t seen;
 } Watch;
+
+#ifdef LAUNCH_COUNTS
+static _Atomic uint32_t started, gone, most;
+
+static void count_start(void) {
+    uint32_t live = ++started - gone, seen = most;
+    while (live > seen && !atomic_compare_exchange_weak(&most, &seen, live)) {}
+}
+
+// Only a wait for this child with its own usage counts as gone.
+static int32_t count_end(int32_t receipt) {
+    if (receipt != Unconfirmed) gone++;
+    return receipt;
+}
+
+LaunchCounts page_launch_counts(void) { return (LaunchCounts){started, gone, most}; }
+#else
+static void count_start(void) {}
+static int32_t count_end(int32_t receipt) { return receipt; }
+#endif
 
 static bool arm(Watch *watch, pid_t pid) {
     // Register after the launch's own exec. An exited child cannot be
@@ -45,6 +66,7 @@ PageRun page_launch_confirmed(const char *path, RenderJob job, const uint8_t *by
     PageRun result = page_exchange(job, bytes, count, deadline, caller, sent,
         ^pid_t(Transfer *transfer, PageEnds ends, char *mode) {
             if (spawn(path, job, ends.input, ends.output, -1, mode, true, &sample.pid)) return 0;
+            count_start();
             // INVARIANT: Watch, confirm, then look for events and output.
             // Anything the child did before this point refuses it.
             bool ok = arm(&watch, sample.pid) && confirm(sample.pid) &&
@@ -56,11 +78,11 @@ PageRun page_launch_confirmed(const char *path, RenderJob job, const uint8_t *by
                 sample.held = false;
                 return sample.pid;
             }
-            lost = disposition(&sample, transfer, false, &pending) == Unconfirmed;
+            lost = count_end(disposition(&sample, transfer, false, &pending)) == Unconfirmed;
             return -1;
         },
         ^int32_t(Transfer *transfer, bool complete) {
-            int32_t receipt = disposition(&sample, transfer, complete, &pending);
+            int32_t receipt = count_end(disposition(&sample, transfer, complete, &pending));
             // An exec or a helper after confirmation cannot be prevented.
             // It retires this service and never publishes a reply.
             return observe_events(&watch) & Changed ? Unconfirmed : receipt;

@@ -113,3 +113,12 @@ final class BrokerService: NSObject, NSXPCListenerDelegate, BrokerChannel {
         }
     }
 }
+
+#if LAUNCH_COUNTS
+extension BrokerService {
+    func launchCounts(reply: @escaping (UInt32, UInt32, UInt32) -> Void) {
+        let counts = broker_counts()
+        reply(counts.started, counts.gone, counts.most)
+    }
+}
+#endif

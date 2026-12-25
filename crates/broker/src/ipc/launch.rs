@@ -99,6 +99,8 @@ pub(super) fn spawn(executable: &Path, id: Id, held: bool) -> io::Result<Child> 
             [null_mut()].as_ptr(),
         ))?;
     }
+    #[cfg(feature = "launch-counts")]
+    super::counts::start();
     Ok(Child {
         input,
         output,

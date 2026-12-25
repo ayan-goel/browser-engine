@@ -33,6 +33,7 @@ cargo build --profile "$profile" --offline --locked -p isolator --features "$fea
 cp "$CARGO_TARGET_DIR/$out/isolated-renderer" "$service/Contents/MacOS/Raster"
 clang "$cc" -Wall -Wextra -Werror -fblocks $probe -c "$launcher/PageChild.c" -o "$work/child.o"
 target=14.0
+mode=${2:-}
 header="$launcher/PageChild.h"
 case "${2:-}" in
     --bound-raster)
@@ -47,9 +48,16 @@ case "${2:-}" in
     --live-trial) set -- -D LIVE_PATH -D LOCAL_DEVELOPMENT -D LIVE_TRIAL ;;
     *) exit 2 ;;
 esac
+# Only the composition's own test copy counts launches. See run.sh there.
+counted=
+if [ "${COMPOSITION_COUNTS:-}" = 1 ]; then
+    case "${mode:?}" in --composition|--signed-composition) ;; *) exit 2 ;; esac
+    counted=-DLAUNCH_COUNTS
+    set -- "$@" -D LAUNCH_COUNTS -Xcc -DLAUNCH_COUNTS
+fi
 # Link exactly one process owner. The ordinary one confirms a paused child.
 if [ "$target" = 14.0 ]; then
-    clang "$cc" -Wall -Wextra -Werror -fblocks -c "$launcher/PageHeld.c" -o "$work/held.o"
+    clang "$cc" -Wall -Wextra -Werror -fblocks $counted -c "$launcher/PageHeld.c" -o "$work/held.o"
     set -- "$@" "$work/held.o"
 fi
 swiftc "$@" -swift-version 5 -warnings-as-errors -target "arm64-apple-macosx$target" "$swift" \

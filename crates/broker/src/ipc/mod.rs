@@ -6,6 +6,8 @@ mod child;
 mod contract;
 #[cfg(test)]
 mod control_tests;
+#[cfg(feature = "launch-counts")]
+pub mod counts;
 mod failure;
 #[allow(unsafe_code)]
 pub mod guard;

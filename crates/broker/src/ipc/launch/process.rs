@@ -124,6 +124,10 @@ impl Process {
         }
         // INVARIANT: The wait was consumed even if conversion failed.
         // Never signal again or reserve a slot for a reaped child.
+        #[cfg(feature = "launch-counts")]
+        if usage.is_some() && matches!(self.child, Some(Child::Owned(_))) {
+            crate::ipc::counts::end();
+        }
         self.child = None;
         let reap = usage
             .map(|(cpu_micros, peak_bytes)| Terminal {

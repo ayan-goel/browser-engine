@@ -75,7 +75,7 @@ private func documents(_ broker: BrokerClient) throws {
     try release(broker, 10)
 }
 
-private func frames(_ renderer: PageClient) throws -> Int {
+private func frames(_ renderer: PageClient) throws -> (workers: Int, counts: [UInt32]?) {
     var operation: UInt64 = 0
     var reference: Data?
     var children = Set<Int32>()
@@ -110,24 +110,34 @@ private func frames(_ renderer: PageClient) throws -> Int {
             reference = Data(body)
         }
     }
-    return children.count
+    #if LAUNCH_COUNTS
+    return (children.count, renderer.launchCounts())
+    #else
+    return (children.count, nil)
+    #endif
 }
 
 func load() throws {
     let broker = BrokerClient()
     defer { broker.invalidate() }
     let group = DispatchGroup()
-    var workers = 0
+    var drawn: (workers: Int, counts: [UInt32]?) = (0, nil)
     var failure: Error?
     group.enter()
     Thread.detachNewThread {
-        do { workers = try frames(PageClient()) } catch { failure = error }
+        do { drawn = try frames(PageClient()) } catch { failure = error }
         group.leave()
     }
     try documents(broker)
     group.wait()
     if let failure { throw failure }
-    try expect(workers == rounds * tabs.count + 1)
+    try expect(drawn.workers == rounds * tabs.count + 1)
     print("Eight tabs kept separate pages through a stop, a full origin, five refusals and recovery")
+    #if LAUNCH_COUNTS
+    // Ask after the last release, so every worker must already be gone.
+    guard let pages = drawn.counts, let opened = broker.launchCounts() else { throw Failure(line: #line) }
+    let text = [pages, opened].map { $0.map(String.init).joined(separator: " ") }
+    print("Launch owners counted renderer \(text[0]) and broker \(text[1])")
+    #endif
 }
 #endif

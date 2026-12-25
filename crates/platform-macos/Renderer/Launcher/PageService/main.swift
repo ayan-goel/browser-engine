@@ -111,6 +111,15 @@ final class PageLauncher: NSObject, NSXPCListenerDelegate, PageRenderer {
     }
 }
 
+#if LAUNCH_COUNTS
+extension PageLauncher {
+    func launchCounts(reply: @escaping (UInt32, UInt32, UInt32) -> Void) {
+        let counts = page_launch_counts()
+        reply(counts.started, counts.gone, counts.most)
+    }
+}
+#endif
+
 let launcher = PageLauncher()
 let listener = NSXPCListener.service()
 listener.delegate = launcher

@@ -24,6 +24,10 @@ typealias BrokerReply = (UInt64, UInt64, UInt64, UInt32, UInt16, UInt16, UInt8, 
                   reply: @escaping BrokerReply)
     func cancel(_ tab: UInt64, document: UInt64, until deadline: UInt64,
                 reply: @escaping (UInt64, UInt64, Bool) -> Void)
+    #if LAUNCH_COUNTS
+    // Workers started, confirmed gone and alive at most, in a test build.
+    func launchCounts(reply: @escaping (UInt32, UInt32, UInt32) -> Void)
+    #endif
 }
 
 #if BROKER_CHECKS

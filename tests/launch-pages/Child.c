@@ -111,5 +111,9 @@ int main(int argc, char **argv) {
     assert(waitpid(held, NULL, WNOHANG) == -1 && errno == ECHILD);
     close(life[0]);
     close(life[1]);
+    // Eight exchanges and one refused child. The two refusals before any
+    // launch count nothing. A listing could have missed all of these.
+    LaunchCounts counts = page_launch_counts();
+    assert(counts.started == 9 && counts.gone == 9 && counts.most == 1);
     puts("Verified typed rejection, cancellation and terminal child status");
 }

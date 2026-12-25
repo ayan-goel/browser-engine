@@ -121,3 +121,18 @@ final class PageClient: @unchecked Sendable {
                           bytes: discard ? nil : packet)
     }
 }
+
+#if LAUNCH_COUNTS
+extension PageClient {
+    func launchCounts() -> [UInt32]? {
+        gate.lock()
+        defer { gate.unlock() }
+        guard !retired, let connection else { return nil }
+        let ready = DispatchSemaphore(value: 0)
+        var counts: [UInt32]?
+        let remote = connection.remoteObjectProxyWithErrorHandler { _ in ready.signal() } as! PageRenderer
+        remote.launchCounts { counts = [$0, $1, $2]; ready.signal() }
+        return ready.wait(timeout: .now() + 5) == .success ? counts : nil
+    }
+}
+#endif

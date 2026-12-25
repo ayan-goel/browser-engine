@@ -21,7 +21,7 @@ app="$work/Browser.app"
 service="$app/Contents/XPCServices/Launcher.xpc"
 tool="$service/Contents/MacOS/Raster"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/XPCServices" "$app/Contents/Resources"
-clang "$cc" -Wall -Wextra -Werror -fblocks "$study/Child.c" \
+clang "$cc" -DLAUNCH_COUNTS -Wall -Wextra -Werror -fblocks "$study/Child.c" \
     "$src/Launcher/PageChild.c" "$src/Launcher/PageHeld.c" -o "$work/control"
 "$work/control"
 clang "$cc" -Wall -Wextra -Werror -fblocks "$study/Wait.c" "$src/Launcher/PageChild.c" -o "$work/wait"

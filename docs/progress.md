@@ -8,6 +8,43 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Counted service load
+
+**2026-12-25 · Revision 1.01-count.1 · M4 · A03, S01–S03**
+
+The [composition load check](../tests/composition/load.py) once reported eight
+broker children and no renderer worker. The renderer had run. The check
+read `ps`, and `ps` lists a process that ends while it is still reading as
+`(Raster)`, not `Raster`. The old check did not know that form. In six
+diagnostic runs of about 60 listings each, 42 to 47 held the renderer in
+some form. The old match found it in only 5 to 10. On a busy Mac that could
+fall to zero.
+
+Neither a passing nor a failing listing proves much, so the check no longer
+relies on one. The composition now builds a second signed copy in which each
+[launch owner](../crates/platform-macos/Renderer/Launcher/PageHeld.c) counts
+its own workers. A worker is gone only after its own final status and usage.
+The load must report exactly these numbers.
+
+| Service | Started | Confirmed gone | Alive at most |
+| --- | --- | --- | --- |
+| Renderer | 97 | 97 | 1 |
+| Broker | 10 | 10 | 8 |
+
+`ps` now only fails the check for too many workers, an unexpected process
+or a worker above 256 MiB. Seeing too few is printed and never judged.
+The ordinary copy still runs the same load. The check fails if that copy
+contains the counters. It also requires the page guest to be in the renderer
+worker and in no other program, so an accepted page cannot come from
+anywhere else.
+
+On macOS 27.2.1 arm64 the counted load gave the exact numbers in 11 of 11
+runs in each composition, ad hoc and developer-signed. The renderer owner's
+[own control](../tests/launch-pages/Child.c) expects nine started, nine gone
+and one at most, and passed in debug and release. The Rust owner's control
+expects eight at most and none left. It passed on both platforms. No product
+behavior, permission, dependency or gate changed.
+
 ## Address bar to page session
 
 **2026-12-24 · Revision 1.01-live.1 · M4 · A03, B06–B09, F02–F03, N01–N05, S01–S04**
@@ -58,8 +95,8 @@ code. The ordinary self-test and the Rust broker tests passed.
 **One unexplained miss.** The first run of the existing [composition load check](../tests/composition/load.py)
 failed with `Unexpected worker counts 8 and 0`. Its sampler never saw the
 renderer worker. Three more runs of the same commit passed. The check was
-not changed. The sampler takes one look about every 20 ms, so a miss is
-possible, but the cause was not proven.
+not changed. The cause was not proven then. The [counted
+service load](#counted-service-load) explains it.
 
 **Found and fixed.** A closed tab that showed a web page could be reopened
 with a dead session, because the reader keeps any tab while no history

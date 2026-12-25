@@ -16,6 +16,12 @@ fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.is_empty() || (cfg!(test) && args[0] != "--child") {
         checks::run();
+        // Those checks hold eight children at once and close every one.
+        #[cfg(feature = "launch-counts")]
+        {
+            let [started, gone, most] = broker::ipc::counts::read();
+            assert!(started == gone && started > most && most == 8);
+        }
         confirm::run();
         return ExitCode::SUCCESS;
     }

@@ -22,3 +22,11 @@ BrokerResult broker_exchange(BrokerDocument *owner, uint64_t operation, uint8_t 
                              const uint8_t *name, size_t length, uint8_t *output,
                              int32_t (*poll)(void *, bool), void *context);
 bool broker_release(BrokerDocument *owner);
+
+// Test builds only. See Renderer/Launcher/LaunchCounts.h.
+#ifdef LAUNCH_COUNTS
+typedef struct {
+    uint32_t started, gone, most;
+} BrokerCounts;
+BrokerCounts broker_counts(void);
+#endif

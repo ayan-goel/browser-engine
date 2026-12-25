@@ -119,3 +119,16 @@ final class BrokerClient: @unchecked Sendable {
         }
     }
 }
+
+#if LAUNCH_COUNTS
+extension BrokerClient {
+    func launchCounts() -> [UInt32]? {
+        guard let peer = queue.sync(execute: { connection }) else { return nil }
+        let ready = DispatchSemaphore(value: 0)
+        var counts: [UInt32]?
+        let remote = peer.remoteObjectProxyWithErrorHandler { _ in ready.signal() } as! BrokerChannel
+        remote.launchCounts { counts = [$0, $1, $2]; ready.signal() }
+        return ready.wait(timeout: .now() + 5) == .success ? counts : nil
+    }
+}
+#endif
