@@ -95,11 +95,13 @@ as active, because no check puts a window on screen. See them [together](../desi
 | Narrow, 440 pt | [reading](../design/galley/narrow-light.png), [tabs](../design/galley/narrow-tabs-light.png), [new tab](../design/galley/narrow-start-dark.png), [matches](../design/galley/narrow-matches-light.png) |
 | Library | [light](../design/galley/library-light.png), [dark](../design/galley/library-dark.png) |
 | Settings | [light](../design/galley/settings-light.png), [dark](../design/galley/settings-dark.png) |
+| Trial app, synthetic page | [light](../design/galley/trial-light.png), [dark](../design/galley/trial-dark.png) |
 | Local file | [running](../design/galley/local-light.png), [stopped](../design/galley/local-stopped-dark.png) |
 
 The open View menu is drawn but not captured, since macOS shows a menu only on
-screen. Local file captures come from its signed package, which cannot carry
-the extra file, so their window buttons look inactive.
+screen. Local file and trial captures come from their signed packages, which
+cannot carry the extra file, so their window buttons look inactive. The trial
+window in these two has no records, so Bookmark and Library are absent.
 
 ## Reading position
 

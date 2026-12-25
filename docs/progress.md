@@ -33,6 +33,18 @@ and gave every tab the same space below it. Two older conditions trusted a
 view's visible area, which current macOS no longer clips to the view. The rule
 that keeps the selected tab in view and its check now compare whole rows.
 
+On macOS 27.2.1 with Apple Silicon at `2bdf8aa` these passed: the native
+self-test in debug and release, `live-path-test`, `signed-host-test`,
+`local-file-test`, `navigation-test`, `actions-shell-test`, `desktop-rehearse`,
+`app-access-test` and `script-shell-test`. The thirty stored captures come from
+that commit. `packaged-test` first failed to compile, since two types shared a
+name. It passed at `50b42e5`, which only renames one, as did the self-test again.
+
+The signed relaunch check first failed, because it saved a window in the same
+instant that a reading position was being written. It now waits for that write
+and also requires the position to be saved, cleared and absent after recovery.
+Nobody has used the window with a pointer, in full screen or with VoiceOver.
+
 ## Galley in the trial app
 
 **2026-12-25 · Revision 1.02-galley.3 · M4, M7 · D01, B01–B05, N01–N02, S03**
