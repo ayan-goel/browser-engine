@@ -54,7 +54,8 @@ struct RelaunchRecords {
         let state = try client.read()
         guard state.recording, state.restoring, state.history == [ProfileWindows.guide],
               state.tabs == ProfileWindows.saved, state.bookmarks.map(\.key) == [home],
-              state.bookmarks.first?.label == label else { throw Failure("Wrong saved profile") }
+              state.bookmarks.first?.label == label,
+              Array(state.positions.keys) == [ProfileWindows.guide] else { throw Failure("Wrong saved profile") }
     }
 
     func checkClear(_ ticket: UInt64) throws {
@@ -63,7 +64,8 @@ struct RelaunchRecords {
             throw Failure("Stale save survived clearing")
         } catch ProfileClient.Failure.stale {}
         let state = try client.read()
-        guard state.revision == ticket + 2, state.history.isEmpty, state.tabs.isEmpty else {
+        guard state.revision == ticket + 2, state.history.isEmpty, state.tabs.isEmpty,
+              state.positions.isEmpty else {
             throw Failure("Pending save or clear was lost")
         }
     }
@@ -81,19 +83,20 @@ struct RelaunchRecords {
         guard try checkedBytes(pending) != before else { throw Failure("Missing distinct pending snapshot") }
         let state = try client.read()
         guard try contents() == before, state.recording, state.restoring,
-              state.history.isEmpty, state.tabs.isEmpty, state.bookmarks.map(\.key) == [home],
-              state.bookmarks.first?.label == label else { throw Failure("Profile recovery failed") }
+              state.history.isEmpty, state.tabs.isEmpty, state.positions.isEmpty,
+              state.bookmarks.map(\.key) == [home], state.bookmarks.first?.label == label else { throw Failure("Profile recovery failed") }
         try InvalidProfiles.check(in: root)
         print("Invalid profiles preserved")
     }
 }
 
 private enum InvalidProfiles {
-    // A future version must fail at the header. A truncated v1 payload
-    // reaches the damage check instead. Neither permits staging cleanup.
+    // A future version must fail at the header. A truncated payload
+    // of either readable version reaches the damage check instead. Neither permits staging cleanup.
     static let cases: [(String, Data, ProfileClient.Failure)] = [
-        ("future", Data("BEPR\u{02}".utf8), .version),
-        ("broken", Data("BEPR\u{01}".utf8), .damaged),
+        ("future", Data("BEPR\u{03}".utf8), .version),
+        ("broken", Data("BEPR\u{02}".utf8), .damaged),
+        ("older", Data("BEPR\u{01}".utf8), .damaged),
     ]
     static let partial = Data("BEP".utf8)
 
