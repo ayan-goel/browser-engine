@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.02-html.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.02 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1488,6 +1488,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.02 | 2026-12-25 | [Defaults, trial app and launch counts](docs/progress.md#defaults-trial-app-and-launch-counts) registers 1,254 local observations (M4, M6, X1, A03, R05–R09, S01–S03). |
 | 1.02-html.1 | 2026-12-25 | [HTML defaults](docs/progress.md#html-defaults) lays out plain tables and legacy table attributes below author CSS and settles the default cell alignment (M6, X1, R05–R09, S03, V01–V04). |
 | 1.01-count.1 | 2026-12-25 | [Counted service load](docs/progress.md#counted-service-load) judges the composition load by the launch owners' own counts and explains the missed renderer (M4, A03, S01–S03). No product or gate change. |
 | 1.01-live.1 | 2026-12-24 | [Address bar to page session](docs/progress.md#address-bar-to-page-session) adds a separate trial app without a network permission, gives the network child the worker limits, passes N2 and N3 cases through the app with compiled replies and writes the locked network recipe (M4, A03, B06–B09, F02–F03, N01–N05, S01–S04). The maintenance tool keeps the fetched CT schema for review. Public loading stays off. |

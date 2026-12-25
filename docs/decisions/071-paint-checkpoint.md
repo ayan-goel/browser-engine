@@ -156,6 +156,10 @@ The [grid and content batch](../progress.md#grid-content-and-effects) moved
 both windows to 6,596,000 through 6,604,000 units in the same kind of
 scan. Pause at 6,601,000 with the same checks.
 
+The [HTML defaults batch](../progress.md#defaults-trial-app-and-launch-counts)
+moved the shared window to 6,656,000 through 6,664,000 units. Pause at
+6,661,000 with the same checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Defaults, trial app and launch counts
+
+**2026-12-25 · Revision 1.02 · M4, M6 · X1, A03, R05–R09, S01–S03**
+
+Main reached `77a0ec8` with both full suites green: 1,573 Linux tests and
+1,580 on Apple Silicon, none ignored. This batch joins the [offline trial
+app](decisions/244-live-path-app.md), exact launch counts for the service
+load and [HTML defaults](decisions/247-html-defaults.md), and registers
+[1,254 local observations](../tests/compat/README.md). The
+[paint pauses](decisions/071-paint-checkpoint.md) moved to 6,661,000.
+Both suites now also run the trial app's checks. Public loading stays off.
+
 ## HTML defaults
 
 **2026-12-25 · Revision 1.02-html.1 · M6 · X1, R05–R09, S03, V01–V04**
