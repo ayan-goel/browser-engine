@@ -114,4 +114,6 @@ The Linux suite at `26aa1c0` failed two example tests that pin node counts.
 The Standard ignores whitespace before `html` and before `head`, so index,
 guide and color each lose two text nodes and two resize visits. A direct
 run confirmed the same elements, items and heights at both widths. Reports
-from before this change cannot share the [new baseline](../../benchmarks/native.py).
+from before this change keep their own [earlier baseline](../../benchmarks/native.py).
+One report is checked against one whole baseline, and a new capture may
+use only the current one.
