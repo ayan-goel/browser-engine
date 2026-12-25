@@ -9,10 +9,12 @@ MANIFEST = Path("tests/fixtures/SHA256SUMS")
 STAGES = ("html", "css", "images", "fonts", "layout", "paint", "frame", "resize")
 # Pin work independently of timing. Changes in geometry or fixture size
 # require an explicit review before two reports can share this baseline.
+# ADR 248 drops the line breaks after the doctype and <html>, which took two
+# text nodes and two visits from each page. Heights and items are unchanged.
 WORK = {
-    "index": (2201, 0, 110, 42, 34, "983.0400000000002", "1405.440000000001", 104),
-    "guide": (1040, 0, 57, 22, 14, "525.76", "717.76", 55),
-    "color": (1734, 2293, 92, 36, 42, "1193.7012", "1569.9859999999996", 86),
+    "index": (2201, 0, 108, 42, 34, "983.0400000000002", "1405.440000000001", 102),
+    "guide": (1040, 0, 55, 22, 14, "525.76", "717.76", 53),
+    "color": (1734, 2293, 90, 36, 42, "1193.7012", "1569.9859999999996", 84),
 }
 for n in (1000, 10000, 100000):
     WORK[str(n)] = (6*n + 39, 0, n, n//2 + 1, n-6, 10*(n-6), 10*(n-6), n-2)

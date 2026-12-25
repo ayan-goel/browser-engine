@@ -31,22 +31,24 @@ impl Fixture {
     pub fn load(name: &str) -> Result<Self, &'static str> {
         // Only these literals can select inputs. No path, URL or unbounded
         // repetition count from the command line reaches the engine.
+        // The Standard drops the line breaks after the doctype and <html>, so
+        // these node counts exclude two text nodes that earlier builds kept.
         let (html, nodes, elements, links) = match name {
             "index" => (
                 include_str!("../../../../tests/fixtures/index.html"),
-                110,
+                108,
                 42,
                 6,
             ),
             "guide" => (
                 include_str!("../../../../tests/fixtures/guide.html"),
-                57,
+                55,
                 22,
                 2,
             ),
             "color" => (
                 include_str!("../../../../tests/fixtures/color.html"),
-                92,
+                90,
                 36,
                 1,
             ),

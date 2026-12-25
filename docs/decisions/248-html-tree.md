@@ -107,3 +107,11 @@ No UI, dependency, permission, network, script or persistence change.
 Run the [pairs, trees and limits](../verification/rendering.md#html-tree). To
 roll back, restore the earlier builder and the listed fixtures and rebuild
 the guest. No stored state changes.
+
+## Pinned benchmark counts
+
+The Linux suite at `26aa1c0` failed two example tests that pin node counts.
+The Standard ignores whitespace before `html` and before `head`, so index,
+guide and color each lose two text nodes and two resize visits. A direct
+run confirmed the same elements, items and heights at both widths. Reports
+from before this change cannot share the [new baseline](../../benchmarks/native.py).

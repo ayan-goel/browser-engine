@@ -7,8 +7,8 @@ from viewport_alloc import case_rows
 class Replay(unittest.TestCase):
     def setUp(self):
         self.lines = [
-            "# case=guide nodes=57 html=1040 assets=0 offset=45 "
-            "derived_visits=55 wide_items=14 narrow_items=24",
+            "# case=guide nodes=55 html=1040 assets=0 offset=45 "
+            "derived_visits=53 wide_items=14 narrow_items=24",
             "guide,warm,1,2,2000000,5,100,3,700000",
             "guide,warm,2,9,3000000,9,999,9,800000",
             "guide,warm,3,8,3000000,8,999,8,800000",

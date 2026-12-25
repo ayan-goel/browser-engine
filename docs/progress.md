@@ -23,6 +23,10 @@ This batch joins the [Standard's tree construction](decisions/248-html-tree.md),
 registers [1,322 local observations](../tests/compat/README.md). The two
 [paint pauses](decisions/071-paint-checkpoint.md) now differ.
 
+The first Linux run at `26aa1c0` failed two benchmark tests with
+[pinned node counts](decisions/248-html-tree.md#pinned-benchmark-counts).
+The review found only dropped whitespace, so the counts moved.
+
 ## Sharp web pages
 
 **2026-12-25 · Revision 1.03-crisp.1 · M4, M5, M7 · D01, B01–B05, R03–R05, S02–S03, V01**
