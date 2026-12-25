@@ -34,7 +34,7 @@ class ChromeButton: NSButton {
     private(set) var hovered = false { didSet { needsDisplay = true } }
     /// The painted shape inside a larger pointer target.
     var plate: NSRect { bounds }
-    var rounding: CGFloat { 8 }
+    var rounding: CGFloat { 4 }
     override var isFlipped: Bool { true }
 
     init(_ title: String, _ target: AnyObject?, _ action: Selector?) {

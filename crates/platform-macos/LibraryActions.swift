@@ -50,7 +50,8 @@ extension LibrarySheet {
                     remove.keyEquivalent = "R"
                     remove.keyEquivalentModifierMask = [.command, .shift]
                 }
-                content.row([content.address(key), openButton(key), remove])
+                let read = state.positions[key].map(GalleyButton.describe) ?? ""
+                content.row([content.address(key, note: read), openButton(key), remove])
             }
         case .tabs:
             message = state.restoring ? "Choose Save This Window to keep up to 16 tabs."
@@ -62,10 +63,8 @@ extension LibrarySheet {
         let empty = section == .bookmarks ? state.bookmarks.isEmpty
             : section == .history ? state.history.isEmpty : state.tabs.isEmpty
         if empty {
-            let marks: [(String, String)] = [("bookmark", "No bookmarks yet"), ("clock.arrow.circlepath", "No visits yet"),
-                                             ("rectangle.on.rectangle", "No saved tabs")]
-            let mark = marks[section.rawValue]
-            content.empty(mark.0, content.search.stringValue.isEmpty ? mark.1 : "Nothing found")
+            let mark = ["No bookmarks yet", "No visits yet", "No saved tabs"][section.rawValue]
+            content.empty(content.search.stringValue.isEmpty ? mark : "Nothing found")
             content.note(content.search.stringValue.isEmpty ? message : "No matches.")
         } else if section == .bookmarks && state.bookmarks.count == 1 {
             content.note("Press ⌘Return to open this bookmark in a new tab.")
@@ -140,9 +139,9 @@ extension LibrarySheet {
             content.note("Use letters, numbers, spaces, hyphens or apostrophes. Limit 64 UTF-8 bytes.")
         case .removeVisit(let key):
             content.row([content.address(key)])
-            content.note("Also remove matching saved tabs and recently closed tabs that include this page. Keep open tabs and bookmarks.")
+            content.note("Also remove how far you read it, matching saved tabs and recently closed tabs that include this page. Keep open tabs and bookmarks.")
         case .clear:
-            content.note("Remove visits, saved tabs and recently closed tabs from all windows. Keep bookmarks and preferences.")
+            content.note("Remove visits, how far you read them, saved tabs and recently closed tabs from all windows. Keep bookmarks and preferences.")
         case .reset:
             content.note("Turn off history and tab saving and remove saved tabs. Keep visits and bookmarks.")
         case .disable:

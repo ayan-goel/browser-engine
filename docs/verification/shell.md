@@ -66,12 +66,21 @@ Manually test ⌘+/−/0 and moving the window between displays. Check that the
 File and Document menus affect only the key window. Close an ordinary tab,
 switch to a private window and verify ⇧⌘T stays unavailable there.
 
-[Chrome checks](../../crates/platform-macos/ChromeChecks.swift) cover the rail,
-its drawer, crowded tabs and the native window buttons at 1,052 × 781 and
-440 × 300 pt. They write reviewable pictures of the whole window frame to
-`target/chrome/`. Compare each with [ADR 234](../decisions/234-field-notes-app.md)
-in light and dark. The window buttons look inactive because no check
-orders a window onto the screen.
+[Chrome checks](../../crates/platform-macos/ChromeChecks.swift) cover the tab
+column, its narrow form, crowded tabs and the native window buttons at
+1,052 × 781 and 440 × 300 pt. They write reviewable pictures of the whole window frame to
+`target/chrome/`. Compare each with [ADR 246](../decisions/246-galley.md#captures)
+in light and dark.
+
+[Miniature checks](../../crates/platform-macos/MiniatureChecks.swift) compare
+each picture with the page's own layout and require no second paint on scroll,
+replacement on commit and width change, bands for a long page, the three
+crowded forms, the memory budget, release on close and none in a private
+window. [Ruler checks](../../crates/platform-macos/RulerChecks.swift) start
+hidden and compare the numbers with the layout. [Match checks](../../crates/platform-macos/MatchChecks.swift)
+require Return to submit the typed text and never a match.
+[Position checks](../../crates/platform-macos/PlaceChecks.swift) cover consent,
+one write on leaving, removal, clearing and a private window beside them.
 
 [Shortcut checks](../../crates/platform-macos/ShortcutChecks.swift) supply an
 offscreen key window for native menu dispatch. [Text checks](../../crates/platform-macos/TextChecks.swift)

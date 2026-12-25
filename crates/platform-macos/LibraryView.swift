@@ -8,7 +8,7 @@ final class LibraryView: NSView {
     let sections = SectionTabs(["Bookmarks", "History", "Saved Tabs"])
     let search = ChromeField(string: "")
     let name = ChromeField(string: "")
-    private(set) lazy var searchPlate = FieldPlate(search, symbol: "magnifyingglass")
+    private(set) lazy var searchPlate = FieldPlate(search)
     private(set) lazy var namePlate = FieldPlate(name)
     let status = NSTextField(wrappingLabelWithString: "")
     let optionBar = NSStackView()
@@ -20,12 +20,12 @@ final class LibraryView: NSView {
     private let header = NSTextField(labelWithString: "Library")
 
     override func draw(_ dirtyRect: NSRect) {
-        Tone.canvas.setFill()
+        Tone.bar.setFill()
         dirtyRect.fill()
     }
 
     func connect(_ sheet: LibrarySheet) {
-        header.font = Face.title(26)
+        header.font = Face.text(bold: true)
         header.textColor = Tone.text
         header.setContentHuggingPriority(.defaultLow, for: .horizontal)
         done.target = sheet
@@ -42,11 +42,11 @@ final class LibraryView: NSView {
             field.delegate = sheet
             field.focusChanged = { [weak plate] focused in plate?.show(focus: focused) }
         }
-        status.font = Face.text(12)
+        status.font = Face.text(11)
         status.textColor = Tone.detail
         list.orientation = .vertical
         list.alignment = .leading
-        list.spacing = 4
+        list.spacing = 8
         list.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 4, right: 0)
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
@@ -58,7 +58,7 @@ final class LibraryView: NSView {
         let stack = NSStackView(views: [title, sections, tools, optionBar, scroll, status, footer])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 8
+        stack.spacing = 4
         for view in stack.arrangedSubviews {
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
@@ -67,7 +67,7 @@ final class LibraryView: NSView {
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 24),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -24),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 16),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16),
             list.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
             list.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),

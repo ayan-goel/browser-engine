@@ -1,17 +1,20 @@
 import AppKit
 
-/// A titled command. Filled marks the row's main action, outlined another
-/// action, and plain a quiet one. The pointer target stays 44 pt high.
+/// A titled command. Most are words alone. A filled one commits a reviewed
+/// change, and an outlined one acts on the row around it. The pointer
+/// target stays 44 pt high.
 class PlateButton: ChromeButton {
     enum Look { case filled, outlined, plain }
-    var look = Look.outlined { didSet { needsDisplay = true } }
-    override var rounding: CGFloat { 6 }
-    override var plate: NSRect { bounds.insetBy(dx: 0, dy: max(0, (bounds.height - 32) / 2)) }
+    var look = Look.plain { didSet { needsDisplay = true } }
+    /// Set only by a row whose own background is not the ordinary one.
+    var ink: NSColor = Tone.text { didSet { needsDisplay = true } }
+    override var rounding: CGFloat { 2 }
+    override var plate: NSRect { bounds.insetBy(dx: 0, dy: max(0, (bounds.height - 28) / 2)) }
 
-    private var face: NSFont { Face.text(13, .semibold) }
+    private var face: NSFont { Face.text() }
     override var title: String { didSet { invalidateIntrinsicContentSize() } }
     override var intrinsicContentSize: NSSize {
-        NSSize(width: title.width(face) + (look == .plain ? 16 : 28), height: 44)
+        NSSize(width: title.width(face) + (look == .plain ? 12 : 28), height: 44)
     }
 
     override init(_ title: String, _ target: AnyObject?, _ action: Selector?) {
@@ -23,29 +26,26 @@ class PlateButton: ChromeButton {
     required init?(coder: NSCoder) { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        let pressed = hovered || isHighlighted
-        var ink = hasDestructiveAction ? Tone.warning : Tone.text
+        let pressed = isEnabled && (hovered || isHighlighted)
+        var color = isEnabled ? ink : Tone.disabled
         switch look {
         case .filled:
-            // A destructive commitment uses the warning color as its plate.
-            paintPlate(isEnabled ? (hasDestructiveAction ? Tone.warning : Tone.action) : Tone.hover)
-            ink = Tone.onAction
+            paintPlate(isEnabled ? Tone.inverse : Tone.hover)
+            if isEnabled { color = Tone.onInverse }
         case .outlined:
-            if pressed && isEnabled { paintPlate(Tone.hover) }
-            Tone.line.setStroke()
-            NSBezierPath(roundedRect: plate.insetBy(dx: 0.5, dy: 0.5), xRadius: rounding, yRadius: rounding).stroke()
+            color.setStroke()
+            NSBezierPath(rect: plate.insetBy(dx: 0.5, dy: 0.5)).stroke()
         case .plain:
-            if pressed && isEnabled { paintPlate(Tone.hover) }
+            if pressed { paintPlate(Tone.hover) }
         }
-        title.draw(in: bounds, face, isEnabled ? ink : Tone.disabled, .center)
+        title.draw(in: bounds, face, color, .center)
     }
 }
 
 /// A preference that is on or off, with an optional line about its effect.
-final class ToggleButton: ChromeButton {
+final class CheckButton: ChromeButton {
     var effect: String? { didSet { invalidateIntrinsicContentSize() } }
-    var symbol: String?
-    override var rounding: CGFloat { 6 }
+    override var rounding: CGFloat { 2 }
 
     override init(_ title: String, _ target: AnyObject?, _ action: Selector?) {
         super.init(title, target, action)
@@ -55,28 +55,33 @@ final class ToggleButton: ChromeButton {
     required init?(coder: NSCoder) { nil }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: 52 + title.width(Face.text(13, .medium)), height: effect == nil ? 44 : 68)
+        NSSize(width: 34 + title.width(Face.text()), height: effect == nil ? 44 : 68)
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        if hovered { paintPlate(Tone.hover.withAlphaComponent(0.6)) }
-        let on = state == .on
-        let track = effect == nil ? NSRect(x: 4, y: bounds.midY - 10, width: 34, height: 20)
-            : NSRect(x: bounds.maxX - 42, y: bounds.midY - 10, width: 34, height: 20)
-        let shape = NSBezierPath(roundedRect: track.insetBy(dx: 0.5, dy: 0.5), xRadius: 9.5, yRadius: 9.5)
-        // The knob's side carries the state, so color is never its only sign.
-        if on { Tone.focus.setFill(); shape.fill() } else { Tone.detail.setStroke(); shape.stroke() }
-        (on ? Tone.field : Tone.detail).setFill()
-        NSBezierPath(ovalIn: NSRect(x: on ? track.maxX - 17 : track.minX + 3, y: track.minY + 3,
-                                    width: 14, height: 14)).fill()
+        let box = NSRect(x: 0, y: effect == nil ? bounds.midY - 7 : 11, width: 14, height: 14)
+        // A tick carries the state, so it never depends on the fill.
+        if state == .on {
+            Tone.text.setFill()
+            box.fill()
+            let tick = NSBezierPath()
+            tick.move(to: NSPoint(x: box.minX + 3, y: box.minY + 7.2))
+            tick.line(to: NSPoint(x: box.minX + 6, y: box.minY + 10.2))
+            tick.line(to: NSPoint(x: box.minX + 11, y: box.minY + 3.8))
+            tick.lineWidth = 2
+            Tone.bar.setStroke()
+            tick.stroke()
+        } else {
+            let edge = NSBezierPath(rect: box.insetBy(dx: 0.75, dy: 0.75))
+            edge.lineWidth = 1.5
+            (hovered ? Tone.text : Tone.detail).setStroke()
+            edge.stroke()
+        }
         guard let effect else {
-            title.draw(in: NSRect(x: 46, y: 0, width: bounds.width - 46, height: bounds.height),
-                       Face.text(13, .medium), Tone.text)
+            title.draw(in: NSRect(x: 24, y: 0, width: bounds.width - 24, height: bounds.height), Face.text(), Tone.text)
             return
         }
-        if let symbol { Symbol.draw(symbol, in: NSRect(x: 0, y: 0, width: 28, height: bounds.height), Tone.rust) }
-        let width = bounds.width - 88
-        title.draw(in: NSRect(x: 36, y: 14, width: width, height: 20), Face.text(13, .semibold), Tone.text)
-        effect.draw(in: NSRect(x: 36, y: 34, width: width, height: 18), Face.text(12), Tone.detail)
+        title.draw(in: NSRect(x: 24, y: 9, width: bounds.width - 24, height: 18), Face.text(), Tone.text)
+        effect.fill(NSRect(x: 24, y: 30, width: bounds.width - 24, height: 30), Face.text(11), Tone.detail, line: 14)
     }
 }

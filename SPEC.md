@@ -1443,6 +1443,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.02-galley.2 | 2026-12-25 | [Galley window](docs/progress.md#galley-window) replaces the Field Notes chrome, start page and palette in the app (M7, D01, B01–B05, B08–B10, P01–P04, S03). |
 | 1.02-galley.1 | 2026-12-24 | [Galley groundwork](docs/progress.md#galley-groundwork) records the owner's choice and adds page miniatures and one stored reading position (M7, D01, B01–B05, B10, P01–P04, S03). |
 | 1.01-design.1 | 2026-12-24 | [Three directions to replace Field Notes](docs/progress.md#three-directions-to-replace-field-notes) audits the shipped window and compares nine static captures (M7, D01, B01–B05, P01–P02). No shipping change. |
 | 0.99-grid.2 | 2026-12-24 | [Definite column item heights](docs/progress.md#definite-column-item-heights) let children of a flexed item resolve percentages when its size ignores them (M6, X1, R05–R09, S03, V01–V04). |

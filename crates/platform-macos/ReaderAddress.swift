@@ -5,25 +5,30 @@ extension ReaderWindow: NSTextFieldDelegate {
         location.target = self
         location.action = #selector(submitAddress)
         location.delegate = self
-        location.configure("Document address", font: Face.mono(), placeholder: "Open a local page")
+        location.configure("Document address", font: Face.text(), placeholder: "Address or page name")
         return Toolbar(owner: self)
     }
 
-    func adaptControls() { toolbar.arrange(compact: compactChrome, canPin: fitsRail) }
+    func adaptControls() {
+        toolbar.arrange(compact: compactChrome, canPin: fitsRail)
+        find.arrange(compact: compactChrome)
+        issue.indent = compactChrome ? 20 : Toolbar.indent
+        matches.place()
+    }
 
     /// The address row always repeats the last commit unless it is being edited.
     func showCommittedAddress() {
         // The start page is browser content. It never borrows an address.
         let shown = currentTab.showsStart ? "" : (try? page.snapshot().url) ?? ""
         toolbar.address.show(committed: shown)
-        toolbar.address.resting = currentTab.showsStart ? "magnifyingglass" : "doc.text"
-        toolbar.address.setBookmark(hidden: currentTab.showsStart)
         showBookmark()
     }
 
     @objc func showBookmark() {
         guard tabCount > 0, let key = try? page.snapshot().url else { return }
-        toolbar.address.setBookmark(saved: library?.state?.bookmarks.contains { $0.key == key } == true)
+        let saved = library?.state?.bookmarks.contains { $0.key == key } == true
+        toolbar.setBookmark(saved: saved && !currentTab.showsStart)
+        toolbar.bookmark?.isEnabled = !currentTab.showsStart
     }
 
     @objc func editAddress() {
@@ -37,6 +42,7 @@ extension ReaderWindow: NSTextFieldDelegate {
         // Leave editing first so the next snapshot always shows the committed URL.
         let address = location.currentEditor()?.string ?? location.stringValue
         currentTab.draft = nil
+        matches.dismiss()
         focusContent()
         resetFind()
         if currentTab.showsStart { openFromStart(address) } else { page.open(address) }
@@ -60,7 +66,9 @@ extension ReaderWindow: NSTextFieldDelegate {
             findNext()
             return
         }
-        currentTab.draft = location.currentEditor()?.string ?? location.stringValue
+        let draft = location.currentEditor()?.string ?? location.stringValue
+        currentTab.draft = draft
+        matches.show(draft)
     }
 
     func controlTextDidEndEditing(_ notification: Notification) {
@@ -70,11 +78,14 @@ extension ReaderWindow: NSTextFieldDelegate {
         let movement = notification.userInfo?["NSTextMovement"] as? Int
         guard tabCount > 0, movement != NSTextMovement.return.rawValue else { return }
         showCommittedAddress()
+        // Focus is still moving. It may be entering the list below the field.
+        DispatchQueue.main.async { [weak self] in self?.matches.settle() }
     }
 
     func control(
         _ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector
     ) -> Bool {
+        if control === location, commandSelector == #selector(NSResponder.moveDown(_:)) { return matches.enter() }
         guard commandSelector == #selector(NSResponder.cancelOperation(_:)) else { return false }
         if control === find.field { dismissFind() } else { cancelEditing() }
         return true
@@ -82,6 +93,7 @@ extension ReaderWindow: NSTextFieldDelegate {
 
     @objc func cancelEditing() {
         currentTab.draft = nil
+        matches.dismiss()
         focusContent()
         showCommittedAddress()
     }

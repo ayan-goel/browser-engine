@@ -23,8 +23,9 @@ It has no network or user-selected file entitlement. A separate
    presents Rust pixels and invalidates the backing image on scale changes.
    Stale generation numbers cannot address newer frames.
 6. The [shell](../crates/platform-macos/ReaderWindow.swift) owns independent
-   [tabs](../crates/platform-macos/ReaderTab.swift) in the [rail](../crates/platform-macos/TabRail.swift) and attaches the selected
-   reader to a clipped viewport. [Menus](../crates/platform-macos/ReaderMenu.swift)
+   [tabs](../crates/platform-macos/ReaderTab.swift) in one [column](../crates/platform-macos/TabRail.swift) and attaches the selected
+   reader to a clipped viewport. Their [pictures](../crates/platform-macos/Miniatures.swift) come from a
+   [copied layout](../crates/browser/src/bridge/sketch.rs) painted on a worker. [Menus](../crates/platform-macos/ReaderMenu.swift)
    route actions through the key window. The [address editor](../crates/platform-macos/ReaderAddress.swift)
    hands submitted text to the [Rust classifier](implementation/shell.md#address-entry)
    through the reader. AppKit window restoration stays off.

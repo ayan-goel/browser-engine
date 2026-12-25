@@ -1,6 +1,6 @@
 import AppKit
 
-/// The Library's three sections under one rule. Each is a radio button to an
+/// The Library's three sections as words. Each is a radio button to an
 /// assistive client, and ⌘1 to ⌘3 choose them in the sheet.
 final class SectionTabs: NSView {
     weak var target: AnyObject?
@@ -39,16 +39,11 @@ final class SectionTabs: NSView {
         return NSApp.sendAction(action, to: target, from: self)
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        Tone.line.setFill()
-        NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
-    }
-
     override func layout() {
         super.layout()
-        var x: CGFloat = -8
+        var x: CGFloat = -10
         for button in buttons {
-            let width = button.title.width(Face.text(13, .semibold)) + 20
+            let width = button.title.width(Face.text(bold: true)) + 20
             button.frame = NSRect(x: x, y: 0, width: width, height: bounds.height)
             x += width + 4
         }
@@ -70,9 +65,10 @@ private final class SectionButton: ChromeButton {
     override func draw(_ dirtyRect: NSRect) {
         let on = state == .on
         if hovered && !on { paintPlate(Tone.hover) }
-        title.draw(in: bounds, Face.text(13, on ? .semibold : .medium), on ? Tone.text : Tone.detail, .center)
+        // From one edge, so a name never shifts as its weight changes.
+        title.draw(in: bounds.insetBy(dx: 10, dy: 0), Face.text(bold: on), on ? Tone.text : Tone.detail)
         guard on else { return }
-        Tone.rust.setFill()
-        NSRect(x: 10, y: bounds.height - 3, width: bounds.width - 20, height: 3).fill()
+        Tone.text.setFill()
+        NSRect(x: 10, y: bounds.midY + 13, width: bounds.width - 20, height: 2).fill()
     }
 }

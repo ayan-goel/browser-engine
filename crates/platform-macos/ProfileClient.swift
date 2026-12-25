@@ -16,13 +16,15 @@ struct ProfileClient {
         let recording: Bool
         let restoring: Bool
         var history: [String] = []
+        /// Thousandths of each visited page that were read, by address.
+        var positions: [String: Int] = [:]
         var bookmarks: [(key: String, label: String)] = []
         var tabs: [String] = []
     }
 
     enum Edit {
         case history(Bool), visit(String), confirm(String), rename(String, String), remove(String)
-        case restore(Bool), tabs([String]), removeVisit(String), clearHistory, clearPreferences
+        case restore(Bool), tabs([String]), removeVisit(String), position(String, Int), clearHistory, clearPreferences
     }
 
     func read(search: String? = nil) throws -> State {
@@ -44,6 +46,7 @@ struct ProfileClient {
             return try perform(enabled ? PROFILE_RESTORE_ON : PROFILE_RESTORE_OFF, [], revision)
         case .tabs(let keys): return try perform(PROFILE_TABS, keys, revision)
         case .removeVisit(let key): return try perform(PROFILE_REMOVE_VISIT, [key], revision)
+        case .position(let key, let read): return try perform(PROFILE_POSITION, [key, String(read)], revision)
         case .clearHistory: return try perform(PROFILE_CLEAR_HISTORY, [], revision)
         case .clearPreferences: return try perform(PROFILE_CLEAR_PREFERENCES, [], revision)
         }
@@ -90,7 +93,7 @@ struct ProfileClient {
     }
 
     private func copy(_ reply: ProfileReply) throws -> State {
-        guard reply.version == 1 else { throw Failure.version }
+        guard reply.version == 2 else { throw Failure.version }
         guard reply.status == 0 else { throw Failure(rawValue: reply.status) ?? .invalid }
         // Three visits, three bookmarks and at most sixteen lazy tabs.
         guard (0...22).contains(reply.count), reply.count == 0 || reply.rows != nil else {
@@ -100,7 +103,10 @@ struct ProfileClient {
         for row in UnsafeBufferPointer(start: reply.rows, count: reply.count) {
             let key = try string(row.key)
             switch row.kind {
-            case 1: state.history.append(key)
+            case 1:
+                state.history.append(key)
+                guard (-1...1000).contains(row.position) else { throw Failure.invalid }
+                if row.position >= 0 { state.positions[key] = Int(row.position) }
             case 2: state.bookmarks.append((key, try string(row.label)))
             case 3: state.tabs.append(key)
             default: throw Failure.invalid

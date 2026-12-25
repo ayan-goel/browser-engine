@@ -33,7 +33,9 @@ enum LibraryControlChecks {
         normal.page.open(home)
         await normal.page.settle()
         await LibraryChecks.waitForWrites(store)
-        guard store.state?.history == [home, guide, color], store.state?.revision == revision.map({ $0 + 2 }) else {
+        guard store.state?.history == [home, guide, color], store.state?.revision == revision.map({ $0 + 3 }),
+              // Two visits and the guide's place, saved once on leaving it.
+              store.state?.positions.keys.sorted() == [guide] else {
             throw Failure("Failed or decorated navigation updated history")
         }
         normal.editAddress()

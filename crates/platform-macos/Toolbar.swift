@@ -1,36 +1,47 @@
 import AppKit
 
-/// The address row. A wide window has one row beside the rail. A compact
-/// window adds a row above it for the window buttons, tabs and privacy.
+/// The address row. A wide window has one row beside the tabs. A narrow
+/// window adds a row above it for the window buttons, the tabs and privacy.
 final class Toolbar: Plate {
-    static let compactHeight: CGFloat = 98
-    let back, forward, reload, home, more, newTab, toggle: SymbolButton
+    static let compactHeight: CGFloat = 88
+    /// Text in the trusted rows starts here, above the page's own text.
+    static let indent: CGFloat = 136
+    static let compactIndent: CGFloat = 132
+    let back, forward, reload, more, newTab, toggle: SymbolButton
+    let bookmark, library: SymbolButton?
     let tabs: TabChip
     let address: AddressPlate
-    let mode: ModeLabel
+    let mode = ModeLabel("Private")
+    let destination = NSTextField(labelWithString: "")
+    private let privateMode: Bool
     private lazy var height = heightAnchor.constraint(equalToConstant: ChromeLayout.header)
     private(set) var compact = false
 
     init(owner: ReaderWindow) {
-        back = SymbolButton("arrow.left", "Back", owner, #selector(owner.goBack))
-        forward = SymbolButton("arrow.right", "Forward", owner, #selector(owner.goForward))
+        privateMode = owner.privateMode
+        back = SymbolButton("chevron.left", "Back", owner, #selector(owner.goBack))
+        forward = SymbolButton("chevron.right", "Forward", owner, #selector(owner.goForward))
         reload = SymbolButton("arrow.clockwise", "Reload", owner, #selector(owner.refresh))
-        home = SymbolButton("house", "Home", owner, #selector(owner.goHome))
         more = SymbolButton("ellipsis", "More", owner, #selector(owner.showMore(_:)))
         newTab = SymbolButton("plus", "New Tab", owner, #selector(owner.newTab))
         toggle = SymbolButton("sidebar.left", "Keep Tabs Open", owner, #selector(owner.toggleRail))
+        let records = owner.library != nil
+        bookmark = records ? SymbolButton("bookmark", "Bookmark This Page", owner, #selector(owner.bookmarkPage)) : nil
+        library = records ? SymbolButton("books.vertical", "Library", owner, #selector(owner.showLibrary)) : nil
         tabs = TabChip(owner: owner)
-        address = AddressPlate(owner.location, bookmark: owner.library == nil ? nil
-            : SymbolButton("bookmark", "Bookmark This Page", owner, #selector(owner.bookmarkPage)))
-        mode = ModeLabel(privateMode: owner.privateMode)
+        address = AddressPlate(owner.location)
         super.init(frame: .zero)
-        fill = Tone.bar
+        fill = privateMode ? Tone.privateBar : Tone.bar
         movesWindow = true
         height.isActive = true
+        destination.font = Face.text(11)
+        destination.textColor = privateMode ? Tone.text : Tone.signal
+        destination.alignment = .right
+        destination.lineBreakMode = .byTruncatingTail
+        destination.isHidden = true
         // Subview order is the reading order in both arrangements.
-        for view in [toggle, tabs, mode, newTab, back, forward, reload, home, address, more] as [NSView] {
-            addSubview(view)
-        }
+        let views: [NSView?] = [toggle, mode, tabs, newTab, back, forward, reload, address, destination, bookmark, library, more]
+        views.compactMap { $0 }.forEach(addSubview)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -38,9 +49,10 @@ final class Toolbar: Plate {
     func arrange(compact: Bool, canPin: Bool) {
         self.compact = compact
         height.constant = compact ? Self.compactHeight : ChromeLayout.header
-        for view in [tabs, newTab] as [NSView] { view.isHidden = !compact }
+        for view in [tabs, newTab, more] as [NSView] { view.isHidden = !compact }
+        // Beside the tab column, that column names the private window.
+        mode.isHidden = !compact || !privateMode
         toggle.isHidden = !compact || !canPin
-        home.isHidden = compact
         needsLayout = true
     }
 
@@ -52,6 +64,27 @@ final class Toolbar: Plate {
         reload.describe(loading ? "Stop" : "Reload")
     }
 
+    /// Where the focused link leads. It sits away from the address and begins
+    /// with a verb, so it cannot pass for the page that is open.
+    func show(destination link: String?) {
+        // A link's own text keeps every part except a leading "./", which says
+        // nothing about where it goes.
+        let text = link.map { "Opens " + ($0.hasPrefix("./") ? $0.dropFirst(2) : $0[...]).prefix(256) } ?? ""
+        guard destination.stringValue != text else { return }
+        destination.stringValue = text
+        destination.describe(text)
+        destination.isHidden = text.isEmpty
+        needsLayout = true
+    }
+
+    /// A filled mark means this exact address is already bookmarked.
+    func setBookmark(saved: Bool) {
+        let name = saved ? "Edit Bookmark" : "Bookmark This Page"
+        bookmark?.symbol = saved ? "bookmark.fill" : "bookmark"
+        bookmark?.describe(name)
+        bookmark?.toolTip = name
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         Tone.line.setFill()
@@ -61,63 +94,61 @@ final class Toolbar: Plate {
     override func layout() {
         super.layout()
         let width = bounds.width
-        let row: CGFloat = compact ? 50 : 4
-        var x: CGFloat = compact ? 4 : 8
-        for button in compact ? [back, forward] : [back, forward, reload, home] {
-            button.frame = NSRect(x: x, y: row, width: 44, height: 44)
-            x += 44
+        let row: CGFloat = compact ? 44 : 0
+        for (index, button) in [back, forward, reload].enumerated() {
+            button.frame = NSRect(x: CGFloat(index) * 44, y: row, width: 44, height: 44)
         }
-        more.frame = NSRect(x: width - 48, y: row, width: 44, height: 44)
-        let label = mode.intrinsicContentSize.width
-        mode.frame = NSRect(x: width - 52 - label, y: 4, width: label, height: 44)
-        var end = mode.frame.minX - 12
-        if compact {
-            reload.frame = NSRect(x: width - 92, y: row, width: 44, height: 44)
-            end = reload.frame.minX - 4
-            newTab.frame = NSRect(x: width - 48, y: 4, width: 44, height: 44)
-            // The native window buttons end at 79 points.
-            toggle.frame = NSRect(x: 84, y: 4, width: 44, height: 44)
-            tabs.frame = NSRect(x: toggle.isHidden ? 92 : 130, y: 4, width: tabs.intrinsicContentSize.width, height: 44)
+        var end = width
+        for button in (compact ? [more] : [library, bookmark]).compactMap({ $0 }) {
+            end -= 44
+            button.frame = NSRect(x: end, y: row, width: 44, height: 44)
         }
-        address.frame = NSRect(x: x + (compact ? 4 : 8), y: row, width: max(0, end - x - (compact ? 4 : 8)), height: 44)
+        for button in [library, bookmark] { button?.isHidden = compact }
+        let start = compact ? Self.compactIndent : Self.indent
+        end -= 8
+        if !destination.isHidden {
+            // The address always keeps most of the row.
+            let room = floor((end - start) * 0.4)
+            let label = min(room, destination.stringValue.width(Face.text(11)) + 6)
+            destination.frame = NSRect(x: end - label, y: row + 15, width: label, height: 15)
+            end -= label + 16
+        }
+        address.frame = NSRect(x: start, y: row, width: max(0, end - start), height: 44)
+        guard compact else { return }
+        newTab.frame = NSRect(x: width - 44, y: 0, width: 44, height: 44)
+        // The native window buttons end at 79 points.
+        toggle.frame = NSRect(x: 84, y: 0, width: 44, height: 44)
+        var left: CGFloat = toggle.isHidden ? 96 : 132
+        if !mode.isHidden {
+            let label = mode.intrinsicContentSize.width
+            mode.frame = NSRect(x: left, y: 0, width: label, height: 44)
+            left += label + 12
+        }
+        tabs.frame = NSRect(x: left, y: 0, width: max(0, width - 48 - left), height: 44)
     }
 }
 
-/// Says that nothing loads from a network, and whether the window is private.
+/// A short trusted status in the first row.
 final class ModeLabel: NSTextField {
-    private var privateMode = false
-
-    convenience init(privateMode: Bool) {
-        self.init(labelWithString: privateMode ? "Private · Offline" : "Offline")
-        self.privateMode = privateMode
-        font = Face.text(12, .medium)
-        textColor = color
+    convenience init(_ text: String) {
+        self.init(labelWithString: text)
+        font = Face.text(bold: true)
     }
 
-    private var color: NSColor { privateMode ? Tone.privacy : Tone.detail }
     override var isFlipped: Bool { true }
     override var intrinsicContentSize: NSSize {
-        NSSize(width: stringValue.width(Face.text(12, .medium)) + 29, height: 44)
+        NSSize(width: stringValue.width(font ?? Face.text()) + 2, height: 44)
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        Symbol.draw(privateMode ? "eyeglasses" : "wifi.slash",
-                    in: NSRect(x: 0, y: 0, width: 22, height: bounds.height), color, size: 13)
-        stringValue.draw(in: NSRect(x: 27, y: 0, width: bounds.width - 27, height: bounds.height),
-                         Face.text(12, .medium), color)
+        stringValue.draw(in: bounds, font ?? Face.text(), textColor ?? Tone.text)
     }
 }
 
-/// Counts the tabs in a compact window and opens the rail over the page.
+/// Names the open page in a narrow window and opens the tabs over it.
 final class TabChip: ChromeButton {
-    var count = 0 {
-        didSet {
-            title = count == 1 ? "1 tab" : "\(count) tabs"
-            describe("Show Tabs, \(count) open")
-            invalidateIntrinsicContentSize()
-            superview?.needsLayout = true
-        }
-    }
+    var count = 0 { didSet { rename() } }
+    var page = "" { didSet { needsDisplay = true } }
 
     init(owner: ReaderWindow) {
         super.init("", owner, #selector(owner.openDrawer))
@@ -125,19 +156,22 @@ final class TabChip: ChromeButton {
     }
 
     required init?(coder: NSCoder) { nil }
-    override var plate: NSRect { bounds.insetBy(dx: 0, dy: 7) }
-    override var rounding: CGFloat { 6 }
-    override var intrinsicContentSize: NSSize {
-        NSSize(width: title.width(Face.text(12, .semibold)) + 42, height: 44)
+    override var plate: NSRect { bounds.insetBy(dx: 0, dy: 6) }
+
+    private func rename() {
+        title = count == 1 ? "1 tab" : "\(count) tabs"
+        describe("Show Tabs, \(count) open")
+        needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        paintPlate(hovered || isHighlighted ? Tone.hover : Tone.field)
-        Tone.line.setStroke()
-        NSBezierPath(roundedRect: plate.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6).stroke()
-        title.draw(in: NSRect(x: 11, y: 0, width: bounds.width - 30, height: bounds.height),
-                   Face.text(12, .semibold), Tone.text)
-        Symbol.draw("chevron.down", in: NSRect(x: bounds.width - 25, y: 0, width: 16, height: bounds.height),
-                    Tone.text, size: 10)
+        if hovered || isHighlighted { paintPlate(Tone.hover) }
+        let label = title.width(Face.text(11))
+        page.draw(in: NSRect(x: 4, y: 0, width: bounds.width - label - 40, height: bounds.height),
+                  Face.text(bold: true), Tone.text)
+        title.draw(in: NSRect(x: bounds.width - label - 24, y: 1, width: label, height: bounds.height),
+                   Face.text(11), Tone.detail)
+        Symbol.draw("chevron.down", in: NSRect(x: bounds.width - 20, y: 1, width: 14, height: bounds.height),
+                    Tone.detail, size: 8)
     }
 }

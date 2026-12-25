@@ -39,6 +39,9 @@ extension ReaderWindow: NSMenuItemValidation {
         case #selector(toggleRail):
             item.title = rail.isHidden ? "Show Tabs" : "Hide Tabs"
             return tabCount > 0
+        case #selector(toggleRulers):
+            item.title = Rulers.shown ? "Hide Rulers" : "Show Rulers"
+            return tabCount > 0
         case #selector(previousTab), #selector(nextTab): return tabCount > 1
         default: return tabCount > 0
         }
@@ -85,6 +88,7 @@ extension ReaderWindow: NSMenuItemValidation {
         document.command("Home", #selector(goHome), "")
         let view = bar.section("View")
         view.command("Hide Tabs", #selector(toggleRail), "")
+        view.command("Show Rulers", #selector(toggleRulers), "r", option: true)
         view.addItem(.separator())
         view.command("Zoom In", #selector(larger), "+")
         view.command("Zoom Out", #selector(smaller), "-")
@@ -114,11 +118,12 @@ extension NSMenu {
     }
 
     func command(_ title: String, _ selector: Selector, _ key: String, shift: Bool = false,
-                 symbol: String? = nil) {
+                 option: Bool = false, symbol: String? = nil) {
         // AppKit matches the shifted character as well as its modifier mask.
         let equivalent = shift ? key.uppercased() : key
         let item = addItem(withTitle: title, action: selector, keyEquivalent: equivalent)
         if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
         if shift { item.keyEquivalentModifierMask = [.command, .shift] }
+        if option { item.keyEquivalentModifierMask = [.command, .option] }
     }
 }

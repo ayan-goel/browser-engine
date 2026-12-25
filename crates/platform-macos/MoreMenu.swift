@@ -9,6 +9,7 @@ extension ReaderWindow {
         menu.command("Zoom In", #selector(larger), "+", symbol: "plus.magnifyingglass")
         menu.command("Zoom Out", #selector(smaller), "-", symbol: "minus.magnifyingglass")
         menu.command("Actual Size", #selector(actualSize), "0", symbol: "1.magnifyingglass")
+        menu.command("Show Rulers", #selector(toggleRulers), "r", option: true, symbol: "ruler")
         menu.addItem(.separator())
         menu.command("Home", #selector(goHome), "", symbol: "house")
         menu.command("Reopen Closed Tab", #selector(reopenTab), "t", shift: true, symbol: "arrow.uturn.backward")

@@ -16,12 +16,11 @@ private final class PreferenceCell: NSView {
     }
 
     required init?(coder: NSCoder) { nil }
-    override var intrinsicContentSize: NSSize { NSSize(width: effect.width(Face.text(12)) + 38, height: 68) }
+    override var intrinsicContentSize: NSSize { NSSize(width: effect.width(Face.text(11)) + 26, height: 68) }
 
     override func draw(_ dirtyRect: NSRect) {
-        Symbol.draw("arrow.counterclockwise", in: NSRect(x: 0, y: 0, width: 28, height: bounds.height), Tone.rust)
-        title.draw(in: NSRect(x: 36, y: 14, width: bounds.width - 36, height: 20), Face.text(13, .semibold), Tone.text)
-        effect.draw(in: NSRect(x: 36, y: 34, width: bounds.width - 36, height: 18), Face.text(12), Tone.detail)
+        title.draw(in: NSRect(x: 24, y: 9, width: bounds.width - 24, height: 18), Face.text(), Tone.text)
+        effect.draw(in: NSRect(x: 24, y: 29, width: bounds.width - 24, height: 16), Face.text(11), Tone.detail)
     }
 }
 
@@ -30,19 +29,16 @@ extension LibrarySheet {
     /// person's explicit consent, exactly as in the Library's own sections.
     func showSettings(_ state: ProfileClient.State) {
         content.row([content.option("Record history", state.recording,
-                                    effect: "Keep a list of pages opened in ordinary windows.",
-                                    symbol: "clock.arrow.circlepath") { [weak self] on in
+                                    effect: "Keep a list of pages opened in ordinary windows, and how far you read each one.") { [weak self] on in
             self?.apply(.history(on))
         }])
         content.row([content.option("Allow saving tabs", state.restoring,
-                                    effect: "Save a window when you choose. Nothing reopens by itself.",
-                                    symbol: "rectangle.on.rectangle") { [weak self] on in
+                                    effect: "Save a window when you choose. Nothing reopens by itself.") { [weak self] on in
             if on { self?.apply(.restore(true)) } else { self?.prompt(.disable) }
         }])
         let reset = content.button("Reset Preferences…") { [weak self] in self?.prompt(.reset) }
         content.row([PreferenceCell("Start over", "Turn both off and remove saved tabs."), reset])
-        (reset as? PlateButton)?.look = .outlined
-        content.note("Private windows never use these. Light, dark and contrast follow the system.")
+        content.note("Private windows never use these.")
         panel.makeFirstResponder(nil)
     }
 }
