@@ -144,9 +144,9 @@ For [72 local box limits](../../tests/compat/box_limits.md) compare each
 complete scene with a control that states the used geometry. Keep the
 generated flex rows, measured containers, viewport edges, masks and
 depth checks outside that count.
-For [34 generated content cases](../../tests/compat/generated_content.md),
+For [35 generated content cases](../../tests/compat/generated_content.md),
 require equality with a document that writes each box out as an element.
-For the [53 box effect pairs](../../tests/compat/box_effects.md) require
+For the [55 box effect pairs](../../tests/compat/box_effects.md) require
 equality with plain boxes and literal colors. Keep both groups apart from
 the pinned observations.
 

@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Effects on explicit grid items
+
+**2026-12-24 · Revision 0.99-content.6 · M6 · X1, R05–R09, S03, V01–V04**
+
+Join [generated boxes and box effects](decisions/242-generated-content.md)
+with [explicit grid tracks](decisions/243-grid-tracks.md). The new item
+placement now closes an opacity group around each item, as the flex and
+implicit grid paths do. Without that a faded item would have painted at
+full strength. Hidden boxes, shadows and generated items needed no change.
+
+On Linux at the joined tree all 787 engine tests passed in debug and
+release and all 172 protocol and browser tests passed in debug, with
+strict Clippy clean. The matrices hold 35 content and 55 effect rows. The
+rebuilt guest matched native bytes in 62 release tests across 20 targets.
+Both fixed [paint pauses](decisions/071-paint-checkpoint.md) still fail
+with `Output`. They passed at 0.99-grid.2, so this guest needs new offsets.
+The other five checkpoint tests passed. No offset moved. The workspace
+suite, serial isolation run and Mac, including the changed Swift files,
+were not run.
+
 ## Outer box shadows
 
 **2026-12-24 · Revision 0.99-content.5 · M6 · X1, R05–R09, S03, V01–V04**

@@ -72,7 +72,7 @@ impl ItemBox<'_> {
     }
 
     /// Fade a finished item. Tables fade in their own wrapper.
-    pub(super) fn close(&self, scene: &mut Scene, first: usize) {
+    pub fn close(&self, scene: &mut Scene, first: usize) {
         if let Some(edge) = self.edge {
             group::close(scene, first, edge.style);
         }

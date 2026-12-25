@@ -22,7 +22,7 @@ struct Case {
     texts: &'static [&'static str],
 }
 
-const COUNT: usize = 34;
+const COUNT: usize = 35;
 
 fn render(rules: &str, body: &str) -> Scene {
     let html = format!("<style>body{{margin:0;line-height:20px}}{rules}</style>{body}");

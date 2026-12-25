@@ -1458,6 +1458,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.99-content.6 | 2026-12-24 | [Effects on explicit grid items](docs/progress.md#effects-on-explicit-grid-items) joins generated boxes and box effects with grid tracks (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.5 | 2026-12-24 | [Outer box shadows](docs/progress.md#outer-box-shadows) adds offset, spread, blur and color with a cost charged before work (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.4 | 2026-12-24 | [Opacity groups](docs/progress.md#opacity-groups) fades an element and its contents as one bounded layer (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.3 | 2026-12-24 | [Hidden boxes](docs/progress.md#hidden-boxes) adds inherited `visibility` without a new style field (M6, X1, R05–R09, B04–B05, S03, V01–V04). |

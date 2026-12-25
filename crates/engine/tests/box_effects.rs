@@ -19,7 +19,7 @@ struct Case {
     plain: &'static str,
 }
 
-const COUNT: usize = 53;
+const COUNT: usize = 55;
 const WIDTH: usize = 160;
 const HEIGHT: usize = 120;
 

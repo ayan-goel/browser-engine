@@ -1,6 +1,6 @@
 # Authored box effects
 
-The [matrix](../../crates/engine/tests/box_effects.rs) fixes **53**
+The [matrix](../../crates/engine/tests/box_effects.rs) fixes **55**
 original page pairs for [ADR 242](../../docs/decisions/242-generated-content.md).
 Each pair holds a page with an effect and a page that reaches the same
 result through plain boxes, explicit sizes and literal colors. No external
@@ -16,8 +16,8 @@ run.
 | Group | Count | Distinctions |
 | --- | ---: | --- |
 | [Visibility](../../crates/engine/tests/box_effects/visibility.rs) | 13 | Blocks, text, links, controls, visible descendants, boxless parents, flex items, table cells, collapsed borders, markers, generated boxes and clips |
-| [Opacity](../../crates/engine/tests/box_effects/opacity.rs) | 24 | Values, overlap, nesting, inline boxes, floats, flex, grid, tables, clips, transforms, positioned and sticky layers, and controls |
-| [Shadows](../../crates/engine/tests/box_effects/shadow.rs) | 16 | Offsets, both spreads, colors, layers, the open interior, corners, scaling, flex, fading, clips, hits, narrow and generated boxes |
+| [Opacity](../../crates/engine/tests/box_effects/opacity.rs) | 25 | Values, overlap, nesting, inline boxes, floats, flex, both grid paths, tables, clips, transforms, positioned and sticky layers, and controls |
+| [Shadows](../../crates/engine/tests/box_effects/shadow.rs) | 17 | Offsets, both spreads, colors, layers, the open interior, corners, scaling, flex and grid items, fading, clips, hits, narrow and generated boxes |
 
 [Blur checks](../../crates/engine/tests/box_effects/blur.rs) compare a
 rounded shadow with direct integration to within two levels per channel

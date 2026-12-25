@@ -1,6 +1,6 @@
 # Authored generated content
 
-The [matrix](../../crates/engine/tests/generated_content.rs) fixes **34**
+The [matrix](../../crates/engine/tests/generated_content.rs) fixes **35**
 original fragments for [ADR 242](../../docs/decisions/242-generated-content.md).
 Each row declares a `::before` and an `::after` rule and marks where the
 boxes belong in the page. The runner writes a second document with
@@ -18,7 +18,7 @@ count, timeout or crash fails the run.
 | Group | Count | Distinctions |
 | --- | ---: | --- |
 | [Text](../../crates/engine/tests/generated_content/boxes.rs) | 10 | Escapes, adjacent strings, attributes, fonts, wrapping, case, preserved breaks, collapsed spaces and custom properties |
-| [Boxes](../../crates/engine/tests/generated_content/boxes.rs) | 10 | Block, inline-block, padded inline, table, both clearfix forms, flex and grid items, a float and a positioned box |
+| [Boxes](../../crates/engine/tests/generated_content/boxes.rs) | 11 | Block, inline-block, padded inline, table, both clearfix forms, flex items, both grid paths, a float and a positioned box |
 | [Placement](../../crates/engine/tests/generated_content/boxes.rs) | 4 | Block children, nested owners, an empty link and a table cell |
 | [Counters](../../crates/engine/tests/generated_content/counters.rs) | 10 | Numbering, steps, nested and sibling scopes, implicit counters, hidden elements, several names and trailing boxes |
 

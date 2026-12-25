@@ -64,6 +64,13 @@ pub(super) const CASES: &[Case] = &[
         "<i style='margin:13px 0 0 15px'></i><b style='margin:-23px 0 0 10px'></b><p style='height:20px'></p>"
     ),
     case!(
+        "shadowed grid items",
+        "<div style='display:grid;grid-template-columns:80px 80px'>\
+         <b style='margin:10px 0 0 10px;box-shadow:5px 3px red'></b>\
+         <b style='visibility:hidden;box-shadow:5px 3px red'></b></div><p style='height:20px'></p>",
+        "<i style='margin:13px 0 0 15px'></i><b style='margin:-23px 0 0 10px'></b><p style='height:20px'></p>"
+    ),
+    case!(
         "faded with its box",
         "<b style='margin:10px 0 0 10px;opacity:.2;box-shadow:5px 3px red'></b><p style='height:20px'></p>",
         "<i style='margin:13px 0 0 15px;background:#fcc'></i><b style='margin:-23px 0 0 10px;background:#ccc'></b><p style='height:20px'></p>"

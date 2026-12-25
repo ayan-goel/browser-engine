@@ -161,6 +161,14 @@ pub(super) const CASES: &[Case] = &[
         ["top"]
     ),
     case!(
+        "explicit grid items",
+        ".t{display:grid;grid-template-columns:30px 50px 40px}",
+        "content:'a';background:lime",
+        "content:'';grid-column:2;height:20px;background:red",
+        "<div class=t>{b}<b>m</b>{a}</div>",
+        ["a", ""]
+    ),
+    case!(
         "float",
         "",
         "content:'f';float:left;width:20px;height:40px;background:lime",

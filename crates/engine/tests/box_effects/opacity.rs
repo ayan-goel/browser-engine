@@ -99,6 +99,13 @@ pub(super) const CASES: &[Case] = &[
         "<div style='display:grid;gap:5px'><i style='background:#fcc'></i><b></b></div>"
     ),
     case!(
+        "explicit grid items",
+        "<div style='display:grid;grid-template-columns:50px 50px;gap:5px'>\
+         <i style='opacity:.2'><b style='height:5px'></b></i><b></b></div>",
+        "<div style='display:grid;grid-template-columns:50px 50px;gap:5px'>\
+         <i style='background:#fcc'><b style='height:5px;background:#ccc'></b></i><b></b></div>"
+    ),
+    case!(
         "table",
         "<div style='display:table;opacity:.2;background:red'><b></b></div>",
         "<div style='display:table;background:#fcc'><b style='background:#ccc'></b></div>"
