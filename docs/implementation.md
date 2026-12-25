@@ -9,7 +9,9 @@ It has no network or user-selected file entitlement. A separate
 1. [Fixture resolution](../crates/browser/src/site.rs) normalizes a reference,
    drops the fragment for lookup and admits only compiled document bytes.
 2. [HTML](../crates/engine/src/html) decodes UTF-8, builds tokens and constructs
-   a bounded arena. A document generation prevents stale handle reuse.
+   a bounded arena. A document generation prevents stale handle reuse. The
+   [tree builder](implementation/rendering.md#html-tree) repairs omitted and
+   misnested tags.
 3. [Layout](../crates/engine/src/layout) measures runs, wraps at soft breaks and
    retains link fragments and anchors. The [display list](../crates/engine/src/layout/display.rs)
    drives both [paint](../crates/engine/src/paint.rs) and reverse hit tests.

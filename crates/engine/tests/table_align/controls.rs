@@ -35,8 +35,8 @@ fn inline_tables_export_the_aligned_first_row() {
     let page = |class: &str| {
         render(
             &format!(
-                "X<span style='display:inline-table'><td class='{class}' style='padding-top:15px'>A</td>\
-                 <td class='{class}'>B</td></span>"
+                "X<span style='display:inline-table'><x-td class='{class}' style='padding-top:15px'>A</x-td>\
+                 <x-td class='{class}'>B</x-td></span>"
             ),
             320.,
         )

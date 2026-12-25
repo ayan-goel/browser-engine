@@ -2,7 +2,6 @@
 //! the height of one table with `border-spacing`.
 use engine::{
     css,
-    html::parse,
     layout::{Paint, Scene},
     styled,
 };
@@ -14,6 +13,8 @@ mod collapse;
 mod controls;
 #[path = "table_borders/limits.rs"]
 mod limits;
+#[path = "support/loose.rs"]
+mod loose;
 
 struct Case {
     name: &'static str,
@@ -156,7 +157,7 @@ const SPACING: [Case; 16] = [
 
 fn render(source: &str, width: f64) -> Scene {
     let html = format!("{STYLE}{source}");
-    let doc = parse([html.as_bytes()], None).unwrap();
+    let doc = loose::document(&html);
     let styles = css::compute(&doc, &|_| None);
     styled::layout(&doc, &styles, width, &|text, _| {
         text.chars().count() as f64 * 10.

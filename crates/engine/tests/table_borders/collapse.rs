@@ -164,8 +164,8 @@ fn authored_collapse() {
 fn halves_belong_to_cells_and_links_follow_the_winner() {
     let scene = render(
         &format!(
-            "{COLLAPSE}<table id=t><tr><a href=x class=b style='display:table-cell;width:10px;height:10px'></a>\
-             <td style='border:2px solid lime' id=c></td></tr></table><p style='margin:0'>after</p>"
+            "{COLLAPSE}<x-table id=t><x-tr><a href=x class=b style='display:table-cell;width:10px;height:10px'></a>\
+             <x-td style='border:2px solid lime' id=c></x-td></x-tr></x-table><p style='margin:0'>after</p>"
         ),
         320.,
     );
@@ -198,7 +198,7 @@ fn border_box_sizes_include_only_the_cell_halves() {
 fn a_caption_stays_above_the_shared_frame() {
     equal(
         &format!(
-            "{COLLAPSE}<table><p style='display:table-caption;margin:0;height:9px;background:lime'></p>\
+            "{COLLAPSE}<table><caption style='height:9px;background:lime'></caption>\
              <tr><td class=b></td></tr></table>"
         ),
         &[

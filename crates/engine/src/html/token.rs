@@ -1,4 +1,4 @@
-use super::{ParseError, references::expand};
+use super::{MAX_TOKEN, ParseError, references::expand};
 use std::collections::BTreeMap;
 
 type Attributes = BTreeMap<String, String>;
@@ -117,7 +117,7 @@ impl<'a> Tokens<'a> {
     fn take(&mut self, bytes: usize) -> Result<&'a str, ParseError> {
         // Check the source span before allocating owned strings. Otherwise
         // a single malformed tag or comment could exhaust the token budget.
-        if bytes > 1 << 20 {
+        if bytes > MAX_TOKEN {
             return Err(ParseError::Limit("token bytes"));
         }
         let (prefix, rest) = self.rest.split_at(bytes);
@@ -155,7 +155,7 @@ impl<'a> Tokens<'a> {
             } else {
                 ""
             };
-            if self.rest.len() - rest.len() > 1 << 20 {
+            if self.rest.len() - rest.len() > MAX_TOKEN {
                 return Err(ParseError::Limit("token bytes"));
             }
             attributes

@@ -77,6 +77,82 @@ fn author_display_and_generated_boxes_win() {
 }
 
 #[test]
+fn zero_is_a_size_only_where_the_standard_reads_it() {
+    let html = "<table id=t width=0 height=0><colgroup id=g width=9><col id=c width='0%'>\
+        <tr id=r height=0><td id=d width=0 height=0>A</td></tr></table><hr id=h width=0>";
+    let px = Length::Px(0.);
+    let size = |id| {
+        let style = style(html, id);
+        (style.width(), style.height())
+    };
+    assert_eq!(size("t"), (Length::Auto, px));
+    assert_eq!(size("g"), (Length::Auto, Length::Auto));
+    assert_eq!(size("c"), (Length::Percent(0.), Length::Auto));
+    assert_eq!(size("r"), (Length::Auto, px));
+    assert_eq!(size("d"), (Length::Auto, Length::Auto));
+    assert_eq!(size("h"), (px, Length::Auto));
+}
+
+#[test]
+fn table_borders_take_the_text_color() {
+    let html = "<div style='color:red'><table id=t border=2><tr><td id=d>A</td></tr></table>\
+        <table id=u style='border:solid'><tr><td>A</td></tr></table></div>";
+    for id in ["t", "d", "u"] {
+        assert_eq!(style(html, id).border_color, 0xff0000ff, "{id}");
+    }
+}
+
+#[test]
+fn lists_inside_lists_lose_their_margin() {
+    let html = "<dl id=a><dd><ul id=b><li><div><ol id=c></ol></div></ul></dl><ul id=d style='margin:3px'>\
+        <li><dl id=e></dl><li><ul id=f style='margin-top:5px'></ul></ul>";
+    let top = |id| style(html, id).margin().top;
+    let bottom = |id| style(html, id).margin().bottom;
+    assert_eq!(
+        ["a", "b", "c", "d", "e", "f"].map(top),
+        [16., 0., 0., 3., 0., 5.].map(Length::Px)
+    );
+    assert_eq!(["a", "b", "f"].map(bottom), [16., 0., 0.].map(Length::Px));
+}
+
+#[test]
+fn a_form_between_table_parts_adds_no_cell() {
+    let html = format!(
+        "{BASE}<style>form{{display:block!important}}</style><table><form><tr><form><td>A</td></form><td>B</td></tr></form></table>"
+    );
+    let runs = render(&html, 320.).runs;
+    assert_eq!(runs.iter().map(|r| r.x).collect::<Vec<_>>(), [3., 17.]);
+}
+
+#[test]
+fn citations_and_insertions_have_their_styles() {
+    let html =
+        "<cite id=a>A</cite><dfn id=b>B</dfn><var id=c>C</var><tt id=d>D</tt><ins id=e>E</ins>";
+    assert!(["a", "b", "c"].iter().all(|id| style(html, id).font.italic));
+    assert!(style(html, "d").font.mono && style(html, "e").underline);
+}
+
+#[test]
+fn rows_built_without_a_table_still_line_up() {
+    // Markup cannot state this, since the parser drops loose table parts.
+    let styles = "<style>x-r{display:table-row}x-c{display:table-cell;padding:1px}</style>";
+    let doc = loose::document(&format!("{BASE}<x-tr><x-td>A</x-td><x-td>B</x-td></x-tr>"));
+    let layout = |doc: &engine::html::Document| {
+        styled::layout(doc, &css::compute(doc, &|_| None), 320., &|t, _| {
+            t.len() as f64 * 10.
+        })
+    };
+    let explicit = parse(
+        [format!("{BASE}{styles}<x-r><x-c>A</x-c><x-c>B</x-c></x-r>").as_bytes()],
+        None,
+    )
+    .unwrap();
+    let at = |scene: Scene| scene.runs.iter().map(|r| (r.x, r.y)).collect::<Vec<_>>();
+    assert_eq!(at(layout(&doc)), [(1., 1.), (13., 1.)]);
+    assert_eq!(at(layout(&doc)), at(layout(&explicit)));
+}
+
+#[test]
 fn hostile_numbers_stay_finite() {
     let huge = "9".repeat(4096);
     let html = format!(

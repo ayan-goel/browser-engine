@@ -73,9 +73,9 @@ fn deep_nested_spans_replay_exactly() {
         )
     };
     let single = page(1);
-    // Three levels per table plus html, body and the inner cell stay
-    // below the parser's 256-level ceiling.
-    let deep = page(80);
+    // Four levels per table, with the implied row group, plus html, body
+    // and the inner table stay below the parser's 256-level ceiling.
+    let deep = page(62);
     assert_eq!(single.runs, deep.runs);
     assert_eq!(single.height, deep.height);
     assert_eq!(position(&deep, "D"), (20., 20.));

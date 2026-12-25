@@ -160,6 +160,11 @@ impl Dimensions {
         self.height = Value(Some(value));
     }
 
+    pub fn no_block_margin(&mut self) {
+        self.margin[0] = Value(Size::Length(Measure::Px(0.)));
+        self.margin[2] = self.margin[0];
+    }
+
     pub fn pad(&mut self, px: f64) {
         self.padding = [Value(Size::Length(Measure::Px(px))); 4];
     }

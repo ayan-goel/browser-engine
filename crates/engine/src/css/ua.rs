@@ -101,12 +101,11 @@ pub(super) fn apply(
     match name {
         "table" => {
             style.ua.sizing = Value(BoxSizing::BorderBox);
-            style.border = Border::tinted(GRAY);
         }
         "thead" | "tbody" | "tfoot" => style.ua.vertical = Value(VerticalAlign::Middle),
         "tr" => {
-            // The parser adds no implied row group, so a direct row takes
-            // the value that the group would have passed down.
+            // The parser always supplies a row group. Only an edit can put
+            // a row here, and it takes what the group would pass down.
             let direct = element(doc, owner).is_some_and(|(parent, _)| parent == "table");
             style.ua.vertical = if direct {
                 Value(VerticalAlign::Middle)
@@ -122,6 +121,7 @@ pub(super) fn apply(
                 style.ua.align = Value(TextAlign::Center);
             }
         }
+        "dl" | "ol" | "ul" if in_list(doc, owner) => style.dimensions.no_block_margin(),
         "caption" | "center" => style.ua.align = Value(TextAlign::Center),
         "col" | "colgroup" => {}
         // Groove and inset need two shades. One solid line keeps the size.
@@ -140,6 +140,27 @@ pub(super) fn apply(
     style.vertical = style.ua.vertical;
     style.text.align = style.ua.align;
     hints::apply(doc, owner, name, attributes, style);
+}
+
+/// Lists inside another list have no margin of their own.
+fn in_list(doc: &Document, mut id: Option<NodeId>) -> bool {
+    // Tree depth is limited, and only a list element asks.
+    while let Some((name, _)) = element(doc, id) {
+        if matches!(name, "dl" | "ol" | "ul" | "dir" | "menu") {
+            return true;
+        }
+        id = id.and_then(|id| doc.get(id)?.parent);
+    }
+    false
+}
+
+/// The Standard keeps a form out of a table's layout even under author
+/// rules. The parser leaves such a form empty, and it would add a cell.
+pub(super) fn stray_form(doc: &Document, owner: Option<NodeId>, name: &str) -> bool {
+    name == "form"
+        && element(doc, owner).is_some_and(|(parent, _)| {
+            matches!(parent, "table" | "thead" | "tbody" | "tfoot" | "tr")
+        })
 }
 
 fn element(doc: &Document, id: Option<NodeId>) -> Option<(&str, &Attributes)> {

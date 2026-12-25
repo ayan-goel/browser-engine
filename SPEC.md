@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.02 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.03-tree.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -469,6 +469,11 @@ owner and the ordinary service builds separate.
   normalization. Reject unsupported encodings. Separate tokenizer and tree builder.
   Handle attributes, references, comments, doctype, raw text, void tags, implied
   structure, paragraph closure and malformed input with bounded progress.
+  Build the tree as the HTML Standard's [insertion modes](docs/decisions/248-html-tree.md)
+  do, for elements the engine can render. Supply omitted end tags and table
+  parts, respect scopes, reopen formatting across blocks, split misnested
+  elements and move stray table content ahead of the table. Refuse a page
+  that exceeds the depth, step or copy limit. Join text around ignored tags.
   Preserve unknown children. Document-scoped handles reject stale nodes. Maintain
   reciprocal parent and child order, no cycles and explicit mutation invalidation.
 - **R04** Keep headings, lists, emphasis, preformatted text, whitespace collapse,
@@ -572,6 +577,8 @@ owner and the ordinary service builds separate.
   every author rule. Add the HTML edges and text styles listed there for
   definition lists, figures, rules, field sets and small inline elements.
   Map the legacy table attributes to hints that any author rule overrides.
+  Drop the margins of lists inside lists and never display a `form` that
+  stands directly between table parts.
   Keep `li` a plain block as described in [list items](docs/decisions/145-list-flow.md).
   Accept [ruby](docs/decisions/174-ruby-flow.md) alone or with one
   inline, block or run-in outer role in either order. Default to inline.
@@ -1402,7 +1409,7 @@ scripts and malformed messages end in a killed or exited, reaped worker.
 | Fetch | 5 redirects, 10 s to headers, 30 s total, 8 concurrent per document, 16 overall |
 | Bodies | 8 MiB encoded, 16 MiB decoded per resource, 64 MiB decoded per document |
 | Images | 16 million pixels each, 128 MiB live decoded buffers per document |
-| HTML | 100,000 nodes, depth 256, 256 attributes per tag, 1 MiB per token |
+| HTML | 100,000 nodes, depth 256, 256 attributes per tag, 1 MiB per token, 16,777,216 tree steps and 4 MiB of copied attributes per document |
 | Font | 8 MiB per face, 4,096 Unicode scalars per run, 0 < size ≤ 512 px |
 | Supplied RTL positions | 4,096 glyphs per run, each offset and advance within ±4 em, pen and displaced origin within ±4,096 em |
 | Outlines | 12 glyph levels, 16,384 glyph visits and 262,144 points per run |
@@ -1496,6 +1503,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.03-tree.1 | 2026-12-25 | [HTML tree construction](docs/progress.md#html-tree-construction) supplies omitted tags, splits misnested formatting, moves stray table content and corrects seven defaults against the Standard (M6, R01–R05, R08–R09, X1, S03, V01–V04). |
 | 1.02-galley.4 | 2026-12-25 | [Galley review](docs/progress.md#galley-review) corrects titles, crowding, Find, Library and alignment after a full-size review (M7, D01, B01–B05, B10). |
 | 1.02-galley.3 | 2026-12-25 | [Galley in the trial app](docs/progress.md#galley-in-the-trial-app) joins the new window with the offline page session and pictures live pages from frames already held (M4, M7, D01, B01–B05, N01–N02, S03). |
 | 1.02-galley.2 | 2026-12-25 | [Galley window](docs/progress.md#galley-window) replaces the Field Notes chrome, start page and palette in the app (M7, D01, B01–B05, B08–B10, P01–P04, S03). |

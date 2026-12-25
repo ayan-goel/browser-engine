@@ -1,12 +1,14 @@
 //! One observation is every text run of one original spanning table, in
 //! reading order, plus the document height. Expectations are literals.
-use engine::{css, html::parse, layout::Scene, styled};
+use engine::{css, layout::Scene, styled};
 use std::collections::HashSet;
 
 #[path = "table_spans/controls.rs"]
 mod controls;
 #[path = "table_spans/limits.rs"]
 mod limits;
+#[path = "support/loose.rs"]
+mod loose;
 
 type Case = (
     &'static str,
@@ -236,7 +238,7 @@ const CASES: [Case; 24] = [
     ),
     (
         "not a cell",
-        "<table><tr><p style='display:table-cell' colspan=2>A</p><td>B</td></tr><tr><td>C</td><td>D</td></tr></table>",
+        "<x-table><x-tr><p style='display:table-cell' colspan=2>A</p><x-td>B</x-td></x-tr><x-tr><x-td>C</x-td><x-td>D</x-td></x-tr></x-table>",
         &[
             ("A", 0., 0.),
             ("B", 10., 0.),
@@ -249,7 +251,7 @@ const CASES: [Case; 24] = [
 
 fn render(source: &str, width: f64) -> Scene {
     let html = format!("{STYLE}{source}");
-    let doc = parse([html.as_bytes()], None).unwrap();
+    let doc = loose::document(&html);
     let styles = css::compute(&doc, &|_| None);
     styled::layout(&doc, &styles, width, &|text, _| {
         text.chars().count() as f64 * 10.

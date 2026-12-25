@@ -53,7 +53,7 @@ fn spans_match_blocks_and_carry_links() {
     let frame = equal(
         "<table><tr style='height:20px'><td rowspan=2 style='width:30px;background:red'></td>\
          <td style='width:40px;background:blue'></td><td style='width:20px'></td></tr>\
-         <tr style='height:30px'><a href=wide style='display:table-cell;background:lime'></a>\
+         <tr style='height:30px'><td style='background:lime'><a href=wide style='display:table-cell;width:40px;height:30px'></a></td>\
          <td style='background:gray'></td></tr>\
          <tr style='height:10px'><td colspan=3 style='background:silver'></td></tr></table>",
         "<div style='width:30px;height:50px;background:red'></div>\
@@ -126,9 +126,10 @@ fn aligned_cells_move_links_and_text_together() {
 
 #[test]
 fn spacing_shows_the_table_under_both_style_policies() {
-    let table = "<style>table{border-spacing:4px 6px}</style>\
-         <table style='background:red'><tr style='height:20px;background:blue'>\
-         <a href=x style='display:table-cell;width:20px'></a><td style='width:10px'></td></tr></table>";
+    // A link can only be a cell itself outside HTML's own table elements.
+    let table = "<style>main{display:table;border-spacing:4px 6px}section{display:table-row}</style>\
+         <main style='background:red'><section style='height:20px;background:blue'>\
+         <a href=x style='display:table-cell;width:20px'></a><span style='display:table-cell;width:10px'></span></section></main>";
     let shown = equal(
         table,
         "<div style='width:42px;height:32px;background:red'></div>\
@@ -147,9 +148,10 @@ fn spacing_shows_the_table_under_both_style_policies() {
 
 #[test]
 fn collapsed_borders_match_blocks_and_answer_hits() {
-    let table = "<style>table{border-collapse:collapse}</style>\
-         <table><tr><a href=x style='display:table-cell;width:20px;height:20px;border:2px solid blue'></a>\
-         <td style='width:20px;border:4px solid lime'></td></tr></table>";
+    // A link can only be a cell itself outside HTML's own table elements.
+    let table = "<style>main{display:table;border-collapse:collapse}section{display:table-row}</style>\
+         <main><section><a href=x style='display:table-cell;width:20px;height:20px;border:2px solid blue'></a>\
+         <span style='display:table-cell;width:20px;border:4px solid lime'></span></section></main>";
     let frame = equal(
         table,
         "<div style='margin-top:1px;width:24px;height:24px;background:blue'></div>\

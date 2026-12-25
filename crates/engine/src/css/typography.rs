@@ -56,19 +56,27 @@ impl Text {
         Self {
             query_width,
             size: size.map_or(Inherit, |em| Value(Measure::Em(em))),
-            height: Inherit,
+            // A raised or lowered line must not stretch its neighbors.
+            height: if matches!(name, "sub" | "sup") {
+                Value(Height::Normal)
+            } else {
+                Inherit
+            },
             align: Inherit,
             bold: enabled(matches!(
                 name,
                 "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "b" | "strong" | "th"
             )),
-            italic: enabled(matches!(name, "i" | "em" | "address")),
-            family: if matches!(name, "pre" | "code" | "samp" | "kbd") {
+            italic: enabled(matches!(
+                name,
+                "i" | "em" | "cite" | "dfn" | "var" | "address"
+            )),
+            family: if matches!(name, "pre" | "code" | "samp" | "kbd" | "tt") {
                 Value(Family::Mono)
             } else {
                 Inherit
             },
-            underline: enabled(link || name == "u"),
+            underline: enabled(link || matches!(name, "u" | "ins")),
             trim: Initial,
             white_space: if name == "pre" {
                 Value(WhiteSpace::Pre)

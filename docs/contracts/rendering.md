@@ -647,6 +647,26 @@ border of width w covers ⌊w ÷ 2⌋ px before its grid line and the rest
 after it. Charge rows × columns to the slot budget. A refused grid uses
 separate borders without spacing.
 
+## HTML tree
+
+Under [ADR 248](../decisions/248-html-tree.md) `html::parse` returns the tree
+that the HTML Standard gives a document without scripts or quirks. `html`,
+`head` and `body` always exist, a `table` holds rows only through a group, and
+an omitted end tag never nests an item, option, cell or row in the one before.
+Handles stay
+bound to the document. Child order is reading order, which a handle does not
+imply, since misplaced content can move ahead of earlier nodes.
+
+| Exceeded | Error |
+| --- | --- |
+| 256 ancestors in the tree or 256 open elements | `Limit("nesting")` |
+| 100,000 nodes, copies included | `Limit("nodes")` |
+| 256 attributes on a tag, or on `html` or `body` after repeats | `Limit("attributes")` |
+| 16,777,216 visited entries | `Limit("tree steps")` |
+| 4 MiB of copied attributes, at 64 bytes each plus text | `Limit("copied attributes")` |
+
+An error returns no partial tree.
+
 ## HTML defaults
 
 Under [ADR 247](../decisions/247-html-defaults.md) fill these values before
@@ -654,7 +674,7 @@ any author rule. Elements not listed keep their earlier defaults.
 
 | Element | Value |
 | --- | --- |
-| table | `display:table`, border-box sizing, 2 px spacing, separate borders, no text indent, gray border color |
+| table | `display:table`, border-box sizing, 2 px spacing, separate borders, no text indent |
 | thead, tbody, tfoot, tr, td, th, caption, colgroup, col | The matching table role |
 | thead, tbody, tfoot and a `tr` directly in a `table` | `vertical-align:middle` |
 | Other tr, all td and th | `vertical-align:inherit` |
@@ -662,14 +682,18 @@ any author rule. Elements not listed keep their earlier defaults.
 | th | Bold. Centered when the parent's `text-align` is `start`, else inherited |
 | caption, center | Centered text. `center` is a block |
 | dl, figure, dd | Vertical margins of 1em on the first two. 40 px at both sides of a figure and left of `dd` |
+| dl, ol, ul inside a dl, ol, ul, dir or menu | No vertical margins |
 | dt, figcaption | Block |
+| form directly in a table, group or row | Never displayed |
 | hr | 1 px solid border in gray `currentcolor`, .5em auto margins |
 | fieldset | 2 px solid silver border, .35em .75em .625em padding, 2 px side margins |
 | legend | Block with 2 px side padding |
-| sub, sup, small | `font-size` ÷ 1.2 |
+| sub, sup, small | `font-size` ÷ 1.2. The first two also reset `line-height` to `normal` |
 | big | `font-size` × 1.2 |
 | mark | Black on yellow |
-| address | Italic |
+| address, cite, dfn, var | Italic |
+| tt | Monospace |
+| ins | Underlined |
 
 Read legacy attributes only where this table names them. An author rule for
 the same property wins at any specificity, and `revert` drops the attribute
@@ -677,14 +701,16 @@ together with that rule.
 
 | Attribute | On | Effect |
 | --- | --- | --- |
-| width | table, colgroup, col, td, th, hr | Nonzero HTML dimension, px or % |
-| height | table, thead, tbody, tfoot, tr, td, th | The same |
+| width | table, td, th | Nonzero HTML dimension, px or % |
+| width | col, hr | HTML dimension, zero included |
+| height | td, th | Nonzero HTML dimension, px or % |
+| height | table, thead, tbody, tfoot, tr | HTML dimension, zero included |
 | cellspacing | table | `border-spacing` in px |
 | cellpadding | table | Padding of that table's own cells |
-| border | table | Solid gray border. Nonzero also gives cells 1 px. Unreadable means 1 |
+| border | table | Solid border in `currentcolor`. Nonzero also gives cells 1 px. Unreadable means 1 |
 | align | table | `left` and `right` float, `center` sets auto side margins |
 | align | hr | Side margins |
-| align | thead, tbody, tfoot, tr, td, th | `left`, `right`, `center` or `middle` text |
+| align | thead, tbody, tfoot, tr, td, th | `left`, `right`, `center`, `middle` or `absmiddle` text |
 | valign | The same six | `top`, `middle`, `bottom` or `baseline` |
 | bgcolor | table and the same six | HTML legacy color |
 

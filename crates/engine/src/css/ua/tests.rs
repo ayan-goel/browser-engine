@@ -47,8 +47,10 @@ fn numbers_follow_the_html_parsers() {
         ("7", Some(7.)),
         ("7.5em", Some(7.5)),
         ("7.", Some(7.)),
-        ("0", None),
-        ("0.0", None),
+        // Callers decide where zero counts, since only cells and tables
+        // ignore it.
+        ("0", Some(0.)),
+        ("0.0", Some(0.)),
         ("+7", None),
         (".5", None),
         ("-7", None),

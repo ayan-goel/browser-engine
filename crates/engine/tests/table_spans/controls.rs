@@ -153,16 +153,16 @@ fn links_ids_and_reading_order_survive_spans() {
 #[test]
 fn a_linked_spanning_cell_owns_its_whole_area() {
     let scene = render(
-        "<table><tr style='height:20px'><a href=x style='display:table-cell;width:30px'></a>\
-         <td rowspan=2 style='width:10px'></td></tr><tr style='height:20px'><td></td></tr></table>",
+        "<x-table><x-tr style='height:20px'><a href=x style='display:table-cell;width:30px'></a>\
+         <x-td rowspan=2 style='width:10px'></x-td></x-tr><x-tr style='height:20px'><x-td></x-td></x-tr></x-table>",
         320.,
     );
     assert_eq!(scene.hit_test(29.5, 19.5), Some(0));
     assert_eq!(scene.hit_test(30., 19.5), None);
     assert_eq!(scene.hit_test(29.5, 20.), None);
     let row = render(
-        "<table><a href=x style='display:table-row;height:20px'><td rowspan=2 style='width:30px'></td>\
-         <td style='width:10px'></td></a><tr style='height:20px'><td></td></tr></table>",
+        "<x-table><a href=x style='display:table-row;height:20px'><x-td rowspan=2 style='width:30px'></x-td>\
+         <x-td style='width:10px'></x-td></a><x-tr style='height:20px'><x-td></x-td></x-tr></x-table>",
         320.,
     );
     assert_eq!(row.hit_test(29.5, 39.5), Some(0));

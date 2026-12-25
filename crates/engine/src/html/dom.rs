@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::ParseError;
 
+mod build;
 mod mutation;
 mod overlay;
 pub use mutation::EditError;
@@ -75,13 +76,14 @@ impl Document {
         self.nodes.get(id.index)
     }
 
-    pub(super) fn append(&mut self, parent: NodeId, kind: NodeKind) -> Result<NodeId, ParseError> {
+    #[cfg(test)]
+    fn append(&mut self, parent: NodeId, kind: NodeKind) -> Result<NodeId, ParseError> {
         let id = self.allocate(kind).ok_or(ParseError::Limit("nodes"))?;
         self.attach(parent, id);
         Ok(id)
     }
 
-    fn allocate(&mut self, kind: NodeKind) -> Option<NodeId> {
+    pub(super) fn allocate(&mut self, kind: NodeKind) -> Option<NodeId> {
         // Detached nodes retain their indices and still consume arena slots.
         if self.nodes.len() >= 100_000 {
             return None;

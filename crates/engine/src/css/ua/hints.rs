@@ -27,7 +27,17 @@ pub(super) fn apply(
     if !(cell || table || track || row || name == "hr") {
         return;
     }
-    if !row && let Some(size) = get("width").and_then(dimension) {
+    // Zero is a size on columns, rules, groups and rows. Elsewhere the
+    // Standard ignores it.
+    let size = |key: &str, zero: bool| {
+        dimension(get(key)?)
+            .filter(|size| zero || !matches!(size, Measure::Px(0.) | Measure::Percent(0.)))
+    };
+    // A column group has no width attribute of its own.
+    if !row
+        && name != "colgroup"
+        && let Some(size) = size("width", !(cell || table))
+    {
         style.dimensions.set_width(size);
     }
     if table || name == "hr" {
@@ -39,13 +49,13 @@ pub(super) fn apply(
             draft.spacing = Some(Value(Spacing::px(gap)));
         }
         if let Some(width) = border(attributes) {
-            style.border = Border::solid(width, GRAY);
+            style.border = Border::solid(width, Color::Current);
         }
     }
     if !(cell || table || row) {
         return;
     }
-    if let Some(size) = get("height").and_then(dimension) {
+    if let Some(size) = size("height", !cell) {
         style.dimensions.set_height(size);
     }
     if let Some(color) = get("bgcolor").and_then(super::color::legacy) {
@@ -111,7 +121,7 @@ fn from_table(table: &Attributes, style: &mut Specified) {
         style.dimensions.pad(padding);
     }
     if border(table).is_some() {
-        style.border = Border::solid(1., GRAY);
+        style.border = Border::solid(1., Color::Current);
     }
 }
 
@@ -148,7 +158,7 @@ pub(super) fn integer(text: &str) -> Option<f64> {
     (!negative || value == 0.).then_some(value)
 }
 
-/// HTML's nonzero dimension: pixels, or a percentage before a `%`.
+/// An HTML dimension: pixels, or a percentage before a `%`.
 pub(super) fn dimension(text: &str) -> Option<Measure> {
     let (whole, rest) = digits(text.trim_start_matches(space))?;
     let mut value = whole;
@@ -165,7 +175,7 @@ pub(super) fn dimension(text: &str) -> Option<Measure> {
         rest = &tail[end..];
     }
     let value = value.min(MAX);
-    (value > 0.).then_some(if rest.starts_with('%') {
+    Some(if rest.starts_with('%') {
         Measure::Percent(value)
     } else {
         Measure::Px(value)

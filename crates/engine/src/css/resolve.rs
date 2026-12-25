@@ -100,7 +100,9 @@ pub(super) fn resolve<'a>(
             || matches!(
                 name,
                 "head" | "style" | "script" | "title" | "meta" | "link" | "base" | "template"
-            ) {
+            )
+            || ua::stray_form(doc, owner, name)
+        {
             Display::None
         } else {
             declared.adjusted(

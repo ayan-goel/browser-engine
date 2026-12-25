@@ -15,8 +15,9 @@ elements previously resolved to `inline`, so a page without
 `display:table` showed its cells as running text. The
 [first candidate page](../first-load.md#candidate-first-page) is one.
 
-This work was offline. The values come from knowledge of the Standard and
-were not compared with a fresh copy of its text.
+This work was offline and drew on knowledge of the Standard. A later
+[comparison with its text](248-html-tree.md#corrections-to-the-defaults)
+corrected seven values.
 
 ## One layer in the cascade slots
 
@@ -41,7 +42,8 @@ win. That existing guard also covers source text and stays.
 The Standard gives row groups, and rows directly in a table, `middle` and
 lets rows and cells inherit it. Follow that instead of storing `middle` on
 each cell, so `vertical-align` or `valign` on a row reaches its cells. The
-parser adds no implied `tbody`, so a direct row is common.
+parser of this slice added no implied `tbody`, so a direct row was common.
+[ADR 248](248-html-tree.md) supplies it, and only an edit makes a direct row.
 
 Cells that are not HTML elements have no UA rule. They now start at the CSS
 initial value of baseline. Keeping `top` for them would preserve three
@@ -83,12 +85,12 @@ the Field Notes captures do not change.
 - `center` and a cell's `align` move text but not child boxes.
 - A `legend` sits inside its field set, below the border. Groove, inset and
   outset borders are one solid color.
-- Rows do not inherit the table's gray border color. Doing so would allocate
+- Rows do not inherit the table's border color. Doing so would allocate
   for every row under a table with one colored side.
 - `rules`, `frame`, `nowrap`, `background`, `span` on columns, bottom captions
   and `align` outside tables and `hr` are not read.
 - Column percentages still have no effect on table sizing.
-- The parser does not close an open cell or row before the next one.
+- [ADR 248](248-html-tree.md) later closes an open cell or row before the next one.
 
 No UI, dependency, permission, network, script or persistence change.
 

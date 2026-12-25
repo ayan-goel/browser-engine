@@ -1,5 +1,16 @@
 # Style, layout, decoding and paint
 
+## HTML tree
+
+The [builder](../../crates/engine/src/html/tree.rs) feeds each token to the
+current insertion mode until one consumes it. [Tags](../../crates/engine/src/html/tree/tag.rs)
+turn a name into one byte for scope checks. The [open list](../../crates/engine/src/html/tree/open.rs)
+records each element's depth in the tree. [Insertion](../../crates/engine/src/html/tree/insert.rs)
+picks the parent, or the place ahead of a table, and applies the limits.
+[Document changes](../../crates/engine/src/html/dom/build.rs) report the
+siblings they passed, which count as steps. See
+[ADR 248](../decisions/248-html-tree.md).
+
 ## M3 fixture styles
 
 [CSS](../../crates/engine/src/css.rs) collects stylesheets before visiting elements

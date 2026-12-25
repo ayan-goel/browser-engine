@@ -229,6 +229,7 @@
 | [245 · Replacing the Field Notes look](245-design-directions.md) | **Proposed** | M7, D01, B01–B05, P01–P02, audit of the shipped window and three static directions |
 | [245 · Replacing the Field Notes look](245-design-directions.md) | Accepted, option B | M7, D01, B01–B05, P01–P02, audit of the shipped window and three static directions |
 | [246 · Galley](246-galley.md) | Owner decision | M7, D01, B01–B05, B10, P01–P04, tabs as page miniatures, hidden rulers, full-length start page and one reading position |
+| [248 · HTML tree construction](248-html-tree.md) | Offline fixtures | M6, R01–R05, R08–R09, X1, S03, V01–V04, insertion modes, implied tags, scopes, active formatting, foster parenting and bounded work |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

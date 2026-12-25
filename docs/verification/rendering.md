@@ -1860,6 +1860,26 @@ Require every [original pair](../../tests/compat/html_defaults.md). The
 the [first candidate](../first-load.md#candidate-first-page) with its own
 text and sheet. It shows nothing about the live page itself.
 
+## HTML tree
+
+Run on offline Linux with Rust 1.88.0, one job and incremental builds
+off. Repeat the engine and Clippy commands with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib --test html_tree --test html_defaults --test table_spans --test table_align --test table_borders
+cargo clippy --offline --locked -p engine --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features embedded --test html_tree -- -D warnings
+cargo test --offline --locked --release -p isolator --features embedded --test html_tree --test html_defaults --test table_spans --test table --test structural -- --test-threads=1
+```
+
+Require every [original pair](../../tests/compat/html_tree.md) and
+[hand-written tree](../../crates/engine/src/html/tree/tests.rs). The
+[bounds](../../crates/engine/src/html/tree/tests/bounds.rs) parse 3,000
+generated token sequences and check after every token that each recorded depth
+is the real one. They also test each limit on both sides.
+
 ## Generated content and box effects
 
 Run on offline Linux with Rust 1.88.0, one job and incremental builds

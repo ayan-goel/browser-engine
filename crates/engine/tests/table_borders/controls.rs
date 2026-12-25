@@ -98,8 +98,8 @@ fn a_tall_cell_covers_its_inner_gap() {
 #[test]
 fn links_stop_at_the_gap_and_targets_keep_row_tops() {
     let scene = render(
-        "<table style='border-spacing:4px'><tr id=one><a href=x style='display:table-cell;width:20px;height:20px'></a>\
-         <td>B</td></tr><tr id=two><td id=cell><a href=y id=link>C</a></td></tr></table>",
+        "<x-table style='border-spacing:4px'><x-tr id=one><a href=x style='display:table-cell;width:20px;height:20px'></a>\
+         <x-td>B</x-td></x-tr><x-tr id=two><x-td id=cell><a href=y id=link>C</a></x-td></x-tr></x-table>",
         320.,
     );
     for (x, y, link) in [
@@ -120,7 +120,7 @@ fn links_stop_at_the_gap_and_targets_keep_row_tops() {
 #[test]
 fn anonymous_tables_inherit_from_the_box_around_them() {
     let scene = render(
-        "<div style='border-spacing:4px'><td style='border-spacing:9px'>A</td><td>B</td></div>",
+        "<div style='border-spacing:4px'><x-td style='border-spacing:9px'>A</x-td><x-td>B</x-td></div>",
         320.,
     );
     let runs: Vec<_> = scene.runs.iter().map(|r| (r.x, r.y)).collect();

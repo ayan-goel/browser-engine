@@ -50,12 +50,12 @@ const CASES: [Case; 32] = [
     (
         "border",
         "<table border=3><tr><td>A</td></tr></table>",
-        "<t style='border:3px solid gray'><r><c style='border:1px solid gray'>A</c></r></t>",
+        "<t style='border:3px solid black'><r><c style='border:1px solid black'>A</c></r></t>",
     ),
     (
         "border without a number",
         "<table border><tr><td>A</td></tr></table>",
-        "<t style='border:1px solid gray'><r><c style='border:1px solid gray'>A</c></r></t>",
+        "<t style='border:1px solid black'><r><c style='border:1px solid black'>A</c></r></t>",
     ),
     (
         "border zero",
@@ -70,8 +70,8 @@ const CASES: [Case; 32] = [
     (
         "border collapses",
         "<table border=3 style='border-collapse:collapse'><tr><td>A</td><td>B</td></tr></table>",
-        "<t style='border:3px solid gray;border-collapse:collapse'>\
-         <r><c style='border:1px solid gray'>A</c><c style='border:1px solid gray'>B</c></r></t>",
+        "<t style='border:3px solid black;border-collapse:collapse'>\
+         <r><c style='border:1px solid black'>A</c><c style='border:1px solid black'>B</c></r></t>",
     ),
     (
         "widths",
@@ -101,7 +101,7 @@ const CASES: [Case; 32] = [
     (
         "column widths",
         "<table><colgroup width=60></colgroup><col width=40><tr><td>A</td><td>B</td><td>C</td></tr></table>",
-        "<t><q style='width:60px'></q><k style='width:40px'></k><r><c>A</c><c>B</c><c>C</c></r></t>",
+        "<t><q></q><k style='width:40px'></k><r><c>A</c><c>B</c><c>C</c></r></t>",
     ),
     (
         "heights",

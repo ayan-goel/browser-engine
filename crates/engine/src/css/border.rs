@@ -25,14 +25,6 @@ impl Border {
         }
     }
 
-    /// No border, but a color for one that sets only a style or width.
-    pub fn tinted(color: Color) -> Self {
-        Self {
-            color: Palette::Shared(Value(color)),
-            ..Self::initial()
-        }
-    }
-
     pub fn control(disabled: bool) -> Self {
         Self {
             width: [Value(Measure::Px(1.)); 4],

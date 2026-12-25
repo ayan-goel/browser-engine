@@ -1,10 +1,12 @@
 //! One observation is every run and the height of one table whose cells
 //! set `vertical-align`. Expectations are literals from CSS 2.2 §17.5.3.
-use engine::{css, html::parse, layout::Scene, styled};
+use engine::{css, layout::Scene, styled};
 use std::collections::HashSet;
 
 #[path = "table_align/controls.rs"]
 mod controls;
+#[path = "support/loose.rs"]
+mod loose;
 
 type Case = (
     &'static str,
@@ -156,7 +158,7 @@ const CASES: [Case; 20] = [
 
 fn render(source: &str, width: f64) -> Scene {
     let html = format!("{STYLE}{source}");
-    let doc = parse([html.as_bytes()], None).unwrap();
+    let doc = loose::document(&html);
     let styles = css::compute(&doc, &|_| None);
     styled::layout(&doc, &styles, width, &|text, _| {
         text.chars().count() as f64 * 10.

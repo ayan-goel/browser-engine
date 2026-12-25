@@ -17,6 +17,8 @@ mod attributes;
 mod controls;
 #[path = "html_defaults/elements.rs"]
 mod elements;
+#[path = "support/loose.rs"]
+mod loose;
 #[path = "html_defaults/page.rs"]
 mod page;
 

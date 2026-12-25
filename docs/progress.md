@@ -8,6 +8,60 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## HTML tree construction
+
+**2026-12-25 · Revision 1.03-tree.1 · M6 · R01–R05, R08–R09, X1, S03, V01–V04**
+
+Pages that omit or cross tags now get the tree the HTML Standard gives them.
+[ADR 248](decisions/248-html-tree.md) replaces the tree builder with the
+Standard's insertion modes. An omitted `</td>` no longer nests later cells, rows
+get their `tbody`, unclosed formatting continues in the next block, and
+content that a table cannot hold moves ahead of it.
+
+**Gaps found first.** Only `p` and `li` ended by themselves. End tags had no
+scope, so one inside a cell could close the table around it. Formatting was
+never reopened or split. Rows and cells were accepted anywhere, late metadata
+opened the body, `noscript` in the head did too, and repeated `body` attributes
+were lost.
+
+**Defaults checked.** The values of [ADR 247](decisions/247-html-defaults.md)
+were compared with the Standard's rendering section.
+[Seven differed](decisions/248-html-tree.md#corrections-to-the-defaults) and
+were changed, among them border color, line height of `sub` and `sup` and the
+margins of nested lists.
+
+**Limits.** Tree depth, nodes, attributes and token size keep their ceilings. Two
+new totals bound work that the Standard leaves open: 16,777,216 steps and
+4 MiB of attributes copied into reopened elements. Beyond either the page fails.
+
+**Changed fixtures.** Eleven test files placed links or cells where markup can
+no longer put them, counted levels without a `tbody` or used a corrected
+default. [The record lists each](decisions/248-html-tree.md#updated-fixtures).
+Coordinates are unchanged in those that now build their tree through edits.
+
+**Evidence.** At `6623239` 9 of 36 [pairs](../tests/compat/html_tree.md) matched.
+All 36 match now, as do 87 hand-written trees. On Linux 830 engine tests passed
+in debug and release and 220 browser, protocol, session and script tests in
+debug. The rebuilt guest matched native bytes in 138 release tests across all
+46 groups. Strict scoped Clippy, formatting, the source guard and the document
+check passed. The workspace suite and Mac were not run.
+
+**Two failures.** Both fixed [paint pauses](decisions/071-paint-checkpoint.md)
+fail on the new guest with `checkpoint Output, no adjacent partial frames in
+range`, for modes 2 and 8. Parsing now does different work before painting,
+so the pause lands elsewhere. The offsets were not moved.
+
+**Cost.** On 2,500 ordinary sections, style made 5,023 allocations and layout
+245,140 before and after, with equal byte totals. Parsing made 3 fewer and
+used 260 more bytes. Its best time went from about 9.2 to 10.4 ms on the shared
+computer, too noisy for a firm figure.
+
+**Open.** SVG and MathML follow the HTML rules, so more than about 250
+self-closing `<path/>` tags in one drawing still refuse the page. `iframe` and
+similar fallback content still shows, and there is no quirks mode. The 36 pairs
+are not yet in the local total or the serial isolation run. No UI, permission,
+network, script or distribution change.
+
 ## Galley review
 
 **2026-12-25 · Revision 1.02-galley.4 · M7 · D01, B01–B05, B10**
@@ -189,8 +243,8 @@ overlapped on the shared computer and support no claim about speed.
 
 **Open.** `s` is not struck through, `sub` and `sup` shrink without
 shifting, and `li` still shows no marker. `center` does not center
-child boxes. The parser still closes no cell or row by itself, so a page
-that omits `</td>` nests its cells. The trial app's
+child boxes. The parser of this revision closed no cell or row by itself, so a
+page that omitted `</td>` nested its cells ([since fixed](#html-tree-construction)). The trial app's
 [own page](../tests/live-path/fixture/index.html) now lays out its table. Its Mac
 checks were not rerun. The [page benchmarks](../benchmarks/page-cost.md) contain
 a table, so earlier timings and output no longer compare with new ones.

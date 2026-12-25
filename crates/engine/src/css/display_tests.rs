@@ -205,13 +205,32 @@ fn contents_adjustments_follow_the_cascade_including_inherit() {
     }
     for tag in [
         "br", "wbr", "meter", "progress", "canvas", "embed", "object", "audio", "iframe", "img",
-        "video", "frame", "frameset", "input", "textarea", "select", "svg", "math",
+        "video", "input", "textarea", "select", "svg", "math",
     ] {
         for value in ["contents", "inherit"] {
             let page =
                 format!("<div style='display:contents'><{tag} id=x style='display:{value}'>");
             assert_eq!(style(&page, "x").display, Display::None, "{tag} {value}");
         }
+    }
+    // The parser skips frame tags, but an edit can still create the element.
+    for tag in ["frame", "frameset"] {
+        let page = "<div id=p style='display:contents'></div>";
+        let mut doc = crate::html::parse([page.as_bytes()], None).unwrap();
+        let frame = doc.create_element(tag).unwrap();
+        doc.set_attribute(frame, "style", "display:contents")
+            .unwrap();
+        let [html] = doc.get(doc.root()).unwrap().children[..] else {
+            panic!()
+        };
+        let body = doc.get(html).unwrap().children[1];
+        let parent = doc.get(body).unwrap().children[0];
+        doc.append_child(parent, frame).unwrap();
+        assert_eq!(
+            crate::css::compute(&doc, &|_| None)[&frame].display,
+            Display::None,
+            "{tag}"
+        );
     }
 }
 
