@@ -25,8 +25,11 @@ enum ProfileWindows {
         try DispatchQueue.main.sync { try checkFreshPrivateWindow() }
         try drain(store)
         try records.checkPrivateDenial(before)
+        // Leaving the guide saves how far it was read. A review that starts
+        // during that write is refused, so begin it from the settled record.
+        DispatchQueue.main.sync { ordinary.newTab() }
+        try drain(store)
         try DispatchQueue.main.sync {
-            ordinary.newTab()
             let sheet = try savedTabs(ordinary)
             try Controls.click(sheet, "Save This Window…")
             try Controls.click(sheet, "Save This Window")
