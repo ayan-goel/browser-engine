@@ -61,6 +61,25 @@ void reader_job_free(ReaderJob *job);
 // A stale generation, unsupported viewport or rendering error returns NULL.
 const uint8_t *reader_pixels(void *reader, uint64_t generation, size_t width, size_t height, double scale);
 
+// A small picture of a page. Creation copies the finished layout on the main
+// thread and reads nothing. Paint once on one worker, join it, then borrow
+// the pixels until sketch_free. Creation returns NULL for a stale generation,
+// a page too large to copy, or more than 1,048,576 pixels.
+typedef struct Sketch Sketch;
+typedef struct {
+    const uint8_t *pixels;
+    size_t width, height;
+    double page_width, page_height, top; // CSS pixels.
+} SketchPicture;
+typedef struct { double row; uint64_t characters; } SketchPlace;
+Sketch *reader_sketch(const void *reader, uint64_t generation, size_t width, size_t height, double top);
+// Lay out bundled page 1, 2 or 3 at a width in CSS pixels, with no request.
+Sketch *sketch_bundled(uint32_t page, double page_width, size_t width, size_t height);
+void sketch_paint(Sketch *sketch);
+bool sketch_picture(const Sketch *sketch, SketchPicture *picture);
+SketchPlace sketch_place(const Sketch *sketch, double y);
+void sketch_free(Sketch *sketch);
+
 #ifdef NAVIGATION_PROBE
 // Test build only. Borrow the returned job on the owner thread. A null
 // frame rejects the reply. Release any frame and queue any new job once.

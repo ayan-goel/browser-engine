@@ -27,7 +27,7 @@ extension ReaderWindow {
 final class LibrarySheet: NSObject, NSTextFieldDelegate {
     enum Section: Int { case bookmarks, history, tabs }
     private static let listHeight: CGFloat = 440
-    private static let settingsHeight: CGFloat = 364
+    private static let settingsHeight: CGFloat = 316
     let panel: NSPanel
     weak var owner: ReaderWindow?
     let store: LibraryStore

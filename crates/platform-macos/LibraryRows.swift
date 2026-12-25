@@ -11,44 +11,49 @@ private final class LibraryToggle: NSObject {
     @objc func choose() { changed() }
 }
 
-/// One saved page: its number, a name, and always its complete address.
+/// One saved page: a name, its complete address and, for a visit, how far
+/// it was read.
 final class AddressCell: NSView {
     private let address: String
     private let name: String
+    private let note: String
+    let showsNote: Bool
     override var isFlipped: Bool { true }
 
-    init(_ address: String, label: String) {
+    /// A narrow sheet needs the width for the address and speaks the note only.
+    init(_ address: String, label: String, note: String = "", showsNote: Bool = true) {
+        self.showsNote = showsNote && !note.isEmpty
         self.address = address
-        name = label.isEmpty ? Chapter(address)?.title ?? "Page" : label
+        self.note = note
+        name = label.isEmpty ? BundledPage(address)?.title ?? "Page" : label
         super.init(frame: .zero)
         toolTip = name
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
-        setAccessibilityValue(name + ", " + address)
+        setAccessibilityValue(name + ", " + address + (note.isEmpty ? "" : ", " + note))
         setContentHuggingPriority(.defaultLow, for: .horizontal)
         // The address decides the width. A long name is cut before any key.
         setContentCompressionResistancePriority(.required, for: .horizontal)
     }
 
     required init?(coder: NSCoder) { nil }
-    override var intrinsicContentSize: NSSize { NSSize(width: address.width(Face.mono(11)) + 37, height: 44) }
+    private var keyWidth: CGFloat { address.width(Face.text(11)) }
+    override var intrinsicContentSize: NSSize { NSSize(width: keyWidth + 1 + (showsNote ? 16 + note.width(Face.text(11)) : 0), height: 44) }
 
     override func draw(_ dirtyRect: NSRect) {
-        PageMark.draw(Chapter(address), at: NSPoint(x: 1, y: 9))
-        name.draw(in: NSRect(x: 36, y: 5, width: bounds.width - 36, height: 19), Face.text(13, .semibold), Tone.text)
-        address.draw(in: NSRect(x: 36, y: 23, width: bounds.width - 36, height: 16), Face.mono(11), Tone.detail)
+        name.draw(in: NSRect(x: 0, y: 4, width: bounds.width, height: 18), Face.text(bold: true), Tone.text)
+        address.draw(in: NSRect(x: 0, y: 23, width: bounds.width, height: 16), Face.text(11), Tone.detail)
+        guard showsNote else { return }
+        note.draw(in: NSRect(x: keyWidth + 16, y: 23, width: bounds.width - keyWidth - 16, height: 16), Face.text(11), Tone.signal)
     }
 }
 
-/// An empty section says so where its rows would be. The line below still
-/// explains how to fill it.
+/// An empty section says so where its rows would begin.
 private final class EmptyMark: NSView {
-    private let symbol: String
     private let title: String
     override var isFlipped: Bool { true }
 
-    init(_ symbol: String, _ title: String) {
-        self.symbol = symbol
+    init(_ title: String) {
         self.title = title
         super.init(frame: .zero)
         setAccessibilityElement(true)
@@ -57,17 +62,14 @@ private final class EmptyMark: NSView {
     }
 
     required init?(coder: NSCoder) { nil }
-    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 116) }
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: 44) }
 
-    override func draw(_ dirtyRect: NSRect) {
-        Symbol.draw(symbol, in: NSRect(x: 0, y: 24, width: bounds.width, height: 40), Tone.rust, size: 26)
-        title.draw(in: NSRect(x: 0, y: 72, width: bounds.width, height: 24), Face.title(17), Tone.text, .center)
-    }
+    override func draw(_ dirtyRect: NSRect) { title.draw(in: bounds, Face.text(bold: true), Tone.text) }
 }
 
 extension LibraryView {
-    func empty(_ symbol: String, _ title: String) {
-        let mark = EmptyMark(symbol, title)
+    func empty(_ title: String) {
+        let mark = EmptyMark(title)
         list.addArrangedSubview(mark)
         mark.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
     }
@@ -91,15 +93,14 @@ extension LibraryView {
     }
 
     @discardableResult
-    func option(_ title: String, _ enabled: Bool, effect: String? = nil, symbol: String? = nil,
+    func option(_ title: String, _ enabled: Bool, effect: String? = nil,
                 _ handler: @escaping (Bool) -> Void) -> NSButton {
         let owner = LibraryToggle { handler(!enabled) }
-        let check = ToggleButton(title, owner, #selector(LibraryToggle.choose))
+        let check = CheckButton(title, owner, #selector(LibraryToggle.choose))
         // Controls hold their target weakly. Tie its life to the control.
         objc_setAssociatedObject(check, &toggleOwner, owner, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         check.state = enabled ? .on : .off
         check.effect = effect
-        check.symbol = symbol
         check.setAccessibilityHelp(effect)
         check.cell?.setAccessibilityHelp(effect)
         check.describe(title)
@@ -116,9 +117,6 @@ extension LibraryView {
         if views.count > 1 {
             let actions = NSStackView(views: Array(views.dropFirst()))
             actions.spacing = 2
-            for (index, button) in actions.arrangedSubviews.compactMap({ $0 as? PlateButton }).enumerated() {
-                button.look = index == 0 ? .filled : .plain
-            }
             // Keep the full key readable alongside the controls at 440 pt.
             if bounds.width < 500 && views.count > 3 {
                 line.orientation = .vertical
@@ -132,18 +130,15 @@ extension LibraryView {
             line.addArrangedSubview(only)
         }
         list.addArrangedSubview(line)
-        let divider = Plate(Tone.line)
-        divider.heightAnchor.constraint(equalToConstant: 1).isActive = true
-        list.addArrangedSubview(divider)
-        for view in [line, divider] {
-            view.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
-        }
-        if views.count == 1, let only = views.first, only is FieldPlate || only is ToggleButton {
+        line.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true
+        if views.count == 1, let only = views.first, only is FieldPlate || only is CheckButton {
             only.widthAnchor.constraint(equalTo: line.widthAnchor).isActive = true
         }
     }
 
-    func address(_ address: String, label: String = "") -> NSView { AddressCell(address, label: label) }
+    func address(_ address: String, label: String = "", note: String = "") -> NSView {
+        AddressCell(address, label: label, note: note, showsNote: bounds.width >= 500)
+    }
 }
 
 private var toggleOwner: UInt8 = 0

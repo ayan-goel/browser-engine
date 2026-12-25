@@ -28,6 +28,9 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     private(set) lazy var start = StartPage(owner: self)
     let layout = ChromeLayout()
     private(set) lazy var rail = TabRail(owner: self)
+    private(set) lazy var rulers = Rulers(privateMode: privateMode)
+    private(set) lazy var matches = MatchList(owner: self)
+    private(set) lazy var miniatures = Miniatures(owner: self)
     var tabCount: Int { tabs.count }
     var page: ReaderPage { tabs[selected].page }
     var canReopen: Bool { closedPage.map(canRetain) ?? false }
@@ -48,7 +51,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
 
     let location = ChromeField(string: "")
     var currentTab: ReaderTab { tabs[selected] }
-    private let issue = ReaderNotice()
+    let issue = ReaderNotice()
     private(set) lazy var toolbar = makeToolbar()
     var tabsControl: TabChip { toolbar.tabs }
     var back: NSButton { toolbar.back }
@@ -63,8 +66,13 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         if let library = self.library {
             NotificationCenter.default.addObserver(self, selector: #selector(discardClosedPage(_:)),
                 name: LibraryStore.clearingHistory, object: library)
-            NotificationCenter.default.addObserver(self, selector: #selector(showBookmark),
+            NotificationCenter.default.addObserver(self, selector: #selector(showRecords),
                 name: LibraryStore.changed, object: library)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(rulersChanged), name: Rulers.changed, object: nil)
+        text.hitsChanged = { [weak self] rows in
+            guard let self, tabCount > 0 else { return }
+            currentTab.button.marks = rows
         }
         prepareWindow()
         assemble([toolbar, find], notice: issue, viewport: viewport)
@@ -87,6 +95,14 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         select(tabs.count - 1)
     }
 
+    func holds(_ tab: ReaderTab) -> Bool { tabs.contains { $0 === tab } }
+
+    /// Records changed in this or another window of the same profile.
+    @objc private func showRecords() {
+        showBookmark()
+        start.recall()
+    }
+
     @objc func selectButton(_ sender: NSButton) {
         if let index = tabs.firstIndex(where: { $0.button === sender }) { select(index) }
     }
@@ -102,6 +118,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         resetFind()
         viewport.subviews.forEach { $0.removeFromSuperview() }
         window.makeFirstResponder(nil)
+        matches.dismiss()
+        if tabs.indices.contains(selected), tabs[selected] !== tabs[index] { tabs[selected].leave() }
         selected = index
         let tab = tabs[index]
         for item in tabs { item.button.state = item === tab ? .on : .off }
@@ -110,7 +128,11 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         viewport.addSubview(page)
         page.autoresizingMask = [.width, .height]
         text.attach(to: page)
+        adaptChrome()
+        viewport.superview?.layoutSubtreeIfNeeded()
         page.frame = viewport.bounds
+        tab.resume()
+        miniatures.refresh(tab)
         if let frame = try? page.snapshot() { present(frame) }
         else { showIssue(ReaderBridge.Failure.unavailable.localizedDescription) }
         closeDrawer()
@@ -133,13 +155,21 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         forward.isEnabled = snapshot.canForward
         toolbar.reload.isEnabled = !currentTab.showsStart || snapshot.pending != nil
         toolbar.show(loading: snapshot.pending != nil, owner: self)
+        toolbar.show(destination: currentTab.showsStart ? nil : snapshot.focus.flatMap { index in
+            snapshot.scene.links.indices.contains(index) ? snapshot.scene.links[index] : nil
+        })
+        if !rulers.isHidden { rulers.show(snapshot, width: page.bounds.width) }
         issue.show(snapshot.error, pending: snapshot.pending, failed: snapshot.failedAddress,
                    retry: snapshot.retry, page: page)
     }
 
+    /// The app is quitting with this window still open.
+    func leavePages() { tabs.forEach { $0.leave() } }
+
     func updateTabs() {
         rail.update()
         toolbar.tabs.count = tabs.count
+        if !tabs.isEmpty { toolbar.tabs.page = currentTab.name }
     }
 
     @objc func closeTab() {
@@ -157,6 +187,8 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         page.live.close()
         #endif
         let removed = tabs.remove(at: selected)
+        removed.leave()
+        miniatures.forget(removed)
         rail.remove(removed.button)
         // Retain one ordinary fixture reader in RAM. Never retain private pages
         // or fragments, which can carry user-entered data.
@@ -180,7 +212,11 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         NotificationCenter.default.removeObserver(self, name: LibraryStore.clearingHistory, object: library)
         NotificationCenter.default.removeObserver(self, name: LibraryStore.changed, object: library)
+        NotificationCenter.default.removeObserver(self, name: Rulers.changed, object: nil)
+        matches.dismiss()
         for tab in tabs {
+            tab.leave()
+            miniatures.forget(tab)
             tab.page.stopLoading()
             #if PAGE_STUDY
             tab.page.retireStudyDelivery()

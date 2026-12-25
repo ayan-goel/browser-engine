@@ -7,7 +7,7 @@ final class ReaderSurface: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         // Offscreen captures omit the NSWindow backdrop behind native controls.
-        Tone.bar.setFill()
+        (owner?.privateMode == true ? Tone.privateBar : Tone.bar).setFill()
         dirtyRect.fill()
     }
 
@@ -17,19 +17,26 @@ final class ReaderSurface: NSView {
     }
 }
 
-/// Dims the page while the compact rail is open. A click returns to it.
-private final class Scrim: Plate {
+/// Catches a click beside the open tabs. It paints only their edge, because
+/// dimming the page would hide what the person is choosing between.
+private final class Outside: Plate {
     var dismiss: () -> Void = {}
     override func mouseDown(with event: NSEvent) { dismiss() }
+    override func draw(_ dirtyRect: NSRect) {
+        Tone.line.setFill()
+        NSRect(x: TabRail.width, y: 0, width: 1, height: bounds.height).fill()
+    }
 }
 
 @MainActor
 final class ChromeLayout {
-    static let header: CGFloat = 52
+    static let header: CGFloat = 44
     let root = ReaderSurface()
     let chrome = NSStackView()
-    fileprivate let scrim: Plate = Scrim(Tone.fixed(0x0c1c19).withAlphaComponent(0.55))
+    fileprivate let outside = Outside()
     fileprivate var leading: NSLayoutConstraint?
+    fileprivate var pageTop: NSLayoutConstraint?
+    fileprivate var pageLeading: NSLayoutConstraint?
     fileprivate(set) var compact = false
     fileprivate(set) var drawerOpen = false
     /// Chosen in this window only. Nothing about the layout reaches disk.
@@ -37,20 +44,20 @@ final class ChromeLayout {
 }
 
 extension NSWindow {
-    /// The frame shared by every Field Notes window.
+    /// The frame shared by every browser window.
     func prepareChrome() {
         isReleasedWhenClosed = false
         // AppKit must not merge privacy contexts or restore a previous session.
         tabbingMode = .disallowed
         isRestorable = false
         contentMinSize = NSSize(width: 440, height: 300)
-        // The rail and address row continue under a hidden title bar. An empty
+        // The tabs and address row continue under a hidden title bar. An empty
         // unified toolbar centers the native window buttons in the first row.
         titlebarAppearsTransparent = true
         titleVisibility = .hidden
         titlebarSeparatorStyle = .none
         toolbar = NSToolbar()
-        toolbarStyle = .unified
+        toolbarStyle = .unifiedCompact
         center()
     }
 }
@@ -58,15 +65,18 @@ extension NSWindow {
 extension ReaderWindow {
     var compactChrome: Bool { layout.compact }
     var drawerOpen: Bool { layout.drawerOpen }
-    /// A wide window can show the rail again. A small one has no room for it.
-    var fitsRail: Bool { layout.root.frame.width >= 900 && layout.root.frame.height >= 480 }
+    /// A wide window can show the tabs again. A narrow one has no room.
+    var fitsRail: Bool { layout.root.frame.width >= 640 }
 
     func prepareWindow() {
         window.delegate = self
         window.prepareChrome()
+        // INVARIANT: A private window looks the same in both appearances, and
+        // never like an ordinary one.
+        if privateMode { window.appearance = NSAppearance(named: .darkAqua) }
     }
 
-    /// Stack trusted rows above a clipped page, beside or below the rail.
+    /// Stack trusted rows above a clipped page, beside or below the tabs.
     func assemble(_ rows: [NSView], notice: NSView, viewport: NSView) {
         let root = layout.root
         root.owner = self
@@ -76,24 +86,31 @@ extension ReaderWindow {
         layout.chrome.alignment = .width
         layout.chrome.spacing = 0
         rows.forEach(layout.chrome.addArrangedSubview)
-        for view in [layout.chrome, notice, viewport] {
+        for view in [layout.chrome, notice, rulers, viewport] {
             root.addSubview(view)
             view.translatesAutoresizingMaskIntoConstraints = false
             view.trailingAnchor.constraint(equalTo: root.trailingAnchor).isActive = true
-            view.leadingAnchor.constraint(equalTo: layout.chrome.leadingAnchor).isActive = true
         }
         let leading = layout.chrome.leadingAnchor.constraint(equalTo: root.leadingAnchor)
+        let pageTop = viewport.topAnchor.constraint(equalTo: notice.bottomAnchor)
+        let pageLeading = viewport.leadingAnchor.constraint(equalTo: layout.chrome.leadingAnchor)
         layout.leading = leading
+        layout.pageTop = pageTop
+        layout.pageLeading = pageLeading
         NSLayoutConstraint.activate([
-            leading,
+            leading, pageTop, pageLeading,
+            notice.leadingAnchor.constraint(equalTo: layout.chrome.leadingAnchor),
+            rulers.leadingAnchor.constraint(equalTo: layout.chrome.leadingAnchor),
             layout.chrome.topAnchor.constraint(equalTo: root.topAnchor),
             notice.topAnchor.constraint(equalTo: layout.chrome.bottomAnchor),
-            viewport.topAnchor.constraint(equalTo: notice.bottomAnchor),
+            rulers.topAnchor.constraint(equalTo: notice.bottomAnchor),
+            rulers.bottomAnchor.constraint(equalTo: root.bottomAnchor),
             viewport.bottomAnchor.constraint(equalTo: root.bottomAnchor)
         ])
-        (layout.scrim as? Scrim)?.dismiss = { [weak self] in self?.closeDrawer() }
-        layout.scrim.isHidden = true
-        root.addSubview(layout.scrim)
+        root.addSubview(matches)
+        layout.outside.dismiss = { [weak self] in self?.closeDrawer() }
+        layout.outside.isHidden = true
+        root.addSubview(layout.outside)
         root.addSubview(rail, positioned: .below, relativeTo: layout.chrome)
         window.contentView = root
         adaptChrome()
@@ -109,24 +126,26 @@ extension ReaderWindow {
         if !compact { layout.drawerOpen = false }
         if compact != layout.compact {
             layout.compact = compact
-            // The drawer covers the page. The fixed rail comes first in the
+            // The drawer covers the page. The fixed column comes first in the
             // reading order, before the address and document beside it.
             layout.root.addSubview(rail, positioned: compact ? .above : .below,
-                                   relativeTo: compact ? layout.scrim : layout.chrome)
+                                   relativeTo: compact ? layout.outside : layout.chrome)
         }
         layout.leading?.constant = compact ? 0 : TabRail.width
+        let measuring = Rulers.shown && tabCount > 0 && !currentTab.showsStart
+        rulers.isHidden = !measuring
+        layout.pageTop?.constant = measuring ? Rulers.top : 0
+        layout.pageLeading?.constant = measuring ? Rulers.side : 0
         rail.isHidden = compact && !layout.drawerOpen
-        rail.frame = NSRect(x: 0, y: 0, width: compact ? TabRail.drawerWidth : TabRail.width, height: size.height)
-        rail.toggle.symbol = compact ? "xmark" : "sidebar.left"
-        rail.toggle.describe(compact ? "Close Tabs" : "Hide Tabs")
-        rail.toggle.toolTip = compact ? "Close Tabs" : "Hide Tabs"
+        rail.frame = NSRect(x: 0, y: 0, width: TabRail.width, height: size.height)
+        rail.toggle.isHidden = !compact
         rail.setAccessibilityModal(layout.drawerOpen)
-        layout.scrim.isHidden = !layout.drawerOpen
-        layout.scrim.frame = NSRect(origin: .zero, size: size)
+        layout.outside.isHidden = !layout.drawerOpen
+        layout.outside.frame = NSRect(origin: .zero, size: size)
         adaptControls()
     }
 
-    /// Hide or show the rail where it fits, otherwise open or close it as a drawer.
+    /// Hide or show the column where it fits, otherwise open or close it over the page.
     @objc func toggleRail() {
         guard fitsRail else {
             if layout.drawerOpen { closeDrawer() } else { openDrawer() }

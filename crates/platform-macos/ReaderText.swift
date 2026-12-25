@@ -7,7 +7,10 @@ final class ReaderText: NSView {
     private var width: CGFloat?
     private var map: TextMap?
     private var anchor: Int?
-    private var search: FindCursor?
+    /// Every find result, in document rectangles, for the page and its tab.
+    private(set) var hits: [NSRect] = []
+    var hitsChanged: ([CGFloat]) -> Void = { _ in }
+    private var search: FindCursor? { didSet { mark() } }
     private var dragged = false
     private(set) var selection: NSRange? { didSet { needsDisplay = true } }
     var selectedText: String? {
@@ -53,6 +56,7 @@ final class ReaderText: NSView {
         // references on scroll, preserving selection until geometry changes.
         let updated = TextMap(snapshot)
         map = updated
+        if search != nil { mark() }
         guard address != snapshot.url || scale != snapshot.zoom || width != page.bounds.width else {
             return nil
         }
@@ -106,7 +110,19 @@ final class ReaderText: NSView {
         return cursor.status
     }
 
+    private func mark() {
+        let found = search.flatMap { search in map.map { map in search.hits.flatMap(map.rectangles) } } ?? []
+        guard found != hits else { return }
+        hits = found
+        needsDisplay = true
+        hitsChanged(found.map(\.midY))
+    }
+
     override func draw(_ dirtyRect: NSRect) {
+        if let frame = try? page?.snapshot() {
+            Tone.signal.withAlphaComponent(0.2).setFill()
+            for rect in hits { frame.viewRect(rect).intersection(dirtyRect).fill() }
+        }
         guard let selection, let frame = try? page?.snapshot(), let map else { return }
         NSColor.selectedTextBackgroundColor.withAlphaComponent(0.48).setFill()
         for rect in map.rectangles(selection) {

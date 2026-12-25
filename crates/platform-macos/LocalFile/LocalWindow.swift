@@ -13,7 +13,7 @@ private final class LocalRoot: Plate {
 /// bookmarks, saved tabs or reopening. Native views label its origin.
 @MainActor
 final class LocalWindow: NSObject, NSWindowDelegate {
-    // The page keeps the width it has beside the rail in the main window.
+    // One page without tabs, at a width that keeps a line of text readable.
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 781),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
@@ -39,7 +39,10 @@ final class LocalWindow: NSObject, NSWindowDelegate {
 
     private func assemble() {
         let root = LocalRoot(Tone.bar)
-        root.resized = { [weak header] in header?.adapt(width: $0) }
+        root.resized = { [weak header, weak notice] width in
+            header?.adapt(width: width)
+            notice?.indent = width < 720 ? 20 : 104
+        }
         for view in [header, notice, surface] as [NSView] {
             root.addSubview(view)
             view.translatesAutoresizingMaskIntoConstraints = false

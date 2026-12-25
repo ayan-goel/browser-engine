@@ -1,65 +1,104 @@
 import AppKit
 
-/// One line of the contents page.
-final class ChapterRow: RowButton {
-    let chapter: Chapter
-    override var rounding: CGFloat { 4 }
+/// One bundled page at full length. The picture is the control, and the
+/// paragraph under the pointer is the place it opens.
+final class GalleyButton: RowButton {
+    let page: BundledPage
+    fileprivate(set) var sketch: Sketch? { didSet { needsDisplay = true } }
+    /// How far the page was read, in thousandths, if history has it.
+    var read: Int? {
+        didSet {
+            needsDisplay = true
+            cell?.setAccessibilityHelp(caption)
+        }
+    }
+    fileprivate var picked: CGFloat?
+    fileprivate var titleLines: CGFloat = 1
+    override var rounding: CGFloat { 0 }
 
-    init(_ chapter: Chapter, _ target: StartPage) {
-        self.chapter = chapter
-        super.init(chapter.title, target, #selector(StartPage.choose(_:)))
-        describe(chapter.title)
-        cell?.setAccessibilityHelp(chapter.key)
+    init(_ page: BundledPage, _ target: StartPage) {
+        self.page = page
+        super.init(page.title, target, #selector(StartPage.choose(_:)))
+        describe(page.title)
+        cell?.setAccessibilityHelp(caption)
+        clipsToBounds = true
     }
 
     required init?(coder: NSCoder) { nil }
 
+    static func describe(_ read: Int) -> String { read >= 995 ? "Read to the end" : "\((read + 5) / 10)% read" }
+    var caption: String { read.map(Self.describe) ?? page.key }
+
+    var sheet: NSRect {
+        let top = 12 + 16 * titleLines + 24
+        let length = sketch.map { $0.page.height * bounds.width / $0.page.width } ?? 0
+        return NSRect(x: 0, y: top, width: bounds.width, height: max(0, min(bounds.height - top, length)))
+    }
+
+    /// The CSS row of the picture under a point, if it is on the page.
+    private func row(at point: NSPoint) -> CGFloat? {
+        guard let sketch, sheet.contains(point) else { return nil }
+        return (point.y - sheet.minY) * sketch.page.width / bounds.width
+    }
+
+    /// Visible characters above the picked paragraph. The keyboard opens the top.
+    var characters: Int {
+        guard let sketch, let picked else { return 0 }
+        return Int(sketch.place(picked).characters)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        picked = row(at: convert(event.locationInWindow, from: nil))
+        super.mouseDown(with: event)
+        picked = nil
+    }
+
+    override func keyDown(with event: NSEvent) {
+        // The pages stand side by side, so either pair of arrows moves along.
+        guard [123, 124].contains(event.keyCode), let owner = target as? StartPage else { super.keyDown(with: event); return }
+        owner.step(from: self, by: event.keyCode == 124 ? 1 : -1)
+    }
+
+    override var plate: NSRect { sheet.isEmpty ? bounds : sheet }
+
     override func draw(_ dirtyRect: NSRect) {
-        if isEnabled && (hovered || isHighlighted) {
-            Tone.hover.setFill()
-            NSRect(x: 0, y: 1, width: bounds.width, height: bounds.height - 1).fill()
-        }
-        Tone.line.setFill()
-        NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
-        let line = NSRect(x: 0, y: 1, width: bounds.width, height: bounds.height - 1)
         let ink = isEnabled ? Tone.text : Tone.detail
-        chapter.number.draw(in: line, Face.mono(), Tone.detail)
-        let wide = bounds.width >= 430
-        title.draw(in: NSRect(x: 40, y: 1, width: line.width - (wide ? 170 : 70), height: line.height),
-                   Face.title(bounds.width < 460 ? 17 : 21), ink)
-        if wide {
-            chapter.key.draw(in: NSRect(x: line.width - 126, y: 1, width: 86, height: line.height), Face.mono(), Tone.detail)
+        title.fill(NSRect(x: 0, y: 12, width: bounds.width, height: 16 * titleLines), Face.text(bold: true), ink, line: 16)
+        caption.draw(in: NSRect(x: 0, y: 12 + 16 * titleLines, width: bounds.width, height: 16), Face.text(11), Tone.detail)
+        guard let sketch, !sheet.isEmpty else { return }
+        NSColor.white.setFill()
+        sheet.fill()
+        sketch.draw(from: 0, in: sheet, alpha: isEnabled ? 1 : 0.35)
+        if isEnabled && (hovered || isHighlighted) {
+            Tone.text.setStroke()
+            let edge = NSBezierPath(rect: sheet.insetBy(dx: 1, dy: 1))
+            edge.lineWidth = 2
+            edge.stroke()
         }
-        Symbol.draw("arrow.up.right", in: NSRect(x: line.width - 26, y: 1, width: 24, height: line.height), ink, size: 13)
+        guard let read, read < 995 else { return }
+        // The mark sits between two lines of text, never through one.
+        let place = sketch.place(CGFloat(read) / 1000 * sketch.page.height)
+        let y = sheet.minY + place.row * bounds.width / sketch.page.width
+        Tone.signal.setFill()
+        if y < sheet.maxY { NSRect(x: 0, y: y - 1, width: bounds.width, height: 2).fill() }
     }
 }
 
-/// The new tab page. It covers its own tab's page until that tab commits a
-/// chapter, so closing or switching never loses a separate loading reader.
+/// The new tab page. It covers its own tab's page until that tab commits, so
+/// closing or switching never loses a separate loading reader.
 final class StartPage: Plate {
+    /// The width at which the engine lays these pages out for the pictures.
+    static let layout: CGFloat = 600
     private weak var owner: ReaderWindow?
-    private(set) var rows: [ChapterRow] = []
-    private let picture = Stillwater()
-    private let eyebrow = NSTextField(labelWithString: "OFFLINE COLLECTION")
-    private let heading = NSTextField(labelWithString: "Field Notes")
-    private let count = NSTextField(labelWithString: "\(Chapter.allCases.count) pages")
-    private let footer = NSTextField(labelWithString: "These pages are stored on this Mac.")
-    private let rule = Plate(Tone.line)
+    private(set) var rows: [GalleyButton] = []
+    private var painted: CGFloat = 0
 
     init(owner: ReaderWindow) {
         self.owner = owner
         super.init(frame: .zero)
-        fill = Tone.canvas
-        rows = Chapter.allCases.map { ChapterRow($0, self) }
-        heading.textColor = Tone.text
-        eyebrow.font = Face.mono(11, .semibold)
-        eyebrow.textColor = Tone.rust
-        for label in [count, footer] {
-            label.font = Face.text()
-            label.textColor = Tone.detail
-        }
-        count.alignment = .right
-        for view in [picture, eyebrow, heading, count] + rows + [rule, footer] as [NSView] { addSubview(view) }
+        fill = owner.privateMode ? Tone.privateBar : Tone.bar
+        rows = BundledPage.allCases.map { GalleyButton($0, self) }
+        rows.forEach(addSubview)
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel("New Tab")
@@ -71,55 +110,77 @@ final class StartPage: Plate {
     override func keyDown(with event: NSEvent) {
         switch event.keyCode {
         case 53: owner?.stopPage()
-        case 125: window?.makeFirstResponder(rows.first)
-        case 126: window?.makeFirstResponder(rows.last)
+        case 124, 125: window?.makeFirstResponder(rows.first)
+        case 123, 126: window?.makeFirstResponder(rows.last)
         default: super.keyDown(with: event)
         }
     }
 
     override func cancelOperation(_ sender: Any?) { owner?.stopPage() }
 
-    /// Rows rest while their own tab loads. Stop or a failure returns them.
+    func step(from row: GalleyButton, by offset: Int) {
+        guard let index = rows.firstIndex(of: row), rows.indices.contains(index + offset) else { return }
+        window?.makeFirstResponder(rows[index + offset])
+    }
+
+    /// Pages rest while their own tab loads. Stop or a failure returns them.
     func show(loading: Bool) {
         for row in rows where row.isEnabled == loading { row.isEnabled = !loading }
     }
 
-    @objc func choose(_ row: ChapterRow) {
+    /// Take positions from the records in memory. A private window has none.
+    func recall() {
+        let positions = owner?.library?.state?.positions ?? [:]
+        for row in rows where row.read != positions[row.page.url] { row.read = positions[row.page.url] }
+    }
+
+    @objc func choose(_ row: GalleyButton) {
         // A retained row can fire after its tab left the start page.
         guard window != nil, rows.contains(where: { $0 === row }), let owner,
               owner.tabCount > 0, owner.currentTab.showsStart else { return }
         owner.window.makeFirstResponder(self)
-        owner.openFromStart(row.chapter.url)
+        owner.currentTab.destination = (row.page.url, row.characters)
+        owner.openFromStart(row.page.url)
+    }
+
+    // MARK: Pictures
+
+    /// The pictures exist only while a new tab is on screen.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window == nil else { recall(); return }
+        painted = 0
+        for row in rows { row.sketch = nil }
+    }
+
+    private func paint(_ width: CGFloat) {
+        // A small change reuses the picture. Live resizing would otherwise
+        // queue a full set for every point the window moves.
+        guard window != nil, width >= 40, painted == 0 || abs(width - painted) > 24 else { return }
+        painted = width
+        for row in rows {
+            let sketch = Sketch.bundled(row.page, layout: Self.layout, width: min(600, Int(width) * 2), height: 1700)
+            sketch?.paint { [weak self, weak row] sketch in
+                guard let self, window != nil, painted == width, sketch.image != nil else { return }
+                row?.sketch = sketch
+                needsLayout = true
+            }
+        }
     }
 
     override func layout() {
         super.layout()
-        let width = min(bounds.width - (bounds.width < 600 ? 60 : 152), 760)
-        let left = floor((bounds.width - width) / 2)
-        let height = bounds.height
-        // Three full targets come first. A short window drops the picture,
-        // then the eyebrow and footer, and never a chapter.
-        let small = height < 340
-        let art = height > 425 ? min(bounds.width * Stillwater.sheet.height / Stillwater.sheet.width, height - 365) : 0
-        picture.isHidden = art == 0
-        picture.frame = NSRect(x: 0, y: 0, width: bounds.width, height: art)
-        var y = art + (small ? 4 : min(38, (height - art) / 10))
-        eyebrow.isHidden = small
-        eyebrow.frame = NSRect(x: left - 2, y: y, width: width, height: 17)
-        y += small ? 0 : 23
-        let line: CGFloat = small ? 38 : (bounds.width < 600 ? 50 : 62)
-        heading.font = Face.title(small ? 26 : (bounds.width < 600 ? 36 : 48))
-        heading.frame = NSRect(x: left - 3, y: y, width: width - 70, height: line)
-        count.frame = NSRect(x: left + width - 70, y: y + line - (small ? 26 : 29), width: 72, height: 18)
-        y += line + (small ? 4 : 18)
-        let step = min(66, floor((height - y - (small ? 4 : 62)) / 3))
-        for row in rows {
-            row.frame = NSRect(x: left, y: y, width: width, height: step)
-            y += step
+        let small = bounds.width < 700
+        let (margin, gap): (CGFloat, CGFloat) = small ? (16, 12) : (24, 20)
+        let width = floor(min(360, (bounds.width - 2 * margin - 2 * gap) / 3))
+        // Titles share one height, so the pages hang from one line.
+        let lines = rows.map { $0.title.lines(Face.text(bold: true), width: width, limit: 2) }.max() ?? 1
+        for (index, row) in rows.enumerated() {
+            row.titleLines = CGFloat(lines)
+            row.frame = NSRect(x: margin + CGFloat(index) * (width + gap), y: 0, width: max(0, width), height: bounds.height)
+            row.needsDisplay = true
         }
-        rule.frame = NSRect(x: left, y: y, width: width, height: 1)
-        footer.isHidden = small
-        footer.frame = NSRect(x: left - 2, y: y + 20, width: width, height: 20)
+        paint(width)
     }
 }
 
@@ -156,6 +217,9 @@ extension ReaderWindow {
         guard currentTab.showsStart, let frame = try? page.snapshot() else { return }
         currentTab.showsStart = false
         updateTabs()
+        adaptChrome()
         present(frame)
+        currentTab.resume()
+        currentTab.arrive()
     }
 }

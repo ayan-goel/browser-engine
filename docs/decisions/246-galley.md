@@ -37,6 +37,36 @@ own picture:
 Only the third form scrolls. Shrinking every picture was rejected, because a
 page under 60 pt wide is an unreadable smudge and the target shrinks with it.
 
+## Trusted rows
+
+The address row shows the committed address, with its scheme and host
+emphasized. A draft is plain text over a heavier line. When a link has focus,
+the far end of the row says where it opens, in the signal color and starting
+with a verb. A pending address has its own line. A failure swaps the row's
+light and dark, which stays visible without a hue.
+
+Typing lists the bundled pages whose name or address matches, plus bookmark
+names already in memory. Down enters the list. Return in the field still opens
+exactly what was typed. Suggesting the first match instead was rejected,
+because a draft would then open something nobody asked for.
+
+The permanent Offline label and the Home button are gone from the window. The
+first never changed, and Home stays in the Document menu.
+
+## Rulers
+
+View, Show Rulers (⌥⌘R) adds a ruler above the page and one tick per line
+beside it. The only number beside the page is the width of the focused link's
+line. The choice covers every open window and ends with the app. Keeping it
+longer would need another stored preference, which nobody has approved.
+
+## Captures
+
+The [drawings](../design/galley/drawings.png) came first, for every state below.
+`make design-captures` takes the matching pictures from the built window,
+offscreen. That build alone adds one file that draws the native window buttons
+as active, because no check puts a window on screen.
+
 ## Reading position
 
 Each recorded visit may hold one number from 0 to 1,000, the share of the page

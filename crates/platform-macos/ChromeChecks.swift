@@ -1,6 +1,6 @@
 import AppKit
 
-/// The rail, its drawer and the native window frame, without showing a window.
+/// The tab column, its narrow form and the native window frame, without showing a window.
 @MainActor
 enum ChromeChecks {
     typealias Failure = ReaderChecks.Failure
@@ -10,7 +10,7 @@ enum ChromeChecks {
         defer { host.window.close() }
         try checkFrame(host)
         try await checkCrowd(host)
-        try checkDrawer(host)
+        try await checkDrawer(host)
         print("Browser chrome checks passed.")
     }
 
@@ -54,6 +54,7 @@ enum ChromeChecks {
             await host.page.settle()
         }
         settle(host, 1052, 781)
+        try await ChromeCapture.pictures(host)
         let rows = host.rail.rows
         let chosen = host.currentTab.button
         guard rows.count == 16, rows.last === chosen, chosen.visibleRect.contains(chosen.bounds),
@@ -65,14 +66,14 @@ enum ChromeChecks {
         rows[1].performClick(nil)
         guard host.currentTab.button === rows[1], rows[1].state == .on, chosen.state == .off,
               rows[1].visibleRect.contains(rows[1].bounds),
-              host.rail.close.frame.minY == rows[1].frame.minY else {
+              rows[1].frame.contains(host.rail.close.frame), host.rail.close.frame.height >= 44 else {
             throw Failure("Rail click missed its tab")
         }
         while host.tabCount > 3 { host.rail.close.performClick(nil) }
         guard host.rail.rows.count == 3, rows[1].superview == nil else { throw Failure("Closed tab stayed in the rail") }
     }
 
-    private static func checkDrawer(_ host: ReaderWindow) throws {
+    private static func checkDrawer(_ host: ReaderWindow) async throws {
         settle(host, 1052, 781)
         let wide = host.page.bounds.width
         host.toggleRail()
@@ -91,6 +92,7 @@ enum ChromeChecks {
               host.page.bounds.width == 440, host.rail.isAccessibilityModal() else {
             throw Failure("Drawer did not open over the page")
         }
+        try await ChromeCapture.pictures(host)
         for dark in [false, true] { try ChromeCapture.save(host, "drawer", width: 440, height: 744, dark: dark) }
         host.rail.rows[0].performClick(nil)
         guard !host.drawerOpen, host.rail.isHidden, host.currentTab.button === host.rail.rows[0],

@@ -48,7 +48,7 @@ final class LocalSurface: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        Tone.canvas.setFill()
+        Tone.bar.setFill()
         dirtyRect.fill()
         guard let image, let context = NSGraphicsContext.current?.cgContext else { return }
         context.saveGState()

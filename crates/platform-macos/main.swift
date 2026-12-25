@@ -19,6 +19,9 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
                     try await ShellChecks.run()
                     try await ChromeChecks.run()
                     try await StartPageChecks.run()
+                    try await MiniatureChecks.run()
+                    try await RulerChecks.run()
+                    try await MatchChecks.run()
                     try await WindowStateChecks.run()
                     try await NoticeChecks.run()
                     try await TextChecks.run()
@@ -90,6 +93,7 @@ final class ReaderApp: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // Closing the final window must not race a pending save or clear.
+        readers.forEach { $0.leavePages() }
         guard let library, library.busy else { return .terminateNow }
         library.whenIdle { sender.reply(toApplicationShouldTerminate: true) }
         return .terminateLater

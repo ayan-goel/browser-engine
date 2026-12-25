@@ -35,12 +35,15 @@ enum WindowStateChecks {
                   barred.allSatisfy({ !host.validateMenuItem(NSMenuItem(title: "", action: $0, keyEquivalent: "")) }) else {
                 throw Failure("Private window offered a saved record")
             }
-            let label = host.toolbar.mode
+            // The tab column names a private window. Without it the first row does.
+            let label = host.compactChrome ? host.toolbar.mode : host.rail.heading
             let shown = label.convert(label.bounds, to: root)
-            guard label.stringValue == "Private · Offline", root.bounds.contains(shown),
+            let address = host.toolbar.address
+            guard label.stringValue == "Private", !label.isHiddenOrHasHiddenAncestor, root.bounds.contains(shown),
                   label.bounds.width >= label.intrinsicContentSize.width,
-                  !label.bounds.intersects(host.toolbar.address.convert(host.toolbar.address.bounds, to: label)) else {
-                throw Failure("Private status is clipped at \(width) points")
+                  !label.bounds.intersects(address.convert(address.bounds, to: label)),
+                  host.rail.rows.allSatisfy({ $0.sketch == nil }), host.miniatures.painted == 0 else {
+                throw Failure("Private status is clipped or a private page was pictured at \(width) points")
             }
             for dark in [false, true] {
                 try ChromeCapture.save(host, name, width: CGFloat(width), height: CGFloat(height), dark: dark)
@@ -60,7 +63,7 @@ enum WindowStateChecks {
             settle(host, CGFloat(width), CGFloat(height))
             guard host.location.stringValue == long else { throw Failure("Long address lost text") }
             // The origin must fit even when the rest of the address does not.
-            let origin = String(AddressPlate.origin(long)).width(Face.mono(12, .semibold))
+            let origin = String(AddressPlate.origin(long)).width(Face.text())
             guard origin + 12 < host.location.bounds.width, host.location.bounds.width >= 145 else {
                 throw Failure("Address hides where the page comes from")
             }
@@ -83,19 +86,23 @@ enum WindowStateChecks {
     /// Text needs 4.5:1 and a control edge 3:1 against its own surface.
     private static func checkContrast() throws {
         let text: [(String, NSColor, NSColor)] = [
-            ("text", Tone.text, Tone.bar), ("detail", Tone.detail, Tone.bar), ("field", Tone.detail, Tone.field),
-            ("page", Tone.detail, Tone.canvas), ("rust", Tone.rust, Tone.canvas), ("privacy", Tone.privacy, Tone.bar),
-            ("warning", Tone.warning, Tone.notice), ("notice", Tone.text, Tone.notice),
-            ("action", Tone.onAction, Tone.action), ("rail", Tone.railText, Tone.rail),
-            ("rail detail", Tone.railDetail, Tone.rail), ("lantern", Tone.lantern, Tone.rail),
-            ("sheet", Tone.rail, Tone.paper)
+            ("text", Tone.text, Tone.bar), ("detail", Tone.detail, Tone.bar), ("tab", Tone.railDetail, Tone.rail),
+            ("tab detail", Tone.detail, Tone.rail), ("match", Tone.detail, Tone.hover), ("signal", Tone.signal, Tone.bar),
+            ("failure", Tone.onInverse, Tone.inverse), ("failed address", Tone.inverseDetail, Tone.inverse)
+        ]
+        // A private window uses the dark values on its own darker surfaces.
+        let hidden: [(String, NSColor, NSColor)] = [
+            ("private text", Tone.text, Tone.privateBar), ("private detail", Tone.detail, Tone.privateRail),
+            ("private tab", Tone.railDetail, Tone.privateRail), ("private address", Tone.detail, Tone.privateBar)
         ]
         for name in [NSAppearance.Name.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua] {
             guard let appearance = NSAppearance(named: name) else { continue }
             var failure: String?
             appearance.performAsCurrentDrawingAppearance {
-                for (label, front, back) in text where ratio(front, back) < 4.5 { failure = label }
-                if ratio(Tone.focus, Tone.bar) < 3 || ratio(Tone.focus, Tone.field) < 3 { failure = "focus" }
+                let dark = name == .darkAqua || name == .accessibilityHighContrastDarkAqua
+                for (label, front, back) in text + (dark ? hidden : []) where ratio(front, back) < 4.5 { failure = label }
+                for back in [Tone.bar, Tone.rail] where ratio(Tone.text, back) < 3 || ratio(Tone.signal, back) < 3 { failure = "focus" }
+                if ratio(Tone.line, Tone.bar) < 3 { failure = "field edge" }
             }
             if let failure { throw Failure("Low contrast for \(failure) in \(name.rawValue)") }
         }
