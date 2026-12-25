@@ -12,6 +12,9 @@ final class ReaderNotice: NSView {
     private(set) var retryButton: NSButton?
     private lazy var height = heightAnchor.constraint(equalToConstant: 0)
     private var trailing: NSLayoutConstraint?
+    private lazy var leading = labels.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Toolbar.indent)
+    /// Lines up with the address above.
+    var indent: CGFloat = Toolbar.indent { didSet { leading.constant = indent } }
     override var isFlipped: Bool { true }
 
     init() {
@@ -19,12 +22,12 @@ final class ReaderNotice: NSView {
         clipsToBounds = true
         isHidden = true
         address.alignment = .left
-        address.font = Face.mono()
-        address.textColor = Tone.warning
+        address.font = Face.text(11)
+        address.textColor = Tone.inverseDetail
         address.describe("Failed destination")
         labels.orientation = .vertical
         labels.alignment = .leading
-        labels.spacing = 3
+        labels.spacing = 1
         for label in [reason, address] {
             label.lineBreakMode = .byTruncatingTail
             label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -35,7 +38,7 @@ final class ReaderNotice: NSView {
         addSubview(labels)
         labels.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            labels.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 48),
+            leading,
             labels.centerYAnchor.constraint(equalTo: centerYAnchor),
             height
         ])
@@ -45,11 +48,9 @@ final class ReaderNotice: NSView {
     required init?(coder: NSCoder) { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        (loading ? Tone.bar : Tone.notice).setFill()
+        (loading ? Tone.bar : Tone.inverse).setFill()
         bounds.fill()
-        Symbol.draw(loading ? "hourglass" : "exclamationmark.circle",
-                    in: NSRect(x: 14, y: 0, width: 24, height: bounds.height),
-                    loading ? Tone.detail : Tone.warning, size: loading ? 12 : 16)
+        guard loading else { return }
         Tone.line.setFill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
     }
@@ -83,14 +84,14 @@ final class ReaderNotice: NSView {
         }
         guard reason.stringValue != text ?? "" || address.stringValue != key ?? "" else { return }
         reason.stringValue = text ?? ""
-        reason.textColor = loading ? Tone.detail : Tone.text
-        reason.font = loading ? Face.text(12) : Face.text(13, .semibold)
+        reason.textColor = loading ? Tone.detail : Tone.onInverse
+        reason.font = loading ? Face.text(11) : Face.text(bold: true)
         reason.describe(loading ? "Pending destination" : "Page error")
         address.stringValue = key ?? ""
         address.isHidden = key == nil
         isHidden = text == nil
         needsDisplay = true
-        height.constant = text == nil ? 0 : (loading ? 32 : (key == nil ? 48 : 72))
+        height.constant = text == nil ? 0 : (loading ? 28 : 44)
     }
 
     private func setTrailing(_ page: ReaderPage?) {
@@ -99,7 +100,8 @@ final class ReaderNotice: NSView {
         retryButton = nil
         if page != nil {
             let button = PlateButton("Retry", self, #selector(retry(_:)))
-            button.look = .filled
+            button.look = .outlined
+            button.ink = Tone.onInverse
             addSubview(button)
             button.translatesAutoresizingMaskIntoConstraints = false
             button.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16).isActive = true

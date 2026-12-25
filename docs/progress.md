@@ -8,6 +8,40 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Galley window
+
+**2026-12-25 · Revision 1.02-galley.2 · M7 · D01, B01–B05, B08–B10, P01–P04, S03**
+
+The app now uses [Galley](decisions/246-galley.md). The pine and cream palette,
+Stillwater, the numbered sheets, the logo and the old start page are deleted.
+[Drawings](design/galley/drawings.png) of 27 states came first. The window,
+Library, Settings, Find, failures and the local file window follow them.
+
+**Choices.** The Offline label and the Home button left the window, since one
+never changes and the other stays in the menu. A narrow window starts at 640 pt
+instead of 900, because the tab column is 84 pt narrower. Find now tints every
+result and marks each on the tab's picture. Rulers last until the app quits,
+because keeping them would need a new stored preference.
+
+**Checks changed with the design.** The spoken order lists tabs, then New Tab,
+then the address row, and no longer expects Offline or Home there. The private
+label is checked in the tab column, or in the first row of a narrow window.
+Start page order runs across instead of down. Library sections open from the
+toolbar and menu instead of the rail. Leaving a visited page adds one exact
+revision for its place. Contrast now also covers the line under a field at 3:1.
+No assertion about drafts, commits, stale actions, consent or removal changed.
+
+**Faults found.** A picture that arrived late could push the selected tab out of
+view. A tab showed its previous page at full strength while the next one was
+painted. Leaving a page while its visit was still being written lost the place,
+which failed one run in two. Each has a check that fails without its fix.
+
+On macOS 27.2.1 with Apple Silicon the native self-test passed three times in
+debug and once in release. The navigation, reader action and desktop rehearsal
+suites passed in full. Sixteen tabs held 4.4 MB of pictures. On Linux all 115
+browser tests passed in debug and release. The signed suites follow separately.
+Nobody has used the window with a pointer or VoiceOver yet.
+
 ## Galley groundwork
 
 **2026-12-24 · Revision 1.02-galley.1 · M7 · D01, B01–B05, B10, P01–P04, S03**
@@ -827,7 +861,7 @@ the system Increase Contrast switch were not turned on.
 New tabs and windows open on the [start page](../crates/platform-macos/StartPage.swift)
 with focus in an empty address field. [ADR 234](decisions/234-field-notes-app.md#start-page)
 explains why it covers the tab's own home document instead of creating a
-second reader. [Stillwater](../crates/platform-macos/Stillwater.swift) is
+second reader. Stillwater, since removed, is
 now drawn from path data, so no image file ships and dark mode has its own
 evening palette.
 

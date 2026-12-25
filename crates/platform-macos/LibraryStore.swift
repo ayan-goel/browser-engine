@@ -15,6 +15,12 @@ final class LibraryStore: NSObject {
     private(set) var failure: Failure?
     private(set) var busy = false
     private var visits: [String] = []
+    /// The latest place for each page left while a write is in flight. The
+    /// three bundled keys bound it.
+    private var places: [String: Int] = [:]
+    /// A visit on its way to disk. A quick reader can leave that page before
+    /// the write returns, and its place still belongs to the visit.
+    private var savingVisit: String?
     private(set) var clearing = false
     private(set) var removingVisit: String?
     private var idle: [() -> Void] = []
@@ -76,6 +82,23 @@ final class LibraryStore: NSObject {
         }
     }
 
+    /// Keep how far a visited page was read, in thousandths. Without consent,
+    /// or without a visit to belong to, the number is dropped here.
+    func leave(_ address: String, at read: Int) {
+        let key = String(address.prefix { $0 != "#" && $0 != "?" })
+        guard let state, state.recording, !clearing, removingVisit != key, failure == nil, Self.canOffer(key),
+              (0...1000).contains(read), state.history.contains(key) || visits.contains(key) || savingVisit == key else { return }
+        if busy { places[key] = read } else if state.positions[key] != read { start(.position(key, read)) }
+    }
+
+    /// The next place that is still wanted once the visits before it are saved.
+    private func nextPlace(_ state: State) -> Edit? {
+        while let (key, read) = places.popFirst() {
+            if state.recording, state.history.contains(key), state.positions[key] != read { return .position(key, read) }
+        }
+        return nil
+    }
+
     static func canOffer(_ address: String) -> Bool {
         // The offline reader can commit only bundled pages. Exclude decorations
         // before review or queueing. Rust still validates exact membership.
@@ -93,6 +116,7 @@ final class LibraryStore: NSObject {
             // Supersede queued visits. If a write has already left the main
             // actor, clear its acknowledged successor before accepting more.
             visits.removeAll()
+            places.removeAll()
             clearing = true
             // A closed tab is an independent copy of browsing history.
             // Revoke on acceptance, even if disk acknowledgement is lost.
@@ -105,6 +129,7 @@ final class LibraryStore: NSObject {
             // Clear History, this edit requires an idle, still-visible visit.
             guard state?.history.contains(key) == true else { return false }
             removingVisit = key
+            places[key] = nil
         }
         start(edit)
         return true
@@ -112,6 +137,7 @@ final class LibraryStore: NSObject {
 
     private func start(_ edit: Edit?) {
         busy = true
+        if case .visit(let key) = edit { savingVisit = key } else { savingVisit = nil }
         let revision = state?.revision
         run({ [uncertainSyncAt] client in
             guard let edit, let revision else { return try client.read() }
@@ -138,15 +164,18 @@ final class LibraryStore: NSObject {
                 if clearing { start(.clearHistory); return }
                 if !snapshot.recording { visits.removeAll() }
                 if !visits.isEmpty { start(.visit(visits.removeFirst())); return }
+                if let place = nextPlace(snapshot) { start(place); return }
             case .failure(let error):
                 // Never refresh a ticket and replay an intent after a competing
                 // edit or uncertain sync. Require a deliberate reload instead.
                 visits.removeAll()
+                places.removeAll()
                 clearing = false
                 failure = error
                 state = nil
             }
             busy = false
+            savingVisit = nil
             let callbacks = idle
             idle.removeAll()
             NotificationCenter.default.post(name: Self.changed, object: self)

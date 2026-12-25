@@ -146,3 +146,11 @@ signed-composition-test:
 .PHONY: launch-binding-test
 launch-binding-test:
 	sh tests/launch-binding/run.sh
+
+# Reviewable pictures for docs/design. The extra file only changes how the
+# native window buttons draw, and no window is shown.
+.PHONY: design-captures
+design-captures:
+	cargo build --locked -p browser
+	swiftc $(SWIFT_FLAGS) -D ACTIVE_CAPTURE $(HOST)/*.swift tests/macos/capture/*.swift target/debug/libbrowser.a -o target/debug/Captures
+	./target/debug/Captures --self-test

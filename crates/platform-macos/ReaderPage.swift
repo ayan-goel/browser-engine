@@ -73,6 +73,12 @@ final class ReaderPage: NSView {
         return current
     }
 
+    /// Copy the layout on screen for a picture. The page is left untouched.
+    func sketch(_ width: Int, _ height: Int, _ top: CGFloat) -> OpaquePointer? {
+        guard let handle = bridge.handle, let current else { return nil }
+        return reader_sketch(handle, current.generation, width, height, top)
+    }
+
     func open(_ address: String) {
         // The C boundary truncates at NUL. Reject the entire input through
         // the normal invalid-address path instead of opening a valid prefix.

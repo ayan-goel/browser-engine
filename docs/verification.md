@@ -426,10 +426,10 @@ mockups at narrow and wide sizes in light and dark appearance. Check private
 windows, crowded tabs, focus, long addresses, keyboard operation, errors and
 empty states. Verify that the address and security indicators remain legible.
 
-Start from the [Field Notes captures](decisions/234-field-notes-app.md) and
+Start from the [Galley captures](decisions/246-galley.md#captures) and
 [offscreen checks](verification/shell.md#native-shell). In a visible window,
 check active window buttons, dragging and double-clicking the top row, full
-screen, the drawer with and without Reduce Motion, both menus and the spoken
+screen, the tabs over a narrow page with and without Reduce Motion, rulers, both menus and the spoken
 order in VoiceOver.
 
 ## Test environment

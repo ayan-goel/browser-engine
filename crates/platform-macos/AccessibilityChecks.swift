@@ -8,12 +8,12 @@ enum AccessibilityChecks {
     static func run(_ host: ReaderWindow) async throws {
         host.window.setContentSize(NSSize(width: 1052, height: 781))
         host.window.contentView?.layoutSubtreeIfNeeded()
-        try checkChrome(host, ["New Tab", "Tab, Reading the web", "Close Tab", "Offline", "Back", "Forward",
-                               "Reload", "Home", "Document address", "More", "Document", "FIELD NOTES / 01"])
+        try checkChrome(host, ["Tab, Reading the web", "Close Tab", "New Tab", "Back", "Forward",
+                               "Reload", "Document address", "Document", "FIELD NOTES / 01"])
         // At this width the first link needs at least two lines.
         host.window.setContentSize(NSSize(width: 440, height: 520))
         host.window.contentView?.layoutSubtreeIfNeeded()
-        try checkChrome(host, ["Show Tabs, 1 open", "Offline", "New Tab", "Back", "Forward", "Reload",
+        try checkChrome(host, ["Show Tabs, 1 open", "New Tab", "Back", "Forward", "Reload",
                                "Document address", "More", "Document", "FIELD NOTES / 01"])
         try checkReadingOrder(host.page, host.text)
         try await checkWrappedLinks(host)

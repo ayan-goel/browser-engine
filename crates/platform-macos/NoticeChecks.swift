@@ -11,13 +11,18 @@ enum NoticeChecks {
         defer { host.window.close() }
         host.page.open(LibraryChecks.color)
         await host.page.settle()
+        host.window.setContentSize(NSSize(width: 1052, height: 781))
+        try await ChromeCapture.pictures(host)
         try await checkStop(host, queue)
         try await checkFailure(host)
         print("Notice checks passed.")
     }
 
-    private static func capture(_ host: ReaderWindow, _ name: String) throws {
+    private static func capture(_ host: ReaderWindow, _ name: String) async throws {
         for (width, height, suffix) in [(1052, 781, ""), (440, 744, "-compact")] {
+            host.window.setContentSize(NSSize(width: width, height: height))
+            // A pending page keeps the picture it had. Nothing is painted.
+            if try host.page.snapshot().pending == nil { try await ChromeCapture.pictures(host) }
             for dark in [false, true] {
                 try ChromeCapture.save(host, name + suffix, width: CGFloat(width), height: CGFloat(height), dark: dark)
             }
@@ -45,7 +50,7 @@ enum NoticeChecks {
               host.location.stringValue == LibraryChecks.color else {
             throw Failure("Loading page did not offer Stop beside the committed address")
         }
-        try capture(host, "loading")
+        try await capture(host, "loading")
         reload.performClick(nil)
         guard try host.page.snapshot().pending == nil, host.visibleLoading == nil,
               reload.action == #selector(host.refresh), !host.currentTab.button.waiting else {
@@ -67,16 +72,21 @@ enum NoticeChecks {
               host.location.stringValue == LibraryChecks.color else {
             throw Failure("Failure and Find did not share the page")
         }
-        try capture(host, "failure-find")
-        #if NAVIGATION_PROBE
+        try await capture(host, "failure-find")
         host.dismissFind()
+        host.page.send("renderer-failed")
+        host.window.contentView?.layoutSubtreeIfNeeded()
+        guard host.visibleIssue?.hasPrefix("Page rendering stopped") == true, host.failedDestination == nil,
+              host.toolbar.reload.isEnabled else { throw Failure("Stopped page did not say so") }
+        try await capture(host, "stopped")
+        #if NAVIGATION_PROBE
         host.page.nextReply = .transport
         host.page.open(LibraryChecks.guide)
         await host.page.settle()
         guard host.failedDestination == LibraryChecks.guide, host.retryButton != nil else {
             throw Failure("Transport failure did not offer Retry")
         }
-        try capture(host, "retry")
+        try await capture(host, "retry")
         #endif
     }
 }

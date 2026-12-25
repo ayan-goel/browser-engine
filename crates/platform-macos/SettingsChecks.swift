@@ -53,7 +53,7 @@ enum SettingsChecks {
     }
 
     private static func checkBookmark(_ host: ReaderWindow, _ store: LibraryStore) async throws {
-        guard let mark = host.toolbar.address.bookmark, let key = store.state?.bookmarks.first?.key else {
+        guard let mark = host.toolbar.bookmark, let key = store.state?.bookmarks.first?.key else {
             throw Failure("Missing bookmark control")
         }
         host.page.open(key == LibraryChecks.color ? LibraryChecks.guide : LibraryChecks.color)
@@ -70,14 +70,18 @@ enum SettingsChecks {
             throw Failure("Bookmark control skipped its review")
         }
         sheet.dismiss()
-        try ChromeCapture.save(host, "library-rail", width: 1052, height: 781)
-        try ChromeCapture.save(host, "library-rail", width: 1052, height: 781, dark: true)
-        for (row, section) in [("History", LibrarySheet.Section.history), ("Saved Tabs", .tabs), ("Bookmarks", .bookmarks)] {
-            guard let button = host.rail.descendants.compactMap({ $0 as? RailRow }).first(where: { $0.title == row }) else {
-                throw Failure("Missing \(row) in the rail")
+        try await ChromeCapture.pictures(host)
+        try ChromeCapture.save(host, "bookmarked", width: 1052, height: 781)
+        try ChromeCapture.save(host, "bookmarked", width: 1052, height: 781, dark: true)
+        guard let button = host.toolbar.library, !button.isHiddenOrHasHiddenAncestor else { throw Failure("Missing Library control") }
+        button.performClick(nil)
+        guard host.librarySheet?.section == .bookmarks else { throw Failure("Library control opened another section") }
+        host.librarySheet?.dismiss()
+        for (action, section) in [(#selector(host.showHistory), LibrarySheet.Section.history),
+                                  (#selector(host.showSavedTabs), .tabs), (#selector(host.showLibrary), .bookmarks)] {
+            guard NSApp.sendAction(action, to: host, from: nil), host.librarySheet?.section == section else {
+                throw Failure("\(action) opened another section")
             }
-            button.performClick(nil)
-            guard host.librarySheet?.section == section else { throw Failure("\(row) opened another section") }
             host.librarySheet?.dismiss()
         }
     }

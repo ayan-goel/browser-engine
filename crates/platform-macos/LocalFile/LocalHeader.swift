@@ -1,15 +1,15 @@
 import AppKit
 
-/// The one trusted row of a local file window. It follows the compact Field
-/// Notes header, since this window has no tabs and so no rail.
+/// The one trusted row of a local file window. It follows the
+/// reader's address row, since this window has no tabs.
 final class LocalHeader: Plate {
     let origin = NSTextField(labelWithString: "")
-    let mode = ModeLabel(privateMode: false)
+    let mode = ModeLabel("")
     let stop, again: PlateButton
     private lazy var height = heightAnchor.constraint(equalToConstant: ChromeLayout.header)
     private var compact = false
     /// The native window buttons end at 79 points.
-    private let start: CGFloat = 100
+    private let start: CGFloat = 104
 
     init(name: String, owner: LocalWindow) {
         stop = PlateButton("Stop", owner, #selector(owner.stop))
@@ -18,15 +18,16 @@ final class LocalHeader: Plate {
         fill = Tone.bar
         movesWindow = true
         height.isActive = true
-        again.look = .filled
+        mode.font = Face.text(11)
+        mode.textColor = Tone.detail
         // Style the origin like a committed address, but without a field
         // around it. This text can be neither edited nor submitted.
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byTruncatingMiddle
         let text = NSMutableAttributedString(string: "file:// " + name, attributes: [
-            .font: Face.mono(), .foregroundColor: Tone.detail, .paragraphStyle: style])
-        text.addAttributes([.font: Face.mono(12, .semibold), .foregroundColor: Tone.text],
-                           range: NSRange(location: 0, length: 7))
+            .font: Face.text(), .foregroundColor: Tone.text, .paragraphStyle: style])
+        text.addAttribute(.foregroundColor, value: Tone.detail,
+                          range: NSRange(location: 0, length: 7))
         origin.attributedStringValue = text
         origin.toolTip = name
         origin.describe("Page origin, local file " + name)
@@ -58,7 +59,6 @@ final class LocalHeader: Plate {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        PageMark.draw(nil, at: NSPoint(x: compact ? 16 : start, y: compact ? 59 : 13))
         Tone.line.setFill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
     }
@@ -68,14 +68,14 @@ final class LocalHeader: Plate {
         var end = bounds.width - 16
         for button in [stop, again] where !button.isHidden {
             let width = button.intrinsicContentSize.width
-            button.frame = NSRect(x: end - width, y: 4, width: width, height: 44)
+            button.frame = NSRect(x: end - width, y: 0, width: width, height: 44)
             end -= width + 16
         }
         let label = min(mode.intrinsicContentSize.width, end - start)
-        mode.frame = NSRect(x: end - label, y: 4, width: label, height: 44)
-        let left = (compact ? 16 : start) + PageMark.size.width + 12
+        mode.frame = NSRect(x: end - label, y: 0, width: label, height: 44)
+        let left = compact ? 20 : start
         let right = compact ? bounds.width - 16 : mode.frame.minX - 16
-        origin.frame = NSRect(x: left, y: (compact ? 72 : 26) - 8, width: max(0, right - left), height: 16)
+        origin.frame = NSRect(x: left, y: (compact ? 66 : 22) - 8, width: max(0, right - left), height: 16)
         needsDisplay = true
     }
 }
