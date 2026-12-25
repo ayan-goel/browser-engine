@@ -25,7 +25,7 @@ final class Miniatures {
               frame.pending == nil, tab.page.bounds.width > 0 else { return }
         let layout = tab.page.bounds.width / frame.zoom
         let shown = Self.start(frame, view: tab.page.bounds.height, layout: layout)
-        let key = MiniatureKey(url: String(frame.url.prefix { $0 != "#" }), document: tab.document, width: layout, height: frame.scene.height)
+        let key = MiniatureKey(url: String(frame.url.prefix { $0 != "#" }), document: tab.document, width: layout, height: frame.scene.height, drawn: tab.page.drawn)
         let reach = Self.tallest * layout / Self.width
         if let old = tab.button.sketch, tab.pictured == key,
            shown >= old.top, shown + min(reach, frame.scene.height - shown) <= old.top + 2 * reach + 1 { return }
@@ -93,4 +93,6 @@ struct MiniatureKey: Equatable {
     let document: Int
     let width: CGFloat
     let height: Double
+    /// Changes when more of a page drawn elsewhere has arrived.
+    let drawn: Int
 }

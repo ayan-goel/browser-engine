@@ -21,6 +21,11 @@ images. That tab keeps its title and shows no picture. One picture holds at
 most 4 MiB of pixels. Pictures live in memory, go away with their tab and are
 never made in a private window.
 
+In the [trial app](244-live-path-app.md) a page is drawn in another process, which
+sends checked frames and no layout. Its picture is shrunk from the frames the
+tab already holds. Rows that never arrived stay blank. The bundled home page
+is still loaded below such a page, so its layout must never be used instead.
+
 The new tab page shows the three pages that ship inside the browser. They are
 laid out from compiled content by number, never by address, with no request,
 history entry or visit.

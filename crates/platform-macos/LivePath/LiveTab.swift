@@ -11,6 +11,8 @@ final class LiveTab {
     private let hub: LiveHub
     private var session: PageSession?
     private(set) var shown: LivePage?
+    /// Counts frames that changed the visible page, for its miniature.
+    private(set) var drawn = 0
     private var pending: String?
     private var failure: LiveFailure?
     private var history = (back: false, forward: false)
@@ -141,8 +143,10 @@ final class LiveTab {
         case EffectCommit:
             guard let next = LivePage(effect) else { throw PageFailure.output }
             (shown, pending, failure, replaced) = (next, nil, nil, true)
+            drawn += 1
         case EffectShow:
             guard shown?.show(effect) == true else { throw PageFailure.output }
+            drawn += 1
         case EffectDiscard: shown?.discard(step.operation)
         case EffectMove:
             settleBundled()
@@ -190,6 +194,12 @@ final class LiveTab {
     }
 
     // MARK: Output
+
+    /// A picture of the live page from the frames it holds, or nil for a
+    /// bundled page. It asks the session for nothing.
+    func sketch(top: CGFloat) -> Sketch? {
+        shown.map { Sketch(bands: $0.pictures, page: NSSize(width: CGFloat(size.width), height: $0.height), top: top) }
+    }
 
     private func publish(replaced: Bool) {
         if let frame = visible(replaced: replaced) { page?.install(frame) }

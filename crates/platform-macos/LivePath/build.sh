@@ -1,5 +1,5 @@
 #!/bin/sh
-# Package Field Notes with the page session, both services and one broker
+# Package the browser with the page session, both services and one broker
 # child (ADR 244). No build here holds a network permission.
 # usage: build.sh replies|sockets|access [--checks] [--signed]
 # Neither `make browser` nor `make local-browser` runs or needs this.
