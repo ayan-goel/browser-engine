@@ -65,6 +65,8 @@ The batch with the picked local file stayed off main. At `b65628e` the
 Mac suite failed a [bound broker study](decisions/131-bound-broker.md) that
 closed its own child's input. At `f6e2a42` that passed, but the local
 file check found a trace after a picked file. Both runs count as failures.
+The trace was a real delay in deleting the open panel's folder setting. Its
+fix and evidence are recorded separately in this log.
 
 ## Effects on explicit grid items
 
