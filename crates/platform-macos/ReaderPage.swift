@@ -73,6 +73,14 @@ final class ReaderPage: NSView {
         return current
     }
 
+    /// Page pixels under a rectangle of this view, as last drawn.
+    func pixels(in rect: NSRect) -> CGImage? {
+        guard let bitmap, bounds.width > 0 else { return nil }
+        let scale = CGFloat(bitmap.width) / bounds.width
+        let box = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale)
+        return bitmap.cropping(to: box.integral)
+    }
+
     /// The bundled reader always has its whole layout.
     var drawn: Int {
         #if LIVE_PATH

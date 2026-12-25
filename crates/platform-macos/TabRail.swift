@@ -20,19 +20,51 @@ final class RailRow: RowButton {
     }
 }
 
+/// Stops only where a tab begins, so none is ever cut under the window buttons.
+private final class RowClip: NSClipView {
+    var stops: [CGFloat] = [0]
+
+    override func constrainBoundsRect(_ proposed: NSRect) -> NSRect {
+        let y = stops.first { $0 >= proposed.minY - 0.5 } ?? stops.last ?? 0
+        return NSRect(x: 0, y: y, width: proposed.width, height: proposed.height)
+    }
+}
+
+/// Turns the wheel into whole tabs.
+private final class RowScroll: NSScrollView {
+    private var travel: CGFloat = 0
+
+    override func scrollWheel(with event: NSEvent) {
+        guard let clip = contentView as? RowClip else { return }
+        if event.phase == .began { travel = 0 }
+        travel -= event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 24)
+        while abs(travel) >= 24 {
+            let now = clip.bounds.minY
+            let next = travel > 0 ? clip.stops.first { $0 > now + 0.5 } : clip.stops.last { $0 < now - 0.5 }
+            travel -= travel > 0 ? 24 : -24
+            if let next { clip.scroll(to: NSPoint(x: 0, y: next)) }
+        }
+        reflectScrolledClipView(clip)
+    }
+}
+
 /// Every open page, in one column. Beside a page it is part of the window. In
 /// a narrow window the same column opens over the page, so tabs have a
 /// single owner.
 final class TabRail: Plate {
     static let width: CGFloat = 148
     private static let row: CGFloat = 44
+    /// Height of the count of tabs above or below the ones in view.
+    private static let edge: CGFloat = 20
 
     private weak var owner: ReaderWindow?
     private let privateMode: Bool
     let toggle: SymbolButton
     let newTab: RailRow
     let close: SymbolButton
-    let scroll = NSScrollView()
+    let scroll: NSScrollView = RowScroll()
+    private let clip = RowClip()
+    let above = TabRail.count(), below = TabRail.count()
     private let list = Plate()
     let heading = NSTextField(labelWithString: "Private")
     private let note = NSTextField(wrappingLabelWithString: "Visits, closed tabs and page pictures are not kept.")
@@ -55,14 +87,15 @@ final class TabRail: Plate {
         note.font = Face.text(11)
         note.textColor = Tone.detail
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
-        scroll.scrollerStyle = .overlay
+        clip.drawsBackground = false
+        scroll.contentView = clip
+        clip.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(moved), name: NSView.boundsDidChangeNotification, object: clip)
         scroll.documentView = list
         scroll.setAccessibilityLabel("Tabs")
         list.addSubview(close)
         // Subview order is the reading order for assistive clients.
-        for view in [toggle, heading, note, scroll, newTab] as [NSView] { addSubview(view) }
+        for view in [toggle, heading, note, above, scroll, below, newTab] as [NSView] { addSubview(view) }
         for label in [heading, note] { label.isHidden = !privateMode }
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
@@ -70,6 +103,16 @@ final class TabRail: Plate {
     }
 
     required init?(coder: NSCoder) { nil }
+
+    private static func count() -> NSTextField {
+        let label = NSTextField(labelWithString: "")
+        label.font = Face.text(11)
+        label.textColor = Tone.detail
+        label.isHidden = true
+        return label
+    }
+
+    @objc private func moved() { needsLayout = true }
 
     func add(_ row: TabRow) {
         rows.append(row)
@@ -103,13 +146,17 @@ final class TabRail: Plate {
     /// Whole pages while they fit, then page tops of one height, then titles.
     /// The selected tab keeps its own picture in every form.
     private func arrange(in space: CGFloat) -> CGFloat {
-        let sheets = rows.map(\.whole)
         let chosen = rows.firstIndex { $0.state == .on }
+        // Leave the selected page room for its title and the two counts.
+        let sheets = rows.enumerated().map { index, row -> CGFloat in
+            guard index == chosen, row.whole > 0 else { return row.whole }
+            let room = space - 2 * Self.edge - row.height(sheet: 0)
+            return room < 40 ? 0 : min(row.whole, room.rounded(.down))
+        }
         func total(_ cap: CGFloat) -> CGFloat {
-            zip(rows, sheets).reduce(0) { sum, item in
-                let (row, sheet) = item
-                if sheet == 0 { return sum + Self.row }
-                return sum + row.height(sheet: row.state == .on ? sheet : min(sheet, cap))
+            rows.indices.reduce(0) { sum, index in
+                let sheet = index == chosen ? sheets[index] : min(sheets[index], cap)
+                return sum + (sheet == 0 ? rows[index].titleHeight : rows[index].height(sheet: sheet))
             }
         }
         var cap = Miniatures.tallest
@@ -125,7 +172,7 @@ final class TabRail: Plate {
         for (index, row) in rows.enumerated() {
             let sheet = index == chosen ? sheets[index] : min(sheets[index], cap)
             row.form = sheet == 0 ? .title : .picture(sheet)
-            let height = sheet == 0 ? Self.row : row.height(sheet: sheet)
+            let height = sheet == 0 ? row.titleHeight : row.height(sheet: sheet)
             row.frame = NSRect(x: 0, y: y, width: Self.width, height: height)
             y += height
         }
@@ -147,14 +194,41 @@ final class TabRail: Plate {
         // A picture can arrive after its tab was brought into view. Growing
         // rows must not then push the selected tab back out.
         let selected = rows.first { $0.state == .on }
-        let shown = selected.map { $0.bounds.height > 0 && $0.visibleRect.height >= $0.bounds.height - 1 } ?? false
+        let shown = selected.map { $0.bounds.height > 0 && $0.visibleRect.contains($0.bounds) } ?? false
         let content = arrange(in: space)
-        scroll.frame = NSRect(x: 0, y: top, width: bounds.width, height: min(content, space))
         list.frame = NSRect(x: 0, y: 0, width: bounds.width, height: content)
         if let selected {
-            close.frame = NSRect(x: bounds.width - 44, y: selected.frame.maxY - 44, width: 44, height: 44)
-            if shown { list.scrollToVisible(selected.frame) }
+            let place = selected.closing
+            close.frame = place.frame.offsetBy(dx: 0, dy: selected.frame.minY)
+            close.center = place.center
         }
-        newTab.frame = NSRect(x: 0, y: scroll.frame.maxY, width: bounds.width, height: Self.row)
+        fit(top, space, content)
+        if shown, let selected, content > space {
+            list.scrollToVisible(selected.frame)
+            fit(top, space, content)
+        }
+    }
+
+    /// Show whole tabs only, and say how many are out of view on each side.
+    private func fit(_ top: CGFloat, _ space: CGFloat, _ content: CGFloat) {
+        let crowded = content > space
+        // The first count uses the gap under the window buttons.
+        let start = crowded ? top + Self.edge - 8 : top
+        let room = crowded ? space - 2 * Self.edge + 8 : space
+        let tops = rows.map(\.frame.minY)
+        let last = tops.first { content - $0 <= room } ?? tops.last ?? 0
+        clip.stops = crowded ? tops.filter { $0 <= last } : [0]
+        let origin = clip.constrainBoundsRect(clip.bounds).minY
+        let end = rows.map(\.frame.maxY).last { $0 <= origin + room + 0.5 } ?? min(content, origin + room)
+        scroll.frame = NSRect(x: 0, y: start, width: bounds.width, height: crowded ? end - origin : content)
+        if clip.bounds.minY != origin { clip.scroll(to: NSPoint(x: 0, y: origin)) }
+        for (label, hidden, word) in [(above, rows.filter { $0.frame.maxY <= origin + 0.5 }.count, "above"),
+                                      (below, rows.filter { $0.frame.minY >= end - 0.5 }.count, "below")] {
+            label.isHidden = !crowded || hidden == 0
+            label.stringValue = "\(hidden) more \(word)"
+        }
+        above.frame = NSRect(x: 14, y: start - Self.edge + 2, width: bounds.width - 20, height: 15)
+        below.frame = NSRect(x: 14, y: bounds.height - Self.row - Self.edge + 3, width: bounds.width - 20, height: 15)
+        newTab.frame = NSRect(x: 0, y: crowded ? bounds.height - Self.row : scroll.frame.maxY, width: bounds.width, height: Self.row)
     }
 }

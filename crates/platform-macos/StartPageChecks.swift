@@ -90,8 +90,10 @@ enum StartPageChecks {
     }
 
     private static func checkSizes() async throws {
+        let records = try await ChromeCapture.Records()
+        defer { records.remove() }
         for privateMode in [false, true] {
-            let host = ReaderWindow(privateMode: privateMode, start: true)
+            let host = ReaderWindow(privateMode: privateMode, library: records.store, start: true)
             defer { host.window.close() }
             let name = privateMode ? "private-start" : "start"
             for (width, height, suffix) in [(1052, 781, ""), (440, 744, "-compact"), (440, 300, "-minimum"), (1720, 1000, "-large")] {

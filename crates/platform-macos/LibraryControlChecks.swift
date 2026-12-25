@@ -138,26 +138,35 @@ enum LibraryControlChecks {
             throw Failure("Clear retained saved records")
         }
         try capture(second, "empty", .aqua)
-        try click(second, "Reset Preferences…")
-        try click(second, "Reset Preferences")
+        // Resetting both preferences belongs to Settings alone.
+        guard buttons(second.content, "Reset Preferences…").isEmpty else { throw Failure("History offers a reset") }
+        second.dismiss()
+        host.showSettings()
+        guard let settings = host.librarySheet, settings.settings else { throw Failure("Missing Settings") }
+        try click(settings, "Reset Preferences…")
+        try click(settings, "Reset Preferences")
         await LibraryChecks.waitForWrites(store)
         guard store.state?.recording == false, store.state?.restoring == false else {
             throw Failure("Preferences did not reset")
         }
-        try click(second, "Record history")
+        settings.dismiss()
+        host.showLibrary()
+        guard let third = host.librarySheet else { throw Failure("Missing third sheet") }
+        select(third, .history)
+        try click(third, "Record history")
         await LibraryChecks.waitForWrites(store)
-        select(second, .tabs)
-        try click(second, "Allow saving tabs")
+        select(third, .tabs)
+        try click(third, "Allow saving tabs")
         await LibraryChecks.waitForWrites(store)
         guard store.state?.recording == true, store.state?.restoring == true else {
             throw Failure("Opt-in controls did not update both settings")
         }
-        try click(second, "Allow saving tabs")
-        try click(second, "Stop Saving Tabs")
+        try click(third, "Allow saving tabs")
+        try click(third, "Stop Saving Tabs")
         await LibraryChecks.waitForWrites(store)
-        select(second, .bookmarks)
-        try click(second, "Remove")
-        try click(second, "Remove Bookmark")
+        select(third, .bookmarks)
+        try click(third, "Remove")
+        try click(third, "Remove Bookmark")
         await LibraryChecks.waitForWrites(store)
         guard store.state?.bookmarks.isEmpty == true, store.state?.restoring == false else {
             throw Failure("Removal or reset failed")

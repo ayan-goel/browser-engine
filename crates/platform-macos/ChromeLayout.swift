@@ -62,6 +62,18 @@ extension NSWindow {
     }
 }
 
+extension NSWindow {
+    /// The middle of the native buttons, from the top of the window. AppKit
+    /// places them, so the first row follows and never moves them.
+    var buttonCenter: CGFloat {
+        guard let button = standardWindowButton(.closeButton), !button.isHidden, let frame = contentView?.superview,
+              !styleMask.contains(.fullScreen) else { return 22 }
+        let box = button.convert(button.bounds, to: frame)
+        let center = frame.isFlipped ? box.midY : frame.bounds.height - box.midY
+        return (12...32).contains(center) ? center : 22
+    }
+}
+
 extension ReaderWindow {
     var compactChrome: Bool { layout.compact }
     var drawerOpen: Bool { layout.drawerOpen }
@@ -139,6 +151,7 @@ extension ReaderWindow {
         rail.isHidden = compact && !layout.drawerOpen
         rail.frame = NSRect(x: 0, y: 0, width: TabRail.width, height: size.height)
         rail.toggle.isHidden = !compact
+        rail.toggle.center = window.buttonCenter
         rail.setAccessibilityModal(layout.drawerOpen)
         layout.outside.isHidden = !layout.drawerOpen
         layout.outside.frame = NSRect(origin: .zero, size: size)

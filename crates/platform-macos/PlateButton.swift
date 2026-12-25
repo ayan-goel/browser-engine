@@ -1,20 +1,23 @@
 import AppKit
 
 /// A titled command. Most are words alone. A filled one commits a reviewed
-/// change, and an outlined one acts on the row around it. The pointer
-/// target stays 44 pt high.
+/// change, an outlined one acts on the row around it, and a quiet one stays
+/// below the title beside it. The pointer target stays 44 pt high.
 class PlateButton: ChromeButton {
-    enum Look { case filled, outlined, plain }
-    var look = Look.plain { didSet { needsDisplay = true } }
+    enum Look { case filled, outlined, plain, quiet }
+    var look = Look.plain { didSet { invalidateIntrinsicContentSize(); needsDisplay = true } }
     /// Set only by a row whose own background is not the ordinary one.
     var ink: NSColor = Tone.text { didSet { needsDisplay = true } }
+    /// Lines the title up with the window buttons in a first row.
+    var center: CGFloat? { didSet { needsDisplay = true } }
+    private var middle: CGFloat { center ?? bounds.midY }
     override var rounding: CGFloat { 2 }
-    override var plate: NSRect { bounds.insetBy(dx: 0, dy: max(0, (bounds.height - 28) / 2)) }
+    override var plate: NSRect { NSRect(x: 0, y: middle - 14, width: bounds.width, height: 28).intersection(bounds) }
 
-    private var face: NSFont { Face.text() }
+    private var face: NSFont { Face.text(look == .quiet ? 11 : 13) }
     override var title: String { didSet { invalidateIntrinsicContentSize() } }
     override var intrinsicContentSize: NSSize {
-        NSSize(width: title.width(face) + (look == .plain ? 12 : 28), height: 44)
+        NSSize(width: title.width(face) + (look == .plain || look == .quiet ? 12 : 28), height: 44)
     }
 
     override init(_ title: String, _ target: AnyObject?, _ action: Selector?) {
@@ -35,10 +38,10 @@ class PlateButton: ChromeButton {
         case .outlined:
             color.setStroke()
             NSBezierPath(rect: plate.insetBy(dx: 0.5, dy: 0.5)).stroke()
-        case .plain:
-            if pressed { paintPlate(Tone.hover) }
+        case .plain, .quiet:
+            if pressed { paintPlate(Tone.hover) } else if look == .quiet, isEnabled { color = Tone.detail }
         }
-        title.draw(in: bounds, face, color, .center)
+        title.draw(in: NSRect(x: 0, y: middle - 22, width: bounds.width, height: 44), face, color, .center)
     }
 }
 

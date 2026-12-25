@@ -99,6 +99,10 @@ final class SymbolButton: ChromeButton {
     private let glow: NSColor
     var symbol: String { didSet { needsDisplay = true } }
     var size: CGFloat = 15
+    /// Where the symbol sits when it lines up with something other than the
+    /// middle of its target. The target itself never shrinks.
+    var center: CGFloat? { didSet { needsDisplay = true } }
+    private var middle: CGFloat { center ?? bounds.midY }
 
     init(_ symbol: String, _ title: String, _ target: AnyObject?, _ action: Selector?,
          tint: NSColor = Tone.text, glow: NSColor = Tone.hover) {
@@ -114,11 +118,12 @@ final class SymbolButton: ChromeButton {
     required init?(coder: NSCoder) { nil }
     override var intrinsicContentSize: NSSize { NSSize(width: 44, height: 44) }
     override var plate: NSRect {
-        NSRect(x: bounds.midX - 16, y: bounds.midY - 16, width: 32, height: 32).intersection(bounds)
+        let half = min(16, middle, bounds.height - middle)
+        return NSRect(x: bounds.midX - half, y: middle - half, width: 2 * half, height: 2 * half)
     }
 
     override func draw(_ dirtyRect: NSRect) {
         if isEnabled && (hovered || isHighlighted) { paintPlate(glow) }
-        Symbol.draw(symbol, in: bounds, isEnabled ? tint : Tone.disabled, size: size)
+        Symbol.draw(symbol, in: NSRect(x: 0, y: middle - 22, width: bounds.width, height: 44), isEnabled ? tint : Tone.disabled, size: size)
     }
 }

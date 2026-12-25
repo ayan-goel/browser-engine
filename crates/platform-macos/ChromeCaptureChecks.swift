@@ -5,6 +5,23 @@ import AppKit
 enum ChromeCapture {
     typealias Failure = ReaderChecks.Failure
 
+    /// The app always has records, so pictures need them too. A window without
+    /// any hides Bookmark and Library, which no person will ever see.
+    @MainActor
+    final class Records {
+        let store: LibraryStore
+        private let root: URL
+
+        init() async throws {
+            root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            store = LibraryStore { [root] in root }
+            await LibraryChecks.waitForWrites(store)
+        }
+
+        func remove() { try? FileManager.default.removeItem(at: root) }
+    }
+
     static func save(_ host: ReaderWindow, _ name: String, width: CGFloat, height: CGFloat,
                      dark: Bool = false) throws {
         // A private window keeps its own appearance in both.

@@ -120,13 +120,18 @@ final class ReaderText: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         if let frame = try? page?.snapshot() {
-            Tone.signal.withAlphaComponent(0.2).setFill()
+            // The page looks the same in both appearances, and so does this.
+            Tone.mark.withAlphaComponent(0.2).setFill()
             for rect in hits { frame.viewRect(rect).intersection(dirtyRect).fill() }
         }
         guard let selection, let frame = try? page?.snapshot(), let map else { return }
-        NSColor.selectedTextBackgroundColor.withAlphaComponent(0.48).setFill()
-        for rect in map.rectangles(selection) {
-            frame.viewRect(rect).intersection(dirtyRect).fill()
+        for rect in map.rectangles(selection).map(frame.viewRect) {
+            guard search != nil else {
+                NSColor.selectedTextBackgroundColor.withAlphaComponent(0.48).setFill()
+                rect.intersection(dirtyRect).fill()
+                continue
+            }
+            FindMark.draw(page?.pixels(in: rect), in: rect)
         }
     }
 

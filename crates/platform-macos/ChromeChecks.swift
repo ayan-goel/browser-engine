@@ -6,7 +6,9 @@ enum ChromeChecks {
     typealias Failure = ReaderChecks.Failure
 
     static func run() async throws {
-        let host = ReaderWindow()
+        let records = try await ChromeCapture.Records()
+        defer { records.remove() }
+        let host = ReaderWindow(library: records.store)
         defer { host.window.close() }
         try checkFrame(host)
         try await checkCrowd(host)
@@ -59,14 +61,19 @@ enum ChromeChecks {
         let chosen = host.currentTab.button
         guard rows.count == 16, rows.last === chosen, chosen.visibleRect.contains(chosen.bounds),
               rows.first?.visibleRect.intersects(rows[0].bounds) == false, rows.allSatisfy({ $0.frame.height >= 44 }),
-              rows.allSatisfy({ $0.detail != nil }) else {
-            throw Failure("Crowded rail lost the selected tab, its size or its details")
+              rows.allSatisfy({ $0.detail != nil }), !host.rail.above.isHidden, host.rail.below.isHidden,
+              host.rail.above.stringValue == "\(rows.filter { !$0.visibleRect.intersects($0.bounds) }.count) more above",
+              // Only whole tabs may show, so none is cut at either edge.
+              rows.allSatisfy({ !$0.visibleRect.intersects($0.bounds) || $0.visibleRect.contains($0.bounds) }) else {
+            let seen = rows.map { Int($0.visibleRect.intersection($0.bounds).height) }, whole = rows.map { Int($0.bounds.height) }
+            throw Failure("Crowded tabs are cut or miscounted: \(seen) of \(whole), \(host.rail.above.stringValue)")
         }
         for dark in [false, true] { try ChromeCapture.save(host, "crowded", width: 1052, height: 781, dark: dark) }
         rows[1].performClick(nil)
         guard host.currentTab.button === rows[1], rows[1].state == .on, chosen.state == .off,
               rows[1].visibleRect.contains(rows[1].bounds),
-              rows[1].frame.contains(host.rail.close.frame), host.rail.close.frame.height >= 44 else {
+              rows[1].frame.contains(host.rail.close.frame), host.rail.close.frame.height >= 44,
+              host.rail.below.isHidden == false, host.rail.below.stringValue.hasSuffix("more below") else {
             throw Failure("Rail click missed its tab")
         }
         while host.tabCount > 3 { host.rail.close.performClick(nil) }

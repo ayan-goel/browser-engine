@@ -39,7 +39,9 @@ own picture:
 2. The top of each page, once the whole pages no longer fit.
 3. Two lines of text in a 44 pt row, once a page top would be under 28 pt.
 
-Only the third form scrolls. Shrinking every picture was rejected, because a
+Only the third form scrolls, by whole tabs, and it says how many more are above
+or below. A title may wrap, and a selected one never loses words to its close
+control.  Shrinking every picture was rejected, because a
 page under 60 pt wide is an unreadable smudge and the target shrinks with it.
 
 ## Trusted rows
@@ -57,6 +59,15 @@ because a draft would then open something nobody asked for.
 
 The permanent Offline label and the Home button are gone from the window. The
 first never changed, and Home stays in the Document menu.
+
+Find paints the current result in white on the signal color, whatever the
+page's own colors are, and tints the others. A tint alone left the current word
+the hardest to read on a dark header.
+
+The first row follows the middle of the native window buttons, which AppKit
+places. Library shows one section at a time in bold, keeps the only line for its
+search field and sets row actions smaller than page names. Resetting both
+preferences is offered in Settings alone.
 
 ## Rulers
 

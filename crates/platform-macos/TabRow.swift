@@ -50,7 +50,8 @@ final class TabRow: RowButton {
     var whole: CGFloat {
         if start { return 64 }
         guard let sketch, sketch.image != nil else { return 0 }
-        return min(Miniatures.tallest, max(28, sketch.page.height * scale))
+        // Whole points keep every tab's edge sharp and exactly in view.
+        return min(Miniatures.tallest, max(28, (sketch.page.height * scale).rounded()))
     }
 
     private var scale: CGFloat { sketch.map { Miniatures.width / $0.page.width } ?? 0 }
@@ -58,15 +59,34 @@ final class TabRow: RowButton {
     /// The selected row leaves space for its close control.
     private var textWidth: CGFloat { chosen ? 88 : 120 }
 
-    private var titleLines: Int {
-        detail == nil ? title.lines(Face.text(11, bold: chosen), width: textWidth, limit: 2) : 1
+    /// Selecting a tab narrows its title for the close control. It may then
+    /// take a third line, so that being selected never cuts a title short.
+    private var titleLines: Int { title.lines(Face.text(11, bold: chosen), width: textWidth, limit: chosen ? 3 : 2) }
+    private var textHeight: CGFloat { 14 * CGFloat(titleLines + (detail == nil ? 0 : 1)) }
+
+    /// The same space follows every tab, whatever its form.
+    func height(sheet: CGFloat) -> CGFloat { Self.sheetTop + sheet + 5 + textHeight + 9 }
+    var titleHeight: CGFloat { max(44, textHeight + 16) }
+
+    private var captionTop: CGFloat {
+        if case .picture(let height) = form { return Self.sheetTop + height + 5 }
+        return floor((bounds.height - textHeight) / 2)
     }
 
-    /// A selected row always has two lines of room, so its close control
-    /// keeps a 44 pt target beside the title.
-    func height(sheet: CGFloat) -> CGFloat {
-        let lines = titleLines + (detail == nil ? 0 : 1)
-        return Self.sheetTop + sheet + 5 + 14 * CGFloat(chosen ? 2 : lines) + 9
+    /// The close control's target in this row, and its symbol's place on the
+    /// first line of the title.
+    var closing: (frame: NSRect, center: CGFloat) {
+        let top = bounds.height - 44
+        return (NSRect(x: bounds.width - 44, y: top, width: 44, height: 44), captionTop + 7 - top)
+    }
+
+    /// The first CSS row in a sheet of this height. A short window can crop
+    /// the selected page further, and its place must stay in the picture.
+    private func start(_ height: CGFloat) -> CGFloat {
+        guard chosen, let view, let sketch, scale > 0 else { return first }
+        let reach = height / scale
+        guard sketch.page.height > reach + 1 else { return 0 }
+        return min(max(0, view.lowerBound - reach / 4), sketch.page.height - reach)
     }
 
     // MARK: Drawing
@@ -82,9 +102,7 @@ final class TabRow: RowButton {
         let ink = chosen ? Tone.text : Tone.railDetail
         let font = Face.text(11, bold: chosen)
         guard case .picture(let height) = form else {
-            let lines = titleLines + (detail == nil ? 0 : 1)
-            let top = floor((bounds.height - 14 * CGFloat(lines)) / 2)
-            caption(at: top, ink, font)
+            caption(at: captionTop, ink, font)
             return
         }
         let box = sheet(height)
@@ -96,10 +114,10 @@ final class TabRow: RowButton {
             box.fill()
             // Fade a page from the moment it is being replaced until the
             // picture of the next one is ready.
-            sketch?.draw(from: first, in: box, alpha: waiting || stale ? 0.35 : 1)
+            sketch?.draw(from: start(height), in: box, alpha: waiting || stale ? 0.35 : 1)
         }
         if chosen, !start { place(in: box) }
-        caption(at: box.maxY + 5, ink, font)
+        caption(at: captionTop, ink, font)
     }
 
     private func caption(at top: CGFloat, _ ink: NSColor, _ font: NSFont) {
@@ -110,14 +128,15 @@ final class TabRow: RowButton {
 
     /// Frame the part of the page on screen, and mark each find result.
     private func place(in box: NSRect) {
+        let origin = start(box.height)
         Tone.signal.setFill()
         for row in marks {
-            let y = box.minY + (row - first) * scale
+            let y = box.minY + (row - origin) * scale
             if box.minY...box.maxY ~= y { NSRect(x: box.maxX + 6, y: y - 1, width: 6, height: 2).fill() }
         }
         guard let view else { return }
-        let top = max(box.minY, box.minY + (view.lowerBound - first) * scale)
-        let end = min(box.maxY, box.minY + (view.upperBound - first) * scale)
+        let top = max(box.minY, box.minY + (view.lowerBound - origin) * scale)
+        let end = min(box.maxY, box.minY + (view.upperBound - origin) * scale)
         guard end > top else { return }
         let frame = NSBezierPath(rect: NSRect(x: box.minX - 2, y: top - 2, width: box.width + 4, height: end - top + 4))
         frame.lineWidth = 2
@@ -141,7 +160,7 @@ final class TabRow: RowButton {
         let box = sheet(height)
         let point = convert(event.locationInWindow, from: nil)
         guard !inside || box.contains(point) else { return false }
-        let row = first + (min(max(point.y, box.minY), box.maxY) - box.minY) / scale
+        let row = start(height) + (min(max(point.y, box.minY), box.maxY) - box.minY) / scale
         move(row - (view.upperBound - view.lowerBound) / 2)
         return true
     }

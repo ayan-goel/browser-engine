@@ -43,6 +43,9 @@ class FieldPlate: NSView {
     let field: NSTextField
     /// The address reads as plain text until it is edited.
     private let quiet: Bool
+    /// Text lines up with the controls beside it, not always the middle.
+    var center: CGFloat? { didSet { needsLayout = true; needsDisplay = true } }
+    private var middle: CGFloat { center ?? bounds.midY }
     override var isFlipped: Bool { true }
 
     init(_ field: NSTextField, quiet: Bool = false) {
@@ -63,7 +66,7 @@ class FieldPlate: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard focused || !quiet else { return }
         (focused ? Tone.text : Tone.line).setFill()
-        NSRect(x: 0, y: bounds.midY + 13, width: bounds.width, height: focused ? 2 : 1).fill()
+        NSRect(x: 0, y: middle + 13, width: bounds.width, height: focused ? 2 : 1).fill()
     }
 
     override func layout() {
@@ -71,7 +74,7 @@ class FieldPlate: NSView {
         let height = field.intrinsicContentSize.height
         // A borderless field insets its text by two points. Pull it back so
         // that the words, not the frame, line up with the page.
-        field.frame = NSRect(x: -2, y: floor((bounds.height - height) / 2), width: bounds.width + 4, height: height)
+        field.frame = NSRect(x: -2, y: floor(middle - height / 2), width: bounds.width + 2, height: height)
     }
 
     override func resetCursorRects() { addCursorRect(bounds, cursor: .iBeam) }

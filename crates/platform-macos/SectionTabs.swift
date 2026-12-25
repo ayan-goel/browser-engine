@@ -1,6 +1,7 @@
 import AppKit
 
-/// The Library's three sections as words. Each is a radio button to an
+/// The Library's three sections as words, the open one bold. A line belongs to the search field
+/// below, and two would compete. Each is a radio button to an
 /// assistive client, and ⌘1 to ⌘3 choose them in the sheet.
 final class SectionTabs: NSView {
     weak var target: AnyObject?
@@ -25,6 +26,7 @@ final class SectionTabs: NSView {
 
     private func mark() {
         for (index, button) in buttons.enumerated() { button.state = index == selectedSegment ? .on : .off }
+        needsLayout = true
     }
 
     @objc private func choose(_ sender: SectionButton) {
@@ -43,7 +45,7 @@ final class SectionTabs: NSView {
         super.layout()
         var x: CGFloat = -10
         for button in buttons {
-            let width = button.title.width(Face.text(bold: true)) + 20
+            let width = button.title.width(Face.text(bold: button.state == .on)) + 20
             button.frame = NSRect(x: x, y: 0, width: width, height: bounds.height)
             x += width + 4
         }
@@ -65,10 +67,6 @@ private final class SectionButton: ChromeButton {
     override func draw(_ dirtyRect: NSRect) {
         let on = state == .on
         if hovered && !on { paintPlate(Tone.hover) }
-        // From one edge, so a name never shifts as its weight changes.
         title.draw(in: bounds.insetBy(dx: 10, dy: 0), Face.text(bold: on), on ? Tone.text : Tone.detail)
-        guard on else { return }
-        Tone.text.setFill()
-        NSRect(x: 10, y: bounds.midY + 13, width: bounds.width - 20, height: 2).fill()
     }
 }

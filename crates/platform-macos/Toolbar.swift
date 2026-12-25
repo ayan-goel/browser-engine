@@ -53,8 +53,16 @@ final class Toolbar: Plate {
 
     required init?(coder: NSCoder) { nil }
 
-    func arrange(compact: Bool, canPin: Bool) {
+    /// The first row lines up with the native window buttons.
+    private var center: CGFloat = 22
+
+    func arrange(compact: Bool, canPin: Bool, center: CGFloat) {
         self.compact = compact
+        self.center = center
+        for button in [back, forward, reload, more, bookmark, library] { button?.center = compact ? 22 : center }
+        for button in [newTab, toggle] { button.center = center }
+        address.center = compact ? 22 : center
+        tabs.center = center
         height.constant = compact ? Self.compactHeight : ChromeLayout.header
         for view in [tabs, newTab, more] as [NSView] { view.isHidden = !compact }
         // Beside the tab column, that column names the private window. The
@@ -115,17 +123,19 @@ final class Toolbar: Plate {
         }
         for button in [library, bookmark] { button?.isHidden = compact }
         let start = compact ? Self.compactIndent : Self.indent
-        end -= 8
+        // Text keeps a wider margin from the window's edge than a button does.
+        end -= end == width ? 16 : 8
+        let lift = compact ? 0 : center - 22
         if !compact, !mode.isHidden {
             let label = mode.intrinsicContentSize.width
-            mode.frame = NSRect(x: end - label, y: row, width: label, height: 44)
+            mode.frame = NSRect(x: end - label, y: 0, width: label, height: 2 * center)
             end -= label + 16
         }
         if !destination.isHidden {
             // The address always keeps most of the row.
             let room = floor((end - start) * 0.4)
             let label = min(room, destination.stringValue.width(Face.text(11)) + 6)
-            destination.frame = NSRect(x: end - label, y: row + 15, width: label, height: 15)
+            destination.frame = NSRect(x: end - label, y: row + 15 + lift, width: label, height: 15)
             end -= label + 16
         }
         address.frame = NSRect(x: start, y: row, width: max(0, end - start), height: 44)
@@ -136,7 +146,7 @@ final class Toolbar: Plate {
         var left: CGFloat = toggle.isHidden ? 96 : 132
         if !mode.isHidden {
             let label = mode.intrinsicContentSize.width
-            mode.frame = NSRect(x: left, y: 0, width: label, height: 44)
+            mode.frame = NSRect(x: left, y: 0, width: label, height: 2 * center)
             left += label + 12
         }
         tabs.frame = NSRect(x: left, y: 0, width: max(0, width - 48 - left), height: 44)
@@ -164,6 +174,7 @@ final class ModeLabel: NSTextField {
 final class TabChip: ChromeButton {
     var count = 0 { didSet { rename() } }
     var page = "" { didSet { needsDisplay = true } }
+    var center: CGFloat = 22 { didSet { needsDisplay = true } }
 
     init(owner: ReaderWindow) {
         super.init("", owner, #selector(owner.openDrawer))
@@ -171,7 +182,8 @@ final class TabChip: ChromeButton {
     }
 
     required init?(coder: NSCoder) { nil }
-    override var plate: NSRect { bounds.insetBy(dx: 0, dy: 6) }
+    private var line: CGFloat { center - 22 }
+    override var plate: NSRect { NSRect(x: 0, y: line + 7, width: bounds.width, height: 30) }
 
     private func rename() {
         title = count == 1 ? "1 tab" : "\(count) tabs"
@@ -182,11 +194,11 @@ final class TabChip: ChromeButton {
     override func draw(_ dirtyRect: NSRect) {
         if hovered || isHighlighted { paintPlate(Tone.hover) }
         let label = title.width(Face.text(11))
-        page.draw(in: NSRect(x: 4, y: 0, width: bounds.width - label - 40, height: bounds.height),
+        page.draw(in: NSRect(x: 4, y: line, width: bounds.width - label - 40, height: bounds.height),
                   Face.text(bold: true), Tone.text)
-        title.draw(in: NSRect(x: bounds.width - label - 24, y: 1, width: label, height: bounds.height),
+        title.draw(in: NSRect(x: bounds.width - label - 24, y: line + 1, width: label, height: bounds.height),
                    Face.text(11), Tone.detail)
-        Symbol.draw("chevron.down", in: NSRect(x: bounds.width - 20, y: 1, width: 14, height: bounds.height),
+        Symbol.draw("chevron.down", in: NSRect(x: bounds.width - 20, y: line + 1, width: 14, height: bounds.height),
                     Tone.detail, size: 8)
     }
 }
