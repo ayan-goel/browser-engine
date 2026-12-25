@@ -13,7 +13,6 @@ final class GalleyButton: RowButton {
         }
     }
     fileprivate var picked: CGFloat?
-    fileprivate var titleLines: CGFloat = 1
     override var rounding: CGFloat { 0 }
 
     init(_ page: BundledPage, _ target: StartPage) {
@@ -30,7 +29,7 @@ final class GalleyButton: RowButton {
     var caption: String { read.map(Self.describe) ?? page.key }
 
     var sheet: NSRect {
-        let top = 12 + 16 * titleLines + 24
+        let top: CGFloat = 36
         let length = sketch.map { $0.page.height * bounds.width / $0.page.width } ?? 0
         return NSRect(x: 0, y: top, width: bounds.width, height: max(0, min(bounds.height - top, length)))
     }
@@ -62,9 +61,14 @@ final class GalleyButton: RowButton {
     override var plate: NSRect { sheet.isEmpty ? bounds : sheet }
 
     override func draw(_ dirtyRect: NSRect) {
-        let ink = isEnabled ? Tone.text : Tone.detail
-        title.fill(NSRect(x: 0, y: 12, width: bounds.width, height: 16 * titleLines), Face.text(bold: true), ink, line: 16)
-        caption.draw(in: NSRect(x: 0, y: 12 + 16 * titleLines, width: bounds.width, height: 16), Face.text(11), Tone.detail)
+        // The page below opens with its own title. This line only labels it,
+        // so it stays small, and in a narrow column it says what is new.
+        let line = NSRect(x: 0, y: 12, width: bounds.width, height: 16)
+        let face = Face.text(11)
+        if title.width(face) + caption.width(face) + 12 <= bounds.width {
+            title.draw(in: line, face, Tone.detail)
+            caption.draw(in: line, face, Tone.detail, .right)
+        } else { caption.draw(in: line, face, Tone.detail) }
         guard let sketch, !sheet.isEmpty else { return }
         NSColor.white.setFill()
         sheet.fill()
@@ -173,10 +177,7 @@ final class StartPage: Plate {
         let small = bounds.width < 700
         let (margin, gap): (CGFloat, CGFloat) = small ? (16, 12) : (24, 20)
         let width = floor(min(360, (bounds.width - 2 * margin - 2 * gap) / 3))
-        // Titles share one height, so the pages hang from one line.
-        let lines = rows.map { $0.title.lines(Face.text(bold: true), width: width, limit: 2) }.max() ?? 1
         for (index, row) in rows.enumerated() {
-            row.titleLines = CGFloat(lines)
             row.frame = NSRect(x: margin + CGFloat(index) * (width + gap), y: 0, width: max(0, width), height: bounds.height)
             row.needsDisplay = true
         }

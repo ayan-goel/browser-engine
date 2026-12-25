@@ -6,7 +6,9 @@ enum MiniatureChecks {
     typealias Failure = ReaderChecks.Failure
 
     static func run() async throws {
-        let host = ReaderWindow()
+        let records = try await ChromeCapture.Records()
+        defer { records.remove() }
+        let host = ReaderWindow(library: records.store)
         defer { host.window.close() }
         try await checkContents(host)
         try await checkCrowding(host)
@@ -83,7 +85,7 @@ enum MiniatureChecks {
             }
             try await settle(host)
             guard host.rail.rows.allSatisfy({ $0.frame.height >= 44 }), host.rail.newTab.frame.maxY <= host.rail.bounds.height,
-                  host.currentTab.button.visibleRect.height >= host.currentTab.button.bounds.height - 0.5 else {
+                  host.currentTab.button.visibleRect.contains(host.currentTab.button.bounds) else {
                 throw Failure("Crowded tabs lost a target at \(count)")
             }
         }

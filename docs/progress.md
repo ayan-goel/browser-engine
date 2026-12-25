@@ -8,6 +8,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Galley review
+
+**2026-12-25 · Revision 1.02-galley.4 · M7 · D01, B01–B05, B10**
+
+A full-size review of the captures found eight faults, all now corrected.
+
+- Bookmark and Library were missing from most pictures, not from the app. The
+  test windows had no records. Pictures now come from windows that do.
+- Selecting a tab cut its title. It wraps instead, and the close control sits
+  on the title's first line in every tab.
+- Crowded tabs were sliced under the window buttons. The column now stops at
+  whole tabs and counts the rest.
+- Library had two heavy lines, a leftover hint and a reset that belongs to
+  Settings. Row actions are now quieter than page names.
+- The current Find result was the least readable word on a dark page. It is now
+  white on the signal color, at 6.8:1 on any page.
+- The new tab page repeated each title in bold above the page. One small line
+  now labels it.
+- A long address ran to the window's edge.
+
+A second look moved the first row up 2 pt to the middle of the window buttons
+and gave every tab the same space below it. Two older conditions trusted a
+view's visible area, which current macOS no longer clips to the view. The rule
+that keeps the selected tab in view and its check now compare whole rows.
+
 ## Galley in the trial app
 
 **2026-12-25 · Revision 1.02-galley.3 · M4, M7 · D01, B01–B05, N01–N02, S03**

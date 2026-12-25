@@ -7,7 +7,9 @@ enum NoticeChecks {
 
     static func run() async throws {
         let queue = ReaderQueue()
-        let host = ReaderWindow(navigation: queue)
+        let records = try await ChromeCapture.Records()
+        defer { records.remove() }
+        let host = ReaderWindow(library: records.store, navigation: queue)
         defer { host.window.close() }
         host.page.open(LibraryChecks.color)
         await host.page.settle()
@@ -61,6 +63,25 @@ enum NoticeChecks {
         guard host.location.stringValue == LibraryChecks.color else { throw Failure("Stopped page committed late") }
     }
 
+    /// The current result must be the strongest text on this dark header.
+    private static func checkMark(_ host: ReaderWindow) throws {
+        host.window.contentView?.layoutSubtreeIfNeeded()
+        let bitmap = try FocusChecks.pixels(host.page)
+        guard let rect = host.text.hits.first, let frame = try? host.page.snapshot() else { throw Failure("Missing result") }
+        let box = frame.viewRect(rect), scale = CGFloat(bitmap.pixelsWide) / host.page.bounds.width
+        var ground = 0, ink = 0
+        for y in Int(box.minY * scale) + 1..<Int(box.maxY * scale) - 1 {
+            for x in Int(box.minX * scale) + 1..<Int(box.maxX * scale) - 1 {
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                // The bitmap keeps the display's profile, which moves this
+                // saturated color most. The page's teal is far from it.
+                if color.redComponent > 0.5, color.greenComponent < 0.22, color.blueComponent > 0.2 { ground += 1 }
+                if min(color.redComponent, color.greenComponent, color.blueComponent) > 0.92 { ink += 1 }
+            }
+        }
+        guard ground > 200, ink > 50 else { throw Failure("Current result is not white on the signal color: \(ground), \(ink)") }
+    }
+
     private static func checkFailure(_ host: ReaderWindow) async throws {
         host.showFind()
         guard let finder = host.find.field.currentEditor() as? NSTextView else { throw Failure("Missing find editor") }
@@ -68,6 +89,7 @@ enum NoticeChecks {
         guard host.visibleIssue == nil, host.currentTab.button.marks.count == host.text.hits.count, host.text.hits.count > 1 else {
             throw Failure("Find results are not marked on the tab")
         }
+        try checkMark(host)
         try await capture(host, "find")
         host.dismissFind()
         guard host.currentTab.button.marks.isEmpty else { throw Failure("Find marks outlived the search") }

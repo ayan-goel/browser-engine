@@ -4,8 +4,8 @@ import AppKit
 /// has none, because a picture of a page is a record of it.
 @MainActor
 final class Miniatures {
-    static let width: CGFloat = 116
-    static let tallest: CGFloat = 240
+    nonisolated static let width: CGFloat = 116
+    nonisolated static let tallest: CGFloat = 240
     /// Sixteen pictures of long pages fit. Older ones then give way.
     static let budget = 16 << 20
 

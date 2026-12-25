@@ -8,7 +8,9 @@ enum RulerChecks {
     static func run() async throws {
         guard !Rulers.shown else { throw Failure("Rulers were on before anyone asked") }
         defer { Rulers.shown = false }
-        let host = ReaderWindow()
+        let records = try await ChromeCapture.Records()
+        defer { records.remove() }
+        let host = ReaderWindow(library: records.store)
         let start = ReaderWindow(start: true)
         defer { host.window.close(); start.window.close() }
         for window in [host, start] {

@@ -25,7 +25,7 @@ final class LibraryView: NSView {
     }
 
     func connect(_ sheet: LibrarySheet) {
-        header.font = Face.text(bold: true)
+        header.font = Face.text(15, bold: true)
         header.textColor = Tone.text
         header.setContentHuggingPriority(.defaultLow, for: .horizontal)
         done.target = sheet

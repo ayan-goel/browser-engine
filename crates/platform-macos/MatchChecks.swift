@@ -6,7 +6,9 @@ enum MatchChecks {
     typealias Failure = ReaderChecks.Failure
 
     static func run() async throws {
-        let host = ReaderWindow()
+        let records = try await ChromeCapture.Records()
+        defer { records.remove() }
+        let host = ReaderWindow(library: records.store)
         defer { host.window.close() }
         host.window.setContentSize(NSSize(width: 1052, height: 781))
         try await checkList(host)

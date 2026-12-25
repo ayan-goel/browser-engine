@@ -120,9 +120,6 @@ final class LibrarySheet: NSObject, NSTextFieldDelegate {
             content.option("Record history", state.recording) { [weak self] on in
                 self?.apply(.history(on))
             }
-            content.optionBar.addArrangedSubview(content.button("Reset Preferences…") { [weak self] in
-                self?.prompt(.reset)
-            })
         case .tabs:
             content.option("Allow saving tabs", state.restoring) { [weak self] on in
                 if on { self?.apply(.restore(true)) } else { self?.prompt(.disable) }

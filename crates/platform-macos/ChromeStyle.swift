@@ -12,6 +12,10 @@ enum Tone {
     static let hover = strong(0xd9dcdd, 0x424849, 0xc6cacb, 0x424849)
     static let disabled = strong(0x9aa0a2, 0x737a7c, 0x6c7375, 0xaab0b2)
     static let signal = strong(0xb3005e, 0xff7ab8, 0x8a0048, 0xffa6cf)
+    /// The current find result, drawn on the page. A page can be any color,
+    /// so this pair never depends on the appearance or on what lies below.
+    static let mark = fixed(0xb3005e)
+    static let onMark = fixed(0xffffff)
     /// Something failed. The row trades places with its surroundings, which
     /// stays visible without a hue and in either appearance.
     static let inverse = strong(0x17191a, 0xe4e7e8, 0x000000, 0xffffff)

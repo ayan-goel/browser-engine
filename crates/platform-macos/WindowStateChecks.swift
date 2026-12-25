@@ -52,7 +52,9 @@ enum WindowStateChecks {
     }
 
     private static func checkLongAddress() async throws {
-        let host = ReaderWindow()
+        let records = try await ChromeCapture.Records()
+        defer { records.remove() }
+        let host = ReaderWindow(library: records.store)
         defer { host.window.close() }
         let long = LibraryChecks.guide + "#" + String(repeating: "where-the-line-breaks-", count: 12)
         host.page.open(LibraryChecks.guide)
@@ -89,7 +91,7 @@ enum WindowStateChecks {
         let text: [(String, NSColor, NSColor)] = [
             ("text", Tone.text, Tone.bar), ("detail", Tone.detail, Tone.bar), ("tab", Tone.railDetail, Tone.rail),
             ("tab detail", Tone.detail, Tone.rail), ("match", Tone.detail, Tone.hover), ("signal", Tone.signal, Tone.bar),
-            ("failure", Tone.onInverse, Tone.inverse), ("failed address", Tone.inverseDetail, Tone.inverse)
+            ("current match", Tone.onMark, Tone.mark), ("failure", Tone.onInverse, Tone.inverse), ("failed address", Tone.inverseDetail, Tone.inverse)
         ]
         // A private window uses the dark values on its own darker surfaces.
         let hidden: [(String, NSColor, NSColor)] = [

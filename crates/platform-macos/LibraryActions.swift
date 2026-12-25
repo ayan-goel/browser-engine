@@ -71,7 +71,7 @@ extension LibrarySheet {
         } else if section == .history && state.history.count == 1 {
             content.note("Press ⇧⌘R to review this visit for removal.")
         } else {
-            content.note("Open a page in a new tab.")
+            content.note("")
         }
     }
 

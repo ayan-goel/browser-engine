@@ -10,7 +10,7 @@ extension ReaderWindow: NSTextFieldDelegate {
     }
 
     func adaptControls() {
-        toolbar.arrange(compact: compactChrome, canPin: fitsRail)
+        toolbar.arrange(compact: compactChrome, canPin: fitsRail, center: window.buttonCenter)
         find.arrange(compact: compactChrome)
         issue.indent = compactChrome ? 20 : Toolbar.indent
         matches.place()

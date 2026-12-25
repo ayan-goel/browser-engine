@@ -117,6 +117,7 @@ extension LibraryView {
         if views.count > 1 {
             let actions = NSStackView(views: Array(views.dropFirst()))
             actions.spacing = 2
+            if views[0] is AddressCell { actions.arrangedSubviews.forEach { ($0 as? PlateButton)?.look = .quiet } }
             // Keep the full key readable alongside the controls at 440 pt.
             if bounds.width < 500 && views.count > 3 {
                 line.orientation = .vertical

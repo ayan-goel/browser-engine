@@ -65,6 +65,8 @@ final class LocalHeader: Plate {
 
     override func layout() {
         super.layout()
+        let center = window?.buttonCenter ?? 22
+        for button in [stop, again] { button.center = center }
         var end = bounds.width - 16
         for button in [stop, again] where !button.isHidden {
             let width = button.intrinsicContentSize.width
@@ -72,10 +74,10 @@ final class LocalHeader: Plate {
             end -= width + 16
         }
         let label = min(mode.intrinsicContentSize.width, end - start)
-        mode.frame = NSRect(x: end - label, y: 0, width: label, height: 44)
+        mode.frame = NSRect(x: end - label, y: 0, width: label, height: 2 * center)
         let left = compact ? 20 : start
         let right = compact ? bounds.width - 16 : mode.frame.minX - 16
-        origin.frame = NSRect(x: left, y: (compact ? 66 : 22) - 8, width: max(0, right - left), height: 16)
+        origin.frame = NSRect(x: left, y: (compact ? 66 : center) - 8, width: max(0, right - left), height: 16)
         needsDisplay = true
     }
 }
