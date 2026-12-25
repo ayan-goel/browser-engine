@@ -75,8 +75,13 @@ final class LocalWindow: NSObject, NSWindowDelegate {
     private func begin() {
         guard let run else { return }
         surface.reset()
+        // Take the stop reason away before measuring. The first frame would
+        // otherwise be short by the height of a notice that is about to go.
+        notice.show(nil)
+        window.contentView?.layoutSubtreeIfNeeded()
         window.makeFirstResponder(surface)
-        Task { await run.start(view: surface.view) }
+        let view = surface.view
+        Task { await run.start(view: view) }
     }
 
     @objc func stop() { run?.stop() }

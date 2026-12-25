@@ -12,7 +12,9 @@ final class LocalFileChecks {
     func run() async throws {
         try prepare()
         defer { try? FileManager.default.removeItem(at: root) }
+        let watch = TraceWatch(marker: marker, except: root)
         try await closedPipe()
+        try panelRecords()
         try await pickerNeedsTheMenu()
         try await interaction()
         try await timers()
@@ -20,7 +22,7 @@ final class LocalFileChecks {
         try await stopAndRecovery()
         try await replacementAndClose()
         try await appearance()
-        try leavesNoTrace()
+        try leavesNoTrace(watch)
     }
 
     /// A broken service seal must turn the whole feature off.
@@ -57,8 +59,15 @@ final class LocalFileChecks {
 
     private func prepare() throws {
         guard let path = realpath(root.path, nil) else { throw CheckFailure("container") }
-        root = URL(fileURLWithPath: String(cString: path)).appendingPathComponent("open-" + UUID().uuidString)
+        let temporary = URL(fileURLWithPath: String(cString: path))
         free(path)
+        // An interrupted run cannot remove its synthetic pages. Take away
+        // only the folders that this check itself names.
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: temporary.path)) ?? []
+        where (name.hasPrefix("open-") || name.hasPrefix("read-")) && UUID(uuidString: String(name.dropFirst(5))) != nil {
+            try? FileManager.default.removeItem(at: temporary.appendingPathComponent(name))
+        }
+        root = temporary.appendingPathComponent("open-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
         installMenu()
         try require(LocalService.isPresent, "service is missing")
@@ -71,6 +80,7 @@ final class LocalFileChecks {
         files.present = { _ in }
         files.choose = { [self] done in
             asked += 1
+            plantPanelRecords()
             done(next)
         }
     }
@@ -137,8 +147,6 @@ final class LocalFileChecks {
         try require(asked == 0, "chooser opened without the menu")
         next = nil
         guard let command else { throw CheckFailure("no menu command") }
-        // Stand in for the folder that AppKit saves when a real panel closes.
-        UserDefaults.standard.set("/" + marker, forKey: "NSNavLastRootDirectory")
         files.open(from: command)
         try require(asked == 1 && files.window == nil, "cancelled chooser opened a window")
         // Every control and reference a page might use to ask for a file.
@@ -267,6 +275,7 @@ final class LocalFileChecks {
         try require(run.frame?.pixels == shown, "stop changed the page")
         // The file is gone, so recovery can only use the text in memory.
         window.header.again.performClick(nil)
+        try require(window.surface.view == run.frame?.view, "fresh run measured the notice")
         try await live()
         try require(run.frame?.pixels == shown, "fresh run differs")
     }

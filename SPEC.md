@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.00-bound.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 1.00-trace.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1271,7 +1271,9 @@ threats. Anything beyond it needs a new decision from him.
   Create no bookmark. Never reopen, list a directory or resolve a
   sibling, relative or remote reference. Keep the text only in memory
   while its window is open. Never record the path, name or text in
-  history, preferences, logs, saved tabs or diagnostics.
+  history, preferences, logs, saved tabs or diagnostics. Refuse the open
+  panel's own folder records before they reach the preferences service,
+  since a later removal can leave them on disk for seconds.
 - **Run.** Send the text over a private pipe to a disposable worker in a
   sandbox of its own, with no file or network grant and no path. The
   worker must prove file and socket denial before it accepts any text.
@@ -1418,6 +1420,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.00-trace.1 | 2026-12-24 | [Panel folder records](docs/progress.md#panel-folder-records) never reach the preferences file, and the trace check now watches the whole run (M5, B12, S01–S02). |
 | 1.00-bound.1 | 2026-12-24 | [Bound broker study after the worker contract](docs/progress.md#bound-broker-study-after-the-worker-contract) corrects how that study stops its child (M4, A03, S01–S04). No product or gate change. |
 | 1.00 | 2026-12-24 | [Local file and verified workers](docs/progress.md#local-file-and-verified-workers) joins the picked local page and the approved worker launch (M4, M5, M7, A03, B12, J01–J03, N01–N02, S01–S04). |
 | 0.98-launch.2 | 2026-12-24 | [Services on the verified launch](docs/progress.md#services-on-the-verified-launch) move both offline services to confirmed workers and remove the old v4 launch (M4, M5, A03, N01–N02, S01–S04). |

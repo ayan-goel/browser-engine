@@ -8,6 +8,51 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Panel folder records
+
+**2026-12-24 · Revision 1.00-trace.1 · M5 · B12, S01–S02**
+
+The full Mac suite at `f6e2a42` failed once in the local file trace check.
+This was a real, short-lived trace and not a fault of the test. The open
+panel saves its last folder in the app's preferences. The app removed that
+record when the panel closed, but the preferences daemon writes files on its
+own schedule. The failing scan ran about six seconds after the synthetic
+record was set and removed. The file was rewritten empty two seconds later.
+
+A small sandboxed probe timed a value that was set and removed at once. It
+stayed on disk from about 7 ms to 8 s, and to 10 s with a forced sync. Only
+the first write of a process reached the disk, which explains why most runs
+passed. The app now [refuses the panel's keys](decisions/235-local-file.md#folder-records)
+before the daemon receives them.
+
+The check now reports the file and the kind of match without content. It
+watches the container during the run and scans again from a new process at
+once and after 15 seconds. It also covers UTF-16 in both byte orders and
+fails on a file it cannot read. Results on macOS 27.2.1 with Apple Silicon:
+
+| Build | Rounds | With a trace |
+| --- | --- | --- |
+| Filter disabled in a private copy | 3 | 2, both in the preferences file as text |
+| `cbb8b7f`, quiet | 8 | 0 |
+| `cbb8b7f`, six busy processes | 4 | 0 |
+| `cbb8b7f`, complete signed check | 1 | 0 |
+
+The third round without the filter met another fault. Run Again measured
+the page while the stop reason still took space, so the first new frame
+could be 48 pt short. The window now removes the notice first, and the check
+asserts the size.
+
+The first version of the filter was wrong. Foundation removes a key by
+setting nil through the same method, so the filter also blocked removal of
+older records. The new regression case caught it in the first round.
+
+A stranded synthetic page from an earlier crashed run was unrelated, since
+every run has its own marker. The check now clears its own old folders.
+
+**Open.** The records above were written by the check as AppKit is expected
+to write them. A person still has to use the real panel once and look at the
+preferences file, as the [steps](verification/shell.md#open-file-package) say.
+
 ## Bound broker study after the worker contract
 
 **2026-12-24 · Revision 1.00-bound.1 · M4 · A03, S01–S04**

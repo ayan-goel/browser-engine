@@ -1,7 +1,7 @@
 import AppKit
 
 // Usage: Browser <private /private/tmp/be-host.* directory> <loopback port>
-//        Browser --refused | --off | --probe
+//        Browser --refused | --off | --probe | --trace <marker>
 // Windows stay unordered, so nothing appears or takes focus.
 final class ReaderApp: NSObject, NSApplicationDelegate {
     @MainActor @objc func newWindow() {}
@@ -19,6 +19,10 @@ Task { @MainActor in
     do {
         if arguments == ["--refused"] {
             try await LocalFileChecks().helperRefused()
+        } else if arguments.count == 2, arguments[0] == "--trace" {
+            // Accept only the shape a run prints, never a chosen word.
+            guard arguments[1].count == 14, arguments[1].hasPrefix("Marker") else { throw CheckFailure("usage") }
+            try TraceScan(marker: arguments[1]).requireClean()
         } else if arguments == ["--off"] {
             try LocalFileChecks().staysOff()
         } else if arguments == ["--probe"] {

@@ -2,25 +2,48 @@ import AppKit
 
 extension LocalFileChecks {
     /// Look for the page's own marker anywhere this app can write.
-    func leavesNoTrace() throws {
-        let home = URL(fileURLWithPath: NSHomeDirectory())
-        let needle = Data(marker.utf8), wide = marker.data(using: .utf16LittleEndian)!
-        UserDefaults.standard.synchronize()
-        var seen = 0
-        let walk = FileManager.default.enumerator(at: home, includingPropertiesForKeys: [.isRegularFileKey])
-        while let url = walk?.nextObject() as? URL {
-            try require(!url.path.contains(marker), "file name kept")
-            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
-                  let data = try? Data(contentsOf: url) else { continue }
-            seen += 1
-            try require(data.range(of: needle) == nil && data.range(of: wide) == nil, "page text or name kept")
-        }
+    func leavesNoTrace(_ watch: TraceWatch) throws {
+        let found = watch.finish()
+        try require(found.isEmpty, "trace during the run: " + found.joined(separator: "; "))
+        try TraceScan(marker: marker).requireClean()
         let own = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier!) ?? [:]
         for (key, value) in own {
-            try require(!key.hasPrefix("NSNav") && !"\(value)".contains(marker), "preference kept")
+            try require(!key.hasPrefix("NSNav") && !key.hasPrefix("NSOSP") && !"\(value)".contains(marker),
+                        "preference kept")
         }
         try require(NSDocumentController.shared.recentDocumentURLs.isEmpty, "recent document kept")
-        print("No trace in \(seen) container files")
+        // The runner scans again from a new process once this one has gone.
+        print("marker \(marker)")
+    }
+
+    /// Save what a real panel saves, while it would still be open. The marker
+    /// makes the running watch and both later scans prove that none of it
+    /// reaches the disk, even for the moment before a removal.
+    func plantPanelRecords() {
+        let defaults = UserDefaults.standard, folder = "/" + marker
+        defaults.set(folder, forKey: "NSNavLastRootDirectory")
+        defaults.set(URL(fileURLWithPath: folder), forKey: "NSOSPLastRootDirectory")
+        defaults.setValue(folder, forKey: "NSNavLastCurrentDirectory")
+        defaults.set(Data(folder.utf8), forKey: "NSOSPLastRootDirectoryBookmark")
+    }
+
+    func panelRecords() throws {
+        try require(files.isAvailable, "panel filter missing")
+        // An interrupted run can leave the synthetic record written below.
+        PanelRecords.forget()
+        plantPanelRecords()
+        let defaults = UserDefaults.standard, name = Bundle.main.bundleIdentifier!
+        func kept() -> [String] { (defaults.persistentDomain(forName: name) ?? [:]).keys.sorted() }
+        try require(!kept().contains(where: PanelRecords.isRecord), "a panel record was stored")
+        // Only panel keys are refused. Another preference must still work.
+        defaults.set("kept", forKey: "LocalFileCheck")
+        try require(defaults.string(forKey: "LocalFileCheck") == "kept", "ordinary preference refused")
+        defaults.removeObject(forKey: "LocalFileCheck")
+        // A record from another route or an older build is still removed.
+        CFPreferencesSetAppValue("NSNavLastRootDirectory" as CFString, "/synthetic" as CFString, name as CFString)
+        try require(kept().contains("NSNavLastRootDirectory"), "second route not exercised")
+        PanelRecords.forget()
+        try require(!kept().contains(where: PanelRecords.isRecord), "an older panel record was kept")
     }
 
     /// A run can end just before its next operation reaches the pipe. That
