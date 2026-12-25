@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 
-from native import MANIFEST, WORK, check_report
+from native import MANIFEST, WORK, check_report, current
 
 REVISION = "258b29dc6c6c9a90577195e3be196e5885a63ea9"
 TREE = "dd2c574ca57f318c6e460c249e3f203d4b3ebe16"
@@ -73,6 +73,7 @@ def capture():
     body = "".join(observation(case) for case in WORK)
     report = "\n".join(header) + f"\n{body}# end_load_1m={os.getloadavg()[0]:.2f}\n# complete\n"
     check_sources()
+    current(report)
     check_report(report, REVISION)
     sys.stdout.write(report)
 

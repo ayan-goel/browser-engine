@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-from native import MANIFEST, WORK, require
+from native import MANIFEST, WORK, current, require
 from viewport import output
 import viewport
 import viewport_alloc
@@ -70,6 +70,7 @@ def capture(example):
     end = f"# end_load_1m={os.getloadavg()[0]:.2f}\n" if timing else ""
     report = "\n".join(header) + "\n" + body + end + "# complete\n"
     require(source() == revision, "tree changed")
+    current(report)
     reader.parse(report)
     sys.stdout.write(report)
 

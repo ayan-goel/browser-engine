@@ -20,13 +20,31 @@ for n in (1000, 10000, 100000):
     WORK[str(n)] = (6*n + 39, 0, n, n//2 + 1, n-6, 10*(n-6), 10*(n-6), n-2)
 
 
+# Recordings made before ADR 248 kept those two nodes. They stay readable,
+# but one report is checked against one whole baseline and a new capture may
+# only use the current one.
+EARLIER = dict(WORK)
+for name in ("index", "guide", "color"):
+    row = WORK[name]
+    EARLIER[name] = (*row[:2], row[2] + 2, *row[3:7], row[7] + 2)
+
+
+def baseline(report):
+    nodes = re.search(r"^# case=index .*?\bnodes=(\d+) ", report, re.MULTILINE)
+    return EARLIER if nodes and int(nodes[1]) == EARLIER["index"][2] else WORK
+
+
+def current(report):
+    require(baseline(report) is WORK, "earlier baseline in a new capture")
+
+
 def require(condition, where):
     if not condition:
         raise ValueError(f"Invalid native report at {where}")
 
 
-def check_case(lines, case, unit):
-    size, assets, nodes, elements, items, height, narrow, visited = WORK[case]
+def check_case(lines, case, unit, work=WORK):
+    size, assets, nodes, elements, items, height, narrow, visited = work[case]
     require(next(lines, "") == f"# case={case} html_bytes={size} resource_bytes={assets} "
             f"nodes={nodes} elements={elements} warmups=3 samples=20", case)
     header = "# case,phase,iteration," + ",".join(s + "_ns" for s in STAGES)
@@ -78,7 +96,8 @@ def check_report(text, revision):
     require(next(lines, "") == "# viewport=1024x480 scale=1 resize_width=320 "
             "cache=fresh_document network_requests=0", "viewport")
     require(next(lines, "").startswith("# start_load_1m="), "start")
-    cases = {case: check_case(lines, case, unit) for case in WORK}
+    work = baseline(text)
+    cases = {case: check_case(lines, case, unit, work) for case in work}
     require(next(lines, "").startswith("# end_load_1m="), "finish")
     require(list(lines) == ["# complete"], "trailer")
     return cases

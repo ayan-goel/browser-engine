@@ -9,7 +9,7 @@ from statistics import median
 import subprocess
 import sys
 
-from native import MANIFEST, WORK, require
+from native import MANIFEST, WORK, baseline, current, require
 
 STAGES = ("scroll", "layout", "paint", "resize")
 COLUMNS = "# case,phase,iteration,scroll_ns,layout_ns,paint_ns,resize_ns"
@@ -24,9 +24,9 @@ def statistics(values):
     return center, spread, sorted(values)[94]
 
 
-def case_rows(lines, case, unit="kib"):
+def case_rows(lines, case, unit="kib", work=WORK):
     header = next(lines, "")
-    size, assets, nodes, _, items, height, _, visits = WORK[case]
+    size, assets, nodes, _, items, height, _, visits = work[case]
     offset = min(257, int(float(height)) - 480)
     prefix = f"# case={case} nodes={nodes} html={size} assets={assets} offset={offset} "
     prefix += f"derived_visits={visits} wide_items={items} narrow_items="
@@ -59,7 +59,8 @@ def parse(report):
     require(next(lines, "") == "# manifest_sha256=" + sha256(MANIFEST.read_bytes()).hexdigest(), "manifest")
     require(next(lines, "").startswith("# start_load_1m="), "start")
     require(next(lines, "") == COLUMNS, "columns")
-    results = {case: case_rows(lines, case, unit) for case in WORK}
+    work = baseline(report)
+    results = {case: case_rows(lines, case, unit, work) for case in work}
     require(next(lines, "").startswith("# end_load_1m="), "end")
     require(list(lines) == ["# complete"], "completion")
     return results
@@ -103,6 +104,7 @@ def capture():
     lines.extend([f"# end_load_1m={os.getloadavg()[0]:.2f}", "# complete"])
     require(source() == revision, "source changed")
     report = "\n".join(lines)
+    current(report)
     parse(report)
     print(report)
 

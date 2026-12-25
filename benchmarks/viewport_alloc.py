@@ -9,7 +9,7 @@ from statistics import median
 import subprocess
 import sys
 
-from native import MANIFEST, WORK, require
+from native import MANIFEST, WORK, baseline, current, require
 from viewport import output, source
 
 STAGES = ("scroll", "layout", "paint", "resize")
@@ -17,9 +17,9 @@ COLUMNS = "# case,phase,iteration,scroll_calls,scroll_bytes,layout_calls,layout_
 NARROW_ITEMS = {"index": 55, "guide": 24, "color": 58}
 
 
-def case_rows(lines, case):
+def case_rows(lines, case, work=WORK):
     # Pin both display list lengths to ADR 117. Generated rows fit at either width.
-    size, assets, nodes, _, items, height, _, visits = WORK[case]
+    size, assets, nodes, _, items, height, _, visits = work[case]
     offset = min(257, int(float(height)) - 480)
     require(next(lines, "") == f"# case={case} nodes={nodes} html={size} assets={assets} "
             f"offset={offset} derived_visits={visits} wide_items={items} "
@@ -46,7 +46,8 @@ def parse(report):
     require(next(lines, "").startswith("# profile=release jobs=1 rustc 1.88.0 "), "compiler")
     require(next(lines, "") == "# manifest_sha256=" + sha256(MANIFEST.read_bytes()).hexdigest(), "manifest")
     require(next(lines, "") == COLUMNS, "columns")
-    results = {case: case_rows(lines, case) for case in WORK}
+    work = baseline(report)
+    results = {case: case_rows(lines, case, work) for case in work}
     require(list(lines) == ["# complete"], "completion")
     return results
 
@@ -74,6 +75,7 @@ def capture():
     lines.append("# complete")
     require(source() == revision, "source changed")
     report = "\n".join(lines)
+    current(report)
     parse(report)
     print(report)
 
