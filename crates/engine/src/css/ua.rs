@@ -10,6 +10,7 @@ use super::{
         Specified,
     },
     dimensions::Size,
+    graphic,
     table_model::Separation,
     token::{Token, escaped},
     units::Measure,
@@ -19,6 +20,7 @@ use std::collections::BTreeMap;
 
 mod color;
 mod hints;
+pub(super) mod quirks;
 #[cfg(test)]
 mod tests;
 
@@ -121,7 +123,32 @@ pub(super) fn apply(
                 style.ua.align = Value(TextAlign::Center);
             }
         }
-        "dl" | "ol" | "ul" if in_list(doc, owner) => style.dimensions.no_block_margin(),
+        "dl" | "ol" | "ul" if in_list(doc, owner) => style.dimensions.drop_margin([true; 2]),
+        "svg" => {
+            let size = |key: &str| graphic::length(attributes.get(key)?);
+            if let Some(width) = size("width") {
+                style.dimensions.set_width(width);
+            }
+            if let Some(height) = size("height") {
+                style.dimensions.set_height(height);
+            }
+        }
+        // The frame keeps its place on the page and never loads anything.
+        "iframe" => {
+            let size = |key: &str| hints::dimension(attributes.get(key)?);
+            if let Some(width) = size("width") {
+                style.dimensions.set_width(width);
+            }
+            if let Some(height) = size("height") {
+                style.dimensions.set_height(height);
+            }
+            let plain = attributes
+                .get("frameborder")
+                .is_some_and(|v| v == "0" || v.eq_ignore_ascii_case("no"));
+            if !plain {
+                style.border = Border::solid(2., Color::Current);
+            }
+        }
         "caption" | "center" => style.ua.align = Value(TextAlign::Center),
         "col" | "colgroup" => {}
         // Groove and inset need two shades. One solid line keeps the size.

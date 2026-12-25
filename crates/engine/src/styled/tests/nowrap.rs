@@ -72,7 +72,7 @@ fn image_boundaries_use_the_common_ancestor_even_across_plain_spans() {
     let image = "<img id=p width=15 height=10 alt='a b'>";
     for mode in ["nowrap", "pre", "normal"] {
         let source = format!(
-            "<body style='margin:0;line-height:20px;white-space:{mode}'>\
+            "<!doctype html><body style='margin:0;line-height:20px;white-space:{mode}'>\
              <span style='white-space:normal'>a</span><span style='white-space:nowrap'>{image}</span>\
              <span style='white-space:normal'>b</span>"
         );

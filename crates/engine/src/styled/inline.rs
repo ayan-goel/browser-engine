@@ -168,6 +168,18 @@ impl<'a> Span<'a> {
         false
     }
 
+    pub fn bare(&self) -> bool {
+        matches!(self.part, Part::Image(image) if image.bare())
+    }
+
+    /// Edges and positions, which hold no content themselves.
+    pub fn empty(&self) -> bool {
+        matches!(
+            self.part,
+            Part::Start(_) | Part::End | Part::Indent | Part::Origin { .. }
+        )
+    }
+
     pub fn height(&self) -> f64 {
         match self.part {
             Part::Start(edge) => edge.style.line_height,

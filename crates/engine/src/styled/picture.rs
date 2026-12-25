@@ -1,3 +1,4 @@
+//! Replaced boxes: decoded pictures, drawings and frames.
 use super::*;
 use std::collections::BTreeMap;
 
@@ -8,35 +9,97 @@ pub struct Picture {
     pub height: u32,
 }
 
-impl Picture {
-    pub(super) fn size(self, style: &Computed, block: &Block, phase: Phase) -> (f64, f64) {
-        let (width, height) = block.dimensions(style, phase);
+/// Smaller than the paint it becomes, since every inline span stores one.
+#[derive(Clone, Copy)]
+pub(super) enum Shown {
+    Picture(usize),
+    /// Nothing yet. The node identifies the drawing or frame.
+    Blank(NodeId),
+}
+
+impl Shown {
+    pub fn paint(self) -> Paint {
+        match self {
+            Self::Picture(index) => Paint::Image { index },
+            Self::Blank(node) => Paint::Blank { node },
+        }
+    }
+}
+
+/// A replaced box and what it shows. Both pictures and empty graphics take
+/// their size from here, so every formatter treats them alike.
+#[derive(Clone, Copy)]
+pub(super) struct Graphic {
+    pub shown: Shown,
+    pub natural: Natural,
+    /// Quirk: a line of graphics alone is no taller than they are.
+    pub bare: bool,
+}
+
+impl Graphic {
+    pub fn decoded(picture: Picture, bare: bool) -> Self {
         // The decoder only publishes nonempty images. Keep fractional
         // dimensions here so zoom and reflow never compound rounding.
-        let intrinsic = (f64::from(self.width), f64::from(self.height));
-        let ratio = intrinsic.0 / intrinsic.1;
+        let (width, height) = (f64::from(picture.width), f64::from(picture.height));
+        Self {
+            shown: Shown::Picture(picture.index),
+            natural: Natural {
+                width: Some(width),
+                height: Some(height),
+                ratio: Some(width / height),
+            },
+            bare,
+        }
+    }
+
+    pub fn size(self, style: &Computed, block: &Block, phase: Phase) -> (f64, f64) {
+        let (width, height) = block.dimensions(style, phase);
         let wide = phase.width_range(style, block.width);
         let tall = style.height_range(block.width, block.height);
         match (width, height) {
             (Some(w), Some(h)) => (w, h),
-            (Some(w), None) => (w, tall.fit(w / ratio)),
-            (None, Some(h)) => (wide.fit(h * ratio), h),
-            (None, None) => limits::ratio(intrinsic, wide, tall),
+            (Some(w), None) => (w, tall.fit(self.natural.height_at(w))),
+            (None, Some(h)) => (wide.fit(self.natural.width_at(h)), h),
+            (None, None) => {
+                let mut size = self.natural.size();
+                if self.natural.fills() && phase == Phase::Place {
+                    // CSS 2.2 §10.3.2: a shape without a size takes the
+                    // available width. Sizing passes have none to offer.
+                    let edge = InlineBox {
+                        style,
+                        link: None,
+                        anchor: None,
+                        basis: block.width,
+                    };
+                    let width = (block.width - edge.left() - edge.right()).max(0.);
+                    size = (width, self.natural.height_at(width));
+                }
+                if self.natural.ratio.is_some() && size.0 > 0. && size.1 > 0. {
+                    limits::ratio(size, wide, tall)
+                } else {
+                    (wide.fit(size.0), tall.fit(size.1))
+                }
+            }
         }
     }
+}
+
+/// Elements that are one box whatever they contain.
+pub(super) fn replaced(name: &str) -> bool {
+    matches!(name, "img" | "svg" | "iframe")
 }
 
 /// An image without pixels reserves its declared width or its alt text.
 pub(super) fn width(
     style: &Computed,
     attrs: &BTreeMap<String, String>,
-    image: Option<Picture>,
+    image: Option<Graphic>,
     block: &Block,
     phase: Phase,
     measure: Measure<'_>,
 ) -> f64 {
     let width = match image {
-        Some(picture) => picture.size(style, block, phase).0,
+        Some(graphic) => graphic.size(style, block, phase).0,
         None => block.dimensions(style, phase).0.unwrap_or_else(|| {
             let text = attrs
                 .get("alt")
@@ -51,7 +114,7 @@ pub(super) fn block(
     flow: &mut Flow<'_>,
     style: &Computed,
     attrs: &BTreeMap<String, String>,
-    image: Option<Picture>,
+    image: Option<Graphic>,
     link: Option<usize>,
     ordinal: Option<i64>,
     anchor: Option<&String>,
@@ -59,8 +122,8 @@ pub(super) fn block(
     // Resolve percentages only once, before auto margins consume spare width.
     // A missing intrinsic ratio leaves the undeclared sides available to alt text.
     let dimensions = match image {
-        Some(picture) => {
-            let (w, h) = picture.size(style, &flow.block, Phase::Place);
+        Some(graphic) => {
+            let (w, h) = graphic.size(style, &flow.block, Phase::Place);
             (Some(w), Some(h))
         }
         None => flow.block.dimensions(style, Phase::Place),
@@ -73,7 +136,7 @@ pub(super) fn block(
     if let Some(number) = ordinal {
         marker::emit(flow, start.left, style, link, number);
     }
-    if let Some(picture) = image {
+    if let Some(graphic) = image {
         let bounds = Rect {
             x: flow.block.x,
             y: flow.block.y,
@@ -85,9 +148,7 @@ pub(super) fn block(
                 bounds,
                 clip: None,
                 link,
-                paint: Paint::Image {
-                    index: picture.index,
-                },
+                paint: graphic.shown.paint(),
             });
         }
     } else if let Some(alt) = attrs.get("alt") {

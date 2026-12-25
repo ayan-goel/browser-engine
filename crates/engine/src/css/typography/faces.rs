@@ -82,7 +82,12 @@ impl Request {
 }
 
 #[derive(Default)]
-pub(in crate::css) struct Faces(BTreeMap<String, Slots>);
+pub(in crate::css) struct Faces(
+    BTreeMap<String, Slots>,
+    /// Quirk: whether lengths may omit `px` and colors may omit `#`. Every
+    /// declaration is already read with this pass-local table at hand.
+    pub(in crate::css) bool,
+);
 
 impl Faces {
     pub(in crate::css) fn register(&mut self, body: &str) {

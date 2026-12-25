@@ -5,7 +5,11 @@ impl Builder {
     /// Supply the element that the current mode was waiting for.
     pub(super) fn advance(&mut self) -> Result<(), ParseError> {
         self.mode = match self.mode {
-            Mode::Initial => Mode::BeforeHtml,
+            Mode::Initial => {
+                // A page without a document type predates the Standard.
+                self.document.set_quirks(crate::html::Quirks::Full);
+                Mode::BeforeHtml
+            }
             Mode::BeforeHtml => {
                 self.insert_implied(Html)?;
                 Mode::BeforeHead
@@ -67,11 +71,7 @@ impl Builder {
             Base | Basefont | Bgsound | Link | Meta => {
                 self.insert_void(token)?;
             }
-            Title | Style | Script => {
-                self.insert(token)?;
-                self.original = self.mode;
-                self.mode = Mode::Text;
-            }
+            Title | Style | Script | Noframes => self.insert_raw(token)?,
             Noscript => {
                 // Pages run without scripts, so the content is ordinary.
                 self.insert(token)?;
@@ -81,6 +81,14 @@ impl Builder {
             _ => return self.give_way(),
         }
         Ok(Done)
+    }
+
+    /// Open an element whose content the tokenizer hands over as text.
+    pub(super) fn insert_raw(&mut self, token: &mut Start) -> Result<(), ParseError> {
+        self.insert(token)?;
+        self.original = self.mode;
+        self.mode = Mode::Text;
+        Ok(())
     }
 
     pub(super) fn end_in_head(&mut self, tag: Tag) -> Step {
@@ -96,7 +104,7 @@ impl Builder {
 
     pub(super) fn start_in_noscript(&mut self, token: &mut Start) -> Step {
         match token.tag {
-            Html | Basefont | Bgsound | Link | Meta | Style => self.start_in_head(token),
+            Html | Basefont | Bgsound | Link | Meta | Noframes | Style => self.start_in_head(token),
             Head | Noscript => Ok(Done),
             _ => self.give_way(),
         }
@@ -121,10 +129,10 @@ impl Builder {
                 self.mode = Mode::InBody;
                 Ok(Done)
             }
-            // Frames never load. Skipping their tags leaves the fallback
-            // content of `noframes` as the page.
+            // Frames never load, so their tags leave nothing behind.
             Head | Frameset | Frame => Ok(Done),
-            Base | Basefont | Bgsound | Link | Meta | Script | Style | Template | Title => {
+            Base | Basefont | Bgsound | Link | Meta | Noframes | Script | Style | Template
+            | Title => {
                 let Some(id) = self.head else {
                     return self.give_way();
                 };

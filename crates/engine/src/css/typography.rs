@@ -71,19 +71,33 @@ impl Text {
                 name,
                 "i" | "em" | "cite" | "dfn" | "var" | "address"
             )),
-            family: if matches!(name, "pre" | "code" | "samp" | "kbd" | "tt") {
+            family: if matches!(
+                name,
+                "pre" | "xmp" | "listing" | "plaintext" | "code" | "samp" | "kbd" | "tt"
+            ) {
                 Value(Family::Mono)
             } else {
                 Inherit
             },
             underline: enabled(link || matches!(name, "u" | "ins")),
             trim: Initial,
-            white_space: if name == "pre" {
+            white_space: if matches!(name, "pre" | "xmp" | "listing" | "plaintext") {
                 Value(WhiteSpace::Pre)
             } else {
                 Inherit
             },
         }
+    }
+
+    /// Quirk: a table starts from the initial text styles.
+    pub fn reset(&mut self) {
+        self.size = Initial;
+        self.height = Initial;
+        self.align = Initial;
+        self.bold = Initial;
+        self.italic = Initial;
+        self.underline = Initial;
+        self.white_space = Initial;
     }
 
     fn accepts_height(&self, height: &Choice<Height>) -> bool {

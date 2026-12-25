@@ -68,14 +68,14 @@ pub(in crate::styled) fn contents<'a>(
             lines.marker =
                 marker::emit(flow, flow.block.x - edge.inset().left, style, entry.link, n);
         }
-        if name == "img" {
+        if picture::replaced(name) {
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 // A percentage basis is unresolved in this pass. Keep
                 // the intrinsic image floor until placement can cap it.
                 let phase = Phase::Intrinsic;
                 let width = flow.block.dimensions(style, phase).0;
                 if let Some(pic) = image {
-                    let natural = f64::from(pic.width);
+                    let natural = pic.natural.size().0;
                     let preferred = if matches!(style.width(), Length::Percent(_)) {
                         natural
                     } else {

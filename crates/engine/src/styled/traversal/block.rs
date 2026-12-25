@@ -176,7 +176,7 @@ impl Entry<'_> {
         lines: &mut Lines<'_>,
         flow: &mut Flow<'_>,
         attributes: &std::collections::BTreeMap<String, String>,
-        image: Option<Picture>,
+        image: Option<Graphic>,
         probe: Option<table::Probe>,
     ) {
         lines.finish(flow, None);

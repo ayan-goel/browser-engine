@@ -19,8 +19,7 @@ fn an_old_style_page_matches_its_closed_form() {
 
 #[test]
 fn later_cells_sit_beside_the_first() {
-    let html =
-        "<style>body{margin:0;line-height:20px}</style><table><tr><td>A<td>B<tr><td>C<td>D</table>";
+    let html = "<!doctype html><style>body{margin:0;line-height:20px}</style><table><tr><td>A<td>B<tr><td>C<td>D</table>";
     let scene = render(html, 320.);
     let at: Vec<_> = scene.runs.iter().map(|r| (r.x, r.y)).collect();
     // Spacing of 2 px and padding of 1 px surround cells of 10 by 20 px.

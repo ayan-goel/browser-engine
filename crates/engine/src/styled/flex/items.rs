@@ -67,7 +67,7 @@ pub(in crate::styled) fn collect<'a>(
         let (mut wide, mut tall) = Default::default();
         let mut main = line::Flexible::new(0., 0., f64::INFINITY);
         let node = input.doc.get(entry.id).unwrap();
-        if let NodeKind::Element { name, .. } = &node.kind {
+        if let NodeKind::Element { name, attributes } = &node.kind {
             let style = &input.styles[&entry.id];
             if style.flex().own != Align::Auto {
                 align = style.flex().own;
@@ -88,11 +88,10 @@ pub(in crate::styled) fn collect<'a>(
                     wide = style.width_range(Some(flow.block.width));
                     tall = style.height_range(flow.block.width, flow.block.height);
                 }
-                replaced = name == "img" || form::Face::read(input.doc, node).is_some();
-                if name == "img" {
-                    image = sizes
-                        .picture(entry.id, input.picture, measuring)
-                        .filter(|p| p.width > 0 && p.height > 0);
+                let graphic = picture::replaced(name);
+                replaced = graphic || form::Face::read(input.doc, node).is_some();
+                if graphic {
+                    image = sizes.graphic(entry.id, input, (name, attributes), style, measuring);
                 }
             }
         }

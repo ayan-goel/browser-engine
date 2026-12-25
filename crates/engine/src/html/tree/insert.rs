@@ -52,21 +52,25 @@ impl Builder {
 
     /// Insert without opening, for elements that never have content.
     pub(super) fn insert_void(&mut self, token: &mut Start) -> Result<Open, ParseError> {
+        let kind = NodeKind::Element {
+            name: std::mem::take(&mut token.name),
+            attributes: std::mem::take(&mut token.attributes),
+        };
+        self.insert_kind(kind, token.tag)
+    }
+
+    pub(super) fn insert_kind(&mut self, kind: NodeKind, tag: Tag) -> Result<Open, ParseError> {
         let place = self.here();
         // INVARIANT: depth counts tree ancestors, not open elements. Style
         // and layout recurse over the finished tree.
         if place.depth > MAX_DEPTH {
             return Err(ParseError::Limit("nesting"));
         }
-        let kind = NodeKind::Element {
-            name: std::mem::take(&mut token.name),
-            attributes: std::mem::take(&mut token.attributes),
-        };
         let (id, visited) = self.document.insert_new(place.parent, place.before, kind)?;
         self.steps += visited;
         Ok(Open {
             id,
-            tag: token.tag,
+            tag,
             depth: place.depth,
         })
     }

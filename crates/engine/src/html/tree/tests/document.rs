@@ -42,7 +42,7 @@ fn heads_and_bodies() {
         ),
         (
             "<frameset><frame src=a><noframes><body id=b>1</noframes>",
-            "<html><head></head><body id=b><noframes>1</noframes></body></html>",
+            "<html><head><noframes><body id=b>1</noframes></head><body></body></html>",
         ),
         ("</p></div>1", "<html><head></head><body>1</body></html>"),
         ("</br>1", "<html><head></head><body><br>1</body></html>"),

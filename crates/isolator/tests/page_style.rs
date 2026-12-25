@@ -118,7 +118,7 @@ fn list_marker_pixels_and_hits_obey_both_style_restrictions() {
         height: 80,
         offset: 0,
     };
-    let html = b"<style>a{display:block list-item flow;color:red}</style>\
+    let html = b"<!doctype html><style>a{display:block list-item flow;color:red}</style>\
         <ol start=7><a href=next style='list-style-type:none'>X</a></ol>";
     for bits in 0..4 {
         let request = PageRequest {
@@ -160,7 +160,7 @@ fn calculated_marker_ink_follows_the_winning_font_and_style_mask() {
     let id = Operation::new(1, 1, 8).unwrap();
     let render = |bits, color: &str| {
         let html = format!(
-            "<style>a{{display:list-item;color:{color};font-size:16px}}</style>\
+            "<!doctype html><style>a{{display:list-item;color:{color};font-size:16px}}</style>\
              <ol start=7><a href=next style='font-size:14px'>X</a></ol>"
         );
         let request = PageRequest {

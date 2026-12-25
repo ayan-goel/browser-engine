@@ -1880,6 +1880,27 @@ Require every [original pair](../../tests/compat/html_tree.md) and
 generated token sequences and check after every token that each recorded depth
 is the real one. They also test each limit on both sides.
 
+## Foreign content
+
+Run on offline Linux with Rust 1.88.0, one job and incremental builds
+off. Repeat the engine and Clippy commands with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine
+cargo test --offline --locked -p browser -p protocol -p session -p script
+cargo clippy --offline --locked -p engine -p browser -p protocol --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features embedded --test foreign_content -- -D warnings
+cargo test --offline --locked --release -p isolator --features embedded --test foreign_content --test html_tree --test html_defaults --test table_spans -- --test-threads=1
+```
+
+Require every [original pair](../../tests/compat/foreign_content.md) and
+[hand-written tree](../../crates/engine/src/html/tree/tests/foreign.rs). A
+drawing of 6,000 shapes must need as many styles and scene items as one of a
+single shape. Run the whole engine suite, since a page without a document type
+now follows quirks.
+
 ## Generated content and box effects
 
 Run on offline Linux with Rust 1.88.0, one job and incremental builds

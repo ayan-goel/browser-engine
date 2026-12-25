@@ -99,6 +99,8 @@ pub(super) struct Dimensions {
     height: Choice<Option<Measure>>,
     margin: [Choice<Size>; 4],
     padding: [Choice<Size>; 4],
+    /// Whether the top and bottom margins of this name do not apply here.
+    bare: [bool; 2],
 }
 
 impl Dimensions {
@@ -111,7 +113,7 @@ impl Dimensions {
                 margin = [px(8.); 4];
                 None
             }
-            "p" | "pre" => Some(1.),
+            "p" | "pre" | "xmp" | "listing" | "plaintext" => Some(1.),
             "ol" | "ul" => {
                 padding[3] = px(40.);
                 Some(1.)
@@ -137,6 +139,7 @@ impl Dimensions {
             height: Initial,
             margin,
             padding,
+            bare: [false; 2],
         }
     }
 
@@ -160,9 +163,18 @@ impl Dimensions {
         self.height = Value(Some(value));
     }
 
-    pub fn no_block_margin(&mut self) {
-        self.margin[0] = Value(Size::Length(Measure::Px(0.)));
-        self.margin[2] = self.margin[0];
+    /// Drop the default top or bottom margin, also after a rollback.
+    pub fn drop_margin(&mut self, sides: [bool; 2]) {
+        for (side, drop) in [0, 2].into_iter().zip(sides) {
+            if drop {
+                self.margin[side] = Value(Size::Length(Measure::Px(0.)));
+                self.bare[side / 2] = true;
+            }
+        }
+    }
+
+    pub fn space_after(&mut self, em: f64) {
+        self.margin[2] = Value(Size::Length(Measure::Em(em)));
     }
 
     pub fn pad(&mut self, px: f64) {
@@ -198,7 +210,11 @@ impl Dimensions {
             |choices: &[Choice<Size>; 4], parent, defaults: fn(Self) -> [Choice<Size>; 4]| {
                 Edges::from([0, 1, 2, 3]).resolve(parent, |i, inherited| {
                     let choice = match choices[i] {
-                        Value(Size::Revert) => defaults(Self::defaults(name))[i],
+                        Value(Size::Revert) => {
+                            let mut ua = Self::defaults(name);
+                            ua.drop_margin(self.bare);
+                            defaults(ua)[i]
+                        }
                         value => value,
                     };
                     choice.resolve(Length::Px(0.), inherited, size)

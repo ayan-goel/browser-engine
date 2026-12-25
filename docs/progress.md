@@ -8,6 +8,51 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Foreign content and quirks
+
+**2026-12-25 · Revision 1.03-tree.2 · M6 · R01–R05, R07–R09, X1, S01, S03, V01–V04**
+
+An inline SVG with thousands of shapes no longer refuses its page.
+[ADR 250](decisions/250-foreign-content.md) reads SVG and MathML by the HTML
+Standard's foreign rules and lays each drawing out as one empty box sized by
+its attributes, rules and `viewBox`. Shapes are not drawn. Elements inside have
+their own node kind, so a drawing's script, style, title, link or picture is
+never taken for the page's. A drawing's first `title` is available as its label.
+
+`iframe`, `noembed`, `noframes`, `xmp` and `plaintext` now hold text only. An
+`iframe` keeps an empty box and never loads anything. The document type selects
+a quirks mode, and pages without one follow eight
+[named quirks](decisions/250-foreign-content.md#quirks). A rolled-back margin
+on a list inside a list now stays zero.
+
+**Choice.** A separate node kind costs edits a refusal on drawing elements, but
+each reader of HTML names stays correct without a new check. A namespace field
+would have widened every node.
+
+**Changed fixtures.** Twenty test files now state a document type or, in one
+case, expect `noframes` to be text. [The record lists them](decisions/250-foreign-content.md#updated-fixtures).
+Their expected positions are unchanged.
+
+**Evidence.** At `d346e20` 3 of 32 [pairs](../tests/compat/foreign_content.md)
+matched. All 32 match now. On Linux 851 engine tests passed in debug and
+release, and 220 browser, protocol, session and script tests in debug. The
+rebuilt guest matched native bytes in 140 release tests across all 47 groups.
+Three of those first failed for want of a document type and passed after the
+fixtures stated one. A guest page with 5,000 shapes drew the same pixels as one with a
+single shape, and 6,000 shapes needed no further style or scene item. Strict
+scoped Clippy, formatting, the source guard and the document check passed. The
+workspace suite and Mac were not run.
+
+**Two failures.** The same [paint pauses](decisions/071-paint-checkpoint.md) as
+in revision 1.03-tree.1 fail for modes 2 and 8 with `checkpoint Output, no
+adjacent partial frames in range`. The offsets were not moved.
+
+**Open.** The Mac app does not read drawing labels yet. The
+[quirks left out](decisions/250-foreign-content.md#quirks) include class names
+ignoring case and percentage heights. The 32 pairs are not yet in the local
+total or the serial isolation run. No UI, permission, network or distribution
+change.
+
 ## HTML tree construction
 
 **2026-12-25 · Revision 1.03-tree.1 · M6 · R01–R05, R08–R09, X1, S03, V01–V04**
@@ -56,9 +101,7 @@ so the pause lands elsewhere. The offsets were not moved.
 used 260 more bytes. Its best time went from about 9.2 to 10.4 ms on the shared
 computer, too noisy for a firm figure.
 
-**Open.** SVG and MathML follow the HTML rules, so more than about 250
-self-closing `<path/>` tags in one drawing still refuse the page. `iframe` and
-similar fallback content still shows, and there is no quirks mode. The 36 pairs
+**Open.** SVG, MathML, frames and quirks [came next](#foreign-content-and-quirks). The 36 pairs
 are not yet in the local total or the serial isolation run. No UI, permission,
 network, script or distribution change.
 

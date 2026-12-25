@@ -147,16 +147,13 @@ pub(super) fn walk<'a>(
                         inherited.white_space().wraps(),
                     ));
                 }
-                let image = (name == "img")
+                let replaced = picture::replaced(name);
+                let image = replaced
                     .then(|| {
-                        sizes.picture(
-                            id,
-                            input.picture,
-                            probe.is_some() || flow.atomic.probe.is_some(),
-                        )
+                        let sizing = probe.is_some() || flow.atomic.probe.is_some();
+                        sizes.graphic(id, input, (name, attributes), style, sizing)
                     })
-                    .flatten()
-                    .filter(|p| p.width > 0 && p.height > 0);
+                    .flatten();
                 let entry = block::Entry {
                     id,
                     style,
@@ -172,7 +169,7 @@ pub(super) fn walk<'a>(
                         entry.control(&mut lines, &mut flow, face, probe);
                         continue;
                     }
-                    if name == "img" {
+                    if replaced {
                         entry.image(&mut lines, &mut flow, attributes, image, probe);
                         continue;
                     }
@@ -195,7 +192,7 @@ pub(super) fn walk<'a>(
                         side,
                         control,
                         wraps: inherited.white_space().wraps(),
-                        image: (name == "img").then_some((attributes, image)),
+                        image: replaced.then_some((attributes, image)),
                     };
                     if item.open(
                         &mut contexts,

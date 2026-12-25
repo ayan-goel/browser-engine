@@ -51,7 +51,7 @@ fn defaults_and_overrides_for_links_and_text() {
 
 #[test]
 fn invalid_values_cannot_erase_valid_text_declarations() {
-    let page = r#"<style>div {font:bogus; font-family:"Unknown", 'Menlo', serif;
+    let page = r#"<!doctype html><style>div {font:bogus; font-family:"Unknown", 'Menlo', serif;
         font-size:12px; font-size:1e500px; font-size:-2em; font-size:20;
         font-weight:600; font-weight:1001; font-style:italic; white-space:pre;
         line-height:18px; line-height:-1; text-decoration:underline}</style>

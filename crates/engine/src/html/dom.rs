@@ -1,13 +1,15 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use super::ParseError;
+use super::{ParseError, Quirks};
 
 mod build;
 mod mutation;
 mod overlay;
 pub use mutation::EditError;
 pub(crate) use overlay::{Insertion, Overlay};
+
+const LABEL_WORDS: usize = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct NodeId {
@@ -22,9 +24,22 @@ pub enum NodeKind {
         name: String,
         attributes: BTreeMap<String, String>,
     },
+    /// An element inside `svg` or `math` that has no box. Its own kind keeps
+    /// it from passing for the HTML element of the same name.
+    Foreign {
+        name: String,
+        attributes: BTreeMap<String, String>,
+    },
     Text(String),
     Comment(String),
     Doctype(String),
+}
+
+impl NodeKind {
+    /// Whether the node counts toward the depth of the tree.
+    pub(crate) fn nests(&self) -> bool {
+        matches!(self, Self::Element { .. } | Self::Foreign { .. })
+    }
 }
 
 #[derive(Debug)]
@@ -40,6 +55,7 @@ pub struct Document {
     nodes: Vec<Node>,
     edit_bytes: usize,
     dirty: bool,
+    quirks: Quirks,
 }
 
 impl Document {
@@ -54,6 +70,7 @@ impl Document {
             generation,
             edit_bytes: 0,
             dirty: true,
+            quirks: Quirks::No,
             nodes: vec![Node {
                 kind: NodeKind::Document,
                 children: Vec::new(),
@@ -67,6 +84,39 @@ impl Document {
             generation: self.generation,
             index: 0,
         }
+    }
+
+    /// The mode that the document type selected.
+    pub fn quirks(&self) -> Quirks {
+        self.quirks
+    }
+
+    /// Text for a reader who cannot see a drawing: its first `title`.
+    pub fn label(&self, id: NodeId) -> Option<String> {
+        let node = self.get(id)?;
+        if !matches!(&node.kind, NodeKind::Element { name, .. } if name == "svg") {
+            return None;
+        }
+        let title = node.children.iter().find_map(|&id| {
+            let node = self.get(id)?;
+            matches!(&node.kind, NodeKind::Foreign { name, .. } if name == "title").then_some(node)
+        })?;
+        let words = title
+            .children
+            .iter()
+            .filter_map(|&id| match &self.get(id)?.kind {
+                NodeKind::Text(text) => Some(text.split_ascii_whitespace()),
+                _ => None,
+            });
+        // A label is a phrase. The bound keeps one from filling a report.
+        let mut label = String::new();
+        for word in words.flatten().take(LABEL_WORDS) {
+            if !label.is_empty() {
+                label.push(' ');
+            }
+            label.extend(word.chars().take(LABEL_WORDS));
+        }
+        (!label.is_empty()).then_some(label)
     }
 
     pub fn get(&self, id: NodeId) -> Option<&Node> {

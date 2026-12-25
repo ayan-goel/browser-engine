@@ -1,6 +1,7 @@
 mod control;
 mod decode;
 mod dom;
+mod quirks;
 mod references;
 #[cfg(test)]
 mod tests;
@@ -10,6 +11,7 @@ mod tree;
 pub(crate) use control::Control;
 pub use dom::{Document, EditError, Node, NodeId, NodeKind};
 pub(crate) use dom::{Insertion, Overlay};
+pub use quirks::Quirks;
 
 const MAX_DEPTH: usize = 256;
 const MAX_ATTRIBUTES: usize = 256;

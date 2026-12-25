@@ -76,7 +76,7 @@ impl Tab {
 
     fn shows(&self, html: &str) {
         assert!(
-            self.slot.frame() == Some(&reference::frame(html)[..]),
+            self.slot.frame() == Some(&reference::frame(&format!("<!doctype html>{html}"))[..]),
             "wrong frame"
         );
     }

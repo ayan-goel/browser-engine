@@ -34,7 +34,7 @@ impl<'a> Source<'a> {
                         && !matches!(current.display, Display::Inline | Display::Contents))
                         || matches!(
                             name.as_str(),
-                            "br" | "img" | "ol" | "ul" | "input" | "button"
+                            "br" | "img" | "svg" | "iframe" | "ol" | "ul" | "input" | "button"
                         )
                         || current.white_space().preserves_breaks()
                     {

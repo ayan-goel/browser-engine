@@ -81,8 +81,9 @@ pub(super) fn defaults(
     use Choice::*;
     let display = match name {
         "html" | "body" | "div" | "main" | "section" | "header" | "footer" | "aside"
-        | "article" | "nav" | "form" | "address" | "hr" | "p" | "pre" | "ol" | "ul" | "li"
-        | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Display::Block,
+        | "article" | "nav" | "form" | "address" | "hr" | "p" | "pre" | "xmp" | "listing"
+        | "plaintext" | "ol" | "ul" | "li" | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5"
+        | "h6" => Display::Block,
         _ => Display::html(name),
     };
     let mut defaults = Specified {

@@ -13,7 +13,7 @@ fn link(source: &str) -> Computed {
 }
 
 fn declared(style: &str) -> Computed {
-    link(&format!("<a style='{style}'>"))
+    link(&format!("<!doctype html><a style='{style}'>"))
 }
 
 #[test]

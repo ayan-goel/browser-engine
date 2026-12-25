@@ -21,7 +21,7 @@ mod tables;
 type Case = (&'static str, &'static str, &'static str);
 
 // Borders and colors make a misplaced box visible even without text.
-const BASE: &str = "<style>body{margin:0;line-height:20px}table{background:silver}\
+const BASE: &str = "<!doctype html><style>body{margin:0;line-height:20px}table{background:silver}\
     td,th{border:1px solid blue}p{background:yellow}li{border:1px solid lime}\
     div{border:1px solid red;padding:2px}</style>";
 

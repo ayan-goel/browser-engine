@@ -20,7 +20,7 @@ const SHEET: &str = "body{margin:0;font:20px/24px serif;color:black}a{color:blac
     s,u,p{display:inline;margin:0;text-decoration:none}s{margin-right:3px}u{margin-right:-1px}p{margin-right:5px}";
 
 fn render(fragment: &str) -> (Scene, Vec<u8>) {
-    let html = format!("<style>{SHEET}</style><body>{fragment}");
+    let html = format!("<!doctype html><style>{SHEET}</style><body>{fragment}");
     let doc = parse([html.as_bytes()], None).unwrap();
     let styles = css::compute(&doc, &|_| None);
     let mut painter = Painter::new().unwrap();

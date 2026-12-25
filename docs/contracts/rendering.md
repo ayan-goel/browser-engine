@@ -650,7 +650,8 @@ separate borders without spacing.
 ## HTML tree
 
 Under [ADR 248](../decisions/248-html-tree.md) `html::parse` returns the tree
-that the HTML Standard gives a document without scripts or quirks. `html`,
+that the HTML Standard gives a document without scripts. `Document::quirks()`
+returns the mode its document type selects. `html`,
 `head` and `body` always exist, a `table` holds rows only through a group, and
 an omitted end tag never nests an item, option, cell or row in the one before.
 Handles stay
@@ -666,6 +667,19 @@ imply, since misplaced content can move ahead of earlier nodes.
 | 4 MiB of copied attributes, at 64 bytes each plus text | `Limit("copied attributes")` |
 
 An error returns no partial tree.
+
+## Foreign content
+
+Under [ADR 250](../decisions/250-foreign-content.md) the outermost `svg` and
+`math` are elements. Below `svg` every SVG element is `NodeKind::Foreign`, with
+names and attributes in their own case. Below `math`, so are `annotation`,
+`annotation-xml`, nested roots and names that HTML also uses. A `Foreign` node
+has no style, box, link, script or resource, and neither has anything in it.
+Edits refuse it with `NotElement`. It counts toward nodes and depth.
+
+`Paint::Blank` marks the box of a drawing or an `iframe`. It paints only a focus
+ring and answers hits for its link. `Document::label` returns the text of a
+drawing's first `title`, or nothing.
 
 ## HTML defaults
 

@@ -85,6 +85,11 @@ pub enum Paint {
     Image {
         index: usize,
     },
+    /// A drawing or frame that keeps its place without showing anything.
+    /// `Document::label` returns the text that stands for it.
+    Blank {
+        node: crate::html::NodeId,
+    },
     Fill {
         color: u32,
     },

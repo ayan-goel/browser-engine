@@ -14,7 +14,8 @@ impl Builder {
 
     pub(super) fn start_in_template(&mut self, token: &mut Start) -> Step {
         let mode = match token.tag {
-            Base | Basefont | Bgsound | Link | Meta | Script | Style | Template | Title => {
+            Base | Basefont | Bgsound | Link | Meta | Noframes | Script | Style | Template
+            | Title => {
                 return self.start_in_head(token);
             }
             Caption | Colgroup | Tbody | Tfoot | Thead => Mode::InTable,

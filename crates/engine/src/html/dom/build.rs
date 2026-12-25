@@ -4,6 +4,10 @@ use super::{BTreeMap, Document, NodeId, NodeKind, ParseError};
 use crate::html::{MAX_ATTRIBUTES, MAX_TOKEN};
 
 impl Document {
+    pub(in crate::html) fn set_quirks(&mut self, quirks: crate::html::Quirks) {
+        self.quirks = quirks;
+    }
+
     /// Position of `before` among the children, searching from the end.
     /// The parser moves recent nodes, so the distance is nearly always short.
     fn slot(&self, parent: NodeId, before: Option<NodeId>) -> (usize, usize) {

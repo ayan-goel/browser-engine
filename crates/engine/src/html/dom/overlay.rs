@@ -86,6 +86,10 @@ impl<'a> Overlay<'a> {
         });
     }
 
+    pub fn quirks(&self) -> crate::html::Quirks {
+        self.base.quirks()
+    }
+
     pub fn root(&self) -> NodeId {
         self.base.root()
     }

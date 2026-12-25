@@ -101,6 +101,10 @@ fn references(
                 record(src)?;
             }
         }
+        // Nothing inside a drawing paints, so nothing there may load.
+        if matches!(node.kind, NodeKind::Foreign { .. }) {
+            continue;
+        }
         // Columns admit no content. A column group's only boxes are columns,
         // so no descendant image can contribute to this styled frame.
         if styles

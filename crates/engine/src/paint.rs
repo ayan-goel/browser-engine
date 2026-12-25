@@ -197,6 +197,13 @@ impl Painter {
                         frame.fill(visible, color);
                     }
                 }
+                Paint::Blank { .. } => {
+                    if focused()
+                        && let Some(visible) = visible_box(clip, bounds)
+                    {
+                        frame.ring(visible, bounds);
+                    }
+                }
                 Paint::Image { index } => {
                     let Some(visible) = visible_box(clip, bounds) else {
                         continue;

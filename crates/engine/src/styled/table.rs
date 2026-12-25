@@ -30,7 +30,7 @@ impl<'a> Entry<'a> {
     fn role(self, input: &Input<'a>) -> Option<Display> {
         let style = input.styles.get(&self.id)?;
         // Images and breaks keep their existing replacement behavior.
-        if matches!(&input.doc.get(self.id)?.kind, NodeKind::Element { name, .. } if matches!(name.as_str(), "img" | "br"))
+        if matches!(&input.doc.get(self.id)?.kind, NodeKind::Element { name, .. } if picture::replaced(name) || name == "br")
         {
             return None;
         }

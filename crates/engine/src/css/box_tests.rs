@@ -61,7 +61,7 @@ fn shorthand_and_longhands_compete_per_side() {
 
 #[test]
 fn invalid_shorthands_are_atomic_and_auto_is_restricted() {
-    let page = "<p id=x style='padding:3px; padding:1px -1px; padding-top:auto;
+    let page = "<!doctype html><p id=x style='padding:3px; padding:1px -1px; padding-top:auto;
         margin:1%; margin:0 0 0 0 0; margin-left:0 1px; height:20px; height:-2%;
         width:100%;width:5; width:4vmin; width:NaNpx; padding:1px bad!important'>";
     let x = style(page, "x");

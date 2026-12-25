@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.03-tree.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.03-tree.2 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -474,6 +474,11 @@ owner and the ordinary service builds separate.
   parts, respect scopes, reopen formatting across blocks, split misnested
   elements and move stray table content ahead of the table. Refuse a page
   that exceeds the depth, step or copy limit. Join text around ignored tags.
+  Read SVG and MathML by the [foreign content rules](docs/decisions/250-foreign-content.md).
+  No element inside them may act as the HTML element of the same name.
+  Treat `iframe`, `noembed`, `noframes`, `xmp` and `plaintext` content as text
+  and never load anything for a frame. Select a quirks mode from the document
+  type and follow only the quirks named in that decision.
   Preserve unknown children. Document-scoped handles reject stale nodes. Maintain
   reciprocal parent and child order, no cycles and explicit mutation invalidation.
 - **R04** Keep headings, lists, emphasis, preformatted text, whitespace collapse,
@@ -579,6 +584,10 @@ owner and the ordinary service builds separate.
   Map the legacy table attributes to hints that any author rule overrides.
   Drop the margins of lists inside lists and never display a `form` that
   stands directly between table parts.
+  Lay out `svg` as one empty replaced box sized by its attributes, rules and
+  `viewBox`, 300×150 by default, whatever it contains. Offer its first `title`
+  as its label. Drawing shapes needs a separate decision. Lay out `iframe`
+  as an empty box.
   Keep `li` a plain block as described in [list items](docs/decisions/145-list-flow.md).
   Accept [ruby](docs/decisions/174-ruby-flow.md) alone or with one
   inline, block or run-in outer role in either order. Default to inline.
@@ -1503,6 +1512,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.03-tree.2 | 2026-12-25 | [Foreign content and quirks](docs/progress.md#foreign-content-and-quirks) keeps a drawing as one empty box, reads text-only elements as text and follows eight named quirks (M6, R01–R05, R07–R09, X1, S01, S03, V01–V04). |
 | 1.03-tree.1 | 2026-12-25 | [HTML tree construction](docs/progress.md#html-tree-construction) supplies omitted tags, splits misnested formatting, moves stray table content and corrects seven defaults against the Standard (M6, R01–R05, R08–R09, X1, S03, V01–V04). |
 | 1.02-galley.4 | 2026-12-25 | [Galley review](docs/progress.md#galley-review) corrects titles, crowding, Find, Library and alignment after a full-size review (M7, D01, B01–B05, B10). |
 | 1.02-galley.3 | 2026-12-25 | [Galley in the trial app](docs/progress.md#galley-in-the-trial-app) joins the new window with the offline page session and pictures live pages from frames already held (M4, M7, D01, B01–B05, N01–N02, S03). |

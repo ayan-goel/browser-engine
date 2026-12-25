@@ -58,8 +58,18 @@ impl Flow<'_> {
             NodeKind::Element { name, attributes } => (name.as_str(), attributes),
             _ => return,
         };
-        if matches!(name, "head" | "title" | "script" | "style" | "template")
-            || attrs.contains_key("hidden")
+        if matches!(
+            name,
+            "head"
+                | "title"
+                | "script"
+                | "style"
+                | "template"
+                | "svg"
+                | "iframe"
+                | "noembed"
+                | "noframes"
+        ) || attrs.contains_key("hidden")
         {
             return;
         }

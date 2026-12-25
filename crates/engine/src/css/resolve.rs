@@ -32,6 +32,8 @@ pub(super) fn resolve<'a>(
     )];
     static PLAIN: BTreeMap<String, String> = BTreeMap::new();
     let mut boxes = generated::Boxes::default();
+    let quirks = doc.quirks() == crate::html::Quirks::Full;
+    let mut page = None;
     let mut ids = ids.into_iter();
     while let Some((id, side)) = boxes
         .next()
@@ -66,6 +68,9 @@ pub(super) fn resolve<'a>(
         let control = crate::html::Control::read(name, attributes);
         let mut specified = declaration::defaults(name, attributes, control, context.query_width());
         ua::apply(doc, owner, name, attributes, parent, &mut specified);
+        if quirks && side.is_none() {
+            ua::quirks::apply(doc, id, owner, name, page, &mut specified);
+        }
         let inline = if policy.block_attributes {
             ""
         } else {
@@ -99,7 +104,16 @@ pub(super) fn resolve<'a>(
             || attributes.contains_key("hidden")
             || matches!(
                 name,
-                "head" | "style" | "script" | "title" | "meta" | "link" | "base" | "template"
+                "head"
+                    | "style"
+                    | "script"
+                    | "title"
+                    | "meta"
+                    | "link"
+                    | "base"
+                    | "template"
+                    | "noembed"
+                    | "noframes"
             )
             || ua::stray_form(doc, owner, name)
         {
@@ -141,6 +155,9 @@ pub(super) fn resolve<'a>(
         result.color = specified.color.resolve(initial.color, parent.color, |c| {
             c.resolve(parent.color, em, rem)
         });
+        if quirks && name == "body" && page.is_none() {
+            page = Some(result.color);
+        }
         result.background = specified
             .background
             .resolve(0, parent.background, |c| c.resolve(result.color, em, rem));

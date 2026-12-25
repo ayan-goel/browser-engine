@@ -16,6 +16,9 @@ pub(super) enum Token {
 pub(super) struct Tokens<'a> {
     rest: &'a str,
     raw: Option<String>,
+    self_closing: bool,
+    /// `<![CDATA[` only has a meaning inside foreign content.
+    cdata: bool,
 }
 
 // Every character with meaning inside a tag is ASCII. Scanning bytes finds
@@ -56,7 +59,26 @@ fn is_markup(rest: &str) -> bool {
 
 impl<'a> Tokens<'a> {
     pub(super) fn new(rest: &'a str) -> Self {
-        Self { rest, raw: None }
+        Self {
+            rest,
+            raw: None,
+            self_closing: false,
+            cdata: false,
+        }
+    }
+
+    /// Whether the last start tag ended in `/>`. HTML elements ignore it.
+    pub(super) fn self_closing(&self) -> bool {
+        self.self_closing
+    }
+
+    /// Say whether the open element is foreign, after each token. A foreign
+    /// `title` or `style` holds ordinary markup, not raw text.
+    pub(super) fn set_foreign(&mut self, foreign: bool) {
+        self.cdata = foreign;
+        if foreign {
+            self.raw = None;
+        }
     }
 
     pub(super) fn next(&mut self) -> Result<Token, ParseError> {
@@ -66,6 +88,8 @@ impl<'a> Tokens<'a> {
             let end = self
                 .rest
                 .match_indices("</")
+                // Nothing ends `plaintext` but the input.
+                .filter(|_| name != "plaintext")
                 .find_map(|(i, _)| {
                     let tag = &self.rest[i + 2..];
                     let (prefix, tail) = tag.split_at_checked(name.len())?;
@@ -100,6 +124,13 @@ impl<'a> Tokens<'a> {
             self.take(count)?;
             return Ok(Token::Comment(text.to_owned()));
         }
+        if self.cdata && self.rest.starts_with("<![CDATA[") {
+            let (length, count) = match self.rest[9..].find("]]>") {
+                Some(length) => (length, length + 12),
+                None => (self.rest.len() - 9, self.rest.len()),
+            };
+            return Ok(Token::Text(self.take(count)?[9..9 + length].to_owned()));
+        }
         if self.rest.starts_with("<!") || self.rest.starts_with("<?") {
             let end = self.rest.find('>').map_or(self.rest.len(), |i| i + 1);
             let content = self.take(end)?[2..].trim_end_matches('>');
@@ -132,7 +163,9 @@ impl<'a> Tokens<'a> {
         let mut attributes = Attributes::new();
         let mut count = 0;
         loop {
+            let before = rest;
             rest = skip(rest, |c| space(c) || c == b'/');
+            self.self_closing = before[..before.len() - rest.len()].ends_with('/');
             if rest.is_empty() || rest.starts_with('>') {
                 break;
             }
@@ -170,7 +203,18 @@ impl<'a> Tokens<'a> {
         if closing {
             return Ok(Token::End(name));
         }
-        if matches!(name.as_str(), "style" | "script" | "title" | "textarea") {
+        if matches!(
+            name.as_str(),
+            "style"
+                | "script"
+                | "title"
+                | "textarea"
+                | "iframe"
+                | "noembed"
+                | "noframes"
+                | "xmp"
+                | "plaintext"
+        ) {
             self.raw = Some(name.clone());
         }
         Ok(Token::Start(name, attributes))

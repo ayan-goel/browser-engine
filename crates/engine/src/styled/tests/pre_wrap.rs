@@ -104,7 +104,7 @@ fn overrides_and_collapsed_separators_keep_their_own_break_rules() {
 fn atomic_images_break_at_wrapping_ancestors_and_keep_link_geometry() {
     for (mode, y) in [("pre-wrap", 20.), ("nowrap", 0.)] {
         let source = format!(
-            "<body style='margin:0;line-height:20px;white-space:{mode}'>\
+            "<!doctype html><body style='margin:0;line-height:20px;white-space:{mode}'>\
             <span style='white-space:pre-wrap'>A</span>\
             <a href=x style='padding:0 2px;white-space:nowrap'>\
             <img width=12 height=10 id=pic></a>B"

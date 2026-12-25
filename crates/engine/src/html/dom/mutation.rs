@@ -148,7 +148,7 @@ impl Document {
                 return Err(EditError::Cycle);
             }
             let node = &self.nodes[id.index];
-            depth += usize::from(matches!(node.kind, NodeKind::Element { .. }));
+            depth += usize::from(node.kind.nests());
             ancestor = node.parent;
         }
         // A selected descendant becomes a sibling of its former ancestor.
@@ -156,7 +156,7 @@ impl Document {
         let mut stack: Vec<_> = moving.iter().map(|&id| (id, depth + 1)).collect();
         while let Some((id, depth)) = stack.pop() {
             let node = &self.nodes[id.index];
-            if matches!(node.kind, NodeKind::Element { .. }) {
+            if node.kind.nests() {
                 if depth > MAX_DEPTH {
                     return Err(EditError::Limit);
                 }

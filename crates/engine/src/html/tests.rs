@@ -5,7 +5,9 @@ fn tree(doc: &Document, id: NodeId) -> String {
     let node = doc.get(id).unwrap();
     let (start, end) = match &node.kind {
         NodeKind::Document => ("".to_owned(), "".to_owned()),
-        NodeKind::Element { name, .. } => (format!("<{name}>"), format!("</{name}>")),
+        NodeKind::Element { name, .. } | NodeKind::Foreign { name, .. } => {
+            (format!("<{name}>"), format!("</{name}>"))
+        }
         NodeKind::Text(text) => return text.to_owned(),
         NodeKind::Doctype(_) | NodeKind::Comment(_) => return "".to_owned(),
     };

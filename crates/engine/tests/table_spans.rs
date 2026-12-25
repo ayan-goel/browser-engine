@@ -19,7 +19,7 @@ type Case = (
 
 // These cases predate the HTML table defaults. Undo each default so that the
 // coordinates below still count only the lengths written in a case.
-const STYLE: &str = "<style>body{margin:0;line-height:20px}table{display:table}\
+const STYLE: &str = "<!doctype html><style>body{margin:0;line-height:20px}table{display:table}\
     table{border-spacing:inherit;box-sizing:content-box}td,th{padding:0;vertical-align:top}th{text-align:start}\
     thead{display:table-header-group}tbody{display:table-row-group}tfoot{display:table-footer-group}\
     tr{display:table-row}td,th{display:table-cell}col{display:table-column}\

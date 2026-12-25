@@ -70,10 +70,21 @@ pub(super) fn emit<'a>(
 ) {
     let mut height = forced.unwrap_or_default().max(flow.block.line_height);
     flow.block.gap();
-    for fragment in active.iter() {
-        height = height.max(fragment.edge.style.line_height);
+    // Quirk: without text, neither the block nor an inline box around the
+    // graphics adds its line height.
+    let bare = line.iter().any(Span::bare) && line.iter().all(|s| s.bare() || s.empty());
+    if bare {
+        height = 0.;
+    } else {
+        for fragment in active.iter() {
+            height = height.max(fragment.edge.style.line_height);
+        }
     }
-    height = line.iter().map(Span::height).fold(height, f64::max);
+    height = line
+        .iter()
+        .filter(|span| !bare || span.bare())
+        .map(Span::height)
+        .fold(height, f64::max);
     let extra = line
         .iter()
         .filter_map(|span| match &span.part {

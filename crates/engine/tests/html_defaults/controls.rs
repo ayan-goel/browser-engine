@@ -95,7 +95,7 @@ fn zero_is_a_size_only_where_the_standard_reads_it() {
 
 #[test]
 fn table_borders_take_the_text_color() {
-    let html = "<div style='color:red'><table id=t border=2><tr><td id=d>A</td></tr></table>\
+    let html = "<!doctype html><div style='color:red'><table id=t border=2><tr><td id=d>A</td></tr></table>\
         <table id=u style='border:solid'><tr><td>A</td></tr></table></div>";
     for id in ["t", "d", "u"] {
         assert_eq!(style(html, id).border_color, 0xff0000ff, "{id}");
@@ -104,7 +104,7 @@ fn table_borders_take_the_text_color() {
 
 #[test]
 fn lists_inside_lists_lose_their_margin() {
-    let html = "<dl id=a><dd><ul id=b><li><div><ol id=c></ol></div></ul></dl><ul id=d style='margin:3px'>\
+    let html = "<!doctype html><dl id=a><dd><ul id=b><li><div><ol id=c></ol></div></ul></dl><ul id=d style='margin:3px'>\
         <li><dl id=e></dl><li><ul id=f style='margin-top:5px'></ul></ul>";
     let top = |id| style(html, id).margin().top;
     let bottom = |id| style(html, id).margin().bottom;
@@ -113,6 +113,19 @@ fn lists_inside_lists_lose_their_margin() {
         [16., 0., 0., 3., 0., 5.].map(Length::Px)
     );
     assert_eq!(["a", "b", "f"].map(bottom), [16., 0., 0.].map(Length::Px));
+}
+
+#[test]
+fn a_rolled_back_margin_stays_zero_inside_a_list() {
+    let html = "<!doctype html><ul id=a style='margin:9px;margin:revert'><li><ol id=b style='margin:9px;margin:revert'></ol></ul>";
+    let edges = |id| {
+        (
+            style(html, id).margin().top,
+            style(html, id).margin().bottom,
+        )
+    };
+    assert_eq!(edges("a"), (Length::Px(16.), Length::Px(16.)));
+    assert_eq!(edges("b"), (Length::Px(0.), Length::Px(0.)));
 }
 
 #[test]

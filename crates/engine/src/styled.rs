@@ -1,5 +1,5 @@
 //! Normal flow over a document-scoped map of computed fixture styles.
-use crate::css::{Computed, Display, Float, Length, WhiteSpace};
+use crate::css::{Computed, Display, Float, Length, Natural, WhiteSpace};
 use crate::html::{Insertion, NodeId, NodeKind, Overlay};
 use crate::layout::{Font, Item, Paint, Rect, Run, Scene};
 use std::collections::HashMap;
@@ -31,6 +31,7 @@ mod transform;
 mod trim;
 use input::{Flow, Input, Measure};
 pub use input::{ScrollOffset, layout, with_images, with_scroll_offsets};
+use picture::Graphic;
 pub use picture::Picture;
 #[cfg(test)]
 mod tests;

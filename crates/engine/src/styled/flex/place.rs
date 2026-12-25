@@ -58,7 +58,7 @@ impl ItemBox<'_> {
     pub(super) fn natural_height(&self, block: &Block, top: f64) -> f64 {
         let content = {
             if let Some(pic) = self.image {
-                self.width * f64::from(pic.height) / f64::from(pic.width)
+                pic.natural.height_at(self.width)
             } else {
                 block.y - top - self.margin().top - self.inset().top
             }
@@ -112,9 +112,7 @@ impl ItemBox<'_> {
                 },
                 clip: None,
                 link: edge.link,
-                paint: Paint::Image {
-                    index: picture.index,
-                },
+                paint: picture.shown.paint(),
             });
         }
         let bottom = rect.y + rect.height;

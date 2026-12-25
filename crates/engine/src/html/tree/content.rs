@@ -1,5 +1,6 @@
 //! Text, comments and the document type.
 use super::*;
+use crate::html::Quirks;
 
 pub(super) fn space(c: u8) -> bool {
     matches!(c, b'\t' | b'\n' | b'\x0c' | b'\r' | b' ')
@@ -69,9 +70,9 @@ impl Builder {
     }
 
     pub(super) fn doctype(&mut self, name: String) -> Result<(), ParseError> {
-        // Only the first one counts, and only ahead of any content. Layout
-        // has no quirks mode, so its text never selects one.
+        // Only the first one counts, and only ahead of any content.
         if self.mode == Mode::Initial {
+            self.document.set_quirks(Quirks::of(&name));
             let root = self.document.root();
             self.document
                 .insert_new(root, None, NodeKind::Doctype(name))?;

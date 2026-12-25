@@ -70,6 +70,7 @@ pub(in crate::css) fn stylesheets<'a>(
         width,
         has_media: false,
     };
+    sheets.faces.1 = doc.quirks() == crate::html::Quirks::Full;
     for &id in elements {
         let node = doc.get(id).unwrap();
         let NodeKind::Element { name, attributes } = &node.kind else {

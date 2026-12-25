@@ -24,7 +24,7 @@ pub(super) use schedule::{Context, contents};
 pub(super) struct ItemBox<'a> {
     pub range: Range<usize>,
     pub edge: Option<InlineBox<'a>>,
-    pub image: Option<Picture>,
+    pub image: Option<Graphic>,
     main: line::Flexible,
     pub column: bool,
     // Outer start edge along the main axis.

@@ -33,6 +33,8 @@ pub(crate) use grid::{Breadth, Flow, Grid, Line, MAX_TRACKS, Repeat, Tracks};
 #[cfg(test)]
 mod float_tests;
 mod generated;
+mod graphic;
+pub(crate) use graphic::Natural;
 mod lengths;
 mod limits;
 pub(crate) use limits::Bounds;
@@ -47,6 +49,7 @@ mod line_value_tests;
 mod list_tests;
 mod overflow;
 mod position;
+mod quirks;
 mod radius;
 mod resolve;
 pub(crate) use position::Position;
@@ -109,7 +112,11 @@ fn elements(doc: &Document) -> Vec<NodeId> {
         if matches!(node.kind, NodeKind::Element { .. }) {
             ids.push(id);
         }
-        stack.extend(node.children.iter().rev());
+        // Content of a boxless foreign element never paints. Charge a
+        // drawing for its outer element only, however many shapes it has.
+        if !matches!(node.kind, NodeKind::Foreign { .. }) {
+            stack.extend(node.children.iter().rev());
+        }
     }
     ids
 }

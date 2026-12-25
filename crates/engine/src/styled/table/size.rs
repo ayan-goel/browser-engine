@@ -228,7 +228,7 @@ pub(in crate::styled) fn image_width(
     flow: &Flow<'_>,
     style: &Computed,
     attributes: &std::collections::BTreeMap<String, String>,
-    image: Option<Picture>,
+    image: Option<Graphic>,
     probe: Probe,
 ) -> f64 {
     let edge = InlineBox {

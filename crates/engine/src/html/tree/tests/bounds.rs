@@ -7,26 +7,26 @@ fn depth(doc: &Document, id: NodeId) -> usize {
     let mut next = Some(id);
     while let Some(id) = next {
         let node = doc.get(id).unwrap();
-        depth += usize::from(matches!(node.kind, NodeKind::Element { .. }));
+        depth += usize::from(node.kind.nests());
         next = node.parent;
     }
     depth
 }
 
 /// Visit every node once and return the deepest element.
-fn verify(doc: &Document) -> usize {
+pub(super) fn verify(doc: &Document) -> usize {
     let mut deepest = 0;
     let mut seen = std::collections::HashSet::new();
     let mut pending = vec![(doc.root(), 0)];
     while let Some((id, depth)) = pending.pop() {
         assert!(seen.insert(id));
         let node = doc.get(id).unwrap();
-        let element = matches!(node.kind, NodeKind::Element { .. });
+        let element = node.kind.nests();
         deepest = deepest.max(depth);
         for &child in &node.children {
             let below = doc.get(child).unwrap();
             assert_eq!(below.parent, Some(id));
-            let step = usize::from(matches!(below.kind, NodeKind::Element { .. }));
+            let step = usize::from(below.kind.nests());
             assert!(element || id == doc.root());
             pending.push((child, depth + step));
         }
@@ -34,7 +34,7 @@ fn verify(doc: &Document) -> usize {
     deepest
 }
 
-fn error(source: &str) -> ParseError {
+pub(super) fn error(source: &str) -> ParseError {
     match build(Tokens::new(source)) {
         Ok(_) => panic!("a limit applies"),
         Err(error) => error,
@@ -43,11 +43,55 @@ fn error(source: &str) -> ParseError {
 
 #[test]
 fn generated_markup_keeps_every_invariant() {
-    const NAMES: [&str; 40] = [
-        "table", "tr", "td", "th", "tbody", "thead", "caption", "colgroup", "col", "a", "b", "i",
-        "font", "nobr", "p", "div", "ul", "li", "dl", "dd", "h1", "h2", "form", "button", "select",
-        "option", "object", "template", "span", "ruby", "rt", "br", "input", "html", "body",
-        "head", "noscript", "section", "table", "td",
+    const NAMES: [&str; 48] = [
+        "table",
+        "tr",
+        "td",
+        "th",
+        "tbody",
+        "thead",
+        "caption",
+        "colgroup",
+        "col",
+        "a",
+        "b",
+        "i",
+        "font",
+        "nobr",
+        "p",
+        "div",
+        "ul",
+        "li",
+        "dl",
+        "dd",
+        "h1",
+        "h2",
+        "form",
+        "button",
+        "select",
+        "option",
+        "object",
+        "template",
+        "span",
+        "ruby",
+        "rt",
+        "br",
+        "input",
+        "html",
+        "body",
+        "head",
+        "noscript",
+        "section",
+        "table",
+        "td",
+        "svg",
+        "math",
+        "g",
+        "mi",
+        "title",
+        "foreignobject",
+        "annotation-xml",
+        "desc",
     ];
     // A fixed generator keeps a failure repeatable from its seed.
     for seed in 1..=3000_u64 {

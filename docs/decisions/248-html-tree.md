@@ -58,13 +58,9 @@ a page that no rule describes. Failing visibly is the existing policy.
 
 ## Left out
 
-- SVG and MathML content follows the HTML rules. The engine draws neither, and
-  self-closing tags such as `<path/>` still nest.
-- `iframe`, `noembed`, `noframes`, `xmp` and `plaintext` hold ordinary markup.
-  Their text would otherwise show as source.
-- Frames never load, so `frameset` and `frame` tags are skipped. The content
-  of `noframes` becomes the page.
-- No quirks mode. A table always ends an open paragraph.
+- [ADR 250](250-foreign-content.md) later adds SVG, MathML, quirks and the
+  elements whose content is only text.
+- Frames never load, so `frameset` and `frame` tags are skipped.
 - Spaces around `head` are dropped. They never paint and would add nodes to
   every page.
 - Template content stays below its element, hidden by style. Selectors and
@@ -85,7 +81,8 @@ The rendering section was read as well. These values of ADR 247 differed.
 | `form` directly in a table, group or row | A box | Never displayed, even under author rules |
 | `cite`, `dfn`, `var`, `tt`, `ins` | Plain | Italic, monospace and underlined |
 
-A margin rolled back with `revert` on an inner list still returns to 1em.
+A margin rolled back with `revert` on an inner list returned to 1em until
+[ADR 250](250-foreign-content.md#rollback-of-list-margins).
 
 ## Updated fixtures
 

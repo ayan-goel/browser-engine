@@ -25,7 +25,7 @@ mod page;
 /// Name, page, reference.
 type Case = (&'static str, &'static str, &'static str);
 
-const BASE: &str = "<style>body{margin:0;line-height:20px}</style>";
+const BASE: &str = "<!doctype html><style>body{margin:0;line-height:20px}</style>";
 
 // Every default is written out once here. Unknown elements start inline,
 // with no edges, and stand in for the table elements.

@@ -94,7 +94,9 @@ impl Sweep {
                         } else {
                             trim.after()
                         };
-                        if matches!(name.as_str(), "img" | "br" | "input" | "button") {
+                        if picture::replaced(name)
+                            || matches!(name.as_str(), "br" | "input" | "button")
+                        {
                             self.barrier();
                             self.outer = outer;
                             continue;

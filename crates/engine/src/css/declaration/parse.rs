@@ -1,4 +1,5 @@
 use super::{Custom, Declaration, Property, Template, Value, property};
+use crate::css::quirks;
 use crate::css::token::{
     Token::{self, *},
     tokenize, trim,
@@ -12,6 +13,14 @@ fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value
     let key = name.to_ascii_lowercase();
     if let Some(parsed) = property(&key, values)
         .or_else(|| TextProperty::parse(&key, values, faces).map(Property::Text))
+    {
+        return Some(Value::Ready(parsed));
+    }
+    if faces.1
+        && let Some(parsed) = quirks::rewrite(&key, values, |values| {
+            property(&key, values)
+                .or_else(|| TextProperty::parse(&key, values, faces).map(Property::Text))
+        })
     {
         return Some(Value::Ready(parsed));
     }

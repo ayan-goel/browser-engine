@@ -7,7 +7,7 @@ use resources::broker::{Broker, BrokerError, Completion, Intent, Resource};
 use resources::{MediaType, Subresource, Url};
 use session::ffi::{ACCEPTED, Record};
 
-const PAGE: &[u8] = b"<link rel=stylesheet href=ignored integrity=required>\
+const PAGE: &[u8] = b"<!doctype html><link rel=stylesheet href=ignored integrity=required>\
     <link rel=stylesheet href=site.css><style>body{background:red}#bad{display:none}</style>\
     <body style='background:blue'><img hidden src=hidden><img class=gone src=gone>\
     <img style='display:none' src=blocked><img id=bad src=bad><img src=ok><img src=ok>";

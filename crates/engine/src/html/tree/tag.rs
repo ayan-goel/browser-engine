@@ -8,6 +8,16 @@ macro_rules! tags {
             $($tag,)*
             /// A name without a rule of its own. Compare the element's name.
             Other,
+            /// SVG without a rule of its own, and the `svg` element.
+            SvgOther,
+            /// The same for MathML.
+            MathOther,
+            /// MathML that directly contains text, such as `mi`.
+            MathText,
+            /// An `annotation-xml` that holds no HTML.
+            MathXml,
+            /// Foreign elements whose content is HTML.
+            HtmlPoint,
         }
 
         // INVARIANT: sorted by name, since `STARTS` marks one range per letter.
@@ -72,6 +82,7 @@ impl Scope {
         match (self, tag) {
             (_, Html | Table | Template) => true,
             (Self::Table, _) => false,
+            (_, MathText | MathXml | HtmlPoint) => true,
             (_, Applet | Caption | Td | Th | Marquee | Object | Select) => true,
             (Self::List, Ol | Ul) | (Self::Button, Button) => true,
             _ => false,
@@ -97,6 +108,12 @@ impl Tag {
         NAMES[self as usize].0
     }
 
+    /// Whether content of this element follows the foreign rules first.
+    pub fn foreign(self) -> bool {
+        use Tag::*;
+        matches!(self, SvgOther | MathOther | MathText | MathXml | HtmlPoint)
+    }
+
     pub fn heading(self) -> bool {
         use Tag::*;
         matches!(self, H1 | H2 | H3 | H4 | H5 | H6)
@@ -116,7 +133,17 @@ impl Tag {
         !(self.formatting()
             || matches!(
                 self,
-                Optgroup | Option | Rb | Rp | Rt | Rtc | Ruby | Image | Other
+                Optgroup
+                    | Option
+                    | Rb
+                    | Rp
+                    | Rt
+                    | Rtc
+                    | Ruby
+                    | Image
+                    | Other
+                    | SvgOther
+                    | MathOther
             ))
     }
 

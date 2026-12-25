@@ -11,6 +11,16 @@ picks the parent, or the place ahead of a table, and applies the limits.
 siblings they passed, which count as steps. See
 [ADR 248](../decisions/248-html-tree.md).
 
+[Foreign rules](../../crates/engine/src/html/tree/foreign.rs) take a token
+first while an SVG or MathML element is open. The builder tells the tokenizer
+after each token, so CDATA and raw text follow the tree. The
+[document type](../../crates/engine/src/html/quirks.rs) selects a mode. Quirk
+defaults join the [UA slots](../../crates/engine/src/css/ua/quirks.rs), and
+[quirk values](../../crates/engine/src/css/quirks.rs) are rewritten only after
+ordinary parsing fails. [Natural sizes](../../crates/engine/src/css/graphic.rs)
+feed the same [replaced box](../../crates/engine/src/styled/picture.rs) that
+decoded pictures use. See [ADR 250](../decisions/250-foreign-content.md).
+
 ## M3 fixture styles
 
 [CSS](../../crates/engine/src/css.rs) collects stylesheets before visiting elements

@@ -7,7 +7,7 @@ pub(super) struct Item<'a> {
     pub control: Option<form::Face<'a>>,
     pub image: Option<(
         &'a std::collections::BTreeMap<String, String>,
-        Option<Picture>,
+        Option<Graphic>,
     )>,
 }
 

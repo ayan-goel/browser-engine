@@ -66,7 +66,7 @@ fn sticky_flow_matrix() {
     let mut painter = Painter::new().unwrap();
     for (extra, scroll, y) in cases {
         let page = format!(
-            "<style>html{{font-size:12px}}body{{margin:0}}section{{top:4px}}a{{display:block}}\
+            "<!doctype html><style>html{{font-size:12px}}body{{margin:0}}section{{top:4px}}a{{display:block}}\
              #head{{position:sticky;top:3px;background:blue;height:4px;font-size:10px}}\
              #rest{{height:20px;background:red}}</style><div style='height:8px'></div>\
              <section><a id=head href=first style='{extra}'></a><a id=rest href=second></a>\

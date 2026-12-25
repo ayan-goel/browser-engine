@@ -71,7 +71,36 @@ pub(in crate::styled) struct Sizes {
 }
 
 impl Sizes {
-    pub fn picture(
+    /// What a replaced element shows, or nothing for a missing picture.
+    pub fn graphic(
+        &mut self,
+        id: NodeId,
+        input: &Input<'_>,
+        (name, attributes): (&str, &std::collections::BTreeMap<String, String>),
+        style: &Computed,
+        sizing: bool,
+    ) -> Option<Graphic> {
+        let bare = input.doc.quirks() != crate::html::Quirks::No;
+        let natural = match name {
+            // Root-relative attributes matter only once a rule overrides
+            // them, and layout keeps no root size. Use the initial one.
+            "svg" => Natural::drawing(attributes, style.font.size, 16.),
+            "iframe" => Natural::FRAME,
+            _ => {
+                return self
+                    .picture(id, input.picture, sizing)
+                    .filter(|p| p.width > 0 && p.height > 0)
+                    .map(|p| Graphic::decoded(p, bare));
+            }
+        };
+        Some(Graphic {
+            shown: picture::Shown::Blank(id),
+            natural,
+            bare,
+        })
+    }
+
+    fn picture(
         &mut self,
         id: NodeId,
         lookup: &dyn Fn(NodeId) -> Option<Picture>,
@@ -106,7 +135,7 @@ impl Probe {
         &mut self,
         style: &Computed,
         attrs: &std::collections::BTreeMap<String, String>,
-        image: Option<Picture>,
+        image: Option<Graphic>,
         measure: Measure<'_>,
     ) {
         let block = Block::viewport(0.);

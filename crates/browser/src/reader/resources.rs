@@ -51,6 +51,10 @@ impl Assets {
             {
                 continue;
             }
+            // Nothing inside a drawing paints, so nothing there is decoded.
+            if matches!(node.kind, NodeKind::Foreign { .. }) {
+                continue;
+            }
             pending.extend(node.children.iter().rev());
             let NodeKind::Element { name, attributes } = &node.kind else {
                 continue;

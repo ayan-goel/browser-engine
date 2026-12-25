@@ -25,7 +25,7 @@ struct Case {
 
 // These cases predate the HTML table defaults. Undo each default so that the
 // coordinates below still count only the lengths written in a case.
-const STYLE: &str = "<style>body{margin:0;line-height:20px}table{display:table;background:red}\
+const STYLE: &str = "<!doctype html><style>body{margin:0;line-height:20px}table{display:table;background:red}\
     table{border-spacing:inherit;border-collapse:inherit;box-sizing:content-box}td,th{padding:0;vertical-align:top}\
     thead{display:table-header-group}tbody{display:table-row-group}tr{display:table-row}\
     td{display:table-cell}col{display:table-column}</style>";

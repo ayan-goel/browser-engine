@@ -5,7 +5,8 @@ impl Builder {
     pub(super) fn start_in_body(&mut self, token: &mut Start) -> Step {
         match token.tag {
             Html | Body => return self.merge(token),
-            Base | Basefont | Bgsound | Link | Meta | Script | Style | Template | Title => {
+            Base | Basefont | Bgsound | Link | Meta | Noframes | Script | Style | Template
+            | Title => {
                 return self.start_in_head(token);
             }
             // Outside a table these have no meaning, and frames never load.
@@ -36,7 +37,10 @@ impl Builder {
                 }
             }
             Table => {
-                self.close_p();
+                // Quirk: a table stays inside an open paragraph.
+                if self.document.quirks() != crate::html::Quirks::Full {
+                    self.close_p();
+                }
                 self.insert(token)?;
                 self.mode = Mode::InTable;
                 return Ok(Done);
@@ -53,10 +57,8 @@ impl Builder {
                 self.insert_void(token)?;
                 return Ok(Done);
             }
-            Textarea => {
-                self.insert(token)?;
-                self.original = self.mode;
-                self.mode = Mode::Text;
+            Textarea | Iframe | Noembed => {
+                self.insert_raw(token)?;
                 return Ok(Done);
             }
             Rb | Rtc => self.close_ruby(None),
@@ -90,6 +92,13 @@ impl Builder {
             }
             Option | Optgroup => self.close_option(token.tag),
             Xmp => self.close_p(),
+            // A foreign element is recognized again by its tag. Only the
+            // outermost one becomes an ordinary element, and so one box.
+            Other if token.name == "svg" || token.name == "math" => {
+                let svg = token.name == "svg";
+                names::attributes(&mut token.attributes, svg);
+                token.tag = if svg { SvgOther } else { MathOther };
+            }
             Image => {
                 token.tag = Img;
                 Img.name().clone_into(&mut token.name);
@@ -99,6 +108,10 @@ impl Builder {
         self.reconstruct()?;
         match token.tag {
             Area | Br | Embed | Img | Input | Keygen | Wbr => {
+                self.insert_void(token)?;
+            }
+            Xmp => self.insert_raw(token)?,
+            SvgOther | MathOther if self.self_closing => {
                 self.insert_void(token)?;
             }
             Applet | Marquee | Object => {

@@ -13,8 +13,10 @@ mod body;
 mod body_end;
 mod columns;
 mod content;
+mod foreign;
 mod head;
 mod insert;
+mod names;
 mod open;
 mod table;
 mod tag;
@@ -99,7 +101,9 @@ pub(super) fn build(mut source: Tokens<'_>) -> Result<Document, ParseError> {
     loop {
         let token = source.next()?;
         let done = token == Token::Eof;
+        tree.self_closing = source.self_closing();
         tree.feed(token)?;
+        source.set_foreign(tree.in_foreign());
         if done {
             return Ok(tree.document);
         }
@@ -120,6 +124,7 @@ struct Builder {
     form: Option<NodeId>,
     foster: bool,
     skip_line_feed: bool,
+    self_closing: bool,
     steps: usize,
     copied: usize,
 }
@@ -137,6 +142,7 @@ impl Builder {
             form: None,
             foster: false,
             skip_line_feed: false,
+            self_closing: false,
             steps: 0,
             copied: 0,
         })
@@ -145,6 +151,9 @@ impl Builder {
     fn feed(&mut self, token: Token) -> Result<(), ParseError> {
         // Only a newline directly after the tag is an authoring convenience.
         let strip = std::mem::take(&mut self.skip_line_feed);
+        if self.is_foreign(&token) {
+            return self.foreign(token);
+        }
         match token {
             Token::Start(name, attributes) => {
                 let mut token = Start::new(name, attributes);
