@@ -53,7 +53,7 @@ final class Sketch: @unchecked Sendable {
         return reader.sketch(width, height, top).map { Sketch($0) }
     }
 
-    static func bundled(_ page: BundledPage, layout: CGFloat, width: Int, height: Int) -> Sketch? {
+    static func bundled(_ page: GalleyPage, layout: CGFloat, width: Int, height: Int) -> Sketch? {
         sketch_bundled(page.rawValue, layout, width, height).map { Sketch($0) }
     }
 

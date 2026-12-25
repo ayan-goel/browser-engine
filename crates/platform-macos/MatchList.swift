@@ -59,7 +59,7 @@ final class MatchList: Plate {
         guard !query.isEmpty, query.utf8.count <= 128 else { return [] }
         // A bookmark's own name wins, so each page appears once.
         let names = Dictionary(bookmarks.filter { !$0.label.isEmpty }.map { ($0.key, $0.label) }, uniquingKeysWith: { first, _ in first })
-        return BundledPage.allCases.compactMap { page in
+        return GalleyPage.allCases.compactMap { page in
             let name = names[page.url] ?? page.title
             let fits = [name, page.title, page.url].contains { $0.range(of: query, options: .caseInsensitive) != nil }
             return fits ? (name, page.url) : nil

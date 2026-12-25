@@ -29,7 +29,7 @@ enum StartPageChecks {
         }
         var spoken: [String] = []
         AccessibilityChecks.labels(host.start, into: &spoken)
-        guard spoken.filter({ BundledPage.allCases.map(\.title).contains($0) }) == BundledPage.allCases.map(\.title) else {
+        guard spoken.filter({ GalleyPage.allCases.map(\.title).contains($0) }) == GalleyPage.allCases.map(\.title) else {
             throw Failure("Pages are missing or out of order: \(spoken)")
         }
         // Down enters the list. Arrow keys stay inside it.
