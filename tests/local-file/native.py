@@ -1,4 +1,8 @@
-"""Run the signed package's checks and one copy with a changed worker."""
+"""Run the signed package's checks and one copy with a changed worker.
+
+usage: native.py [--loop <rounds> <idle seconds>]
+The loop repeats only the main run and its two trace scans on a built package.
+A quiet pause matters. macOS writes the first preference after one at once."""
 import base64
 import os
 from pathlib import Path
@@ -7,10 +11,17 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 
 out = Path("target/local-file-checks").resolve()
 app = out / "Browser.app"
 worker = Path("Contents/XPCServices/LocalPages.xpc/Contents/MacOS/LocalPage")
+
+
+# Preferences reach the disk seconds after an app sets or removes them, even
+# once it has quit. Wait longer than that before the last look.
+SETTLE = 15
+marks = []
 
 
 def run(binary, *args):
@@ -20,6 +31,8 @@ def run(binary, *args):
         if line.startswith("capture "):
             _, name, data = line.split(" ")
             (out / f"{name}.png").write_bytes(base64.b64decode(data, validate=True))
+        elif line.startswith("marker "):
+            marks.append((line.split()[1], time.monotonic()))
         else:
             print(line)
     if done.returncode or not done.stdout.endswith("Local file checks passed.\n"):
@@ -66,21 +79,56 @@ def probe(root, port):
     print("The worker's place refused a sibling, a profile and loopback.")
 
 
-with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as name:
-    root = Path(name)
+def outside(root):
+    """Synthetic targets that the sandbox must refuse, with a control."""
     (root / "profile").mkdir()
     (root / "document").touch()
     (root / "profile/history").touch()
     (root / "page.html").write_text("<p>sibling</p>")
+    (root / "page.html").read_text()
+
+
+def loop(rounds, idle):
+    failures = 0
+    for number in range(rounds):
+        time.sleep(idle)
+        marks.clear()
+        with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as name, \
+                socket.socket() as listener:
+            root = Path(name)
+            outside(root)
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            try:
+                run(app, name, str(listener.getsockname()[1]))
+                run(app, "--trace", marks[0][0])
+                time.sleep(SETTLE)
+                run(app, "--trace", marks[0][0])
+            except SystemExit as error:
+                failures += 1
+                print(f"round {number}: {error}", flush=True)
+    print(f"{failures} of {rounds} rounds failed", flush=True)
+    raise SystemExit(1 if failures else 0)
+
+
+if sys.argv[1:2] == ["--loop"]:
+    count, pause = map(int, sys.argv[2:])
+    if not (1 <= count <= 30 and 0 <= pause <= 30):
+        raise SystemExit("rounds or pause out of range")
+    loop(count, pause)
+
+with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as name:
+    root = Path(name)
+    outside(root)
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen()
         port = listener.getsockname()[1]
         # Positive control. Each target works for this unsandboxed process.
-        (root / "page.html").read_text()
         socket.create_connection(("127.0.0.1", port), 1).close()
         listener.accept()[0].close()
         run(app, str(root), str(port))
+        run(app, "--trace", marks[0][0])
         probe(root, port)
         # The control connected once. The confined probe must add nothing.
         listener.accept()[0].close()
@@ -124,4 +172,8 @@ with tempfile.TemporaryDirectory(dir=out) as name:
 left = subprocess.run(["pgrep", "-fl", "MacOS/LocalPage"], capture_output=True, text=True).stdout
 if left:
     raise SystemExit("a worker or service outlived its window")
+if len(marks) != 1:
+    raise SystemExit("missing trace marker")
+time.sleep(max(0, SETTLE - (time.monotonic() - marks[0][1])))
+run(app, "--trace", marks[0][0])
 print("Native package checks passed.")

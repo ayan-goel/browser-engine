@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.01 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 1.00-trace.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1311,7 +1311,9 @@ threats. Anything beyond it needs a new decision from him.
   Create no bookmark. Never reopen, list a directory or resolve a
   sibling, relative or remote reference. Keep the text only in memory
   while its window is open. Never record the path, name or text in
-  history, preferences, logs, saved tabs or diagnostics.
+  history, preferences, logs, saved tabs or diagnostics. Refuse the open
+  panel's own folder records before they reach the preferences service,
+  since a later removal can leave them on disk for seconds.
 - **Run.** Send the text over a private pipe to a disposable worker in a
   sandbox of its own, with no file or network grant and no path. The
   worker must prove file and socket denial before it accepts any text.
@@ -1458,6 +1460,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.00-trace.1 | 2026-12-24 | [Panel folder records](docs/progress.md#panel-folder-records) never reach the preferences file, and the trace check now watches the whole run (M5, B12, S01–S02). |
 | 1.01 | 2026-12-24 | [Grid, content and effects](docs/progress.md#grid-content-and-effects) registers 1,194 local observations (M6, X1, R05–R09, S03). |
 | 0.99-content.6 | 2026-12-24 | [Effects on explicit grid items](docs/progress.md#effects-on-explicit-grid-items) joins generated boxes and box effects with grid tracks (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.5 | 2026-12-24 | [Outer box shadows](docs/progress.md#outer-box-shadows) adds offset, spread, blur and color with a cost charged before work (M6, X1, R05–R09, S03, V01–V04). |

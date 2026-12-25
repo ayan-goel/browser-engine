@@ -39,7 +39,7 @@ renderer never depend on this crate.
 | File changes during or after the read | One descriptor, one bounded read, no reopen. Run Again uses the text in memory | A torn read shows a mixed page |
 | Read triggers a cloud download | Refuse a file whose contents are not local | None known |
 | Page sends data out | No network grant in any process, no fetch, submission, images or links | Timing visible to a person at the screen |
-| Path leaks | No bookmark, recent document, log, title in the profile or saved tab. Panel defaults are removed from the app's preferences | macOS may keep its own list of recent folders outside the app |
+| Path leaks | No bookmark, recent document, log, title in the profile or saved tab. The panel's folder records are [refused before storage](#folder-records) | macOS may keep its own list of recent folders outside the app |
 | Endless loop, jobs, heap, recursion | Reserved VM limits, a watchdog thread and a separate host deadline that kills through the service | Up to 2 s of one core per operation, 60 CPU s per run |
 | Memory outside the VM heap | Document arena limits and a 256 MiB peak check | A brief overshoot between 5 ms samples |
 | Malformed or late frame | Fixed header, exact run and operation numbers, exact size for the requested view. Any surplus byte ends the run | None known |
@@ -61,6 +61,26 @@ one](../design/app-local-stopped-dark.png).
 
 A pine rail with only a file name was rejected. It would spend 232 pt on one
 label and suggest tabs that this window must not have.
+
+## Folder records
+
+AppKit's open panel stores the last folder in the app's preferences. The
+first version removed those keys once the panel closed. A removal does not
+undo a write. The preferences daemon can write the first change after a
+quiet period within milliseconds and replace the file about eight seconds
+later. A picked file's folder could stay in the app's container for that
+long, or longer after a power loss.
+
+The package now [refuses these keys](../../crates/platform-macos/LocalFile/PanelRecords.swift)
+where UserDefaults receives them. It replaces one public Objective-C method
+in this package only. If that fails, the command stays off. Removal remains
+as a second step for records from an older build or another route.
+
+Observing the keys and removing them faster was rejected, because it keeps
+the same race. Editing the preferences file was rejected, because the
+daemon owns it. The cost is a process-wide method replacement that needs
+review on each macOS update. A direct CFPreferences write bypasses it. Only
+a person can close the real panel, so its own route is still unconfirmed.
 
 ## Limits of the grant
 

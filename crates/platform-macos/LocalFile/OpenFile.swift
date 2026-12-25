@@ -14,7 +14,9 @@ final class LocalFiles {
     var choose: (@escaping (URL?) -> Void) -> Void = LocalFiles.panel
     var present: (NSWindow) -> Void = { $0.makeKeyAndOrderFront(nil) }
 
-    var isAvailable: Bool { LocalService.isPresent && !choosing }
+    /// Without the filter a panel would leave its folder on disk, so a failure
+    /// to install it turns the command off.
+    var isAvailable: Bool { LocalService.isPresent && PanelRecords.refuse && !choosing }
 
     func open(from sender: Any?) {
         // Require the command in the app's own menu bar. A synthesized action
@@ -22,10 +24,11 @@ final class LocalFiles {
         guard let item = sender as? NSMenuItem, item.action == #selector(ReaderApp.openFile(_:)),
               let menu = item.menu, menu.supermenu != nil, menu.supermenu === NSApp.mainMenu,
               isAvailable else { return }
+        PanelRecords.forget()
         choosing = true
         choose { [self] url in
             choosing = false
-            LocalFiles.forgetPanelFolder()
+            PanelRecords.forget()
             guard let url else { return }
             Task { await show(PickedFile(url)) }
         }
@@ -64,18 +67,6 @@ final class LocalFiles {
         panel.message = "Scripts in this file will run without network access or any other file."
         panel.begin { response in
             done(response == .OK && panel.urls.count == 1 ? panel.urls[0] : nil)
-        }
-    }
-
-    /// AppKit remembers the panel's last folder in this app's preferences.
-    private static func forgetPanelFolder() {
-        // Look only at this app's own domain. The combined dictionary also
-        // lists the person's global settings, which are not ours to touch.
-        let defaults = UserDefaults.standard
-        guard let name = Bundle.main.bundleIdentifier, let own = defaults.persistentDomain(forName: name)
-        else { return }
-        for key in own.keys where key.hasPrefix("NSNav") || key.hasPrefix("NSOSPLast") {
-            defaults.removeObject(forKey: key)
         }
     }
 }

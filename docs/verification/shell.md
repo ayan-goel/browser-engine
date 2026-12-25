@@ -721,3 +721,14 @@ A person must still check the real panel once. Run `make local-browser`,
 open `target/local-file/Browser.app`, choose File, Open File and pick one
 page. Confirm that folders and other file types cannot be chosen, that the
 page works, and that nothing about it appears in Library afterwards.
+Then look at the app's own preferences at once and again after ten seconds.
+Neither may hold a key that starts with `NSNav` or `NSOSP`:
+
+```sh
+plutil -p ~/Library/Containers/local.browser-engine.rust/Data/Library/Preferences/local.browser-engine.rust.plist
+```
+
+The trace check searches the container during the whole run, at its end,
+from a new process at once and again 15 seconds later. A finding names the
+file and the kind of match, never its content. To repeat only that part on a
+built package, run `python3 -B tests/local-file/native.py --loop 8 12`.
