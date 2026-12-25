@@ -44,6 +44,8 @@ enum MiniatureChecks {
         host.page.open(LibraryChecks.guide)
         guard row.sketch === first, row.waiting else { throw Failure("A pending page changed the miniature") }
         await host.page.settle()
+        // The commit and the check share a turn, so the old picture is still up.
+        guard row.sketch !== first || row.stale else { throw Failure("The last page's picture passed for the new one") }
         try await ChromeCapture.until("the next page's picture") { row.sketch !== first }
         let guide = row.sketch
         let tall = CGFloat(try host.page.snapshot().scene.height)
