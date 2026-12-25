@@ -36,7 +36,7 @@ struct PageCall {
         // including typed failures that the session maps to trusted labels.
         let status: Int32 = data.withUnsafeBytes { raw in
             let bytes = raw.bindMemory(to: UInt8.self).baseAddress
-            if mode == PageRaster {
+            if mode == PageRaster || mode == PageRasterScaled {
                 var frame: UnsafePointer<PageFrame>?
                 defer { page_frame_free(frame) }
                 return page_frame_read(id, window, bytes, raw.count, &frame)

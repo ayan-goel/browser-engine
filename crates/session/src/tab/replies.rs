@@ -3,12 +3,24 @@
 use super::Tab;
 use crate::effect::label;
 use crate::load::{Context, Load, Ready};
-use crate::surface::{Arrival, Surface};
+use crate::surface::{Arrival, Surface, rows};
 use crate::{Effect, Painted, Reason, Ticket, Viewport};
 
 impl Tab {
     pub(super) fn resize(&mut self, viewport: Viewport, out: &mut Vec<Effect>) {
+        let (from, to) = (self.context.viewport.scale(), viewport.scale());
         self.context.viewport = viewport;
+        if from != to {
+            self.history.rescale(from, to);
+            // A load or a retry keeps its own copy of the place to restore.
+            let kept = self.load.as_mut().map(|load| &mut load.plan);
+            for plan in kept
+                .into_iter()
+                .chain(self.offer.as_mut().map(|(_, plan)| plan))
+            {
+                plan.entry.scroll = rows(plan.entry.scroll, from, to);
+            }
+        }
         if let Some(surface) = self.load.as_mut().and_then(Load::surface) {
             surface.resize(viewport);
         }

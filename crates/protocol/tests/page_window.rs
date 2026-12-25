@@ -114,7 +114,11 @@ fn the_first_frame_matches_v2_pixels_and_links() {
 fn an_offset_past_the_end_reports_the_true_height() {
     let end = page(COLOR, 100, 1 << 20);
     assert_eq!(end.content_height, page(COLOR, 100, 0).content_height);
-    assert!(end.rgba.iter().all(|&b| b == 255) && end.hits.is_empty());
+    // The page's root is colored, and its background has no end (ADR 249).
+    let (pixels, _) = end.rgba.as_chunks::<4>();
+    assert!(pixels.iter().all(|&p| p == [0xf7, 0xf4, 0xec, 255]) && end.hits.is_empty());
+    let plain = page(b"<p>short", 100, 1 << 20);
+    assert!(plain.rgba.iter().all(|&b| b == 255) && plain.hits.is_empty());
 }
 
 #[test]

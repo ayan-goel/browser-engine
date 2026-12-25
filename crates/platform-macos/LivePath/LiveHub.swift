@@ -33,9 +33,12 @@ final class LiveHub {
     var idle: Bool { documents.isEmpty && leases.isEmpty }
     #endif
 
-    func session(width: UInt16, height: UInt16) throws -> PageSession {
+    func session(_ view: LiveView) throws -> PageSession {
         tabs += 1
-        return try PageSession(tab: tabs, width: width, height: height, counter: counter)
+        let session = try PageSession(tab: tabs, width: view.width, height: view.height, counter: counter)
+        // Nothing is loaded yet, so the density alone has no effects.
+        _ = try session.view(view.width, view.height, view.tenths)
+        return session
     }
 
     /// Open or fetch. The broker keeps its own 35 s limit for each of them.

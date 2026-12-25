@@ -73,6 +73,7 @@ pub(super) fn walk<'a>(
                 let Some(style) = input.styles.get(&id) else {
                     continue;
                 };
+                let style = input.canvas.style(id, style);
                 if style.display == Display::None {
                     continue;
                 }

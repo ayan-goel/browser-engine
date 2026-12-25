@@ -3,7 +3,8 @@ mod admission;
 mod regions;
 
 use crate::{
-    Error, Failure, Operation, PageFrame, PageRequest, RasterFrame, RasterRequest, Resource, Window,
+    Error, Failure, Operation, PageFrame, PageRequest, RasterFrame, RasterRequest, Resource, Scale,
+    Window,
 };
 use engine::css;
 use engine::html::{Document, NodeKind};
@@ -25,7 +26,7 @@ pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> 
     let reply = render(
         &request.html,
         &request.resources,
-        window,
+        (window, Scale::ONE),
         Default::default(),
     )
     .and_then(|drawn| {
@@ -52,20 +53,29 @@ pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> 
     Ok(output.flush()?)
 }
 
-pub(super) fn page(id: Operation, input: impl Read, mut output: impl Write) -> Result<(), Error> {
-    let packet = PageRequest::read(input, id)?;
+pub(super) fn page(
+    id: Operation,
+    input: impl Read,
+    mut output: impl Write,
+    scaled: bool,
+) -> Result<(), Error> {
+    let (packet, scale) = if scaled {
+        PageRequest::read_scaled(input, id)?
+    } else {
+        (PageRequest::read(input, id)?, Scale::ONE)
+    };
     let window = packet.window;
     let reply = render(
         &packet.html,
         &packet.resources,
-        window,
+        (window, scale),
         packet.inline_policy(),
     )
     .and_then(|drawn| {
         Ok(PageFrame {
             window,
-            content_height: drawn.scene.height.ceil() as u32,
-            hits: regions::blocking(&drawn.scene, window)?,
+            content_height: (drawn.scene.height * scale.factor()).ceil() as u32,
+            hits: regions::blocking(&drawn.scene, window, scale)?,
             title: drawn.title,
             rgba: drawn.rgba,
         })
@@ -93,10 +103,11 @@ struct Drawn {
 fn render(
     html: &[u8],
     resources: &BTreeMap<String, Resource>,
-    window: Window,
+    (window, scale): (Window, Scale),
     policy: css::InlinePolicy,
 ) -> Result<Drawn, Failure> {
     let doc = super::static_document(html)?;
+    let width = f64::from(scale.columns(window.width));
     // Repeated references can expand a small packet into many copies of
     // parsed rules. Stop supplying bytes on overflow and discard the cascade.
     let remaining = Cell::new(Some(64 * 1024_usize));
@@ -112,7 +123,7 @@ fn render(
             remaining.get().map(|_| css.as_str())
         },
         policy,
-        window.width.into(),
+        width,
     );
     remaining.get().ok_or(Failure::Layout)?;
 
@@ -142,22 +153,16 @@ fn render(
             })
         })
     });
-    let scene = styled::with_images(
-        &doc,
-        &styles,
-        window.width.into(),
-        &painter.line_measure(),
-        &|id| {
-            let NodeKind::Element { attributes, .. } = &doc.get(id)?.kind else {
-                return None;
-            };
-            lookup.borrow_mut()(attributes.get("src")?)
-        },
-    );
+    let scene = styled::with_images(&doc, &styles, width, &painter.line_measure(), &|id| {
+        let NodeKind::Element { attributes, .. } = &doc.get(id)?.kind else {
+            return None;
+        };
+        lookup.borrow_mut()(attributes.get("src")?)
+    });
     let view = View {
         width: window.width.into(),
         height: window.height.into(),
-        scale: 1.,
+        scale: scale.factor(),
         scroll: 0.,
         focus: None,
     };

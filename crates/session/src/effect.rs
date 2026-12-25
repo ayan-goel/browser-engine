@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 use crate::Reason;
-use protocol::{PageRequest, Phase, Window};
+use protocol::{PageRequest, Phase, Scale, Window};
 use resources::{Subresource, Url};
 use std::fmt;
 
@@ -17,15 +17,42 @@ pub struct Ticket {
 pub struct Viewport {
     width: u16,
     height: u16,
+    scale: Scale,
 }
 
+/// Frame pixels, with the density they are drawn at.
 impl Viewport {
     /// The packet's ceiling on each axis, which bounds a frame to 16 MiB.
     pub const MAX: u16 = 2048;
 
     pub fn new(width: u16, height: u16) -> Option<Self> {
+        Self::scaled(width, height, Scale::ONE)
+    }
+
+    /// The CSS width must fit a packet as well, since the scans carry it.
+    pub fn scaled(width: u16, height: u16, scale: Scale) -> Option<Self> {
         let valid = |n| (1..=Self::MAX).contains(&n);
-        (valid(width) && valid(height)).then_some(Self { width, height })
+        let fits = |n| scale.columns(n) <= Self::MAX.into();
+        (valid(width) && valid(height) && fits(width) && fits(height)).then_some(Self {
+            width,
+            height,
+            scale,
+        })
+    }
+
+    pub fn scale(self) -> Scale {
+        self.scale
+    }
+
+    /// The same page area with one frame pixel per CSS pixel, or none when
+    /// that would not be a smaller frame.
+    pub(crate) fn lowered(self) -> Option<Self> {
+        let less = |n| self.scale.columns(n) as u16;
+        (self.scale > Scale::ONE).then(|| Self {
+            width: less(self.width),
+            height: less(self.height),
+            scale: Scale::ONE,
+        })
     }
 
     pub fn width(self) -> u16 {
@@ -38,7 +65,7 @@ impl Viewport {
 }
 
 /// The part of a page one raster covers: the full width, starting at a
-/// vertical offset in page pixels, as tall as the viewport.
+/// vertical offset in frame pixels, as tall as the viewport.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct Band {
     pub offset: u32,
@@ -46,6 +73,15 @@ pub struct Band {
 }
 
 impl Band {
+    /// What a scan lays out: the page's width without its density.
+    pub(crate) fn scan(viewport: Viewport) -> Window {
+        Window {
+            width: viewport.scale.columns(viewport.width) as u16,
+            height: viewport.scale.columns(viewport.height) as u16,
+            offset: 0,
+        }
+    }
+
     pub(crate) fn window(self) -> Window {
         Window {
             width: self.viewport.width(),
@@ -92,7 +128,8 @@ impl fmt::Debug for Frame {
     }
 }
 
-/// Scroll and extent are in page pixels. Both can change once a renderer
+/// Scroll and extent are in pixels of the viewport the caller asked for, even
+/// when a frame had to be drawn less densely. Both can change once a renderer
 /// reports the height, so every published frame repeats them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct View {

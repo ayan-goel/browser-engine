@@ -90,7 +90,7 @@ fn describe(effect: Effect, packet: Vec<u8>) -> (Record, Current) {
         } => {
             record.kind = 2;
             (record.document, record.operation) = (ticket.document, ticket.operation);
-            record.mode = wire::mode(Some(phase));
+            record.mode = wire::scan_mode(phase);
             // The caller must bound a reply from the request it sent,
             // even when the viewport changes during discovery.
             record.window(packet.request().window);
@@ -107,7 +107,7 @@ fn describe(effect: Effect, packet: Vec<u8>) -> (Record, Current) {
         Effect::Raster { ticket, band, .. } => {
             record.kind = 4;
             (record.document, record.operation) = (ticket.document, ticket.operation);
-            record.mode = wire::mode(None);
+            record.mode = wire::raster_mode(band);
             record.window(band.window());
         }
         Effect::Commit {

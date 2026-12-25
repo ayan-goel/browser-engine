@@ -60,6 +60,7 @@ pub extern "C" fn run(mode: u32, tab: u64, document: u64, request: u64) -> u64 {
             6 => Mode::PageSheets,
             7 => Mode::PageImages,
             8 => Mode::Page,
+            9 => Mode::PageScaled,
             _ => return 0,
         };
         let mut bytes = Vec::new();

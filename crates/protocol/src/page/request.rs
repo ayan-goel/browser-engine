@@ -80,7 +80,11 @@ impl PageRequest {
         }
         let mut packet = vec![0; size];
         read_exact_message(input, &mut packet)?;
-        let mut data = packet.as_slice();
+        Self::decode(&packet)
+    }
+
+    /// The body after the header. The caller has bounded its length.
+    pub(super) fn decode(mut data: &[u8]) -> Result<Self, Error> {
         let window = Window::decode(take(&mut data, Window::BYTES)?.try_into().unwrap());
         window.pixel_bytes()?;
         let style_blocks = take(&mut data, 1)?[0];

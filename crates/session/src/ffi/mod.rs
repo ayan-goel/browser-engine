@@ -8,7 +8,7 @@ mod tests;
 pub use effect::{Record, session_copy, session_next};
 pub use input::{
     Receipt, session_activate, session_broker, session_command, session_navigate, session_render,
-    session_resize, session_scroll,
+    session_resize, session_scroll, session_view,
 };
 
 use crate::{Counter, Effect, Event, Tab, Viewport, wire};

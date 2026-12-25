@@ -35,6 +35,12 @@ enum {
 int32_t session_navigate(void *session, const uint8_t *text, size_t length);
 int32_t session_command(void *session, uint32_t command, uint64_t value);
 int32_t session_resize(void *session, uint16_t width, uint16_t height);
+// The same with a density of 5 to 60 tenths of a frame pixel per CSS pixel.
+// Axes are frame pixels, 1 to 2048, and CSS pixels must fit there too. The
+// page keeps its place. Scroll offsets, extents and history follow the last
+// view set here. A frame narrower than that view was drawn less densely,
+// because the page did not fit the renderer's limits.
+int32_t session_view(void *session, uint16_t width, uint16_t height, uint8_t tenths);
 int32_t session_scroll(void *session, uint64_t document, uint32_t offset);
 // The frame's document and operation, and a point in that frame.
 int32_t session_activate(void *session, uint64_t document, uint64_t operation,

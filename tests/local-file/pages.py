@@ -19,6 +19,13 @@ class Pages(Case):
         self.assertEqual((reply.errors, reply.wait), (0, NEVER))
         self.same(reply, "<p>ABC</p><p>end</p>")
 
+    def test_the_page_background_covers_the_window_below_a_short_page(self):
+        for scale in (1, 2):
+            reply = self.frame('<body style="background:#e8efe9"><p>Short', scale=scale)
+            paper = bytes([0xe8, 0xef, 0xe9, 255])
+            self.assertEqual((reply.pixels[:4], reply.pixels[-4:]), (paper, paper))
+            self.assertEqual(self.frame("<p>Short", scale=scale).pixels[-4:], b"\xff" * 4)
+
     def test_click_reaches_the_element_under_the_pointer(self):
         source = """<body style="margin:0"><button id=a>One</button><div id=b
             style="height:40px">Two</div><p id=out>none</p><script>

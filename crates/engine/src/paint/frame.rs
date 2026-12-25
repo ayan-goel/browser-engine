@@ -1,3 +1,4 @@
+mod canvas;
 mod gradient;
 mod rounded;
 mod shadow;

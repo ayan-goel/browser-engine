@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Only v4 carries the broker policy and exact page window on every request.
-use crate::{Awaiting, Effect, Event, Reason, Ticket};
-use protocol::{Error, Failure, Operation, PageFrame, PageScan, Phase};
+use crate::{Awaiting, Band, Effect, Event, Reason, Ticket};
+use protocol::{Error, Failure, Operation, PageFrame, PageScan, Phase, Scale};
 
 /// Bound the caller's slice before decoding. A scan has at most 64 names
 /// with a two-byte length and 256 bytes each, plus the common header.
@@ -12,8 +12,17 @@ pub(crate) fn max_reply(awaiting: Awaiting) -> usize {
     }
 }
 
-pub(crate) fn mode(phase: Option<Phase>) -> u8 {
-    phase.map_or(3, |phase| phase as u8)
+pub(crate) fn scan_mode(phase: Phase) -> u8 {
+    phase as u8
+}
+
+/// The launcher's name for this raster. It matches the request's own tag.
+pub(crate) fn raster_mode(band: Band) -> u8 {
+    if band.viewport.scale() == Scale::ONE {
+        3
+    } else {
+        9
+    }
 }
 
 fn refused(error: Error) -> Reason {
@@ -41,9 +50,14 @@ pub(crate) fn encode(tab: u64, effect: &Effect) -> Option<Result<Vec<u8>, Reason
             }
             .write(&mut bytes, id)
         }),
-        Effect::Raster { ticket, packet, .. } => {
-            operation(ticket).and_then(|id| packet.request().write(&mut bytes, id))
-        }
+        Effect::Raster {
+            ticket,
+            band,
+            packet,
+        } => operation(ticket).and_then(|id| match band.viewport.scale() {
+            Scale::ONE => packet.request().write(&mut bytes, id),
+            scale => packet.request().write_scaled(&mut bytes, id, scale),
+        }),
         _ => return None,
     };
     Some(result.map(|()| bytes).map_err(refused))

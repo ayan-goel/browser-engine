@@ -74,8 +74,9 @@ final class PageSession {
         try take(session_scroll(handle, document, offset))
     }
 
-    func resize(_ width: UInt16, _ height: UInt16) throws -> [PageEffect] {
-        try take(session_resize(handle, width, height))
+    // Frame pixels and their density in tenths per CSS pixel.
+    func view(_ width: UInt16, _ height: UInt16, _ tenths: UInt8) throws -> [PageEffect] {
+        try take(session_view(handle, width, height, tenths))
     }
 
     // A point in one frame the person can see. Rust resolves any link there.

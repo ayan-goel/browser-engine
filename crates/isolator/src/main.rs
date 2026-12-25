@@ -51,6 +51,7 @@ fn execute() -> Option<()> {
         (Some("--page-sheets"), None) => 6,
         (Some("--page-images"), None) => 7,
         (Some("--page"), None) => 8,
+        (Some("--page-scaled"), None) => 9,
         _ => return None,
     };
     #[cfg(all(target_os = "macos", feature = "launch-faults"))]

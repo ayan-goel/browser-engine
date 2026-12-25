@@ -45,7 +45,7 @@ final class LiveTab {
             return false
         case "resize":
             // Both keep up with the view. Either one can be shown next.
-            if session != nil { run { try $0.resize(size.width, size.height) } }
+            if session != nil { resize() }
             return false
         default:
             return shown != nil && command(action, a, b)
@@ -71,16 +71,16 @@ final class LiveTab {
 
     private func command(_ action: String, _ a: Double, _ b: Double) -> Bool {
         guard let shown, let page else { return true }
-        let scale = page.bounds.width / Double(size.width)
+        let scale = page.bounds.width / Double(shown.view.width)
         switch action {
         case "back": run { try $0.command(SessionBack) }
         case "forward": run { try $0.command(SessionForward) }
         case "reload": run { try $0.command(SessionReload) }
         case "scroll":
-            let offset = self.shown?.scroll(by: a / scale, view: Double(size.height)) ?? 0
+            let offset = self.shown?.scroll(by: a / scale) ?? 0
             run { try $0.scroll(shown.document, offset) }
         case "click":
-            guard let point = shown.hit(a / scale, b / scale + shown.scroll) else { break }
+            guard let point = shown.hit(a / scale, b / scale) else { break }
             run { try $0.activate(shown.document, point.operation, point.x, point.y) }
         case "zoom-in": zoom(tenths + 1)
         case "zoom-out": zoom(tenths - 1)
@@ -94,23 +94,25 @@ final class LiveTab {
 
     private func zoom(_ value: Int) {
         tenths = min(30, max(5, value))
-        run { try $0.resize(size.width, size.height) }
+        resize()
     }
 
-    /// Page pixels, within what one frame can hold.
-    private var size: (width: UInt16, height: UInt16) {
-        let bounds = page?.bounds.size ?? .zero
-        func axis(_ points: CGFloat) -> UInt16 {
-            UInt16(min(2048, max(1, (points * 10 / CGFloat(tenths)).rounded(.up))))
-        }
-        return (axis(bounds.width), axis(bounds.height))
+    private var view: LiveView {
+        LiveView(page?.bounds.size ?? .zero, zoom: tenths, backing: page?.window?.backingScaleFactor ?? 1)
+    }
+
+    /// Follow the window, its display and the zoom.
+    private func resize() {
+        let view = view
+        shown?.resize(view)
+        run { try $0.view(view.width, view.height, view.tenths) }
     }
 
     // MARK: Session
 
     private func run(_ event: (PageSession) throws -> [PageEffect]) {
         do {
-            let session = try self.session ?? hub.session(width: size.width, height: size.height)
+            let session = try self.session ?? hub.session(view)
             self.session = session
             let effects = try event(session)
             var replaced = false
@@ -141,7 +143,7 @@ final class LiveTab {
                 self?.answer(session) { try $0.render(step, result) }
             }
         case EffectCommit:
-            guard let next = LivePage(effect) else { throw PageFailure.output }
+            guard let next = LivePage(effect, in: view) else { throw PageFailure.output }
             (shown, pending, failure, replaced) = (next, nil, nil, true)
             drawn += 1
         case EffectShow:
@@ -195,12 +197,6 @@ final class LiveTab {
 
     // MARK: Output
 
-    /// A picture of the live page from the frames it holds, or nil for a
-    /// bundled page. It asks the session for nothing.
-    func sketch(top: CGFloat) -> Sketch? {
-        shown.map { Sketch(bands: $0.pictures, page: NSSize(width: CGFloat(size.width), height: $0.height), top: top) }
-    }
-
     private func publish(replaced: Bool) {
         if let frame = visible(replaced: replaced) { page?.install(frame) }
     }
@@ -210,12 +206,12 @@ final class LiveTab {
         let bundled = local
         return ReaderSnapshot(
             generation: bundled?.generation ?? 0, replacedDocument: replaced, url: shown.address,
-            title: shown.title, canBack: history.back, canForward: history.forward, scroll: shown.scroll,
-            zoom: Double(page?.bounds.width ?? 0) / Double(size.width), focus: nil,
+            title: shown.title, canBack: history.back, canForward: history.forward,
+            scroll: shown.view.css(shown.scroll), zoom: Double(page?.bounds.width ?? 0) / shown.view.columns, focus: nil,
             error: failure?.message ?? bundled?.error, pending: pending ?? bundled?.pending,
             failedAddress: failure == nil ? bundled?.failedAddress : failure?.destination,
             retry: failure?.retry ?? bundled?.retry ?? 0,
-            scene: .init(height: shown.height, links: [], items: [], runs: []))
+            scene: .init(height: shown.view.css(shown.height), links: [], items: [], runs: []))
     }
 
     /// Every frame of the bundled reader passes here before it is shown.

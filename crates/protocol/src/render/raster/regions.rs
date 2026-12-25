@@ -1,15 +1,19 @@
-use crate::{Failure, HitRegion, RasterFrame, Window, local_target};
+use crate::{Failure, HitRegion, RasterFrame, Scale, Window, local_target};
 use engine::layout::Scene;
 
 /// Every visible item, as v2 has always reported them.
 pub(super) fn all(scene: &Scene, window: Window) -> Result<Vec<HitRegion>, Failure> {
-    collect(scene, window, |_, _| true)
+    collect(scene, window, Scale::ONE, |_, _| true)
 }
 
 /// Keep an inert region only where it covers an earlier link. Elsewhere a
 /// hit test already finds nothing, and dense text would spend the budget.
-pub(super) fn blocking(scene: &Scene, window: Window) -> Result<Vec<HitRegion>, Failure> {
-    collect(scene, window, |earlier, hit| {
+pub(super) fn blocking(
+    scene: &Scene,
+    window: Window,
+    scale: Scale,
+) -> Result<Vec<HitRegion>, Failure> {
+    collect(scene, window, scale, |earlier, hit| {
         hit.target.is_some()
             || earlier.iter().any(|link| {
                 link.target.is_some()
@@ -24,14 +28,18 @@ pub(super) fn blocking(scene: &Scene, window: Window) -> Result<Vec<HitRegion>, 
 fn collect(
     scene: &Scene,
     window: Window,
+    scale: Scale,
     keep: impl Fn(&[HitRegion], &HitRegion) -> bool,
 ) -> Result<Vec<HitRegion>, Failure> {
     // Intersect the item clip first. Rounding each half-open edge this way
     // selects the same pixel centers as CPU paint, including at shared edges.
     // Round in document rows, then subtract the integer offset, as paint does.
-    let edge = |v: f64, limit: u16| (v - 0.5).ceil().clamp(0., f64::from(limit)) as u16;
+    // Regions are frame pixels, so scale the page's edges first.
+    let scale = scale.factor();
+    let edge = |v: f64, limit: u16| (v * scale - 0.5).ceil().clamp(0., f64::from(limit)) as u16;
     let start = f64::from(window.offset);
-    let row = |v: f64| ((v - 0.5).ceil() - start).clamp(0., f64::from(window.height)) as u16;
+    let row =
+        |v: f64| ((v * scale - 0.5).ceil() - start).clamp(0., f64::from(window.height)) as u16;
     let mut hits: Vec<HitRegion> = Vec::new();
     for item in &scene.items {
         // A shadow sits behind its box and outside it, but takes no hit.
@@ -68,7 +76,7 @@ fn collect(
         // intervals within this one item to preserve reverse paint order.
         let mut previous: [Option<usize>; 2] = [None, None];
         for y in top..bottom {
-            let center = start + f64::from(y) + 0.5;
+            let center = (start + f64::from(y) + 0.5) / scale;
             for (slot, span) in previous
                 .iter_mut()
                 .zip(item.paint.spans(item.bounds, center))

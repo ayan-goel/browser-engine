@@ -155,9 +155,14 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         forward.isEnabled = snapshot.canForward
         toolbar.reload.isEnabled = !currentTab.showsStart || snapshot.pending != nil
         toolbar.show(loading: snapshot.pending != nil, owner: self)
+        #if LIVE_PATH
+        let detail = currentTab.showsStart ? nil : page.live.detail
+        #else
+        let detail: String? = nil
+        #endif
         toolbar.show(destination: currentTab.showsStart ? nil : snapshot.focus.flatMap { index in
             snapshot.scene.links.indices.contains(index) ? snapshot.scene.links[index] : nil
-        })
+        }, detail: detail)
         if !rulers.isHidden { rulers.show(snapshot, width: page.bounds.width) }
         issue.show(snapshot.error, pending: snapshot.pending, failed: snapshot.failedAddress,
                    retry: snapshot.retry, page: page)

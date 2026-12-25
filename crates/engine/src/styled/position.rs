@@ -129,6 +129,7 @@ pub(super) fn place<'a>(
         scene.placement = crate::layout::Placement::Layers(Box::new(crate::layout::Layers {
             fixed: ranges,
             sticky,
+            canvas: None,
         }));
     } else if !ranges.is_empty() {
         scene.placement = crate::layout::Placement::Fixed(ranges);

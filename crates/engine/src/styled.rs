@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 mod atomic;
 mod boxes;
+mod canvas;
 mod flex;
 mod floats;
 mod form;

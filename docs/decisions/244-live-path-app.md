@@ -48,10 +48,10 @@ holds only bundled pages, so history consent, saved tabs and bookmarks cannot
 include one. A tab that shows a web page cannot be reopened after closing.
 Private windows have no records at all.
 
-A page is pixels only. Find, selection, page text for VoiceOver, keyboard
-link focus and sharp text on a 2× display need fields that the
-[page packets](101-session-v4.md) do not carry. Zoom reflows the page and
-enlarges its pixels.
+A page is pixels only. Find, selection, page text for VoiceOver and keyboard
+link focus need fields that the [page packets](101-session-v4.md) do not carry.
+[ADR 249](249-crisp-pages.md#find-selection-and-voiceover-text) lists them. It also
+made pages sharp on a 2× display and when zoomed.
 
 No control or layout was added, so no new mockups were made. The address
 field's hint reads "Enter an address". The status label still says Offline,

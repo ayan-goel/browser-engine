@@ -80,6 +80,27 @@ class LiveCase {
         return Data(bytes: bytes, count: image.bytesPerRow * image.pixelsHigh)
     }
 
+    /// Draw the page's view into an sRGB bitmap. A capture made for the screen
+    /// passes through the display's profile, which moves colors by any amount.
+    func drawn() throws -> NSBitmapImageRep {
+        host.window.contentView?.layoutSubtreeIfNeeded()
+        let area = host.page.bounds
+        guard let plain = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(area.width), pixelsHigh: Int(area.height),
+                                           bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                           colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let image = plain.retagging(with: .sRGB), let context = NSGraphicsContext(bitmapImageRep: image) else {
+            throw LiveFault("no sRGB surface")
+        }
+        host.page.displayIgnoringOpacity(area, in: context)
+        context.flushGraphics()
+        return image
+    }
+
+    func color(_ image: NSBitmapImageRep, _ x: Int, _ y: Int) -> [Int]? {
+        guard let color = image.colorAt(x: x, y: y) else { return nil }
+        return [color.redComponent, color.greenComponent, color.blueComponent].map { Int(($0 * 255).rounded()) }
+    }
+
     func capture(_ name: String, dark: Bool = false, width: CGFloat = 1052) throws {
         host.window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         host.window.setContentSize(NSSize(width: width, height: 781))

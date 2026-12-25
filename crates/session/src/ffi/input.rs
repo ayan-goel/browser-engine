@@ -2,7 +2,7 @@ mod receipt;
 pub use receipt::Receipt;
 
 use super::{INVALID, Session};
-use crate::{Event, Reason, Ticket, Viewport, wire};
+use crate::{Event, Reason, Scale, Ticket, Viewport, wire};
 use std::slice;
 
 const MAX_URL: usize = 8192;
@@ -91,9 +91,25 @@ pub unsafe extern "C" fn session_activate(
 /// The session is null or live and exclusively borrowed.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn session_resize(session: *mut Session, width: u16, height: u16) -> i32 {
+    // SAFETY: The caller passes its own exclusive session on.
+    unsafe { session_view(session, width, height, 10) }
+}
+
+/// Frame pixels and their density in tenths of a pixel per CSS pixel.
+///
+/// # Safety
+/// The session is null or live and exclusively borrowed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn session_view(
+    session: *mut Session,
+    width: u16,
+    height: u16,
+    tenths: u8,
+) -> i32 {
     // SAFETY: The caller holds the only reference for this call.
     let session = unsafe { session.as_mut() };
-    match (session, Viewport::new(width, height)) {
+    let viewport = Scale::new(tenths).and_then(|scale| Viewport::scaled(width, height, scale));
+    match (session, viewport) {
         (Some(session), Some(viewport)) => session.apply(Event::Resize(viewport)),
         _ => INVALID,
     }
