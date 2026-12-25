@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.03-crisp.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.04 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1516,6 +1516,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.04 | 2026-12-25 | [HTML tree, foreign content and sharp pages](docs/progress.md#html-tree-foreign-content-and-sharp-pages) registers 1,322 local observations (M4, M6, X1, R01–R09, S03). |
 | 1.03-crisp.1 | 2026-12-25 | [Sharp web pages](docs/progress.md#sharp-web-pages) draws page frames at the display's density inside unchanged ceilings and spreads the root or body background over the whole canvas (M4, M5, M7, D01, B01–B05, R03–R05, S02–S03, V01). |
 | 1.03-tree.2 | 2026-12-25 | [Foreign content and quirks](docs/progress.md#foreign-content-and-quirks) keeps a drawing as one empty box, reads text-only elements as text and follows eight named quirks (M6, R01–R05, R07–R09, X1, S01, S03, V01–V04). |
 | 1.03-tree.1 | 2026-12-25 | [HTML tree construction](docs/progress.md#html-tree-construction) supplies omitted tags, splits misnested formatting, moves stray table content and corrects seven defaults against the Standard (M6, R01–R05, R08–R09, X1, S03, V01–V04). |

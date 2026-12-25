@@ -36,7 +36,9 @@ Nothing here represents measurements of a live site.
 | [Generated content](generated_content.md) | 35 | Match literal markup without exposing generated text to find or copy. |
 | [Opacity, shadows and visibility](box_effects.md) | 55 | Match authored pixels, hits and preserved space. |
 | [HTML defaults](html_defaults.md) | 60 | Match plain markup with the same page written in explicit CSS. |
-| Total | 1,254 | Count each input once. |
+| [HTML tree](html_tree.md) | 36 | Match misnested or unclosed markup with its well-formed twin. |
+| [Foreign content](foreign_content.md) | 32 | Match SVG, raw text and quirks pages with explicit markup. |
+| Total | 1,322 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

@@ -160,6 +160,11 @@ The [HTML defaults batch](../progress.md#defaults-trial-app-and-launch-counts)
 moved the shared window to 6,656,000 through 6,664,000 units. Pause at
 6,661,000 with the same checks.
 
+The [tree and sharp page batch](../progress.md#html-tree-foreign-content-and-sharp-pages)
+separated the two windows. V2 grows from 7,232,000 through 7,236,000 units
+and v4 from 7,248,000 through 7,256,000. Pause at 7,236,000 and 7,252,000
+with the same checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

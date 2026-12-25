@@ -4,8 +4,8 @@ use wasmi::{TypedResumableCall, TypedResumableCallOutOfFuel};
 
 const HTML: &[u8] = b"<body style='margin:0;background:#112233;height:240px'>\
                    <a href='guide.html' style='display:block;background:#174e56;width:64px;height:32px'></a>";
-const FIRST_PAUSE: u64 = 6_661_000;
-const PAGE_PAUSE: u64 = 6_661_000;
+const FIRST_PAUSE: u64 = 7_236_000;
+const PAGE_PAUSE: u64 = 7_252_000;
 const SECOND_SLICE: u64 = 5_000;
 const PIXELS: usize = 320 * 240;
 const FILL: [u8; 4] = [17, 34, 51, 255];
@@ -64,7 +64,7 @@ pub fn pause_page(bytes: &[u8]) -> Result<PausedPaint, Reject> {
     {
         return Err(Reject::Request);
     }
-    // The two entry points share a fuel value on this build, but have distinct fill counts.
+    // Each entry point has its own fuel value because their request paths differ.
     observe(bytes, PAGE_PAUSE, 8)
 }
 

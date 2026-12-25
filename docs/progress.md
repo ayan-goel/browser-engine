@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## HTML tree, foreign content and sharp pages
+
+**2026-12-25 · Revision 1.04 · M4, M6, M7 · X1, D01, R01–R09, S03**
+
+Ayan approved the Galley captures on 2026-12-25 at 8:33 AM ET, "I say ok
+for the new design", and main reached `dfbeaee` with both full suites
+green: 1,603 Linux tests and 1,608 on Apple Silicon, none ignored. He did
+not decide whether rulers stay on after quitting, so they do not.
+
+This batch joins the [Standard's tree construction](decisions/248-html-tree.md),
+[foreign content and named quirks](decisions/250-foreign-content.md) and
+[page frames at the display's density](decisions/249-crisp-pages.md). It
+registers [1,322 local observations](../tests/compat/README.md). The two
+[paint pauses](decisions/071-paint-checkpoint.md) now differ.
+
 ## Sharp web pages
 
 **2026-12-25 · Revision 1.03-crisp.1 · M4, M5, M7 · D01, B01–B05, R03–R05, S02–S03, V01**
