@@ -65,7 +65,25 @@ longer would need another stored preference, which nobody has approved.
 The [drawings](../design/galley/drawings.png) came first, for every state below.
 `make design-captures` takes the matching pictures from the built window,
 offscreen. That build alone adds one file that draws the native window buttons
-as active, because no check puts a window on screen.
+as active, because no check puts a window on screen. See them [together](../design/galley/sheet.png).
+
+| State | Captures |
+| --- | --- |
+| Reading | [light](../design/galley/reading-light.png), [dark](../design/galley/reading-dark.png) |
+| New tab | [light](../design/galley/start-light.png), [dark](../design/galley/start-dark.png) |
+| Private | [new tab](../design/galley/private-start.png), [reading](../design/galley/private-reading.png) |
+| Crowded | [six tabs](../design/galley/tabs-tops-light.png), [sixteen, light](../design/galley/tabs-titles-light.png), [sixteen, dark](../design/galley/tabs-titles-dark.png) |
+| Loading and trouble | [loading](../design/galley/loading-light.png), [failed, light](../design/galley/retry-light.png), [failed, dark](../design/galley/retry-dark.png), [stopped](../design/galley/stopped-light.png) |
+| Address | [long](../design/galley/address-long-light.png), [matches](../design/galley/matches-light.png) |
+| Find and rulers | [find](../design/galley/find-light.png), [rulers, light](../design/galley/rulers-light.png), [rulers, dark](../design/galley/rulers-dark.png) |
+| Narrow, 440 pt | [reading](../design/galley/narrow-light.png), [tabs](../design/galley/narrow-tabs-light.png), [new tab](../design/galley/narrow-start-dark.png), [matches](../design/galley/narrow-matches-light.png) |
+| Library | [light](../design/galley/library-light.png), [dark](../design/galley/library-dark.png) |
+| Settings | [light](../design/galley/settings-light.png), [dark](../design/galley/settings-dark.png) |
+| Local file | [running](../design/galley/local-light.png), [stopped](../design/galley/local-stopped-dark.png) |
+
+The open View menu is drawn but not captured, since macOS shows a menu only on
+screen. Local file captures come from its signed package, which cannot carry
+the extra file, so their window buttons look inactive.
 
 ## Reading position
 

@@ -62,6 +62,7 @@ enum WindowStateChecks {
         for (width, height, name) in [(1052, 781, "address"), (440, 744, "address-compact")] {
             settle(host, CGFloat(width), CGFloat(height))
             guard host.location.stringValue == long else { throw Failure("Long address lost text") }
+            try await ChromeCapture.pictures(host)
             // The origin must fit even when the rest of the address does not.
             let origin = String(AddressPlate.origin(long)).width(Face.text())
             guard origin + 12 < host.location.bounds.width, host.location.bounds.width >= 145 else {
