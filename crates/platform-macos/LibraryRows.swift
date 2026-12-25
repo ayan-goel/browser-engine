@@ -25,7 +25,7 @@ final class AddressCell: NSView {
         self.showsNote = showsNote && !note.isEmpty
         self.address = address
         self.note = note
-        name = label.isEmpty ? BundledPage(address)?.title ?? "Page" : label
+        name = label.isEmpty ? GalleyPage(address)?.title ?? "Page" : label
         super.init(frame: .zero)
         toolTip = name
         setAccessibilityElement(true)

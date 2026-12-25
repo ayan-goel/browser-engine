@@ -3,7 +3,7 @@ import AppKit
 /// One bundled page at full length. The picture is the control, and the
 /// paragraph under the pointer is the place it opens.
 final class GalleyButton: RowButton {
-    let page: BundledPage
+    let page: GalleyPage
     fileprivate(set) var sketch: Sketch? { didSet { needsDisplay = true } }
     /// How far the page was read, in thousandths, if history has it.
     var read: Int? {
@@ -15,7 +15,7 @@ final class GalleyButton: RowButton {
     fileprivate var picked: CGFloat?
     override var rounding: CGFloat { 0 }
 
-    init(_ page: BundledPage, _ target: StartPage) {
+    init(_ page: GalleyPage, _ target: StartPage) {
         self.page = page
         super.init(page.title, target, #selector(StartPage.choose(_:)))
         describe(page.title)
@@ -101,7 +101,7 @@ final class StartPage: Plate {
         self.owner = owner
         super.init(frame: .zero)
         fill = owner.privateMode ? Tone.privateBar : Tone.bar
-        rows = BundledPage.allCases.map { GalleyButton($0, self) }
+        rows = GalleyPage.allCases.map { GalleyButton($0, self) }
         rows.forEach(addSubview)
         setAccessibilityElement(true)
         setAccessibilityRole(.group)

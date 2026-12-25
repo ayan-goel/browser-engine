@@ -2,7 +2,7 @@ import AppKit
 
 /// The pages that ship inside the browser, in reading order. The engine lays
 /// them out by this number, never by an address.
-enum BundledPage: UInt32, CaseIterable {
+enum GalleyPage: UInt32, CaseIterable {
     case index = 1, guide, color
 
     init?(_ address: String) {
