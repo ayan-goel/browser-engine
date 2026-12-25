@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Galley groundwork
+
+**2026-12-24 · Revision 1.02-galley.1 · M7 · D01, B01–B05, B10, P01–P04, S03**
+
+Ayan chose Galley, with rulers off by default and one saved reading position.
+[ADR 246](decisions/246-galley.md) records the rules. This step adds two parts
+that the window does not use yet.
+
+The profile keeps one position per visited page and moves to version 2. Tests
+start from version 1 bytes and cover loading without a write, a cut or whole
+unpublished upgrade, a process exit on both sides of the rename, stale and
+private refusal, and removal with the visit or the history.
+
+The engine's finished scene can be copied and painted on a worker as a
+miniature. Tests check that this causes no dispatch, leaves the page's pixels
+identical, joins bands exactly and refuses stale or oversized requests.
+
+On Linux 28 profile and 12 bridge tests passed in debug. No Mac or release run
+yet. No permission, network or script change.
+
 ## Three directions to replace Field Notes
 
 **2026-12-24 · Revision 1.01-design.1 · M7 · D01, B01–B05, P01–P02**

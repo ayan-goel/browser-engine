@@ -1,11 +1,15 @@
 use super::input::{DOCUMENTS, MAX_TABS, label};
-use super::{Bookmark, Error, Snapshot};
+use super::{Bookmark, Error, Positions, Snapshot};
 
-// All three names at 64 bytes and all 16 tabs fit in 243 bytes. Reject
+// All three names at 64 bytes and all 16 tabs fit in 249 bytes. Reject
 // larger files before decoding and never allocate from an unchecked count.
 pub(super) const LIMIT: usize = 256;
 const MAGIC: &[u8] = b"BEPR";
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
+// Version 1 had visits without positions. It is still read, and the next
+// committed edit replaces it whole. Version 1 readers refuse version 2.
+const BEFORE_POSITIONS: u8 = 1;
+const NO_POSITION: u16 = u16::MAX;
 
 pub(super) fn encode(p: &Snapshot) -> Vec<u8> {
     let mut bytes = MAGIC.to_vec();
@@ -13,7 +17,10 @@ pub(super) fn encode(p: &Snapshot) -> Vec<u8> {
     bytes.extend(p.revision.to_le_bytes());
     bytes.extend([p.recording as u8, p.restoring as u8]);
     bytes.push(p.history.len() as u8);
-    bytes.extend(p.history.iter().map(|key| id(key)));
+    for key in &p.history {
+        bytes.push(id(key));
+        bytes.extend(p.position(key).unwrap_or(NO_POSITION).to_le_bytes());
+    }
     bytes.push(p.bookmarks.len() as u8);
     for item in &p.bookmarks {
         bytes.extend([id(item.key), item.label.len() as u8]);
@@ -47,7 +54,8 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Snapshot, Error> {
         return Err(Error::Limit);
     }
     let mut data = bytes.strip_prefix(MAGIC).ok_or(Error::Damaged)?;
-    if byte(&mut data)? != VERSION {
+    let version = byte(&mut data)?;
+    if !matches!(version, BEFORE_POSITIONS | VERSION) {
         return Err(Error::Version);
     }
     let (payload, sum) = data.split_last_chunk::<8>().ok_or(Error::Damaged)?;
@@ -59,12 +67,22 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Snapshot, Error> {
     let recording = flag(&mut rest)?;
     let restoring = flag(&mut rest)?;
     let mut history = Vec::new();
+    let mut positions = Positions::default();
     for _ in 0..byte(&mut rest)? {
         let key = key(&mut rest)?;
         if history.contains(&key) {
             return Err(Error::Damaged);
         }
         history.push(key);
+        if version == BEFORE_POSITIONS {
+            continue;
+        }
+        let (raw, tail) = rest.split_first_chunk::<2>().ok_or(Error::Damaged)?;
+        rest = tail;
+        match u16::from_le_bytes(*raw) {
+            NO_POSITION => (),
+            value => positions.set(key, value).map_err(|_| Error::Damaged)?,
+        }
     }
     let mut bookmarks = Vec::<Bookmark>::new();
     for _ in 0..byte(&mut rest)? {
@@ -95,6 +113,7 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Snapshot, Error> {
         recording,
         restoring,
         history,
+        positions,
         bookmarks,
         tabs,
     })
@@ -130,6 +149,7 @@ mod tests {
         p.apply(RecordHistory(true)).unwrap();
         for key in DOCUMENTS {
             p.apply(Visit(key)).unwrap();
+            p.apply(Position(key, 1000)).unwrap();
             p.apply(ConfirmBookmark(key)).unwrap();
             p.apply(Rename(key, &"é".repeat(32))).unwrap();
         }
@@ -137,7 +157,7 @@ mod tests {
         p.apply(SaveTabs(&[DOCUMENTS[0]; MAX_TABS])).unwrap();
         p.revision = u64::MAX;
         let bytes = encode(&p);
-        assert_eq!(bytes.len(), 243);
+        assert_eq!(bytes.len(), 249);
         assert_eq!(decode(&bytes), Ok(p.clone()));
         for cut in 0..bytes.len() {
             assert!(decode(&bytes[..cut]).is_err());
@@ -157,14 +177,16 @@ mod tests {
             ..Snapshot::default()
         };
         for body in [
-            &[0, 0, 0, 0, 1, 1][..],      // Restoration disabled.
-            &[2, 0, 0, 0, 0],             // Invalid boolean.
-            &[0, 0, 1, 0, 0, 0],          // Unknown ID.
-            &[0, 0, 2, 1, 1, 0, 0],       // Duplicate visit.
-            &[0, 0, 0, 2, 1, 0, 1, 0, 0], // Duplicate bookmark.
-            &[0, 0, 0, 1, 1, 1, b'@', 0], // Forbidden label.
-            &[0, 0, 0, 1, 1, 1, 255, 0],  // Invalid UTF-8.
-            &[0, 1, 0, 0, 0, 1],          // Surplus bytes.
+            &[0, 0, 0, 0, 1, 1][..],            // Restoration disabled.
+            &[2, 0, 0, 0, 0],                   // Invalid boolean.
+            &[0, 0, 1, 0, 0, 0],                // Unknown ID.
+            &[0, 0, 2, 1, 0, 0, 1, 0, 0, 0, 0], // Duplicate visit.
+            &[1, 0, 1, 1, 0xe9, 3, 0, 0],       // Position past the end.
+            &[1, 0, 1, 1, 0],                   // Half a position.
+            &[0, 0, 0, 2, 1, 0, 1, 0, 0],       // Duplicate bookmark.
+            &[0, 0, 0, 1, 1, 1, b'@', 0],       // Forbidden label.
+            &[0, 0, 0, 1, 1, 1, 255, 0],        // Invalid UTF-8.
+            &[0, 1, 0, 0, 0, 1],                // Surplus bytes.
         ] {
             let mut bytes = encode(&p)[..13].to_vec();
             bytes.extend(body);

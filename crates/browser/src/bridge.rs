@@ -1,5 +1,8 @@
 mod metadata;
 mod navigation;
+mod sketch;
+#[cfg(test)]
+mod sketch_tests;
 #[cfg(test)]
 mod tests;
 

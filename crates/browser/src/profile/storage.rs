@@ -1,4 +1,6 @@
 #[cfg(test)]
+mod migration;
+#[cfg(test)]
 mod restart;
 
 use super::{Change, Error, Mode, Snapshot, codec};

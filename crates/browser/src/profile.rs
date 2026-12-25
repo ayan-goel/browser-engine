@@ -8,8 +8,10 @@ mod tests;
 mod codec;
 mod input;
 mod native;
+mod position;
 mod storage;
 use input::{MAX_TABS, fixture, label, query};
+use position::Positions;
 pub use storage::Store;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -37,6 +39,8 @@ pub enum Error {
 pub enum Change<'a> {
     RecordHistory(bool),
     Visit(&'a str),
+    /// How much of a recorded page was read, in thousandths of its height.
+    Position(&'a str, u16),
     ConfirmBookmark(&'a str),
     Rename(&'a str, &'a str),
     Remove(&'a str),
@@ -53,6 +57,7 @@ pub struct Snapshot {
     recording: bool,
     restoring: bool,
     history: Vec<&'static str>,
+    positions: Positions,
     bookmarks: Vec<Bookmark>,
     tabs: Vec<&'static str>,
 }
@@ -88,6 +93,11 @@ impl Snapshot {
 
     pub fn history(&self) -> &[&'static str] {
         &self.history
+    }
+
+    /// The last reading position of a visited page, if one was recorded.
+    pub fn position(&self, key: &str) -> Option<u16> {
+        self.positions.get(key)
     }
 
     pub fn bookmarks(&self) -> &[Bookmark] {
@@ -142,6 +152,16 @@ impl Snapshot {
                 self.history.retain(|&prior| prior != key);
                 self.history.insert(0, key);
             }
+            Position(_, _) if !self.recording => return Err(Error::Disabled),
+            Position(url, value) => {
+                let key = fixture(url)?;
+                // A position belongs to a visit. Without one it would survive
+                // the removal that the person already confirmed.
+                if !self.history.contains(&key) {
+                    return Err(Error::Missing);
+                }
+                self.positions.set(key, value)?;
+            }
             ConfirmBookmark(url) => {
                 let key = fixture(url)?;
                 if !self.bookmarks.iter().any(|b| b.key == key) {
@@ -184,10 +204,12 @@ impl Snapshot {
                 // The visit and every saved copy share one commit point.
                 // Preserve order and multiplicity for all other tabs.
                 self.history.retain(|&prior| prior != key);
+                self.positions.remove(key);
                 self.tabs.retain(|&tab| tab != key);
             }
             ClearHistory => {
                 self.history.clear();
+                self.positions = Positions::default();
                 self.tabs.clear();
             }
             ClearPreferences => {

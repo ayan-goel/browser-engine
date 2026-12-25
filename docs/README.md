@@ -9,7 +9,7 @@ evolved and what has been demonstrated.
 | What is the current contract? | [Specification](../SPEC.md) |
 | Where is each feature implemented? | [Implementation map](implementation.md) |
 | What does the browser window look like, and why? | [Field Notes in the app](decisions/234-field-notes-app.md), from [two layouts](decisions/191-reader-chrome.md) and [offscreen captures](verification/shell.md#reader-chrome-study) |
-| What may replace that look? | [Audit and three static directions](design/directions/README.md), [proposed](decisions/245-design-directions.md) |
+| What replaces that look? | [Galley](decisions/246-galley.md), chosen from [three directions](design/directions/README.md) |
 | What happened, and what remains? | [Progress log](progress.md) |
 | What blocks public loading at `f7572a4`? | [M4 network readiness review](network-readiness.md) |
 | Can the pinned roots support a first public read? | [Broker trust and dependency review](decisions/054-broker-trust.md) |

@@ -213,7 +213,7 @@
 | [233 · Table spans](233-table-spans.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V02, bounded cell spans, shared track growth and cell alignment |
 | [233 · Table spans](233-table-spans.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V02, bounded cell spans, shared track growth, cell alignment and spacing |
 | [233 · Table spans](233-table-spans.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V02, bounded cell spans, shared track growth, cell alignment, spacing and collapsed borders |
-| [234 · Field Notes in the app](234-field-notes-app.md) | Bundled reader | M7, D01, B01–B05, B08–B10, P01–P02, tab rail, address row, start page and Library in one native window |
+| [234 · Field Notes in the app](234-field-notes-app.md) | Replaced by 246 | M7, D01, B01–B05, B08–B10, P01–P02, tab rail, address row, start page and Library in one native window |
 | [235 · Picked local file](235-local-file.md) | Owner approved, separate package | M5, A03, B12, J01–J03, S01–S04, one read-only HTML file and a disposable script worker |
 | [236 · Worker launch contract](236-worker-contract.md) | **Proposed** | M4, M5, A03, S01–S04, parent confirmation of a held worker, forced stop and per-worker accounting |
 | [236 · Worker launch contract](236-worker-contract.md) | Accepted, offline | M4, M5, A03, S01–S04, parent confirmation of a held worker, forced stop and per-worker accounting for the renderer and broker |
@@ -227,6 +227,8 @@
 | [244 · Trial app for the page session](244-live-path-app.md) | Offline, network recipe locked | M4, A03, B06–B09, F02–F03, N01–N05, S01–S04, address bar and tabs, three broker children, exact request ledger and the lock before any network grant |
 | [247 · HTML defaults](247-html-defaults.md) | Offline fixtures | M6, X1, R05–R09, S03, V01–V04, UA styles for tables and common elements, legacy table attributes as hints and the default cell alignment |
 | [245 · Replacing the Field Notes look](245-design-directions.md) | **Proposed** | M7, D01, B01–B05, P01–P02, audit of the shipped window and three static directions |
+| [245 · Replacing the Field Notes look](245-design-directions.md) | Accepted, option B | M7, D01, B01–B05, P01–P02, audit of the shipped window and three static directions |
+| [246 · Galley](246-galley.md) | Owner decision | M7, D01, B01–B05, B10, P01–P04, tabs as page miniatures, hidden rulers, full-length start page and one reading position |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

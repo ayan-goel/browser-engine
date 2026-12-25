@@ -1,5 +1,8 @@
 # 234 · Field Notes in the app
 
+> Replaced by [Galley](246-galley.md) on 2026-12-24. Its rules for drafts,
+> commits, focus and one owner per control still hold.
+
 **2026-12-23 · M7 · D01, B01–B05, B08–B10, P01–P02**
 
 The owner chose Field Notes on 2026-12-23 after reviewing the

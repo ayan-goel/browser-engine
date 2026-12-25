@@ -50,17 +50,20 @@ pages must look distinctive, beautiful and polished as one browser. Avoid generi
 AI-default styling. Before UI work, read and apply `frontend-ui-engineering` and
 use `blob:designs` for mockups. Study real browsers and design systems, mock
 multiple options before building and compare the result with screenshots.
-The owner chose the [Field Notes direction](docs/decisions/234-field-notes-app.md)
-on 2026-12-23 from two [compared layouts](docs/decisions/191-reader-chrome.md).
-Use a pine tab rail with an ivory selected sheet and folded page numbers.
-Keep native window buttons in a titled window, 44 pt targets, visible focus
-and Reduce Motion. Below 900 pt or 480 pt high, open the same rail over the
-page. Start new tabs and windows on the three bundled chapters with an empty
-address, and leave that page only on a commit. Keep one set of tabs, one address field and one Library behind both
-arrangements. Never let the chrome style, resize or read the page beyond
-its viewport. Compare each implemented state with its mockup.
-The owner rejected this look on 2026-12-24. [Three static directions](docs/design/directions/README.md)
-are [proposed](docs/decisions/245-design-directions.md), and the app stays unchanged until he picks one.
+The owner chose [Galley](docs/decisions/246-galley.md) on 2026-12-24 from
+[three directions](docs/design/directions/README.md). It replaces
+[Field Notes](docs/decisions/234-field-notes-app.md).
+Each tab shows its own page in miniature, painted from the layout already on
+screen and never from another load. Shorten the pictures, then fall back to
+titles as tabs crowd the column, and keep the selected tab's picture and a
+44 pt target throughout. Hide rulers and measurements until the person turns
+them on. Never draw them over a page. Start new tabs and windows on the
+bundled pages at full length, with an empty address, and leave only on a commit.
+Keep native window buttons in a titled window, visible focus and Reduce Motion.
+Below 640 pt, open the same tab column over the page. Keep one set of tabs, one
+address field and one Library in every arrangement. A page supplies text, pixels
+and geometry. Never let it style or resize the chrome, or let the chrome read
+it beyond its own layout. Compare each implemented state with its mockup.
 Full M7 acceptance still requires M6 and D1 evidence.
 The M2 [Library review](docs/progress/2026-12-21-records.md#native-offline-library) compares
 Chrome's local managers and AppKit controls with two fixture mockups.
@@ -1375,7 +1378,10 @@ Individual removal requires a current visit. Remove every matching saved
 tab and retire each closed tab containing that key in its current, Back or
 Forward entries. Keep open tabs, unrelated records, bookmarks, preferences
 and other profiles intact.
-Invalidate pending writes,
+Beside a recorded visit, keep [one reading position](docs/decisions/246-galley.md#reading-position),
+in thousandths of the page height. Write it only while history recording is
+on and remove it with its visit or with the history. Private windows neither
+keep positions nor make page pictures. Invalidate pending writes,
 discard private state on final close, recover transactions and never overwrite
 a damaged or newer profile. Do not migrate the retired host's data silently.
 
@@ -1490,6 +1496,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.02-galley.1 | 2026-12-24 | [Galley groundwork](docs/progress.md#galley-groundwork) records the owner's choice and adds page miniatures and one stored reading position (M7, D01, B01–B05, B10, P01–P04, S03). |
 | 1.01-design.1 | 2026-12-24 | [Three directions to replace Field Notes](docs/progress.md#three-directions-to-replace-field-notes) audits the shipped window and compares nine static captures (M7, D01, B01–B05, P01–P02). No shipping change. |
 | 1.02 | 2026-12-25 | [Defaults, trial app and launch counts](docs/progress.md#defaults-trial-app-and-launch-counts) registers 1,254 local observations (M4, M6, X1, A03, R05–R09, S01–S03). |
 | 1.02-html.1 | 2026-12-25 | [HTML defaults](docs/progress.md#html-defaults) lays out plain tables and legacy table attributes below author CSS and settles the default cell alignment (M6, X1, R05–R09, S03, V01–V04). |

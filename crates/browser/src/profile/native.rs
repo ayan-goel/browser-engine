@@ -2,7 +2,7 @@ mod reply;
 #[cfg(test)]
 mod tests;
 
-use super::{Change, Error, MAX_TABS, Mode, Snapshot, Store};
+use super::{Change, Error, MAX_TABS, Mode, Snapshot, Store, position};
 use reply::{Owned, Reply};
 use std::path::Path;
 use std::{slice, str};
@@ -143,6 +143,7 @@ fn run(root: &Path, action: u32, expected: u64, args: &[&str]) -> Result<Owned, 
         (11, []) => Some(ClearPreferences),
         (12, [_]) => None,
         (13, [url]) => Some(RemoveVisit(url)),
+        (14, [url, value]) => Some(Position(url, position::parse(value)?)),
         _ => return Err(Error::Invalid),
     };
     let mut store = Store::open(root, Mode::Normal)?;
