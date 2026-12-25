@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Galley in the trial app
+
+**2026-12-25 · Revision 1.02-galley.3 · M4, M7 · D01, B01–B05, N01–N02, S03**
+
+Galley now sits on the batch with grids, generated content, the open panel fix
+and the [offline trial app](decisions/244-live-path-app.md), which uses the same
+window. The page session, its address handling and its limits are unchanged.
+
+Joining them exposed one fault before any run. A tab's picture copies the
+bundled reader's layout, and under a live page that reader still holds the
+home page. The trial app would have shown the home page under a web address.
+Live pages are now [pictured](../crates/platform-macos/Sketch.swift) from the
+checked frames their tab already holds, with no request. A trial check compares
+the picture's size and color with the page and counts the requests.
+
+The words One-page trial stay in the first row of a trial build at every width,
+since that state is exceptional.
+
+On Linux all 116 browser tests passed in debug. The Mac runs of this combined
+tree follow in this entry.
+
 ## Galley window
 
 **2026-12-25 · Revision 1.02-galley.2 · M7 · D01, B01–B05, B08–B10, P01–P04, S03**

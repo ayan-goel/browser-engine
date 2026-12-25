@@ -73,6 +73,15 @@ final class ReaderPage: NSView {
         return current
     }
 
+    /// The bundled reader always has its whole layout.
+    var drawn: Int {
+        #if LIVE_PATH
+        return live.drawn
+        #else
+        return 0
+        #endif
+    }
+
     /// Copy the layout on screen for a picture. The page is left untouched.
     func sketch(_ width: Int, _ height: Int, _ top: CGFloat) -> OpaquePointer? {
         guard let handle = bridge.handle, let current else { return nil }

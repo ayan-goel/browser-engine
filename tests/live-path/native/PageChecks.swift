@@ -33,6 +33,7 @@ final class PageChecks: LiveCase {
         // would have ended it on any other.
         try require(hub.opened == [Self.site + "/"] && hub.fetched == ["style.css", "logo.png"], "requests")
         try await Self.settled()
+        try await miniature()
         try capture("live-page")
         try ink()
         try capture("live-page-dark", dark: true)
@@ -40,6 +41,21 @@ final class PageChecks: LiveCase {
         host.window.appearance = nil
         host.window.setContentSize(NSSize(width: 1052, height: 781))
         host.window.contentView?.layoutSubtreeIfNeeded()
+    }
+
+    /// The tab's picture comes from this page's own frames. The home page is
+    /// still loaded below, and its picture under this address would be a lie.
+    private func miniature() async throws {
+        let row = host.currentTab.button, opens = hub.opened.count
+        try await until("live miniature") { host.miniatures.idle && row.sketch != nil && !row.stale }
+        guard let sketch = row.sketch, let image = sketch.image else { throw LiveFault("no miniature") }
+        let height = CGFloat(try frame.scene.height)
+        try require(sketch.page.height == height && image.width == 232, "miniature of another page")
+        let pixels = NSBitmapImageRep(cgImage: image)
+        guard let corner = pixels.colorAt(x: 2, y: 2) else { throw LiveFault("no miniature pixels") }
+        let color = [corner.redComponent, corner.greenComponent, corner.blueComponent].map { Int(($0 * 255).rounded()) }
+        try require(zip(color, [0xf3, 0xf1, 0xea]).allSatisfy { abs($0 - $1) <= 3 }, "miniature color \(color)")
+        try require(hub.opened.count == opens, "a miniature asked for a page")
     }
 
     /// The sheet's page color, its table heading and the logo's own colors

@@ -1496,6 +1496,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.02-galley.3 | 2026-12-25 | [Galley in the trial app](docs/progress.md#galley-in-the-trial-app) joins the new window with the offline page session and pictures live pages from frames already held (M4, M7, D01, B01–B05, N01–N02, S03). |
 | 1.02-galley.2 | 2026-12-25 | [Galley window](docs/progress.md#galley-window) replaces the Field Notes chrome, start page and palette in the app (M7, D01, B01–B05, B08–B10, P01–P04, S03). |
 | 1.02-galley.1 | 2026-12-24 | [Galley groundwork](docs/progress.md#galley-groundwork) records the owner's choice and adds page miniatures and one stored reading position (M7, D01, B01–B05, B10, P01–P04, S03). |
 | 1.01-design.1 | 2026-12-24 | [Three directions to replace Field Notes](docs/progress.md#three-directions-to-replace-field-notes) audits the shipped window and compares nine static captures (M7, D01, B01–B05, P01–P02). No shipping change. |

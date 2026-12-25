@@ -11,9 +11,15 @@ final class Toolbar: Plate {
     let bookmark, library: SymbolButton?
     let tabs: TabChip
     let address: AddressPlate
-    let mode = ModeLabel("Private")
+    let mode: ModeLabel
     let destination = NSTextField(labelWithString: "")
     private let privateMode: Bool
+    /// Named only while it holds. This package may ask a network for one page.
+    #if LIVE_TRIAL
+    private static let trial: String? = "One-page trial"
+    #else
+    private static let trial: String? = nil
+    #endif
     private lazy var height = heightAnchor.constraint(equalToConstant: ChromeLayout.header)
     private(set) var compact = false
 
@@ -30,6 +36,7 @@ final class Toolbar: Plate {
         library = records ? SymbolButton("books.vertical", "Library", owner, #selector(owner.showLibrary)) : nil
         tabs = TabChip(owner: owner)
         address = AddressPlate(owner.location)
+        mode = ModeLabel(Self.trial ?? "Private")
         super.init(frame: .zero)
         fill = privateMode ? Tone.privateBar : Tone.bar
         movesWindow = true
@@ -50,8 +57,11 @@ final class Toolbar: Plate {
         self.compact = compact
         height.constant = compact ? Self.compactHeight : ChromeLayout.header
         for view in [tabs, newTab, more] as [NSView] { view.isHidden = !compact }
-        // Beside the tab column, that column names the private window.
-        mode.isHidden = !compact || !privateMode
+        // Beside the tab column, that column names the private window. The
+        // trial is named in every arrangement.
+        let named = [compact && privateMode ? "Private" : nil, Self.trial].compactMap { $0 }
+        mode.stringValue = named.joined(separator: ", ")
+        mode.isHidden = named.isEmpty
         toggle.isHidden = !compact || !canPin
         needsLayout = true
     }
@@ -106,6 +116,11 @@ final class Toolbar: Plate {
         for button in [library, bookmark] { button?.isHidden = compact }
         let start = compact ? Self.compactIndent : Self.indent
         end -= 8
+        if !compact, !mode.isHidden {
+            let label = mode.intrinsicContentSize.width
+            mode.frame = NSRect(x: end - label, y: row, width: label, height: 44)
+            end -= label + 16
+        }
         if !destination.isHidden {
             // The address always keeps most of the row.
             let room = floor((end - start) * 0.4)

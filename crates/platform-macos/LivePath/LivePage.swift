@@ -35,6 +35,11 @@ struct LivePage {
         return true
     }
 
+    /// Held frames in page pixels, for a miniature.
+    var pictures: [SketchBand] {
+        bands.values.map { SketchBand(offset: CGFloat($0.offset), size: NSSize(width: $0.width, height: $0.height), image: $0.image) }
+    }
+
     mutating func discard(_ operation: UInt64) { bands[operation] = nil }
 
     mutating func move(_ effect: PageEffect) {
