@@ -227,6 +227,15 @@ and bit 1 blocks style attributes. Reject other bits. The little-endian
 HTML byte length starts at 41, followed by HTML at 45. Keep the same policy
 through both scans and every window. Reject meta http-equiv independently.
 
+### Dense frames
+
+[ADR 249](../decisions/249-crisp-pages.md) adds one request. Tag 9 holds a scale
+u8 in tenths, 5–60, and then exactly the payload of tag 3. The scale byte
+counts toward the 1 MiB. The window, content height and hit records count
+frame pixels. Layout uses `floor(width × 10 / scale)` CSS pixels, and both
+scans must carry that width in their own window. The answer is an ordinary
+tag 6 frame. A plain mode refuses tag 9, and the dense mode refuses tag 3.
+
 A title is plain text of at most 512 bytes with no control or bidirectional
 formatting characters. It is a label and grants nothing. An empty title means
 the page supplied none.

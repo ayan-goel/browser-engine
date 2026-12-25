@@ -1,4 +1,6 @@
 #![forbid(unsafe_code)]
+use crate::Scale;
+use crate::surface::rows;
 use resources::Url;
 
 /// Each URL can hold 8 KiB. Dropping the oldest entries bounds one tab to
@@ -89,6 +91,14 @@ impl History {
         }
         if self.past.len() > MAX_ENTRIES {
             self.past.remove(0);
+        }
+    }
+
+    /// Every kept position follows the caller to a new density.
+    pub fn rescale(&mut self, from: Scale, to: Scale) {
+        let all = self.past.iter_mut().chain(&mut self.current);
+        for entry in all.chain(&mut self.future) {
+            entry.scroll = rows(entry.scroll, from, to);
         }
     }
 

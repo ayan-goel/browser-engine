@@ -18,7 +18,7 @@ pub use discovery::{Discovery, Phase, References};
 pub use frame::{Frame, TextRun};
 pub use harness::DiscoveryTab;
 pub use harness::{FixtureTab, PageTab, RasterTab};
-pub use page::{PageFrame, PageRequest, PageScan, Window};
+pub use page::{PageFrame, PageRequest, PageScan, Scale, Window};
 pub use raster::{HitRegion, RasterFrame, RasterRequest, Resource, local_target};
 pub use wire::{Operation, Reply, Request};
 

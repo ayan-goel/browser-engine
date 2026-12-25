@@ -8,6 +8,8 @@ mod measurement;
 mod text;
 
 #[cfg(test)]
+mod canvas_tests;
+#[cfg(test)]
 mod line_tests;
 #[cfg(test)]
 mod replay_tests;
@@ -127,6 +129,9 @@ impl Painter {
             return Err(PaintError::Cancelled);
         }
         let mut frame = Frame::new(view, top)?;
+        if let Some(canvas) = scene.canvas() {
+            frame.canvas(canvas, &mut cancelled)?;
+        }
         let mut groups = Groups::default();
         let mut next = 0;
         for (index, item) in scene.items.iter().enumerate() {

@@ -209,6 +209,10 @@ final class ReaderPage: NSView {
         super.viewDidChangeBackingProperties()
         bitmap = nil
         needsDisplay = true
+        #if LIVE_PATH
+        // Another display can need another density at the same size.
+        if bounds.width > 0, bounds.height > 0 { send("resize", bounds.width, bounds.height) }
+        #endif
     }
 
     override func draw(_ dirtyRect: NSRect) {

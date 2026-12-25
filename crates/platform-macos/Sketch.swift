@@ -22,6 +22,7 @@ final class Sketch: @unchecked Sendable {
     // and nothing changes them afterwards.
     private let hold: SketchHold?
     private let bands: [SketchBand]
+    private let paper: CGColor
     private(set) var image: CGImage?
     /// The layout's size in CSS pixels, and the first row in the picture.
     private(set) var page = NSSize.zero
@@ -31,12 +32,14 @@ final class Sketch: @unchecked Sendable {
     private init(_ pointer: OpaquePointer) {
         hold = SketchHold(pointer)
         bands = []
+        paper = .white
     }
 
     /// Shrink page pixels that are already here. A page drawn in another
     /// process has no layout on this side to copy, and asking for one would
-    /// be another request. Rows that never arrived stay blank.
-    init(bands: [SketchBand], page: NSSize, top: CGFloat) {
+    /// be another request. Rows that never arrived show the page's paper.
+    init(bands: [SketchBand], page: NSSize, top: CGFloat, paper: CGColor) {
+        self.paper = paper
         hold = nil
         self.bands = bands
         self.page = page
@@ -83,10 +86,11 @@ final class Sketch: @unchecked Sendable {
         let width = Int(Miniatures.width) * 2
         guard page.width > 0, page.height > top, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return }
         let scale = CGFloat(width) / page.width
-        let height = min(Int(Miniatures.tallest) * 4, max(1, Int(((page.height - top) * scale).rounded(.up))))
+        // A tab never shows less than 28 points, even for a shorter page.
+        let height = min(Int(Miniatures.tallest) * 4, max(top == 0 ? 56 : 1, Int(((page.height - top) * scale).rounded(.up))))
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                       space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return }
-        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        context.setFillColor(paper)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.interpolationQuality = .high
         for band in bands where band.size.width > 0 {

@@ -25,7 +25,8 @@ typedef struct {
 typedef struct { const char *const *names; size_t count; } PageNames;
 
 // The mode of a call and the tag of its request share one numbering.
-enum { PageScanSheets = 1, PageScanImages = 2, PageRaster = 3 };
+// A scaled raster has one more byte that says how densely to draw.
+enum { PageScanSheets = 1, PageScanImages = 2, PageRaster = 3, PageRasterScaled = 9 };
 enum { PageAccepted = 0, PageInvalid = 1, PageDocumentFailed = 2, PageLayoutFailed = 3 };
 
 // The largest valid reply for this call including its header. Zero marks an

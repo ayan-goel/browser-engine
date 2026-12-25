@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
-use crate::{Band, Counter, Effect, Frame, Packet, Painted, Reason, Ticket, View, Viewport};
+mod density;
+use crate::{Band, Counter, Effect, Frame, Packet, Painted, Reason, Scale, Ticket, Viewport};
+pub(crate) use density::rows;
 
 /// The engine's own coordinate ceiling. It also keeps offset sums in range.
 pub const MAX_EXTENT: u32 = 1 << 20;
@@ -25,6 +27,11 @@ pub(crate) struct Surface {
     running: Option<(u64, Band)>,
     renders: Counter,
     halted: bool,
+    /// The density the caller works in. Frames can be drawn at a lower one.
+    asked: Scale,
+    /// INVARIANT: Set once and never cleared, so a page that does not fit at
+    /// full density costs one more raster and cannot go back and forth.
+    lowered: bool,
 }
 
 pub(crate) enum Arrival {
@@ -56,6 +63,8 @@ impl Surface {
             running: None,
             renders,
             halted: false,
+            asked: viewport.scale(),
+            lowered: false,
         }
     }
 
@@ -67,13 +76,6 @@ impl Surface {
         self.running
             .filter(|(op, _)| (self.document, *op) == (ticket.document, ticket.operation))
             .map(|(_, band)| band)
-    }
-
-    pub fn view(&self) -> View {
-        View {
-            scroll: self.scroll,
-            height: self.height.unwrap_or(0),
-        }
     }
 
     fn wants(&self, band: Band) -> bool {
@@ -122,22 +124,9 @@ impl Surface {
         }))
     }
 
-    /// Frames at the old size stay on screen until one at the new size is
-    /// ready. Blanking the page on every step of a resize would flash.
-    pub fn resize(&mut self, viewport: Viewport) {
-        if viewport != self.viewport {
-            self.viewport = viewport;
-            // Returning to a size before its frames were replaced keeps them.
-            // Their extent must come back too, or the rest is never painted.
-            let known = self.held.iter().find(|h| h.band.viewport == viewport);
-            self.height = known.map(|held| held.frame.content_height);
-            self.clamp();
-        }
-    }
-
     #[must_use]
     pub fn scroll_to(&mut self, offset: u32) -> Vec<Effect> {
-        self.scroll = offset.min(MAX_EXTENT);
+        self.scroll = rows(offset, self.asked, self.viewport.scale());
         self.clamp();
         self.prune(false)
     }
@@ -177,7 +166,7 @@ impl Surface {
         }
         let mut page = match result {
             Ok(page) => page,
-            Err(reason) => return self.halt(reason),
+            Err(reason) => return self.lower_or_halt(reason),
         };
         let window = band.window();
         let pixels = usize::from(window.width) * usize::from(window.height) * 4;

@@ -8,6 +8,51 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Sharp web pages
+
+**2026-12-25 · Revision 1.03-crisp.1 · M4, M5, M7 · D01, B01–B05, R03–R05, S02–S03, V01**
+
+Two faults in the reviewed trial picture are corrected under
+[ADR 249](decisions/249-crisp-pages.md). Web pages are now drawn at the
+display's real density and at the zoom, through the packet, the isolated
+renderer, the session and the window. The background of the root or body
+covers the whole canvas, in web pages, the local file window, bundled pages
+and tab pictures. No ceiling, permission or gate changed.
+
+A window that one frame cannot hold at full density gets less, and so does a
+page whose dense frame fails. The window says so beside the address. What
+find, selection and VoiceOver text would need is [written down](decisions/249-crisp-pages.md#find-selection-and-voiceover-text)
+and not built.
+
+**Mac.** On macOS 27.2.1 arm64 with a 2× display, `live-path-test` passed at
+`9a5bbb2`, whose code this change set keeps. A 904 × 737 pt page was drawn as
+1,808 × 1,474 frame pixels. Its background had the exact color in all four
+corners. The costly page and the 1,500 pt window opened with less detail and
+said so. All refusal, stop, record and probe checks passed as before.
+
+At `5627071` these passed too: the signed run of the same checks, the native
+self-test, the composition with its load check, `tests/launch-pages/run.sh`
+and `local-file-test`. Afterwards one session file was split without a change
+in behavior. The two [trial](design/galley/trial-light.png) [pictures](design/galley/trial-dark.png)
+were replaced from the final run. No other stored picture was.
+
+**Linux.** In debug, 563 engine, 116 browser and 81 broker tests passed with
+the script, local file, protocol and session suites. Protocol and session also
+passed in release, and so did every guest test against a freshly built guest.
+At the 64 KiB document limit the largest dense frame used 334.7 million of
+500 million fuel units.
+
+**Changed expectations.** One test required white pixels past the end of a
+page whose root is colored. It now requires that color. The first Mac run
+failed a color check by one level, because a screen capture passes through
+the display's profile. The check now draws in sRGB and compares the sheet,
+table and logo colors exactly, where it used to allow a difference.
+
+**Open.** A move between a 1× and a 2× display was tested in the session only.
+Windows wider or taller than 1,024 pt at 2× are still softer than the display.
+Pictures enlarge without smoothing. The whole workspace suite and the other
+Mac suites are left to the lead.
+
 ## Foreign content and quirks
 
 **2026-12-25 · Revision 1.03-tree.2 · M6 · R01–R05, R07–R09, X1, S01, S03, V01–V04**

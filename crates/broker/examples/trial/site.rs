@@ -14,6 +14,11 @@ const FOREIGN: &[u8] = b"<title>Foreign parts</title>\
     <link rel=stylesheet href=https://other.test/a.css><link rel=stylesheet href=moved.css>\
     <p>Only the logo belongs here<img src=//other.test/b.png><img src=http://fixture.test/c.png>\
     <img src=logo.png>";
+/// One wide translucent gradient. Its pixels are mixed one by one, which a
+/// plain frame can afford and a dense one cannot.
+const COSTLY: &[u8] = b"<title>Costly</title><style>body{margin:0;background:#e8efe9}\
+    div{height:400px;background:linear-gradient(to right,rgba(9,9,9,.1),rgba(200,9,9,.1))}</style>\
+    <div></div><p>Drawn with less detail";
 const HELD: &[u8] = b"<title>Held</title><p>Waiting<img src=held.png>";
 const EXTRA: &[u8] = b"<title>Extra</title><p>One image too many<img src=logo.png>";
 
@@ -92,6 +97,7 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
             page("/held", Html(HELD)),
             part("/held.png", Image, Hold),
         ]),
+        "/costly" => alone("/costly", Html(COSTLY)),
         // Each redirect here is its own request. The sixth is refused.
         "/loop" => {
             let steps = [

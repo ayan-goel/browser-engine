@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.03-tree.2 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.03-crisp.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -340,6 +340,10 @@ web address.
   until the replacement commits.
 - Stop, Close and a new address retire a load at once. No later answer may
   change the tab. Require the broker child's confirmed end before any pixel.
+- Draw pages at the window's [real density](docs/decisions/249-crisp-pages.md),
+  counted in frame pixels under the same ceilings. Lower it for a window that
+  one frame cannot hold, and once for a page whose dense frame fails. Say so
+  in the window. Never raise a ceiling for sharpness.
 - Never record, save, bookmark or reopen a web page, with or without consent.
 - Build it without a network permission. The one recipe that would grant it,
   to the broker service alone, must refuse unless one exact page is named and
@@ -1512,6 +1516,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.03-crisp.1 | 2026-12-25 | [Sharp web pages](docs/progress.md#sharp-web-pages) draws page frames at the display's density inside unchanged ceilings and spreads the root or body background over the whole canvas (M4, M5, M7, D01, B01–B05, R03–R05, S02–S03, V01). |
 | 1.03-tree.2 | 2026-12-25 | [Foreign content and quirks](docs/progress.md#foreign-content-and-quirks) keeps a drawing as one empty box, reads text-only elements as text and follows eight named quirks (M6, R01–R05, R07–R09, X1, S01, S03, V01–V04). |
 | 1.03-tree.1 | 2026-12-25 | [HTML tree construction](docs/progress.md#html-tree-construction) supplies omitted tags, splits misnested formatting, moves stray table content and corrects seven defaults against the Standard (M6, R01–R05, R08–R09, X1, S03, V01–V04). |
 | 1.02-galley.4 | 2026-12-25 | [Galley review](docs/progress.md#galley-review) corrects titles, crowding, Find, Library and alignment after a full-size review (M7, D01, B01–B05, B10). |

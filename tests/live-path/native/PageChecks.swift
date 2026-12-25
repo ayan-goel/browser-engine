@@ -9,6 +9,7 @@ final class PageChecks: LiveCase {
         try await firstLoad()
         try await movement()
         try await view()
+        try await density()
         try await bundledPages()
         try await tabs()
         host.window.close()
@@ -61,20 +62,13 @@ final class PageChecks: LiveCase {
     /// The sheet's page color, its table heading and the logo's own colors
     /// can only come from the three delivered parts.
     private func ink() throws {
-        guard let image = host.page.bitmapImageRepForCachingDisplay(in: host.page.bounds) else { throw LiveFault("surface") }
-        host.page.cacheDisplay(in: host.page.bounds, to: image)
+        let image = try drawn()
         var seen = Set<[Int]>()
         for y in stride(from: 0, to: image.pixelsHigh, by: 2) {
-            for x in stride(from: 0, to: image.pixelsWide, by: 2) {
-                guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
-                seen.insert([color.redComponent, color.greenComponent, color.blueComponent].map { Int(($0 * 255).rounded()) })
-            }
+            for x in stride(from: 0, to: image.pixelsWide, by: 2) { color(image, x, y).map { _ = seen.insert($0) } }
         }
-        // The capture passes through the display's profile, which moves a
-        // saturated color most. Nothing else on the page is orange.
-        for (name, wanted, near) in [("sheet", [0xf3, 0xf1, 0xea], 3), ("table", [0xdf, 0xe6, 0xdc], 3),
-                                     ("logo", [0xee, 0xb2, 0x8b], 24)] {
-            try require(seen.contains { zip($0, wanted).allSatisfy { abs($0 - $1) <= near } }, "no \(name) color, nearest \(nearest(wanted, seen))")
+        for (name, wanted) in [("sheet", [0xf3, 0xf1, 0xea]), ("table", [0xdf, 0xe6, 0xdc]), ("logo", [0xee, 0xb2, 0x8b])] {
+            try require(seen.contains(wanted), "no \(name) color, nearest \(nearest(wanted, seen))")
         }
     }
 
@@ -138,6 +132,42 @@ final class PageChecks: LiveCase {
             """)
         try await until("link load") { try frame.pending == nil }
         try require(try frame.url == Self.site + "/again.html" && frame.error == nil, "link commit")
+        try await Self.settled()
+    }
+
+    /// One frame pixel for each device pixel, or a stated reason why not.
+    private func density() async throws {
+        try await load("/")
+        let backing = host.window.backingScaleFactor
+        guard let page = host.page.live.shown else { throw LiveFault("no page") }
+        let wanted = NSSize(width: host.page.bounds.width * backing, height: host.page.bounds.height * backing)
+        try require(CGFloat(page.view.tenths) == backing * 10 && page.frames.contains(wanted),
+                    "frames \(page.frames) for \(host.page.bounds.size) at \(backing)")
+        try require(host.page.live.detail == nil && host.toolbar.destination.isHidden, "false notice")
+        print("Drew \(Int(wanted.width)) x \(Int(wanted.height)) frame pixels at \(backing) for each point")
+        // The page is shorter than the window. Its background is not.
+        try require(page.view.css(page.height) < host.page.bounds.height, "the page is not short")
+        let image = try drawn(), right = image.pixelsWide - 12, low = image.pixelsHigh - 2
+        let corners = [(1, 1), (right, 1), (1, low), (right, low)].map { color(image, $0.0, $0.1) }
+        try require(corners.allSatisfy { $0 == [0xf3, 0xf1, 0xea] }, "paper \(corners)")
+        guard backing > 1 else { print("This display cannot show the lower density cases"); return }
+        // Too costly at full density. The page still opens and says so.
+        try await load("/costly", title: "Costly")
+        try require(host.page.live.detail == "Lower detail for this page", "silent loss of detail")
+        try require(!host.toolbar.destination.isHidden, "hidden notice")
+        try capture("live-lower-detail")
+        host.window.appearance = nil
+        try await load("/")
+        try require(host.page.live.detail == nil, "the next page inherited it")
+        // Wider than one frame at this density.
+        host.window.setContentSize(NSSize(width: 1500, height: 781))
+        host.window.contentView?.layoutSubtreeIfNeeded()
+        try await Self.settled()
+        guard let wide = host.page.live.shown else { throw LiveFault("no wide page") }
+        try require(wide.view.tenths < wide.view.wanted && host.page.live.detail == "Lower detail at this size", "wide view")
+        try require(wide.frames.allSatisfy { $0.width <= 2048 && $0.height <= 2048 }, "a larger frame")
+        host.window.setContentSize(NSSize(width: 1052, height: 781))
+        host.window.contentView?.layoutSubtreeIfNeeded()
         try await Self.settled()
     }
 

@@ -125,6 +125,7 @@ fn compose(
             })
         }));
     }
+    let canvas = canvas::Source::find(doc, styles);
     let doc = &Overlay::new(doc, &mut boxes);
     let trimmed = if setup.trim {
         trim::TextRanges::collect(doc, styles)
@@ -140,6 +141,7 @@ fn compose(
         has_atoms: setup.atoms,
         doc,
         styles,
+        canvas,
         measure,
         picture,
         root: &root,
@@ -167,6 +169,9 @@ fn compose(
         position::place(&input, &tables, &mut sizes, &mut flow.scene, width, layers);
     }
     links::compact_links(&mut flow.scene);
+    if let Some(canvas) = input.canvas.finish(width, flow.scene.height) {
+        flow.scene.placement.set_canvas(canvas);
+    }
     flow.scene
 }
 
@@ -175,6 +180,7 @@ pub(super) struct Input<'a> {
     pub(super) has_atoms: bool,
     pub(super) doc: &'a Overlay<'a>,
     pub(super) styles: &'a HashMap<NodeId, Computed>,
+    pub(super) canvas: canvas::Source,
     pub(super) root: &'a Computed,
     pub(super) measure: Measure<'a>,
     pub(super) picture: &'a dyn Fn(NodeId) -> Option<Picture>,

@@ -19,6 +19,7 @@ mod wire;
 pub use counter::Counter;
 pub use effect::{Band, Effect, Frame, Packet, Ticket, View, Viewport};
 pub use event::{Event, Painted, Received};
+pub use protocol::Scale;
 pub use reason::{BrokerFailure, Reason};
 pub use surface::MAX_EXTENT;
 pub use tab::{Awaiting, Tab};

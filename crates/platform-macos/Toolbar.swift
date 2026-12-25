@@ -84,14 +84,17 @@ final class Toolbar: Plate {
 
     /// Where the focused link leads. It sits away from the address and begins
     /// with a verb, so it cannot pass for the page that is open.
-    func show(destination link: String?) {
+    /// The same quiet place can say what a page lacks while no link has focus.
+    func show(destination link: String?, detail: String? = nil) {
         // A link's own text keeps every part except a leading "./", which says
         // nothing about where it goes.
-        let text = link.map { "Opens " + ($0.hasPrefix("./") ? $0.dropFirst(2) : $0[...]).prefix(256) } ?? ""
+        let text = link.map { "Opens " + ($0.hasPrefix("./") ? $0.dropFirst(2) : $0[...]).prefix(256) } ?? detail ?? ""
         guard destination.stringValue != text else { return }
         destination.stringValue = text
         destination.describe(text)
         destination.isHidden = text.isEmpty
+        // Only a link's target has the signal color.
+        destination.textColor = link == nil ? Tone.detail : (privateMode ? Tone.text : Tone.signal)
         needsLayout = true
     }
 

@@ -173,4 +173,18 @@ impl Computed {
     pub fn gradient(&self) -> Option<Linear> {
         self.effects().and_then(|v| v.gradient)
     }
+
+    /// The same box after its background moved to the page's canvas.
+    pub(crate) fn without_background(&self) -> Self {
+        let mut style = self.clone();
+        style.background = 0;
+        if let Some(effects) = style.effects_mut() {
+            effects.gradient = None;
+        }
+        style
+    }
+
+    pub(crate) fn has_radius(&self) -> bool {
+        self.effects().is_some_and(|v| v.radius.is_some())
+    }
 }

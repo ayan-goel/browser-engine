@@ -66,6 +66,16 @@ pub struct Scene {
     pub(crate) placement: Placement,
 }
 
+/// The background of the root or body element, spread over the canvas.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Canvas {
+    pub color: u32,
+    /// Repeats every `width` and `height` CSS pixels from the page's origin.
+    pub gradient: Option<crate::css::Linear>,
+    pub width: f64,
+    pub height: f64,
+}
+
 // A suspended flow embeds its scene by value. Share the vector slot
 // between phases so ordinary nesting pays for only one header and tag.
 #[derive(Clone, Default, PartialEq)]
@@ -77,10 +87,13 @@ pub(crate) enum Placement {
     Layers(Box<Layers>),
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub(crate) struct Layers {
     pub fixed: Vec<Range<usize>>,
     pub sticky: Vec<StickyRange>,
+    /// Kept here because only a finished document has one, while scenes
+    /// also nest by value inside a strict size.
+    pub canvas: Option<Canvas>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -107,6 +120,20 @@ impl Placement {
             Self::Pending(points) => points,
             Self::Fixed(_) | Self::Layers(_) => unreachable!("only provisional scenes can move"),
         }
+    }
+
+    /// Call once, after the last range is final.
+    pub(crate) fn set_canvas(&mut self, canvas: Canvas) {
+        let mut layers = match std::mem::take(self) {
+            Self::Layers(layers) => layers,
+            Self::Fixed(fixed) => Box::new(Layers {
+                fixed,
+                ..Layers::default()
+            }),
+            _ => Box::default(),
+        };
+        layers.canvas = Some(canvas);
+        *self = Self::Layers(layers);
     }
 
     fn fixed(&self) -> &[Range<usize>] {
@@ -146,6 +173,16 @@ impl std::fmt::Debug for Run {
     }
 }
 
+impl Scene {
+    /// The page background, painted below every item and past the end.
+    pub(crate) fn canvas(&self) -> Option<&Canvas> {
+        match &self.placement {
+            Placement::Layers(layers) => layers.canvas.as_ref(),
+            _ => None,
+        }
+    }
+}
+
 impl std::fmt::Debug for Scene {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         // Keep ordinary scene dumps comparable to existing replay evidence.
@@ -159,7 +196,16 @@ impl std::fmt::Debug for Scene {
         if let Placement::Fixed(ranges) = &self.placement {
             scene.field("fixed", ranges);
         } else if let Placement::Layers(layers) = &self.placement {
-            scene.field("layers", layers);
+            // Name each part only where it exists, as earlier dumps do.
+            if !layers.sticky.is_empty() {
+                scene.field("fixed", &layers.fixed);
+                scene.field("sticky", &layers.sticky);
+            } else if !layers.fixed.is_empty() {
+                scene.field("fixed", &layers.fixed);
+            }
+            if let Some(canvas) = &layers.canvas {
+                scene.field("canvas", canvas);
+            }
         }
         scene.finish()
     }

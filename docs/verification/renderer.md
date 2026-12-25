@@ -526,3 +526,19 @@ Run `cargo test --release --locked --offline -p render-module --lib` to
 exercise size classes, zeroing, alignment and reallocation across the
 System boundary. Keep the [paint checkpoint](../decisions/071-paint-checkpoint.md)
 on the release Wasm module. Never use the study copy for an app build.
+
+## Dense page frames
+
+These cover [ADR 249](../decisions/249-crisp-pages.md). Run
+`cargo test --locked --offline -p protocol --test page_scale --test page_window`,
+`cargo test --locked --offline -p session --test density` and
+`cargo test --locked --offline -p engine --lib paint::canvas_tests`. Build the
+guest, then run `cargo test --locked --offline --release -p isolator --features embedded --test page_scale -- --test-threads=1`.
+Add the `cost-probe` feature and `--nocapture` to print fuel, guest memory and
+whether fuel ran out for each call.
+
+Require the scale 1 frame to equal the plain one byte for byte, dense bands to
+join exactly at six scales, scans and frames to agree on a media query, and
+refusal of an unknown scale, a larger window or the other tag. The largest
+document at 2,048 × 2,048 must match the native engine in the guest. One page
+must fail dense and pass plain. The session must then ask exactly once more.

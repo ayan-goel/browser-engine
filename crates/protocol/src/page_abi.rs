@@ -32,7 +32,8 @@ fn phase(mode: u32) -> Result<Phase, Error> {
 #[unsafe(no_mangle)]
 extern "C" fn page_reply_limit(mode: u32, window: Window) -> usize {
     match mode {
-        3 => PageFrame::max_reply(window).unwrap_or(0),
+        // Drawing densely changes no size. The window already counts pixels.
+        3 | 9 => PageFrame::max_reply(window).unwrap_or(0),
         _ if phase(mode).is_ok() && window.pixel_bytes().is_ok() => SCAN_LIMIT,
         _ => 0,
     }

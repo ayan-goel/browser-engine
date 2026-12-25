@@ -6,6 +6,9 @@ use crate::site::Page;
 
 /// Four mebibytes of pixels at most, in any shape that fits.
 const MAX_PIXELS: usize = 1 << 20;
+/// A tab shows at least 28 points at two pixels each. Below a shorter page
+/// that is the page's own background, not the tab's white.
+const MIN_ROWS: usize = 56;
 
 enum Source {
     Copied(Sheet),
@@ -101,7 +104,8 @@ impl Sketch {
         };
         let scale = self.width as f64 / sheet.width;
         let rest = ((sheet.scene.height - self.top) * scale).ceil().max(1.);
-        let height = self.height.min(rest as usize);
+        let least = if self.top == 0. { MIN_ROWS } else { 1 };
+        let height = self.height.min((rest as usize).max(least));
         let view = View {
             width: self.width,
             height,

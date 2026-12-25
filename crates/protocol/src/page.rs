@@ -4,17 +4,21 @@ use crate::raster::pixel_bytes;
 
 mod frame;
 mod request;
+mod scale;
 mod scan;
 pub(crate) mod title;
 pub use frame::PageFrame;
 pub use request::PageRequest;
+pub use scale::Scale;
 pub use scan::PageScan;
 
 const VERSION: u8 = 4;
+const HEADER: usize = 32;
 /// Matches the extent already allowed for v1 geometry.
 const MAX_EXTENT: u32 = 1 << 20;
 
-/// Pixels of one frame at unit scale. The offset counts whole document rows.
+/// Pixels of one frame. The offset counts whole rows of the page at the same
+/// scale, which is one unless the request says otherwise.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(C)]
 pub struct Window {
@@ -60,4 +64,6 @@ enum Tag {
     Frame = 6,
     Document = 7,
     Layout = 8,
+    /// A raster request with an explicit scale.
+    Scaled = 9,
 }

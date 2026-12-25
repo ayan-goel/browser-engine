@@ -32,6 +32,7 @@ evolved and what has been demonstrated.
 | How would one day's evidence reach the broker? | [Compiled bundle for one page](decisions/240-trial-evidence.md) |
 | Which issuer and page types may the trial use? | [M04 in place of M03](decisions/241-issuer-m04.md) |
 | How would the address bar reach a web page? | [Separate trial app](decisions/244-live-path-app.md), offline, with a locked network recipe |
+| Why are web pages sharp, and what would text selection need? | [Density, background and missing text](decisions/249-crisp-pages.md) |
 | What are the exact trial steps? | [Trial runbook](trial-day.md), which stops first |
 | What is left before one live page? | [First load list](first-load.md) |
 | Do the unpacked sources match the archives? | [Package and compiler evidence](decisions/114-audit-evidence.md) |

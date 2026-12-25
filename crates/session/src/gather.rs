@@ -48,11 +48,7 @@ impl Gather {
         if page.media != MediaType::Html {
             return Err(Reason::Unsupported);
         }
-        let window = Band {
-            offset: 0,
-            viewport,
-        }
-        .window();
+        let window = Band::scan(viewport);
         let assembly =
             PageAssembly::with_style_blocks(tab, document, window, page.body, page.style_blocks)
                 .map_err(|error| match error {
