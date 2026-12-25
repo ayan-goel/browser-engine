@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.00-bound.1 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
+**Revision 1.01 · 2026-12-24 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1458,6 +1458,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.01 | 2026-12-24 | [Grid, content and effects](docs/progress.md#grid-content-and-effects) registers 1,194 local observations (M6, X1, R05–R09, S03). |
 | 0.99-content.6 | 2026-12-24 | [Effects on explicit grid items](docs/progress.md#effects-on-explicit-grid-items) joins generated boxes and box effects with grid tracks (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.5 | 2026-12-24 | [Outer box shadows](docs/progress.md#outer-box-shadows) adds offset, spread, blur and color with a cost charged before work (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.4 | 2026-12-24 | [Opacity groups](docs/progress.md#opacity-groups) fades an element and its contents as one bounded layer (M6, X1, R05–R09, S03, V01–V04). |

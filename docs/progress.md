@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Grid, content and effects
+
+**2026-12-24 · Revision 1.01 · M5, M6 · X1, R05–R09, B12, S03**
+
+Join explicit grid tracks, generated content, opacity, shadows and
+visibility, and register them for [1,194 local observations](../tests/compat/README.md).
+The [paint pauses](decisions/071-paint-checkpoint.md) moved to 6,601,000.
+
+The batch with the picked local file stayed off main. At `b65628e` the
+Mac suite failed a [bound broker study](decisions/131-bound-broker.md) that
+closed its own child's input. At `f6e2a42` that passed, but the local
+file check found a trace after a picked file. Both runs count as failures.
+
 ## Effects on explicit grid items
 
 **2026-12-24 · Revision 0.99-content.6 · M6 · X1, R05–R09, S03, V01–V04**

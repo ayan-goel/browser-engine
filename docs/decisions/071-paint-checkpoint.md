@@ -152,6 +152,10 @@ made the fixture cheaper and moved both fills down past the same range. A
 4,000-unit scan from 6 to 7 million found one window in each protocol,
 6,320,000 through 6,328,000. Pause at 6,325,000 with the same checks.
 
+The [grid and content batch](../progress.md#grid-content-and-effects) moved
+both windows to 6,596,000 through 6,604,000 units in the same kind of
+scan. Pause at 6,601,000 with the same checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

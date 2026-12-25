@@ -32,7 +32,10 @@ Nothing here represents measurements of a live site.
 | [Text spacing](text_spacing.md) | 48 | Match placed runs, breaks and source text at one width. |
 | [Table spans, alignment and borders](table_spans.md) | 78 | Match cell, line and border geometry in one table. |
 | [Flexible boxes](flex_layout.md) | 99 | Match explicit block geometry, links and order. |
-| Total | 997 | Count each input once. |
+| [Grid tracks](grid_tracks.md) | 107 | Match explicit block geometry, placement and alignment. |
+| [Generated content](generated_content.md) | 35 | Match literal markup without exposing generated text to find or copy. |
+| [Opacity, shadows and visibility](box_effects.md) | 55 | Match authored pixels, hits and preserved space. |
+| Total | 1,194 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed
