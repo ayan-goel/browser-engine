@@ -5,6 +5,8 @@ pub struct Row {
     pub kind: u32,
     pub key: Bytes,
     pub label: Bytes,
+    /// Thousandths of a visited page, or a negative number for none.
+    pub position: i32,
 }
 
 impl Row {
@@ -13,6 +15,7 @@ impl Row {
             kind,
             key: key.into(),
             label: label.into(),
+            position: -1,
         }
     }
 }
@@ -42,7 +45,10 @@ impl Owned {
         let text = query.unwrap_or("");
         let mut rows = Vec::new();
         for key in snapshot.find_history(text)? {
-            rows.push(Row::new(1, key, ""));
+            rows.push(Row {
+                position: snapshot.position(key).map_or(-1, i32::from),
+                ..Row::new(1, key, "")
+            });
         }
         for item in snapshot.find_bookmarks(text)? {
             rows.push(Row::new(2, item.key(), item.label()));
@@ -75,7 +81,7 @@ impl Owned {
 
     fn new(snapshot: Snapshot, rows: Vec<Row>, status: u32) -> Self {
         let reply = Reply {
-            version: 1,
+            version: 2,
             status,
             revision: snapshot.revision(),
             recording: snapshot.recording(),

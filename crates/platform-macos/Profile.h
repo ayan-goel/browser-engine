@@ -21,6 +21,7 @@
 #define PROFILE_CLEAR_PREFERENCES 11u
 #define PROFILE_SEARCH 12u
 #define PROFILE_REMOVE_VISIT 13u
+#define PROFILE_POSITION 14u // Key, then thousandths of the page height.
 
 typedef struct {
     const uint8_t *data;
@@ -38,8 +39,10 @@ typedef struct {
 typedef struct {
     uint32_t kind; // 1 visit, 2 bookmark, 3 lazy tab.
     ProfileBytes key, label;
+    int32_t position; // 0 to 1000 for a visit, or -1 without one.
 } ProfileRow;
 
+// Reply version 2 adds the position to each row.
 typedef struct {
     uint32_t version, status;
     uint64_t revision;

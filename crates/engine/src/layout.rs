@@ -41,7 +41,7 @@ struct Style {
     pre: bool,
 }
 
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Run {
     pub text: String,
     pub x: f64,
@@ -54,7 +54,9 @@ pub struct Run {
     pub effect: Option<Box<Effect>>,
 }
 
-#[derive(Default, PartialEq)]
+// A copy lets another thread paint a finished layout while its document
+// keeps scrolling. It holds no document handles after placement.
+#[derive(Clone, Default, PartialEq)]
 pub struct Scene {
     pub items: Vec<Item>,
     pub runs: Vec<Run>,
@@ -66,7 +68,7 @@ pub struct Scene {
 
 // A suspended flow embeds its scene by value. Share the vector slot
 // between phases so ordinary nesting pays for only one header and tag.
-#[derive(Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub(crate) enum Placement {
     #[default]
     Empty,
@@ -75,13 +77,13 @@ pub(crate) enum Placement {
     Layers(Box<Layers>),
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Layers {
     pub fixed: Vec<Range<usize>>,
     pub sticky: Vec<StickyRange>,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct StickyRange {
     pub items: Range<usize>,
     pub start: f64,
@@ -118,7 +120,7 @@ impl Placement {
 
 // Static origins move with provisional child scenes. Only final
 // item ranges survive placement, so a finished scene holds no DOM handles.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Origin {
     pub id: crate::html::NodeId,
     pub link: Option<usize>,
