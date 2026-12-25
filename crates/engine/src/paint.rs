@@ -184,6 +184,9 @@ impl Painter {
                         frame.rounded(visible, bounds, item.paint, &mut cancelled)?;
                     }
                 }
+                Paint::Shadow { curve, shadow } => {
+                    frame.shadow(clip, bounds, (curve, shadow), &mut cancelled)?;
+                }
                 Paint::Gradient(line) => {
                     if let Some(visible) = visible_box(clip, bounds) {
                         frame.gradient(visible, bounds, line, &mut cancelled)?;

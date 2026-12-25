@@ -62,6 +62,7 @@ mod position_tests;
 #[cfg(test)]
 mod ruby_tests;
 mod selector;
+mod shadow;
 mod space;
 #[cfg(test)]
 mod space_trim_tests;

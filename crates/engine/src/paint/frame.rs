@@ -1,5 +1,6 @@
 mod gradient;
 mod rounded;
+mod shadow;
 mod stretch;
 use super::{PaintError, Rect, View};
 use crate::font::Mask;
@@ -13,6 +14,7 @@ pub(super) struct Frame {
     top: usize,
     viewport: Rect,
     pub pixels: Vec<u8>,
+    shadows: shadow::Budget,
 }
 
 impl View {
@@ -75,6 +77,7 @@ impl Frame {
             top,
             viewport,
             pixels,
+            shadows: shadow::Budget::new(view.scale),
         })
     }
 

@@ -34,6 +34,10 @@ fn collect(
     let row = |v: f64| ((v - 0.5).ceil() - start).clamp(0., f64::from(window.height)) as u16;
     let mut hits: Vec<HitRegion> = Vec::new();
     for item in &scene.items {
+        // A shadow sits behind its box and outside it, but takes no hit.
+        if item.paint.inert() {
+            continue;
+        }
         let rect = item.visible();
         let top = row(rect.y);
         let bottom = row(rect.y + rect.height);

@@ -43,6 +43,7 @@ impl<'a> InlineBox<'a> {
             || self.margin().left != 0.
             || self.margin().right != 0.
             || style.opacity() < 1.
+            || !style.shadows().is_empty()
     }
 
     pub fn margin(self) -> Edges<f64> {

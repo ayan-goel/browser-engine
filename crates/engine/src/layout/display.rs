@@ -72,6 +72,11 @@ pub enum Paint {
         color: u32,
     },
     Gradient(crate::css::Linear),
+    /// Ink outside the item's own bounds, which are the casting box.
+    Shadow {
+        curve: super::Curve,
+        shadow: super::Shadow,
+    },
     /// Everything up to the matching end blends as one layer.
     Group {
         alpha: u8,
@@ -150,7 +155,8 @@ impl Scene {
         // Stop at the first visible hit, even if a non-link covers a link.
         for (index, item) in self.items.iter().enumerate().rev() {
             let row = y + self.item_scroll(index, scroll);
-            if item.visible().contains(x, row)
+            if !item.paint.inert()
+                && item.visible().contains(x, row)
                 && (!item.paint.curved()
                     || item
                         .paint

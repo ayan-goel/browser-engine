@@ -136,6 +136,10 @@ fn extent(
                 let run = scene.runs.get(run).ok_or(PaintError::MissingRun)?;
                 text::ink(frame, run, bounds, stretch)
             }
+            Paint::Shadow { curve, shadow } => {
+                let shape = shadow.cast(curve, bounds, frame.view.scale);
+                shape.rect.inflate(shape.reach(), shape.reach())
+            }
             _ => bounds,
         };
         if let Some(visible) = visible_box(clip, ink) {

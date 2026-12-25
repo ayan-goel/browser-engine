@@ -43,6 +43,9 @@ impl<'a> Scope<'a> {
             if visible.height > 0. && visible.width > 0. {
                 scene.height = scene.height.max(visible.y + visible.height);
             }
+            if let Paint::Shadow { shadow, .. } = &mut item.paint {
+                *shadow = shadow.scaled(map.sx, map.sy);
+            }
             map.text(item, &mut scene.runs);
         }
     }

@@ -10,7 +10,7 @@ impl Curve {
         Self([x as f32, y as f32])
     }
 
-    fn axes(self, r: Rect) -> [f64; 2] {
+    pub(crate) fn axes(self, r: Rect) -> [f64; 2] {
         [
             f64::from(self.0[0]) * r.width,
             f64::from(self.0[1]) * r.height,
@@ -18,7 +18,7 @@ impl Curve {
     }
 }
 
-fn interval(rect: Rect, [rx, ry]: [f64; 2], y: f64) -> Range<f64> {
+pub(crate) fn interval(rect: Rect, [rx, ry]: [f64; 2], y: f64) -> Range<f64> {
     if y < rect.y || y >= rect.y + rect.height || rect.width <= 0. {
         return 0.0..0.0;
     }
@@ -33,6 +33,14 @@ fn interval(rect: Rect, [rx, ry]: [f64; 2], y: f64) -> Range<f64> {
 }
 
 impl Paint {
+    /// Neither covers an earlier hit nor takes one.
+    pub fn inert(self) -> bool {
+        matches!(
+            self,
+            Self::Shadow { .. } | Self::Group { .. } | Self::GroupEnd
+        )
+    }
+
     pub fn curved(self) -> bool {
         matches!(
             self,

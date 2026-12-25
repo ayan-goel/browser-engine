@@ -80,6 +80,7 @@ pub(in crate::styled) fn decorate(
         && style.gradient().is_none()
         && style.curve(rect).is_none()
         && b == crate::css::Edges::all(0.)
+        && style.shadows().is_empty()
         && (link.is_none()
             || (style.float() == Float::None
                 && !style.display.independent()
@@ -109,6 +110,19 @@ pub(in crate::styled) fn paint_edges(
     // Auto block heights and sliced inline widths become final on close.
     // Keep each decoration below its descendants but above earlier siblings.
     let end = scene.items.len();
+    for &shadow in style.shadows().iter().rev() {
+        scene.items.push(Item {
+            bounds: rect,
+            clip: None,
+            link: None,
+            paint: Paint::Shadow {
+                curve: style
+                    .curve(rect)
+                    .unwrap_or(crate::layout::Curve::new(0., 0.)),
+                shadow,
+            },
+        });
+    }
     background(scene, rect, style, link);
     let colors = style.border_colors();
     let curve = style.curve(rect);

@@ -4,14 +4,17 @@ use super::{
     Computed,
     declaration::{Choice, Specified},
     generated::Generated,
+    shadow,
     token::Token::{self, Name, Number},
 };
+use crate::layout::Shadow;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(super) enum Property {
     Clear(Choice<bool>),
     Hidden(Choice<bool>),
     Opacity(Choice<f64>),
+    Shadow(Choice<shadow::List>),
 }
 
 #[derive(Default)]
@@ -20,6 +23,7 @@ pub(super) struct Draft {
     // Absent means undeclared, which inherits.
     hidden: Option<Choice<bool>>,
     opacity: Choice<f64>,
+    shadow: Choice<shadow::List>,
 }
 
 impl Property {
@@ -39,6 +43,7 @@ impl Property {
                 };
                 Some(value.clamp(0., 1.))
             })?),
+            "box-shadow" => Self::Shadow(shadow::parse(tokens)?),
             // Collapse removes table tracks, which this subset cannot do.
             "visibility" => Self::Hidden(Choice::parse(tokens, true, |v| match v {
                 [Name(s)] if s.eq_ignore_ascii_case("hidden") => Some(true),
@@ -55,19 +60,25 @@ impl Property {
             .get_or_insert_with(Default::default)
             .extra
             .get_or_insert_with(Default::default);
-        match *self {
-            Self::Clear(value) => draft.clear = value,
-            Self::Hidden(value) => draft.hidden = Some(value),
-            Self::Opacity(value) => draft.opacity = value,
+        match self {
+            Self::Clear(value) => draft.clear = *value,
+            Self::Hidden(value) => draft.hidden = Some(*value),
+            Self::Opacity(value) => draft.opacity = *value,
+            Self::Shadow(value) => draft.shadow = value.clone(),
         }
     }
 }
 
 impl Draft {
-    pub fn resolve(self, parent: &Computed) -> Option<Box<Extra>> {
+    pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Option<Box<Extra>> {
         let extra = Extra {
             clear: self.clear.resolve(false, parent.clears(), |v| v),
             opacity: self.opacity.resolve(1., parent.opacity(), |v| v),
+            shadows: match self.shadow {
+                Choice::Inherit => parent.shadows().into(),
+                Choice::Value(Some(layers)) => shadow::resolve(&layers, output, rem),
+                _ => Box::default(),
+            },
             generated: None,
         };
         (extra != Extra::default()).then(|| Box::new(extra))
@@ -86,6 +97,7 @@ pub(super) fn hidden(style: &Specified, parent: &Computed) -> bool {
 pub(crate) struct Extra {
     clear: bool,
     opacity: f64,
+    shadows: Box<[Shadow]>,
     generated: Option<Generated>,
 }
 
@@ -94,6 +106,7 @@ impl Default for Extra {
         Self {
             clear: false,
             opacity: 1.,
+            shadows: Box::default(),
             generated: None,
         }
     }
@@ -112,6 +125,11 @@ impl Computed {
     /// Opacity of the element and its contents as one group, from 0 to 1.
     pub fn opacity(&self) -> f64 {
         self.extra().map_or(1., |e| e.opacity)
+    }
+
+    /// Outer shadows in source order. The first one paints on top.
+    pub fn shadows(&self) -> &[Shadow] {
+        self.extra().map_or(&[], |e| &e.shadows)
     }
 
     pub(crate) fn generated(&self) -> Option<&Generated> {

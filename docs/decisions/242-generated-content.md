@@ -124,11 +124,46 @@ element without positioning keeps its place in flow order. Opacity on
 rows, cells and other parts of a table has no effect. The table itself
 fades.
 
+## Outer shadows
+
+Accept `box-shadow` as none or up to eight layers. Each takes two offsets,
+an optional nonnegative blur, an optional signed spread and one color
+before or after them. Reject `inset`, percentages and calculations as a
+whole declaration. Use the element's color when none is given and drop
+transparent layers after the cascade, since utility sheets emit several.
+Custom properties work here and in the other three rare properties.
+
+The first layer paints on top, all of them beneath the box. Paint only
+outside the border box, so a translucent box does not show its own shadow.
+Grow a rounded corner by the spread as CSS Backgrounds defines. A shadow
+takes no hit, adds no height and moves with its box. Store offsets, spread
+and blur in sixteenths of a pixel, which keeps a display item at its
+earlier size. Clamp blur to 128 px.
+
+CSS asks for a Gaussian with half the blur as its deviation. Use
+[three box filters](../../crates/engine/src/paint/frame/shadow.rs), each as
+wide as the blur, whose combined variance is the same. Their running sum
+is a cubic, so a pixel is a short sum over horizontal strips of the
+shape. This stores no mask, uses no platform math function and gives the
+same pixel in every window. Drawing a mask and filtering it three times
+was the alternative. It allocates the whole shape for one visible corner.
+
+Count the visible pixels and strips of a layer before its first pixel and
+charge them to one frame budget of 2,621,440 units. Scale the budget with
+the square of the paint scale, up to 16 times. A layer past the budget
+refuses the frame. A first ceiling of 4,194,304 let the guest exhaust its
+fuel before the refusal, at about 140 units of fuel for each unit here. Off-window shadows cost nothing.
+
+A collapsed empty block has no box to decorate, so its shadow does not
+paint either. Rows, columns and collapsed table frames have none. Each
+line of a wrapped inline box casts its own shadow. Under an uneven scale,
+blur and spread follow the vertical factor.
+
 ## Limits of this record
 
 `::marker`, `::first-line`, `::first-letter`, `::selection` and nested
 pseudo-elements stay unsupported. No reader page uses generated content.
 To roll back, remove the overlay, the selector side, the content and
-clear properties and the run mark together, return the frame ABI to
+other added properties, the new paint items and the run mark together, return the frame ABI to
 version 4 and rebuild the guest. No stored state changes. Repeat the
 [checks](../verification/rendering.md#generated-content-and-box-effects).

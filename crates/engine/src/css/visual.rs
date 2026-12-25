@@ -56,7 +56,7 @@ impl Draft {
             limits: self.limits.resolve(output, parent, rem),
             text: None,
             flex: self.flex.and_then(|v| v.resolve(output, parent, rem)),
-            extra: self.extra.and_then(|v| v.resolve(parent)),
+            extra: self.extra.and_then(|v| v.resolve(output, parent, rem)),
         }
     }
 }

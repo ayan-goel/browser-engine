@@ -3,8 +3,12 @@
 use engine::{css, html::parse, image::Images, layout::Scene, paint, styled};
 use std::collections::HashSet;
 
+#[path = "box_effects/blur.rs"]
+mod blur;
 #[path = "box_effects/opacity.rs"]
 mod opacity;
+#[path = "box_effects/shadow.rs"]
+mod shadow;
 #[path = "box_effects/visibility.rs"]
 mod visibility;
 
@@ -15,7 +19,7 @@ struct Case {
     plain: &'static str,
 }
 
-const COUNT: usize = 37;
+const COUNT: usize = 53;
 const WIDTH: usize = 160;
 const HEIGHT: usize = 120;
 
@@ -85,7 +89,7 @@ fn compare(cases: &[Case]) -> usize {
 
 #[test]
 fn authored_box_effects_matrix() {
-    let groups = [visibility::CASES, opacity::CASES];
+    let groups = [visibility::CASES, opacity::CASES, shadow::CASES];
     let mut names = HashSet::new();
     let mut count = 0;
     let mut failed = 0;

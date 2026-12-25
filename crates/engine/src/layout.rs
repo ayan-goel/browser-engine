@@ -3,13 +3,17 @@ use std::ops::Range;
 
 mod curve;
 pub use curve::Curve;
+pub(crate) use curve::interval;
 mod display;
 pub use display::{Item, Paint, Rect};
 mod effect;
 mod flow;
+mod shadow;
 pub(crate) use effect::ends_inside;
 pub use effect::{Case, Effect};
 use flow::Flow;
+pub use shadow::Shadow;
+pub(crate) use shadow::Silhouette;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Font {

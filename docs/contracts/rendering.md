@@ -479,6 +479,7 @@ effect and false by default.
 | --- | --- | --- |
 | visibility | visible or hidden, inherited | `hidden()` |
 | opacity | a number or percentage, clamped to 0–1 | `opacity()` |
+| box-shadow | none or 1–8 outer layers of two offsets, blur, spread and a color | `shadows()` |
 
 A hidden box takes its usual space. It adds no display item, text run,
 link or hit area. Visible descendants keep theirs. See
@@ -487,6 +488,11 @@ link or hit area. Visible descendants keep theirs. See
 `Paint::Group` and `Paint::GroupEnd` bracket a [faded group](../decisions/242-generated-content.md#opacity-groups).
 Both have empty bounds and take no hit. Playback refuses unpaired marks
 with `InvalidGeometry` and work past the group limits with `Limit`.
+
+`Paint::Shadow` keeps the casting box as its bounds. The [ink](../decisions/242-generated-content.md#outer-shadows)
+lies outside them and `Paint::inert()` excludes it from hits. Lengths are
+px, em, rem or bare zero. Blur past 128 px clamps. A frame past the shadow
+budget fails with `Limit`.
 
 ## Bundled faces
 

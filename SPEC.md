@@ -649,6 +649,8 @@ owner and the ordinary service builds separate.
   out of the document, scripts and resource discovery.
   Inherit `visibility` as visible (initial) or hidden and reject collapse.
   Cascade non-inherited `opacity` as a number or percentage clamped to 0–1.
+  Cascade non-inherited `box-shadow` as none or up to eight outer layers
+  with a blur of at most 128 px. Reject inset layers as a unit.
   For [white-space](docs/decisions/123-space-flow.md),
   accept collapse and wrap alone or together as normal, and preserve
   together with nowrap as pre. Accept [nowrap](docs/decisions/124-nowrap.md)
@@ -936,7 +938,9 @@ owner and the ordinary service builds separate.
   hidden boxes without their paint, text runs, links or hits. Composite an
   element with opacity below 1 as one group with at most 16 open groups,
   128 MiB of copies and 16 frames of mixed pixels. Refuse a frame past any
-  limit before doing the work.
+  limit before doing the work. Paint outer shadows beneath and outside
+  their border box. Charge each visible layer to a fixed frame budget
+  before painting it.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
@@ -1454,6 +1458,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 0.99-content.5 | 2026-12-24 | [Outer box shadows](docs/progress.md#outer-box-shadows) adds offset, spread, blur and color with a cost charged before work (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.4 | 2026-12-24 | [Opacity groups](docs/progress.md#opacity-groups) fades an element and its contents as one bounded layer (M6, X1, R05–R09, S03, V01–V04). |
 | 0.99-content.3 | 2026-12-24 | [Hidden boxes](docs/progress.md#hidden-boxes) adds inherited `visibility` without a new style field (M6, X1, R05–R09, B04–B05, S03, V01–V04). |
 | 0.99-content.2 | 2026-12-24 | [Counters](docs/progress.md#counters-in-generated-text) adds scoped decimal counters to generated text (M6, X1, R05–R09, S03, V01–V04). |

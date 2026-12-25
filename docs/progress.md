@@ -8,6 +8,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Outer box shadows
+
+**2026-12-24 · Revision 0.99-content.5 · M6 · X1, R05–R09, S03, V01–V04**
+
+[Paint outer shadows](decisions/242-generated-content.md#outer-shadows)
+with offset, spread, blur and color. Three box filters in closed form
+replace a stored mask, and each visible layer is charged to a frame budget
+before its first pixel. Inset shadows remain rejected.
+
+All 53 [authored pairs](../tests/compat/box_effects.md) match, 16 of them
+new. A rounded, offset and spread shadow stays within two levels of direct
+integration. On Linux all 762 engine tests passed in debug and release,
+and all 172 protocol and browser tests passed in debug. A display item
+remains 112 bytes. The guest matched native bytes on 14 test targets.
+
+The first budget of 4,194,304 units failed its guest test. Two 100 px
+blurs exhausted the 500 million fuel before the refusal. At 2,621,440
+units the guest refuses them and recovers. Twelve cards with two soft
+layers used 180 million fuel at 960 × 640.
+
+Both [paint pauses](decisions/071-paint-checkpoint.md) failed with
+`Output` and found no adjacent partial frames in their review range. The
+guest changed, so they need new offsets. They were not adjusted, and the
+earlier commit was not rerun for comparison. No Mac run.
+
 ## Opacity groups
 
 **2026-12-24 · Revision 0.99-content.4 · M6 · X1, R05–R09, S03, V01–V04**

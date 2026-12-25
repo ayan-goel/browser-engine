@@ -68,7 +68,7 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "background" | "background-color" | "background-image" => {
             Property::Background(gradient::Background::parse(name, values)?)
         }
-        "clear" | "visibility" | "opacity" => {
+        "clear" | "visibility" | "opacity" | "box-shadow" => {
             Property::Extra(extra::Property::parse(name, values)?)
         }
         "content" | "counter-reset" | "counter-increment" => {

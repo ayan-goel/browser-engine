@@ -86,27 +86,77 @@ fn style_masks_fade_overlapping_links_as_one_group() {
     }
 }
 
+fn serve(html: String, width: u16, height: u16) -> Result<PageFrame, Error> {
+    let request = PageRequest {
+        window: Window {
+            width,
+            height,
+            offset: 0,
+        },
+        html: html.into_bytes(),
+        style_blocks: 0,
+        resources: Default::default(),
+    };
+    let id = Operation::new(1, 1, 8).unwrap();
+    let mut bytes = Vec::new();
+    request.write(&mut bytes, id).unwrap();
+    let guest = isolator::serve(8, id.ids(), &bytes).unwrap();
+    let mut native = Vec::new();
+    protocol::render::serve(Mode::Page, id, &bytes[..], &mut native).unwrap();
+    assert!(guest == native);
+    PageFrame::read(&guest[..], id, request.window)
+}
+
 #[test]
 fn a_page_past_the_group_limit_fails_and_the_next_one_recovers() {
     let page = |n: usize| {
-        let html = format!("{}<a href=x>word</a>", "<div style='opacity:.9'>".repeat(n));
-        let request = PageRequest {
-            window: Window {
-                width: WIDTH,
-                height: HEIGHT,
-                offset: 0,
-            },
-            html: html.into_bytes(),
-            style_blocks: 0,
-            resources: Default::default(),
-        };
-        let id = Operation::new(1, 1, 8).unwrap();
-        let mut bytes = Vec::new();
-        request.write(&mut bytes, id).unwrap();
-        let guest = isolator::serve(8, id.ids(), &bytes).unwrap();
-        PageFrame::read(&guest[..], id, request.window)
+        let open = "<div style='opacity:.9'>".repeat(n);
+        serve(format!("{open}<a href=x>word</a>"), WIDTH, HEIGHT)
     };
     let before = page(16).unwrap();
     assert!(matches!(page(17), Err(Error::Rejected(Failure::Layout))));
     assert!(page(16).unwrap() == before);
+}
+
+#[test]
+fn style_masks_change_a_shadow_without_moving_its_link() {
+    let html = "<style>a{box-shadow:0 0 0 5px blue}</style>\
+        <a href=x style='box-shadow:10px 0 red'></a>";
+    let sheet = "a{margin:20px;width:40px;height:20px;background:black}";
+    let (blue, white) = ([0, 0, 255, 255], [255; 4]);
+    for (mask, left, right) in [
+        (0, white, RED),
+        (1, white, RED),
+        (2, blue, blue),
+        (3, white, white),
+    ] {
+        let frame = render(html, sheet, mask, 0);
+        assert_eq!(at(&frame, 17, 30), left, "mask {mask}");
+        assert_eq!(at(&frame, 62, 30), right, "mask {mask}");
+        assert_eq!(at(&frame, 30, 30), [0, 0, 0, 255]);
+        assert_eq!(frame.hit_test(59, 30), Some("x"));
+        assert_eq!(frame.hit_test(60, 30), None);
+    }
+}
+
+#[test]
+fn blurred_cards_fit_the_worker_and_excess_blur_is_refused() {
+    // Twelve cards with the two soft layers of a common utility sheet.
+    let card = "<a href=x style='display:block;float:left;margin:15px;width:200px;height:120px;\
+        border-radius:8px;box-shadow:0 10px 25px -5px rgb(0 0 0/.1),0 8px 10px -6px #0002'>card</a>";
+    let grid = serve(card.repeat(12), 960, 640).unwrap();
+    assert!(grid.rgba.iter().any(|&c| c > 200 && c < 255));
+    let wide = |n: usize| {
+        let arms = vec!["0 0 100px #000"; n].join(",");
+        let style = "margin:120px;height:200px;border-radius:40px";
+        serve(
+            format!("<div style='{style};box-shadow:{arms}'></div>"),
+            640,
+            440,
+        )
+    };
+    // One layer spends most of the budget. A second is refused up front.
+    let before = wide(1).unwrap();
+    assert!(matches!(wide(2), Err(Error::Rejected(Failure::Layout))));
+    assert!(wide(1).unwrap() == before);
 }
