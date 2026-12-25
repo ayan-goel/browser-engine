@@ -62,6 +62,15 @@ enum NoticeChecks {
     }
 
     private static func checkFailure(_ host: ReaderWindow) async throws {
+        host.showFind()
+        guard let finder = host.find.field.currentEditor() as? NSTextView else { throw Failure("Missing find editor") }
+        finder.insertText("color", replacementRange: finder.selectedRange())
+        guard host.visibleIssue == nil, host.currentTab.button.marks.count == host.text.hits.count, host.text.hits.count > 1 else {
+            throw Failure("Find results are not marked on the tab")
+        }
+        try await capture(host, "find")
+        host.dismissFind()
+        guard host.currentTab.button.marks.isEmpty else { throw Failure("Find marks outlived the search") }
         host.page.open("missing.html")
         await host.page.settle()
         host.showFind()
