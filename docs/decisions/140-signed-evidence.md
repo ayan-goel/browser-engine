@@ -327,6 +327,18 @@ windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
 Both caller refusals, stopped reply rejection, style policy, failure
 retention and Back passed.
 
+## Galley build at `aea028b`
+
+The [signed inventory](../../tests/composition/arm64-aea028b.json)
+covers tree `a0115102e7ddca0faf8e095071b185cc762f70c3`. Its SHA-256
+including LF is
+`ee73372d46083e9843edbc9f816acde5397ac8badd206b929ba586f51eb7e043`.
+Only Raster contained the 4,167,381-byte guest. The five direct import
+lists, tool versions and lock digest matched `078bcfe`. Both signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Both caller refusals, stopped reply rejection, style policy, failure
+retention and Back passed.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These
