@@ -22,7 +22,8 @@ pub(crate) struct Separation {
 #[derive(Clone, Copy)]
 pub(super) struct Spacing([Measure; 2]);
 
-/// CSS-wide keywords of an inherited property without a UA declaration.
+/// CSS-wide keywords. The `ua` module handles rollback, since an HTML table
+/// has UA values for both properties.
 fn wide<T>(tokens: &[Token<'_>]) -> Option<Choice<T>> {
     let [Token::Name(word) | Token::EscapedName(word)] = tokens else {
         return None;
@@ -30,7 +31,7 @@ fn wide<T>(tokens: &[Token<'_>]) -> Option<Choice<T>> {
     if escaped::matches(word, "initial") {
         return Some(Choice::Initial);
     }
-    ["inherit", "unset", "revert", "revert-layer"]
+    ["inherit", "unset"]
         .iter()
         .any(|name| escaped::matches(word, name))
         .then_some(Choice::Inherit)
@@ -49,6 +50,10 @@ pub(super) fn collapse(tokens: &[Token<'_>]) -> Option<Choice<bool>> {
 }
 
 impl Spacing {
+    pub fn px(gap: f64) -> Self {
+        Self([Measure::Px(gap); 2])
+    }
+
     pub fn parse(tokens: &[Token<'_>]) -> Option<Choice<Self>> {
         if let Some(choice) = wide(tokens) {
             return Some(choice);
@@ -88,14 +93,14 @@ impl Inherited {
     /// anonymous table around it, will use.
     pub fn enter(
         &mut self,
-        depth: usize,
+        (depth, name): (usize, &str),
         draft: Option<&Draft>,
         output: &Computed,
         parent: &Computed,
         rem: f64,
     ) -> Separation {
         let outer = self.0.last().map_or_else(Separation::default, |e| e.1);
-        let mut own = outer;
+        let mut own = super::ua::separation(name).unwrap_or(outer);
         if let Some(choice) = draft.and_then(|d| d.spacing) {
             own.gap = choice.resolve([0.; 2], outer.gap, |v| {
                 v.0.map(|m| m.pixels(output.font.size, rem).min(MAX_GAP))

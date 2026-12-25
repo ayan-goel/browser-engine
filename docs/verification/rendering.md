@@ -1841,6 +1841,25 @@ separately the pinned observations. [Unit tests](../../crates/engine/src/styled/
 compare placement with a cell-by-cell search and fractions with the
 specified restarts, and check the slot budget on both sides of its limit.
 
+## HTML defaults
+
+Run on offline Linux with Rust 1.88.0, one job and incremental builds
+off. Repeat the engine and Clippy commands with `--release`.
+
+```sh
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --offline --locked -p engine --lib --test html_defaults --test table_spans --test table_align --test table_borders --test box_effects --test mixed_contexts --test wpt
+cargo clippy --offline --locked -p engine --lib --tests -- -D warnings
+cargo clippy --offline --locked -p isolator --features embedded --test html_defaults --test table_spans --test structural -- -D warnings
+cargo test --offline --locked --release -p isolator --features embedded --test html_defaults --test table_spans --test table --test structural -- --test-threads=1
+```
+
+Require every [original pair](../../tests/compat/html_defaults.md). The
+[page check](../../crates/engine/tests/html_defaults/page.rs) has the shape of
+the [first candidate](../first-load.md#candidate-first-page) with its own
+text and sheet. It shows nothing about the live page itself.
+
 ## Generated content and box effects
 
 Run on offline Linux with Rust 1.88.0, one job and incremental builds

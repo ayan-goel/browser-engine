@@ -1,0 +1,185 @@
+//! Legacy table attributes as presentational hints. The HTML Standard places
+//! them below every author rule, which is where the UA slots already are.
+use super::*;
+use crate::css::{Float, table_model::Spacing};
+
+// Far beyond any page, and small enough that sums of sizes stay exact.
+const MAX: f64 = 16_777_216.;
+
+pub(super) fn apply(
+    doc: &Document,
+    owner: Option<NodeId>,
+    name: &str,
+    attributes: &Attributes,
+    style: &mut Specified,
+) {
+    let cell = matches!(name, "td" | "th");
+    if cell && let Some(table) = table_of(doc, owner) {
+        from_table(table, style);
+    }
+    if attributes.is_empty() {
+        return;
+    }
+    let get = |key: &str| attributes.get(key).map(String::as_str);
+    let table = name == "table";
+    let track = matches!(name, "col" | "colgroup");
+    let row = matches!(name, "thead" | "tbody" | "tfoot" | "tr");
+    if !(cell || table || track || row || name == "hr") {
+        return;
+    }
+    if !row && let Some(size) = get("width").and_then(dimension) {
+        style.dimensions.set_width(size);
+    }
+    if table || name == "hr" {
+        position(get("align"), table, style);
+    }
+    if table {
+        if let Some(gap) = get("cellspacing").and_then(integer) {
+            let draft = style.visual.get_or_insert_with(Default::default);
+            draft.spacing = Some(Value(Spacing::px(gap)));
+        }
+        if let Some(width) = border(attributes) {
+            style.border = Border::solid(width, GRAY);
+        }
+    }
+    if !(cell || table || row) {
+        return;
+    }
+    if let Some(size) = get("height").and_then(dimension) {
+        style.dimensions.set_height(size);
+    }
+    if let Some(color) = get("bgcolor").and_then(super::color::legacy) {
+        style.background = Value(Color::Rgba(color));
+    }
+    if table {
+        return;
+    }
+    if let Some(align) = get("align").and_then(|v| {
+        choose(
+            v,
+            [
+                ("left", TextAlign::Left),
+                ("right", TextAlign::Right),
+                ("center", TextAlign::Center),
+                ("middle", TextAlign::Center),
+                ("absmiddle", TextAlign::Center),
+            ],
+        )
+    }) {
+        style.text.align = Value(align);
+    }
+    if let Some(align) = get("valign").and_then(|v| {
+        choose(
+            v,
+            [
+                ("top", VerticalAlign::Top),
+                ("middle", VerticalAlign::Middle),
+                ("bottom", VerticalAlign::Bottom),
+                ("baseline", VerticalAlign::Baseline),
+            ],
+        )
+    }) {
+        style.vertical = Value(align);
+    }
+}
+
+fn choose<T, const N: usize>(value: &str, names: [(&str, T); N]) -> Option<T> {
+    names
+        .into_iter()
+        .find_map(|(name, v)| value.eq_ignore_ascii_case(name).then_some(v))
+}
+
+/// A table moves as a box. Its contents keep their own alignment.
+fn position(align: Option<&str>, table: bool, style: &mut Specified) {
+    let Some(side) = align.and_then(|v| choose(v, [("left", 0), ("center", 1), ("right", 2)]))
+    else {
+        return;
+    };
+    match (table, side) {
+        (true, 0) => style.float = Value(Float::Left),
+        (true, 2) => style.float = Value(Float::Right),
+        _ => style.dimensions.place(side != 0, side != 2),
+    }
+}
+
+/// `cellpadding` and a nonzero `border` on a table style its cells.
+fn from_table(table: &Attributes, style: &mut Specified) {
+    if table.is_empty() {
+        return;
+    }
+    if let Some(padding) = table.get("cellpadding").and_then(|v| integer(v)) {
+        style.dimensions.pad(padding);
+    }
+    if border(table).is_some() {
+        style.border = Border::solid(1., GRAY);
+    }
+}
+
+/// The table that a cell belongs to, at most three ancestors up. A cell of
+/// a nested table stops at the nearest one, so depth adds no work.
+fn table_of(doc: &Document, mut id: Option<NodeId>) -> Option<&Attributes> {
+    for _ in 0..3 {
+        let (name, attributes) = element(doc, id)?;
+        match name {
+            "table" => return Some(attributes),
+            "tr" | "thead" | "tbody" | "tfoot" => id = doc.get(id?)?.parent,
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// Nonzero outer border width. A present but unreadable value means 1 px.
+fn border(table: &Attributes) -> Option<f64> {
+    let width = integer(table.get("border")?).unwrap_or(1.);
+    (width > 0.).then_some(width)
+}
+
+fn space(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r')
+}
+
+/// HTML's non-negative integer. Text after the digits is ignored.
+pub(super) fn integer(text: &str) -> Option<f64> {
+    let text = text.trim_start_matches(space);
+    let negative = text.starts_with('-');
+    let text = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let value = digits(text)?.0;
+    (!negative || value == 0.).then_some(value)
+}
+
+/// HTML's nonzero dimension: pixels, or a percentage before a `%`.
+pub(super) fn dimension(text: &str) -> Option<Measure> {
+    let (whole, rest) = digits(text.trim_start_matches(space))?;
+    let mut value = whole;
+    let mut rest = rest;
+    if let Some(tail) = rest.strip_prefix('.') {
+        let end = tail.find(|c: char| !c.is_ascii_digit());
+        let end = end.unwrap_or(tail.len());
+        // An attribute may carry any number of digits. Past 17 they cannot
+        // change the result, so they are never copied or parsed.
+        let shown = &tail[..end.min(17)];
+        if !shown.is_empty() {
+            value += format!("0.{shown}").parse::<f64>().ok()?;
+        }
+        rest = &tail[end..];
+    }
+    let value = value.min(MAX);
+    (value > 0.).then_some(if rest.starts_with('%') {
+        Measure::Percent(value)
+    } else {
+        Measure::Px(value)
+    })
+}
+
+fn digits(text: &str) -> Option<(f64, &str)> {
+    let end = text.find(|c: char| !c.is_ascii_digit());
+    let (number, rest) = text.split_at(end.unwrap_or(text.len()));
+    if number.is_empty() {
+        return None;
+    }
+    let value = number
+        .bytes()
+        .fold(0., |n, b| (n * 10. + f64::from(b - b'0')).min(MAX));
+    Some((value, rest))
+}

@@ -9,6 +9,7 @@ use crate::css::{
     extra, flex, generated, gradient, grid, limits, radius, sticky, table, text_spacing,
     token::Token::{self, *},
     typography::TextProperty,
+    ua,
 };
 
 pub(super) enum Property {
@@ -35,9 +36,13 @@ pub(super) enum Property {
     Color(Choice<Color>),
     Transform(Choice<Transform>),
     Background(gradient::Background),
+    Revert(ua::Revert),
 }
 
 pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
+    if let Some(value) = ua::Revert::parse(name, values) {
+        return Some(Property::Revert(value));
+    }
     Some(match name {
         "container-type" => Property::InlineSize(Choice::parse(values, false, |v| match v {
             [Name(s)] if s.eq_ignore_ascii_case("inline-size") => Some(true),
@@ -116,6 +121,7 @@ impl Property {
             Property::Color(ref value) => style.color = value.clone(),
             Property::Transform(value) => value.apply(style),
             Property::Background(ref value) => value.apply(style),
+            Property::Revert(value) => value.apply(style),
         }
     }
 }

@@ -1,6 +1,26 @@
 use super::Display;
 
 impl Display {
+    /// UA display of the elements that are neither ordinary blocks nor
+    /// inline. Rows and cells without a table are repaired during layout.
+    pub(in crate::css) fn html(name: &str) -> Self {
+        match name {
+            "table" => Self::Table,
+            "caption" => Self::TableCaption,
+            "colgroup" => Self::TableColumnGroup,
+            "col" => Self::TableColumn,
+            "thead" => Self::TableHeaderGroup,
+            "tbody" => Self::TableRowGroup,
+            "tfoot" => Self::TableFooterGroup,
+            "tr" => Self::TableRow,
+            "td" | "th" => Self::TableCell,
+            "center" | "dl" | "dt" | "dd" | "figure" | "figcaption" | "fieldset" | "legend" => {
+                Self::Block
+            }
+            _ => Self::Inline,
+        }
+    }
+
     pub(crate) fn is_grid(self) -> bool {
         matches!(self, Self::Grid | Self::InlineGrid | Self::RunInGrid)
     }

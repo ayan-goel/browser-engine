@@ -67,6 +67,13 @@ and [shared borders](../../crates/engine/src/styled/table/collapse.rs)
 use the same path. See
 [ADR 233](../decisions/233-table-spans.md).
 
+[HTML defaults](../../crates/engine/src/css/ua.rs) fill an element's cascade
+slots before author rules run, and [legacy attributes](../../crates/engine/src/css/ua/hints.rs)
+go on top of them. Display, edges and fonts stay name lookups beside the
+older defaults, which rollback reads again. The slots keep the UA values of
+alignment and sizing for the same purpose. See
+[ADR 247](../decisions/247-html-defaults.md).
+
 The [bundled face registry](../../crates/engine/src/css/typography/faces.rs)
 collects author aliases before declaration parsing. Its [source parser](../../crates/engine/src/css/typography/faces/descriptors.rs)
 maps only eight exact identifiers to existing face traits. The

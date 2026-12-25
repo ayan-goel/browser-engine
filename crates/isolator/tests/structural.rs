@@ -61,7 +61,7 @@ fn link_stripes_follow_dom_order_under_each_style_mask() {
 fn table_stripes_restart_in_each_group() {
     let html = b"<link rel=stylesheet href=base><table><tbody><tr><td></td></tr>\
         <!--line--><tr><td></td></tr></tbody><tbody><tr><td></td></tr></tbody></table>";
-    let css = "body{margin:0}table{display:table}tbody{display:table-row-group}\
+    let css = "body{margin:0}table{display:table;border-spacing:0}td{padding:0}tbody{display:table-row-group}\
         tr{display:table-row}td{display:table-cell;width:16px;height:4px}\
         tr:nth-child(odd) > td:only-child{background:red}tr:nth-child(even){background:blue}";
     let page = frame(html, css, 3);

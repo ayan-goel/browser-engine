@@ -157,7 +157,7 @@ fn anonymous_table_wraps_adjacent_cells_and_stops_at_content() {
 #[test]
 fn image_arrival_suppression_and_depth() {
     let html = format!(
-        "{STYLE}{}<r><c><a href=pic><img alt=A></a></c><c>B</c></r><r><c>C</c><c>D</c></r>{}",
+        "{STYLE}<style>c{{vertical-align:top}}</style>{}<r><c><a href=pic><img alt=A></a></c><c>B</c></r><r><c>C</c><c>D</c></r>{}",
         "<g>".repeat(200),
         "</g>".repeat(200)
     );

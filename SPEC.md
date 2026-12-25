@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.01-count.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.02-html.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -562,7 +562,12 @@ owner and the ordinary service builds separate.
   `table-cell`, `table-row-group`, `table-header-group` and
   `table-footer-group` individually. Preserve distinct computed roles
   through inheritance and blockify internal roles on the document root.
-  Keep reader and HTML defaults unchanged.
+  Keep the reader unchanged. In styled fixtures give HTML table elements
+  these roles as [UA defaults](docs/decisions/247-html-defaults.md) below
+  every author rule. Add the HTML edges and text styles listed there for
+  definition lists, figures, rules, field sets and small inline elements.
+  Map the legacy table attributes to hints that any author rule overrides.
+  Keep `li` a plain block as described in [list items](docs/decisions/145-list-flow.md).
   Accept [ruby](docs/decisions/174-ruby-flow.md) alone or with one
   inline, block or run-in outer role in either order. Default to inline.
   Keep standalone ruby-base and ruby-text distinct through inheritance.
@@ -900,7 +905,8 @@ owner and the ordinary service builds separate.
   targets and row-major reading order.
   Accept `vertical-align` of top, middle, bottom or baseline on cells.
   Align baseline cells by their first line across the row where they
-  start. Keep undeclared cells at the top until HTML table defaults exist.
+  start. Undeclared HTML cells take the value of their row, which is middle
+  by default. Other cells start at the CSS initial value of baseline.
   Inherit `border-spacing` of one or two nonnegative lengths. Show only
   the table background in the gaps and let spanning cells cross them.
   Inherit `border-collapse`. Resolve solid and absent borders by width,
@@ -1482,6 +1488,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.02-html.1 | 2026-12-25 | [HTML defaults](docs/progress.md#html-defaults) lays out plain tables and legacy table attributes below author CSS and settles the default cell alignment (M6, X1, R05–R09, S03, V01–V04). |
 | 1.01-count.1 | 2026-12-25 | [Counted service load](docs/progress.md#counted-service-load) judges the composition load by the launch owners' own counts and explains the missed renderer (M4, A03, S01–S03). No product or gate change. |
 | 1.01-live.1 | 2026-12-24 | [Address bar to page session](docs/progress.md#address-bar-to-page-session) adds a separate trial app without a network permission, gives the network child the worker limits, passes N2 and N3 cases through the app with compiled replies and writes the locked network recipe (M4, A03, B06–B09, F02–F03, N01–N05, S01–S04). The maintenance tool keeps the fetched CT schema for review. Public loading stays off. |
 | 1.00-trace.1 | 2026-12-24 | [Panel folder records](docs/progress.md#panel-folder-records) never reach the preferences file, and the trace check now watches the whole run (M5, B12, S01–S02). |

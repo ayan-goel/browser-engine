@@ -31,8 +31,27 @@ const INITIAL: TextStyle = TextStyle {
     indent: Length::Px(0.),
 };
 
-// None selects the element's UA value. That is the parent's value except on
-// form controls, whose UA rules reset all four properties.
+/// UA rules that stop inheritance. A control resets all four properties and
+/// an HTML table only the indentation, which would repeat in every cell.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Reset {
+    Nothing,
+    Indent,
+    All,
+}
+
+impl Reset {
+    pub fn of(name: &str, control: bool) -> Self {
+        match name {
+            _ if control => Self::All,
+            "table" => Self::Indent,
+            _ => Self::Nothing,
+        }
+    }
+}
+
+// None selects the element's UA value, which is the parent's value unless
+// `Reset` says otherwise.
 type Declared<T> = Option<Choice<T>>;
 
 #[derive(Clone, Copy, Default)]
@@ -114,7 +133,7 @@ impl Property {
 /// until a declaration or a form control changes the value.
 pub(super) fn resolve(
     draft: Option<Draft>,
-    control: bool,
+    reset: Reset,
     parent: &Computed,
     em: f64,
     rem: f64,
@@ -133,10 +152,16 @@ pub(super) fn resolve(
             indent: None
         }
     );
-    if ua && !control {
+    let from = shared.map_or(INITIAL, |text| **text);
+    let keeps = match reset {
+        Reset::Nothing => true,
+        Reset::Indent => from.indent == INITIAL.indent,
+        Reset::All => false,
+    };
+    if ua && keeps {
         return shared.cloned();
     }
-    let from = shared.map_or(INITIAL, |text| **text);
+    let control = reset == Reset::All;
     fn pick<T, U>(
         value: Declared<T>,
         control: bool,
@@ -167,7 +192,7 @@ pub(super) fn resolve(
         // its own containing width at layout.
         indent: pick(
             draft.indent,
-            control,
+            reset != Reset::Nothing,
             INITIAL.indent,
             from.indent,
             |m| match m {

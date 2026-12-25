@@ -127,6 +127,10 @@ single inline script that only prints the browser name and stays off. It
 negotiated TLS 1.3 with AES-128-GCM, X25519 and P-256. HEAD gives 403,
 while GET gives 200. The subresources were not checked.
 
+Its logo and heading sit in a plain `table`. Since revision 1.02-html.1 such
+a table is laid out [without author CSS](decisions/247-html-defaults.md).
+That was shown on an original page of the same shape, not on this one.
+
 Its certificate, valid 2026-12-19 through 2027-02-23, comes from **Amazon
 ECDSA 256 M04** under Root CA 3. Only M03 had an approved revocation
 source then. At 00:38 ET Ayan approved `crl.e2m04.amazontrust.com/e2m04.crl`

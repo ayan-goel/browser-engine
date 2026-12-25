@@ -65,6 +65,7 @@ pub(super) fn resolve<'a>(
         let parent = owner.and_then(|id| styles.get(&id)).unwrap_or(&initial);
         let control = crate::html::Control::read(name, attributes);
         let mut specified = declaration::defaults(name, attributes, control, context.query_width());
+        ua::apply(doc, owner, name, attributes, parent, &mut specified);
         let inline = if policy.block_attributes {
             ""
         } else {
@@ -152,9 +153,10 @@ pub(super) fn resolve<'a>(
             .border
             .resolve(parent, parent_solid, rem, &mut result);
         let draft = specified.visual.as_deref();
-        let separation = tables.enter(ancestors.len(), draft, &result, parent, rem);
+        let separation = tables.enter((ancestors.len(), name), draft, &result, parent, rem);
         let spacing = draft.map(|v| v.text);
-        let mut text = text_spacing::resolve(spacing, control.is_some(), parent, em, rem);
+        let reset = text_spacing::Reset::of(name, control.is_some());
+        let mut text = text_spacing::resolve(spacing, reset, parent, em, rem);
         if side.is_some() {
             text = Some(text_spacing::generated(text));
         }

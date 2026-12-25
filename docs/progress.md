@@ -8,6 +8,51 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## HTML defaults
+
+**2026-12-25 · Revision 1.02-html.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+A plain `<table>` is now laid out as a table. [ADR 247](decisions/247-html-defaults.md)
+adds one user-agent layer below author CSS for tables, definition lists,
+figures, rules, field sets and small inline elements, with the legacy table
+attributes as hints. It also settles the alignment question of
+[ADR 233](decisions/233-table-spans.md#cell-alignment): HTML cells follow
+their row, middle by default, and other cells start at baseline.
+
+**Changed fixtures.** Nine existing test files relied on the old values.
+[The record lists each one](decisions/247-html-defaults.md#updated-fixtures)
+with its reason. Two alignment cases have new expected positions. The others
+now write out the reset or placement that they had assumed.
+
+**Evidence.** At `d9d19cb` 2 of 60 [pairs](../tests/compat/html_defaults.md) matched.
+All 60 match now. On Linux all 799 engine unit and integration tests passed in debug and
+release, with 216 browser, protocol and session tests in debug. The rebuilt
+guest matched native bytes in 135 release tests across all 45 groups. Strict
+scoped Clippy, formatting, the source guard and the document check passed. The
+workspace suite and Mac were not run.
+
+**Two failures.** Both fixed [paint pauses](decisions/071-paint-checkpoint.md)
+fail on the new guest and passed on the `d9d19cb` guest. Each stops with
+`checkpoint Output, review 6657000 fuel`, for modes 2 and 8. The guest
+does different work before painting, so the pause lands elsewhere. The offsets
+were not moved.
+
+**Choices.** The values fill the cascade slots directly instead of a parsed
+UA sheet, which would match selectors on every element. No element gained
+storage. On 2,500 ordinary sections, style made 68 allocations and layout
+70,444 before and after, with equal byte totals. Timings of the two builds
+overlapped on the shared computer and support no claim about speed.
+
+**Open.** `s` is not struck through, `sub` and `sup` shrink without
+shifting, and `li` still shows no marker. `center` does not center
+child boxes. The parser still closes no cell or row by itself, so a page
+that omits `</td>` nests its cells. The trial app's
+[own page](../tests/live-path/fixture/index.html) now lays out its table. Its Mac
+checks were not rerun. The [page benchmarks](../benchmarks/page-cost.md) contain
+a table, so earlier timings and output no longer compare with new ones.
+The 60 pairs are not yet in the local total or the serial isolation run. No
+UI, permission, network, script or distribution change.
+
 ## Counted service load
 
 **2026-12-25 · Revision 1.01-count.1 · M4 · A03, S01–S03**

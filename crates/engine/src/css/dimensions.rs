@@ -126,7 +126,7 @@ impl Dimensions {
             "h4" => Some(1.33),
             "h5" => Some(1.67),
             "h6" => Some(2.33),
-            _ => None,
+            _ => super::ua::edges(name, &mut margin, &mut padding),
         };
         if let Some(n) = vertical {
             margin[0] = Value(Size::Length(Measure::Em(n)));
@@ -150,6 +150,31 @@ impl Dimensions {
         };
         self.width = hint("width").unwrap_or(self.width);
         self.height = hint("height").unwrap_or(self.height);
+    }
+
+    pub fn set_width(&mut self, value: Measure) {
+        self.width = Value(Some(value));
+    }
+
+    pub fn set_height(&mut self, value: Measure) {
+        self.height = Value(Some(value));
+    }
+
+    pub fn pad(&mut self, px: f64) {
+        self.padding = [Value(Size::Length(Measure::Px(px))); 4];
+    }
+
+    /// Give spare width to the chosen horizontal sides.
+    pub fn place(&mut self, before: bool, after: bool) {
+        let side = |auto| {
+            Value(if auto {
+                Size::Auto
+            } else {
+                Size::Length(Measure::Px(0.))
+            })
+        };
+        self.margin[3] = side(before);
+        self.margin[1] = side(after);
     }
 
     pub fn resolve(

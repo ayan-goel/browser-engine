@@ -11,8 +11,12 @@ fn table_roles_are_atomic_and_inherit_after_root_adjustment() {
     for id in ["root", "b"] {
         assert_eq!(style(html, id).display, Display::Block);
     }
-    for id in ["t", "r", "d"] {
-        assert_eq!(style(html, id).display, Display::Inline);
+    for (id, display) in [
+        ("t", Display::Table),
+        ("r", Display::TableRow),
+        ("d", Display::TableCell),
+    ] {
+        assert_eq!(style(html, id).display, display);
     }
     for id in ["g", "c"] {
         assert_eq!(style(html, id).display, Display::TableRowGroup);

@@ -30,7 +30,7 @@ pub(super) struct Text {
     query_width: Option<f64>,
     size: Choice<Measure>,
     height: Choice<Height>,
-    align: Choice<TextAlign>,
+    pub align: Choice<TextAlign>,
     bold: Choice<bool>,
     italic: Choice<bool>,
     family: Choice<Family>,
@@ -41,23 +41,28 @@ pub(super) struct Text {
 
 impl Text {
     pub fn defaults(name: &str, link: bool, query_width: Option<f64>) -> Self {
-        let heading = match name {
+        let size = match name {
             "h1" => Some(2.),
             "h2" => Some(1.5),
             "h3" => Some(1.17),
             "h4" => Some(1.),
             "h5" => Some(0.83),
             "h6" => Some(0.67),
+            "sub" | "sup" | "small" => Some(1. / 1.2),
+            "big" => Some(1.2),
             _ => None,
         };
         let enabled = |yes| if yes { Value(true) } else { Inherit };
         Self {
             query_width,
-            size: heading.map_or(Inherit, |em| Value(Measure::Em(em))),
+            size: size.map_or(Inherit, |em| Value(Measure::Em(em))),
             height: Inherit,
             align: Inherit,
-            bold: enabled(heading.is_some() || matches!(name, "b" | "strong")),
-            italic: enabled(matches!(name, "i" | "em")),
+            bold: enabled(matches!(
+                name,
+                "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "b" | "strong" | "th"
+            )),
+            italic: enabled(matches!(name, "i" | "em" | "address")),
             family: if matches!(name, "pre" | "code" | "samp" | "kbd") {
                 Value(Family::Mono)
             } else {

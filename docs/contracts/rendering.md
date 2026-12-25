@@ -328,8 +328,8 @@ CSS roles independently of tag names. Group orphan rows and cells,
 including through boxless wrappers. Suppress hidden descendants before
 measuring. Use the first header and footer at the visual edges and
 keep duplicate groups in normal order. Size non-spanning columns
-between their minimum and preferred widths, then place top-aligned
-cell contents with separate borders at zero spacing. Count px table,
+between their minimum and preferred widths, then place cell contents
+with separate borders and the computed spacing and alignment. Count px table,
 row and cell heights as minima. Do not resolve table or cell width
 as a definite query basis before layout. Keep image and break handling
 separate from structural roles.
@@ -635,17 +635,62 @@ and no column box exists. Overlapping cells both keep their slots.
 Read `Computed::vertical_align()` on cells. Accept one of `top`,
 `middle`, `bottom` and `baseline`, or a CSS-wide keyword. `initial` and
 `unset` mean baseline. `revert`, `revert-layer` and no declaration
-mean top. Other values leave the earlier declaration in place.
+mean the [HTML default](#html-defaults). Other values leave the earlier declaration in place.
 
 `border-spacing` takes a horizontal and an optional vertical length in
-px, em or rem. One value sets both. `unset` and the rollback keywords
-inherit. Reject negative, percentage, nonzero unitless and extra values.
+px, em or rem. One value sets both. `unset` inherits, and so do the
+rollback keywords outside an HTML `table`. Reject negative, percentage, nonzero unitless and extra values.
 
 `border-collapse` takes `separate` or `collapse` with the same keywords.
 A collapsed grid ignores spacing and the table's padding and radius. A
 border of width w covers ⌊w ÷ 2⌋ px before its grid line and the rest
 after it. Charge rows × columns to the slot budget. A refused grid uses
 separate borders without spacing.
+
+## HTML defaults
+
+Under [ADR 247](../decisions/247-html-defaults.md) fill these values before
+any author rule. Elements not listed keep their earlier defaults.
+
+| Element | Value |
+| --- | --- |
+| table | `display:table`, border-box sizing, 2 px spacing, separate borders, no text indent, gray border color |
+| thead, tbody, tfoot, tr, td, th, caption, colgroup, col | The matching table role |
+| thead, tbody, tfoot and a `tr` directly in a `table` | `vertical-align:middle` |
+| Other tr, all td and th | `vertical-align:inherit` |
+| td, th | 1 px padding |
+| th | Bold. Centered when the parent's `text-align` is `start`, else inherited |
+| caption, center | Centered text. `center` is a block |
+| dl, figure, dd | Vertical margins of 1em on the first two. 40 px at both sides of a figure and left of `dd` |
+| dt, figcaption | Block |
+| hr | 1 px solid border in gray `currentcolor`, .5em auto margins |
+| fieldset | 2 px solid silver border, .35em .75em .625em padding, 2 px side margins |
+| legend | Block with 2 px side padding |
+| sub, sup, small | `font-size` ÷ 1.2 |
+| big | `font-size` × 1.2 |
+| mark | Black on yellow |
+| address | Italic |
+
+Read legacy attributes only where this table names them. An author rule for
+the same property wins at any specificity, and `revert` drops the attribute
+together with that rule.
+
+| Attribute | On | Effect |
+| --- | --- | --- |
+| width | table, colgroup, col, td, th, hr | Nonzero HTML dimension, px or % |
+| height | table, thead, tbody, tfoot, tr, td, th | The same |
+| cellspacing | table | `border-spacing` in px |
+| cellpadding | table | Padding of that table's own cells |
+| border | table | Solid gray border. Nonzero also gives cells 1 px. Unreadable means 1 |
+| align | table | `left` and `right` float, `center` sets auto side margins |
+| align | hr | Side margins |
+| align | thead, tbody, tfoot, tr, td, th | `left`, `right`, `center` or `middle` text |
+| valign | The same six | `top`, `middle`, `bottom` or `baseline` |
+| bgcolor | table and the same six | HTML legacy color |
+
+Clamp each number to 16,777,216. Find a cell's table within three ancestors
+that are rows, groups or the table. Truncate a legacy color to 128
+characters. Ignore one that is a plain word outside the supported names.
 
 ## Fixture rendering
 

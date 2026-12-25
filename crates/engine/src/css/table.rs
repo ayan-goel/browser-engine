@@ -38,14 +38,13 @@ fn draft(style: &mut Specified) -> &mut Draft {
     style.visual.get_or_insert_with(Default::default)
 }
 
-/// Cell contents within the cell's used height. An undeclared cell keeps
-/// the fixture's original top placement, like a UA rule, while `initial`
-/// selects the CSS initial value of baseline.
+/// Cell contents within the cell's used height. Baseline is the CSS initial
+/// value. The `ua` module gives HTML cells the middle placement of their row.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum VerticalAlign {
     #[default]
-    Top,
     Baseline,
+    Top,
     Middle,
     Bottom,
 }
@@ -62,10 +61,7 @@ impl VerticalAlign {
         if is("initial") || is("unset") {
             return Some(Choice::Initial);
         }
-        // Rollback returns to the undeclared placement above.
         [
-            ("revert", Self::Top),
-            ("revert-layer", Self::Top),
             ("top", Self::Top),
             ("baseline", Self::Baseline),
             ("middle", Self::Middle),
@@ -74,8 +70,6 @@ impl VerticalAlign {
         .into_iter()
         .find_map(|(name, value)| is(name).then_some(Choice::Value(value)))
     }
-
-    pub(super) const UNDECLARED: Choice<Self> = Choice::Value(Self::Top);
 }
 
 impl BoxUnits {
@@ -84,7 +78,7 @@ impl BoxUnits {
 
     fn vertical(&self) -> VerticalAlign {
         use VerticalAlign::*;
-        [Top, Baseline, Middle, Bottom][usize::from((self.axes >> 2) & 3)]
+        [Baseline, Top, Middle, Bottom][usize::from((self.axes >> 2) & 3)]
     }
 
     pub(super) fn set_vertical(&mut self, value: VerticalAlign) {

@@ -68,6 +68,7 @@ pub(super) struct Specified {
     pub color: Choice<Color>,
     pub background: Choice<Color>,
     pub visual: Option<Box<super::visual::Draft>>,
+    pub ua: super::ua::Base,
 }
 
 pub(super) fn defaults(
@@ -82,13 +83,14 @@ pub(super) fn defaults(
         "html" | "body" | "div" | "main" | "section" | "header" | "footer" | "aside"
         | "article" | "nav" | "form" | "address" | "hr" | "p" | "pre" | "ol" | "ul" | "li"
         | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => Display::Block,
-        _ => Display::Inline,
+        _ => Display::html(name),
     };
     let mut defaults = Specified {
         sizing: Initial,
         float: Initial,
         wrap: Inherit,
-        vertical: VerticalAlign::UNDECLARED,
+        vertical: Initial,
+        ua: Default::default(),
         display: Value(display),
         position: Initial,
         list_style_type: match name {

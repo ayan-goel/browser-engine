@@ -16,10 +16,10 @@ impl BoxSizing {
         let [Token::Name(word) | Token::EscapedName(word)] = tokens else {
             return None;
         };
-        // The unlayered fixture cascade has no UA border-box defaults.
+        // The `ua` module handles rollback, which differs on HTML tables.
         if escaped::matches(word, "inherit") {
             Some(Choice::Inherit)
-        } else if ["initial", "unset", "revert", "revert-layer"]
+        } else if ["initial", "unset"]
             .iter()
             .any(|v| escaped::matches(word, v))
         {

@@ -156,7 +156,7 @@ impl<'a> Cursor<'a> {
                 let movable = settles
                     || cell
                         .owner
-                        .is_some_and(|o| o.style.vertical_align() != VerticalAlign::Top);
+                        .is_none_or(|o| o.style.vertical_align() != VerticalAlign::Top);
                 self.outer = Some(Open::begin(
                     cell,
                     flow,

@@ -57,8 +57,8 @@ pub(super) fn inherited<T, const N: usize>(
     let [Token::Name(word) | Token::EscapedName(word)] = tokens else {
         return None;
     };
-    // Neither inherited property has UA declarations or layers in this
-    // cascade. Both rollback keywords expose the parent's computed value.
+    // Rollback reaches the parent's computed value because these properties
+    // have no UA value. The `ua` module handles text-align before this.
     if ["inherit", "unset", "revert", "revert-layer"]
         .iter()
         .any(|name| escaped::matches(word, name))

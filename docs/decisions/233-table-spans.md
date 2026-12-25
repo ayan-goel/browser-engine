@@ -65,10 +65,12 @@ value affects cells only. Two spare bits beside the dimension units
 hold it, so no style grows and an explicit `inherit` works from any
 parent.
 
-An undeclared cell keeps the top placement of ADR 172, although CSS
-starts at baseline and an HTML UA sheet at middle. Fixture elements have
-no UA table rules, and earlier evidence depends on top. `initial` and
-`unset` select baseline. Revisit this together with HTML table defaults.
+Until revision 1.02-html.1 an undeclared cell kept the top placement of
+ADR 172, although CSS starts at baseline and an HTML UA sheet at middle.
+Fixture elements had no UA table rules, and earlier evidence depended on
+top. [ADR 247](247-html-defaults.md#default-cell-alignment) settles this:
+HTML cells follow their row, middle by default, and other cells start at
+baseline. `initial` and `unset` still select baseline.
 
 Baseline cells share the lowest first-line baseline of the cells that
 start in their row, which can make the row taller. A cell without a line

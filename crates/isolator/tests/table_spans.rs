@@ -10,7 +10,9 @@ const WINDOW: Window = Window {
     offset: 0,
 };
 
+// Undo the HTML table defaults so that coordinates count only written lengths.
 const ROLES: &str = "<style>body{margin:0;line-height:20px}table{display:table}\
+    table{border-spacing:inherit;box-sizing:content-box}td,th{padding:0;vertical-align:top}\
     tbody{display:table-row-group}tr{display:table-row}td{display:table-cell}</style>";
 
 fn draw(html: String, mask: u8, offset: u32) -> PageFrame {

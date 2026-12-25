@@ -24,6 +24,7 @@ for `li` and the [original reader](../../crates/engine/src/layout/tree.rs)
 unchanged. Automatically marking all styled `li` elements would change
 the [pinned workloads](../../benchmarks/native.py) for index and guide.
 A future HTML default change needs separate fixture and benchmark review.
+[ADR 247](247-html-defaults.md) adds other HTML defaults and leaves `li` alone.
 Use `li { display: list-item }` to select every `li` element in a fixture.
 
 [CSS Lists §§3–4](https://www.w3.org/TR/css-lists-3/) distinguishes

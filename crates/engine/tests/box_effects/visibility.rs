@@ -55,9 +55,9 @@ pub(super) const CASES: &[Case] = &[
     ),
     case!(
         "table cell",
-        "<style>u{display:table-cell}</style><main style='display:table'><u><b></b></u>\
+        "<style>u{display:table-cell;vertical-align:top}</style><main style='display:table'><u><b></b></u>\
          <u style='visibility:hidden;background:red;border:1px solid'>ab</u><u><b></b></u></main>",
-        "<style>u{display:table-cell}</style><main style='display:table'><u><b></b></u>\
+        "<style>u{display:table-cell;vertical-align:top}</style><main style='display:table'><u><b></b></u>\
          <u style='padding:1px'><div style='width:20px;height:20px'></div></u><u><b></b></u></main>"
     ),
     case!(

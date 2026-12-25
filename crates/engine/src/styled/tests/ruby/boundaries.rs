@@ -92,7 +92,7 @@ fn over_budget_note_refuses_paint_before_recovery() {
 #[test]
 fn table_uses_annotation_advance_and_height_once_after_run_in_fixup() {
     let page = format!(
-        "{STYLES}<style>g{{display:table}}r{{display:table-row}}c{{display:table-cell}}</style>\
+        "{STYLES}<style>g{{display:table}}r{{display:table-row}}c{{display:table-cell;vertical-align:top}}</style>\
          <g><r><c><ruby style='display:run-in ruby'><rb>A</rb><rt><a href=n>xyz</a></rt></ruby>\
          <div>B</div></c><c><a href=right>C</a></c></r><r><c>D</c><c>E</c></r></g>"
     );

@@ -13,7 +13,10 @@ type Case = (
     f64,
 );
 
+// These cases predate the HTML table defaults. Undo each default so that the
+// coordinates below still count only the lengths written in a case.
 const STYLE: &str = "<style>body{margin:0;line-height:20px}table{display:table}\
+    table{border-spacing:inherit;box-sizing:content-box}td,th{padding:0;vertical-align:top}\
     tbody{display:table-row-group}tr{display:table-row}td{display:table-cell}\
     .t{vertical-align:top}.m{vertical-align:middle}.b{vertical-align:bottom}\
     .l{vertical-align:baseline}.h{height:60px}</style>";
@@ -25,8 +28,8 @@ const LOWER: f64 = 5.3984375;
 const CASES: [Case; 20] = [
     (
         "undeclared",
-        "<table><tr><td class=h>A</td><td>B</td></tr></table>",
-        &[("A", 0., 0.), ("B", 10., 0.)],
+        "<table><tr><td class=h>A</td><td style='vertical-align:revert'>B</td></tr></table>",
+        &[("A", 0., 0.), ("B", 10., 20.)],
         60.,
     ),
     (
@@ -106,9 +109,10 @@ const CASES: [Case; 20] = [
         60.,
     ),
     (
-        "rows do not pass it down",
-        "<table class=b><tbody class=b><tr class=b><td class=h>A</td><td>B</td></tr></tbody></table>",
-        &[("A", 0., 0.), ("B", 10., 0.)],
+        "rows pass it down",
+        "<table class=b><tbody class=b><tr class=b><td class=h>A</td>\
+         <td style='vertical-align:revert'>B</td></tr></tbody></table>",
+        &[("A", 0., 0.), ("B", 10., 40.)],
         60.,
     ),
     (

@@ -17,6 +17,22 @@ pub(super) struct Border {
 }
 
 impl Border {
+    pub fn solid(width: f64, color: Color) -> Self {
+        Self {
+            width: [Value(Measure::Px(width)); 4],
+            solid: [Value(true); 4],
+            color: Palette::Shared(Value(color)),
+        }
+    }
+
+    /// No border, but a color for one that sets only a style or width.
+    pub fn tinted(color: Color) -> Self {
+        Self {
+            color: Palette::Shared(Value(color)),
+            ..Self::initial()
+        }
+    }
+
     pub fn control(disabled: bool) -> Self {
         Self {
             width: [Value(Measure::Px(1.)); 4],
