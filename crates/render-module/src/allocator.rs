@@ -155,7 +155,7 @@ mod tests {
             // and every block is released once with its own layout.
             unsafe {
                 let block = heap.alloc(layout);
-                assert!(!block.is_null() && block.addr() % layout.align() == 0);
+                assert!(!block.is_null() && block.addr().is_multiple_of(layout.align()));
                 block.write_bytes(n as u8, layout.size());
                 live.push((block, layout, n as u8));
                 if n % 3 == 0 {

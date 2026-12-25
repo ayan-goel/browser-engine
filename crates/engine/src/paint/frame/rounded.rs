@@ -24,7 +24,7 @@ impl Frame {
                     continue;
                 }
                 let row = self.row(y, &(start..end));
-                for (x, pixel) in (start..end).zip(row.chunks_exact_mut(4)) {
+                for (x, pixel) in (start..end).zip(row.as_chunks_mut::<4>().0) {
                     let rgba = match paint {
                         Paint::Rounded { color, .. } | Paint::Rim { color, .. } => {
                             color.to_be_bytes()

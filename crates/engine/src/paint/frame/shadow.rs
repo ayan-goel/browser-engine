@@ -199,7 +199,13 @@ impl Frame {
     fn tint(&mut self, y: usize, x: Range<usize>, color: u32, cover: impl Fn(f64) -> f64) {
         let [r, g, b, a] = color.to_be_bytes();
         let start = x.start;
-        for (n, pixel) in self.row(y, &x).chunks_exact_mut(4).enumerate() {
+        for (n, pixel) in self
+            .row(y, &x)
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .enumerate()
+        {
             let share = cover((start + n) as f64 + 0.5).clamp(0., 1.);
             blend(pixel, [r, g, b, (f64::from(a) * share + 0.5) as u8]);
         }

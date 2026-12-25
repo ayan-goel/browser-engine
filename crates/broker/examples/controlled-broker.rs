@@ -43,36 +43,36 @@ pub(crate) fn main() -> ExitCode {
 /// Serve one document over the private pipe. `public` selects the app's
 /// wire and rules. The peers stay synthetic and in memory either way.
 pub(crate) fn child(args: &[String], public: bool) -> ExitCode {
-    if let [mode, tab, document] = args {
-        if mode == "--child" {
-            if !ipc::guard::install() {
-                return ExitCode::FAILURE;
+    if let [mode, tab, document] = args
+        && mode == "--child"
+    {
+        if !ipc::guard::install() {
+            return ExitCode::FAILURE;
+        }
+        #[cfg(test)]
+        marker::check_stdio();
+        // Each hop gets a separate pair on an exclusive memory channel.
+        // At most 65 requests with six hops each fit well within u16.
+        let mut next = 0u16;
+        let mut recheck = None;
+        let drive = |broker: &mut Broker, work: Dispatch, start: &Instant| {
+            if next == 0 {
+                recheck = Recheck::start(&work);
             }
-            #[cfg(test)]
-            marker::check_stdio();
-            // Each hop gets a separate pair on an exclusive memory channel.
-            // At most 65 requests with six hops each fit well within u16.
-            let mut next = 0u16;
-            let mut recheck = None;
-            let drive = |broker: &mut Broker, work: Dispatch, start: &Instant| {
-                if next == 0 {
-                    recheck = Recheck::start(&work);
-                }
-                let probe = recheck.as_ref().filter(|_| work.kind.is_none());
-                next += 2;
-                deliver(broker, work, start, [next - 1, next], probe)
-            };
-            let tab = tab.parse().unwrap_or(0);
-            let document = document.parse().unwrap_or(0);
-            let (input, output) = (io::stdin().lock(), io::stdout().lock());
-            let result = if public {
-                ipc::serve_public(tab, document, input, output, drive)
-            } else {
-                ipc::serve(tab, document, input, output, drive)
-            };
-            if result.is_ok() {
-                return ExitCode::SUCCESS;
-            }
+            let probe = recheck.as_ref().filter(|_| work.kind.is_none());
+            next += 2;
+            deliver(broker, work, start, [next - 1, next], probe)
+        };
+        let tab = tab.parse().unwrap_or(0);
+        let document = document.parse().unwrap_or(0);
+        let (input, output) = (io::stdin().lock(), io::stdout().lock());
+        let result = if public {
+            ipc::serve_public(tab, document, input, output, drive)
+        } else {
+            ipc::serve(tab, document, input, output, drive)
+        };
+        if result.is_ok() {
+            return ExitCode::SUCCESS;
         }
     }
     ExitCode::FAILURE

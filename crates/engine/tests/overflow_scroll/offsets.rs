@@ -60,10 +60,10 @@ fn nested_scroll_intersects_moving_clips_and_keeps_outer_geometry() {
             .render_window(&scene, &images, View { scroll: 0., ..view }, 6)
             .unwrap()
     );
-    for (i, pixel) in frame.chunks_exact(4).enumerate() {
+    for (i, pixel) in frame.as_chunks::<4>().0.iter().enumerate() {
         let (x, y) = (i % 20, i / 20);
         let red = (4..12).contains(&x) && (4..12).contains(&y);
-        assert_eq!(pixel, if red { [255, 0, 0, 255] } else { [255; 4] });
+        assert_eq!(*pixel, if red { [255, 0, 0, 255] } else { [255; 4] });
         assert_eq!(
             scene.hit_test_scrolled(x as f64 / 2., y as f64 / 2., 3.),
             red.then_some(0)

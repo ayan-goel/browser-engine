@@ -104,7 +104,7 @@ fn every_missing_der_fingerprint_is_blocked() {
     for line in missing.lines() {
         assert_eq!(line.len(), 64);
         let mut pin = [0; 32];
-        for (byte, pair) in pin.iter_mut().zip(line.as_bytes().chunks_exact(2)) {
+        for (byte, pair) in pin.iter_mut().zip(line.as_bytes().as_chunks::<2>().0) {
             *byte = u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap();
         }
         assert!(policy.certificates.binary_search(&pin).is_ok());

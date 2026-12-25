@@ -84,10 +84,10 @@ impl<'a> Flow<'a> {
             });
         }
 
-        if self.cursor() > self.right {
-            if let Some(at) = self.last_break.take() {
-                self.wrap_word(at);
-            }
+        if self.cursor() > self.right
+            && let Some(at) = self.last_break.take()
+        {
+            self.wrap_word(at);
         }
     }
 

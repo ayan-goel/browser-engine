@@ -5,11 +5,15 @@ import json
 from pathlib import Path
 import plistlib
 import subprocess
+import sys
 import tomllib
 
 from sources import SourceError, verify_source
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests/rust"))
+from project_rust import use_project_rust
+
 MAC = "aarch64-apple-darwin"
 REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 WASMI = "73043945031ca07ab283bcad9d0d45c0c01cb4c7"
@@ -125,4 +129,5 @@ def main():
 
 
 if __name__ == "__main__":
+    use_project_rust()
     main()

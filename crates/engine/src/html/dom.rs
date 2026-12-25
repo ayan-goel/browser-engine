@@ -64,7 +64,7 @@ impl Document {
         // Relaxed ordering suffices because no tree data crosses this atomic.
         static NEXT: AtomicU64 = AtomicU64::new(1);
         let generation = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .map_err(|_| ParseError::Limit("document identities"))?;
         Ok(Self {
             generation,

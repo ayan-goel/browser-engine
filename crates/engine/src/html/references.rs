@@ -4,14 +4,13 @@ pub(super) fn expand(mut text: &str) -> String {
         output.push_str(before);
         // Stop at the next ampersand too. Otherwise a run of malformed
         // references repeatedly scans to the same final semicolon.
-        if let Some(end) = after.find(['&', ';']) {
-            if after.as_bytes()[end] == b';' {
-                if let Some(value) = entity(&after[..end]) {
-                    output.push(value);
-                    text = &after[end + 1..];
-                    continue;
-                }
-            }
+        if let Some(end) = after.find(['&', ';'])
+            && after.as_bytes()[end] == b';'
+            && let Some(value) = entity(&after[..end])
+        {
+            output.push(value);
+            text = &after[end + 1..];
+            continue;
         }
         output.push('&');
         text = after;

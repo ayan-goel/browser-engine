@@ -72,7 +72,7 @@ impl Pool {
         // through this counter, so ordering need only prevent reuse.
         let id = self
             .next
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .map_err(|_| Error::Limit)?;
         self.client(id)
     }

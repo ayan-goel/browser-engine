@@ -3,6 +3,7 @@
 # usage: broker.sh <app> <build UUID> <mode> <child>
 # child: replies | sockets | access
 set -eu
+. tests/rust/env.sh
 test "$(uname -s -m)" = "Darwin arm64"
 test "$#" = 4
 app=$1 build=$2 mode=$3 child=$4

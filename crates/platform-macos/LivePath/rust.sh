@@ -2,6 +2,7 @@
 # Build the one Rust archive of the trial app, or run its own tests.
 # usage: rust.sh <new archive path> | rust.sh --test
 set -eu
+. tests/rust/env.sh
 test "$#" = 1
 out="${CARGO_TARGET_DIR:-target}/release"
 cargo build --release --locked --offline -p resources -p browser -p session --features protocol/page-abi --lib

@@ -34,7 +34,7 @@ impl<'a> Directory<'a> {
         }
         let records = bytes(data, 12, unsigned(data, 4)? as usize * 16)?;
         let mut tables = Self(Vec::new());
-        for record in records.chunks_exact(16) {
+        for record in records.as_chunks::<16>().0 {
             let tag = &record[..4];
             if tables.find(tag).is_some() {
                 return Err(Malformed);

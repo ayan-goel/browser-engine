@@ -85,15 +85,29 @@ fn metrics_center_ink_and_mask_coverage_modulates_color_alpha() {
     // The pinned 32 px ascent and descent place the baseline at row 35.
     // A reaches 1352/64 pixels above it, touching the last sample in row 13.
     let ink: Vec<_> = pixels
-        .chunks_exact(32 * 4)
+        .as_chunks::<{ 32 * 4 }>()
+        .0
+        .iter()
         .enumerate()
         .filter(|(_, row)| row.iter().any(|&v| v < 255))
         .map(|(y, _)| y)
         .collect();
     assert_eq!((ink.first(), ink.last()), (Some(&13), Some(&34)));
-    assert!(pixels.chunks_exact(4).any(|p| p == [255, 127, 127, 255]));
-    assert!(pixels.chunks_exact(4).any(|p| p[1] > 127 && p[1] < 255));
-    assert!(pixels.chunks_exact(4).all(|p| p[0] == 255 && p[3] == 255));
+    assert!(pixels.as_chunks::<4>().0.contains(&[255, 127, 127, 255]));
+    assert!(
+        pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|p| p[1] > 127 && p[1] < 255)
+    );
+    assert!(
+        pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|p| p[0] == 255 && p[3] == 255)
+    );
 }
 
 #[test]
@@ -113,8 +127,10 @@ fn focus_and_underlining_are_link_local_and_clipped() {
     let pixels = painter.render(&scene, &images, plain).unwrap();
     assert_eq!(
         pixels
-            .chunks_exact(4)
-            .filter(|p| *p == [0, 0, 238, 255])
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| **p == [0, 0, 238, 255])
             .count(),
         2
     );
@@ -134,8 +150,8 @@ fn focus_and_underlining_are_link_local_and_clipped() {
         )
         .unwrap();
     assert_ne!(pixels, focused);
-    for (i, p) in focused.chunks_exact(4).enumerate() {
-        assert_eq!(p != [255; 4], (5..7).contains(&(i % 20)));
+    for (i, p) in focused.as_chunks::<4>().0.iter().enumerate() {
+        assert_eq!(*p != [255; 4], (5..7).contains(&(i % 20)));
     }
 }
 
@@ -153,7 +169,12 @@ fn negative_bearing_is_visible_until_explicitly_clipped() {
     scene.items[0].clip = Some(rect(4., 0., 28., 48.));
     let clipped = painter.render(&scene, &images, view).unwrap();
     assert_ne!(full, clipped);
-    for (a, b) in full.chunks_exact(128).zip(clipped.chunks_exact(128)) {
+    for (a, b) in full
+        .as_chunks::<128>()
+        .0
+        .iter()
+        .zip(clipped.as_chunks::<128>().0)
+    {
         assert_eq!(b[..16], [255; 16]);
         assert_eq!(a[16..], b[16..]);
     }

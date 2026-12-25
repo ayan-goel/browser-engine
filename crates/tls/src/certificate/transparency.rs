@@ -58,7 +58,7 @@ pub(super) fn verify(
     at: Moment,
 ) -> Result<Evidence, Failure> {
     check(leaf, issuer, snapshot, at.unix().as_secs())?;
-    Ok(Evidence(snapshot.verified()))
+    Ok(Evidence(snapshot.verified))
 }
 
 fn check(

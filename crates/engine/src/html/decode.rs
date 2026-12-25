@@ -4,10 +4,10 @@ pub(super) fn decode<'a>(
     chunks: impl IntoIterator<Item = &'a [u8]>,
     charset: Option<&str>,
 ) -> Result<String, ParseError> {
-    if let Some(label) = charset {
-        if !matches!(label.trim().to_ascii_lowercase().as_str(), "utf-8" | "utf8") {
-            return Err(ParseError::UnsupportedEncoding);
-        }
+    if let Some(label) = charset
+        && !matches!(label.trim().to_ascii_lowercase().as_str(), "utf-8" | "utf8")
+    {
+        return Err(ParseError::UnsupportedEncoding);
     }
 
     let mut bytes = 0;

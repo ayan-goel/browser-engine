@@ -17,8 +17,8 @@ fn original_stripes_are_top_down_with_intrinsic_size() {
         [249, 200, 78, 255],
         [30, 118, 138, 255],
     ];
-    for (i, pixel) in image.rgba.chunks_exact(4).enumerate() {
-        assert_eq!(pixel, colors[i / (20 * 120)]);
+    for (i, pixel) in image.rgba.as_chunks::<4>().0.iter().enumerate() {
+        assert_eq!(*pixel, colors[i / (20 * 120)]);
     }
     assert!(images.get(1).is_none());
 }

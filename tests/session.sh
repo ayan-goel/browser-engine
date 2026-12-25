@@ -4,6 +4,7 @@ set -eu
 # two broker examples share controlled in-memory peers on wires 2 and 3.
 # This does not establish macOS signing, XPC or sandbox behavior.
 cd "$(dirname "$0")/.."
+. tests/rust/env.sh
 export CARGO_TARGET_DIR="$PWD/target"
 SESSION_DEPTH=4 cargo test --locked --offline --release -p session --test interleaving
 sh tests/build-renderer.sh

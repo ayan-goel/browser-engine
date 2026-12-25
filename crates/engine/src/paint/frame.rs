@@ -115,7 +115,7 @@ impl Frame {
         for y in rows {
             let document = y + self.top;
             let row = self.row(y, &columns);
-            for (x, pixel) in columns.clone().zip(row.chunks_exact_mut(4)) {
+            for (x, pixel) in columns.clone().zip(row.as_chunks_mut::<4>().0) {
                 blend(pixel, sample(x, document));
             }
         }
@@ -134,7 +134,7 @@ impl Frame {
         }
         let first = (rows.start * self.view.width + columns.start) * 4;
         let length = columns.len() * 4;
-        for pixel in self.row(rows.start, &columns).chunks_exact_mut(4) {
+        for pixel in self.row(rows.start, &columns).as_chunks_mut::<4>().0 {
             pixel.copy_from_slice(&rgba);
         }
         for y in rows.skip(1) {
@@ -190,7 +190,7 @@ impl Frame {
             let line = ((y + self.top) as f64 - ink.y) as usize * mask.width + left;
             let alpha = &mask.alpha[line..line + columns.len()];
             let row = self.row(y, &columns);
-            for (pixel, &coverage) in row.chunks_exact_mut(4).zip(alpha) {
+            for (pixel, &coverage) in row.as_chunks_mut::<4>().0.iter_mut().zip(alpha) {
                 if coverage != 0 {
                     let alpha = (u16::from(a) * u16::from(coverage) + 127) / 255;
                     blend(pixel, [r, g, b, alpha as u8]);

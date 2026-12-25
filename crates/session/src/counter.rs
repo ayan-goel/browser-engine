@@ -19,7 +19,7 @@ impl Counter {
     pub fn allocate(&self) -> Option<u64> {
         // Only uniqueness matters. No other memory depends on this value.
         self.0
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .ok()
             .map(|last| last + 1)
     }

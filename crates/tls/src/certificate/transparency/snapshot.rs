@@ -73,7 +73,9 @@ pub(super) struct Log {
 pub(in super::super) struct Snapshot {
     logs: Vec<Log>,
     fetched: u64,
-    verified: Verified,
+    // Read as a field. An ordinary build gives this type no values, so the
+    // compiler reports any code after a call that returns one as unreachable.
+    pub(super) verified: Verified,
 }
 
 impl Snapshot {
@@ -110,10 +112,6 @@ impl Snapshot {
 
     pub(super) fn logs(&self) -> &[Log] {
         &self.logs
-    }
-
-    pub(super) fn verified(&self) -> Verified {
-        self.verified
     }
 }
 

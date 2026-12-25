@@ -45,7 +45,7 @@ fn calendar(weekday: &str, day: usize, month: &str, year: usize) -> bool {
         return false;
     };
     let mut lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) {
+    if year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400)) {
         lengths[1] = 29;
     }
     if year == 0 || day == 0 || day > lengths[index] {

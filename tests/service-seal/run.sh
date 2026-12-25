@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 umask 077
 test "$(uname -s -m)" = "Darwin arm64"
 test "$#" = 2

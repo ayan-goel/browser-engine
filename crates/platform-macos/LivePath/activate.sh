@@ -8,6 +8,7 @@
 set -eu
 src=crates/platform-macos/LivePath
 python3 -IB "$src/ready.py"
+. tests/rust/env.sh
 case "$#:${1:-}" in
     0:)
         LIVE_TRIAL_BUILD=1 sh "$src/build.sh" sockets

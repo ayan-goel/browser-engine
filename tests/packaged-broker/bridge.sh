@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 out=$1
 src=crates/platform-macos/Broker/Service
 compile() {

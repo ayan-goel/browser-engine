@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 export CARGO_TARGET_DIR="$PWD/target"
 cargo build --locked --offline --release -p protocol -p resources -p browser --lib
 mkdir -p target/page-study

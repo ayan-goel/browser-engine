@@ -41,7 +41,7 @@ impl Frame {
                 continue;
             }
             let row = y + self.top;
-            let pixels = self.row(y, &columns).chunks_exact_mut(4);
+            let (pixels, _) = self.row(y, &columns).as_chunks_mut::<4>();
             if line.horizontal {
                 for (x, pixel) in columns.clone().zip(pixels) {
                     let begin = start(x, tile.x, tile.width);
@@ -51,7 +51,7 @@ impl Frame {
                 let begin = start(row, tile.y, tile.height);
                 let color = gradient::sample(line, row, begin, tile.height);
                 let mut mixed = [255; 4];
-                for (n, pixel) in pixels.enumerate() {
+                for (n, pixel) in pixels.iter_mut().enumerate() {
                     if n == 0 {
                         blend(pixel, color);
                         mixed.copy_from_slice(pixel);

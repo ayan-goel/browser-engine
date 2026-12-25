@@ -170,10 +170,10 @@ fn resizing_rebuilds_the_reading_rail_and_its_link() {
         );
         let pixels = painter.render(&scene, &images, view).unwrap();
         assert_eq!(pixels.len(), width * 25 * 4);
-        for (i, pixel) in pixels.chunks_exact(4).enumerate() {
+        for (i, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
             let painted = i / width < 24 && i % width < end;
             assert_eq!(
-                pixel,
+                *pixel,
                 if painted { color } else { [255; 4] },
                 "{width} at {i}"
             );

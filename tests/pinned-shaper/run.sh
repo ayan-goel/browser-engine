@@ -2,6 +2,7 @@
 # No new dependency or system face lookup. Only this opt-in test uses
 # the matching local shaping library and the pinned source font.
 set -eu
+. tests/rust/env.sh
 export CARGO_NET_OFFLINE=true CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
 src=tests/pinned-shaper
 # Link the engine Cargo just built, even when the caller keeps a separate cache.

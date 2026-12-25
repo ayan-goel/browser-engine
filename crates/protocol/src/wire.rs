@@ -37,7 +37,12 @@ impl Operation {
         let mut bytes = [0; 32];
         bytes[..3].copy_from_slice(&[b'B', b'E', version]);
         bytes[3] = tag;
-        for (slot, id) in bytes[4..28].chunks_exact_mut(8).zip(self.ids()) {
+        for (slot, id) in bytes[4..28]
+            .as_chunks_mut::<8>()
+            .0
+            .iter_mut()
+            .zip(self.ids())
+        {
             slot.copy_from_slice(&id.to_le_bytes());
         }
         bytes[28..].copy_from_slice(&(length as u32).to_le_bytes());

@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 # Only a locked local build can become the module. No path from the app,
 # a document or the network is passed to the interpreter.
 export CARGO_TARGET_DIR="$PWD/target"

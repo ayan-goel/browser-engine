@@ -34,13 +34,7 @@ fn shared_budget_leaves_later_cells_unspanned_and_recovers() {
     let last = "<table><tr><td rowspan=2>S</td><td>T</td></tr><tr><td>U</td></tr></table>";
     let ends = |count: usize| {
         let scene = render(&format!("{}{last}", block.repeat(count)), 320.);
-        let r = scene
-            .runs
-            .iter()
-            .filter(|r| r.text == "R")
-            .next_back()
-            .unwrap()
-            .x;
+        let r = scene.runs.iter().rfind(|r| r.text == "R").unwrap().x;
         (r, position(&scene, "U").0)
     };
     // Rows beside a spanning cell start in the second column.

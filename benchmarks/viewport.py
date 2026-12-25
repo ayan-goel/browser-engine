@@ -9,7 +9,10 @@ from statistics import median
 import subprocess
 import sys
 
-from native import MANIFEST, WORK, require
+from native import MANIFEST, WORK, require, reviewed_compiler
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/rust"))
+from project_rust import use_project_rust
 
 STAGES = ("scroll", "layout", "paint", "resize")
 COLUMNS = "# case,phase,iteration,scroll_ns,layout_ns,paint_ns,resize_ns"
@@ -55,7 +58,7 @@ def parse(report):
     host = next(lines, "")
     require(host.startswith(("# Linux ", "# Darwin arm64 ")), "host")
     unit = "bytes" if host.startswith("# Darwin ") else "kib"
-    require(" profile=release rustc 1.88.0 " in next(lines, ""), "compiler")
+    require(reviewed_compiler(next(lines, ""), " profile=release "), "compiler")
     require(next(lines, "") == "# manifest_sha256=" + sha256(MANIFEST.read_bytes()).hexdigest(), "manifest")
     require(next(lines, "").startswith("# start_load_1m="), "start")
     require(next(lines, "") == COLUMNS, "columns")
@@ -75,6 +78,7 @@ def source():
 
 
 def capture():
+    use_project_rust()
     os.environ.update(LC_ALL="C", CARGO_INCREMENTAL="0")
     require(platform.system() == "Linux", "GNU time required")
     revision = source()

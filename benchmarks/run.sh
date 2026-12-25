@@ -2,6 +2,7 @@
 set -eu
 export LC_ALL=C
 cd "$(dirname "$0")/.."
+. tests/rust/env.sh
 
 if [ "$(uname -s)" != Linux ] || [ ! -x /usr/bin/time ]; then
     echo 'This baseline needs Linux and GNU /usr/bin/time.' >&2

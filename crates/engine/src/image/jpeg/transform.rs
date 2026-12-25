@@ -35,7 +35,7 @@ pub(super) fn inverse(values: [i32; 64]) -> [u8; 64] {
         }
     }
     let mut output = [0; 64];
-    for (line, basis) in output.chunks_exact_mut(8).zip(BASIS.iter()) {
+    for (line, basis) in output.as_chunks_mut::<8>().0.iter_mut().zip(BASIS.iter()) {
         for (sample, row) in line.iter_mut().zip(rows.iter()) {
             let sum: i64 = row.iter().zip(basis).map(|(a, b)| a * b).sum();
             *sample = (((sum + (1 << 30)) >> 31) + 128).clamp(0, 255) as u8;

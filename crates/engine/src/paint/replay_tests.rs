@@ -111,7 +111,7 @@ fn original_reader_replays_focus_and_backing_scale() {
             .render(&scene, &images, view)
             .unwrap();
         assert!(fresh == replay);
-        assert!(replay.chunks_exact(4).any(|p| p == [0, 0, 238, 255]));
+        assert!(replay.as_chunks::<4>().0.contains(&[0, 0, 238, 255]));
     }
 }
 

@@ -59,10 +59,10 @@ fn number<'a>(s: &mut &'a str) -> Option<Token<'a>> {
     let digits = |c: char| c.is_ascii_digit();
     let unsigned = s.strip_prefix(['-', '+']).unwrap_or(s);
     let mut tail = unsigned.trim_start_matches(digits);
-    if let Some(decimal) = tail.strip_prefix('.') {
-        if decimal.starts_with(digits) {
-            tail = decimal.trim_start_matches(digits);
-        }
+    if let Some(decimal) = tail.strip_prefix('.')
+        && decimal.starts_with(digits)
+    {
+        tail = decimal.trim_start_matches(digits);
     }
     if tail.len() == unsigned.len() {
         return None;

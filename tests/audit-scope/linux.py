@@ -31,11 +31,12 @@ def compile_libraries(target):
 
 
 def main():
+    check.use_project_rust()
     rust = tool("rustc", "-vV").splitlines()
-    if ("host: x86_64-unknown-linux-gnu" not in rust or "release: 1.88.0" not in rust
+    if ("host: x86_64-unknown-linux-gnu" not in rust or "release: 1.100.1" not in rust
             or tool("gcc", "-dumpmachine") != "x86_64-linux-gnu"
             or tool("gcc", "-dumpfullversion") != "13.3.0"):
-        raise SystemExit("This replay requires Linux x86_64, Rust 1.88.0 and GCC 13.3.0.")
+        raise SystemExit("This replay requires Linux x86_64, Rust 1.100.1 and GCC 13.3.0.")
     verified = check.main()
     scratch = check.ROOT / "target"
     scratch.mkdir(exist_ok=True)

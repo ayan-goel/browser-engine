@@ -4,7 +4,7 @@ resolver = "3"
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.100.1"
 publish = false
 
 # The embedded interpreter must reach the same queue boundaries under the

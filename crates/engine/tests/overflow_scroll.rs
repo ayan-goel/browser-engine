@@ -40,7 +40,7 @@ fn padding_clips_descendants_but_leaves_the_border_and_sibling_in_place() {
     });
     assert_eq!(stopped, Err(PaintError::Cancelled));
     let frame = painter.render(&scene, &images, view).unwrap();
-    for (i, pixel) in frame.chunks_exact(4).enumerate() {
+    for (i, pixel) in frame.as_chunks::<4>().0.iter().enumerate() {
         let (x, y) = (i % 10, i / 10);
         let link = (2..7).contains(&x) && (2..5).contains(&y);
         let color = if link {
@@ -52,7 +52,7 @@ fn padding_clips_descendants_but_leaves_the_border_and_sibling_in_place() {
         } else {
             [255; 4]
         };
-        assert_eq!(pixel, color, "x={x} y={y}");
+        assert_eq!(*pixel, color, "x={x} y={y}");
         assert_eq!(scene.hit_test(x as f64, y as f64), link.then_some(0));
     }
 }

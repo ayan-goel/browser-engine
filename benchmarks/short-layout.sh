@@ -1,6 +1,7 @@
 #!/bin/sh
 # Compile the same probe against two local Git trees. Keep all build outputs private.
 set -eu
+. tests/rust/env.sh
 export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
 unset CARGO_TARGET_DIR
 base=$(git rev-parse --verify "${1:-070da2c2696759a63039d80340e6c7fc68c4c42c}^{tree}")

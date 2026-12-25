@@ -8,7 +8,8 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib"]
 
-[dependencies]
+# Only the Wasm guest renders. The host's allocator tests need no renderer.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
 protocol = { path = "../protocol" }
 
 [features]

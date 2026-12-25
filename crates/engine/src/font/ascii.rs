@@ -50,7 +50,7 @@ impl Ascii {
                     .take_while(move |entry| entry.id == id)
             };
             ascii.pairs = vec![0; COUNT * COUNT];
-            for pair in font.pairs.chunks_exact(6) {
+            for pair in font.pairs.as_chunks::<6>().0 {
                 let (Ok(left), Ok(right)) = (unsigned(pair, 0), unsigned(pair, 2)) else {
                     continue;
                 };

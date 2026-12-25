@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 test "$(uname -s -m)" = "Darwin arm64"
 umask 077
 export MACOSX_DEPLOYMENT_TARGET=14.4 CARGO_TARGET_DIR="$(pwd -P)/target"

@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 # Only the two study drivers set the endpoints. Run the built executable
 # before signing so a missing file or listener can never count as denial.
 : "${STUDY_ROOT:?missing control directory}" "${STUDY_PORT:?missing control port}"

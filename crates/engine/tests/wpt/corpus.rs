@@ -22,13 +22,13 @@ pub(super) fn cases() -> Vec<Case> {
     select(
         "color-computed-hex-color.html",
         include_str!("../../../../tests/wpt/color-computed-hex-color.html"),
-        &[25..=30],
+        std::slice::from_ref(&(25..=30)),
     );
-    select(RGB, computed, &[48..=91]);
+    select(RGB, computed, std::slice::from_ref(&(48..=91)));
     select(
         "color-invalid-hex-color.html",
         include_str!("../../../../tests/wpt/color-invalid-hex-color.html"),
-        &[17..=26],
+        std::slice::from_ref(&(17..=26)),
     );
     select(
         "color-invalid-rgb.html",

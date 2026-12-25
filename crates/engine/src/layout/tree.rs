@@ -78,11 +78,11 @@ impl Flow<'_> {
             self.block(before);
         }
         let mut style = inherited.inherit(name);
-        if name == "a" {
-            if let Some(href) = attrs.get("href") {
-                style.link = Some(self.scene.links.len());
-                self.scene.links.push(href.clone());
-            }
+        if name == "a"
+            && let Some(href) = attrs.get("href")
+        {
+            style.link = Some(self.scene.links.len());
+            self.scene.links.push(href.clone());
         }
 
         let first = self.scene.runs.len();

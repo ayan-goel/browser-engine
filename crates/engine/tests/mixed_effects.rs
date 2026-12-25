@@ -46,11 +46,11 @@ fn check(
             focus: None,
         };
         let data = painter.render(scene, &Images::default(), view).unwrap();
-        for (i, pixel) in data.chunks_exact(4).enumerate() {
+        for (i, pixel) in data.as_chunks::<4>().0.iter().enumerate() {
             let x = ((i % view.width) as f64 + 0.5) / scale;
             let y = ((i / view.width) as f64 + 0.5) / scale;
             let (color, link) = expected(x, y);
-            assert_eq!(pixel, color.to_be_bytes(), "scroll {scroll} at {x},{y}");
+            assert_eq!(*pixel, color.to_be_bytes(), "scroll {scroll} at {x},{y}");
             let target = scene
                 .hit_test_scrolled(x, y, scroll)
                 .map(|id| scene.links[id].as_str());

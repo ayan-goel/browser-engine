@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 # The ordinary module must never acquire a larger ceiling through Cargo
 # feature unification. Only this temporary study copy accepts larger HTML.
 mkdir -p target

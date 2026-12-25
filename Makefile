@@ -1,3 +1,5 @@
+include tests/rust/env.mk
+
 HOST := crates/platform-macos
 SWIFT_FLAGS := -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 \
 	-module-cache-path "$(CURDIR)/target/swift-build-cache" -import-objc-header $(HOST)/Reader.h
@@ -12,6 +14,7 @@ run: build
 	./target/debug/Reader
 
 check:
+	python3 -B tests/rust/test_rust.py
 	sh tests/pages.sh
 	python3 tests/documentation.py
 	python3 -B tests/page-study/pressure/test_pair.py

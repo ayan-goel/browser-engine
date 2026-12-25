@@ -3,6 +3,7 @@
 # usage: build.sh <new worker path> <dev|release> [extra cargo features]
 # Leaves the registry cache, ordinary lock and shared target untouched.
 set -eu
+. tests/rust/env.sh
 umask 077
 output=$1
 profile=$2

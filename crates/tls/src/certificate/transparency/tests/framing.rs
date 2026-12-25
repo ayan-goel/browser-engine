@@ -105,9 +105,9 @@ fn only_one_plain_receipt_extension_is_removed() {
     assert!(body.starts_with(&rebuilt.tbs));
     assert_eq!(rebuilt.receipts, b"list");
 
-    assert_eq!(refused(2, &[name.clone()]), Failure::Absent);
+    assert_eq!(refused(2, std::slice::from_ref(&name)), Failure::Absent);
     assert_eq!(refused(1, &[name.clone(), good.clone()]), Failure::Leaf);
-    assert_eq!(refused(2, &[good.clone()]), Failure::Leaf);
+    assert_eq!(refused(2, std::slice::from_ref(&good)), Failure::Leaf);
     assert_eq!(
         refused(2, &[name.clone(), good.clone(), good.clone()]),
         Failure::Leaf

@@ -37,9 +37,14 @@ fn transformed_ink_matches_larger_type_and_twice_wide_columns() {
     let narrow = draw(&mut painter, &normal);
     let pixels = draw(&mut painter, &wide);
     assert!(narrow.iter().any(|&n| n != 255));
-    for (a, b) in narrow.chunks_exact(640).zip(pixels.chunks_exact(640)) {
-        for (src, dst) in a.chunks_exact(4).zip(b.chunks_exact(8)) {
-            assert_eq!(dst, src.repeat(2));
+    for (a, b) in narrow
+        .as_chunks::<640>()
+        .0
+        .iter()
+        .zip(pixels.as_chunks::<640>().0.iter())
+    {
+        for (src, dst) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<8>().0.iter()) {
+            assert_eq!(dst[..], src.repeat(2));
         }
     }
     let big = page("translate(32px,16px) scale(2)", 300);

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Use the same native probe for both local trees. No registry or remote lookups.
 set -eu
+. tests/rust/env.sh
 test "$#" = 2 || { echo 'usage: sh benchmarks/cascade.sh BASE CANDIDATE' >&2; exit 2; }
 export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 GIT_NO_LAZY_FETCH=1
 unset CARGO_TARGET_DIR

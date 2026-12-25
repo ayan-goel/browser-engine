@@ -146,7 +146,9 @@ fn every_spelling_preserves_geometry_marker_pixels_and_cancellation() {
                 [0, 0, 255, 255, 255, 255, 255, 255]
             );
             let ink = pixels
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .enumerate()
                 .any(|(i, p)| i % width < 40 && p[0] == 255 && p[1] < 200);
             assert_eq!(ink, mode == "flow-root list-item");

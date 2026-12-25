@@ -34,7 +34,7 @@ fn circle_inner_edge_and_hit_share_the_same_center() {
     let scene = layout("border:2px solid blue;border-radius:50%");
     for scale in [1, 2] {
         let data = pixels(&scene, scale);
-        for (i, rgba) in data.chunks_exact(4).enumerate() {
+        for (i, rgba) in data.as_chunks::<4>().0.iter().enumerate() {
             let x = (i % (10 * scale)) as f64;
             let y = (i / (10 * scale)) as f64;
             let x = (x + 0.5) / scale as f64;
@@ -47,7 +47,7 @@ fn circle_inner_edge_and_hit_share_the_same_center() {
             } else {
                 [255, 0, 0, 255]
             };
-            assert_eq!(rgba, expected, "{x} {y}");
+            assert_eq!(*rgba, expected, "{x} {y}");
             assert_eq!(scene.hit_test(x, y), (d <= 25.).then_some(0));
         }
     }

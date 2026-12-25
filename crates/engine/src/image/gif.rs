@@ -188,9 +188,9 @@ fn first_image(bytes: &mut &[u8]) -> Result<Option<u8>> {
                 transparent = None;
             }
             0xff => {
-                if block(bytes)?.len() != 11 {
+                let Some(_) = block(bytes)?.as_array::<11>() else {
                     return Err(Malformed);
-                }
+                };
             }
             _ => (),
         }

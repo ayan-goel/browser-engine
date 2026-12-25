@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 # Keep the test-only probe separate from the import-free rendering build.
 export CARGO_TARGET_DIR="$PWD/target"
 guest="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/render_module.wasm"

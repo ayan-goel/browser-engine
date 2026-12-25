@@ -76,7 +76,7 @@ fn scan_header<'a>(
             return Err(Unsupported);
         }
         let mut dc = [None; 3];
-        for (i, pair) in selectors.chunks_exact(2).enumerate() {
+        for (i, pair) in selectors.as_chunks::<2>().0.iter().enumerate() {
             if pair[0] != frame.first_id + i as u8 || pair[1] & 15 != 0 || levels[i][0] != previous
             {
                 return Err(Malformed);

@@ -2,6 +2,7 @@
 # Compile each revision in an independent directory so Cargo cannot reuse
 # the other layout library or guest. Only the interpreter host is shared.
 set -eu
+. tests/rust/env.sh
 base=0428ff9c73c883b50013d36fbd5e7b59f60639a6
 candidate=${1:-HEAD}
 mode=${2:-full}

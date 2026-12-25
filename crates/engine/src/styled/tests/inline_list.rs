@@ -77,14 +77,18 @@ fn empty_marker_link_owns_its_suffix_and_focus_even_without_text() {
     let focused = painter.render(&scene, &images, view).unwrap();
     assert!(
         plain
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .take(20 * 320)
             .enumerate()
             .any(|(i, p)| i % 320 < 20 && p[0] == 255 && p[1] < 200)
     );
     for (i, (a, b)) in plain
-        .chunks_exact(4)
-        .zip(focused.chunks_exact(4))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(focused.as_chunks::<4>().0)
         .enumerate()
     {
         if i % 320 >= 20 || i / 320 >= 20 {

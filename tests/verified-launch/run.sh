@@ -2,6 +2,7 @@
 # Build the real workers, sign them with the existing local development
 # identity and run every launch case. No window, network or user data.
 set -eu
+. tests/rust/env.sh
 test "$(uname -s -m)" = "Darwin arm64"
 case "${1:-}" in
     debug) profile=dev; out=debug; cc=-O0; swift=-Onone; rust=-Copt-level=0 ;;

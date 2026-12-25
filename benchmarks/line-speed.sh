@@ -1,6 +1,7 @@
 #!/bin/sh
 # Run from the candidate checkout. Use only local revisions and cached crates.
 set -eu
+. tests/rust/env.sh
 base=${1:-e06f0ca493405c16ad9dfba0541b113a81b50838}
 # Only the historical ADR 165 base predates line_measure. Every newer
 # comparison must exercise the layout callback on both sides.

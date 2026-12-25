@@ -7,6 +7,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rust"))
+from project_rust import use_project_rust
+
 
 def snapshot(root):
     # Access times can change on open. Contents and directory entries
@@ -62,6 +65,7 @@ def run_study(env):
 
 if sys.argv[1:] not in ([], ["--page"], ["--pressure"]):
     raise SystemExit("Expected no argument, --page or --pressure")
+use_project_rust()
 
 with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="be-host.") as directory:
     root = Path(directory)

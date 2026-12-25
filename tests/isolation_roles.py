@@ -2,7 +2,11 @@
 import json
 import plistlib
 import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "rust"))
+from project_rust import use_project_rust
 
 
 MAC = "aarch64-apple-darwin"
@@ -51,6 +55,7 @@ def check_grants(path, expected):
 
 
 def main():
+    use_project_rust()
     metadata = json.loads(cargo("metadata", "--no-deps", "--format-version", "1"))
     workspace = {package["name"] for package in metadata["packages"]}
     check_graph(workspace, "browser", "browser engine inflate resources")

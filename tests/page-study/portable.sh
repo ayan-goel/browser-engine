@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 test "$(uname -s)" = Linux
 export CARGO_TARGET_DIR="$PWD/target"
 sh tests/page-study/build.sh

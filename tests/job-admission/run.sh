@@ -2,6 +2,7 @@
 # Build the reviewed test overlay only in a fresh tree. Leave the ordinary
 # lock, registry cache, application and target artifacts untouched.
 set -eu
+. tests/rust/env.sh
 umask 077
 export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_NET_OFFLINE=true
 unset CARGO_TARGET_DIR

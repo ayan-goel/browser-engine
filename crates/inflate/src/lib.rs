@@ -116,7 +116,7 @@ impl Decoder {
                 if *cmf & 15 != 8
                     || *cmf >> 4 > 7
                     || byte & 32 != 0
-                    || u16::from_be_bytes([*cmf, byte]) % 31 != 0
+                    || !u16::from_be_bytes([*cmf, byte]).is_multiple_of(31)
                 {
                     return Err(Invalid.into());
                 }

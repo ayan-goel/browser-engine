@@ -1,6 +1,7 @@
 #!/bin/sh
 # Archive both studies together so a passing result names the precise inputs.
 set -eu
+. tests/rust/env.sh
 test "$#" -eq 0
 umask 077
 export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1 CARGO_NET_OFFLINE=true

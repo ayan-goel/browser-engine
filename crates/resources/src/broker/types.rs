@@ -29,7 +29,7 @@ impl RequestId {
         // request in this process. Only uniqueness needs synchronization.
         static NEXT: AtomicU64 = AtomicU64::new(1);
         let serial = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .map_err(|_| BrokerError::IdExhausted)?;
         Ok(Self {
             document: document.unwrap_or(DocumentId(serial)),

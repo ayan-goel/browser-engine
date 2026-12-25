@@ -71,8 +71,10 @@ pub fn measure(
     }
     if pixels.len() != VIEW.width * VIEW.height * 4
         || !pixels
-            .chunks_exact(4)
-            .any(|p| p == [0, 0, 0, 255] || p == [32, 59, 64, 255])
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|p| *p == [0, 0, 0, 255] || *p == [32, 59, 64, 255])
     {
         return Err("missing text ink or incorrect frame size".into());
     }

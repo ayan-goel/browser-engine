@@ -1,6 +1,7 @@
 #!/bin/sh
 # Build only. The Python harness owns the endpoints and runs the controls.
 set -eu
+. tests/rust/env.sh
 test "$(uname -s -m)" = "Darwin arm64"
 : "${STUDY_ROOT:?}" "${STUDY_PORT:?}"
 work=$1

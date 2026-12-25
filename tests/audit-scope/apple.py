@@ -15,10 +15,13 @@ def tool(*args):
 
 
 def setup(target):
-    # Use the installed toolchain binaries directly. Do not inherit build
+    # Use the pinned toolchain binaries directly. Do not inherit build
     # overrides, compiler wrappers, search paths or diagnostics settings.
+    # A caller may name a private crate cache. Read it before the project
+    # selection, which replaces CARGO_HOME with the project's own copy.
     home = Path(os.environ["CARGO_HOME"]).resolve()
-    rust = Path(tool("rustup", "which", "rustc")).parent
+    check.use_project_rust()
+    rust = Path(os.environ["BROWSER_RUST"]) / "bin"
     if any(" " in str(path) for path in [home, target, check.ROOT]):
         raise InputError("Use paths without spaces for Clang dep-info.")
     os.environ.clear()
@@ -29,8 +32,8 @@ def setup(target):
     )
     if (tool("uname", "-m") != "arm64"
             or "host: " + check.MAC not in tool("rustc", "-vV").splitlines()
-            or tool("rustc", "-V") != "rustc 1.88.0 (6b00bc388 2025-06-23)"
-            or tool("cargo", "-V") != "cargo 1.88.0 (873a06493 2025-05-10)"
+            or tool("rustc", "-V") != "rustc 1.100.1 (20ddd0171 2026-11-25)"
+            or tool("cargo", "-V") != "cargo 1.100.1 (3acc79c0c 2026-11-05)"
             or tool("/usr/bin/clang", "--version").splitlines()[0]
             != "Apple clang version 21.0.0 (clang-2100.4.1.1)"
             or tool("xcrun", "--sdk", "macosx", "--show-sdk-version") != "27.2"

@@ -92,14 +92,13 @@ fn references(
     while let Some((id, parent_visible)) = stack.pop() {
         let node = doc.get(id).ok_or(Error::Malformed)?;
         let visible = parent_visible && styles.get(&id).is_none_or(|s| s.display != Display::None);
-        if let NodeKind::Element { name, attributes } = &node.kind {
-            if phase == Phase::Images
-                && visible
-                && name == "img"
-                && let Some(src) = attributes.get("src")
-            {
-                record(src)?;
-            }
+        if let NodeKind::Element { name, attributes } = &node.kind
+            && phase == Phase::Images
+            && visible
+            && name == "img"
+            && let Some(src) = attributes.get("src")
+        {
+            record(src)?;
         }
         // Nothing inside a drawing paints, so nothing there may load.
         if matches!(node.kind, NodeKind::Foreign { .. }) {

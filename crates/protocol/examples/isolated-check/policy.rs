@@ -46,7 +46,7 @@ pub(super) fn check(worker: &Path, broker_path: &Path) {
             let ready = load.paint(worker).unwrap();
             let (address, frame) = ready.commit(Operation::new(41, id, 3).unwrap()).unwrap();
             assert_eq!(address, url);
-            assert!(frame.rgba.chunks_exact(4).any(|p| p != [255; 4]));
+            assert!(frame.rgba.as_chunks::<4>().0.iter().any(|p| *p != [255; 4]));
         } else {
             assert!(matches!(
                 load.paint(worker),

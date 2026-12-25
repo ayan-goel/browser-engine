@@ -77,9 +77,9 @@ fn compare(
     assert_eq!(scene, reference);
     assert_eq!(pixels, frame);
     assert_eq!(pixels.len(), 6 * 4 * 4);
-    for (i, pixel) in pixels.chunks_exact(4).enumerate() {
+    for (i, pixel) in pixels.as_chunks::<4>().0.iter().enumerate() {
         let edge = matches!(i % 6, 0 | 5) || matches!(i / 6, 0 | 3);
         let expected = if edge { outside } else { inside };
-        assert_eq!(pixel, expected, "pixel {i}");
+        assert_eq!(*pixel, expected, "pixel {i}");
     }
 }

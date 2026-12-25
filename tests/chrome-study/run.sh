@@ -2,6 +2,7 @@
 # This target uses only the bundled reader. Keep the study outside the
 # app build and do not activate a window, profile, or network service.
 set -eu
+. tests/rust/env.sh
 test "$(uname -s -m)" = 'Darwin arm64'
 umask 077
 export CARGO_TARGET_DIR="$PWD/target" CARGO_BUILD_JOBS=1

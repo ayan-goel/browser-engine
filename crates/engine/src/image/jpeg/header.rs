@@ -120,7 +120,7 @@ impl<'a> Tables<'a> {
             _ => return Err(Unsupported),
         }
         let mut quant = [&[][..]; 3];
-        for (slot, component) in quant.iter_mut().zip(components.chunks_exact(3)) {
+        for (slot, component) in quant.iter_mut().zip(components.as_chunks::<3>().0) {
             *slot = self
                 .quant
                 .get(component[2] as usize)

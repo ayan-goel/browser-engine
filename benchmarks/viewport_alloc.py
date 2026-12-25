@@ -9,8 +9,8 @@ from statistics import median
 import subprocess
 import sys
 
-from native import MANIFEST, WORK, require
-from viewport import output, source
+from native import MANIFEST, WORK, require, reviewed_compiler
+from viewport import output, source, use_project_rust
 
 STAGES = ("scroll", "layout", "paint", "resize")
 COLUMNS = "# case,phase,iteration,scroll_calls,scroll_bytes,layout_calls,layout_bytes,paint_calls,paint_bytes"
@@ -43,7 +43,7 @@ def parse(report):
     lines = iter(report.splitlines())
     require(re.fullmatch(r"# revision=[a-f0-9]{40} tree=clean utc=\S+", next(lines, "")), "source")
     require(next(lines, "").startswith(("# Linux ", "# Darwin arm64 ")), "host")
-    require(next(lines, "").startswith("# profile=release jobs=1 rustc 1.88.0 "), "compiler")
+    require(reviewed_compiler(next(lines, ""), "# profile=release jobs=1 "), "compiler")
     require(next(lines, "") == "# manifest_sha256=" + sha256(MANIFEST.read_bytes()).hexdigest(), "manifest")
     require(next(lines, "") == COLUMNS, "columns")
     results = {case: case_rows(lines, case) for case in WORK}
@@ -53,6 +53,7 @@ def parse(report):
 
 def capture():
     require(platform.system() == "Linux", "host")
+    use_project_rust()
     os.environ.update(LC_ALL="C", CARGO_INCREMENTAL="0")
     revision = source()
     output("sha256sum", "--check", "--quiet", str(MANIFEST))

@@ -10,7 +10,7 @@ fn exact_joins_match_positioning_on_all_faces() {
     assert!(std::mem::size_of_val(&measure) <= 4096 + 128);
     let prefix = "Wi A To. ".repeat(5);
     for size in [13.7, 0.125, 512.] {
-        for face in 0..8 {
+        for (face, shaper) in painter.faces.iter().enumerate() {
             let font = Font {
                 size,
                 bold: face & 1 != 0,
@@ -32,7 +32,7 @@ fn exact_joins_match_positioning_on_all_faces() {
                 "😀",
             ] {
                 let text = format!("{prefix}{suffix}");
-                let expected = painter.faces[face].shape(&text, size).unwrap().advance;
+                let expected = shaper.shape(&text, size).unwrap().advance;
                 assert_eq!(measure(&text, font).to_bits(), expected.to_bits());
             }
         }
@@ -149,7 +149,7 @@ fn every_scalar_split_matches_full_shaping_even_after_an_in_place_edit() {
     let painter = Painter::new().unwrap();
     let measure = painter.line_measure();
     let sample = "e\u{301}😀 AVA\u{308}\u{301}To q\u{300}\u{304} 😀\u{36f}AV";
-    for face in 0..8 {
+    for (face, shaper) in painter.faces.iter().enumerate() {
         let font = Font {
             size: 17.3,
             bold: face & 1 != 0,
@@ -157,7 +157,7 @@ fn every_scalar_split_matches_full_shaping_even_after_an_in_place_edit() {
             mono: face & 4 != 0,
         };
         let check = |text: &str| {
-            let expected = painter.faces[face].shape(text, font.size).unwrap().advance;
+            let expected = shaper.shape(text, font.size).unwrap().advance;
             assert_eq!(measure(text, font).to_bits(), expected.to_bits());
         };
         let mut buffer = sample.to_owned();

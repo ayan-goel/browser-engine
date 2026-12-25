@@ -2,6 +2,7 @@
 # Instrument disposable Linux archives only. Never time full layout or
 # allocation requests with this extra clock and diagnostic output.
 set -eu
+. tests/rust/env.sh
 export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
 unset CARGO_TARGET_DIR
 mkdir -p target

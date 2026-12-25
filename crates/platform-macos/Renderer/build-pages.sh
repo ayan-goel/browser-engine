@@ -2,6 +2,7 @@
 # Stage the launcher and Raster for inside-out signing by the
 # enclosing offline build. Never overwrite a previously signed service.
 set -eu
+. tests/rust/env.sh
 test "$(uname -s -m)" = "Darwin arm64"
 export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_TARGET_DIR="$PWD/target"
 src=crates/platform-macos/Renderer

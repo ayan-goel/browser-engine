@@ -72,7 +72,10 @@ fn logs_that_no_longer_qualify_refuse_the_leaf() {
         &[operator("One", &[first.clone(), second.clone()])],
         Failure::OneOperator,
     );
-    refused(&[operator("One", &[first.clone()])], Failure::TooFewLogs);
+    refused(
+        &[operator("One", std::slice::from_ref(&first))],
+        Failure::TooFewLogs,
+    );
     let rejected = second.replace("usable", "rejected");
     refused(
         &[operator("One", &[first]), operator("Two", &[rejected])],

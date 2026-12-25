@@ -148,14 +148,14 @@ fn transparent_and_translucent_links_keep_their_hits_after_cancel() {
     let frame = painter.render(&scene, &images, view).unwrap();
     assert_eq!(scene.links, ["save", "reset"]);
     assert_eq!(frame.len(), 8 * 8 * 4);
-    for (i, pixel) in frame.chunks_exact(4).enumerate() {
+    for (i, pixel) in frame.as_chunks::<4>().0.iter().enumerate() {
         let (x, y) = (i % 8, i / 8);
         let expected = match (x, y) {
             (1..=4, 1..=2) => [128, 0, 127, 255],
             (0..=5, 0..=3) => [0, 255, 0, 255],
             _ => [0, 0, 255, 255],
         };
-        assert_eq!(pixel, expected, "{x}, {y}");
+        assert_eq!(*pixel, expected, "{x}, {y}");
         assert_eq!(scene.hit_test(x as f64, y as f64), (x < 6).then_some(y / 4));
     }
 }

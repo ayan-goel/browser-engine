@@ -2,6 +2,7 @@
 # Compare the last pre-positioning engine, integrated layout and candidate.
 # Use independent archives and targets so no library or guest crosses builds.
 set -eu
+. tests/rust/env.sh
 export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
 unset CARGO_TARGET_DIR
 old=4acc212c4144d2ee7ad69b2bb5cb21b1756c909c

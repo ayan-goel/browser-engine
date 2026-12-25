@@ -43,7 +43,7 @@ fn nested_link_reflows_from_one_map_and_recovers_after_cancel() {
             Err(PaintError::Cancelled)
         );
         let frame = painter.render(&scene, &images, view).unwrap();
-        for (i, pixel) in frame.chunks_exact(4).enumerate() {
+        for (i, pixel) in frame.as_chunks::<4>().0.iter().enumerate() {
             let (x, y) = (i % width, i / width);
             let linked = outer_x.contains(&x) && outer_y.contains(&y);
             let expected = if inner_x.contains(&x) && inner_y.contains(&y) {
@@ -53,7 +53,7 @@ fn nested_link_reflows_from_one_map_and_recovers_after_cancel() {
             } else {
                 [255; 4]
             };
-            assert_eq!(pixel, expected, "{width} at {x},{y}");
+            assert_eq!(*pixel, expected, "{width} at {x},{y}");
             assert_eq!(
                 scene.hit_test(x as f64, y as f64),
                 linked.then_some(0),

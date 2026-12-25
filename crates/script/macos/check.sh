@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. tests/rust/env.sh
 test "$(uname -s)" = Darwin && test "$(uname -m)" = arm64
 sw_vers -productVersion
 rustc --version

@@ -20,7 +20,7 @@ impl Frame {
             let row = self.row(y, &columns);
             let constant =
                 (!line.horizontal).then(|| sample(line, document_y, bounds.y, bounds.height));
-            for (x, pixel) in columns.clone().zip(row.chunks_exact_mut(4)) {
+            for (x, pixel) in columns.clone().zip(row.as_chunks_mut::<4>().0) {
                 blend(
                     pixel,
                     constant.unwrap_or_else(|| sample(line, x, bounds.x, bounds.width)),

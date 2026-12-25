@@ -23,6 +23,12 @@ def require(condition, where):
         raise ValueError(f"Invalid native report at {where}")
 
 
+def reviewed_compiler(line, prefix):
+    # Reports taken before ADR 251 stay valid evidence of the older release.
+    # The next pin adds itself here once its timings have been reviewed.
+    return any(f"{prefix}rustc {release} " in line for release in ("1.88.0", "1.100.1"))
+
+
 def check_case(lines, case, unit):
     size, assets, nodes, elements, items, height, narrow, visited = WORK[case]
     require(next(lines, "") == f"# case={case} html_bytes={size} resource_bytes={assets} "
@@ -70,7 +76,7 @@ def check_report(text, revision):
     for field in ("cpu", "memory_kib", "affinity", "cpu0_governor"):
         line = next(lines, "")
         require(line.startswith("# " + field + "="), field)
-    require(" profile=release toolchain=rustc 1.88.0 " in line, "compiler")
+    require(reviewed_compiler(line, " profile=release toolchain="), "compiler")
     digest = sha256(MANIFEST.read_bytes()).hexdigest()
     require(next(lines, "") == "# manifest_sha256=" + digest, "fixtures")
     require(next(lines, "") == "# viewport=1024x480 scale=1 resize_width=320 "

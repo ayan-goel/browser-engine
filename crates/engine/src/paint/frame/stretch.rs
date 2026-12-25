@@ -30,7 +30,7 @@ impl Frame {
             let row = ((y + self.top) as f64 - ink.y) as usize;
             let start = row.min(mask.height - 1) * mask.width;
             let pixels = self.row(y, &columns);
-            for (x, dst) in columns.clone().zip(pixels.chunks_exact_mut(4)) {
+            for (x, dst) in columns.clone().zip(pixels.as_chunks_mut::<4>().0) {
                 let col = ((x as f64 + 0.5 - ink.x) / stretch) as usize;
                 let coverage = mask.alpha[start + col.min(mask.width - 1)];
                 let alpha = (u16::from(a) * u16::from(coverage) + 127) / 255;

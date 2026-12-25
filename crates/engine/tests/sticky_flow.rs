@@ -79,7 +79,7 @@ fn sticky_flow_matrix() {
         let pixels = painter
             .render(&scene, &Images::default(), view(scroll))
             .unwrap();
-        for (row, line) in pixels.chunks_exact(64 * 4).enumerate() {
+        for (row, line) in pixels.as_chunks::<{ 64 * 4 }>().0.iter().enumerate() {
             let point = (row as f64 + 0.5) / 2.;
             let (color, hit) = if (y..y + 4.).contains(&point) {
                 ([0, 0, 255, 255], Some(0))
@@ -88,7 +88,7 @@ fn sticky_flow_matrix() {
             } else {
                 ([255; 4], None)
             };
-            if !line.chunks_exact(4).all(|pixel| pixel == color)
+            if !line.as_chunks::<4>().0.iter().all(|pixel| *pixel == color)
                 || scene.hit_test_scrolled(1., point, scroll) != hit
             {
                 failures.push((extra, scroll, row));
@@ -177,11 +177,11 @@ fn clipped_focused_text_tracks_the_header_and_replays_after_cancel() {
         if let Some(first) = &reference {
             assert!(&frame == first);
         }
-        for (i, pixel) in frame.chunks_exact(4).enumerate() {
+        for (i, pixel) in frame.as_chunks::<4>().0.iter().enumerate() {
             let x = (i % 64) as f64 / 2. + 0.25;
             let y = (i / 64) as f64 / 2. + 0.25;
             let inside = (2.0..9.).contains(&x) && (2.5..10.5).contains(&y);
-            assert_eq!(pixel != [255; 4], inside);
+            assert_eq!(*pixel != [255; 4], inside);
             assert_eq!(scene.hit_test_scrolled(x, y, scroll), inside.then_some(0));
         }
         reference = Some(frame);

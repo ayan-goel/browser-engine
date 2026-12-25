@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/../.."
+. tests/rust/env.sh
 case "${1:-}" in
     debug) profile=; opt=-Onone ;;
     release) profile=--release; opt=-O ;;

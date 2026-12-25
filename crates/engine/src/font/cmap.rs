@@ -17,7 +17,7 @@ impl<'a> Cmap<'a> {
         }
         let records = bytes(table, 4, unsigned(table, 2)? as usize * 8)?;
         let mut bmp = None;
-        for record in records.chunks_exact(8) {
+        for record in records.as_chunks::<8>().0 {
             match (unsigned(record, 0)?, unsigned(record, 2)?) {
                 (0, 0..=4 | 6) | (3, 1 | 10) => {}
                 _ => continue,
@@ -43,7 +43,7 @@ impl<'a> Cmap<'a> {
         } else {
             let data = bytes(data, 0, unsigned(data, 2)? as usize)?;
             let twice = unsigned(data, 6)? as usize;
-            if twice % 2 != 0 || data.len() < 16 + 4 * twice {
+            if !twice.is_multiple_of(2) || data.len() < 16 + 4 * twice {
                 return Err(Malformed);
             }
             (data, twice / 2)
