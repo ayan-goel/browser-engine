@@ -11,7 +11,7 @@ from state import Refused
 
 LIMIT = 4 << 20
 # Both CRL addresses match the pinned certificates and the approval in
-# ADR 241. Keep the fetch targets independent of downloaded certificates,
+# ADR 241. ADR 258 dropped Amazon's policy page, which refuses this tool. Keep the fetch targets independent of downloaded certificates,
 # HTML and response headers.
 # The policy uses GitHub's raw file because the page around it changes on
 # every request and could never match a reviewed digest.
@@ -20,7 +20,6 @@ TARGETS = MappingProxyType({
     "e2m04": ("crl.e2m04.amazontrust.com", "/e2m04.crl"),
     "apple": ("valid.apple.com", "/ct/log_list/current_log_list.json"),
     "schema": ("valid.apple.com", "/ct/log_list/current_log_list_schema.json"),
-    "amazon_policy": ("www.amazontrust.com", "/repository/"),
     "apple_policy": ("raw.githubusercontent.com",
                      "/apple/apple-root-program/main/ct/ct-policy.md"),
 })

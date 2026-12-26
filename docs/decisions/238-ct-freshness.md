@@ -25,7 +25,7 @@ when all of these hold. Any failure ends that source for the day.
   or complete chunks. A body that merely ends with the connection is refused.
 - The existing reservation of one batch per 24 hours, charged beforehand.
 
-These rules apply to all six targets. The root bundle and the framing rule
+These rules apply to every target. The root bundle and the framing rule
 are new. The tool previously used Homebrew's bundle, which the user account
 can write. On the development Mac it also held a root named "Norton trusted
 CA" that Apple's bundle lacks. HTTPS is now the only authority for the list,

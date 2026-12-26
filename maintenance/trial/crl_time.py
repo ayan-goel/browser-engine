@@ -35,6 +35,4 @@ def checked_dates(report, subject, start, now):
         raise SignedRefusal("future", issued, expires)
     if expires <= now:
         raise SignedRefusal("expired", issued, expires)
-    if now - issued >= 86400:
-        raise SignedRefusal("age", issued, expires)
     return issued, expires

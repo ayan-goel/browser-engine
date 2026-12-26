@@ -19,13 +19,19 @@ def verify(role, data, now):
     return dict(issued=NOW, expires=NOW + DAY, number=3, sha256=digest(data))
 
 
+def times(apple, lists):
+    return {"apple": apple, "rootca3": lists, "e2m04": lists}
+
+
 class Review(unittest.TestCase):
     def setUp(self):
         self.review = policy(FILES)
         self.reviews = (self.review,)
 
-    def proof(self, files=FILES, fetched=NOW, now=NOW, reviews=None, crl=verify):
-        return evaluate(files, fetched, now, reviews or (policy(files),), crl)
+    def proof(self, files=FILES, fetched=NOW, now=NOW, reviews=None, crl=verify, lists=None):
+        # The CT list and both revocation lists have times of their own.
+        lists = now if lists is None else lists
+        return evaluate(files, times(fetched, lists), now, reviews or (policy(files),), crl)
 
     def test_no_review_is_configured_and_none_is_implied(self):
         self.assertIsNone(APPROVED)
@@ -35,7 +41,7 @@ class Review(unittest.TestCase):
                  (self.review,) * 4)
         for reviews in wrong:
             with self.assertRaises(Refused):
-                evaluate(FILES, NOW, NOW, reviews, silent)
+                evaluate(FILES, times(NOW, NOW), NOW, reviews, silent)
         for field in ("receipt", "apple_reuse", "amazon_reuse"):
             for value in (None, True, "", "   "):
                 with self.subTest(field=field, value=value), self.assertRaises(Refused):
@@ -81,8 +87,42 @@ class Review(unittest.TestCase):
         restore(saved, lambda: order.append("clock") or NOW, self.reviews, audit)
         self.assertEqual(order, ["clock", "rootca3", "e2m04", "rootca3", "e2m04", "clock"])
 
+    def test_a_list_counts_until_its_own_expiry_but_only_for_a_day_after_our_fetch(self):
+        # A root may sign its list monthly. Its age alone refuses nothing.
+        old = lambda *a: {**verify(*a), "issued": NOW - 40 * DAY, "expires": NOW + 5 * DAY}
+        saved = [self.proof(crl=old)]
+        self.assertEqual(saved[0]["rootca3"]["fetched"], NOW)
+        restore(saved, lambda: NOW + DAY - 1, self.reviews, old)
+        with self.assertRaisesRegex(Refused, "CRL lifetime"):
+            restore(saved, lambda: NOW + DAY, self.reviews, old)
+        for value in (NOW - DAY, NOW + 1, None, True, float(NOW), -1):
+            with self.subTest(value=value), self.assertRaises(Refused):
+                evaluate(FILES, times(NOW, value), NOW, self.reviews, old)
+        # The signed expiry still wins when it comes first.
+        soon = lambda *a: {**verify(*a), "expires": NOW + 60}
+        saved = [self.proof(crl=soon)]
+        restore(saved, lambda: NOW + 59, self.reviews, soon)
+        with self.assertRaisesRegex(Refused, "CRL lifetime"):
+            restore(saved, lambda: NOW + 60, self.reviews, soon)
+        # Every kept list needs a time, and no other file may bring one.
+        for bad in ({"apple": NOW}, {**times(NOW, NOW), "schema": NOW}, {}):
+            with self.assertRaisesRegex(Refused, "incomplete"):
+                evaluate(FILES, bad, NOW, self.reviews, old)
+
+    def test_a_refetched_list_renews_its_day_and_an_older_fetch_never_replaces_it(self):
+        crl = lambda *a: {**verify(*a), "issued": NOW - 9}
+        old = self.proof(fetched=NOW - 5, now=NOW - 1, crl=crl)
+        compare(old, self.proof(crl=crl))
+        new = self.proof(crl=crl, lists=NOW - 2)
+        with self.assertRaisesRegex(Refused, "CRL rollback"):
+            compare(old, new)
+        with self.assertRaisesRegex(Refused, "later than its snapshot"):
+            late = deepcopy(old)
+            late["e2m04"]["fetched"] = NOW
+            restore([late], lambda: NOW, self.reviews, crl)
+
     def test_issuer_limits_are_unchanged(self):
-        for change in ({"issued": NOW - DAY}, {"issued": NOW + 1}, {"expires": NOW}, {"number": -1},
+        for change in ({"issued": NOW + 1}, {"expires": NOW}, {"number": -1},
                        {"sha256": digest(b"other")}):
             with self.subTest(change=change), self.assertRaises(Refused):
                 self.proof(crl=lambda *a: {**verify(*a), **change})

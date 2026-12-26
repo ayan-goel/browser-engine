@@ -64,6 +64,7 @@ def render(page, snapshots):
                   octets("certificate_sha256", 12, pin),
                   f"            list: {evidence(FILES[role])},",
                   octets("list_sha256", 12, current[role]["sha256"]),
+                  f"            fetched: {current[role]['fetched']},",
                   octets("floor", 12, earlier[role]["number"], 20), "        },"]
     return "\n".join(lines + ["    ],", "});", ""])
 
@@ -72,7 +73,8 @@ def agrees(receipt, files, fetched):
     """The receipt was written by the batch itself, before this command."""
     lines = receipt.splitlines()
     wanted = [f"{name} {len(raw)} {digest(raw)}" for name, raw in files.items()]
-    wanted += [f"apple fetched at {fetched}", "Staged one verified offline snapshot", "exit 0"]
+    wanted += [f"{name} fetched at {second}" for name, second in fetched.items()]
+    wanted += ["Staged one verified offline snapshot", "exit 0"]
     if any(lines.count(line) != 1 for line in wanted):
         raise Refused("the receipt describes another batch")
 
@@ -93,7 +95,9 @@ def prepare(state, page, receipt, folder, clock, policies, verify):
     # Repeats every check of the batch: both signatures, all dates, the
     # review and the history. Returned bytes are the only ones written.
     files = restore(state.snapshots, clock, policies, verify)
-    agrees(receipt, files, state.snapshots[0]["ct"]["fetched"])
+    current = state.snapshots[0]
+    fetched = {"apple": current["ct"]["fetched"], **{role: current[role]["fetched"] for role in ISSUERS}}
+    agrees(receipt, files, fetched)
     text = render(page, state.snapshots)
     save(folder, files)
     return text

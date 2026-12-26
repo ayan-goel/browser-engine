@@ -2,6 +2,9 @@
 
 **2026-12-24 · M4 · F03, S03–S04 · Offline component, empty bundle, no recipe**
 
+Since 2026-12-26 [ADR 258](258-first-load-answers.md) counts a revocation list until its
+own expiry for a day after our fetch, and drops Amazon's policy page.
+
 Ayan [accepted](../first-load.md#answers-from-ayan) our CT code as a refusal
 only (Q2) and one day's verified data for the one live load (Q3). This adds
 the two missing offline parts, a reader for Apple's list and a route for the

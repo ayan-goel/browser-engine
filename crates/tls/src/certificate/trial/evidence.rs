@@ -21,6 +21,8 @@ pub(super) struct Evidence {
     pub logs: Snapshot,
     pub status: [Status; 2],
     fetched: u64,
+    /// When each revocation list was fetched, in the order of `status`.
+    listed: [u64; 2],
 }
 
 impl Evidence {
@@ -47,6 +49,7 @@ impl Evidence {
             logs: list.snapshot(Verified::Trial(Checked(())))?,
             status,
             fetched: material.logs.fetched,
+            listed: [root.fetched, authority.fetched],
         };
         evidence.fresh(at)?;
         Ok(evidence)
@@ -60,9 +63,10 @@ impl Evidence {
         if !within(self.fetched, MAX_LIST_AGE) {
             return Err(Refusal::Stale);
         }
-        for status in &self.status {
-            // An issuer may promise a week. The approval is for one day.
-            if !within(status.issued, DAY) || now >= status.expires {
+        for (status, fetched) in self.status.iter().zip(self.listed) {
+            // ADR 258: an issuer's list counts until its own signed expiry,
+            // but only as a copy that we fetched within the last day.
+            if now < status.issued || now >= status.expires || !within(fetched, DAY) {
                 return Err(Refusal::Issued);
             }
         }

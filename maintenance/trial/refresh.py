@@ -12,9 +12,9 @@ import time
 
 from crl_time import SignedRefusal
 from publishers import TARGETS, digest, fetch
-from review import APPROVED, ISSUERS, compare, dates, evaluate
+from review import APPROVED, ISSUERS, SAVED, compare, dates, evaluate
 from snapshots import check_history
-from state import Refused, Store, unique
+from state import KEPT, Refused, Store, unique
 
 
 class PublicText(HTMLParser):
@@ -45,8 +45,8 @@ class PublicText(HTMLParser):
 
 
 def describe(key, data):
-    # Report only bounded public metadata. The schema alone is also kept, as
-    # inert bytes for review. Never save another unreviewed response
+    # Report only bounded public metadata. The schema and policy are also kept,
+    # as inert bytes for review. Never save another unreviewed response
     # or accept operator names, links or publisher text as instructions.
     print(key, len(data), digest(data))
     if key in {"apple", "schema"}:
@@ -85,32 +85,31 @@ def refresh(folder, get, verify, clock):
         if state.snapshots:
             check_history(state.snapshots, APPROVED, verify)
         state.reserve(clock())
-        files = {}
-        fetched = None
+        files, fetched = {}, {}
         for key in TARGETS:
             try:
-                # Date the list from before its request. Time spent waiting
-                # can then only shorten the seven days, never extend them.
+                # Date each list from before its request. Time spent waiting
+                # can then only shorten its use, never extend it.
                 started = clock()
                 raw = get(key)
                 describe(key, raw)
                 if key in ISSUERS:
                     record = verify(key, raw, clock())
                     print(key, "signature and dates accepted", record["issued"], record["expires"])
-                if key == "schema":
+                if key in KEPT:
                     # Before any verdict, so a refused batch can be reviewed.
-                    state.keep_schema(raw)
+                    state.keep(key, raw)
                     print(key, "kept for review")
-                if key == "apple":
-                    fetched = started
-                    print(key, "fetched at", fetched)
+                if key in SAVED:
+                    fetched[key] = started
+                    print(key, "fetched at", started)
                 files[key] = raw
             except (Refused, OSError, ValueError, http.client.HTTPException) as error:
                 print(key, reason(error))
         # Recheck the complete set at a single commit instant. Never publish
         # partial results or revive a prior snapshot after an error.
         now = clock()
-        if now < state.last or (fetched is not None and not state.last <= fetched <= now):
+        if now < state.last or any(not state.last <= start <= now for start in fetched.values()):
             raise Refused("clock rollback")
         if APPROVED is None:
             print("No reviewed CT list fetch and publisher reuse permissions")

@@ -16,7 +16,7 @@ PINS = set(TARGETS) - set(ISSUERS)
 class Policy:
     """One person's review of a set this tool fetched and then discarded.
 
-    pins: SHA-256 of the list, schema and both policies from the receipt.
+    pins: SHA-256 of the list, schema and Apple's policy from the receipt.
     revision: both version numbers printed for that list.
     receipt: where the fetch receipt is recorded, with its UTC time.
     apple_reuse, amazon_reuse: where each publisher's permission is recorded.
@@ -35,7 +35,7 @@ APPROVED = None
 
 
 def key(pins):
-    # A policy page can change while the list does not, so the whole set of
+    # The policy can change while the list does not, so the whole set of
     # pins identifies a review and one list may appear in more than one.
     return tuple(sorted(pins.items()))
 
@@ -90,24 +90,27 @@ def dates(item, now):
         raise Refused("CT list check expired or in the future")
     for role in ISSUERS:
         record = item[role]
-        if (any(type(record[k]) is not int for k in ("issued", "expires", "number"))
-                or record["number"] < 0 or not 0 <= now - record["issued"] < DAY
-                or now >= record["expires"]):
+        if (any(type(record[k]) is not int for k in ("issued", "expires", "number", "fetched"))
+                or record["number"] < 0 or not record["issued"] <= now < record["expires"]
+                # ADR 258: the issuer's own expiry, and a copy we fetched within
+                # the last day. A withdrawn list can then not linger here.
+                or not 0 <= now - record["fetched"] < DAY):
             raise Refused("invalid CRL lifetime or number")
 
 
-def verified_crl(role, raw, now, verify):
+def verified_crl(role, raw, fetched, now, verify):
     try:
         record = verify(role, raw, now)
     except ValueError as error:
         raise Refused("CRL verification failed") from error
     if record["sha256"] != digest(raw):
         raise Refused("different CRL bytes")
-    return {key: record[key] for key in ("number", "issued", "expires", "sha256")}
+    signed = {key: record[key] for key in ("number", "issued", "expires", "sha256")}
+    return {**signed, "fetched": fetched}
 
 
 def evaluate(files, fetched, now, policies, verify):
-    if (set(files) != set(TARGETS)
+    if (set(files) != set(TARGETS) or set(fetched) != SAVED
             or any(type(data) is not bytes or not 0 < len(data) <= LIMIT for data in files.values())):
         raise Refused("incomplete publisher set")
     reviewed(policies)
@@ -116,13 +119,13 @@ def evaluate(files, fetched, now, policies, verify):
     if pins != current.pins:
         raise Refused("unreviewed publisher set")
     checked = Checked(url("apple"), pins["apple"], current.revision.version,
-                      current.revision.asset_version, fetched)
+                      current.revision.asset_version, fetched["apple"])
     matches(checked, files["apple"], current)
     item = {"ct": asdict(checked), "pins": pins, "checked": now}
     if not fresh(observation(item), now):
         raise Refused("CT list check expired or in the future")
     for role in ISSUERS:
-        item[role] = verified_crl(role, files[role], now, verify)
+        item[role] = verified_crl(role, files[role], fetched[role], now, verify)
     dates(item, now)
     item["data"] = {name: b64encode(files[name]).decode("ascii") for name in SAVED}
     return item
@@ -133,8 +136,10 @@ def compare(old, new):
     # may move any issuer or CT watermark backwards, even after expiry.
     for role in ISSUERS:
         left, right = old[role], new[role]
+        same = all(left[k] == right[k] for k in ("number", "issued", "expires", "sha256"))
         if (right["number"] < left["number"] or right["issued"] < left["issued"]
-                or (right["number"] == left["number"] and left != right)):
+                or right["fetched"] < old["checked"]
+                or (right["number"] == left["number"] and not same)):
             raise Refused("CRL rollback or conflicting revision")
     if (not second(old["checked"]) or not second(new["checked"])
             or observation(new).fetched < old["checked"]

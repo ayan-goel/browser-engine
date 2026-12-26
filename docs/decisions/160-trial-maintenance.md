@@ -2,6 +2,9 @@
 
 **2026-12-22 · M4 · F03, S04 · Restricted maintenance only**
 
+Since 2026-12-26 [ADR 258](258-first-load-answers.md) counts a revocation list until its
+own expiry for a day after our fetch, and drops Amazon's policy page.
+
 Ayan approved this specific process at 21:47 ET. It supersedes the
 absence of a maintenance source in [ADR 149](149-personal-audit.md).
 It grants no browser authority. The [tests](150-mac-crypto.md) and
@@ -13,7 +16,7 @@ jobs, per-site queries, OCSP, uploads, application linkage or new grants.
 Use the [standalone command](../verification/network.md#manual-trial-evidence)
 on the development Mac only before an offline trial. Reserve one batch
 per rolling 24 hours before any request, including failed attempts.
-Use only the six fixed [HTTPS targets](../../maintenance/trial/publishers.py).
+Use only the five fixed [HTTPS targets](../../maintenance/trial/publishers.py).
 
 - Amazon Trust Services publishes the Root CA 3 and ECDSA 256 M04 CRLs.
   Ayan approved M04 [in place of M03](241-issuer-m04.md) on 2026-12-24.
@@ -33,7 +36,7 @@ requests. They say nothing about the browser's proposed TLS stack.
 ## Refusal and review
 
 [ADR 159](159-issuer-check.md) checks both immutable issuer pins and
-complete signed lists. Reject a CRL at signed expiry or age 24 hours,
+complete signed lists. Reject a CRL at signed expiry or 24 hours after our fetch,
 whichever comes first. Reject a CT list seven days after our own fetch,
 future dates, changed content under the same revision and regressions of either CRL
 number, issue time, review clock or CT list version. Recheck every
@@ -63,10 +66,10 @@ write debris, malformed history or concurrent writer.
 
 Store the attempt second, and at most the current and previous complete
 verified set of two CRLs and one CT list with their rollback metadata.
-Beside it, keep only the [latest fetched schema](244-live-path-app.md) as
-`schema.json`, mode 0600, for a person to compare with the reader's field
-table. It may come from a refused batch, approves nothing and is never read
-back for a decision. No policy pages, browsing URLs, history or profile identifiers. A new
+Beside it, keep only the latest fetched [schema](244-live-path-app.md) and
+[Apple policy](258-first-load-answers.md) as `schema.json` and `apple_policy.md`, mode
+0600, for a person to read. They may come from a refused batch, approve nothing and
+are never read back for a decision. No other pages, browsing URLs, history or profile identifiers. A new
 attempt cannot treat stale evidence as fresh. The record assumes an
 intact private directory and trusted local clock and code. It cannot
 detect wholesale deletion, restoration of a full older directory or a

@@ -65,7 +65,7 @@ class Freshness(unittest.TestCase):
             self.assertEqual(digest(files[role]), pin)
         pins = {"rootca3": self.pins["root"], "e2m04": self.pins["issuer"]}
         with patch.object(issuers, "_PINS", pins):
-            item = evaluate(files, ISSUE - 5, ISSUE, reviews, issuers.check_crl)
+            item = evaluate(files, dict(apple=ISSUE - 5, rootca3=ISSUE, e2m04=ISSUE), ISSUE, reviews, issuers.check_crl)
             verify = unittest.mock.Mock(wraps=issuers.check_crl)
             restored = restore([item], lambda: ISSUE + 1, reviews, verify)
             for role in pins:
@@ -92,8 +92,8 @@ class Freshness(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
                 folder = Path(temp) / "local"
                 files = inputs()
-                # One reservation, six request starts, two issuer checks, one commit.
-                clock = iter([ISSUE] * 10 + [final])
+                # One reservation, five request starts, two issuer checks, one commit.
+                clock = iter([ISSUE] * 9 + [final])
 
                 def verify(key, data, now):
                     return dict(issued=now, expires=now + 60, number=1, sha256=digest(data))
@@ -115,11 +115,14 @@ class Freshness(unittest.TestCase):
                 issuers.checked_dates(data, "CN=issuer", 0, ISSUE)
             self.assertNotIsInstance(error.exception, issuers.SignedRefusal)
 
-    def test_signed_age_and_expiry_are_distinguishable(self):
+    def test_future_and_expired_lists_are_distinguishable(self):
         self.assertEqual(self.observations("future", ISSUE, "future").issued, ISSUE + 1)
         self.assertEqual(self.observations("short", ISSUE + 60, "expired").expires, ISSUE + 60)
-        age = self.observations("issuer-list", ISSUE + DAY, "age")
-        self.assertEqual((age.issued, age.expires), (ISSUE, ISSUE + 2 * DAY))
+        # A day after its issue a list still counts. It ends when it says so.
+        path, _ = self.pins["issuer-list"]
+        self.assertEqual(issuers.check_crl("e2m04", path.read_bytes(), ISSUE + 2 * DAY - 1)["issued"], ISSUE)
+        late = self.observations("issuer-list", ISSUE + 2 * DAY, "expired")
+        self.assertEqual((late.issued, late.expires), (ISSUE, ISSUE + 2 * DAY))
 
     def test_unverified_data_never_gets_a_signed_time_receipt(self):
         with self.assertRaises(ValueError) as failure:

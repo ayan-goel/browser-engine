@@ -2,6 +2,9 @@
 
 **2026-12-24 · M4 · F03, S03–S04 · Owner decision, offline code only**
 
+Since 2026-12-26 [ADR 258](258-first-load-answers.md) counts a revocation list until its
+own expiry for a day after our fetch, and drops Amazon's policy page.
+
 At 00:38 ET Ayan approved the revocation list (CRL) of Amazon ECDSA 256 M04
 in place of M03's, relayed by the lead's assigning session. The
 [candidate page](../first-load.md#candidate-first-page) has a certificate

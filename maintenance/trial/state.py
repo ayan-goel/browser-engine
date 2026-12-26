@@ -1,7 +1,7 @@
 """One private, serialized record keeps the refresh limit across restarts.
 
-The latest fetched CT schema may lie beside it for a person to read. It is
-review material only. No decision here ever reads it back.
+The latest fetched CT schema and policy may lie beside it for a person to
+read. They are review material only. No decision here ever reads them back.
 """
 import fcntl
 import json
@@ -18,8 +18,9 @@ class Refused(ValueError):
 # a bounded envelope for verification metadata and the rollback record.
 MAX_RECORD = 34 << 20
 RECORD = "record.json"
-SCHEMA = "schema.json"
-MAX_SCHEMA = 4 << 20
+# Fetched files a person compares by eye, by target name.
+KEPT = {"schema": "schema.json", "apple_policy": "apple_policy.md"}
+MAX_KEPT = 4 << 20
 DAY = 86400
 
 
@@ -72,11 +73,12 @@ class Store:
     def _read(self):
         # Losing a previous record must not silently reset the daily limit.
         names = set(os.listdir(self.fd))
-        if names - {SCHEMA} != {RECORD}:
+        kept = names & set(KEPT.values())
+        if names - kept != {RECORD}:
             raise Refused("missing record or interrupted write")
-        if SCHEMA in names:
+        for name in sorted(kept):
             # Refuse a linked or shared copy, though only a person reads it.
-            self._open(SCHEMA, MAX_SCHEMA)
+            self._open(name, MAX_KEPT)
         raw = self._open(RECORD, MAX_RECORD)
         data = json.loads(raw, object_pairs_hook=unique)
         if (not isinstance(data, dict) or set(data) != {"attempt", "snapshots"}
@@ -126,18 +128,18 @@ class Store:
             raise
         os.fsync(self.fd)
 
-    def keep_schema(self, raw):
+    def keep(self, key, raw):
         """Keep the exact fetched bytes for review, and only the latest ones.
 
-        INVARIANT: a kept schema approves nothing. Refresh and restore compare
-        digests with a person's review and never open this file for a decision.
+        INVARIANT: a kept file approves nothing. Refresh and restore compare
+        digests with a person's review and never open these for a decision.
         """
-        if not self.reserved or type(raw) is not bytes or not 0 < len(raw) <= MAX_SCHEMA:
-            raise Refused("no reservation or invalid schema")
-        self._write(SCHEMA, raw)
+        if not self.reserved or type(raw) is not bytes or not 0 < len(raw) <= MAX_KEPT:
+            raise Refused("no reservation or invalid review file")
+        self._write(KEPT[key], raw)
 
-    def schema(self):
-        return self._open(SCHEMA, MAX_SCHEMA)
+    def kept(self, key):
+        return self._open(KEPT[key], MAX_KEPT)
 
     def reserve(self, now):
         # A failed download still consumes the interval. Charge it before

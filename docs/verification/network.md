@@ -874,9 +874,9 @@ The [maintenance procedure](../decisions/160-trial-maintenance.md) is
 separate from the browser. For the offline tests alone, use
 `python3 -IB -m unittest discover -s maintenance/trial` and repeat with
 `-IBO`. Use temporary directories and simulated publisher responses.
-Check concurrent writers, restart after failure, exact age and expiry
+Check concurrent writers, restart after failure, exact fetch age and expiry
 boundaries, rollback, corrupted bytes and incomplete sets.
-[Signed time cases](../decisions/167-crl-time.md) distinguish age and
+[Signed time cases](../decisions/167-crl-time.md) distinguish a future date and
 expiry from a scope failure on verified bytes. Require no authenticated
 time receipt for a wrong key, issuer or malformed date. Simulate expiry
 during verification and a clock change before replacement. In each
@@ -887,7 +887,7 @@ a CRL or the CT list check expires or the clock regresses. Verify the
 order of the clock samples and issuer checks as well.
 
 The [state tests](../../maintenance/trial/test_state.py) also cover the kept
-schema: private, unlinked, replaced whole, never in the record and refused
+schema and policy: private, unlinked, replaced whole, never in the record and refused
 before a batch if anyone changed its permissions. The [bundle tests](../../maintenance/trial/test_bundle.py)
 turn a staged synthetic set into the compiled constant and require that a
 changed receipt, review, signature, date or page leaves no folder behind.

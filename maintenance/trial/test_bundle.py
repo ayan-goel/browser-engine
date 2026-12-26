@@ -10,7 +10,7 @@ from unittest.mock import patch
 from bundle import prepare, render, split
 from publishers import digest
 from refresh import refresh
-from schema import text
+from schema import prose, text
 from state import DAY, Refused, Store
 from synthetic import inputs, policy
 
@@ -86,7 +86,8 @@ class Bundle(unittest.TestCase):
             with self.subTest(page=page), self.assertRaises(Refused):
                 split(page)
 
-    def test_the_schema_is_escaped_for_the_terminal(self):
+    def test_kept_files_are_escaped_for_the_terminal(self):
+        self.assertEqual(prose("# A\n\x1b[2J\r é\u202e".encode()), "# A\n\\x1b[2J\\r \\xe9\\u202e")
         self.assertNotIn("\x1b", text(b'{"title": "\\u001b[2J"}'))
         with self.assertRaises(Refused):
             text(b'{"a": 1, "a": 2}')

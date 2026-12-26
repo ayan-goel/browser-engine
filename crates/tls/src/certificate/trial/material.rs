@@ -32,6 +32,8 @@ pub(super) struct Issuer {
     pub certificate_sha256: [u8; 32],
     pub list: &'static [u8],
     pub list_sha256: [u8; 32],
+    /// The Unix second before our own verified request began (ADR 258).
+    pub fetched: u64,
     /// The highest number seen from this issuer, padded on the left.
     pub floor: [u8; 20],
 }

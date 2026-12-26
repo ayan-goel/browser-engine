@@ -135,7 +135,9 @@ def _metadata(report, now, subject, key, start):
     number = _unsigned(number[1])
     issued = _date(lines[5], "Last Update: ")
     expires = _date(lines[6], "Next Update: ")
-    if not start <= issued <= now < expires or now - issued >= 86400:
+    # The age that counts is the time since our own fetch. ADR 258 trusts a
+    # list until its signed expiry, and the review holds the fetch times.
+    if not start <= issued <= now < expires:
         raise ValueError("CRL outside freshness window")
 
     # INVARIANT: only a direct list with exactly these two noncritical

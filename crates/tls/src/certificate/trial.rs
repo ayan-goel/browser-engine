@@ -40,7 +40,8 @@ pub(super) enum Refusal {
     Status,
     Signature,
     Number,
-    /// A revocation list is from the future, a day old or expired.
+    /// A revocation list is from the future or expired, or we fetched it at
+    /// least a day ago.
     Issued,
     /// A revocation list belongs to another issuer.
     Scope,

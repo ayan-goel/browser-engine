@@ -61,6 +61,7 @@ fn issuer(certificate: &[u8], list: &[u8]) -> Issuer {
         certificate_sha256: pin(certificate),
         list: leak(list),
         list_sha256: pin(list),
+        fetched: ISSUE,
         // The fixture lists carry number two.
         floor: numbered(2),
     }

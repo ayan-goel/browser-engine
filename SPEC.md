@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.10 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.10-trial.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1201,8 +1201,8 @@ before public loading. This approval does not open the gate.
   installed Homebrew OpenSSL 3.6.2 command. Accept one complete DER list
   under 4 MiB for the pinned Amazon Root CA 3 or ECDSA 256 M04 issuer.
   Verify CA and CRL signing usage, issuer, signature, unrestricted scope,
-  number and signed times. Reject future issues, age at or above 24 hours,
-  expiry at equality and unsupported structures. Return staging metadata
+  number and signed times. Reject future issues, expiry at equality and
+  unsupported structures. Return staging metadata
   only. No fetching, persistence, system trust, browser linkage or change
   to mandatory per-path webpki, revocation and CT checks.
   The owner permits an offline, test-only Security.framework evaluation
@@ -1219,8 +1219,8 @@ before public loading. This approval does not open the gate.
   which stops unless every step matches.
   At most one refresh in 24 hours. No background, OCSP, per-site requests,
   browsing data or uploads. Check authenticity, reuse terms and rollback.
-  Reject at signed CRL expiry or 24 hours from issue, whichever comes
-  first. Accept a CT list only from our own verified fetch of the fixed
+  Reject a list at its [signed expiry or 24 hours after our own fetch](docs/decisions/258-first-load-answers.md),
+  whichever comes first. Accept a CT list only from our own verified fetch of the fixed
   Apple URL less than seven days ago. No publication statement is needed.
   Keep only current and previous verified snapshots and a
   rollback record in a private owner-only Mac directory outside profiles.
@@ -1238,7 +1238,7 @@ before public loading. This approval does not open the gate.
   restart and return. A stale list served by Apple or by whoever can speak
   for its host passes if its versions are not lower.
   Recheck every retained set against a unique local review of the list,
-  schema and both policies and against both issuer signatures. Use expired
+  schema and Apple's policy and against both issuer signatures. Use expired
   history only to reject rollback. No reviewed fetch or reuse approval exists.
   This replaces the publication intervals of ADRs [162](docs/decisions/162-ct-age.md)
   and [170](docs/decisions/170-ct-window.md). The [statement search](docs/decisions/237-ct-statement.md)
@@ -1536,6 +1536,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.10-trial.1 | 2026-12-26 | [First-load answers](docs/progress.md#first-load-answers) count a revocation list until its own expiry for a day after our fetch, drop Amazon's policy page and keep Apple's policy privately (M4, F03, S03–S04). Public loading stays off. |
 | 1.10 | 2026-12-26 | [Page details](docs/progress.md#page-details) takes line heights and baselines from fonts, breaks words after hyphens, spreads stretched cards, gives controls and form groups browser defaults and reads every named character (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.09 | 2026-12-26 | [Table widths](docs/progress.md#table-widths) shares a table's width as browsers do, with percentages, declared widths that may shrink and surplus for flexible columns (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.08-floats.1 | 2026-12-26 | [Boxes beside floats](docs/progress.md#boxes-beside-floats) places tables, pictures and independent boxes next to floats, clears one side, and leaves out pictures past the 64th instead of refusing the page (M4, M6, X1, N03, R05–R06, R08–R09, S03, V01–V04). |

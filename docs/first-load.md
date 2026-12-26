@@ -47,11 +47,11 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | 10 | Let the day's verified data reach the broker. Ayan approved it for the one load (Q3), and [the route](decisions/240-trial-evidence.md#the-bundle) exists with an empty bundle. Left: fill it from the reviewed fetch | Trial day |
 | 11 | Repeat the age, rollback and signature checks at the point of use, including the issue time that webpki [ignores](decisions/103-certificate-status.md#fresh-status-remains-open). Done for synthetic data and one compiled page. Left: real lists, their cost and the trial recipe of item 19 | Offline |
 | 12 | Record whether we may keep and use the Apple and Amazon data | Ayan, Q4 |
-| 13 | Get one complete refresh. The [first batch](progress.md#manual-trial-evidence) got HTTP 403 for Amazon's policy page and accepted no revocation list. One missing source refuses the batch, the root's list may be [older than our 24 hours](decisions/241-issuer-m04.md#problems-this-exposed), and Norton may intercept the fetch | Ayan, Q5 |
+| 13 | Get one complete refresh. The [first batch](progress.md#manual-trial-evidence) got HTTP 403 for Amazon's policy page and accepted no revocation list. [Ayan's answers](decisions/258-first-load-answers.md) dropped that page and count a list until its own expiry, for a day after our fetch. Left: two batches and the review between them | Trial day |
 
 The refresh takes two batches at least 24 hours apart. The first is only
 for review. The second must return the same bytes to be kept. Revocation
-lists then last at most 24 hours, so the load must follow within that day.
+lists then last at most 24 hours from our fetch, so the load must follow within that day.
 
 ## 3. The page and the app
 
@@ -98,7 +98,7 @@ Recorded 2026-12-23, 7:37 PM ET, relayed by the lead's assigning session:
 | Q2 | Yes, our CT code may refuse. The audited library keeps the trust decision | Approving a certificate the library rejects |
 | Q3 | Yes, for the one live load on that day | Any other use of the data |
 | Q4 | Yes, private copies are fine | Sharing them |
-| Q5 | Not answered. Nothing about Norton or a new Amazon address is approved | Changing or pausing Norton |
+| Q5 | Amazon's policy page is [no longer required](decisions/258-first-load-answers.md) since 2026-12-26. Nothing about Norton is approved | Changing or pausing Norton |
 | Q6 | Yes, look up a few candidate sites' certificates and headers from the Mac | Loading a page |
 | Q7 | Yes, skip the check between displays of different scale | Skipping any other M2 check |
 | Q8 | Rust may be updated inside the project only | Any macOS update or system install |

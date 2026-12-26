@@ -31,8 +31,8 @@ def _recheck(item, when, policies, verify):
     try:
         checked = observation(item)
         policy = policies[key(item["pins"])]
-        if checked.fetched > item["checked"]:
-            raise Refused("CT check later than its snapshot")
+        if max(checked.fetched, *(item[role]["fetched"] for role in ISSUERS)) > item["checked"]:
+            raise Refused("a fetch later than its snapshot")
         dates(item, when)
     except (AttributeError, KeyError, TypeError) as error:
         raise Refused("incomplete or unreviewed snapshot") from error
@@ -40,7 +40,7 @@ def _recheck(item, when, policies, verify):
     files = {name: _decode(item["data"][name]) for name in SAVED}
     matches(checked, files["apple"], policy)
     for role in ISSUERS:
-        if verified_crl(role, files[role], when, verify) != item[role]:
+        if verified_crl(role, files[role], item[role]["fetched"], when, verify) != item[role]:
             raise Refused("changed CRL evidence")
     return files
 

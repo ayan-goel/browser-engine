@@ -8,6 +8,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## First-load answers
+
+**2026-12-26 · Revision 1.10-trial.1 · M4 · F03, S03–S04**
+
+Ayan said yes to three questions. [ADR 258](decisions/258-first-load-answers.md) counts a
+revocation list until its own expiry for a day after our fetch, in the maintenance
+tool and in the browser's check. Amazon's policy page is no longer fetched, and the
+latest Apple policy stays in the private folder for the review.
+
+All 67 tool tests, four lock tests and 146 TLS tests pass on Linux. They cover
+a list issued 40 days ago, equality at both limits, a fetch time in the future, a
+missing time and one list leaning on the other's fetch. `APPROVED`, the bundle and
+public loading are unchanged: nothing is approved.
+
 ## Page details
 
 **2026-12-26 · Revision 1.10 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

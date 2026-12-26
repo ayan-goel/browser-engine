@@ -32,16 +32,17 @@ def filled(source, page):
     digests = [bytes(int(byte, 16) for byte in re.findall(r"0x([0-9a-f]{2})", row))
                for row in re.findall(r"(?:sha256|floor): \[([^\]]*)\]", block)]
     numbers = [int(value) for value in re.findall(r"(?:fetched|version): (\d+),", block)]
-    if [len(row) for row in digests] != [32, 32, 32, 20, 32, 32, 20] or len(numbers) != 3:
+    if [len(row) for row in digests] != [32, 32, 32, 20, 32, 32, 20] or len(numbers) != 5:
         raise Refused("malformed evidence bundle")
     logs, _, root, root_floor, _, leaf, leaf_floor = digests
-    fetched, version, asset = numbers
+    fetched, version, asset, root_fetched, leaf_fetched = numbers
 
-    def issuer(sha256, floor):
-        return {"sha256": sha256.hex(), "number": int.from_bytes(floor, "big")}
+    def issuer(sha256, floor, second):
+        return {"sha256": sha256.hex(), "number": int.from_bytes(floor, "big"), "fetched": second}
 
     snapshot = {"ct": dict(sha256=logs.hex(), fetched=fetched, version=version, asset_version=asset),
-                "rootca3": issuer(root, root_floor), "e2m04": issuer(leaf, leaf_floor)}
+                "rootca3": issuer(root, root_floor, root_fetched),
+                "e2m04": issuer(leaf, leaf_floor, leaf_fetched)}
     # Rendering again covers every byte of the block, the page included.
     if render(page, [snapshot]) != block:
         raise Refused("the evidence bundle names another page or was edited")

@@ -57,19 +57,21 @@ class Lifecycle(unittest.TestCase):
     def test_the_schema_is_private_replaced_and_never_part_of_the_record(self):
         with Store(self.folder) as store:
             with self.assertRaises(Refused):
-                store.keep_schema(b"before any reservation")
+                store.keep("schema", b"before any reservation")
             store.reserve(86400)
             for bad in (b"", "text", b"x" * ((4 << 20) + 1)):
                 with self.assertRaises(Refused):
-                    store.keep_schema(bad)
-            store.keep_schema(b"first")
-            store.keep_schema(b"second\x1b[2J")
+                    store.keep("schema", bad)
+            with self.assertRaises(KeyError):
+                store.keep("record.json", b"{}")
+            store.keep("schema", b"first")
+            store.keep("schema", b"second\x1b[2J")
         kept = self.folder / "schema.json"
         self.assertEqual(sorted(os.listdir(self.folder)), ["record.json", "schema.json"])
         self.assertEqual((kept.stat().st_mode & 0o777, kept.stat().st_nlink), (0o600, 1))
         self.assertNotIn(b"second", (self.folder / "record.json").read_bytes())
         with Store(self.folder) as store:
-            self.assertEqual((store.schema(), store.last), (b"second\x1b[2J", 86400))
+            self.assertEqual((store.kept("schema"), store.last), (b"second\x1b[2J", 86400))
         # A shared, linked or lone copy stops the next batch before any request.
         kept.chmod(0o644)
         with self.assertRaises(Refused), Store(self.folder):

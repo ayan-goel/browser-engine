@@ -9,6 +9,20 @@ fn at(approved: &Approved, fetched: u64, now: u64) -> std::result::Result<(), ad
     approved.after(|material| material.logs.fetched = fetched)
 }
 
+/// Judges at `now` with both revocation lists fetched at `fetched`.
+fn listed(
+    approved: &Approved,
+    fetched: u64,
+    now: u64,
+) -> std::result::Result<(), admission::Refusal> {
+    NOW.set(now);
+    approved.after(|material| {
+        for issuer in &mut material.issuers {
+            issuer.fetched = fetched;
+        }
+    })
+}
+
 #[test]
 fn the_log_list_expires_seven_days_after_our_fetch() {
     let approved = Approved::new();
@@ -18,14 +32,29 @@ fn the_log_list_expires_seven_days_after_our_fetch() {
 }
 
 #[test]
-fn a_revocation_list_lasts_less_than_one_day_from_its_issue() {
+fn a_revocation_list_lasts_less_than_one_day_from_our_fetch() {
     let approved = Approved::new();
-    let fetched = ISSUE - DAY;
-    // The lists themselves promise two days.
-    assert_eq!(at(&approved, fetched, ISSUE + DAY - 1), Ok(()));
-    for now in [ISSUE - 1, ISSUE + DAY] {
-        assert_eq!(at(&approved, fetched, now), evidence(Refusal::Issued));
+    assert_eq!(listed(&approved, ISSUE, ISSUE + DAY - 1), Ok(()));
+    for (fetched, now) in [(ISSUE, ISSUE + DAY), (ISSUE + 1, ISSUE)] {
+        let result = listed(&approved, fetched, now);
+        assert_eq!(result, evidence(Refusal::Issued));
     }
+    // Neither list may lean on the fetch of the other.
+    for index in 0..2 {
+        NOW.set(ISSUE + DAY);
+        let result = approved.after(|material| material.issuers[index].fetched = ISSUE + DAY);
+        assert_eq!(result, evidence(Refusal::Issued));
+    }
+}
+
+#[test]
+fn an_old_list_counts_until_its_own_signed_expiry() {
+    let approved = Approved::new();
+    // The lists promise two days. A copy fetched just now adds none.
+    let last = ISSUE + 2 * DAY - 1;
+    assert_eq!(listed(&approved, last, last), Ok(()));
+    let result = listed(&approved, last, last + 1);
+    assert_eq!(result, evidence(Refusal::Issued));
 }
 
 #[test]

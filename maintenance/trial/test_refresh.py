@@ -50,7 +50,8 @@ class Refresh(unittest.TestCase):
             with Store(Path(temp) / "a") as store:
                 # The two CRL requests take ten seconds before this one starts.
                 item = store.snapshots[0]
-                self.assertEqual((item["ct"]["fetched"], item["checked"]), (123 * DAY + 10, 123 * DAY + 30))
+                self.assertEqual((item["ct"]["fetched"], item["checked"]), (123 * DAY + 10, 123 * DAY + 25))
+                self.assertEqual([item[k]["fetched"] for k in ("rootca3", "e2m04")], [123 * DAY, 123 * DAY + 5])
 
             # Step the clock forward for the list request, then back again.
             start = 200 * DAY
@@ -74,11 +75,14 @@ class Refresh(unittest.TestCase):
             self.assertEqual(calls, list(TARGETS))
             with Store(Path(temp) / "a") as store:
                 self.assertEqual((store.last, store.snapshots), (123 * DAY, []))
-                # The refused batch leaves its schema, and nothing else, to read.
-                self.assertEqual(store.schema(), files["schema"])
-            self.assertEqual({p.name for p in (Path(temp) / "a").iterdir()}, {"record.json", "schema.json"})
+                # The refused batch leaves two files, and nothing else, to read.
+                for key in ("schema", "apple_policy"):
+                    self.assertEqual(store.kept(key), files[key])
+            self.assertEqual({p.name for p in (Path(temp) / "a").iterdir()}, {"record.json", "schema.json",
+                                                                             "apple_policy.md"})
             # The receipt carries every value a reviewer has to copy.
-            for text in (digest(files["apple"]), "version 525", "assetVersion 33", f"fetched at {123 * DAY}"):
+            for text in (digest(files["apple"]), "version 525", "assetVersion 33", f"apple fetched at {123 * DAY}",
+                         f"rootca3 fetched at {123 * DAY}", f"e2m04 fetched at {123 * DAY}"):
                 self.assertIn(text, output.getvalue())
 
     def test_failed_attempt_charges_day_and_keeps_prior_snapshot(self):

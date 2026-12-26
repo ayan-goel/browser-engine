@@ -238,6 +238,7 @@
 | [255 · Boxes beside floats](255-beside-floats.md) | Offline fixtures | M4, M6, R05–R06, R08–R09, X1, N03, S03, V01–V04, room next to floats, clearing one side and pages with more than 64 pictures |
 | [256 · Table widths](256-table-widths.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, percentage, declared and flexible columns, surplus, column groups and wide cells |
 | [257 · Page details](257-page-details.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, baselines, breaks inside words, stretched contents, form groups and character references |
+| [258 · First-load answers](258-first-load-answers.md) | Owner decision | M4, F03, S03–S04, revocation lists until their own expiry, one policy source fewer and a kept policy copy |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

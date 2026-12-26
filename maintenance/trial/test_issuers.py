@@ -75,9 +75,9 @@ class IssuerTests(unittest.TestCase):
     def test_signed_boundaries(self):
         self.assertEqual(self.check("future", ISSUED + 1)["issued"], ISSUED + 1)
         self.assertEqual(self.check("short", ISSUED + 59)["expires"], ISSUED + 60)
-        self.assertEqual(self.check(now=ISSUED + DAY - 1)["issued"], ISSUED)
+        self.assertEqual(self.check(now=ISSUED + 2 * DAY - 1)["issued"], ISSUED)
         for name, offset in (("future", 0), ("issuer-list", -1), ("short", 60),
-                             ("short", 61), ("issuer-list", DAY), ("root-list", DAY + 1)):
+                             ("short", 61), ("issuer-list", 2 * DAY), ("root-list", 2 * DAY + 1)):
             signer = "root" if name == "root-list" else "issuer"
             with self.subTest(name=name, offset=offset), self.assertRaises(ValueError):
                 self.check(name, ISSUED + offset, signer)

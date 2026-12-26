@@ -34,7 +34,7 @@ class Ready(unittest.TestCase):
             shutil.copy(ROOT / target.relative_to(self.root), target)
         snapshot = {"ct": dict(sha256=ready.digest(BYTES["apple"]), fetched=9, version=525, asset_version=33)}
         for name in ("rootca3", "e2m04"):
-            snapshot[name] = dict(sha256=ready.digest(BYTES[name]), number=300)
+            snapshot[name] = dict(sha256=ready.digest(BYTES[name]), number=300, fetched=8)
         self.block = ready.render(PAGE, [snapshot])
         material.write_text("// before\n" + self.block)
         git(self.root, "init", "-q")

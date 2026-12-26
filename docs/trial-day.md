@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-24 · Revision 1.01-live.1 · M4 · Not ready to run**
+**2026-12-26 · Revision 1.10-trial.1 · M4 · Batch 1 allowed, nothing later**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -12,12 +12,11 @@ nothing and report it. A failed batch still uses up its 24 hours.
 
 ## Stop here today
 
-Do not start step 1 until every row is closed in a reviewed commit.
+The batches of steps 1 to 8 may run. Do not start step 9 until every row is closed
+in a reviewed commit.
 
 | Open | Why it stops the trial |
 | --- | --- |
-| Amazon's policy page answered HTTP 403 | Every batch needs all six sources. Ayan has not answered [Q5](first-load.md#questions-for-ayan) |
-| The policy pages of a batch cannot be read afterwards | Step 7 needs the exact terms, and only their digest and a few lines remain. The schema is kept since [ADR 244](decisions/244-live-path-app.md) |
 | The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
 | Self-audit, versions and signed checks | Items 4, 5 and 21 to 24 |
 
@@ -53,7 +52,7 @@ Expect exactly `same`. Stop if any file is listed.
 shasum -a 256 -c crates/tls/tests/issuers/SHA256SUMS tests/ct-reference/SHA256SUMS
 ```
 
-Expect `Ran 65 tests`, then `OK`, then three lines ending in `: OK`.
+Expect `Ran 67 tests`, then `OK`, then three lines ending in `: OK`.
 
 **3. Private record and daily limit.** This prints no evidence.
 
@@ -65,8 +64,8 @@ print("snapshots",len(r["snapshots"]),"due",time.time()-r["attempt"]>=86400)'
 ```
 
 Expect `record.json`, a line starting `drwx------`, the line `-rw------- 1`
-and `snapshots 0 due True`. From the second batch on, `schema.json` is listed
-too. Stop on any other file, permission or count.
+and `snapshots 0 due True`. From the second batch on, `apple_policy.md` and
+`schema.json` are listed too. Stop on any other file, permission or count.
 
 **4. Clock.** Run `date -u` and compare it with a phone. Stop if they differ
 by more than a minute. Do not change the clock.
@@ -127,8 +126,10 @@ Expect these lines. Capitals stand for a value that varies.
 ```text
 rootca3 SIZE SHA256
 rootca3 signature and dates accepted ISSUED EXPIRES
+rootca3 fetched at SECOND
 e2m04 SIZE SHA256
 e2m04 signature and dates accepted ISSUED EXPIRES
+e2m04 fetched at SECOND
 apple SIZE SHA256
 apple fields ['assetVersion', 'operators', 'version']
 apple version VERSION
@@ -137,10 +138,9 @@ apple fetched at SECOND
 schema SIZE SHA256
 schema fields [NAMES]
 schema kept for review
-amazon_policy SIZE SHA256
-amazon_policy policy notices [TEXT]
 apple_policy SIZE SHA256
 apple_policy policy notices [TEXT]
+apple_policy kept for review
 No reviewed CT list fetch and publisher reuse permissions
 No new snapshot accepted. unreviewed CT list or reuse terms
 exit 1
@@ -151,7 +151,6 @@ print its own version lines.
 
 | Line | Meaning | Do |
 | --- | --- | --- |
-| `refused (age)` on `rootca3` | The root's list is over a day old | Stop. Our [24-hour rule](decisions/241-issuer-m04.md#problems-this-exposed) may be impossible to meet. Ask Ayan. Never relax it here |
 | `refused (…)` or `CRL …` on either list | Expired, future or outside our profile | Stop |
 | `HTTP 403` or another status | The publisher refused | Stop |
 | `SSLCertVerificationError` | Norton or something else may be intercepting | Stop. Do not pause Norton |
@@ -160,28 +159,27 @@ print its own version lines.
 | `version` below 525 or `assetVersion` below 33 | Older than the first batch | Stop |
 | `Staged one verified offline snapshot` | A review already exists | Stop. The source is not the reviewed one |
 
-**7. Review.** Print the kept schema. This reads one private file.
+**7. Review.** Print the kept schema and policy. Each reads one private file.
 
 ```sh
 /opt/homebrew/bin/python3 -IB maintenance/trial/schema.py | less
+/opt/homebrew/bin/python3 -IB maintenance/trial/schema.py policy | less
 ```
 
-Expect a first line that equals the receipt's `schema SIZE SHA256` line. Stop
-if it differs. A person then compares the schema with the
-[field table](decisions/240-trial-evidence.md#reading-the-list), reads both
-policies and copies the digests and versions into one
+Expect first lines that equal the receipt's `schema` and `apple_policy` lines. Stop
+if one differs. A person then compares the schema with the
+[field table](decisions/240-trial-evidence.md#reading-the-list), reads the
+policy and copies the digests and versions into one
 [`APPROVED` entry](decisions/238-ct-freshness.md#what-a-reviewer-must-fill-in).
 This goes in its own reviewed commit, which also changes the test that
 requires `None`. That commit becomes `REVIEWED`. Stop if anything is unclear.
-**The two policies are not kept, so their exact text still cannot be read
-from a batch.**
 
 ## Batch 2, on the trial day
 
 **8. Fetch again,** at least 24 hours after batch 1. Repeat steps 1 to 5,
 where step 2 prints the test count of the new commit. Then run step 6 once.
-Expect the same lines with the same digests for `apple`, `schema` and both
-policies, but without the last three. The end must be:
+Expect the same lines with the same digests for `apple`, `schema` and
+`apple_policy`, but without the last three. The end must be:
 
 ```text
 Staged one verified offline snapshot
@@ -195,7 +193,7 @@ batch 1 starts over. Then find the deadline.
 /opt/homebrew/bin/python3 -IB -c 'import json,pathlib,time
 s=json.loads((pathlib.Path.home()/"Library/BrowserEngineTrialEvidence/record.json").read_text())["snapshots"]
 c=s[0]; ends=[c["ct"]["fetched"]+604800]
-for k in ("rootca3","e2m04"): ends+=[c[k]["issued"]+86400,c[k]["expires"]]
+for k in ("rootca3","e2m04"): ends+=[c[k]["fetched"]+86400,c[k]["expires"]]
 print("snapshots",len(s)); print("minutes left",int(min(ends)-time.time())//60)'
 ```
 

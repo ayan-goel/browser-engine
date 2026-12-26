@@ -1,4 +1,4 @@
-"""Show the kept CT schema to a reviewer. Reads one private file, no network."""
+"""Show a kept CT schema or policy to a reviewer. Reads one private file, no network."""
 import json
 import os
 from pathlib import Path
@@ -15,9 +15,18 @@ def text(raw):
     return json.dumps(document, indent=1, ensure_ascii=True)
 
 
+def prose(raw):
+    """The policy is Markdown. Escape everything but its line breaks."""
+    return "\n".join(line.encode("unicode_escape").decode("ascii") for line in raw.decode("utf-8").split("\n"))
+
+
+SHOWN = {(): ("schema", text), ("policy",): ("apple_policy", prose)}
+
+
 def main():
-    if len(sys.argv) != 1:
-        raise SystemExit("Expected no arguments")
+    if tuple(sys.argv[1:]) not in SHOWN:
+        raise SystemExit("Expected no arguments, or policy")
+    key, show = SHOWN[tuple(sys.argv[1:])]
     home = Path(pwd.getpwuid(os.getuid()).pw_dir)
     folder = home / "Library/BrowserEngineTrialEvidence"
     if not folder.is_dir():
@@ -25,13 +34,13 @@ def main():
         raise SystemExit("No batch has run")
     try:
         with Store(folder) as state:
-            raw = state.schema()
+            raw = state.kept(key)
         # Compare this line with the receipt before reading any further.
-        print("schema", len(raw), digest(raw))
-        print(text(raw))
+        print(key, len(raw), digest(raw))
+        print(show(raw))
     except (Refused, ValueError, RecursionError) as error:
         reason = str(error) if isinstance(error, Refused) else type(error).__name__
-        raise SystemExit("No schema to review. " + reason) from None
+        raise SystemExit("Nothing to review. " + reason) from None
 
 
 if __name__ == "__main__":
