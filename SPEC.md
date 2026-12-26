@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.05 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.06-margins.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)

@@ -21,6 +21,11 @@ paragraphs and headings inside items, headers and quotes. A separate matrix
 fixes [39 original pages](../tests/compat/margin_joining.md) at coordinates that
 Chrome shares. On 600 random pages the differences fell from 329 to 9.
 
+At `5dad8ea` two clean Mac builds [agreed on the guest](decisions/139-apple-inputs.md)
+and the [signed composition](decisions/140-signed-evidence.md) passed. Two
+benchmark pages got [16 px shorter](decisions/254-joined-margins.md#result),
+and their pinned heights moved after review.
+
 ## Lists and a safer script engine
 
 **2026-12-25 · Revision 1.05 · M5, M6 · J01–J03, X1, R05–R09, S01–S04**
