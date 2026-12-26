@@ -73,7 +73,7 @@ fn work_that_only_a_plain_frame_can_afford_is_refused_when_dense() {
     // This box mixes every pixel on its own, so four times the pixels cost
     // four times the fuel. The session then asks for the plain frame.
     let mut request = prose();
-    request.html = "<style>body{margin:0}div{height:256px;\
+    request.html = "<style>body{margin:0}div{height:400px;\
         background:linear-gradient(to right,rgba(9,9,9,.1),rgba(200,9,9,.1))}</style>"
         .bytes()
         .chain("<div></div>".bytes())

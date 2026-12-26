@@ -44,6 +44,9 @@ At the largest document, 64 KiB, the largest frame of 2,048 × 2,048 used at
 most 334.7 million fuel units and 75.4 MB of guest memory at 2×. A box of
 2,048 × 512 frame pixels with a translucent horizontal gradient ran out of fuel, while
 its 1× frame used 137.6 million. The trial checks load such a page.
+On 2026-12-26 a rebuilt guest painted that box just inside the ceiling, with
+the cutoff near 2,048 × 580. The test now uses the 400 px box of the trial
+checks, well past it. The ceiling and the refusal did not change.
 
 ## Background
 
