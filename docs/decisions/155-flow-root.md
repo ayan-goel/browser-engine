@@ -54,6 +54,7 @@ child margins in this engine. General parent-child collapse, including
 collapse through nested empty blocks, requires a separate review of
 ancestor positioning and the retained fixture geometry. No floats,
 clearance, positioning or new inline formatting contexts.
+[ADR 254](254-joined-margins.md) later adds it.
 
 A linked flow root owns the whole principal border box, including gaps
 around children. Emit a transparent hit region when no background or

@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-from native import EARLIER, UNMARKED, WORK, baseline, check_report, current
+from native import EARLIER, SEPARATE, UNMARKED, WORK, baseline, check_report, current, scroll_offset
 
 ROOT = Path(__file__).parent
 RAW = (ROOT / "results/linux-6c96917-a.txt").read_text()
@@ -28,13 +28,16 @@ class Baseline(unittest.TestCase):
             current(RAW)
 
     def test_each_whole_baseline_is_recognized(self):
-        for work in (WORK, UNMARKED, EARLIER):
+        for work in (WORK, SEPARATE, UNMARKED, EARLIER):
             _, _, nodes, _, items, *_ = work["index"]
-            for label in ("items", "wide_items"):
-                report = f"# head\n# case=index nodes={nodes} html=1\n# {label}={items} height=1\n"
+            height = work["guide"][5]
+            for label, place in (("items", f"height={height}"),
+                                 ("wide_items", f"offset={scroll_offset(height)}")):
+                report = f"# case=index nodes={nodes} \n# {label}={items} \n# case=guide {place} \n"
                 self.assertIs(baseline(report), work)
-        # An unknown pair falls back to the current counts, which refuse it.
-        self.assertIs(baseline("# case=index nodes=110 \n# items=37 height=1\n"), WORK)
+        # Any other mix falls back to the current counts, which refuse it.
+        mixed = "# case=index nodes=108 \n# items=34 \n# case=guide offset=29 \n"
+        self.assertIs(baseline(mixed), WORK)
 
     def test_darwin_units(self):
         converted = RAW.replace("# os=Linux ", "# os=Darwin ").replace("peak_rss_kib", "peak_rss_bytes")

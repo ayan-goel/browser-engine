@@ -30,7 +30,7 @@ impl<'a> Grid<'a> {
             owner.style,
             &flow.scene,
             (Some(width), None),
-            true,
+            boxes::Ahead::Separate,
         );
         start.share_spare(&mut child, &flow.block, owner.style, share);
         if self.captions.is_empty() {
@@ -81,8 +81,13 @@ impl<'a> Captions<'a> {
                 .owner
                 .expect("captions always have an explicit style");
             let dimensions = flow.block.dimensions(owner.style, Phase::Place);
-            let (start, child) =
-                BoxStart::open(&mut flow.block, owner.style, &flow.scene, dimensions, true);
+            let (start, child) = BoxStart::open(
+                &mut flow.block,
+                owner.style,
+                &flow.scene,
+                dimensions,
+                boxes::Ahead::Separate,
+            );
             let wrapper = std::mem::replace(&mut flow.block, child);
             owner.locate(flow);
             self.active = Some((start, wrapper, owner));

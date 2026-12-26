@@ -4,76 +4,14 @@ pub(super) fn px(value: Length, basis: f64) -> Option<f64> {
     value.pixels(Some(basis))
 }
 
+mod block;
 mod decoration;
+mod leading;
 mod share;
+use block::Edge;
+pub(super) use block::{Block, Margins};
 pub(super) use decoration::{background, decorate, fill, paint_edges};
-
-// A sum loses information when another signed margin joins an empty
-// sibling chain. Keep both extremes until a box or line separates them.
-#[derive(Default, Clone, Copy)]
-struct Margins {
-    positive: f64,
-    negative: f64,
-}
-
-impl Margins {
-    fn include(&mut self, value: f64) {
-        self.positive = self.positive.max(value);
-        self.negative = self.negative.min(value);
-    }
-}
-
-pub(super) struct Block {
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: Option<f64>,
-    // None allows this box's own margins to adjoin until its first
-    // line or block. An independent context always separates them.
-    pending: Option<Margins>,
-    pub line_height: f64,
-}
-
-impl Block {
-    pub fn viewport(width: f64) -> Self {
-        Self {
-            x: 0.,
-            y: 0.,
-            width,
-            height: None,
-            pending: Some(Margins::default()),
-            line_height: 0.,
-        }
-    }
-
-    pub(super) fn dimensions(&self, style: &Computed, phase: Phase) -> (Option<f64>, Option<f64>) {
-        // With two auto axes there is no declaration to convert, even
-        // under border-box. Placement still applies padding and borders.
-        if style.auto_dimensions() {
-            return (None, None);
-        }
-        let basis = Some(self.width);
-        let declared = (
-            style.width().pixels(basis),
-            style.height().pixels(self.height),
-        );
-        let (width, height) = style.content_size(basis, declared);
-        (
-            width.map(|w| phase.width_range(style, self.width).fit(w)),
-            height.map(|h| style.height_range(self.width, self.height).fit(h)),
-        )
-    }
-
-    pub fn next_y(&self) -> f64 {
-        let gap = self.pending.unwrap_or_default();
-        self.y + (gap.positive + gap.negative)
-    }
-
-    pub fn gap(&mut self) {
-        self.y = self.next_y();
-        self.pending = Some(Margins::default());
-    }
-}
+pub(super) use leading::{Ahead, Leading};
 
 pub(super) struct BoxStart {
     pub first: usize,
@@ -82,6 +20,8 @@ pub(super) struct BoxStart {
     pub left: f64,
     pub y: f64,
     pub width: f64,
+    // The last margin inside meets this box's own bottom margin.
+    joins_end: bool,
 }
 
 impl BoxStart {
@@ -90,17 +30,14 @@ impl BoxStart {
         style: &Computed,
         scene: &Scene,
         (declared_width, height): (Option<f64>, Option<f64>),
-        independent: bool,
+        ahead: Ahead,
     ) -> (Self, Block) {
         let width = parent.width;
         let (m, p) = style.block_edges(width);
         let b = style.border_width;
         // Leave the parent's cursor at the previous border edge until
         // close. An empty ordinary block can extend this same margin.
-        parent
-            .pending
-            .get_or_insert_default()
-            .include(m.top.unwrap_or_default());
+        parent.pending.include(m.top.unwrap_or_default());
         let left = p.left + b.left;
         let right = p.right + b.right;
         let top = p.top + b.top;
@@ -120,16 +57,25 @@ impl BoxStart {
             (Some(left), _) => left,
         };
         let x = parent.x + offset;
-        let y = parent.next_y();
+        let open = match ahead {
+            Ahead::Separate => None,
+            Ahead::Joins(margins) => Some(margins),
+        };
+        let inside = open.filter(|_| top <= 0.);
+        let y = parent.border_top(inside.unwrap_or_default());
         let floor = style.height_range(width, parent.height).min;
-        let separated =
-            independent || top > 0. || bottom > 0. || height.is_some_and(|h| h > 0.) || floor > 0.;
+        let ends = open.is_some() && bottom <= 0.;
+        let through = ends && floor <= 0. && height.is_none_or(|h| h <= 0.);
         let child = Block {
             x: x + left,
             y: y + top,
             width: inner,
             height,
-            pending: separated.then(Margins::default),
+            pending: Margins::default(),
+            edge: match inside {
+                Some(_) => Edge::Leading { through },
+                None => Edge::Passed,
+            },
             line_height: style.line_height,
         };
         (
@@ -140,6 +86,7 @@ impl BoxStart {
                 left: x,
                 y,
                 width: inner + left + right,
+                joins_end: ends && height.is_none(),
             },
             child,
         )
@@ -190,13 +137,24 @@ impl BoxStart {
         let margin = px(style.bottom_margin(), parent.width).unwrap_or(0.);
         let marked = style.display.is_list_item()
             && style.list_style_type != crate::css::ListStyleType::None;
-        if child.pending.is_none() && !marked {
-            parent.pending.get_or_insert_default().include(margin);
+        if child.edge == (Edge::Leading { through: true }) && !marked {
+            parent.pending.join(child.pending);
+            parent.pending.include(margin);
             return None;
         }
-        // Finish the inner margin before measuring auto height. Only
-        // the box's own bottom margin belongs to the following sibling.
-        child.gap();
+        let mut next = Margins::default();
+        // An auto height ends at the last child's border edge when nothing
+        // separates its margin from this box's own. Otherwise the inner
+        // margin counts, and only the own one belongs to the next sibling.
+        // A limit that changes the height separates them too.
+        if self.joins_end
+            && !child.is_leading()
+            && self.used_height(child.y - self.top, parent, style) == child.y - self.top
+        {
+            next = child.pending;
+        } else {
+            child.gap();
+        }
         if marked {
             child.y = child.y.max(self.top + style.line_height);
         }
@@ -205,9 +163,9 @@ impl BoxStart {
             .unwrap_or_else(|| self.used_height(child.y - self.top, parent, style));
         let bottom = self.top + height.max(0.) + self.bottom;
         parent.y = bottom;
-        let mut next = Margins::default();
         next.include(margin);
-        parent.pending = Some(next);
+        parent.pending = next;
+        parent.edge = Edge::Passed;
         // Fixed-height descendants may overflow. Keep that ink scrollable
         // without moving the following sibling away from its normal position.
         scene.height = scene.height.max(bottom).max(child.y);

@@ -90,6 +90,16 @@ impl Flow<'_> {
         }
     }
 
+    /// Move the next box, whose top margins these are, below every float.
+    /// It starts there or at its own margin and never adds one to the other.
+    pub(super) fn clear_floats(&mut self, margins: boxes::Margins) {
+        if let Some(floats) = &self.floats {
+            let top = self.block.border_top(margins).max(floats.bottom);
+            self.contain_floats();
+            self.block.y = top - margins.sum();
+        }
+    }
+
     pub(super) fn contain_floats(&mut self) {
         // Ordinary descendants share the same absolute edges. Only the
         // independent owner consumes the remaining margin-box height.

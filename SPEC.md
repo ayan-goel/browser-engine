@@ -825,7 +825,9 @@ owner and the ordinary service builds separate.
   root contains its children's margins, including the last margin in
   auto height. Collapse its outer margins with adjoining siblings,
   never through the root itself. Allow margins to collapse through
-  empty ordinary leaf blocks without a separating edge, height or line.
+  empty ordinary blocks without a separating edge, height or line, and
+  [between a parent and its first and last child](docs/decisions/254-joined-margins.md).
+  Start a box that clears floats below them or at its margin, never both.
   Keep the entire principal box of a linked flow root hittable.
   In horizontal LTR flow align each finished line within the block's
   content interval after float exclusions. Leave start and left at the
@@ -1526,6 +1528,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.06-margins.1 | 2026-12-26 | [Joined margins](docs/progress.md#joined-margins) lets parents share margins with their first and last child, as browsers do, and corrects boxes that clear floats (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.05 | 2026-12-25 | [Lists and a safer script engine](docs/progress.md#lists-and-a-safer-script-engine) registers 1,412 local observations and joins the engine advisory fix (M5, M6, J01–J03, X1, R05–R09, S01–S04). |
 | 1.05-vm.1 | 2026-12-25 | [Script engine memory safety](docs/progress.md#script-engine-memory-safety) fixes RUSTSEC-2026-0709, adds four later fixes and removes unneeded engine objects (M5, J01–J03, S01–S04). |
 | 1.05-lists.1 | 2026-12-25 | [Lists and inline text](docs/progress.md#lists-and-inline-text) gives every list its markers, draws lines along text, moves superscripts and subscripts, and aligns boxes as legacy HTML asks (M6, X1, R05–R09, S03, V01–V04). |

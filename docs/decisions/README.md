@@ -233,6 +233,7 @@
 | [250 · Foreign content and quirks](250-foreign-content.md) | Offline fixtures | M6, R01–R05, R07–R09, X1, S01, S03, V01–V04, SVG and MathML parsing, one empty box per drawing, text-only elements, frames that never load and named quirks |
 | [252 · Lists and inline text](252-list-inline.md) | Offline fixtures | M6, R05–R09, X1, S03, V01–V04, default markers, lines along text, moved inline boxes, legacy box alignment and case in quirks selectors |
 | [253 · Script engine memory safety](253-script-engine.md) | Adopted | M5, J01–J03, S01–S04, RUSTSEC-2026-0709, four later fixes, fewer globals and a version floor |
+| [254 · Joined margins](254-joined-margins.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, margins shared by parents and children, clearing and reading ahead once |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

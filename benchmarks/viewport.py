@@ -9,7 +9,7 @@ from statistics import median
 import subprocess
 import sys
 
-from native import MANIFEST, WORK, baseline, current, require
+from native import MANIFEST, WORK, baseline, current, require, scroll_offset
 
 STAGES = ("scroll", "layout", "paint", "resize")
 COLUMNS = "# case,phase,iteration,scroll_ns,layout_ns,paint_ns,resize_ns"
@@ -27,7 +27,7 @@ def statistics(values):
 def case_rows(lines, case, unit="kib", work=WORK):
     header = next(lines, "")
     size, assets, nodes, _, items, height, _, visits = work[case]
-    offset = min(257, int(float(height)) - 480)
+    offset = scroll_offset(height)
     prefix = f"# case={case} nodes={nodes} html={size} assets={assets} offset={offset} "
     prefix += f"derived_visits={visits} wide_items={items} narrow_items="
     require(header.startswith(prefix) and header[len(prefix):].isdigit(), case)

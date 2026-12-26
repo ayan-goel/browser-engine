@@ -2,6 +2,7 @@ use super::*;
 use crate::css::ListStyleType;
 
 pub(super) struct Entry<'a> {
+    pub input: &'a Input<'a>,
     pub id: NodeId,
     pub style: &'a Computed,
     pub link: Option<usize>,
@@ -24,6 +25,7 @@ impl<'a> Entry<'a> {
         probe: Option<table::Probe>,
     ) {
         let Self {
+            input,
             id,
             style,
             link,
@@ -38,12 +40,31 @@ impl<'a> Entry<'a> {
             .push(lines.finish_block(flow, Default::default()));
         let item = contexts.block_style.display.is_grid();
         let clipping = !item && style.clips_block();
-        // Containing the floats is also what clears them: this box and its
-        // parent's height both continue below the lowest one.
-        if clipping || style.display.independent() || style.clears() {
+        // Contain the floats: this box and its parent's height both continue
+        // below the lowest one.
+        let clearing = style.clears() && flow.floats.is_some();
+        if (clipping || style.display.independent()) && !clearing {
             flow.contain_floats();
         }
         let measuring = probe.is_some() || flow.atomic.probe.is_some();
+        let independent =
+            root || clipping || style.positioned() || style.display.independent() || item;
+        let ahead = if independent {
+            boxes::Ahead::Separate
+        } else if measuring || flow.block.is_leading() && !clearing {
+            // Widths do not depend on margins, and a leading block already
+            // looked past this box.
+            boxes::Ahead::Joins(Default::default())
+        } else {
+            let leading = boxes::Leading {
+                input,
+                floats: flow.floats.is_some() && !clearing,
+            };
+            boxes::Ahead::Joins(leading.margins(id, style, flow.block.width))
+        };
+        if clearing {
+            flow.clear_floats(ahead.with(style, flow.block.width));
+        }
         // A grid item closes with its row, once its height is known.
         let group = (!item && !measuring)
             .then(|| group::Scope::begin(flow, style))
@@ -62,10 +83,8 @@ impl<'a> Entry<'a> {
         if fit && flow.atomic.probe.is_none() && probe.is_none() {
             dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
         }
-        let independent =
-            root || clipping || style.positioned() || style.display.independent() || item;
         let (mut start, mut child) =
-            BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, independent);
+            BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, ahead);
         if !item {
             start.share_spare(&mut child, &flow.block, style, share);
         }
@@ -155,7 +174,7 @@ impl Entry<'_> {
             style,
             &flow.scene,
             (Some(width), Some(height)),
-            true,
+            boxes::Ahead::Separate,
         );
         start.share_spare(&mut child, &flow.block, style, self.share);
         edge.locate(&mut flow.scene, start.y);

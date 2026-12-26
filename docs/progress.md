@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Joined margins
+
+**2026-12-26 · Revision 1.06-margins.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+Main reached `039560b` with both full suites green: 1,694 Linux tests and
+1,699 on Apple Silicon, none ignored, and all 36 Mac tasks. The local page
+copy that Ayan tries was rebuilt from it with the fixed script engine.
+
+[ADR 254](decisions/254-joined-margins.md) removes the extra space around
+paragraphs and headings inside items, headers and quotes. A separate matrix
+fixes [39 original pages](../tests/compat/margin_joining.md) at coordinates that
+Chrome shares. On 600 random pages the differences fell from 329 to 9.
+
 ## Lists and a safer script engine
 
 **2026-12-25 · Revision 1.05 · M5, M6 · J01–J03, X1, R05–R09, S01–S04**

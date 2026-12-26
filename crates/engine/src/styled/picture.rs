@@ -127,8 +127,13 @@ pub(super) fn block(
         }
         None => flow.block.dimensions(style, Phase::Place),
     };
-    let (mut start, mut child) =
-        BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, true);
+    let (mut start, mut child) = BoxStart::open(
+        &mut flow.block,
+        style,
+        &flow.scene,
+        dimensions,
+        boxes::Ahead::Separate,
+    );
     start.share_spare(&mut child, &flow.block, style, share);
     if let Some(anchor) = anchor {
         flow.scene.anchors.entry(anchor.clone()).or_insert(start.y);

@@ -157,6 +157,7 @@ pub(super) fn walk<'a>(
                     })
                     .flatten();
                 let entry = block::Entry {
+                    input,
                     id,
                     style,
                     link,

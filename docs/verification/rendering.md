@@ -474,7 +474,7 @@ from unsupported names and no partial application of an invalid pair.
 
 ## Local page patterns
 
-Run the [1,412 original cases](../../tests/compat/README.md) separately
+Run the [1,451 original cases](../../tests/compat/README.md) separately
 from the pinned observations. Require 48 attribute, 24 box sizing,
 24 text alignment, 12 page pattern, 48 structural, 48 HSL, 24 emergency
 break, 12 directory, 48 selector list, 48 font shorthand, 48 logical
@@ -490,12 +490,12 @@ the right edge. Check the one half-pixel negative control too.
 ```sh
 cargo test --locked --offline -p engine --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges --test form_paint --test gradients \
     --test rounded_borders --test overflow_scroll --test basic_transforms --test sticky_flow --test bundled_faces \
-    --test box_limits --test text_spacing --test table_spans --test table_align --test table_borders --test flex_layout --test grid_tracks --test generated_content --test box_effects --test html_defaults --test html_tree --test foreign_content --test list_inline -- --nocapture
+    --test box_limits --test text_spacing --test table_spans --test table_align --test table_borders --test flex_layout --test grid_tracks --test generated_content --test box_effects --test html_defaults --test html_tree --test foreign_content --test list_inline --test margin_joining -- --nocapture
 sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
 cargo test --locked --offline -p isolator --release --features embedded --test attributes --test box_sizing --test text_align --test page_patterns --test structural --test hsl --test overflow_wrap --test directory --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges --test form_paint --test gradients \
     --test rounded_borders --test overflow_scroll --test basic_transforms --test sticky_flow --test bundled_faces \
-    --test box_limits --test text_spacing --test table_spans --test flex_layout --test grid_tracks --test generated_content --test box_effects --test html_defaults --test html_tree --test foreign_content --test list_inline -- --test-threads=1
+    --test box_limits --test text_spacing --test table_spans --test flex_layout --test grid_tracks --test generated_content --test box_effects --test html_defaults --test html_tree --test foreign_content --test list_inline --test margin_joining -- --test-threads=1
 ```
 
 Repeat engine tests with `--release` and guest tests without it. The
@@ -1917,6 +1917,12 @@ cargo test --offline --locked --release -p isolator --features embedded --test l
 
 Require every [original case](../../tests/compat/list_inline.md). Run the
 whole engine suite, since every `li` now has a marker by default.
+
+## Joined margins
+
+Run the [lists commands](#lists-and-inline-text) with `margin_joining` as the
+isolator test. Require every [original case](../../tests/compat/margin_joining.md)
+and the whole engine suite, since most pages contain nested margins.
 
 ## Generated content and box effects
 

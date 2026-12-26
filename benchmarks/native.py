@@ -11,24 +11,28 @@ STAGES = ("html", "css", "images", "fonts", "layout", "paint", "frame", "resize"
 # require an explicit review before two reports can share this baseline.
 # ADR 248 drops the line breaks after the doctype and <html>, which took two
 # text nodes and two visits from each page. ADR 252 paints a marker for each
-# of the three list items on index and guide. Heights are unchanged.
+# of the three list items on index and guide. ADR 254 joins the margins of
+# body and its first child there, which takes 16 px from both heights.
 WORK = {
-    "index": (2201, 0, 108, 42, 37, "983.0400000000002", "1405.440000000001", 102),
-    "guide": (1040, 0, 55, 22, 17, "525.76", "717.76", 53),
+    "index": (2201, 0, 108, 42, 37, "967.0400000000002", "1389.440000000001", 102),
+    "guide": (1040, 0, 55, 22, 17, "509.75999999999993", "701.76", 53),
     "color": (1734, 2293, 90, 36, 42, "1193.7012", "1569.9859999999996", 84),
 }
 for n in (1000, 10000, 100000):
     WORK[str(n)] = (6*n + 39, 0, n, n//2 + 1, n-6, 10*(n-6), 10*(n-6), n-2)
 
 
-# Recordings made before ADR 252 lack the markers, and those from before
-# ADR 248 also kept the two nodes. They stay readable, but one report is
-# checked against one whole baseline and a new capture may only use the
-# current one.
+# Recordings made before ADR 254 hold margins that now meet, those before
+# ADR 252 lack the markers, and those before ADR 248 also kept the two nodes.
+# They stay readable, but one report is checked against one whole baseline
+# and a new capture may only use the current one.
 MARKERS = {"index": 3, "guide": 3}
-UNMARKED = dict(WORK)
+SEPARATE = dict(WORK)
+SEPARATE["index"] = (*WORK["index"][:5], "983.0400000000002", "1405.440000000001", 102)
+SEPARATE["guide"] = (*WORK["guide"][:5], "525.76", "717.76", 53)
+UNMARKED = dict(SEPARATE)
 for name, count in MARKERS.items():
-    row = WORK[name]
+    row = SEPARATE[name]
     UNMARKED[name] = (*row[:4], row[4] - count, *row[5:])
 EARLIER = dict(UNMARKED)
 for name in ("index", "guide", "color"):
@@ -36,14 +40,24 @@ for name in ("index", "guide", "color"):
     EARLIER[name] = (*row[:2], row[2] + 2, *row[3:7], row[7] + 2)
 
 
+def scroll_offset(height):
+    return min(257, int(float(height)) - 480)
+
+
 def baseline(report):
-    # The index page comes first in every report and tells the three apart.
-    start = report.find("# case=index ")
-    found = [re.search(rf"\b{key}=(\d+) ", report[start:]) for key in ("nodes", "(?:wide_)?items")]
-    if start >= 0 and all(found):
-        for work in (UNMARKED, EARLIER):
-            if tuple(int(m[1]) for m in found) == (work["index"][2], work["index"][4]):
-                return work
+    """Tell the baselines apart by a few values. The caller checks them all."""
+    def fact(case, key):
+        start = report.find(f"# case={case} ")
+        found = re.search(rf"\b{key}=([\d.]+)", report[start:]) if start >= 0 else None
+        return found and found[1]
+
+    seen = fact("index", "nodes"), fact("index", "(?:wide_)?items")
+    place = fact("guide", "(?:height|offset)")
+    for work in (SEPARATE, UNMARKED, EARLIER):
+        _, _, nodes, _, items, *_ = work["index"]
+        height = work["guide"][5]
+        if seen == (str(nodes), str(items)) and place in (height, str(scroll_offset(height))):
+            return work
     return WORK
 
 

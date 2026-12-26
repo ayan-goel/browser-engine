@@ -9,7 +9,7 @@ from statistics import median
 import subprocess
 import sys
 
-from native import MANIFEST, MARKERS, WORK, baseline, current, require
+from native import EARLIER, MANIFEST, MARKERS, UNMARKED, WORK, baseline, current, require, scroll_offset
 from viewport import output, source
 
 STAGES = ("scroll", "layout", "paint", "resize")
@@ -20,9 +20,9 @@ NARROW_ITEMS = {"index": 58, "guide": 27, "color": 58}
 def case_rows(lines, case, work=WORK):
     # Pin both display list lengths to ADR 117. Generated rows fit at either width.
     size, assets, nodes, _, items, height, _, visits = work[case]
-    offset = min(257, int(float(height)) - 480)
+    offset = scroll_offset(height)
     narrow = NARROW_ITEMS.get(case, items)
-    if work is not WORK:
+    if work in (UNMARKED, EARLIER):
         narrow -= MARKERS.get(case, 0)
     require(next(lines, "") == f"# case={case} nodes={nodes} html={size} assets={assets} "
             f"offset={offset} derived_visits={visits} wide_items={items} "

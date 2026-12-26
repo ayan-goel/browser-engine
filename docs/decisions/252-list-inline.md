@@ -76,5 +76,5 @@ Compared by eye with Chrome on one page with all of these features. Marker
 shapes come from the page font and are slightly smaller. An inside bullet has a
 narrower gap. Margins of a first or last child still do not join those of its
 parent, [as before](155-flow-root.md), so items that hold paragraphs or
-headings stand further apart than in Chrome. That is the next layout gap to
-close. No new dependency, permission, resource or limit.
+headings stand further apart than in Chrome. [ADR 254](254-joined-margins.md)
+closes that gap. No new dependency, permission, resource or limit.
