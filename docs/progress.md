@@ -8,6 +8,16 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Lists and a safer script engine
+
+**2026-12-25 · Revision 1.05 · M5, M6 · J01–J03, X1, R05–R09, S01–S04**
+
+This batch joins [list markers and inline text](decisions/252-list-inline.md)
+with the [script engine update](decisions/253-script-engine.md). It registers
+[1,412 local observations](../tests/compat/README.md). The two
+[paint pauses](decisions/071-paint-checkpoint.md) moved and were measured again.
+Its Mac evidence and both full suites are pending, so main stays at `1ca15c5`.
+
 ## Script engine memory safety
 
 **2026-12-25 · Revision 1.05-vm.1 · M5 · J01–J03, S01–S04**

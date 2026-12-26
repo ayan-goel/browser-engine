@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.05-vm.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.05 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1526,6 +1526,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.05 | 2026-12-25 | [Lists and a safer script engine](docs/progress.md#lists-and-a-safer-script-engine) registers 1,412 local observations and joins the engine advisory fix (M5, M6, J01–J03, X1, R05–R09, S01–S04). |
 | 1.05-vm.1 | 2026-12-25 | [Script engine memory safety](docs/progress.md#script-engine-memory-safety) fixes RUSTSEC-2026-0709, adds four later fixes and removes unneeded engine objects (M5, J01–J03, S01–S04). |
 | 1.04 | 2026-12-25 | [HTML tree, foreign content and sharp pages](docs/progress.md#html-tree-foreign-content-and-sharp-pages) registers 1,322 local observations (M4, M6, X1, R01–R09, S03). |
 | 1.05-lists.1 | 2026-12-25 | [Lists and inline text](docs/progress.md#lists-and-inline-text) gives every list its markers, draws lines along text, moves superscripts and subscripts, and aligns boxes as legacy HTML asks (M6, X1, R05–R09, S03, V01–V04). |
