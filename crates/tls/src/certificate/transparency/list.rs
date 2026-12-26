@@ -65,6 +65,11 @@ impl List {
             asset_version: positive(fields.required("assetVersion")?)
                 .map_err(|_| Refusal::Version)?,
         };
+        // A second counter that Apple added for lists with tiled logs. The
+        // two older numbers still decide which of two lists is newer.
+        if let Some(newer) = fields.optional("assetVersionV2") {
+            positive(newer).map_err(|_| Refusal::Version)?;
+        }
         let operators = array(fields.required("operators")?)?;
         fields.finish()?;
 
@@ -83,11 +88,15 @@ impl List {
                     text(contact)?;
                 }
             }
-            let entries = array(fields.required("logs")?)?;
+            let plain = array(fields.required("logs")?)?;
+            let tiled = fields.optional("tiled_logs").map(array).transpose()?;
             fields.finish()?;
+            let plain = plain.into_iter().map(|entry| (entry, log::Kind::Plain));
+            let tiled = tiled.into_iter().flatten();
+            let entries = plain.chain(tiled.map(|entry| (entry, log::Kind::Tiled)));
             let operator = u16::try_from(index).map_err(|_| Refusal::Operator)?;
-            for entry in entries {
-                let record = log::read(entry, fetched)?;
+            for (entry, kind) in entries {
+                let record = log::read(entry, kind, fetched)?;
                 logs.push((record.stable.then_some(operator), record));
             }
         }

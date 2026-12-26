@@ -5,8 +5,11 @@ from pathlib import Path
 import pwd
 import sys
 
-from publishers import digest
-from state import Refused, Store, unique
+# An isolated interpreter does not look beside the script for modules.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from publishers import digest  # noqa: E402
+from state import Refused, Store, unique  # noqa: E402
 
 
 def text(raw):

@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -175,6 +176,53 @@ class IssuerTests(unittest.TestCase):
         for name in names:
             place = BASE / "crates/tls/src/certificate/trial" / CERTIFICATES[name][0]
             self.assertEqual(place.resolve(), issuers._PINS[name][0].resolve())
+
+    def reasoned(self, reasons, extensions=""):
+        # A fresh authority signs a list whose entries state why, as Amazon's do.
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            rows = [f"R\t301231000000Z\t251201000000Z{reason and ',' + reason}\t{index + 16:X}\tunknown\t/CN=leaf{index}"
+                    for index, reason in enumerate(reasons)]
+            (folder / "index").write_text("".join(row + "\n" for row in rows))
+            (folder / "number").write_text("07\n")
+            (folder / "config").write_text(
+                "[ca]\ndefault_ca=own\n[own]\ndatabase=index\ncrlnumber=number\ndefault_md=sha256\ncrl_extensions=ext\n"
+                f"[ext]\nauthorityKeyIdentifier=keyid\n{extensions}\n[idp]\nfullname=URI:http://a.test/l.crl\n"
+                "[req]\ndistinguished_name=name\n[name]\n")
+            tool = lambda *args: subprocess.run([issuers._TOOL[0], *args], cwd=folder, check=True, capture_output=True,
+                                                env={"OPENSSL_CONF": str(folder / "config"), "LC_ALL": "C"})
+            tool("ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", "key")
+            tool("req", "-x509", "-new", "-key", "key", "-sha256", "-days", "3", "-subj", "/CN=list", "-out", "ca",
+                 "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+            tool("ca", "-gencrl", "-config", "config", "-cert", "ca", "-keyfile", "key", "-crldays", "2", "-out", "list")
+            tool("crl", "-in", "list", "-outform", "DER", "-out", "list.der")
+            tool("x509", "-in", "ca", "-outform", "DER", "-out", "ca.der")
+            pin = (folder / "ca.der", hashlib.sha256((folder / "ca.der").read_bytes()).hexdigest())
+            with patch.object(issuers, "_PINS", {"e2m01": pin}):
+                return issuers.check_crl("e2m01", (folder / "list.der").read_bytes(), int(time.time()) + 1)
+
+    def test_entries_may_state_a_reason_but_never_a_hold(self):
+        reasons = ["", "keyCompromise", "affiliationChanged", "superseded", "cessationOfOperation", "CACompromise"]
+        self.assertEqual(self.reasoned(reasons)["number"], 7)
+        self.assertEqual(self.reasoned([])["number"], 7)
+        for bad in (["certificateHold"], ["superseded", "removeFromCRL"]):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "profile .*Reason Code"):
+                self.reasoned(bad)
+
+    def test_a_partial_list_is_refused_with_its_layout(self):
+        with self.assertRaisesRegex(ValueError, "Issuing Distribution Point critical"):
+            self.reasoned(["superseded"], "issuingDistributionPoint=critical,@idp")
+
+    def test_an_entry_with_anything_else_is_refused(self):
+        good = ["Revoked Certificates:", "Serial Number: 0A", "Revocation Date: Jan  1 00:00:00 2026 GMT",
+                "CRL entry extensions:", "X509v3 CRL Reason Code:", "Superseded"]
+        issuers._entries(good, ISSUED)
+        issuers._entries(good + ["Serial Number: 0B"] + good[2:], ISSUED)
+        for bad in (good[:-1], good[:-2], good[:4] + ["X509v3 CRL Reason Code: critical", "Superseded"],
+                    good[:4] + ["Invalidity Date:", "Jan  1 00:00:00 2026 GMT"], good + ["Superseded"],
+                    good + good[3:], good + good[1:], good[:5] + ["Something New"], good[:1] + good[3:]):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                issuers._entries(bad, ISSUED)
 
     def test_input_refusal_precedes_tool(self):
         with patch.object(subprocess, "run") as run:

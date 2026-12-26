@@ -17,22 +17,20 @@ revocation list until its own expiry for a day after our fetch, in the maintenan
 tool and in the browser's check. Amazon's policy page is no longer fetched, and the
 latest Apple policy stays in the private folder for the review.
 
-All 69 tool tests, four lock tests and 146 TLS tests pass on Linux. They cover
+All 74 tool tests, four lock tests and 149 TLS tests pass on Linux. They cover
 a list issued 40 days ago, equality at both limits, a fetch time in the future, a
-missing time and one list leaning on the other's fetch. `APPROVED`, the bundle and
-public loading are unchanged: nothing is approved.
+missing time and one list leaning on the other's fetch.
 
-**Batch 1 did not run.** At 16:47 UTC [steps 1 to 4](trial-day.md#before-each-batch) passed on
-the Mac at `a3b5354`. Step 5 read the candidate page's certificate and both digests
-differed. The leaf is new, valid from 2026-12-26 to 2027-03-02, with SHA-256
-`a6808c1e93019272af1a19be025b266d6e432c7af4d53fa5fd33ce286d2ab4b0`. Its issuer has
-`332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7` and names the list
-`crl.e2m01.amazontrust.com/e2m01.crl`, not M04's. The chain and name verified against the
-Mac's own roots, so this looks like a normal renewal. The runbook stops here, so nothing
-was downloaded, the daily limit was not used and the private record is unchanged.
+At 16:47 UTC the pre-checks stopped the first try. Amazon had renewed the candidate page's
+certificate that day under M01, and only M04's list was approved. Nothing was downloaded.
+Ayan then approved [all four sister issuers](decisions/258-first-load-answers.md#sister-issuers).
+M01's certificate was read from the Mac and pinned, and our rules accept the new leaf.
 
-Ayan then approved the lists of [all four sister issuers](decisions/258-first-load-answers.md#sister-issuers).
-M01's certificate was read once more from the Mac and pinned, and our rules accept the new leaf.
+**[Batch 1](decisions/258-first-load-answers.md#first-batch) ran at 16:52 UTC.** Every download
+arrived and both signatures were good, but our own rules were too narrow for the real
+revocation lists and Apple's current schema. Both are widened, with tests that sign real
+lists. The schema and policy were read and the review is recorded. The bundle is still
+empty and public loading stays off. Batch 2 is due after 16:52:43 UTC on 2026-12-27.
 
 ## Page details
 

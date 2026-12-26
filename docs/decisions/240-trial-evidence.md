@@ -30,32 +30,28 @@ whole list. Dropping one entry could hide the record that disqualifies a log.
 | Logs | 512 |
 
 Repeated names are compared after decoding escapes. Numbers are plain
-integers below 2^63. Booleans, nulls, signs and fractions are refused
-because no accepted field uses them.
+integers below 2^63. Nulls, signs and fractions are refused because no
+accepted field uses them.
 
 | Object | Used | Checked, then ignored |
 | --- | --- | --- |
-| List | `version`, `assetVersion`, `operators` | none |
-| Operator | `name`, `logs` | `email` (optional) |
-| Log | `log_id`, `key`, `state`, optional `log_type`, `temporal_interval`, `previous_operators` | `url`, `mmd`, optional `description`, `dns` |
+| List | `version`, `assetVersion`, `operators` | `assetVersionV2` (optional) |
+| Operator | `name`, `logs`, optional `tiled_logs` | `email` (optional) |
+| Log | `log_id`, `key`, `state`, optional `log_type`, `temporal_interval`, `previous_operators` | `url`, or `submission_url` and `monitoring_url` in a tiled log, `mmd`, optional `description`, `dns`, `tls_only` |
 | State | one of `pending`, `qualified`, `usable`, `readonly`, `retired`, `rejected`, with `timestamp` | `final_tree_head` on `readonly` only |
 | Interval | `start_inclusive`, `end_exclusive` | none |
 | Earlier operator | `name`, `end_time` | none |
 
-Every other field is refused at every level. **This table was not compared
-with Apple's schema.** The repository holds no copy of that file and this
-work had no network. The names come from earlier records here and from the
-public v3 list format as we know it. Before use, a person must compare the
-table with the schema bytes pinned in the maintenance review. A difference
-refuses the list, so the risk is a lost trial, not a wrong approval. Fields
-for tiled logs, for example, would be refused today.
+Every other field is refused at every level. The table was compared with
+[Apple's schema](258-first-load-answers.md#first-batch) on 2026-12-26, which added tiled logs,
+a second version counter, one flag and one kind of log.
 
 - The ID must be the SHA-256 of the key. Base64 has one accepted spelling.
 - Only P-256 and RSA keys are accepted, as RFC 6962 requires.
 - Any earlier operator makes the operator unknown, so that log earns nothing.
 - Two operators may not share a name, ignoring case.
 - A state or transfer dated after our fetch refuses the list.
-- A log marked `test` earns nothing but still conflicts with a repeated key.
+- A log marked `test` or `monitoring_only` earns nothing but still conflicts with a repeated key.
 - `version` may be text or a number. `assetVersion` must be a number. Both
   rules match the [maintenance tool](238-ct-freshness.md#what-is-recorded-and-refused).
 

@@ -117,20 +117,44 @@ def _unsigned(value):
     return number
 
 
+# Both the browser rules for public issuers and Amazon's lists give a reason
+# with an entry. It explains a revocation and never softens one. Leave out the
+# two that can undo an entry: a hold, and a removal that only a delta may carry.
+_REASONS = {"Unspecified", "Key Compromise", "CA Compromise", "Affiliation Changed", "Superseded",
+            "Cessation Of Operation", "Privilege Withdrawn", "AA Compromise"}
+
+
 def _entries(lines, issued):
     if lines == ["No Revoked Certificates."]:
         return
-    if len(lines) < 3 or lines[0] != "Revoked Certificates:" or len(lines) % 2 != 1:
+    if len(lines) < 3 or lines[0] != "Revoked Certificates:":
         raise ValueError("unsupported revocation entries")
-    seen = set()
-    for index in range(1, len(lines), 2):
-        match = re.fullmatch(r"Serial Number: ([A-F0-9]{1,40})", lines[index])
+    rest = iter(lines[1:])
+    seen, line = set(), next(rest)
+    while line is not None:
+        match = re.fullmatch(r"Serial Number: ([A-F0-9]{1,40})", line)
         if not match:
             raise ValueError("unsupported serial or entry extension")
         serial = _unsigned(match[1])
-        if serial == 0 or serial in seen or _date(lines[index + 1], "Revocation Date: ") > issued:
+        if serial == 0 or serial in seen or _date(next(rest, ""), "Revocation Date: ") > issued:
             raise ValueError("invalid revocation entry")
         seen.add(serial)
+        line = next(rest, None)
+        if line == "CRL entry extensions:":
+            # INVARIANT: exactly one noncritical reason. OpenSSL prints a
+            # critical flag after the name, which then matches nothing here.
+            if next(rest, "") != "X509v3 CRL Reason Code:" or next(rest, "") not in _REASONS:
+                raise ValueError("unsupported serial or entry extension")
+            line = next(rest, None)
+
+
+def _shape(report):
+    """Names and counts of the extensions in one verified list, for the receipt."""
+    names = re.findall(r"^ *(X509v3 [A-Za-z ]{1,40}|[0-9.]{5,60}):( critical)? *$", report, re.M)
+    counts = {}
+    for name, critical in names:
+        counts[name + critical] = counts.get(name + critical, 0) + 1
+    return dict(sorted(counts.items())[:12])
 
 
 def _metadata(report, now, subject, key, start):
@@ -180,10 +204,12 @@ def check_crl(role: str, raw: bytes, now: int) -> dict:
         concise = _run(raw, "crl", "-inform", "DER", "-noout", "-nameopt", "RFC2253",
                        "-dateopt", "iso_8601", "-issuer", "-lastupdate", "-nextupdate")
         issued, expires = checked_dates(concise, subject, start, now)
+        report = _report(raw)
         try:
-            metadata = _metadata(_report(raw), now, subject, key, start)
+            metadata = _metadata(report, now, subject, key, start)
         except (ValueError, LookupError, OverflowError) as error:
-            raise SignedRefusal("profile", issued, expires) from error
+            # A refused list is discarded, so say now what it was made of.
+            raise SignedRefusal(f"profile {_shape(report)}", issued, expires) from error
         if (metadata["issued"], metadata["expires"]) != (issued, expires):
             raise SignedRefusal("disagreement", issued, expires)
         return {**metadata, "sha256": hashlib.sha256(raw).hexdigest()}

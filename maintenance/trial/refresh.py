@@ -53,16 +53,37 @@ def describe(key, data):
         document = json.loads(data, object_pairs_hook=unique)
         if not isinstance(document, dict):
             raise Refused("unexpected publisher document")
-        print(key, "fields", sorted(k for k in document if re.fullmatch(r"[A-Za-z_]{1,40}", k))[:24])
-        for name in ("version", "log_list_timestamp", "timestamp", "assetVersion"):
+        print(key, "fields", sorted(k for k in document if re.fullmatch(r"[A-Za-z0-9_]{1,40}", k))[:24])
+        for name in ("version", "log_list_timestamp", "timestamp", "assetVersion", "assetVersionV2"):
             value = str(document.get(name, ""))
             if re.fullmatch(r"[0-9.TZ:+-]{1,40}", value):
                 print(key, name, value)
+    if key == "apple":
+        # The reader refuses an unknown field, so show the whole layout.
+        print(key, "layout", *layout(document))
     if key.endswith("_policy"):
         notices = PublicText()
         notices.feed(data.decode("utf-8", "replace"))
         notices.close()
         print(key, "policy notices", notices.parts)
+
+
+def layout(document):
+    """Field names by place and the spelling of dates, never any value."""
+    names, dates = set(), set()
+
+    def walk(value, place):
+        for name, inner in value.items() if isinstance(value, dict) else ():
+            if re.fullmatch(r"[A-Za-z0-9_]{1,40}", name):
+                names.add(f"{place}{name}")
+            walk(inner, f"{place}{name[:40]}.")
+        for inner in value if isinstance(value, list) else ():
+            walk(inner, place)
+        if isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9TZ:.+-]{4,30}", value):
+            dates.add(re.sub("[0-9]", "9", value))
+
+    walk(document, "")
+    return sorted(names)[:80], sorted(dates)[:8]
 
 
 def reason(error):
@@ -113,8 +134,6 @@ def refresh(folder, authority, get, verify, clock):
         now = clock()
         if now < state.last or any(not state.last <= start <= now for start in fetched.values()):
             raise Refused("clock rollback")
-        if APPROVED is None:
-            print("No reviewed CT list fetch and publisher reuse permissions")
         candidate = evaluate(files, fetched, authority, now, APPROVED, verify)
         if state.snapshots:
             compare(state.snapshots[0], candidate)

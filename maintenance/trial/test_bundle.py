@@ -3,6 +3,8 @@ from contextlib import redirect_stdout
 from io import StringIO
 import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -88,6 +90,12 @@ class Bundle(unittest.TestCase):
                      "https://localhost/", "https://a.test/../b", "https://a.test/\n", 'https://a.test/"'):
             with self.subTest(page=page), self.assertRaises(Refused):
                 split(page)
+
+    def test_both_commands_start_in_an_isolated_interpreter(self):
+        folder = Path(__file__).resolve().parent
+        for name, words in (("schema.py", ["unknown"]), ("bundle.py", [])):
+            run = subprocess.run([sys.executable, "-IB", str(folder / name), *words], capture_output=True, text=True)
+            self.assertEqual((run.returncode, run.stderr[:8]), (1, "Expected"), run.stderr)
 
     def test_kept_files_are_escaped_for_the_terminal(self):
         self.assertEqual(prose("# A\n\x1b[2J\r é\u202e".encode()), "# A\n\\x1b[2J\\r \\xe9\\u202e")

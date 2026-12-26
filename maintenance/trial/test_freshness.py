@@ -131,10 +131,11 @@ class Freshness(unittest.TestCase):
 
     def test_scope_failure_retains_only_authenticated_dates(self):
         with patch.object(issuers, "_metadata", side_effect=ValueError("external text")):
-            error = self.observations("issuer-list", ISSUE, "profile")
+            error = self.observations("issuer-list", ISSUE,
+                                      "profile {'X509v3 Authority Key Identifier': 1, 'X509v3 CRL Number': 1}")
         self.assertEqual(error.issued, ISSUE)
         self.assertNotIn("external text", reason(error))
-        self.assertIn("profile", reason(error))
+        self.assertIn("X509v3 CRL Number", reason(error))
 
     def test_date_parser_disagreement_prevents_admission(self):
         with patch.object(issuers, "_metadata", return_value={

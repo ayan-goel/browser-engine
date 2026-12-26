@@ -11,10 +11,13 @@ import re
 import sys
 import time
 
-from publishers import digest
-from review import APPROVED, held
-from snapshots import restore
-from state import Refused, Store
+# An isolated interpreter does not look beside the script for modules.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from publishers import digest  # noqa: E402
+from review import APPROVED, held  # noqa: E402
+from snapshots import restore  # noqa: E402
+from state import Refused, Store  # noqa: E402
 
 FILES = {"apple": "apple.json", "rootca3": "rootca3.crl", "e2m01": "e2m01.crl", "e2m03": "e2m03.crl",
          "e2m04": "e2m04.crl"}

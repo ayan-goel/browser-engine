@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from publishers import batch, digest
-from refresh import PublicText, reason, refresh
+from refresh import PublicText, layout, reason, refresh
 from state import DAY, Refused, Store
 from synthetic import inputs, policy
 
@@ -26,6 +26,13 @@ class Refresh(unittest.TestCase):
         parser = PublicText()
         parser.feed("x" * 300 + "\n\nCopyright Example. All rights reserved.\n")
         self.assertEqual(parser.parts, ["'Copyright Example. All rights reserved.'"])
+
+    def test_a_layout_shows_places_and_no_values(self):
+        names, dates = layout({"version": "525", "operators": [{"name": "Secret", "logs": [
+            {"state": {"usable": {"timestamp": "2026-01-02T03:04:05Z"}}, "x\x1b": 1}]}]})
+        self.assertEqual(names, ["operators", "operators.logs", "operators.logs.state", "operators.logs.state.usable",
+                                 "operators.logs.state.usable.timestamp", "operators.name", "version"])
+        self.assertEqual(dates, ["9999-99-99T99:99:99Z"])
 
     def attempt(self, folder, clock, get=None):
         files = inputs()
@@ -70,7 +77,7 @@ class Refresh(unittest.TestCase):
             def verify(key, raw, now):
                 return dict(issued=now, expires=now + 60, sha256=digest(raw), number=1)
 
-            with self.assertRaisesRegex(Refused, "unreviewed"):
+            with self.assertRaisesRegex(Refused, "unreviewed publisher set"):
                 refresh(Path(temp) / "a", "e2m04", get, verify, lambda: 123 * DAY)
             self.assertEqual(calls, list(batch("e2m04")))
             with Store(Path(temp) / "a") as store:

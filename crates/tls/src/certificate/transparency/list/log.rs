@@ -6,7 +6,7 @@ use super::super::{
 };
 use super::{
     Refusal, base64, clean,
-    fields::{Fields, array, positive, text},
+    fields::{Fields, array, flag, positive, text},
     json::Value,
 };
 use ring::digest::{SHA256, digest};
@@ -19,14 +19,31 @@ pub(super) struct Record {
     pub expiry: Option<(u64, u64)>,
 }
 
+/// How a log publishes its tree. Receipts look the same either way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Kind {
+    Plain,
+    Tiled,
+}
+
 /// `checked` is the second of our fetch. Nothing in the list may be later,
 /// except the certificate expiry dates that a log accepts.
-pub(super) fn read(value: Value, checked: u64) -> Result<Record, Refusal> {
+pub(super) fn read(value: Value, kind: Kind, checked: u64) -> Result<Record, Refusal> {
     let mut fields = Fields::of(value)?;
     for ignored in ["description", "dns"] {
         fields.note(ignored)?;
     }
-    text(fields.required("url")?)?;
+    // We never contact a log, so its addresses only have to be text.
+    let addresses: &[&str] = match kind {
+        Kind::Plain => &["url"],
+        Kind::Tiled => &["submission_url", "monitoring_url"],
+    };
+    for name in addresses {
+        text(fields.required(name)?)?;
+    }
+    if let Some(restricted) = fields.optional("tls_only") {
+        flag(restricted)?;
+    }
     positive(fields.required("mmd")?)?;
 
     let id = decoded(fields.required("log_id")?)?;
@@ -42,8 +59,8 @@ pub(super) fn read(value: Value, checked: u64) -> Result<Record, Refusal> {
         match text(kind)?.as_str() {
             "prod" => {}
             // Keep the entry so that a repeat of its key still conflicts,
-            // but never let a test log vouch for anything.
-            "test" => state = State::Rejected,
+            // but never let a test or monitoring log vouch for anything.
+            "test" | "monitoring_only" => state = State::Rejected,
             _ => return Err(Refusal::Kind),
         }
     }
@@ -102,7 +119,10 @@ fn tree_head(value: Value) -> Result<(), Refusal> {
     if decoded(fields.required("sha256_root_hash")?)?.len() != 32 {
         return Err(Refusal::Identity);
     }
-    positive(fields.required("tree_size")?)?;
+    // An empty tree is documented, so zero is fine here.
+    let Value::Number(_) = fields.required("tree_size")? else {
+        return Err(Refusal::Type);
+    };
     fields.finish()
 }
 

@@ -10,9 +10,10 @@ pub(super) const MAX_ITEMS: usize = 512;
 pub(super) const MAX_VALUES: usize = 65_536;
 pub(super) const MAX_TEXT: usize = 4096;
 
-/// The documented fields need no booleans, nulls, signs or fractions.
+/// The documented fields need no nulls, signs or fractions.
 #[derive(Debug, PartialEq)]
 pub(super) enum Value {
+    Flag(bool),
     Number(u64),
     Text(String),
     Array(Vec<Value>),
@@ -81,6 +82,21 @@ impl Reader<'_> {
             Some(b'[') => self.array(depth + 1),
             Some(b'"') => self.text().map(Value::Text),
             Some(b'0'..=b'9') => self.number(),
+            _ => self.flag(),
+        }
+    }
+
+    fn flag(&mut self) -> Result<Value, Fault> {
+        // Take the whole word, so `trueish` is never read as a shorter one.
+        let end = self
+            .rest
+            .find(|c: char| !c.is_ascii_alphanumeric())
+            .unwrap_or(self.rest.len());
+        let (word, rest) = self.rest.split_at(end);
+        self.rest = rest;
+        match word {
+            "true" => Ok(Value::Flag(true)),
+            "false" => Ok(Value::Flag(false)),
             _ => Err(Fault::Syntax),
         }
     }

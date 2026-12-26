@@ -159,3 +159,27 @@ fn a_list_longer_than_two_length_octets_is_read_whole() {
     let refusal = admission::Refusal::Certificate(Path::CertRevoked);
     assert_eq!(with(&approved, long.der()), Err(refusal));
 }
+
+#[test]
+fn an_entry_with_a_reason_still_revokes_and_others_do_not_matter() {
+    use rcgen::RevocationReason::*;
+    let approved = Approved::new();
+    let result = |serial: u64, reason| {
+        let list = signed(&approved, |params| {
+            params.revoked_certs[0].serial_number = serial.into();
+            params.revoked_certs[0].reason_code = Some(reason);
+        });
+        with(&approved, list.der())
+    };
+    let revoked = Err(admission::Refusal::Certificate(Path::CertRevoked));
+    for reason in [
+        KeyCompromise,
+        AffiliationChanged,
+        Superseded,
+        CessationOfOperation,
+        PrivilegeWithdrawn,
+    ] {
+        assert_eq!(result(LEAF, reason), revoked);
+        assert_eq!(result(9, reason), Ok(()));
+    }
+}

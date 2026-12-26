@@ -80,6 +80,39 @@ Apple's policy is still required and pinned. Its latest bytes now stay in the pr
 folder as `apple_policy.md`, mode 0600, under the [rules for the schema](160-trial-maintenance.md#local-record).
 A kept file approves nothing, and no decision reads it back.
 
+## First batch
+
+Batch 1 ran at 16:52:43 UTC on 2026-12-26 from commit `dc1e761`, after all pre-checks matched.
+All five downloads arrived. The batch was refused, as an unreviewed one must be.
+
+| Source | Bytes | Result |
+| --- | --- | --- |
+| Root CA 3 list | 723 | Signature good, 2026-09-28 to 2027-09-25, refused by our profile |
+| M01 list | 3,866 | Signature good, 2026-12-26 to 2027-01-02, refused by our profile |
+| Apple log list | 154,163 | Version 525, assetVersion 33 |
+| Apple schema | 15,435 | Kept and compared |
+| Apple policy | 2,263 | Version 1.1 of 2026-11-05, kept and read |
+
+**Revocation lists.** Our profile allowed no detail on an entry. The
+[public rules](https://cabforum.org/working-groups/server/baseline-requirements/requirements/)
+require a reason on revoked authorities and on most revoked pages, so a real list could never
+pass. One noncritical reason is now accepted, except a hold or a removal. The browser's own
+reader already treats an entry with a reason as revoked. The bytes were discarded, so this is
+the likely cause and not a proven one. A refusal now names the extensions it found.
+
+**Schema.** It documents four things our reader refused: `assetVersionV2`, `tiled_logs`,
+`tls_only` and `monitoring_only`. The first is required, so every real list would have failed
+on the day. A tiled log signs the same receipts and shares Apple's definition of a log, so it
+counts under the same rules. The receipt had hidden `assetVersionV2`, because it left out names
+with digits. The next receipt shows the whole layout.
+
+**Policy.** Two receipts from two operators up to 180 days and three up to 398, one from a
+current log. This is what [our rules](113-ct-model.md) already require.
+
+The [review](../../maintenance/trial/review.py) now holds these three digests and both versions.
+It stages nothing by itself. Batch 2 must fetch the same bytes, at least a day later.
+Both reading commands also failed in an isolated interpreter, and now start.
+
 ## Alternatives
 
 - **The new rule for the root's list only.** Safer by a little, but it needs two

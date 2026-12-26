@@ -69,7 +69,7 @@ The tool also trusts the local clock, code, root bundle and private record.
 
 ## What a reviewer must fill in
 
-`APPROVED` is `None` until a real fetch has been reviewed. The first
+`APPROVED` was `None` until the [first review](258-first-load-answers.md#first-batch). The first
 fetch prints a receipt and discards the set. After checking it, a person
 records one entry in `review.py` in a reviewed commit:
 
@@ -79,7 +79,6 @@ APPROVED = (Policy(
         "apple": "<SHA-256 of the list from the receipt>",
         "schema": "<SHA-256 of the list schema>",
         "apple_policy": "<SHA-256 of ct-policy.md>",
-        "amazon_policy": "<SHA-256 of the Amazon repository page>",
     },
     revision=Revision(version=0, asset_version=0),  # both from the receipt
     receipt="<where the receipt is kept, with its UTC time>",
@@ -93,13 +92,11 @@ batch, at least 24 hours on, must fetch the same bytes to stage them. If a
 list or policy changes in between, that batch is refused and needs a new
 review. Keep the review for each retained set after the current one, up to
 three in all. A policy page may change while the list does not, so a review
-is identified by all four digests.
+is identified by all three digests.
 
-The two CRLs now come from Root CA 3 and [M04](241-issuer-m04.md). A set
-saved with M03 is refused. The review has no field for the issuers.
+The two CRLs come from Root CA 3 and one [sister issuer](258-first-load-answers.md#sister-issuers). The review has no field for the issuers.
 
-The tool prints digests and field names and then discards the schema and
-policies, so a review needs a way to read them that does not exist yet.
+The tool keeps the latest schema and policy privately, so a review can read them.
 
 ## Policy target
 

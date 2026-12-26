@@ -6,7 +6,7 @@ import unittest
 
 from ct_freshness import MAX_AGE, Revision
 from publishers import digest, url
-from review import APPROVED, compare, evaluate
+from review import APPROVED, compare, evaluate, reviewed
 from snapshots import restore
 from state import DAY, Refused
 from synthetic import ct_list, inputs, policy
@@ -33,8 +33,10 @@ class Review(unittest.TestCase):
         lists = now if lists is None else lists
         return evaluate(files, times(fetched, lists), "e2m04", now, reviews or (policy(files),), crl)
 
-    def test_no_review_is_configured_and_none_is_implied(self):
-        self.assertIsNone(APPROVED)
+    def test_the_one_real_review_is_well_formed_and_none_is_implied(self):
+        # Changing this review needs a new fetch, a new reading and this line.
+        self.assertEqual(digest(repr(APPROVED).encode()), "f8b329e3efbdaab1fe9951bc1d1b3d201baab26c9a206f81323ccbbf5fbb710f")
+        self.assertEqual(len(reviewed(APPROVED)), 1)
         silent = lambda *_: self.fail("no review")
         clash = policy(inputs(operators=[1]))
         wrong = (None, (), (None,), [self.review], self.reviews * 2, (self.review, clash),

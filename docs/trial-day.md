@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-26 · Revision 1.10-trial.1 · M4 · Batch 1 allowed, nothing later**
+**2026-12-26 · Revision 1.10-trial.1 · M4 · Batch 1 done, batch 2 allowed**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -52,7 +52,7 @@ Expect exactly `same`. Stop if any file is listed.
 shasum -a 256 -c crates/tls/tests/issuers/SHA256SUMS tests/ct-reference/SHA256SUMS
 ```
 
-Expect `Ran 69 tests`, then `OK`, then four lines ending in `: OK`.
+Expect `Ran 74 tests`, then `OK`, then four lines ending in `: OK`.
 
 **3. Private record and daily limit.** This prints no evidence.
 
@@ -111,6 +111,9 @@ Use that name in place of `e2m01` below, after the same review. Otherwise stop.
 
 ## Batch 1, for review only
 
+[Done on 2026-12-26](decisions/258-first-load-answers.md#first-batch). Its review is recorded, so
+continue with step 8.
+
 **6. Fetch once.** Do this only after steps 1 to 5 passed within the hour.
 
 ```sh
@@ -131,9 +134,11 @@ e2m01 SIZE SHA256
 e2m01 signature and dates accepted ISSUED EXPIRES
 e2m01 fetched at SECOND
 apple SIZE SHA256
-apple fields ['assetVersion', 'operators', 'version']
+apple fields ['assetVersion', 'assetVersionV2', 'operators', 'version']
 apple version VERSION
 apple assetVersion ASSET
+apple assetVersionV2 ASSET
+apple layout [NAMES] [DATES]
 apple fetched at SECOND
 schema SIZE SHA256
 schema fields [NAMES]
@@ -141,7 +146,6 @@ schema kept for review
 apple_policy SIZE SHA256
 apple_policy policy notices [TEXT]
 apple_policy kept for review
-No reviewed CT list fetch and publisher reuse permissions
 No new snapshot accepted. unreviewed CT list or reuse terms
 exit 1
 ```
@@ -151,7 +155,7 @@ print its own version lines.
 
 | Line | Meaning | Do |
 | --- | --- | --- |
-| `refused (…)` or `CRL …` on either list | Expired, future or outside our profile | Stop |
+| `refused (…)` or `CRL …` on either list. The braces name what it holds | Expired, future or outside our profile | Stop |
 | `HTTP 403` or another status | The publisher refused | Stop |
 | `SSLCertVerificationError` | Norton or something else may be intercepting | Stop. Do not pause Norton |
 | Another name under `apple fields` | The list has a field we refuse | Stop. Review the reader first |
@@ -179,7 +183,7 @@ requires `None`. That commit becomes `REVIEWED`. Stop if anything is unclear.
 **8. Fetch again,** at least 24 hours after batch 1. Repeat steps 1 to 5,
 where step 2 prints the test count of the new commit. Then run step 6 once.
 Expect the same lines with the same digests for `apple`, `schema` and
-`apple_policy`, but without the last three. The end must be:
+`apple_policy`, but without the last two. The end must be:
 
 ```text
 Staged one verified offline snapshot

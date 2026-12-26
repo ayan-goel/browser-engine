@@ -174,18 +174,78 @@ fn an_interval_needs_two_ordered_dates() {
 }
 
 #[test]
-fn a_test_log_earns_nothing_and_an_unknown_kind_is_refused() {
+fn a_test_or_monitoring_log_earns_nothing_and_an_unknown_kind_is_refused() {
     let kind = |name: &str| {
         usable_with(&format!(r#","log_type":"{name}""#)).map(|list| list.logs[0].1.state)
     };
     assert_eq!(kind("prod"), Ok(State::Usable));
     assert_eq!(kind("test"), Ok(State::Rejected));
-    assert_eq!(kind("monitoring_only"), Err(Refusal::Kind));
+    assert_eq!(kind("monitoring_only"), Ok(State::Rejected));
+    assert_eq!(kind("Prod"), Err(Refusal::Kind));
+}
+
+/// The same log as a tiled one, with its two addresses.
+fn tiled(entry: &str) -> String {
+    let changed = entry.replace(
+        r#""url":"https:\/\/log.invalid\/""#,
+        r#""submission_url":"https:\/\/a.invalid","monitoring_url":"https:\/\/b.invalid""#,
+    );
+    assert_ne!(changed, entry);
+    changed
+}
+
+fn with_tiled(name: &str, plain: &[String], tiled: &[String]) -> String {
+    let member = format!(r#""tiled_logs":[{}],"logs""#, tiled.join(","));
+    operator(name, plain).replace(r#""logs""#, &member)
+}
+
+#[test]
+fn a_tiled_log_counts_like_any_other_under_the_same_rules() {
+    let keys = config(VECTOR.keys);
+    let (first, second) = (usable(&keys[0]), usable(&keys[1]));
+    let two = |one: String, other: String| judge(&document(&[one, other]));
+    let one = operator("One", std::slice::from_ref(&first));
+    let other = with_tiled("Two", &[], &[tiled(&second)]);
+    assert_eq!(two(one.clone(), other), Ok(()));
+    // Both kinds of one organization are still one operator.
+    let single = with_tiled("One", std::slice::from_ref(&first), &[tiled(&second)]);
+    assert_eq!(judge(&document(&[single])), Err(Failure::OneOperator));
+    // Neither kind may use the other's addresses or repeat a key.
+    let bad = |operator: String| snapshot(&document(&[operator])).err();
+    let plain = std::slice::from_ref(&first);
+    assert_eq!(bad(with_tiled("One", &[], plain)), Some(Refusal::Missing));
+    assert_eq!(
+        bad(operator("One", &[tiled(&first)])),
+        Some(Refusal::Missing)
+    );
+    assert_eq!(
+        bad(with_tiled("One", plain, &[tiled(&first)])),
+        Some(Refusal::Logs)
+    );
+    let mixed = tiled(&first).replace(r#""mmd""#, r#""url":"x","mmd""#);
+    assert_eq!(
+        bad(with_tiled("One", &[], &[mixed])),
+        Some(Refusal::Undocumented)
+    );
+}
+
+#[test]
+fn the_newer_counter_is_checked_and_decides_nothing() {
+    let with = |value: &str| {
+        let member = format!(r#""assetVersionV2":{value},"operators""#);
+        read(&good().replacen(r#""operators""#, &member, 1)).map(|list| list.revision)
+    };
+    assert_eq!(with("1033"), read(&good()).map(|list| list.revision));
+    for bad in ["0", r#""1033""#, "true", "[]"] {
+        assert_eq!(with(bad), Err(Refusal::Version), "{bad}");
+    }
 }
 
 #[test]
 fn ignored_fields_still_need_their_documented_type() {
-    for bad in [r#","description":7"#, r#","dns":[]"#] {
+    assert!(usable_with(r#","tls_only":true"#).is_ok());
+    assert!(usable_with(r#","tls_only":false"#).is_ok());
+    for bad in [r#","description":7"#, r#","dns":[]"#, r#","tls_only":1"#] {
         assert_eq!(usable_with(bad).err(), Some(Refusal::Type));
     }
     for (from, to, refusal) in [

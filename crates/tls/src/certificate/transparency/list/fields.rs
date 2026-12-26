@@ -44,6 +44,14 @@ pub(super) fn text(value: Value) -> Result<String, Refusal> {
     }
 }
 
+/// Checks the type of a yes or no that decides nothing here.
+pub(super) fn flag(value: Value) -> Result<(), Refusal> {
+    match value {
+        Value::Flag(_) => Ok(()),
+        _ => Err(Refusal::Type),
+    }
+}
+
 pub(super) fn array(value: Value) -> Result<Vec<Value>, Refusal> {
     match value {
         Value::Array(items) => Ok(items),

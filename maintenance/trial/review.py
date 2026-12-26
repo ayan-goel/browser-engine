@@ -42,9 +42,20 @@ class Policy:
     amazon_reuse: str
 
 
-# INVARIANT: stays None until a person reviews a real fetch. The review never
-# supplies a check time. Only a later fetch of the same bytes can do that.
-APPROVED = None
+# INVARIANT: names only sets that were fetched and reviewed (ADR 258). The
+# review never supplies a check time. Only a later fetch of the same bytes can
+# do that, so this alone stages nothing and admits no page.
+APPROVED = (Policy(
+    pins={
+        "apple": "db9e699ee69e1510640df2b6fb06d676b0be47ea12b30948676ab2436ade131a",
+        "schema": "ec6bec17b6fe6b2088fd44fc078b09449da2be0a4b086202bf7d795e43483732",
+        "apple_policy": "c39c8bfbc957a4b6d786bb26922d082c336155e5d3d8fb97f6c0bbcfcf97f31e",
+    },
+    revision=Revision(version=525, asset_version=33),
+    receipt="BrowserEngineTrialReceipts/20261226T165243Z.txt on Ayan's Mac",
+    apple_reuse="docs/first-load.md, Ayan's answer to Q4 on private copies",
+    amazon_reuse="docs/first-load.md, Ayan's answer to Q4 on private copies",
+),)
 
 
 def key(pins):
