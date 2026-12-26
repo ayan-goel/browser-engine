@@ -178,6 +178,10 @@ through 7,316,000 units and v4 to 7,328,000 through 7,332,000. Pause at
 7,120,000 units and v4 to 7,132,000 through 7,140,000. Pause at 7,120,000 and
 7,136,000 with the same checks.
 
+[Page details](../progress.md#page-details) moved v2 to 7,206,000 through
+7,216,000 units and v4 to 7,224,000 through 7,233,000. Pause at 7,211,000 and
+7,228,000 with the same checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point
