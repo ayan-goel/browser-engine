@@ -21,6 +21,11 @@ page whose pictures exceed the 64 places. A separate matrix fixes
 [39 original pages](../tests/compat/beside_floats.md) that Chrome places alike. On
 700 random pages the differences fell from 251 to 16.
 
+The first version [cost every page about 8% more](decisions/255-beside-floats.md#cost-in-the-sandbox)
+in the sandbox and stopped one table page. The sandbox checks caught it before
+the join. At `0d2e193` two clean Mac builds [agreed on the guest](decisions/139-apple-inputs.md)
+and the [signed composition](decisions/140-signed-evidence.md) passed.
+
 ## Refusals, limits and a second audit pass
 
 **2026-12-26 · Revision 1.07 · M4 · N02–N03, S01–S04, V01–V04**
