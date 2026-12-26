@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Forms and tables verification
+
+**2026-12-26 · Revision 1.12.5 · M4, M6 · S03, V01–V04**
+
+Both full suites passed on `690a143e`, tree
+`19ae5c1f6be10a43999fede37fd635f8cef253c2`. Linux counted 1,742 Rust
+test results, including the isolated renderer and timing checks. All 592
+pinned CSS cases passed and 342 documents validated. The Mac counted
+1,747 Rust results in the usual 36 checks, plus 14 results in separate
+debug and release paint runs. Neither host ignored any tests.
+
+The signed host completed all three launches, four one-shot children,
+restart, cancellation and recovery. The two earlier preparation failures
+on `fe8a75b` have no established cause. The new diagnostics only change
+failure reporting. No new sandbox container appeared. The disk guard
+interrupted the debug launch check after 29 completed tasks. After
+removing this run's build caches, the interrupted task restarted from
+the beginning and all nine remaining tasks passed on the same source.
+
+The signed offline trial path passed with compiled replies only.
+The live bundle stays empty. Public loading and distribution remain off.
+
 ## Signed host diagnostics
 
 **2026-12-26 · Revision 1.12.4 · M2, M4 · P01–P04, S01, V01**
