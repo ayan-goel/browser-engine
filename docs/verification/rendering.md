@@ -1937,6 +1937,9 @@ isolator test, `cargo test --offline --locked -p protocol` and the
 Run the [lists commands](#lists-and-inline-text) with `table_widths` as the
 isolator test. Require every [original case](../../tests/compat/table_widths.md),
 the [table spans](../../tests/compat/table_spans.md) and the whole engine suite.
+Run `cargo test --locked --offline -p engine --test fixed_tables` for the
+[fixed cases](../../tests/compat/table_widths.md#fixed-tables). The same
+isolator test covers automatic and fixed tables.
 
 ## Page details
 

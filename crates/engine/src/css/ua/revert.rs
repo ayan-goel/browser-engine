@@ -14,6 +14,7 @@ pub(in crate::css) enum Revert {
     Sizing,
     Spacing,
     Collapse,
+    Layout,
 }
 
 impl Revert {
@@ -30,6 +31,7 @@ impl Revert {
             "box-sizing" => Self::Sizing,
             "border-spacing" => Self::Spacing,
             "border-collapse" => Self::Collapse,
+            "table-layout" => Self::Layout,
             _ => return None,
         })
     }
@@ -51,6 +53,11 @@ impl Revert {
             Self::Collapse => {
                 if let Some(draft) = &mut style.visual {
                     draft.collapse = None;
+                }
+            }
+            Self::Layout => {
+                if let Some(draft) = &mut style.visual {
+                    draft.fixed = None;
                 }
             }
         }

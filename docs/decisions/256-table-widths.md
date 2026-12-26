@@ -30,7 +30,7 @@ where browsers agree with it.
   its first column holds other cells, its width does not fix that column.
 
 A declared cell width may now shrink to the longest word. CSS 2.2 calls it a
-minimum, but browsers do not. `table-layout: fixed` remains unsupported.
+minimum, but browsers do not. [ADR 260](260-fixed-tables.md) adds a separate fixed layout.
 
 [The columns](../../crates/engine/src/styled/table/track.rs) are divided in a few
 passes over their list, so the cost still grows with the number of columns and

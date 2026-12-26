@@ -22,6 +22,8 @@ pub(super) struct Draft {
     // Absent means undeclared, which inherits for both table properties.
     pub spacing: Option<super::declaration::Choice<super::table_model::Spacing>>,
     pub collapse: Option<super::declaration::Choice<bool>>,
+    /// Fixed table layout.
+    pub fixed: Option<super::declaration::Choice<bool>>,
     pub image: super::declaration::Choice<Option<super::gradient::Stops>>,
     pub limits: super::limits::Draft,
     pub text: super::text_spacing::Draft,

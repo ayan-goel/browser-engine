@@ -4,7 +4,7 @@ use super::{
     declaration::{Choice, Specified},
     inline_shift,
     lengths::BoxUnits,
-    table_model::{Spacing, collapse},
+    table_model::{Spacing, collapse, layout},
     token::{Token, escaped},
     units::Measure,
     visual::Draft,
@@ -16,6 +16,7 @@ pub(super) enum Property {
     Vertical(Choice<VerticalAlign>, Option<Choice<Measure>>),
     Spacing(Choice<Spacing>),
     Collapse(Choice<bool>),
+    Fixed(Choice<bool>),
 }
 
 impl Property {
@@ -23,6 +24,7 @@ impl Property {
         Some(match name {
             "vertical-align" => vertical(tokens)?,
             "border-collapse" => Self::Collapse(collapse(tokens)?),
+            "table-layout" => Self::Fixed(layout(tokens)?),
             "border-spacing" => Self::Spacing(Spacing::parse(tokens)?),
             _ => return None,
         })
@@ -36,6 +38,7 @@ impl Property {
             }
             Self::Spacing(value) => draft(style).spacing = Some(value),
             Self::Collapse(value) => draft(style).collapse = Some(value),
+            Self::Fixed(value) => draft(style).fixed = Some(value),
         }
     }
 }

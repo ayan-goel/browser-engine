@@ -48,3 +48,19 @@ fn shared_columns_match_the_native_reply_and_move_their_links() {
         (None, Some("x"))
     );
 }
+
+#[test]
+fn fixed_tracks_ignore_later_text_and_preserve_hits() {
+    let page = "<!doctype html><style>body{margin:0}td{padding:0}table{border-spacing:0;\
+        width:180px;table-layout:fixed}</style><table><tr><td colspan=2>a<td>b\
+        <tr><td>c<td><a href=x>second</a><td>d<tr><td width=170>longwordhere\
+        <td><span style='display:inline-block'>box</span><td>e</table>";
+    for mask in 0..4 {
+        for offset in [0, 15, 40] {
+            draw(page, mask, offset);
+        }
+    }
+    let frame = draw(page, 0, 0);
+    assert_eq!(frame.hit_test(59, 26), None);
+    assert_eq!(frame.hit_test(62, 26), Some("x"));
+}

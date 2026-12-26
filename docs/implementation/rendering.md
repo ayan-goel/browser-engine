@@ -128,7 +128,10 @@ The [layout entry points](../../crates/engine/src/styled/input.rs)
 prepare [table grids](../../crates/engine/src/styled/table.rs) for
 explicit CSS roles. [Repair](../../crates/engine/src/styled/table/repair.rs)
 records missing structural boxes outside the DOM. Two [width probes](../../crates/engine/src/styled/table/size.rs)
-reuse ordinary visits in temporary scenes. A [table cursor](../../crates/engine/src/styled/table/place.rs)
+reuse ordinary visits in temporary scenes for automatic layout.
+[Fixed layout](../../crates/engine/src/styled/table/fixed.rs) sizes columns
+from declarations and the first row, retaining measurements for captions
+and atomic descendants. A [table cursor](../../crates/engine/src/styled/table/place.rs)
 resumes after each cell to give siblings shared column widths and row
 heights. [Column ranges](../../crates/engine/src/styled/table/columns.rs)
 constrain shared tracks and place their backgrounds. The

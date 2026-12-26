@@ -141,3 +141,4 @@ removes the attribute reader and settling together and rebuilds the
 guest. No persisted state changes.
 
 [ADR 256](256-table-widths.md) later replaces the equal shares of width.
+[ADR 260](260-fixed-tables.md) keeps all charged slots in fixed layout.

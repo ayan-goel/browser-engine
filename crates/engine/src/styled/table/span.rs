@@ -111,7 +111,12 @@ impl Slots {
     }
 
     /// Place every cell and return the number of columns.
-    pub(super) fn assign(&mut self, groups: &mut [Group<'_>], declared: usize) -> usize {
+    pub(super) fn assign(
+        &mut self,
+        groups: &mut [Group<'_>],
+        declared: usize,
+        fixed: bool,
+    ) -> usize {
         let mut columns = declared;
         let mut spanning = false;
         for group in &mut *groups {
@@ -158,7 +163,9 @@ impl Slots {
                 columns = columns.max(x);
             }
         }
-        if spanning {
+        // Fixed layout shares space even with slots under a span that have
+        // no cell of their own. Their allocation was charged above.
+        if spanning && !fixed {
             columns = compact(groups, declared);
         }
         columns

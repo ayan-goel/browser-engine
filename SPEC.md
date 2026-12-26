@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.11 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.12 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -954,6 +954,12 @@ owner and the ordinary service builds separate.
   Align baseline cells by their first line across the row where they
   start. Undeclared HTML cells take the value of their row, which is middle
   by default. Other cells start at the CSS initial value of baseline.
+  Cascade non-inherited `table-layout` as auto or fixed. For
+  [fixed tables](docs/decisions/260-fixed-tables.md) with a declared width,
+  honor column declarations first, then first-row cells. Share remaining
+  space between unspecified tracks and retain empty tracks under spans.
+  Later text may overflow without widening columns. Use automatic layout
+  when width is auto. Keep the same slot and border budgets.
   Inherit `border-spacing` of one or two nonnegative lengths. Show only
   the table background in the gaps and let spanning cells cross them.
   Inherit `border-collapse`. Resolve solid and absent borders by width,
@@ -1540,6 +1546,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.12 | 2026-12-26 | [Fixed tables](docs/progress.md#fixed-tables) use columns and the first row for tables with a declared width (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.11 | 2026-12-26 | [Static form boxes](docs/progress.md#static-form-boxes) lay out choices and multiline fields in offline fixtures (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.10-trial.1 | 2026-12-26 | [First-load answers](docs/progress.md#first-load-answers) count a revocation list until its own expiry for a day after our fetch, approve Amazon's sister issuers, drop its policy page and keep Apple's policy privately (M4, F03, S03–S04). Public loading stays off. |
 | 1.10 | 2026-12-26 | [Page details](docs/progress.md#page-details) takes line heights and baselines from fonts, breaks words after hyphens, spreads stretched cards, gives controls and form groups browser defaults and reads every named character (M6, X1, R05–R06, R08–R09, S03, V01–V04). |

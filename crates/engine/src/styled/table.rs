@@ -9,10 +9,12 @@ mod beside;
 mod cells;
 mod collapse;
 mod columns;
+mod fixed;
 mod joints;
 mod lattice;
 mod layers;
 mod place;
+mod probes;
 mod repair;
 mod settle;
 mod size;
@@ -21,7 +23,8 @@ use track::Track;
 mod span;
 mod tracks;
 pub(super) use place::Cursor;
-pub(super) use size::{Blocks, Probe, image_width};
+pub(super) use probes::{Blocks, image_width};
+pub(super) use size::Probe;
 
 use crate::css::Edges;
 use cells::Placed;
@@ -101,6 +104,8 @@ pub(super) struct Grid<'a> {
     // or shared borders paint across cells at the end. Other grids
     // finish and paint each row as it closes, with no retained cells.
     settles: bool,
+    /// The first row alone decides the widths, whatever the cells hold.
+    fixed: bool,
 }
 
 impl<'a> Grid<'a> {

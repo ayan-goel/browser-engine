@@ -34,6 +34,18 @@ impl<'a> Grid<'a> {
         tables: &Tables<'a>,
         sizes: &mut atomic::Sizes,
     ) {
+        if self.fixed {
+            self.measure_fixed(input, tables, sizes);
+        } else {
+            self.measure_auto(input, tables, sizes);
+        }
+        for caption in &self.captions {
+            let min = caption.measure(input, tables, sizes).min;
+            self.caption_min = self.caption_min.max(min);
+        }
+    }
+
+    fn measure_auto(&mut self, input: &Input<'a>, tables: &Tables<'a>, sizes: &mut atomic::Sizes) {
         let mut wide = Vec::new();
         for cell in self
             .groups
@@ -52,10 +64,6 @@ impl<'a> Grid<'a> {
         self.declared.constrain(&mut self.columns);
         span::widen(&mut self.columns, wide, gap);
         track::cap(&mut self.columns);
-        for caption in &self.captions {
-            let min = caption.measure(input, tables, sizes).min;
-            self.caption_min = self.caption_min.max(min);
-        }
     }
 
     // Captions span the table's border box. They can widen the wrapper
@@ -100,7 +108,11 @@ impl<'a> Grid<'a> {
         // the frame because collapsed tables keep half of their outer lines.
         let limits = self.frame().style.width_range(Some(available));
         let target = limits.fit(target).max(min).max(self.floor(available));
-        let widths = track::divide(&self.columns, target - gaps);
+        let widths = if self.fixed {
+            fixed::divide(&self.columns, target - gaps)
+        } else {
+            track::divide(&self.columns, target - gaps)
+        };
         (target, widths)
     }
 }
@@ -159,22 +171,13 @@ impl<'a> Cell<'a> {
         }
         // Measure atomic descendants once. Subsequent probes consume
         // their cached bounds without re-entering those subtrees.
-        let mut measure = |probe: Option<Probe>| {
-            let mut pending = Vec::new();
-            self.schedule(&mut pending);
-            let mut flow = Flow::new(Block::viewport(0.), input.measure);
-            if probe.is_none() {
-                flow.atomic.probe = Some(Default::default());
-            }
-            let (_, width, _) = walk(input, flow, tables, sizes, self.parent, pending, probe);
-            width
-        };
         if input.has_atoms {
-            measure(None);
+            self.atoms(input, tables, sizes);
         }
+        let mut measure = |probe| self.probe(input, tables, sizes, Some(probe));
         // A cell never clips its longest word. Its own width is a wish that
         // a narrow table may refuse, unlike a caption's block box.
-        let longest = measure(Some(Probe::Min));
+        let longest = measure(Probe::Min);
         if caption {
             let min = limits.fit(longest).max(minimum) + edges;
             return Track {
@@ -187,59 +190,32 @@ impl<'a> Cell<'a> {
         track.max = if track.fixed {
             minimum + edges
         } else {
-            limits.fit(measure(Some(Probe::Max))) + edges
+            limits.fit(measure(Probe::Max)) + edges
         }
         .max(track.min);
         track
     }
 }
 
-// Probes retain only the outer width of a definite block. For auto
-// widths include both edges around the widest descendant, without
-// adding the trailing edge to unrelated siblings.
-#[derive(Default)]
-pub(in crate::styled) struct Blocks(Vec<(f64, f64)>);
-
-impl Blocks {
-    pub fn open(&mut self, flow: &Flow<'_>, style: &Computed, lines: &mut Lines<'_>, phase: Phase) {
-        let edge = InlineBox {
-            style,
-            link: None,
-            anchor: None,
-            basis: flow.block.width,
-        };
-        let (width, _) = flow.block.dimensions(style, phase);
-        let x = flow.block.x + edge.left();
-        self.0.push((lines.widest, edge.right()));
-        lines.widest = x + width.unwrap_or_default();
+impl<'a> Cell<'a> {
+    /// Sizes the boxes with lines of their own, which any layout needs.
+    pub(super) fn atoms(&self, input: &Input<'a>, tables: &Tables<'a>, sizes: &mut atomic::Sizes) {
+        self.probe(input, tables, sizes, None);
     }
 
-    pub fn close(&mut self, block: &Block, lines: &mut Lines<'_>, style: &Computed) {
-        let (previous, right) = self.0.pop().expect("every measured block was opened");
-        let width = match style.width() {
-            Length::Px(_) => block.x + block.width,
-            _ => lines.widest,
-        };
-        let limits = style.width_range(None);
-        let width = width.min(block.x + limits.max).max(block.x + limits.min);
-        lines.widest = previous.max(width + right);
+    fn probe(
+        &self,
+        input: &Input<'a>,
+        tables: &Tables<'a>,
+        sizes: &mut atomic::Sizes,
+        probe: Option<Probe>,
+    ) -> f64 {
+        let mut pending = Vec::new();
+        self.schedule(&mut pending);
+        let mut flow = Flow::new(Block::viewport(0.), input.measure);
+        if probe.is_none() {
+            flow.atomic.probe = Some(Default::default());
+        }
+        walk(input, flow, tables, sizes, self.parent, pending, probe).1
     }
-}
-
-pub(in crate::styled) fn image_width(
-    flow: &Flow<'_>,
-    style: &Computed,
-    attributes: &std::collections::BTreeMap<String, String>,
-    image: Option<Graphic>,
-    probe: Probe,
-) -> f64 {
-    let edge = InlineBox {
-        style,
-        link: None,
-        anchor: None,
-        basis: flow.block.width,
-    };
-    let phase = Phase::new(flow, Some(probe));
-    let width = picture::width(style, attributes, image, &flow.block, phase, flow.measure);
-    flow.block.x + width + edge.left() + edge.right()
 }

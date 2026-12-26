@@ -18,3 +18,15 @@ require byte equality with native replies. Neither adds rows.
 At `70f0733` 10 of 35 matched. [Revision 1.09](../../docs/progress.md#table-widths)
 matches all 35. The [span cases](table_spans.md) "deficit by content" and "narrow
 spans first" changed with the rule, to what Chrome measures.
+
+## Fixed tables
+
+The [fixed table tests](../../crates/engine/tests/fixed_tables.rs) use
+eight pixels per scalar, a 600 px viewport, a 300 px table and no padding
+or spacing unless declared. The first row, columns, spans, zero widths,
+explicit inheritance, fallback to automatic layout and percentages with
+edges each have geometry assertions. The fractional comparison allows
+one Chrome layout unit (1/64 px). The [guest test](../../crates/isolator/tests/table_widths.rs)
+checks complete v4 replies with all four style masks at three offsets and
+link hits either side of a column edge. These regressions add no rows
+to the 35 automatic cases.

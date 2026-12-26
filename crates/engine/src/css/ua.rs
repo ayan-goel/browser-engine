@@ -59,6 +59,7 @@ pub(super) fn separation(name: &str) -> Option<Separation> {
     (name == "table").then_some(Separation {
         gap: [2.; 2],
         collapse: false,
+        fixed: false,
     })
 }
 

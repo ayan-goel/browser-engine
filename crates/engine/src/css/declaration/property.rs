@@ -64,7 +64,7 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "letter-spacing" | "word-spacing" | "text-transform" | "text-indent" => {
             Property::Spacing(text_spacing::Property::parse(name, values)?)
         }
-        "vertical-align" | "border-spacing" | "border-collapse" => {
+        "vertical-align" | "border-spacing" | "border-collapse" | "table-layout" => {
             Property::Table(table::Property::parse(name, values)?)
         }
         "float" => Property::Float(Float::parse(values)?),

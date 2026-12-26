@@ -89,14 +89,16 @@ pub(super) fn collect<'a>(
             let mut declared = columns::Columns::default();
             let mut captions = Vec::new();
             let mut groups = groups(input, &content, &mut declared, &mut captions);
-            let columns = slots.assign(&mut groups, declared.count());
+            let style = &input.styles[&entry.id];
+            let model = style.separation();
+            let fixed = model.fixed && style.width() != Length::Auto;
+            let columns = slots.assign(&mut groups, declared.count(), fixed);
             let cells = groups.iter().flat_map(|g| &g.rows).flat_map(|r| &r.cells);
             for cell in cells.chain(&captions) {
                 if !cell.content.is_empty() {
                     work.push((false, cell.content.clone()));
                 }
             }
-            let model = input.styles[&entry.id].separation();
             let collapsed = model
                 .collapse
                 .then(|| {
@@ -125,6 +127,7 @@ pub(super) fn collect<'a>(
                     gap,
                     collapsed,
                     settles,
+                    fixed,
                 },
             ));
         }

@@ -1,4 +1,4 @@
-//! Inherited table model. Ordinary elements carry no field for it.
+//! Keep table properties on the cascade stack, outside ordinary computed boxes.
 use super::{
     Computed, Display, Edges, Length,
     declaration::Choice,
@@ -17,6 +17,8 @@ const MAX_GAP: f64 = 16_777_216.;
 pub(crate) struct Separation {
     pub gap: [f64; 2],
     pub collapse: bool,
+    /// `table-layout: fixed`, which does not inherit like the other two.
+    pub fixed: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -45,6 +47,21 @@ pub(super) fn collapse(tokens: &[Token<'_>]) -> Option<Choice<bool>> {
         return None;
     };
     [("collapse", true), ("separate", false)]
+        .into_iter()
+        .find_map(|(name, value)| escaped::matches(word, name).then_some(Choice::Value(value)))
+}
+
+pub(super) fn layout(tokens: &[Token<'_>]) -> Option<Choice<bool>> {
+    let [Token::Name(word) | Token::EscapedName(word)] = tokens else {
+        return None;
+    };
+    if escaped::matches(word, "unset") {
+        return Some(Choice::Initial);
+    }
+    if let Some(choice) = wide(tokens) {
+        return Some(choice);
+    }
+    [("fixed", true), ("auto", false)]
         .into_iter()
         .find_map(|(name, value)| escaped::matches(word, name).then_some(Choice::Value(value)))
 }
@@ -109,6 +126,11 @@ impl Inherited {
         if let Some(choice) = draft.and_then(|d| d.collapse) {
             own.collapse = choice.resolve(false, outer.collapse, |v| v);
         }
+        // Only explicit inheritance copies the parent layout, including
+        // when the parent has no table box and stores no separation.
+        own.fixed = draft
+            .and_then(|d| d.fixed)
+            .is_some_and(|value| value.resolve(false, outer.fixed, |v| v));
         if own != outer {
             self.0.push((depth, own));
         }
@@ -117,7 +139,10 @@ impl Inherited {
         } else if output.display.is_table() && !proper(output.display, parent.display) {
             // Repair may wrap this box in an anonymous table, which
             // inherits from the surroundings rather than from the box.
-            outer
+            Separation {
+                fixed: false,
+                ..outer
+            }
         } else {
             Separation::default()
         }

@@ -8,6 +8,29 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Fixed tables
+
+**2026-12-26 · Revision 1.12 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
+
+[ADR 260](decisions/260-fixed-tables.md) sizes fixed tables from their
+columns and first row. Automatic sizing let later text widen columns.
+Keeping all slots under a span costs extra positions, charged to the
+existing budget. Later text can now overflow a fixed column.
+
+In a local Chrome comparison on Linux, 315 of 400 original two-row
+tables differed before the change and 16 differed in the initial draft.
+It dropped columns under spans, and overcommitted percentages included
+padding too early. A further 800 tables exposed one more difference.
+The winning percentage from a cell must carry its own padding. After
+correction all 1,200 matched. Each first word had to start within 0.1 CSS
+px of Chrome at a 600 px viewport, allowing for fractional layout units.
+These were exploratory inputs, separate from the committed regressions.
+
+All 19 focused native tests and nine release guest tests passed on Linux,
+including slot exhaustion and recovery. Formatting, targeted Clippy and
+342 document checks passed. The full Linux and Mac suites remain open.
+No network or scripting changes.
+
 ## Static form boxes
 
 **2026-12-26 · Revision 1.11 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**

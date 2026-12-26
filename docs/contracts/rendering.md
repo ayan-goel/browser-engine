@@ -337,11 +337,18 @@ separate from structural roles.
 For [inline and run-in tables](../decisions/178-table-roles.md),
 use the receiving width, first row baseline and one indivisible
 margin box. Repair orphan roles under inline parents with inline
-tables. Definite column and group widths set minima. Empty groups
+tables. [Automatic widths](../decisions/256-table-widths.md) account for
+column and group declarations after measuring cell content. Empty groups
 supply a single track. Paint group and column backgrounds under
 rows. Exclude ignored descendants from image scans and placement.
 Wrap top captions at the table border width and include their minimum
 outer width when sizing the table.
+
+For [fixed tables](../decisions/260-fixed-tables.md) with non-auto width,
+choose tracks from columns and first-row cells. Distribute space left
+after lengths and percentages equally to unspecified tracks. Keep slots
+covered by spans within the existing budget, even if no cell starts there.
+Respect later rows for placement and row height only once the grid is known.
 
 A [flow run-in](../decisions/166-run-in.md) accepts optional `flow` and
 `list-item` once each in any order. Assemble adjacent inline-content
