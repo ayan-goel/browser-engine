@@ -22,6 +22,16 @@ a list issued 40 days ago, equality at both limits, a fetch time in the future, 
 missing time and one list leaning on the other's fetch. `APPROVED`, the bundle and
 public loading are unchanged: nothing is approved.
 
+**Batch 1 did not run.** At 16:47 UTC [steps 1 to 4](trial-day.md#before-each-batch) passed on
+the Mac at `a3b5354`. Step 5 read the candidate page's certificate and both digests
+differed. The leaf is new, valid from 2026-12-26 to 2027-03-02, with SHA-256
+`a6808c1e93019272af1a19be025b266d6e432c7af4d53fa5fd33ce286d2ab4b0`. Its issuer has
+`332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7` and names the list
+`crl.e2m01.amazontrust.com/e2m01.crl`, not M04's. The chain and name verified against the
+Mac's own roots, so this looks like a normal renewal. The runbook stops here, so nothing
+was downloaded, the daily limit was not used and the private record is unchanged.
+Whether to approve M01's list is Ayan's decision.
+
 ## Page details
 
 **2026-12-26 · Revision 1.10 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

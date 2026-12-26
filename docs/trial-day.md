@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-26 · Revision 1.10-trial.1 · M4 · Batch 1 allowed, nothing later**
+**2026-12-26 · Revision 1.10-trial.1 · M4 · Stopped at step 5**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -12,11 +12,11 @@ nothing and report it. A failed batch still uses up its 24 hours.
 
 ## Stop here today
 
-The batches of steps 1 to 8 may run. Do not start step 9 until every row is closed
-in a reviewed commit.
+Do not start step 1 until every row is closed in a reviewed commit.
 
 | Open | Why it stops the trial |
 | --- | --- |
+| The page's certificate now comes from another Amazon authority | [Step 5 refused](progress.md#first-load-answers) on 2026-12-26. Only M04's list is approved. Ayan decides |
 | The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
 | Self-audit, versions and signed checks | Items 4, 5 and 21 to 24 |
 

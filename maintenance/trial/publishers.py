@@ -11,7 +11,8 @@ from state import Refused
 
 LIMIT = 4 << 20
 # Both CRL addresses match the pinned certificates and the approval in
-# ADR 241. ADR 258 dropped Amazon's policy page, which refuses this tool. Keep the fetch targets independent of downloaded certificates,
+# ADR 241. ADR 258 dropped Amazon's policy page, which refuses this tool.
+# Keep the fetch targets independent of downloaded certificates,
 # HTML and response headers.
 # The policy uses GitHub's raw file because the page around it changes on
 # every request and could never match a reviewed digest.
