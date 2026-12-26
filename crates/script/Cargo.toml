@@ -8,7 +8,7 @@ publish.workspace = true
 [dependencies]
 engine = { path = "../engine" }
 resources = { path = "../resources" }
-rquickjs = "=0.14.0"
+rquickjs = "=0.15.0"
 libc = { version = "0.2.192", optional = true }
 
 [features]

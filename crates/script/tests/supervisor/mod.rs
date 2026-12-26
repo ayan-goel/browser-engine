@@ -64,6 +64,7 @@ pub fn exercise(worker: &Path) {
         ("below", Code(0)),
         ("at", Code(0)),
         ("no-io", Code(0)),
+        ("surface", Code(0)),
         ("recovered", Code(0)),
         ("interaction", Code(0)),
         ("dom-lists", Code(0)),

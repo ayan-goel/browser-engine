@@ -35,6 +35,9 @@ both outputs and exit 0 within two seconds of launch. A surplus byte,
 any stderr byte, output from a failed child or a retired document number
 is refused. Kill and reap the child on every path before another starts.
 
+[ADR 253](253-script-engine.md) updates the engine under this study and seals
+the same globals. Its programs and expected frames did not change.
+
 ## Alternatives and limits
 
 Adding a mode to the ordinary worker would put runtime source one

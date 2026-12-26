@@ -15,8 +15,8 @@ byte to synchronize cancellation without sending page data.
 the entire heap and all roots. This costs process startup per document but keeps
 a crashed VM and stale callbacks out of the parent.
 
-Pin MIT-licensed [rquickjs](https://github.com/DelSkayn/rquickjs) 0.14.0 and
-its locked sys crate (bundled QuickJS-NG 0.16.2, MIT). Its public single-job
+Pin MIT-licensed [rquickjs](https://github.com/DelSkayn/rquickjs) 0.15.0 and
+its locked sys crate (bundled QuickJS-NG commit `70aaed7`, MIT, see [ADR 253](253-script-engine.md)). Its public single-job
 step lets Rust stop at the checkpoint ceiling. Version 0.15 exposes a drain
 instead. Use the standard allocator for the VM limit, no loader, async executor
 or native IO bindings. Require the C compiler and rerun budget, crash and

@@ -1,12 +1,19 @@
 """Hostile scripts, hostile messages and attempts to reach the system."""
 import os
+from pathlib import Path
 import signal
 import struct
+import sys
 import time
 import unittest
 
 from cases import Case
 from worker import CLICK, DEADLINE, OPEN, REQUEST, TURN, TYPE, VIEW
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "crates/script"
+sys.path.insert(0, str(ROOT / "tests/script-memory"))
+from memory_cases import CASES, IN_PAGE
 
 DEADLINE_CODE, STACK, HEAP, JOBS, TIMERS, MEMORY, WALL, DOCUMENT = 10, 11, 12, 13, 14, 16, 17, 18
 
@@ -42,13 +49,12 @@ class Scripts(Case):
         self.ends(plain + """for (let i=0;i<600;i++) plain.then(() => {});
             async function step() { await 0; } for (let i=0;i<600;i++) step();
             for (let i=0;i<20000;i++);""", JOBS)
-        self.ends(plain + """let refund; plain.then(() => {
-            if (refund) return;
+        # The second route forged refunds through a stack hook. Pages have no
+        # such hook now. The queue study still proves the ceiling without it.
+        reply = self.frame("<p id=out>x</p><script>" + plain + """
             Error.prepareStackTrace = (_, sites) => sites[1].getFunction();
-            refund = Error().stack;
-            for (let i=0;i<1000;i++) refund();
-            for (let i=0;i<1500;i++) plain.then(() => {});
-            for (let i=0;i<20000;i++); });""", JOBS)
+            document.getElementById('out').textContent = typeof Error().stack;</script>""")
+        self.same(reply, "<p>string</p>")
 
     def test_native_loop_ends_at_the_wall_clock(self):
         # No VM poll happens inside this search, so only the watchdog can act.
@@ -161,6 +167,39 @@ class Messages(Case):
             time.sleep(2.2)
             self.assertIsNone(worker.child.poll())
             self.assertEqual(worker.send(VIEW).length, 0)
+
+
+class Engine(Case):
+    """Memory cases from the engine advisory, through the whole page worker."""
+
+    def test_memory_cases(self):
+        for name, (script, _, expected) in CASES.items():
+            expected = IN_PAGE.get(name, expected)
+            script = script.replace("String(error)", "error.name")
+            if name == "registry-unregister":
+                script = "try { new FinalizationRegistry(() => {}); } catch (e) { result = e.name; }"
+            if name == "stack-limit-leak":
+                script = script.replace("200", "20000")
+            # A garbage collection runs whenever the heap grows enough.
+            script = script.replace("collect();", "{ const junk = []; for (let i = 0; i < 6000; i++) "
+                                    "junk.push({ i }); }")
+            page = f"""<p id=out>none</p><script>let result = null;\n{script}</script><script>
+                const show = () => {{ document.getElementById('out').textContent = String(result); }};
+                show(); setTimeout(show, 5);</script>"""
+            with self.subTest(name), self.start() as worker:
+                worker.open(page)
+                self.same(worker.send(TURN, clock=9), f"<p>{expected}</p>")
+                worker.child.stdin.close()
+                self.assertEqual(worker.status(), 0)
+
+    def test_page_surface_is_pinned(self):
+        surface, names = ((SCRIPT / path).read_text() for path in ("src/runtime/surface.js", "fixtures/globals.txt"))
+        # A picked file has no request binding at all.
+        names = " ".join(name for name in names.split() if name != "fetch")
+        page = f"""<p id=out>none</p><script>document.getElementById('out').textContent = {surface.strip()}</script>"""
+        reply = self.frame(page, width=2048)
+        self.assertEqual(reply.errors, 0)
+        self.assertTrue(reply.pixels == self.frame(f"<p id=out>{names}</p>", width=2048).pixels)
 
 
 class Authority(Case):

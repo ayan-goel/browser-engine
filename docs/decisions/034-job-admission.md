@@ -56,6 +56,10 @@ refused. The checkpoint still stops after 1,000 dispatches, so up to
 1,000 of those jobs can run before the task fails. Compiled fixtures use
 neither pattern.
 
+[ADR 253](253-script-engine.md) moves the engine to rquickjs 0.15.0 and removes
+the stack hooks, which closes the forged refund for pages. The measured queue
+limits of this observer did not change.
+
 **Open gate.** Creation is neither an enqueue event nor a veto. A running
 task may enqueue work before the next check. Internal jobs need not create
 a promise. A universal pre-enqueue bound requires a separately reviewed VM

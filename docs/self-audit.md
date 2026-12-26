@@ -35,6 +35,18 @@ about the underlying library. The [fixed-path check](decisions/143-status-bundle
 now refuses same-key certificate replacements in a synthetic review.
 No issuer evidence from that test is accepted by the browser.
 
+## Script engine advisory
+
+On 2026-12-25 the lead matched our lock to RUSTSEC-2026-0709, four days after
+its report. The advisory affected the picked local file path. This inventory
+had left out the script worker, so its engine was never compared with
+advisories. [ADR 253](decisions/253-script-engine.md) records the update, the
+content check of the bundled source and four fixes that no release has yet.
+The inventory now covers six roles, and the source guard sets a version floor.
+
+**Open.** No step fetches new advisories. A person must compare the inventory
+with the RustSec database before each release of the local file package.
+
 ## Certificate linkage follow-up
 
 [ADR 158](decisions/158-link-audit.md) adds a separate check for the

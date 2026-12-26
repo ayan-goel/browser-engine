@@ -53,6 +53,8 @@ def inventory():
         ("broker", MAC, ""),
         ("isolator", MAC, "embedded"),
         ("render-module", "wasm32-unknown-unknown", ""),
+        # The local page worker. It is the only role that links a script engine.
+        ("script", MAC, "reserved-vm"),
     ]:
         normal = tree(root, target, features, "normal")
         for row in tree(root, target, features, "normal,build"):
@@ -119,7 +121,7 @@ def main():
     verified = verify_archives(archives)
     verify_grants()
     count = sum(map(len, verified.values()))
-    print(f"Matched five target trees, {len(archives)} archives, {count} unpacked files "
+    print(f"Matched six target trees, {len(archives)} archives, {count} unpacked files "
           "and two entitlement inputs.")
     return verified
 

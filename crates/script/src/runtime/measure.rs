@@ -194,7 +194,7 @@ fn queue(source: &str) -> Result<u64, Failure> {
     let mut count = 0;
     while vm.runtime.is_job_pending() {
         // A stopped VM can fail the job. The entry has still left the queue.
-        let _ = vm.runtime.execute_pending_job();
+        let _ = vm.step();
         count += 1;
     }
     Ok(count)

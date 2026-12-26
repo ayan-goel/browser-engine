@@ -131,3 +131,20 @@ pub fn navigate() -> Result<(), Failure> {
     assert_eq!(replacement.paint()?.unwrap().text, ["new"]);
     Ok(())
 }
+
+/// Pin everything that a page can name. A new engine release or binding must
+/// not add an object here without a review.
+pub fn surface() -> Result<(), Failure> {
+    let page = Page::open("<p>x</p>")?;
+    let names: String = page
+        .vm
+        .task(|ctx| ctx.eval(include_str!("runtime/surface.js")))?;
+    let expected: Vec<_> = include_str!("../fixtures/globals.txt").lines().collect();
+    if names.split(' ').collect::<Vec<_>>() != expected {
+        return Err(Failure::Mismatch);
+    }
+    // The plain VM has the same engine objects and no document.
+    Vm::new()?
+        .task(|ctx| ctx.eval::<String, _>(include_str!("runtime/surface.js")))
+        .map(drop)
+}

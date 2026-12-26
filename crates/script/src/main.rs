@@ -1,5 +1,5 @@
 //! Development-only probes. No path accepts script source or document bytes.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 mod admission;
 mod budgets;
@@ -53,6 +53,7 @@ fn exercise(case: &str) -> Result<(), Failure> {
             std::thread::sleep(std::time::Duration::from_secs(10));
             Ok(())
         }
+        "surface" => page::surface(),
         "task-time" => runtime::boundaries::task_time(),
         "timer-turns" => runtime::timer_turns::check(),
         "heap-below" => runtime::boundaries::heap_below(),

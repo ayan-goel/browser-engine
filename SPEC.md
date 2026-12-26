@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.04 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
+**Revision 1.05-vm.1 · 2026-12-25 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1272,7 +1272,10 @@ Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
 forms and fixture fetch. Start with classic inline scripts, ID lookup, text
 content, attributes, create, append and remove. No modules, privileged globals,
-native filesystem, process or network APIs. Interrupt over-budget tasks, enforce
+native filesystem, process or network APIs. Give pages no way to compile a
+string, no shared memory and no engine object outside a pinned list. Keep the
+engine at or above the floor of every [known advisory](docs/decisions/253-script-engine.md).
+Interrupt over-budget tasks, enforce
 an independent watchdog and retire old callbacks and roots on navigation.
 
 For J1 only, compile the reviewed MDN [form](docs/decisions/080-offline-page.md)
@@ -1523,6 +1526,8 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.05-vm.1 | 2026-12-25 | [Script engine memory safety](docs/progress.md#script-engine-memory-safety) fixes RUSTSEC-2026-0709, adds four later fixes and removes unneeded engine objects (M5, J01–J03, S01–S04). |
+| 1.04 | 2026-12-25 | [HTML tree, foreign content and sharp pages](docs/progress.md#html-tree-foreign-content-and-sharp-pages) registers 1,322 local observations (M4, M6, X1, R01–R09, S03). |
 | 1.05-lists.1 | 2026-12-25 | [Lists and inline text](docs/progress.md#lists-and-inline-text) gives every list its markers, draws lines along text, moves superscripts and subscripts, and aligns boxes as legacy HTML asks (M6, X1, R05–R09, S03, V01–V04). |
 | 1.04 | 2026-12-25 | [HTML tree, foreign content and sharp pages](docs/progress.md#html-tree-foreign-content-and-sharp-pages) registers 1,322 local observations. Development builds [optimize the interpreter](docs/decisions/161-service-seal.md#processor-limit-in-debug-builds) under an unchanged limit (M4, M6, X1, R01–R09, S03, V01). |
 | 1.03-crisp.1 | 2026-12-25 | [Sharp web pages](docs/progress.md#sharp-web-pages) draws page frames at the display's density inside unchanged ceilings and spreads the root or body background over the whole canvas (M4, M5, M7, D01, B01–B05, R03–R05, S02–S03, V01). |
