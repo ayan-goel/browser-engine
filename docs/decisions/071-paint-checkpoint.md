@@ -165,6 +165,10 @@ separated the two windows. V2 grows from 7,232,000 through 7,236,000 units
 and v4 from 7,248,000 through 7,256,000. Pause at 7,236,000 and 7,252,000
 with the same checks.
 
+The [lists and inline text](../progress.md#lists-and-inline-text) change moved
+v2 to 7,132,000 through 7,136,000 units and v4 to 7,148,000 through 7,156,000.
+Pause at 7,136,000 and 7,152,000 with the same checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point
