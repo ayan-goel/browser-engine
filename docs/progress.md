@@ -32,6 +32,10 @@ revocation lists and Apple's current schema. Both are widened, with tests that s
 lists. The schema and policy were read and the review is recorded. The bundle is still
 empty and public loading stays off. Batch 2 is due after 16:52:43 UTC on 2026-12-27.
 
+A filled bundle with made-up digests compiled with both switches in a throwaway checkout, so
+the constant that the tool prints fits the source. One evidence check at real sizes takes
+about 1.4 ms on Linux.
+
 Main reached `b471187` with the page details, both full suites green: 1,720 Linux tests
 and 1,725 on Apple Silicon, none ignored, and all 36 Mac checks. At `e5d417a` two clean Mac
 builds [agreed on the guest](decisions/139-apple-inputs.md) and the

@@ -43,11 +43,11 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | 6 | TLS 1.3, path, name, time and [exclusion checks](decisions/103-certificate-status.md) | Done |
 | 7 | [Signature checks on embedded CT timestamps](decisions/239-sct-verifier.md), tested offline | Done |
 | 8 | Accept our own CT code for a live load, as a refusal only. Ayan said yes (Q2) | Done |
-| 9 | Turn a reviewed Apple list into the verifier's log set. The [strict reader](decisions/240-trial-evidence.md#reading-the-list) passes on synthetic lists. The tool now [keeps the schema](decisions/160-trial-maintenance.md#local-record) of each batch. Left: compare its fields with Apple's schema, which we do not hold yet | Offline, then item 13 |
+| 9 | Turn a reviewed Apple list into the verifier's log set. The [strict reader](decisions/240-trial-evidence.md#reading-the-list) now matches [Apple's schema](decisions/258-first-load-answers.md#first-batch). Left: the real list itself, which batch 2 keeps | Trial day |
 | 10 | Let the day's verified data reach the broker. Ayan approved it for the one load (Q3), and [the route](decisions/240-trial-evidence.md#the-bundle) exists with an empty bundle. Left: fill it from the reviewed fetch | Trial day |
-| 11 | Repeat the age, rollback and signature checks at the point of use, including the issue time that webpki [ignores](decisions/103-certificate-status.md#fresh-status-remains-open). Done for synthetic data and one compiled page. Left: real lists, their cost and the trial recipe of item 19 | Offline |
-| 12 | Record whether we may keep and use the Apple and Amazon data | Ayan, Q4 |
-| 13 | Get one complete refresh. The [first batch](progress.md#manual-trial-evidence) got HTTP 403 for Amazon's policy page and accepted no revocation list. [Ayan's answers](decisions/258-first-load-answers.md) dropped that page and count a list until its own expiry, for a day after our fetch. Left: two batches and the review between them | Trial day |
+| 11 | Repeat the age, rollback and signature checks at the point of use, including the issue time that webpki [ignores](decisions/103-certificate-status.md#fresh-status-remains-open). Done for synthetic data. With 252 logs and a 3.7 KB revocation list one complete check takes about 1.4 ms and an admission 1.9 ms on Linux. Left: the real files | Trial day |
+| 12 | Record whether we may keep and use the Apple and Amazon data. Ayan said yes to private copies (Q4) | Done |
+| 13 | Get one complete refresh. [Batch 1](decisions/258-first-load-answers.md#first-batch) fetched every source on 2026-12-26 and its review is recorded. Left: batch 2, at least a day later | Trial day |
 
 The refresh takes two batches at least 24 hours apart. The first is only
 for review. The second must return the same bytes to be kept. Revocation
@@ -64,7 +64,7 @@ lists then last at most 24 hours from our fetch, so the load must follow within 
 | 18 | Give the network child the worker limits, verified launch and accounting of the compiled-reply child, and [package it](decisions/244-live-path-app.md#three-broker-children) without a network permission, where a lookup fails | Done |
 | 19 | Write the separate trial build that would give the broker network permission. The [recipe](decisions/244-live-path-app.md#the-locked-recipe) exists unsigned and unrun, and refuses while the bundle is empty | Done |
 | 20 | Pass N2 and N3 through that app with compiled replies, including redirects, bad peers and no second request. [Shown](progress.md#address-bar-to-page-session) on an offline build. Item 24 repeats it on the final one | Done |
-| 21 | Close or waive the rest of [M2](gates.md#m2--shell-and-privacy), which must be accepted before M4 | Ayan, Q7 |
+| 21 | Close or waive the rest of [M2](gates.md#m2--shell-and-privacy), which must be accepted before M4. Ayan waived the move between displays of different scale (Q7). Recovery of the packaged services is shown by item 3 and repeats in item 24 | Item 24 |
 
 ## 4. The exact build
 
