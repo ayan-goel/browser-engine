@@ -182,6 +182,15 @@ through 7,316,000 units and v4 to 7,328,000 through 7,332,000. Pause at
 7,216,000 units and v4 to 7,224,000 through 7,233,000. Pause at 7,211,000 and
 7,228,000 with the same checks.
 
+[Form and table paint observations](../progress.md#form-and-table-paint-observations)
+at `5f6f8d5` returned Output for both old pauses on Linux and Apple Silicon.
+The v2 diagnostic at 7,143,000 showed 42,240 then 74,880 body pixels.
+The v4 diagnostic at 7,160,000 showed 41,920 then 74,560. These second
+readings leave seven or fewer white rows before the surface is complete.
+Move the first pause in each protocol 3,000 units earlier to 7,140,000
+and 7,157,000 to allow more room on both sides. Keep the 5,000-unit
+second slice, full white suffix, single attempt and runtime limits.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

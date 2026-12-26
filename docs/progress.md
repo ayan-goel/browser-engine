@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Form and table paint observations
+
+**2026-12-26 · Revision 1.12.2 · M4, M6 · A03, B13, R08–R09, S03, V01**
+
+On `5f6f8d5` both full suites failed the two paint checkpoints. Each host
+reported the same nearby pairs for v2 and v4. Both pairs ended within
+seven rows of completion. [ADR 071](decisions/071-paint-checkpoint.md)
+moves the first pauses earlier in each measured fill. Keeping the first
+pair found would leave little room before the last row. The fixture,
+progress and rejection tests, second slice and ordinary limits stay fixed.
+
+With the ordinary guest from the failing run, all seven release
+isolator checks passed on Linux. V2 advanced from 22,720 to 55,360
+pixels, v4 from 22,400 to 55,040. Formatting and the 342 document
+checks passed. Full rebuilt verification on both hosts remains open.
+Public loading stays off.
+
 ## Column groups
 
 **2026-12-26 · Revision 1.12.1 · M6 · R05–R06, R08–R09, X1, V01**

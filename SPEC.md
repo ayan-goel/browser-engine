@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.12.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.12.2 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1550,6 +1550,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.12.2 | 2026-12-26 | [Form and table paint observations](docs/progress.md#form-and-table-paint-observations) recalibrate the two offline first pauses for the changed guest with the same pixel checks and resource ceilings (M4, M6, A03, B13, R08–R09, S03, V01). |
 | 1.12.1 | 2026-12-26 | [Column groups](docs/progress.md#column-groups) distinguish an implicit column from explicit children in fixed and automatic layout (M6, R05–R06, R08–R09, X1, V01). |
 | 1.12 | 2026-12-26 | [Fixed tables](docs/progress.md#fixed-tables) use columns and the first row for tables with a declared width (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.11 | 2026-12-26 | [Static form boxes](docs/progress.md#static-form-boxes) lay out choices and multiline fields in offline fixtures (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
