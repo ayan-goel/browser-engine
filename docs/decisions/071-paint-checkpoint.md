@@ -168,6 +168,7 @@ with the same checks.
 The [lists and inline text](../progress.md#lists-and-inline-text) change moved
 v2 to 7,132,000 through 7,136,000 units and v4 to 7,148,000 through 7,156,000.
 Pause at 7,136,000 and 7,152,000 with the same checks.
+[Joined margins](../progress.md#joined-margins) left both points valid.
 
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
