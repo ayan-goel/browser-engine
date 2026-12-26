@@ -237,6 +237,7 @@
 | [254 · Joined margins](254-joined-margins.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, margins shared by parents and children, clearing and reading ahead once |
 | [255 · Boxes beside floats](255-beside-floats.md) | Offline fixtures | M4, M6, R05–R06, R08–R09, X1, N03, S03, V01–V04, room next to floats, clearing one side and pages with more than 64 pictures |
 | [256 · Table widths](256-table-widths.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, percentage, declared and flexible columns, surplus, column groups and wide cells |
+| [257 · Page details](257-page-details.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, baselines, breaks inside words, stretched contents, form groups and character references |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

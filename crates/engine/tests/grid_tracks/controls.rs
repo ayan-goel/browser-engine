@@ -76,10 +76,9 @@ fn final_rows_give_children_a_definite_height() {
     // The body row is 90 px high, so half of it ends at 55 px.
     let definite = [at("H", 0., 0.), at("P", 0., 10.), at("Q", 0., 55.)];
     assert_eq!(page("auto minmax(0,1fr)"), definite);
-    // An automatic minimum needs the contents first. The percentage then
-    // has no basis, as in a flex column.
-    let content = [at("H", 0., 0.), at("P", 0., 10.), at("Q", 0., 20.)];
-    assert_eq!(page("auto 1fr"), content);
+    // An automatic minimum needs the contents first. They repeat once the
+    // row is final, as in a flex column.
+    assert_eq!(page("auto 1fr"), definite);
 }
 
 #[test]

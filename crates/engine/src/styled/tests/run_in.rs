@@ -170,7 +170,7 @@ fn deep_reparenting_moves_each_image_once_per_layout() {
 
 #[test]
 fn image_breaks_use_the_destination_as_common_ancestor() {
-    for (source, target, y) in [("nowrap", "normal", 20.), ("normal", "nowrap", 0.)] {
+    for (source, target, y) in [("nowrap", "normal", 20.), ("normal", "nowrap", BELOW)] {
         let page = format!(
             "<body style='margin:0;line-height:20px;white-space:{source}'>\
              <img style='display:run-in' width=15 height=20>\

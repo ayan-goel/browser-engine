@@ -40,13 +40,20 @@ impl<'a> Entry<'a> {
             .suspended
             .push(lines.finish_block(flow, Default::default()));
         let item = contexts.block_style.display.is_grid();
+        let measuring = probe.is_some() || flow.atomic.probe.is_some();
+        if !measuring
+            && matches!(input.doc.get(id).map(|node| &node.kind),
+                Some(NodeKind::Element { name, .. }) if name == "legend")
+            && let Some(legend) = Legend::open(input, id, contexts.block_style, pending, flow)
+        {
+            pending.push(Visit::Legend(legend));
+        }
         let clipping = !item && style.clips_block();
         // Contain the floats: this box and its parent's height both continue
         // below the lowest one.
         let clearing = flow.floating().meets(style.clears());
         // Such a box contains its own floats and never overlaps outer ones.
         let apart = !item && (clipping || style.display.independent());
-        let measuring = probe.is_some() || flow.atomic.probe.is_some();
         let independent =
             root || clipping || style.positioned() || style.display.independent() || item;
         let ahead = if independent {

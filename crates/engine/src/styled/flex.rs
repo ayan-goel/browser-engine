@@ -6,6 +6,7 @@ use atomic::Widths;
 use std::ops::Range;
 use visit::Entry;
 
+mod again;
 mod align;
 mod column;
 mod items;
@@ -16,6 +17,7 @@ mod place;
 mod schedule;
 mod size;
 mod wrap;
+pub(super) use again::{Again, Passes};
 pub(super) use align::{Aside, Layer, shift};
 pub(super) use items::{collect, in_flow};
 pub(super) use justify::Spacing;
@@ -37,6 +39,8 @@ pub(super) struct ItemBox<'a> {
     pub tall: Bounds,
     // Controls and images can compress below their natural width.
     pub replaced: bool,
+    // The contents may move once the final height is known.
+    fluid: bool,
     first: usize,
     pub align: Align,
 }
@@ -49,6 +53,10 @@ pub(super) struct Cursor<'a> {
     // Line ends. Empty for a container that never wraps.
     breaks: Vec<usize>,
     next: usize,
+    // The item whose contents are open.
+    open: usize,
+    // Used length of a column, once every item has its height.
+    length: Option<f64>,
     turns: column::Turns,
     outer: Option<Block>,
     heights: Bounds,
@@ -100,7 +108,7 @@ pub(super) fn row<'a>(
                 item.x = item.start + item.edge.map_or(0., |edge| edge.left());
             }
         }
-        aside = align::Aside::needed(&items, style);
+        aside = align::Aside::needed(&items, style, flow.block.height, heights);
         turns = column::Turns::new(&items, &flow.block);
     } else if !style.direction.vertical() {
         // Percentage gaps have no basis yet. Fixed ones separate items
@@ -118,6 +126,8 @@ pub(super) fn row<'a>(
         items,
         breaks,
         next: 0,
+        open: 0,
+        length: None,
         turns,
         outer: None,
         heights,
@@ -144,7 +154,7 @@ impl<'a> Cursor<'a> {
             lines.finish(flow, None);
             lines.marker = None;
             flow.contain_floats();
-            let item = &self.items[self.turns.item(self.next - 1)];
+            let item = &self.items[self.open];
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 let content = std::mem::take(probe).widths;
                 sizes
@@ -166,7 +176,7 @@ impl<'a> Cursor<'a> {
                 flow.block.gap();
                 flow.scene.height = flow.scene.height.max(flow.block.y);
                 if let Some(aside) = &mut self.aside {
-                    aside.collect(item, flow);
+                    aside.collect(item, flow, &mut sizes.again);
                 } else {
                     self.natural = self.natural.max(item.outer_height(&flow.block, parent.y));
                     if self.next == 1 {
@@ -179,7 +189,15 @@ impl<'a> Cursor<'a> {
         if self.turns.ready(self.next) {
             self.flex_waiting(&flow.block);
         }
-        let turn = self.turns.item(self.next);
+        let mut turn = self.turns.item(self.next);
+        if turn >= self.items.len()
+            && let Some(again) = self.again(&flow.block, &mut sizes.again)
+        {
+            turn = again.item;
+            self.items[turn].height = Some(again.height);
+        } else {
+            self.next += 1;
+        }
         let Some(item) = self.items.get_mut(turn) else {
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 sizes.boxes.insert(self.parent.id, self.intrinsic);
@@ -217,7 +235,7 @@ impl<'a> Cursor<'a> {
         };
         let item = &mut self.items[turn];
         let style = contents(item, context, flow, lines, pending, sizes, grids);
-        self.next += 1;
+        self.open = turn;
         pending[resume] = Visit::Flex(self);
         style
     }

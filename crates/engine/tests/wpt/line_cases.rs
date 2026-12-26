@@ -81,7 +81,8 @@ fn row(file: &'static str, line: usize, source: &'static str, kind: &str) -> Cas
         // Validity calls have no pixel oracle. Check the fixture's 40px
         // conversion separately from declaration acceptance.
         ("valid", _, None) => Reference::Pixels(match input {
-            "normal" => 48.,
+            // The pinned face asks for 36 px above, 9 below and a gap of 2.
+            "normal" => 47.,
             "0" | "0px" | "0%" => 0.,
             "2" | "200%" => 80.,
             "10px" => 10.,

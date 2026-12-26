@@ -17,6 +17,10 @@ pub(in crate::styled) struct Layer {
 pub(in crate::styled) struct Aside {
     outer: Scene,
     pub layers: Vec<Layer>,
+    // Items to format a second time, once every height is final.
+    pub(super) again: Option<Vec<again::Again>>,
+    /// The layer that the open second pass replaces.
+    pub(super) target: Option<usize>,
 }
 
 impl ItemBox<'_> {
@@ -68,9 +72,18 @@ impl Layer {
 }
 
 impl Aside {
-    pub fn needed(items: &[ItemBox<'_>], style: &Flex) -> Option<Self> {
+    pub fn needed(
+        items: &[ItemBox<'_>],
+        style: &Flex,
+        height: Option<f64>,
+        limits: Bounds,
+    ) -> Option<Self> {
+        // An item that is alone already has the height of its line.
+        let shared = height.is_none() && (items.len() > 1 || limits.min > 0.);
         // Later lines and column items depend on earlier heights.
-        let depends = style.direction.vertical() || style.wrap != Wrap::None;
+        let depends = style.direction.vertical()
+            || style.wrap != Wrap::None
+            || shared && items.iter().any(ItemBox::follows);
         (depends || !items.iter().all(ItemBox::stretches)).then(Self::default)
     }
 
@@ -78,13 +91,20 @@ impl Aside {
         self.outer = std::mem::take(&mut flow.scene);
     }
 
-    pub fn collect(&mut self, item: &ItemBox<'_>, flow: &mut Flow<'_>) {
+    pub fn collect(&mut self, item: &ItemBox<'_>, flow: &mut Flow<'_>, passes: &mut again::Passes) {
         let height = item.content_height(&flow.block, 0.);
-        self.layers.push(Layer {
+        let layer = Layer {
             scene: std::mem::replace(&mut flow.scene, std::mem::take(&mut self.outer)),
             height,
             content: item.natural_height(&flow.block, 0.),
             first: flow.atomic.first_baseline,
-        });
+        };
+        match self.target.take() {
+            Some(index) => {
+                passes.open -= 1;
+                self.layers[index] = layer;
+            }
+            None => self.layers.push(layer),
+        }
     }
 }

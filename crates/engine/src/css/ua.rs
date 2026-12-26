@@ -21,8 +21,10 @@ use std::collections::BTreeMap;
 
 mod color;
 mod hints;
+mod legacy;
 pub(super) mod quirks;
 mod revert;
+pub(super) use hints::dimension;
 pub(super) use revert::Revert;
 #[cfg(test)]
 mod tests;
@@ -143,6 +145,8 @@ pub(super) fn apply(
             return;
         }
         "li" => return list_style::hint(name, attributes, style),
+        "summary" => return list_style::disclosure(style),
+        "dialog" if !attributes.contains_key("open") => style.display = Value(super::Display::None),
         "sub" => style.ua.vertical = Value(VerticalAlign::Sub),
         "sup" => style.ua.vertical = Value(VerticalAlign::Super),
         "s" | "strike" | "del" => return decoration::strike(style),

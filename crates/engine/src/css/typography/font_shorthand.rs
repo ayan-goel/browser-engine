@@ -53,7 +53,7 @@ impl Shorthand {
             rest = trim(tail);
         }
         let (size, tail) = rest.split_at_checked(1)?;
-        let size = Measure::nonnegative(size)?;
+        let size = font_size(size)?;
         let (height, families) = match trim(tail) {
             [Delim('/'), after @ ..] => {
                 let (line, rest) = trim(after).split_at_checked(1)?;

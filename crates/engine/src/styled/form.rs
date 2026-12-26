@@ -74,13 +74,24 @@ impl<'a> Face<'a> {
     pub fn intrinsic(self, style: &Computed, measure: Measure<'_>) -> (f64, f64) {
         let width = match self {
             Self::Field(_, size) | Self::Password(_, size) => {
-                f64::from(size) * measure("0", style.font) + 8.
+                f64::from(size) * measure("0", style.font)
             }
-            Self::Button(text) => style.text_width(&caption(text), measure) + 16.,
-            Self::Checkbox(_) => return (14., 14.),
-            Self::Radio(_) => return (16., 16.),
+            Self::Button(text) => style.text_width(&caption(text), measure),
+            Self::Checkbox(_) => return (11., 11.),
+            Self::Radio(_) => return (13., 13.),
         };
-        (width, style.line_height.max(style.font.size) + 4.)
+        (width, style.line_height.max(style.font.size))
+    }
+
+    /// Distance from the baseline of the label to the end of the content.
+    pub fn descent(self, style: &Computed, height: f64) -> f64 {
+        match self {
+            Self::Checkbox(_) | Self::Radio(_) => 0.,
+            _ => {
+                let (ascent, descent) = style.font.extents();
+                (height - (ascent - descent)) / 2.
+            }
+        }
     }
 
     pub fn size(self, style: &Computed, flow: &Flow<'_>, phase: Phase) -> (f64, f64) {
@@ -106,25 +117,24 @@ impl<'a> Face<'a> {
         }
         let style = edge.style;
         let width = style.text_width(&text, flow.measure);
-        // A small internal gutter protects italic ink from the frame. Clip
+        // Slanted ink may reach into the padding but never the frame. Clip
         // both painting and hits, even when the full advance exceeds the box.
-        let gap = 4_f64.min(bounds.width / 4.);
+        let (left, right) = edge.gutter();
         let clip = Rect {
-            x: bounds.x + gap,
-            width: bounds.width - 2. * gap,
+            x: bounds.x - left.min(2.),
+            width: bounds.width + left.min(2.) + right.min(2.),
             ..bounds
         };
-        let spare = (clip.width - width).max(0.);
+        let spare = (bounds.width - width).max(0.);
         use crate::css::TextAlign::*;
         let offset = match style.text_align() {
             Right | End => spare,
             Center => spare / 2.,
-            Start if matches!(self, Self::Button(_)) => spare / 2.,
             _ => 0.,
         };
         let run = Run {
             text,
-            x: clip.x + offset,
+            x: bounds.x + offset,
             y: bounds.y + (bounds.height - style.line_height) / 2.,
             width,
             height: style.line_height,

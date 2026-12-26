@@ -4,7 +4,7 @@ use super::{Computed, LineHeight::*, tests::style};
 fn computed_line_height_survives_font_changes_and_css_wide_keywords() {
     assert_eq!(Computed::default().computed_line_height(), Normal);
     for (css, computed, resized) in [
-        ("NoRmAl", Normal, 24.),
+        ("NoRmAl", Normal, 23.),
         ("1.2", Factor(1.2), 24.),
         ("calc(0.6 * 2)", Factor(1.2), 24.),
         ("48px", Px(48.), 48.),
@@ -18,10 +18,10 @@ fn computed_line_height_survives_font_changes_and_css_wide_keywords() {
             <i id=c style='line-height:initial'></i><i id=d style='line-height:unset'></i>"
         );
         for (id, value, px) in [
-            ("root", computed, 48.),
+            ("root", computed, if computed == Normal { 47. } else { 48. }),
             ("a", computed, resized),
             ("b", computed, resized),
-            ("c", Normal, 24.),
+            ("c", Normal, 23.),
             ("d", computed, resized),
         ] {
             let actual = style(&html, id);
@@ -76,7 +76,8 @@ fn only_the_winning_line_height_changes_the_computed_type() {
     ] {
         let actual = style(html, id);
         assert_eq!(actual.computed_line_height(), expected, "{id}");
-        assert_eq!(actual.line_height, 48.);
+        let used = if expected == Normal { 47. } else { 48. };
+        assert_eq!(actual.line_height, used);
     }
 }
 
@@ -103,6 +104,7 @@ fn style_restrictions_select_the_typed_value_even_when_pixels_match() {
         };
         let map = compute_with_policy(&doc, &sheet, policy);
         assert_eq!(map[&child].computed_line_height(), expected);
-        assert_eq!(map[&child].line_height, 48.);
+        let used = if expected == Normal { 47. } else { 48. };
+        assert_eq!(map[&child].line_height, used);
     }
 }

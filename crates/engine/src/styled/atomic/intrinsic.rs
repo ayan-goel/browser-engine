@@ -67,6 +67,8 @@ pub(in crate::styled) struct Sizes {
     pub blocks: Vec<Probe>,
     // Grid tracks and cells left in the document, for sizing and placement.
     pub slots: [table::Slots; 2],
+    /// Second passes over stretched items so far.
+    pub again: flex::Passes,
     pictures: HashMap<NodeId, Option<Picture>>,
 }
 
@@ -194,8 +196,7 @@ impl Widths {
         lines.atomic(
             Metrics {
                 minimum: self.minimum,
-                ascent: 0.,
-                descent: 0.,
+                ..Metrics::new(0., 0.)
             },
             width,
             wraps,

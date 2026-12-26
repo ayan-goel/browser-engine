@@ -20,6 +20,7 @@ pub(super) enum Visit<'a> {
     End(InlineBox<'a>),
     Transform(transform::Scope<'a>),
     Group(group::Scope),
+    Legend(Legend),
     Floats(Option<Box<floats::Exclusions>>),
     Close(BoxStart, Block, &'a Computed, Option<usize>),
 }

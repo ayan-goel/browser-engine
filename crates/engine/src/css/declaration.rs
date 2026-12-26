@@ -123,10 +123,34 @@ impl Specified {
         use crate::html::Control::*;
         // Set defaults before author matching so transparent backgrounds,
         // absent borders and disabled-state colors remain overridable.
-        if disabled {
-            self.color = Choice::Value(Color::Rgba(0x646e78ff));
+        let ink = if disabled { 0x646e78ff } else { 0x000000ff };
+        self.color = Choice::Value(Color::Rgba(ink));
+        if kind == Hidden {
+            return;
         }
-        if matches!(kind, Radio | Hidden) {
+        let button = matches!(kind, Submit | Button);
+        self.text.control(button);
+        self.ua.align = self.text.align;
+        // Browsers draw two pixels of edge. One drawn pixel and one more of
+        // padding look lighter and give every box the same size.
+        let padding = match kind {
+            Submit | Button => [2., 7.],
+            Field | Password => [2., 3.],
+            _ => [0., 0.],
+        };
+        self.dimensions.cushion(padding);
+        if !matches!(kind, Field | Password) {
+            self.ua.sizing = Choice::Value(BoxSizing::BorderBox);
+            self.sizing = self.ua.sizing;
+        }
+        if button {
+            self.display = Choice::Value(Display::InlineBlock);
+        }
+        if matches!(kind, Checkbox | Radio) {
+            let (bottom, left) = if kind == Radio { (0., 5.) } else { (3., 4.) };
+            self.dimensions.surround([3., 3., bottom, left]);
+        }
+        if kind == Radio {
             return;
         }
         self.border = Border::control(disabled);

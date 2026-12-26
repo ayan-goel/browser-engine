@@ -53,6 +53,15 @@ impl Font {
         (self.size * (ascent / 2048.), self.size * (descent / 2048.))
     }
 
+    /// Height of a line that sets none. Browsers round each part of it.
+    pub(crate) fn line(self) -> f64 {
+        let (ascent, descent) = self.extents();
+        let gap = if self.mono { 0. } else { 87. / 2048. };
+        // Every element asks, and `round` is a slow function in the sandbox.
+        let round = |n: f64| (n + 0.5).floor();
+        round(ascent) + round(descent) + round(self.size * gap)
+    }
+
     /// Height of a lowercase x in the pinned regular faces.
     pub(crate) fn x_height(self) -> f64 {
         self.size * (if self.mono { 1082. } else { 940. } / 2048.)

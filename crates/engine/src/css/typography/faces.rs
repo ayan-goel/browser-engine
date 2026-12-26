@@ -25,6 +25,8 @@ pub(in crate::css) enum Family {
     #[default]
     Serif,
     Mono,
+    /// The one word `monospace`, whose default size is smaller.
+    Monospace,
     Alias(Slots),
 }
 
@@ -35,6 +37,20 @@ pub(in crate::css) struct Request {
     pub(super) family: Family,
     pub(super) bold: bool,
     pub(super) italic: bool,
+    /// Whether the size comes from a length and not from the default.
+    pub(super) absolute: bool,
+}
+
+impl Family {
+    /// Browsers set their default size to 16 px, and to 13 px for text that
+    /// asks for exactly `monospace`.
+    pub(super) fn default_scale(self) -> f64 {
+        if matches!(self, Self::Monospace) {
+            13. / 16.
+        } else {
+            1.
+        }
+    }
 }
 
 fn slot(bold: bool, italic: bool) -> usize {
@@ -57,10 +73,11 @@ impl Request {
             family,
             bold,
             italic,
+            ..
         } = self;
         let face = match family {
-            Family::Serif | Family::Mono => Face {
-                mono: matches!(family, Family::Mono),
+            Family::Serif | Family::Mono | Family::Monospace => Face {
+                mono: !matches!(family, Family::Serif),
                 bold,
                 italic,
             },
@@ -119,6 +136,11 @@ impl Faces {
     }
 
     pub(super) fn family(&self, tokens: &[Token<'_>]) -> Option<Family> {
+        if let [Name(word)] = trim(tokens)
+            && word.eq_ignore_ascii_case("monospace")
+        {
+            return Some(Family::Monospace);
+        }
         let mut selected = None;
         for part in tokens.split(|t| *t == Delim(',')) {
             let part = trim(part);
@@ -136,7 +158,9 @@ impl Faces {
                     .or_else(|| self.0.get(name.as_ref()).copied().map(Family::Alias));
             }
         }
-        selected
+        // No other font is on hand, and an unknown list is still valid. It
+        // ends at the default face, as it does in every browser.
+        Some(selected.unwrap_or_default())
     }
 }
 

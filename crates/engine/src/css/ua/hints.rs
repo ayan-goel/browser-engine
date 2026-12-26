@@ -101,6 +101,9 @@ pub(super) fn align(name: &str, attributes: &Attributes, style: &mut Specified) 
     if attributes.is_empty() {
         return;
     }
+    if matches!(name, "font" | "body" | "img") {
+        legacy::apply(name, attributes, style);
+    }
     if name == "br"
         && let Some(sides) = attributes.get("clear").and_then(|v| Sides::attribute(v))
     {
@@ -212,7 +215,7 @@ pub(super) fn integer(text: &str) -> Option<f64> {
 }
 
 /// An HTML dimension: pixels, or a percentage before a `%`.
-pub(super) fn dimension(text: &str) -> Option<Measure> {
+pub(in crate::css) fn dimension(text: &str) -> Option<Measure> {
     let (whole, rest) = digits(text.trim_start_matches(space))?;
     let mut value = whole;
     let mut rest = rest;

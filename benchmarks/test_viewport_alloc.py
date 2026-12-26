@@ -8,7 +8,7 @@ from viewport_alloc import case_rows
 class Replay(unittest.TestCase):
     def setUp(self):
         self.lines = [
-            "# case=guide nodes=55 html=1040 assets=0 offset=29 "
+            "# case=guide nodes=55 html=1040 assets=0 offset=11 "
             "derived_visits=53 wide_items=17 narrow_items=27",
             "guide,warm,1,2,2000000,5,100,3,700000",
             "guide,warm,2,9,3000000,9,999,9,800000",
@@ -23,13 +23,13 @@ class Replay(unittest.TestCase):
         self.assertEqual(set(rows[1:]), {(1, 1966080, 4, 80, 1, 614400, 5, 614480)})
 
     def test_reports_without_markers_keep_their_own_counts(self):
-        self.lines[0] = self.lines[0].replace("=17 ", "=14 ").replace("=27", "=24").replace("=29 ", "=45 ")
+        self.lines[0] = self.lines[0].replace("=17 ", "=14 ").replace("=27", "=24").replace("=11 ", "=45 ")
         self.assertEqual(len(case_rows(iter(self.lines), "guide", UNMARKED)), 101)
         with self.assertRaises(ValueError):
             case_rows(iter(self.lines), "guide")
 
     def test_wrong_case_work_order_or_missing_frame_is_rejected(self):
-        for n, before, after in [(0, "29", "257"), (0, "27", "28"), (1, "guide", "index"),
+        for n, before, after in [(0, "offset=11", "offset=257"), (0, "27", "28"), (1, "guide", "index"),
                                  (2, "warm", "sample"), (4, "sample,1", "sample,2"),
                                  (5, "614400", "614399"), (6, "1966080", "1966079"),
                                  (7, ",4,", ",0,"), (8, ",80,", ",,")]:

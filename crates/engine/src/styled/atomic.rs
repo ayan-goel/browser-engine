@@ -2,7 +2,6 @@
 //! formatter knows both the soft break and the line's final baseline.
 use super::*;
 use crate::css::Sides;
-use inline::{Part, Span};
 use std::collections::VecDeque;
 use std::mem;
 
@@ -21,12 +20,7 @@ pub(super) struct State {
     ready: VecDeque<Scene>,
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct Metrics {
-    pub minimum: f64,
-    pub ascent: f64,
-    pub descent: f64,
-}
+pub(super) use seat::Metrics;
 
 enum Kind<'a> {
     Root(NodeId, InlineBox<'a>),
@@ -121,11 +115,7 @@ impl<'a> Suspended<'a> {
                 let ascent = child.atomic.first_baseline.unwrap_or(total);
                 flow.atomic.ready.push_back(child.scene);
                 lines.atomic(
-                    Metrics {
-                        minimum: 0.,
-                        ascent,
-                        descent: total - ascent,
-                    },
+                    Metrics::new(ascent, total - ascent),
                     width,
                     self.wraps,
                     flow,
@@ -140,8 +130,7 @@ impl<'a> Suspended<'a> {
                 widths.preferred,
                 Metrics {
                     minimum: widths.minimum,
-                    ascent: 0.,
-                    descent: 0.,
+                    ..Metrics::new(0., 0.)
                 },
             )
         } else {
@@ -198,35 +187,10 @@ impl<'a> Suspended<'a> {
             flow.atomic.ready.push_back(scene);
             (
                 margin.left + rect.width + margin.right,
-                Metrics {
-                    minimum: 0.,
-                    ascent,
-                    descent: total - ascent,
-                },
+                Metrics::new(ascent, total - ascent).aligned(edge.style, lines.font()),
             )
         };
         lines.atomic(metrics, width, self.wraps, flow);
         self.outer
     }
-}
-
-// The painter centers the pinned hhea ascent and descent in the strut.
-// Keep ordinary inline centering intact and grow each side independently
-// when an atomic margin box extends beyond the existing line.
-pub(super) fn align(line: &[Span<'_>], height: f64, font: Font) -> (f64, f64, f64) {
-    let (ascent, descent) = font.extents();
-    let baseline = (height + (ascent - descent)) / 2.;
-    let mut above: f64 = 0.;
-    let mut below: f64 = 0.;
-    for span in line {
-        match span.part {
-            Part::Atomic(metrics) => {
-                above = above.max(metrics.ascent - baseline);
-                below = below.max(metrics.descent - (height - baseline));
-            }
-            Part::Image(image) if image.atomic() => above = above.max(image.height() - baseline),
-            _ => {}
-        }
-    }
-    (above, below, baseline)
 }

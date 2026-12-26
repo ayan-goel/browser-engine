@@ -78,7 +78,7 @@ fn normal_line_height_reflows_like_a_factor_while_percentages_stay_fixed() {
     let source = "<link rel=stylesheet href=theme><body style='margin:0;font-size:40px'>
         <div style='font-size:20px'><a href=x>one two</a></div>";
     let doc = parse([source.as_bytes()], None).unwrap();
-    for (value, height) in [("normal", 24.), ("calc(1.2)", 24.), ("120%", 48.)] {
+    for (value, height) in [("normal", 23.), ("calc(1.2)", 24.), ("120%", 48.)] {
         let sheet = format!("body{{line-height:{value}}}");
         let styles = crate::css::compute(&doc, &|_| Some(&sheet));
         // One map must serve both widths without recomputing inherited lengths.

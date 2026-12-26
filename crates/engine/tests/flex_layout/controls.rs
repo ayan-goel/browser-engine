@@ -112,9 +112,9 @@ fn columns_contribute_widths_and_nest_inside_other_contexts() {
     let html = "<main style='display:flex;flex-direction:column;height:60px'>\
         <div style='flex:1'>H</div><div style='display:flex;justify-content:end'><i>X</i></div>\
         <input type=checkbox style='flex:1'></main>";
-    // The checkbox keeps 14 px plus two borders and never grows.
+    // The checkbox keeps 13 px and its margins of 3 px, and never grows.
     let rows = texts(html);
-    assert_eq!(rows, [at("H", 0., 0.), at("X", 310., 34.)]);
+    assert_eq!(rows, [at("H", 0., 0.), at("X", 310., 31.)]);
 }
 
 #[test]
@@ -188,8 +188,9 @@ fn a_column_item_that_ignores_its_contents_shows_them_its_flexed_height() {
         column(tall, "flex:1;min-height:0;max-height:40px"),
         rows(30., 50.)
     );
-    // An automatic minimum or container height still needs the contents.
-    assert_eq!(column(tall, "flex:1"), rows(20., 90.));
+    // An automatic minimum needs the contents first and then repeats them.
+    assert_eq!(column(tall, "flex:1"), rows(50., 90.));
+    // A minimum height alone gives the percentage no basis.
     assert_eq!(
         column("min-height:100px", "flex:1;min-height:0"),
         rows(20., 90.)

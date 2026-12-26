@@ -33,7 +33,8 @@ fn check_normal(input: &str) {
         assert_eq!(before.line_height, 48.);
         let after = observe(&control, &format!("{declarations};line-height:{input}"));
         assert_eq!(after.computed_line_height(), LineHeight::Normal);
-        assert_eq!(after.line_height, 48.);
+        // 36 px above the baseline, 9 below and a gap of 2.
+        assert_eq!(after.line_height, 47.);
     }
 }
 
@@ -63,7 +64,7 @@ fn pinned_line_height() {
                 assert_eq!(style.computed_line_height(), LineHeight::Normal, "{id}");
                 check_normal(case.input);
                 keywords += 1;
-                48.
+                47.
             }
         };
         let actual = style.line_height;

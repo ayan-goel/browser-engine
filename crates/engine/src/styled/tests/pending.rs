@@ -41,7 +41,7 @@ fn reserved_inline_box_and_following_text_stay_put_after_decode() {
             assert_eq!(scene.anchors["pic"], y);
             assert_eq!(scene.hit_test(x + width / 2. - 1., y + 39.), Some(0));
             assert_eq!(scene.runs.last().unwrap().x, x + width / 2.);
-            assert_eq!(scene.height, y + 40.);
+            assert_eq!(scene.height, y + 40. + BELOW);
         }
     }
 }
@@ -55,17 +55,17 @@ fn one_declared_side_uses_alt_metrics_until_intrinsic_ratio_is_known() {
     assert_eq!(pending.runs[0].text, "one");
     assert_eq!(pending.runs[1].text, "two");
     assert_eq!(pending.runs[2].x, 50.);
-    assert_eq!(pending.runs.last().unwrap().y, 40.);
+    assert_eq!(pending.runs.last().unwrap().y, 40. + BELOW);
     assert_eq!(loaded.runs[0].x, 50.);
-    assert_eq!(loaded.runs.last().unwrap().y, 25.);
+    assert_eq!(loaded.runs.last().unwrap().y, 25. + BELOW);
     let (pending, loaded) = before_and_after(
         "<body style='margin:0;line-height:20px'><img height='30' alt='abc'>x",
         320.,
     );
     assert_eq!(pending.runs.last().unwrap().x, 30.);
     assert_eq!(loaded.runs.last().unwrap().x, 60.);
-    assert_eq!(pending.height, 30.);
-    assert_eq!(loaded.height, 30.);
+    assert_eq!(pending.height, 30. + BELOW);
+    assert_eq!(loaded.height, 30. + BELOW);
 }
 
 #[test]
@@ -74,5 +74,6 @@ fn a_pending_image_without_alt_reserves_both_axes() {
         before_and_after("<body style='margin:0'><img width='70' height='35'>x", 320.);
     assert_eq!(pending.runs, loaded.runs);
     assert_eq!(pending.runs[0].x, 70.);
-    assert_eq!(pending.height, 35.);
+    // The initial line is one pixel shorter than the picture's descender.
+    assert_eq!((pending.height, loaded.height), (38.6015625, 38.6015625));
 }

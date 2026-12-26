@@ -8,6 +8,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Page details
+
+**2026-12-26 · Revision 1.10 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+Main reached `1edf0eb` with both full suites green: 1,710 Linux tests and
+1,715 on Apple Silicon, none ignored, and all 36 Mac tasks.
+
+[ADR 257](decisions/257-page-details.md) fixes what still differed from Chrome on ten
+realistic pages, seven of which had words elsewhere. All ten now agree apart from
+the listed limits. A separate matrix fixes
+[60 original pages](../tests/compat/page_details.md).
+
+Only nine named characters worked before, so `&rsquo;` showed as raw text. The full
+table of the HTML Standard adds 24 KB to the renderer. Hyphens never offered a
+break, which widened tables and pushed words to the next line.
+
+Older tests pinned the 1.2 line factor, pictures at the bottom of a line and the
+first control sizes. Each new value was measured in Chrome or follows from its rule.
+The three benchmark pages changed height, so
+[their baselines](../benchmarks/native.py) moved and the old ones stay readable.
+
+The second pass first ran at two nested levels only, and a page shell of three
+flexible columns kept its text at the top. Six levels and a count for nested passes
+cover it without letting hostile nesting multiply the work.
+
 ## Table widths
 
 **2026-12-26 · Revision 1.09 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

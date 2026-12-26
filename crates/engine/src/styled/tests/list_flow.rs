@@ -35,9 +35,14 @@ fn marker_uses_its_own_font_color_and_link_even_with_a_tall_first_child() {
     );
     assert_eq!(text(&scene), ["•", "A", "•", "B"]);
     let marker = &scene.runs[0];
-    assert_eq!((marker.x, marker.y, marker.font.size), (22., 13., 16.));
-    assert_eq!(scene.hit_test(22., 13.), Some(0));
-    assert_eq!(scene.hit_test(32., 13.), None);
+    // The marker sits on the baseline that the larger text shares.
+    let rise = (24. - 16.) * (1825. - 443.) / 4096.;
+    assert_eq!(
+        (marker.x, marker.y, marker.font.size),
+        (22., 13. + rise, 16.)
+    );
+    assert_eq!(scene.hit_test(22., 16.), Some(0));
+    assert_eq!(scene.hit_test(32., 16.), None);
     assert_eq!(scene.hit_test(45., 5.), Some(0));
     assert_eq!(scene.hit_test(22., 46.), None);
     assert_eq!(scene.hit_test(40., 46.), Some(1));

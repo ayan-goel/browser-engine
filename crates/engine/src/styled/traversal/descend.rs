@@ -24,9 +24,13 @@ pub(super) fn descend<'a>(
         let grids = &mut contexts.grids;
         grid::Rows::begin(grids, (id, style), pending, flow, sizes, heights);
     }
-    if matches!(&node.kind, NodeKind::Element { name, .. } if name == "br") {
-        lines.finish(flow, Some(style.line_height));
-        flow.clear_floats(style.clears(), Default::default());
+    if let NodeKind::Element { name, .. } = &node.kind {
+        if name == "br" {
+            lines.finish(flow, Some(style.line_height));
+            flow.clear_floats(style.clears(), Default::default());
+        } else if name == "wbr" {
+            lines.opportunity(flow);
+        }
     }
     if style.display.is_flex() || tracks {
         if let Some(probe) = probe {

@@ -40,9 +40,14 @@ impl<'a> Lines<'a> {
                 self.preserved(part, style, mode, flow);
             }
         } else {
+            let marked = opportunity::possible(text);
             for part in text.split_inclusive(|c: char| c.is_ascii_whitespace()) {
                 let word = part.trim_ascii_end();
-                self.append(word, style, mode, flow);
+                if marked {
+                    self.parts(word, style, mode, flow);
+                } else {
+                    self.append(word, style, mode, flow);
+                }
                 if mode.preserves_breaks() && part.ends_with('\n') {
                     // The decoder already folded CRLF. Finish even an empty line
                     // and discard pending space from any preceding inline.

@@ -134,6 +134,7 @@ impl<'a> Contexts<'a> {
             }
             Visit::Transform(scope) => scope.finish(flow),
             Visit::Group(scope) => scope.finish(flow),
+            Visit::Legend(legend) => legend.close(pending, flow),
             Visit::Floats(outer) => flow.resume_floats(outer),
             Visit::Close(start, parent, outer, link) => {
                 let resume = self

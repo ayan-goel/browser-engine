@@ -160,7 +160,8 @@ fn equal_used_heights_do_not_erase_the_computed_value() {
     let length = at("48px", 40);
     assert_eq!(
         [normal.line_height, factor.line_height, length.line_height],
-        [48.; 3]
+        // The font asks for 36 px above the baseline, 9 below and a gap of 2.
+        [47., 48., 48.]
     );
     assert_ne!(normal, factor);
     assert_ne!(factor, length);

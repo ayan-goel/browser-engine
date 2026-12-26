@@ -22,6 +22,8 @@ pub(super) struct BoxStart {
     pub width: f64,
     // The last margin inside meets this box's own bottom margin.
     joins_end: bool,
+    // Where a legend interrupts the top border, from left to right.
+    pub gap: Option<[f32; 2]>,
 }
 
 impl BoxStart {
@@ -87,6 +89,7 @@ impl BoxStart {
                 y,
                 width: inner + left + right,
                 joins_end: ends && height.is_none(),
+                gap: None,
             },
             child,
         )
@@ -122,6 +125,9 @@ impl BoxStart {
         let first = self.first;
         if let Some(rect) = self.finish(child, parent, style, scene) {
             decorate(scene, first, rect, style, style.border_width, link);
+            if self.gap.is_some() {
+                self.part(scene, rect, style.border_width.top);
+            }
         }
     }
 

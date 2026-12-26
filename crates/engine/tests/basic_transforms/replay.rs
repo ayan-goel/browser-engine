@@ -61,10 +61,10 @@ fn control_clips_move_with_descendants_and_replay_at_band_offsets() {
     let clip = text.clip.unwrap();
     assert_eq!(
         (clip.x, clip.y, clip.width, clip.height),
-        (16., 8., 16., 32.)
+        (10., 12., 40., 32.)
     );
-    assert_eq!(scene.hit_test(16., 20.), Some(0));
-    assert_eq!(scene.hit_test(50., 20.), None);
+    assert_eq!(scene.hit_test(11., 20.), Some(0));
+    assert_eq!(scene.hit_test(53., 20.), None);
     let mut p = Painter::new().unwrap();
     let images = Images::default();
     assert_eq!(

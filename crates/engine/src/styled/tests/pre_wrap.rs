@@ -120,11 +120,11 @@ fn atomic_images_break_at_wrapping_ancestors_and_keep_link_geometry() {
             let scene = with_images(&doc, &styles, 16., &|s, _| s.len() as f64 * 10., &|_| {
                 loaded.then_some(picture)
             });
-            assert_eq!(scene.anchors["pic"], y + 10.);
+            assert_eq!(scene.anchors["pic"], y + 10. - BELOW);
             assert_eq!(scene.runs.last().unwrap().y, 2. * y);
             let x = if y > 0. { 0. } else { 10. };
-            assert_eq!(scene.hit_test(x + 15., y + 15.), Some(0));
-            assert_eq!(scene.hit_test(x + 16., y + 15.), None);
+            assert_eq!(scene.hit_test(x + 15., y + 12.), Some(0));
+            assert_eq!(scene.hit_test(x + 16., y + 12.), None);
         }
     }
     let alt = rows("<img alt='a   b'>", 20.);
@@ -160,7 +160,7 @@ fn missing_image_width_includes_all_runs_displaced_by_tabs() {
     let scene = rows("<a href=alt><img height=20 alt='A\tB'></a>C", 120.);
     assert_eq!(scene.link_bounds(0).unwrap().width, 90.);
     assert_eq!(scene.runs.last().unwrap().x, 90.);
-    assert_eq!(scene.height, 20.);
+    assert_eq!(scene.height, 20. + BELOW);
 }
 
 #[test]

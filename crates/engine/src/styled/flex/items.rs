@@ -64,6 +64,7 @@ pub(in crate::styled) fn collect<'a>(
         let mut declared = None;
         let mut align = parent.items;
         let mut replaced = false;
+        let mut fluid = false;
         let (mut wide, mut tall) = Default::default();
         let mut main = line::Flexible::new(0., 0., f64::INFINITY);
         let node = input.doc.get(entry.id).unwrap();
@@ -90,6 +91,7 @@ pub(in crate::styled) fn collect<'a>(
                 }
                 let graphic = picture::replaced(name);
                 replaced = graphic || form::Face::read(input.doc, node).is_some();
+                fluid = !measuring && !replaced && again::fluid(&entry, style, input);
                 if graphic {
                     image = sizes.graphic(entry.id, input, (name, attributes), style, measuring);
                 }
@@ -108,6 +110,7 @@ pub(in crate::styled) fn collect<'a>(
             wide,
             tall,
             replaced,
+            fluid,
             first: 0,
             align,
         };

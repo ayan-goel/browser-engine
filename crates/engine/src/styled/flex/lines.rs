@@ -46,20 +46,17 @@ impl Cursor<'_> {
         }
     }
 
-    pub(super) fn align(&self, aside: Aside, flow: &mut Flow<'_>) {
+    // Final line heights, the container's height and what neither fills.
+    fn heights(&self, layers: &[Layer], block: &Block) -> (Vec<Extent>, f64, f64) {
         let style = self.parent.inherited.flex();
         let mut lines: Vec<_> = self
             .ranges()
-            .map(|range| self.extent(range, &aside.layers))
+            .map(|range| self.extent(range, layers))
             .collect();
-        let gap = style.row_gap(flow.block.height);
-        let flipped = style.wrap == Wrap::Reverse;
+        let gap = style.row_gap(block.height);
         let natural = gap * lines.len().saturating_sub(1) as f64
             + lines.iter().map(|line| line.height).sum::<f64>();
-        let length = flow
-            .block
-            .height
-            .unwrap_or_else(|| self.heights.fit(natural));
+        let length = block.height.unwrap_or_else(|| self.heights.fit(natural));
         let mut free = length - natural;
         if style.wrap == Wrap::None {
             // The only line spans the container, even if items overflow it.
@@ -73,6 +70,30 @@ impl Cursor<'_> {
                 line.height += share;
             }
         }
+        (lines, length, free)
+    }
+
+    /// Items of a row that must spread over the height of their line.
+    pub(super) fn short(&self, layers: &[Layer], block: &Block) -> Vec<again::Again> {
+        if !self.items.iter().any(|i| i.follows() && i.stretches()) {
+            return Vec::new();
+        }
+        let (lines, ..) = self.heights(layers, block);
+        let ranges = self.ranges().zip(lines);
+        let rows = ranges.flat_map(|(range, line)| range.map(move |index| (index, line.height)));
+        rows.filter_map(|(index, height)| {
+            let item = &self.items[index];
+            let height = item.stretches().then(|| item.stretched(height))?;
+            item.again(index, (index, &layers[index]), height)
+        })
+        .collect()
+    }
+
+    pub(super) fn align(&self, aside: Aside, flow: &mut Flow<'_>) {
+        let style = self.parent.inherited.flex();
+        let gap = style.row_gap(flow.block.height);
+        let flipped = style.wrap == Wrap::Reverse;
+        let (lines, length, free) = self.heights(&aside.layers, &flow.block);
         let direction = if flipped {
             Direction::ColumnReverse
         } else {

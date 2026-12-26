@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-from native import EARLIER, SEPARATE, UNMARKED, WORK, baseline, check_report, current, scroll_offset
+from native import EARLIER, FACTOR, SEPARATE, UNMARKED, WORK, baseline, check_report, current, scroll_offset
 
 ROOT = Path(__file__).parent
 RAW = (ROOT / "results/linux-6c96917-a.txt").read_text()
@@ -28,7 +28,7 @@ class Baseline(unittest.TestCase):
             current(RAW)
 
     def test_each_whole_baseline_is_recognized(self):
-        for work in (WORK, SEPARATE, UNMARKED, EARLIER):
+        for work in (WORK, FACTOR, SEPARATE, UNMARKED, EARLIER):
             _, _, nodes, _, items, *_ = work["index"]
             height = work["guide"][5]
             for label, place in (("items", f"height={height}"),

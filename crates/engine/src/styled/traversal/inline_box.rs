@@ -46,7 +46,9 @@ impl<'a> Item<'a> {
         let phase = Phase::new(flow, probe);
         let replacement = match image {
             Some((attributes, picture)) => {
-                Replacement::resolve(edge, attributes, picture, flow, phase)
+                // Pictures keep the same line before and after they arrive.
+                let quirks = entry.input.doc.quirks() != crate::html::Quirks::No;
+                Replacement::resolve(edge, attributes, picture, quirks, flow, phase)
             }
             None => control.map(|face| Replacement::control(edge, face, flow, phase)),
         };

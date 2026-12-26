@@ -53,13 +53,16 @@ pub(super) fn resolve(
 ) -> f64 {
     match output.display {
         Display::Inline | Display::InlineListItem => {}
+        // A row that cannot be formatted as ruby falls back to plain lines.
+        Display::Ruby | Display::RubyBase | Display::RubyText => {}
         Display::Contents => return parent.shift(),
         // Blocks and atomic boxes start lines of their own.
         _ => return 0.,
     }
     let raised = extra.map_or(Length::Px(0.), |e| raise(e.raise, parent, output, rem));
     let align = output.vertical_align();
-    if align == VerticalAlign::Baseline && raised == Length::Px(0.) {
+    let same = parent.font.size == output.font.size && parent.font.mono == output.font.mono;
+    if align == VerticalAlign::Baseline && raised == Length::Px(0.) && same {
         return parent.shift();
     }
     let font = parent.font;

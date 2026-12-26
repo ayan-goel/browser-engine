@@ -91,11 +91,17 @@ pub(super) fn emit<'a>(
             _ => None,
         })
         .fold(0., f64::max);
-    let (above, below, baseline) = atomic::align(line, height, font);
+    let mut seats = seat::line(line, height, font);
     // Ruby and atomic ascents reserve the same space above this line.
     // Sum only the independent descent below the baseline.
-    let above = above.max(extra).max(up);
-    let below = below.max(down);
+    seats.above = seats.above.max(extra).max(up);
+    seats.below = seats.below.max(down);
+    let seat::Line {
+        above,
+        below,
+        baseline,
+        ..
+    } = seats;
     let (left, available) = if flow.floats.is_some() {
         // Keep float placement independent of alignment, including the
         // painted advance of hanging spaces across a lower obstruction.
@@ -114,7 +120,7 @@ pub(super) fn emit<'a>(
     if let Some(outside) = marker {
         outside.align(&mut flow.scene, flow.block.y, height);
     }
-    paint(flow, line, active, x, height, Some(baseline));
+    paint(flow, line, active, x, height, Some(seats));
     flow.atomic.first_baseline.get_or_insert(baseline);
     flow.atomic.baseline = Some(baseline);
     flow.block.y += height + below;
@@ -126,11 +132,11 @@ pub(super) fn paint<'a>(
     active: &mut Vec<Fragment<'a>>,
     mut x: f64,
     height: f64,
-    baseline: Option<f64>,
+    seats: Option<seat::Line>,
 ) {
     // Ruby rows contain text only and never advance the outer line.
-    let ruby_row = baseline.is_none();
-    let baseline = baseline.unwrap_or(flow.block.y);
+    let ruby_row = seats.is_none();
+    let seats = seats.unwrap_or_default();
     for span in line.drain(..) {
         let effect = match &span.part {
             Part::Text(_, style) | Part::Tabs(_, style) => style.effect(),
@@ -195,16 +201,13 @@ pub(super) fn paint<'a>(
                 scene.runs.push(run);
             }
             Part::Image(image) => {
-                let bottom = if image.atomic() {
-                    baseline - flow.block.y
-                } else {
-                    height
-                };
+                let metrics = image.metrics(seats.font);
+                let bottom = metrics.top(seats) + metrics.ascent + metrics.descent;
                 image.place(flow, x, bottom);
             }
             Part::Atomic(metrics) => {
-                flow.atomic
-                    .place(&mut flow.scene, x, baseline - metrics.ascent)
+                let top = flow.block.y + metrics.top(seats);
+                flow.atomic.place(&mut flow.scene, x, top)
             }
             Part::Ruby(column) => column.place(flow, x, span.width, height),
         }

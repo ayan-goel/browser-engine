@@ -235,7 +235,7 @@ fn normal_line_height_respects_style_masks_and_matches_native_frames() {
     );
     // The sheet alone freezes 48px on the parent. The attribute restores
     // normal spacing on the child, even when the sheet is blocked.
-    for (mask, size, height) in [(0, 30, 36.), (1, 30, 36.), (2, 20, 48.), (3, 16, 19.2_f64)] {
+    for (mask, size, height) in [(0, 30, 34.), (1, 30, 34.), (2, 20, 48.), (3, 16, 18_f64)] {
         let reference =
             format!("<div style='font-size:{size}px;line-height:{height}px'>{links}</div>");
         let frame = draw(&html, mask);

@@ -35,39 +35,34 @@ pub(super) fn checkbox(flow: &mut Flow<'_>, bounds: Rect, edge: InlineBox<'_>, c
 }
 
 pub(super) fn radio(flow: &mut Flow<'_>, bounds: Rect, edge: InlineBox<'_>, checked: bool) {
-    stamp(
-        flow,
-        bounds,
-        edge,
-        16.,
-        &[
-            [5, 0, 6, 2],
-            [2, 2, 3, 1],
-            [11, 2, 3, 1],
-            [2, 3, 1, 2],
-            [13, 3, 1, 2],
-            [0, 5, 2, 6],
-            [14, 5, 2, 6],
-            [2, 11, 1, 2],
-            [13, 11, 1, 2],
-            [2, 13, 3, 1],
-            [11, 13, 3, 1],
-            [5, 14, 6, 2],
-        ],
+    let side = bounds.width.min(bounds.height);
+    let circle = |share: f64| Rect {
+        x: bounds.x + (bounds.width - side * share) / 2.,
+        y: bounds.y + (bounds.height - side * share) / 2.,
+        width: side * share,
+        height: side * share,
+    };
+    let round = crate::layout::Curve::new(0.5, 0.5);
+    let color = edge.style.color;
+    let mut draw = |bounds, paint| {
+        flow.scene.items.push(Item {
+            bounds,
+            clip: None,
+            link: edge.link,
+            paint,
+        });
+    };
+    let thickness = crate::layout::Curve::new(1. / side, 1. / side);
+    draw(
+        circle(1.),
+        Paint::Rim {
+            curve: round,
+            thickness,
+            color,
+        },
     );
     if checked {
-        stamp(
-            flow,
-            bounds,
-            edge,
-            16.,
-            &[
-                [6, 4, 4, 1],
-                [5, 5, 6, 1],
-                [4, 6, 8, 4],
-                [5, 10, 6, 1],
-                [6, 11, 4, 1],
-            ],
-        );
+        let curve = round;
+        draw(circle(0.54), Paint::Rounded { curve, color });
     }
 }

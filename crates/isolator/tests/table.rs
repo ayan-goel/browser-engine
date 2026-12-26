@@ -58,7 +58,7 @@ fn table_scan_and_cell_hits_follow_both_restrictions() {
         assert_eq!(frame.hit_test(88, 37), None);
         assert_eq!(frame.hit_test(47, 37), None);
         assert_eq!(frame.hit_test(48, 38), None);
-        assert_eq!(frame.hit_test(9, 23), (!grid).then_some("next"));
+        assert_eq!(frame.hit_test(9, 12), (!grid).then_some("next"));
         let at = 4 * (37 * 128 + 87);
         let expected = match bits {
             0 => [0, 0, 255, 255],

@@ -64,8 +64,8 @@ fn masked_layout_and_page_bands_expose_only_the_substitute_run() {
     assert!(full == draw("<input value='••••'>", 0));
     assert!(full != draw("<input>", 0));
     assert!(band.rgba[..31 * 320] == full.rgba[9 * 320..]);
-    assert_eq!(band.hit_test(0, 16), Some("read"));
-    assert_eq!(band.hit_test(0, 17), None);
+    assert_eq!(band.hit_test(0, 12), Some("read"));
+    assert_eq!(band.hit_test(0, 13), None);
 }
 
 #[test]
@@ -75,22 +75,25 @@ fn checked_and_disabled_state_change_ink_without_creating_links() {
         let clear = paint("");
         let checked = paint("checked");
         let disabled = paint("checked disabled");
-        assert_eq!(clear.content_height, 16);
-        assert_eq!(pixel(&clear, 8, 8), [255; 4]);
-        assert_eq!(pixel(&checked, 8, 8), [0, 0, 0, 255]);
-        assert_eq!(pixel(&disabled, 8, 8), [100, 110, 120, 255]);
-        // The tick reaches the left arm, the round dot extends below
+        // Both are 13 px wide, inside margins that differ on two sides.
+        let (left, height) = if kind == "checkbox" { (4, 19) } else { (5, 16) };
+        let at = |frame, x: u16, y: u16| pixel(frame, left + x, 3 + y).to_vec();
+        assert_eq!(clear.content_height, height);
+        assert_eq!(at(&clear, 6, 7), [255; 4]);
+        assert_eq!(at(&checked, 6, 7), [0, 0, 0, 255]);
+        assert_eq!(at(&disabled, 6, 7), [100, 110, 120, 255]);
+        // The tick reaches the left arm, the round dot extends above
         // the tick and only the square frame fills its corner.
         if kind == "checkbox" {
-            assert_eq!(pixel(&clear, 0, 0), [90, 100, 110, 255]);
-            assert_eq!(pixel(&checked, 3, 8), [0, 0, 0, 255]);
-            assert_eq!(pixel(&checked, 8, 11), [255; 4]);
+            assert_eq!(at(&clear, 0, 0), [90, 100, 110, 255]);
+            assert_eq!(at(&checked, 3, 6), [0, 0, 0, 255]);
+            assert_eq!(at(&checked, 6, 3), [255; 4]);
         } else {
-            assert_eq!(pixel(&clear, 0, 0), [255; 4]);
-            assert_eq!(pixel(&checked, 3, 8), [255; 4]);
-            assert_eq!(pixel(&checked, 8, 11), [0, 0, 0, 255]);
+            assert_eq!(at(&clear, 0, 0), [255; 4]);
+            assert_eq!(at(&checked, 2, 6), [255; 4]);
+            assert_eq!(at(&checked, 6, 4), [0, 0, 0, 255]);
         }
-        assert_eq!(disabled.hit_test(8, 8), None);
+        assert_eq!(disabled.hit_test(9, 9), None);
     }
 }
 
@@ -99,10 +102,10 @@ fn masked_styles_keep_the_text_and_link_inside_the_declared_edges() {
     let source = "<style>input{width:32px;background:red}</style>\
         <a href=go><input size=6 style='height:10px;background:blue' value='MMMMMMMM'></a>";
     for (mask, width, height, paper) in [
-        (0, 34, 12, [0, 0, 255, 255]),
-        (1, 58, 12, [0, 0, 255, 255]),
-        (2, 34, 26, [255, 0, 0, 255]),
-        (3, 58, 26, [255; 4]),
+        (0, 40, 16, [0, 0, 255, 255]),
+        (1, 48, 16, [0, 0, 255, 255]),
+        (2, 40, 22, [255, 0, 0, 255]),
+        (3, 48, 22, [255; 4]),
     ] {
         let frame = page(source, mask, 0);
         assert_eq!(frame.content_height, u32::from(height));
@@ -116,7 +119,7 @@ fn masked_styles_keep_the_text_and_link_inside_the_declared_edges() {
                     assert_eq!(sample, [255; 4]);
                 } else if x == 0 || x == width - 1 || y == 0 || y == height - 1 {
                     assert_eq!(sample, [90, 100, 110, 255]);
-                } else if x < 5 || x >= width - 5 {
+                } else if x == 1 || x == width - 2 {
                     assert_eq!(sample, paper);
                 } else {
                     ink |= sample != paper;

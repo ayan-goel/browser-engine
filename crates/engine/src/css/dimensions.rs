@@ -8,6 +8,8 @@ use super::{
     units::Measure,
 };
 
+mod hints;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Length {
     Auto,
@@ -141,18 +143,6 @@ impl Dimensions {
             padding,
             bare: [false; 2],
         }
-    }
-
-    // Image attributes are presentational hints, so any author choice
-    // wins. A fallback after the cascade would survive height:auto and
-    // squash an image whose width was limited.
-    pub fn hints(&mut self, attributes: &std::collections::BTreeMap<String, String>) {
-        let hint = |name: &str| {
-            let n = attributes.get(name)?.trim().parse::<u32>().ok()?;
-            Some(Value(Some(Measure::Px(n.into()))))
-        };
-        self.width = hint("width").unwrap_or(self.width);
-        self.height = hint("height").unwrap_or(self.height);
     }
 
     pub fn set_width(&mut self, value: Measure) {

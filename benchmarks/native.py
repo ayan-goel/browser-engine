@@ -12,22 +12,29 @@ STAGES = ("html", "css", "images", "fonts", "layout", "paint", "frame", "resize"
 # ADR 248 drops the line breaks after the doctype and <html>, which took two
 # text nodes and two visits from each page. ADR 252 paints a marker for each
 # of the three list items on index and guide. ADR 254 joins the margins of
-# body and its first child there, which takes 16 px from both heights.
+# body and its first child there, which takes 16 px from both heights. ADR 257
+# takes normal lines from the font and stands pictures on their baseline.
 WORK = {
-    "index": (2201, 0, 108, 42, 37, "967.0400000000002", "1389.440000000001", 102),
-    "guide": (1040, 0, 55, 22, 17, "509.75999999999993", "701.76", 53),
-    "color": (1734, 2293, 90, 36, 42, "1193.7012", "1569.9859999999996", 84),
+    "index": (2201, 0, 108, 42, 37, "924.2399999999998", "1320.24", 102),
+    "guide": (1040, 0, 55, 22, 17, "491.56", "671.56", 53),
+    "color": (1734, 2293, 90, 36, 42, "1214.6314734375", "1590.9162734374997", 84),
 }
 for n in (1000, 10000, 100000):
     WORK[str(n)] = (6*n + 39, 0, n, n//2 + 1, n-6, 10*(n-6), 10*(n-6), n-2)
 
 
-# Recordings made before ADR 254 hold margins that now meet, those before
-# ADR 252 lack the markers, and those before ADR 248 also kept the two nodes.
+# Recordings made before ADR 257 use lines of 1.2 times the font size, those
+# before ADR 254 hold margins that now meet, those before ADR 252 lack the
+# markers, and those before ADR 248 also kept the two nodes.
 # They stay readable, but one report is checked against one whole baseline
 # and a new capture may only use the current one.
 MARKERS = {"index": 3, "guide": 3}
-SEPARATE = dict(WORK)
+FACTOR = dict(WORK)
+for name, *heights in (("index", "967.0400000000002", "1389.440000000001"),
+                       ("guide", "509.75999999999993", "701.76"),
+                       ("color", "1193.7012", "1569.9859999999996")):
+    FACTOR[name] = (*WORK[name][:5], *heights, WORK[name][7])
+SEPARATE = dict(FACTOR)
 SEPARATE["index"] = (*WORK["index"][:5], "983.0400000000002", "1405.440000000001", 102)
 SEPARATE["guide"] = (*WORK["guide"][:5], "525.76", "717.76", 53)
 UNMARKED = dict(SEPARATE)
@@ -53,7 +60,7 @@ def baseline(report):
 
     seen = fact("index", "nodes"), fact("index", "(?:wide_)?items")
     place = fact("guide", "(?:height|offset)")
-    for work in (SEPARATE, UNMARKED, EARLIER):
+    for work in (FACTOR, SEPARATE, UNMARKED, EARLIER):
         _, _, nodes, _, items, *_ = work["index"]
         height = work["guide"][5]
         if seen == (str(nodes), str(items)) and place in (height, str(scroll_offset(height))):

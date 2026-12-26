@@ -54,6 +54,12 @@ impl<'a> InlineBox<'a> {
         self.resolve(self.style.padding(), self.style.border_width)
     }
 
+    /// Padding at the left and right.
+    pub fn gutter(self) -> (f64, f64) {
+        let padding = self.resolve(self.style.padding(), Edges::all(0.));
+        (padding.left, padding.right)
+    }
+
     fn resolve(self, values: Edges<Length>, extra: Edges<f64>) -> Edges<f64> {
         let length = |v| boxes::px(v, self.basis).unwrap_or_default();
         Edges {
@@ -167,7 +173,7 @@ impl<'a> Span<'a> {
         match &self.part {
             Part::Text(text, style) => self.width = style.measure(text, measure),
             Part::Marker(text, style) => {
-                self.width = style.marker_effect().measure(text, style.font, measure);
+                self.width = marker::advance(text, style, measure);
             }
             _ => {}
         }
@@ -209,12 +215,12 @@ impl<'a> Span<'a> {
     fn height(&self) -> f64 {
         match self.part {
             Part::Start(edge) => edge.style.line_height,
-            Part::End | Part::Indent | Part::Atomic(_) | Part::Origin { .. } => 0.,
+            Part::End | Part::Indent | Part::Origin { .. } => 0.,
+            // These grow the line from its baseline instead.
+            Part::Image(_) | Part::Atomic(_) => 0.,
             Part::Text(_, style) | Part::Tabs(_, style) | Part::Marker(_, style) => {
                 style.line_height
             }
-            Part::Image(image) if image.atomic() => 0.,
-            Part::Image(image) => image.height(),
             Part::Ruby(ref column) => column.height,
         }
     }

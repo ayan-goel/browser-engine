@@ -1,4 +1,7 @@
-use super::{MAX_TOKEN, ParseError, references::expand};
+use super::{
+    MAX_TOKEN, ParseError,
+    references::{Place, expand},
+};
 use std::collections::BTreeMap;
 
 type Attributes = BTreeMap<String, String>;
@@ -102,7 +105,7 @@ impl<'a> Tokens<'a> {
                 let text = self.take(end)?;
                 return Ok(Token::Text(
                     if matches!(name.as_str(), "title" | "textarea") {
-                        expand(text)
+                        expand(text, Place::Text)
                     } else {
                         text.to_owned()
                     },
@@ -114,7 +117,7 @@ impl<'a> Tokens<'a> {
         }
         let end = markup(self.rest);
         if end != 0 {
-            return Ok(Token::Text(expand(self.take(end)?)));
+            return Ok(Token::Text(expand(self.take(end)?, Place::Text)));
         }
         if self.rest.starts_with("<!--") {
             let (text, count) = match self.rest[4..].split_once("-->") {
@@ -193,7 +196,7 @@ impl<'a> Tokens<'a> {
             }
             attributes
                 .entry(key.to_ascii_lowercase())
-                .or_insert_with(|| expand(value));
+                .or_insert_with(|| expand(value, Place::Attribute));
         }
         self.take(self.rest.len() - rest.len() + usize::from(!rest.is_empty()))?;
         if rest.is_empty() {

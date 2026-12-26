@@ -37,6 +37,8 @@ pub(super) struct Cursor<'a> {
     order: Vec<usize>,
     waiting: usize,
     next: usize,
+    // The item whose contents are open.
+    open: usize,
     outer: Option<Block>,
     aside: flex::Aside,
     // Used row edges and container height, once every row is final.
@@ -149,6 +151,7 @@ pub(super) fn open<'a>(
         room,
         order,
         next: 0,
+        open: 0,
         outer: None,
         aside: flex::Aside::default(),
         rows: None,
@@ -170,7 +173,7 @@ impl<'a> Cursor<'a> {
             lines.finish(flow, None);
             lines.marker = None;
             flow.contain_floats();
-            let item = &self.items[self.order[self.next - 1]];
+            let item = &self.items[self.open];
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 let content = std::mem::take(probe).widths;
                 let id = self.children[item.range.start].id;
@@ -178,14 +181,20 @@ impl<'a> Cursor<'a> {
             } else {
                 flow.block.gap();
                 flow.scene.height = flow.scene.height.max(flow.block.y);
-                self.aside.collect(item, flow);
+                self.aside.collect(item, flow, &mut sizes.again);
             }
             flow.block = parent;
         }
         if !measuring && self.next == self.waiting && self.rows.is_none() {
             self.settle(flow);
         }
-        let Some(&index) = self.order.get(self.next) else {
+        let again = if self.next == self.items.len() && !measuring {
+            self.again(&mut sizes.again)
+        } else {
+            None
+        };
+        let repeat = again.as_ref().map(|again| again.item);
+        let Some(index) = repeat.or_else(|| self.order.get(self.next).copied()) else {
             if let Some(probe) = flow.atomic.probe.as_mut() {
                 let widths = self.contribution(sizes);
                 sizes.boxes.insert(self.parent.id, widths);
@@ -202,7 +211,11 @@ impl<'a> Cursor<'a> {
             row.end - row.start
         });
         if !measuring {
-            items::raise(item, area);
+            if let Some(again) = &again {
+                item.height = Some(again.height);
+            } else {
+                items::raise(item, area);
+            }
             self.aside.begin(flow);
         }
         let block = item.open(flow, style, 0., area);
@@ -215,7 +228,8 @@ impl<'a> Cursor<'a> {
             children: &self.children,
         };
         let style = flex::contents(item, context, flow, lines, pending, sizes, grids);
-        self.next += 1;
+        self.next += usize::from(again.is_none());
+        self.open = index;
         pending[resume] = Visit::Tracks(self);
         style
     }

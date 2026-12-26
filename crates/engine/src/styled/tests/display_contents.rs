@@ -125,10 +125,10 @@ fn images_and_breaks_obey_their_own_computed_display() {
         assert_eq!(count.get(), 2);
         // The first image stays with A. The second uses the body's wrap mode.
         assert_eq!(scene.anchors["pic"], 0.);
-        assert_eq!(scene.height, 40.);
+        assert_eq!(scene.height, 40. + BELOW);
         assert_eq!(scene.hit_test(24., 0.), Some(0));
         assert_eq!(scene.hit_test(25., 0.), None);
-        assert_eq!(scene.hit_test(0., 20.), None);
+        assert_eq!(scene.hit_test(0., 20. + BELOW), None);
         if loaded {
             assert_eq!(scene.items[1].paint, Paint::Image { index: 0 });
             assert_eq!(

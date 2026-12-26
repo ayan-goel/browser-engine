@@ -5,6 +5,7 @@ mod emergency;
 mod fit;
 mod indent;
 mod intrinsic;
+mod opportunity;
 mod preserved;
 
 use super::*;
@@ -63,7 +64,7 @@ impl<'a> Lines<'a> {
         }
     }
 
-    fn font(&self) -> Font {
+    pub(super) fn font(&self) -> Font {
         self.block_style.map_or_else(Font::default, |s| s.font)
     }
 

@@ -29,7 +29,7 @@ fn run_in_moves_the_link_into_the_padded_block_only_with_author_style() {
         protocol::render::serve(Mode::Page, id, &bytes[..], &mut native).unwrap();
         assert!(guest == native);
         let frame = PageFrame::read(&guest[..], id, window).unwrap();
-        assert_eq!(frame.content_height, [46, 36, 46, 55][bits as usize]);
+        assert_eq!(frame.content_height, [44, 34, 44, 52][bits as usize]);
         let (x, y) = if bits & 1 == 0 { (48, 18) } else { (8, 8) };
         assert_eq!(frame.hit_test(x - 1, y), None);
         assert_eq!(frame.hit_test(x, y), Some("next"));

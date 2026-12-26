@@ -25,6 +25,7 @@ mod raise;
 mod replacement;
 mod ruby;
 mod run_in;
+mod seat;
 mod spacing;
 mod sticky;
 mod table;
@@ -48,4 +49,4 @@ mod visit;
 use visit::Visit;
 
 mod traversal;
-use traversal::walk;
+use traversal::{Legend, walk};

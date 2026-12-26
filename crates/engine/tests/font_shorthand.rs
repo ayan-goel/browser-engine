@@ -13,8 +13,8 @@ use std::collections::HashSet;
 type Metrics = (f64, bool, bool, bool, LineHeight, f64, f64);
 const PRIOR: Metrics = (13., true, true, true, Px(31.), 31., 31.);
 const PARENT: Metrics = (20., false, true, false, Factor(2.), 40., 20.);
-const INITIAL: Metrics = (16., false, false, false, Normal, 19.2, 12.);
-const SERIF: Metrics = (20., false, false, false, Normal, 24., 12.);
+const INITIAL: Metrics = (16., false, false, false, Normal, 18., 11.);
+const SERIF: Metrics = (20., false, false, false, Normal, 23., 11.);
 const EMPHASIS: Metrics = (20., true, true, false, Factor(1.5), 30., 15.);
 
 const VALID: [(&str, Metrics); 24] = [
@@ -38,11 +38,11 @@ const VALID: [(&str, Metrics); 24] = [
     ),
     (
         "normal 600 20px monospace",
-        (20., true, false, true, Normal, 24., 12.),
+        (20., true, false, true, Normal, 23., 11.),
     ),
     (
         "bold normal 20px serif",
-        (20., true, false, false, Normal, 24., 12.),
+        (20., true, false, false, Normal, 23., 11.),
     ),
     ("599.5 20px serif", SERIF),
     ("1 20px serif", SERIF),
@@ -50,10 +50,10 @@ const VALID: [(&str, Metrics); 24] = [
         "1000 0/0 serif",
         (0., true, false, false, Factor(0.), 0., 0.),
     ),
-    ("0 monospace", (0., false, false, true, Normal, 0., 12.)),
+    ("0 monospace", (0., false, false, true, Normal, 0., 11.)),
     (
         "20px 'Page, Book', Missing Face, 'MENLO', serif",
-        (20., false, false, true, Normal, 24., 12.),
+        (20., false, false, true, Normal, 23., 11.),
     ),
     ("20px Georgia, monospace", SERIF),
     (
@@ -78,7 +78,7 @@ const INVALID: [&str; 24] = [
     "20px",
     "20px/1.5",
     "-1px serif",
-    "12pt serif",
+    "12zz serif",
     "20 serif",
     "1001 20px serif",
     "bold 500 20px serif",
@@ -91,7 +91,7 @@ const INVALID: [&str; 24] = [
     "20px/-1 serif",
     "20px/1/2 serif",
     "20px/calc(1 + 1px) serif",
-    "20px Unknown",
+    "20px Unknown,, serif",
     "20px serif,",
     "20px serif,,Menlo",
     "20px serif, inherit",

@@ -15,7 +15,9 @@ mod faces;
 use faces::Family;
 pub(super) use faces::{Faces, Request};
 mod font_shorthand;
+mod sizes;
 use font_shorthand::{Shorthand, weight};
+use sizes::font_size;
 
 pub(super) const INITIAL_SIZE: f64 = 16.;
 
@@ -77,7 +79,7 @@ impl Text {
                 name,
                 "pre" | "xmp" | "listing" | "plaintext" | "code" | "samp" | "kbd" | "tt"
             ) {
-                Value(Family::Mono)
+                Value(Family::Monospace)
             } else {
                 Inherit
             },
@@ -88,6 +90,21 @@ impl Text {
             } else {
                 Inherit
             },
+        }
+    }
+
+    pub fn set_named_size(&mut self, px: f64) {
+        self.size = Value(Measure::Keyword(px));
+    }
+
+    /// Controls keep their own small text whatever surrounds them.
+    pub fn control(&mut self, centered: bool) {
+        self.reset();
+        self.size = Value(Measure::Px(40. / 3.));
+        self.family = Initial;
+        self.trim = Initial;
+        if centered {
+            self.align = Value(TextAlign::Center.into());
         }
     }
 
@@ -116,13 +133,29 @@ impl Text {
         wrap: Choice<OverflowWrap>,
         output: &mut Computed,
     ) -> Request {
-        let size = self.size.resolve(INITIAL_SIZE, parent.font.size, |n| {
+        let family = self.family.resolve(Family::Serif, inherited.family, |v| v);
+        let mut size = self.size.resolve(INITIAL_SIZE, parent.font.size, |n| {
             n.pixels(parent.font.size, rem)
         });
+        // A size that goes back to the default follows the default of its
+        // family. One that began as a length stays, whatever the family.
+        let absolute = match self.size {
+            Initial => false,
+            Inherit | Value(Measure::Em(_) | Measure::Percent(_)) => inherited.absolute,
+            Value(Measure::Keyword(_)) => false,
+            Value(Measure::Px(_) | Measure::Rem(_)) => true,
+        };
+        if !absolute {
+            size *= match self.size {
+                Initial | Value(Measure::Keyword(_)) => family.default_scale(),
+                _ => family.default_scale() / inherited.family.default_scale(),
+            };
+        }
         let request = Request {
-            family: self.family.resolve(Family::Serif, inherited.family, |v| v),
+            family,
             bold: self.bold.resolve(false, inherited.bold, |v| v),
             italic: self.italic.resolve(false, inherited.italic, |v| v),
+            absolute,
         };
         output.font = request.select(size);
         let mode = self
@@ -195,7 +228,7 @@ impl TextProperty {
         let toggle = |on, off| Choice::parse(tokens, true, |v| keyword(v, on, off));
         Some(match name {
             "font" => return Shorthand::parse(tokens, faces),
-            "font-size" => Self::Size(Choice::parse(tokens, true, Measure::nonnegative)?),
+            "font-size" => Self::Size(Choice::parse(tokens, true, font_size)?),
             "line-height" => Self::LineHeight(Choice::parse(tokens, true, Height::parse)?),
             "text-align" => Self::Align(TextAlign::parse(tokens)?),
             "font-weight" => Self::Bold(Choice::parse(tokens, true, weight)?),

@@ -1,6 +1,10 @@
 use super::*;
 use crate::html::parse;
 
+// Room under the baseline of a 16 px line that is 20 px high, where any
+// picture leaves space for the descenders of its text.
+const BELOW: f64 = 4.6015625;
+
 fn render(source: &str, width: f64) -> Scene {
     let doc = parse([source.as_bytes()], None).unwrap();
     let styles = crate::css::compute(&doc, &|_| None);

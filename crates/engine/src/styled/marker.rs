@@ -122,6 +122,12 @@ fn label(style: &Computed, ordinal: i64, suffix: &str) -> Option<String> {
     label::text(style.list_style_type, ordinal, suffix)
 }
 
+/// The advance of a marker inside its item.
+pub(super) fn advance(text: &str, style: &Inline<'_>, measure: Measure<'_>) -> f64 {
+    let drawn = label::width(text, style.font.size);
+    drawn.unwrap_or_else(|| style.marker_effect().measure(text, style.font, measure))
+}
+
 /// A marker is no part of the document's text, so search, copying and link
 /// names skip it. It also takes no lines and, as the Standard's own marker
 /// rule says, no change of case.

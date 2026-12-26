@@ -2,6 +2,8 @@
 
 **Offline fixtures · 2026-12-23 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
 
+The factor of 1.2 for layout was replaced by [ADR 257](257-page-details.md).
+
 ## Decision
 
 Expose the [computed value](https://drafts.csswg.org/css-inline-3/#line-height-property)

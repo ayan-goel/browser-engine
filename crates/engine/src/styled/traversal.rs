@@ -4,11 +4,13 @@ mod block;
 mod contexts;
 mod descend;
 mod inline_box;
+mod legend;
 mod overflow;
 mod replaced;
 mod share;
 mod tables;
 use contexts::Contexts;
+pub(super) use legend::Legend;
 
 // Every node passes through this loop. The interpreter that runs it in the
 // sandbox charges for each spilled local, so the steps below stay separate

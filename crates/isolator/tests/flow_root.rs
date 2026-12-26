@@ -62,8 +62,8 @@ fn flow_root_link_and_image_follow_author_styles() {
             frame.hit_test(39, 16),
             (bits == 2 || bits == 1).then_some("next")
         );
-        assert_eq!(frame.hit_test(right - 1, 20), Some("next"));
-        assert_eq!(frame.hit_test(right, 20), None);
+        assert_eq!(frame.hit_test(right - 1, 16), Some("next"));
+        assert_eq!(frame.hit_test(right, 16), None);
         let pixel = (16 * 128 + 75) * 4;
         assert_eq!(&frame.rgba[pixel..pixel + 4], color, "mask {bits}");
         if bits & 1 == 0 {

@@ -97,7 +97,9 @@ const CASES: [Case; 28] = [
     (
         "field set",
         "<fieldset><legend>L</legend>A</fieldset>",
-        "<d style='margin:0 2px;border:2px solid silver;padding:5.6px 12px 10px'><d style='padding:0 2px'>L</d>A</d>",
+        // The border runs through the middle of the 20 px title.
+        "<d style='margin:9px 2px 0;border:2px solid silver;padding:0 12px 10px'>\
+         <d style='margin-top:-11px'><x style='padding:0 2px;background:white'>L</x></d><d style='height:5.6px'></d>A</d>",
     ),
     (
         "sub and sup",

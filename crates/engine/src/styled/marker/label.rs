@@ -49,6 +49,8 @@ pub(super) fn text(kind: ListStyleType, ordinal: i64, suffix: &str) -> Option<St
         Disc => return Some(format!("•{suffix}")),
         Circle => return Some(format!("◦{suffix}")),
         Square => return Some(format!("▪{suffix}")),
+        DisclosureOpen => return Some(format!("▼{suffix}")),
+        DisclosureClosed => return Some(format!("►{suffix}")),
         Decimal => Option::None,
         LowerAlpha => alphabetic(ordinal, b'a'),
         UpperAlpha => alphabetic(ordinal, b'A'),
@@ -57,6 +59,12 @@ pub(super) fn text(kind: ListStyleType, ordinal: i64, suffix: &str) -> Option<St
     };
     let number = number.unwrap_or_else(|| ordinal.to_string());
     Some(format!("{number}.{suffix}"))
+}
+
+/// Browsers draw the triangle of a collapsible section themselves, in a
+/// box that depends only on the font size. These two are in our faces.
+pub(super) fn width(text: &str, size: f64) -> Option<f64> {
+    text.starts_with(['▼', '►']).then_some(size * 1.06)
 }
 
 #[cfg(test)]

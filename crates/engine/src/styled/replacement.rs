@@ -11,6 +11,7 @@ enum Content<'a> {
     BareBlank(NodeId),
     Control(form::Face<'a>),
     Alternative(&'a str),
+    BareAlternative(&'a str),
 }
 
 #[derive(Clone, Copy)]
@@ -26,6 +27,7 @@ impl<'a> Replacement<'a> {
         edge: InlineBox<'a>,
         attrs: &'a BTreeMap<String, String>,
         image: Option<Graphic>,
+        quirks: bool,
         flow: &Flow<'_>,
         phase: Phase,
     ) -> Option<Self> {
@@ -38,7 +40,7 @@ impl<'a> Replacement<'a> {
             };
             (w, h, content)
         } else {
-            let declared = flow.block.dimensions(edge.style, phase);
+            let declared = picture::reserved(&flow.block, edge.style, attrs, phase);
             let text = attrs.get("alt").map_or("", String::as_str);
             let (w, h) = match declared {
                 // With no dimensions to reserve, alt text can wrap with the
@@ -62,7 +64,12 @@ impl<'a> Replacement<'a> {
                     phase.fit(edge.style, &flow.block, natural)
                 }
             };
-            (w, h, Content::Alternative(text))
+            let content = if quirks {
+                Content::BareAlternative(text)
+            } else {
+                Content::Alternative(text)
+            };
+            (w, h, content)
         };
         Some(Self {
             edge,
@@ -101,8 +108,22 @@ impl<'a> Replacement<'a> {
     pub fn bare(self) -> bool {
         matches!(
             self.content,
-            Content::Decoded(_, true) | Content::BareBlank(_)
+            Content::Decoded(_, true) | Content::BareBlank(_) | Content::BareAlternative(_)
         ) && !self.atomic()
+    }
+
+    /// The place of this box on a line whose text uses `font`.
+    pub fn metrics(self, font: Font) -> seat::Metrics {
+        let total = self.height();
+        // A picture stands on the baseline. A control shares its label's.
+        let descent = match self.content {
+            Content::Control(face) => {
+                let below = self.edge.inset().bottom + self.edge.margin().bottom;
+                below + face.descent(self.edge.style, self.height)
+            }
+            _ => 0.,
+        };
+        seat::Metrics::new(total - descent, descent).aligned(self.edge.style, font)
     }
 
     pub fn atomic(self) -> bool {
@@ -166,7 +187,7 @@ impl<'a> Replacement<'a> {
                     });
                 }
             }
-            Content::Alternative(text) => {
+            Content::Alternative(text) | Content::BareAlternative(text) => {
                 // Preserve linked space without publishing a fictitious
                 // image handle. Alt text can overflow a fixed-height box.
                 if !edge.style.hidden() {

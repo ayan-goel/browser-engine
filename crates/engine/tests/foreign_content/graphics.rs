@@ -8,7 +8,8 @@ const CASES: [Case; 18] = [
     (
         "size",
         "<svg width=24 height=12><path d=a /></svg>",
-        "<div style='height:8px'></div><div style='width:24px;height:12px;background:lime'></div>",
+        "<div style='height:20px'><div style='height:3.3984375px'></div>\
+         <div style='width:24px;height:12px;background:lime'></div></div>",
     ),
     (
         "default size",

@@ -122,7 +122,7 @@ impl Computed {
         self.effects()?.extra.as_deref()
     }
 
-    pub(super) fn raise(&self) -> Length {
+    pub(crate) fn raise(&self) -> Length {
         self.extra().map_or(Length::Px(0.), |e| e.raise)
     }
 

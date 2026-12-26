@@ -46,6 +46,20 @@ impl Natural {
         }
     }
 
+    /// The shape that `width` and `height` give an `img` element.
+    pub fn attributes(attributes: &Attributes) -> Option<Self> {
+        let side = |name: &str| match super::ua::dimension(attributes.get(name)?)? {
+            Measure::Px(size) if size > 0. => Some(size),
+            _ => None,
+        };
+        let (width, height) = (side("width")?, side("height")?);
+        Some(Self {
+            width: Some(width),
+            height: Some(height),
+            ratio: Some(width / height),
+        })
+    }
+
     /// Whether only the shape is known.
     pub fn fills(self) -> bool {
         (self.width, self.height) == (None, None) && self.ratio.is_some()

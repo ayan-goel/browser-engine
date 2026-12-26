@@ -63,7 +63,7 @@ const CASES: [Moved; 18] = [
     (
         "baseline undoes it",
         "A<sup style='vertical-align:baseline'>1</sup>",
-        &[("A", 0., 20., 0.), ("1", 10., 16., 0.)],
+        &[("A", 0., 20., 0.), ("1", 10., 16., DROP * (16. - SMALL))],
         0.,
         0.,
     ),

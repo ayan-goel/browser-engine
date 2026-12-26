@@ -32,9 +32,9 @@ fn labels_and_atomic_wrap_keep_clips_targets_and_source_links() {
         assert_eq!(
             item.clip,
             Some(Rect {
-                x: x + 7.,
+                x: x + 1.,
                 y: y + 3.,
-                width: 24.,
+                width: 36.,
                 height: 16.
             })
         );
@@ -52,13 +52,13 @@ fn block_and_nested_controls_share_intrinsic_sizing() {
         );
         let result = scene(&source, 100.);
         assert_eq!(result.runs.len(), 1, "{display}");
-        assert_eq!(result.runs[0].x, 8., "{display}");
+        assert_eq!(result.runs[0].x, 4., "{display}");
         assert_eq!(result.runs[0].width, 16.);
         assert!(
             result
                 .items
                 .iter()
-                .any(|i| i.bounds.width == 36. && i.bounds.height == 28.),
+                .any(|i| i.bounds.width == 28. && i.bounds.height == 20.),
             "{display}"
         );
     }
@@ -124,7 +124,7 @@ fn disabled_defaults_yield_to_author_ink_and_transparent_edges() {
             ..
         }
     ));
-    assert_eq!(button.runs[0].x, 9.);
+    assert_eq!(button.runs[0].x, 8.);
 
     let bare = scene(
         &format!(
@@ -135,7 +135,7 @@ fn disabled_defaults_yield_to_author_ink_and_transparent_edges() {
     );
     assert_eq!(bare.items.len(), 2);
     assert_eq!(bare.items[0].paint, Paint::Fill { color: 0 });
-    assert_eq!(bare.runs[0].x, 44.);
+    assert_eq!(bare.runs[0].x, 41.);
     assert!(matches!(
         bare.items[1].paint,
         Paint::Text {
@@ -143,8 +143,8 @@ fn disabled_defaults_yield_to_author_ink_and_transparent_edges() {
             ..
         }
     ));
-    assert_eq!(bare.hit_test(63., 0.), Some(0));
-    assert_eq!(bare.hit_test(64., 0.), None);
+    assert_eq!(bare.hit_test(63., 10.), Some(0));
+    assert_eq!(bare.hit_test(64., 10.), None);
 }
 
 #[test]

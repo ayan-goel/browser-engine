@@ -32,7 +32,7 @@ fn defaults_and_overrides_for_links_and_text() {
         <h1 id=h>Heading</h1><a href=next id=z style='color:green;text-decoration:none'>";
     let a = style(page, "x");
     assert_eq!(a.font.size, 16.);
-    assert_eq!(a.line_height, 19.2);
+    assert_eq!(a.line_height, 18.);
     assert_eq!(a.color, 0x0000eeff);
     assert!(a.underline);
     assert!(style(page, "b").underline);
@@ -63,7 +63,7 @@ fn invalid_values_cannot_erase_valid_text_declarations() {
     assert_eq!(x.line_height, 18.);
     let y = style(page, "y");
     assert!(!y.font.bold && !y.font.mono && !y.font.italic && y.white_space() == Pre);
-    assert_eq!(y.line_height, 19.2);
+    assert_eq!(y.line_height, 18.);
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn calculated_line_height_freezes_the_winning_font_sizes_before_inheritance() {
     for id in ["x", "y", "z"] {
         assert_eq!(style(page, id).line_height, 28., "{id}");
     }
-    assert_eq!(style(page, "a").line_height, 36.);
+    assert_eq!(style(page, "a").line_height, 34.);
 }
 
 #[test]

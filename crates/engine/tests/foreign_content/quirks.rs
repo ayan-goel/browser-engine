@@ -112,7 +112,7 @@ fn limited_quirks_change_only_line_heights() {
     let picture = "<div><img src=a></div>";
     assert_eq!(height(LIMITED, picture), 10.);
     assert_eq!(height("", picture), 10.);
-    assert_eq!(height("<!doctype html>", picture), 19.2);
+    assert_eq!(height("<!doctype html>", picture), 18.);
     let unitless = "<div style='height:50'></div>";
     assert_eq!(height(LIMITED, unitless), 0.);
     assert_eq!(height("", unitless), 50.);

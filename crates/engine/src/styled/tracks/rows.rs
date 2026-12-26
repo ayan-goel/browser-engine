@@ -67,6 +67,32 @@ impl Cursor<'_> {
         self.rows = Some((Edges::new(&self.tracks, used, gap, content), used));
     }
 
+    /// The next item that must spread over the height of its rows.
+    pub(super) fn again(&mut self, passes: &mut flex::Passes) -> Option<flex::Again> {
+        let Self {
+            aside,
+            items,
+            areas,
+            rows,
+            order,
+            ..
+        } = self;
+        let (edges, _) = rows.as_ref()?;
+        aside.repeat(passes, |layers| {
+            let turns = order.iter().zip(layers).enumerate();
+            turns
+                .filter_map(|(turn, (&index, layer))| {
+                    let item = &items[index];
+                    let area = edges.area(&areas[index][1]);
+                    let height = item
+                        .stretches()
+                        .then(|| item.stretched(area.end - area.start))?;
+                    item.again(index, (turn, layer), height)
+                })
+                .collect()
+        })
+    }
+
     pub(super) fn place(&mut self, flow: &mut Flow<'_>) {
         let (edges, used) = self.rows.take().expect("rows settle before placement");
         let layers = std::mem::take(&mut self.aside.layers);

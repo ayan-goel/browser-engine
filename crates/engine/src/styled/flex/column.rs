@@ -1,5 +1,6 @@
 //! Vertical main axis. Widths are final before formatting. Heights settle
-//! afterwards from the measured content, with no second descendant pass.
+//! afterwards from the measured content, and an item that fills space
+//! with its own children is then formatted again.
 //! An item whose limits ignore its content waits for that and formats last.
 use super::*;
 
@@ -127,21 +128,28 @@ impl Cursor<'_> {
         line.distribute(&mut self.items)
     }
 
-    pub(super) fn stack(&mut self, mut aside: align::Aside, flow: &mut Flow<'_>) {
-        let length = if self.turns.order.is_empty() {
-            for (item, layer) in self.items.iter_mut().zip(&aside.layers) {
-                item.settle(layer.content, &flow.block);
+    /// Fix every height and return the length of the column.
+    pub(super) fn finish_heights(&mut self, layers: &[align::Layer], block: &Block) -> f64 {
+        if self.turns.order.is_empty() {
+            for (item, layer) in self.items.iter_mut().zip(layers) {
+                item.settle(layer.content, block);
             }
-            self.distribute(&flow.block)
+            self.distribute(block)
         } else {
+            // Waiting required a definite column, which keeps its height.
+            block.height.unwrap_or_default()
+        }
+    }
+
+    pub(super) fn stack(&mut self, mut aside: align::Aside, flow: &mut Flow<'_>) {
+        let length = self.length.unwrap_or_default();
+        if !self.turns.order.is_empty() {
             // Restore source order for paint, links and text.
             let turns = self.turns.order.iter();
             let mut layers: Vec<_> = turns.zip(std::mem::take(&mut aside.layers)).collect();
             layers.sort_by_key(|(index, _)| **index);
             aside.layers = layers.into_iter().map(|(_, layer)| layer).collect();
-            // Waiting required a definite column, which keeps its height.
-            flow.block.height.unwrap_or_default()
-        };
+        }
         flow.block.y += length;
         let mut baseline = None;
         for (item, layer) in self.items.iter().zip(aside.layers) {

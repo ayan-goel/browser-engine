@@ -14,9 +14,9 @@ impl Display {
             "tfoot" => Self::TableFooterGroup,
             "tr" => Self::TableRow,
             "td" | "th" => Self::TableCell,
-            "center" | "dl" | "dt" | "dd" | "figure" | "figcaption" | "fieldset" | "legend" => {
-                Self::Block
-            }
+            "center" | "dl" | "dt" | "dd" | "figure" | "figcaption" | "fieldset" | "legend"
+            | "details" | "dialog" | "hgroup" | "search" => Self::Block,
+            "summary" => Self::ListItem,
             _ => Self::Inline,
         }
     }

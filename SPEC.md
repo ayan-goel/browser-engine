@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.09 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.10 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -799,7 +799,8 @@ owner and the ordinary service builds separate.
   In [offline styled forms](docs/decisions/210-form-paint.md), paint
   single-line text and password inputs, checkbox and radio states,
   submit and button inputs and simple button labels as inert content.
-  Keep labels in normal flow. Apply author styles over fixture defaults,
+  Keep labels in normal flow. Apply author styles over
+  [browser default sizes and margins](docs/decisions/257-page-details.md),
   reserve intrinsic dimensions, suppress hidden controls and clip text
   and link hits to the visible box. Mask password values before measurement
   and scene construction. Never emit those values in output or diagnostics.
@@ -815,8 +816,9 @@ owner and the ordinary service builds separate.
   Preserve the prior cascade choice when that context is unavailable.
   Clamp the final result at zero. Preserve the [computed line height](docs/decisions/180-line-normal.md)
   as the initial keyword `normal`, a unitless factor or a pixel length.
-  Inherit the computed value unchanged. For layout, use 1.2 times the
-  current font size for `normal` and scale factors by that size. Keep
+  Inherit the computed value unchanged. For layout, take `normal` from the
+  [font's ascent, descent and gap](docs/decisions/257-page-details.md), each
+  rounded, and scale factors by the current font size. Keep
   length-percentage results fixed in pixels. For edges, resolve font units during
   style computation and percentage terms against
   the containing width on each layout. Clamp calculated padding to zero
@@ -937,6 +939,9 @@ owner and the ordinary service builds separate.
   width and content](docs/decisions/256-table-widths.md), and height deficits
   equally among rows without a definite height. Keep links,
   targets and row-major reading order.
+  Follow the [page details](docs/decisions/257-page-details.md) for breaks inside
+  words, pictures and controls on the baseline, second passes over stretched items,
+  legends, sections and named characters. Bound nested second passes.
   Accept `vertical-align` of top, middle, bottom or baseline on cells.
   On inline boxes also accept sub, super, text-top, text-bottom, lengths
   and percentages, [moving the box](docs/decisions/252-list-inline.md) from
@@ -1531,6 +1536,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.10 | 2026-12-26 | [Page details](docs/progress.md#page-details) takes line heights and baselines from fonts, breaks words after hyphens, spreads stretched cards, gives controls and form groups browser defaults and reads every named character (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.09 | 2026-12-26 | [Table widths](docs/progress.md#table-widths) shares a table's width as browsers do, with percentages, declared widths that may shrink and surplus for flexible columns (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.08-floats.1 | 2026-12-26 | [Boxes beside floats](docs/progress.md#boxes-beside-floats) places tables, pictures and independent boxes next to floats, clears one side, and leaves out pictures past the 64th instead of refusing the page (M4, M6, X1, N03, R05–R06, R08–R09, S03, V01–V04). |
 | 1.07 | 2026-12-26 | [Refusals, limits and a second audit pass](docs/progress.md#refusals-limits-and-a-second-audit-pass) shows malformed requests refused and page limits held on the signed offline path, and keeps Rust 1.88.0 (M4, N02–N03, S01–S04, V01–V04). |

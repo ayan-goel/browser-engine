@@ -42,7 +42,8 @@ Nothing here represents measurements of a live site.
 | [Joined margins](margin_joining.md) | 39 | Place lines and height where margins meet through parents, children and siblings. |
 | [Boxes beside floats](beside_floats.md) | 39 | Place words in boxes that must not overlap floats, and after clearing one side. |
 | [Table widths](table_widths.md) | 35 | Start each cell where declared, percentage and content widths put it. |
-| Total | 1,525 | Count each input once. |
+| [Page details](page_details.md) | 60 | Start words where stretched boxes, breaks, baselines, text sizes and form groups put them. |
+| Total | 1,585 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

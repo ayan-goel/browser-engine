@@ -36,6 +36,10 @@ impl Default for Computed {
             Edges::all(Length::Px(0.)),
             Edges::all(Length::Px(0.)),
         );
+        let font = Font {
+            size: INITIAL_SIZE,
+            ..Font::default()
+        };
         Self {
             display: Display::Inline,
             position: super::Position::Static,
@@ -52,11 +56,8 @@ impl Default for Computed {
             }),
             border_width: Edges::all(0.),
             border_color: 0x000000ff,
-            font: Font {
-                size: INITIAL_SIZE,
-                ..Font::default()
-            },
-            line_height: LineHeight::Normal.used(INITIAL_SIZE),
+            font,
+            line_height: LineHeight::Normal.used(font),
             line_value: 0.,
             underline: false,
             color: 0x000000ff,
@@ -74,10 +75,10 @@ pub enum LineHeight {
 }
 
 impl LineHeight {
-    fn used(self, size: f64) -> f64 {
+    fn used(self, font: Font) -> f64 {
         match self {
-            Self::Normal => scale(1.2, size),
-            Self::Factor(n) => scale(n, size),
+            Self::Normal => font.line(),
+            Self::Factor(n) => scale(n, font.size),
             Self::Px(px) => px,
         }
     }
@@ -146,6 +147,6 @@ impl Computed {
         };
         self.geometry_mut().line_tags = LineTags::new(unit, align, wrap);
         self.line_value = value;
-        self.line_height = height.used(self.font.size);
+        self.line_height = height.used(self.font);
     }
 }

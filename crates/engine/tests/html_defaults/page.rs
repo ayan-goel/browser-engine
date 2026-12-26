@@ -55,8 +55,9 @@ fn the_logo_and_heading_share_one_centered_row() {
     let heading = &wide.runs[0];
     assert_eq!(heading.text, "Trust test");
     assert_eq!(heading.x, 18. + 72. + 4. + 2. + 4.);
-    let line = heading.font.size * 1.2;
-    let middle = 18. + 24.;
+    let line = heading.height;
+    // The logo stands on a baseline, so its cell also holds the descender.
+    let middle = 18. + (48. + 3.6015625) / 2.;
     assert!(
         (heading.y + line / 2. - middle).abs() < 1e-9,
         "{}",

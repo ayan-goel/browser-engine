@@ -123,8 +123,8 @@ fn inline_list_image_keeps_label_and_reserved_box_together() {
         );
         assert_eq!(scene.anchors["pic"], 20.);
         assert_eq!(scene.runs[1].text, "• ");
-        assert_eq!((scene.runs[1].x, scene.runs[1].y), (0., 20.));
-        assert_eq!(scene.hit_test(0., 20.), Some(0));
+        assert_eq!((scene.runs[1].x, scene.runs[1].y), (0., 20. + BELOW));
+        assert_eq!(scene.hit_test(0., 20. + BELOW), Some(0));
         assert_eq!(scene.hit_test(49., 20.), Some(0));
         assert_eq!(scene.hit_test(50., 20.), None);
         assert_eq!(scene.runs.last().unwrap().x, 50.);
@@ -139,6 +139,9 @@ fn marker_font_and_height_belong_to_the_item_across_breaks() {
     let scene = render(page, 30.);
     assert_eq!(text(&scene), ["• ", "A B", "C", "D"]);
     let marker = &scene.runs[0];
+    // The larger text shares the baseline of its 16 px block, which moves it
+    // and its line up by the difference between the two fonts.
+    let rise = (24. - 16.) * (1825. - 443.) / 4096.;
     assert_eq!((marker.y, marker.font.size), (10., 24.));
     assert!(scene.items.iter().any(|item| item.paint
         == Paint::Text {
@@ -146,7 +149,7 @@ fn marker_font_and_height_belong_to_the_item_across_breaks() {
             color: Some(0xff0000ff),
             underline: false
         }));
-    assert_eq!(scene.height, 60.);
+    assert_eq!(scene.height, 60. + rise);
 }
 
 #[test]

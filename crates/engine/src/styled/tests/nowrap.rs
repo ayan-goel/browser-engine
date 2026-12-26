@@ -88,7 +88,8 @@ fn image_boundaries_use_the_common_ancestor_even_across_plain_spans() {
                 loaded.then_some(picture)
             });
             let wraps = mode == "normal";
-            assert_eq!(scene.anchors["p"], if wraps { 30. } else { 10. });
+            let line = if wraps { 20. } else { 0. };
+            assert_eq!(scene.anchors["p"], line + 10. - BELOW);
             assert_eq!(scene.runs.last().unwrap().y, if wraps { 40. } else { 0. });
             if !loaded {
                 assert_eq!(scene.runs[1].text, "a b");
