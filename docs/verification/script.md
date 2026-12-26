@@ -395,7 +395,7 @@ the same refusal for standalone `catalog` and `session catalog extra`.
 ## Native job reservation
 
 Use `sh tests/job-admission/run.sh` with a fully staged source tree,
-Python 3.11 or later, Rust 1.88.0 and the two pinned 0.14.0 archives
+Python 3.11 or later, Rust 1.88.0 and the two pinned 0.15.0 archives
 already cached. Run the ordinary script suite separately to preserve
 [the original comparison](../decisions/034-job-admission.md).
 The [worker overlay](../../tests/job-admission/worker.py) must remain
@@ -531,3 +531,30 @@ script-free pages. [Hostile cases](../../tests/local-file/hostile.py) cover
 loops, heap, jobs, timers, recursion, native stalls, the two
 [ADR 034](../decisions/034-job-admission.md) bypasses, malformed messages and
 a kill during native work. Linux results say nothing about the Mac sandbox.
+
+## Script engine memory cases
+
+Six cases follow the defects in [RUSTSEC-2026-0709](../decisions/253-script-engine.md).
+Six more cover async prologues, code from strings and the later fixes. Each
+computes an answer, so a pass needs valid memory and the right result.
+
+```sh
+python3 -B tests/script-memory/run.py
+```
+
+This builds the pinned C sources with AddressSanitizer, once as published and
+once with the page VM patch, in about 100 seconds. It needs a C compiler and
+the locked rquickjs-sys archive in `CARGO_HOME`. The same scripts run through
+the complete worker in [hostile.py](../../tests/local-file/hostile.py). An
+optional `--old` argument takes the affected 0.14.0 archive as a control. No
+suite uses it.
+
+A machine without the 0.15.0 crates needs one online step. Use a separate
+Cargo home so the usual one stays as it is:
+
+```sh
+export CARGO_HOME="$PWD/target/cargo-home"
+cargo fetch --locked
+```
+
+After that every suite builds offline with the same `CARGO_HOME`.

@@ -10,6 +10,7 @@ pub mod boundaries;
 mod local;
 #[cfg(not(feature = "reserved-vm"))]
 pub mod measure;
+mod step;
 #[cfg(not(feature = "reserved-vm"))]
 pub mod timer_turns;
 
@@ -70,14 +71,16 @@ pub struct Vm {
 
 impl Vm {
     pub fn new() -> Result<Self, Failure> {
-        Self::build(false)
+        Self::build(false, true)
     }
 
     pub fn for_page() -> Result<Self, Failure> {
-        Self::build(true)
+        Self::build(true, true)
     }
 
-    fn build(page: bool) -> Result<Self, Failure> {
+    /// Only the queue study opens a VM unsealed. It needs the stack hooks to
+    /// prove that the native ceiling holds without the JS counter.
+    fn build(page: bool, sealed: bool) -> Result<Self, Failure> {
         let runtime = Runtime::new().map_err(|_| Failure::Script)?;
         runtime.set_memory_limit(HEAP);
         runtime.set_max_stack_size(STACK);
@@ -98,7 +101,13 @@ impl Vm {
         let admission = Rc::new(Admission::default());
         admission.observe(&runtime);
         let next = context
-            .with(|ctx| admission.install(ctx))
+            .with(|ctx| {
+                let next = admission.install(ctx.clone())?;
+                if sealed {
+                    ctx.eval::<(), _>(include_str!("runtime/seal.js"))?;
+                }
+                Ok::<_, rquickjs::Error>(next)
+            })
             .map_err(|_| Failure::Script)?;
         // Bootstrap only the fixed host API under the process watchdog.
         // Arm the per-task clock after setup so startup cannot consume it.
@@ -144,9 +153,9 @@ impl Vm {
             .with(|ctx| action(ctx.clone()).map_err(|_| named(&ctx)));
         let value = self.task_result(result, || self.unnamed())?;
         for _ in 0..JOBS {
-            let job = self.runtime.execute_pending_job();
+            let job = self.step();
             self.check()?;
-            if !job.map_err(|_| Failure::Script)? {
+            if !job? {
                 return Ok(value);
             }
         }
@@ -154,6 +163,14 @@ impl Vm {
             return Err(Failure::Jobs);
         }
         Ok(value)
+    }
+
+    /// A failed job is terminal. Reactions turn an ordinary throw into a
+    /// rejection, so only the VM itself can fail one.
+    fn step(&self) -> Result<bool, Failure> {
+        self.context
+            .with(|ctx| step::step(&ctx))
+            .map_err(|()| Failure::Script)
     }
 
     fn task_result<T>(

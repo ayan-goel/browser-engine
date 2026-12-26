@@ -8,9 +8,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "tests/audit-scope"))
 from sources import archive_files
 
+VERSION = "0.15.0"
 PINS = {
-    "rquickjs-sys": "cee271d0eeba64f0915b846cb7ae02e16faf3dfdffdca91731101d9d30fe3423",
-    "rquickjs-core": "6657979a24d543e5fc66f32cef2f47ca82ce8eb55cec5f7d59a12b7b570bbf24",
+    "rquickjs-sys": "a0204d8d85764c3e52c58764a91cfcd962d4f3eeb7cba6f37f570e86d4c3a940",
+    "rquickjs-core": "4e1d41096cc0f517c0549e590c4aeca7ddde905b5e8db4a30b184210378f5bc5",
 }
 
 
@@ -28,7 +29,7 @@ def dependencies():
     lock = Path("Cargo.lock")
     original = tomllib.loads(lock.read_text())["package"]
     for name, digest in PINS.items():
-        package = name + "-0.14.0"
+        package = f"{name}-{VERSION}"
         files = archive_files(cache / (package + ".crate"), package, digest)
         dest = Path("vendor", name)
         dest.mkdir(parents=True)
@@ -41,7 +42,7 @@ def dependencies():
         change(lock, 'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
                f'checksum = "{digest}"\n', "")
         [entry] = [p for p in original if p["name"] == name]
-        if entry.pop("checksum") != digest or entry["version"] != "0.14.0":
+        if entry.pop("checksum") != digest or entry["version"] != VERSION:
             raise ValueError("wrong dependency")
         entry.pop("source")
     if tomllib.loads(lock.read_text())["package"] != original:
@@ -56,7 +57,7 @@ def install_vm():
     path = "vendor/rquickjs-sys/quickjs/quickjs.c"
     change(path, "    struct list_head job_list; /* list of JSJobEntry.link */",
            """    struct list_head job_list; /* list of JSJobEntry.link */
-    /* JS_NewRuntime2 zeroes these fields before initializing job_list. */
+    /* JS_NewRuntime3 zeroes these fields before initializing job_list. */
     uint32_t be_jobs, be_timers;
     uint8_t be_refused; /* BE_OPEN until the first terminal refusal */""")
     # The runtime and poll precede the queue code in this translation unit.
@@ -115,8 +116,14 @@ struct JSRuntime {""")
     }
     e->ctx = ctx;
     e->job_func = job_func;""")
-    with Path("vendor/rquickjs-core/src/context/ctx.rs").open("a") as out:
-        print((HERE / "context.rs").read_text(), file=out)
+
+
+def patch_engine():
+    """Change only the C engine. The memory cases build this alone."""
+    sys.path.insert(0, str(HERE))
+    from fixes import install
+    install_vm()
+    install(change)
 
 
 def patch():
@@ -125,7 +132,9 @@ def patch():
     if Path(".git").exists() or not Path(".reserved-vm").is_file():
         raise SystemExit("use a recipe with its own private tree")
     dependencies()
-    install_vm()
+    patch_engine()
+    with Path("vendor/rquickjs-core/src/context/ctx.rs").open("a") as out:
+        print((HERE / "context.rs").read_text(), file=out)
 
 
 if __name__ == "__main__":

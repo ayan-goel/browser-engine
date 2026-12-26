@@ -42,5 +42,7 @@ if grep -nE 'Pool::(new|public)\(|[^_]page_launch\(' -r crates/platform-macos/Br
     echo 'A service would start an unconfirmed worker.' >&2
     exit 1
 fi
+# Pages reach the script engine's C code, so its known defects set a floor.
+python3 -B tests/script_engine.py
 sh tests/network-child.sh
 sh tests/trial-evidence.sh

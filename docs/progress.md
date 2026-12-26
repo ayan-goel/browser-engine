@@ -8,6 +8,48 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Script engine memory safety
+
+**2026-12-25 · Revision 1.05-vm.1 · M5 · J01–J03, S01–S04**
+
+[ADR 253](decisions/253-script-engine.md) moves rquickjs, rquickjs-core and
+rquickjs-sys to 0.15.0 for RUSTSEC-2026-0709. No other locked package changed.
+The bundled source was matched to upstream by content, since its version text
+is wrong again. Four later upstream fixes that no release has yet go into the
+page VM. Pages lose code from strings, shared memory and stack hooks.
+
+Twelve [memory cases](verification/script.md#script-engine-memory-cases) ran
+under AddressSanitizer on Linux x86-64:
+
+| Engine | Six advisory classes | Later fixes |
+| --- | --- | --- |
+| 0.14.0, control | All reported a memory error or crash | Two leaks and the early resume seen |
+| 0.15.0 as published | All correct or refused | The same three seen |
+| 0.15.0 with the page VM patch | All correct or refused | All correct |
+
+The failed string conversion fix has no case of its own, since it needs an
+exact allocation failure. Two of our first cases missed the old defects. The
+control run showed that, and both were sharpened.
+
+With Rust 1.88.0 on Linux the complete page worker passed nine page tests and
+16 hostile tests in debug and release. The hostile tests now include the
+memory cases and the pinned globals. The document study passed in both
+profiles, as did the ordinary script tests in debug with strict Clippy. The
+audit inventory matched six target trees, 27 archives and 2,209 files.
+
+The job study held exactly 1,000 entries in all six bursts and passed seven of
+seven release runs. In debug it failed two of 30 runs. To find out why, 22
+rounds alternated the old and the new engine. The old one failed once, on the
+100 ms wall clock in one case, and the new one never did. The first two
+failures did not record their cause. No limit or assertion changed.
+
+rquickjs 0.15.0 also removed the call that runs one job, so a small reviewed
+unsafe module now makes it. Draining the whole queue instead would have lost
+the step limit and the check after each job.
+
+**Not run.** The signed Mac checks waited an hour for the machine to be free
+and then gave up. Nothing here has run on Apple Silicon yet.
+
 ## HTML tree, foreign content and sharp pages
 
 **2026-12-25 · Revision 1.04 · M4, M6, M7 · X1, D01, R01–R09, S03**

@@ -43,11 +43,11 @@ impl Vm {
             },
         };
         for _ in 0..JOBS {
-            let job = self.runtime.execute_pending_job();
+            let job = self.step();
             self.within_limits()?;
             // Reactions turn a throw into a rejection. A failed job itself
             // means that the VM could not run it, so nothing may continue.
-            if !job.map_err(|_| Failure::Script)? {
+            if !job? {
                 return Ok(value);
             }
         }

@@ -44,7 +44,7 @@ renderer never depend on this crate.
 | Memory outside the VM heap | Document arena limits and a 256 MiB peak check | A brief overshoot between 5 ms samples |
 | Malformed or late frame | Fixed header, exact run and operation numbers, exact size for the requested view. Any surplus byte ends the run | None known |
 | Page imitates browser controls | The origin label and buttons are native views outside the page's rectangle | Page pixels can still look like anything inside it |
-| QuickJS memory corruption | Assume it. The worker holds no grant, no secret and no second document | A compromised worker can lie in its own pixels and use its CPU allowance |
+| QuickJS memory corruption | Known defects are [fixed and floored](253-script-engine.md). Assume others. The worker holds no grant, no secret and no second document | A compromised worker can lie in its own pixels and use its CPU allowance |
 | Wrong worker or service | Code hash pins checked by the host and service. The worker's own denial check | Ad hoc signatures prove consistency, not a publisher |
 
 ## Window

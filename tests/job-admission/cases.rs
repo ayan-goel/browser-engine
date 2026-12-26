@@ -24,7 +24,7 @@ fn sample(source: &str, timers: u32, jobs: u32, refused: bool) -> Result<(), Fai
         ));
         // Even a direct dispatch below the normal Rust task path must
         // refuse without unlinking or running the first pending job.
-        assert!(vm.runtime.execute_pending_job().is_err());
+        assert!(vm.step().is_err());
         vm.context.with(|ctx| {
             assert_eq!(ctx.be_list_length(), jobs);
             assert_eq!(ctx.be_job_count(), jobs);
@@ -69,9 +69,10 @@ fn ignored_refusals() -> Result<(), Failure> {
         passed = true;",
         Failure::Jobs,
     )?;
-    let vm = Vm::new()?;
-    // A CallSite exposes the counter's wrapper. Repeated calls forge room
-    // in the JS counter, so the native ceiling must hold without it.
+    // Pages no longer have the stack hooks. Open this one VM unsealed, since
+    // a CallSite exposes the counter's wrapper. Repeated calls forge room in
+    // the JS counter, so the native ceiling must hold without it.
+    let vm = Vm::build(false, false)?;
     stopped(
         &vm,
         "const plain = Promise.resolve();

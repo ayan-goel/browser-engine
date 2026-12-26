@@ -58,9 +58,9 @@ def install():
     }""")
     change(SRC / "admission.rs", "    fn reject(&self,", "    pub(crate) fn reject(&self,")
     change(SRC / "runtime.rs", """    pub fn for_page() -> Result<Self, Failure> {
-        Self::build(true)
+        Self::build(true, true)
     }""", """    pub fn for_page(compiled: bool) -> Result<Self, Failure> {
-        let vm = Self::build(true)?;
+        let vm = Self::build(true, true)?;
         if !compiled {
             // A thrown promise callback can otherwise look like a successful
             // job. Even a later handler cannot restore publication rights.

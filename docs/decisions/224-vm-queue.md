@@ -5,7 +5,7 @@
 [ADR 034](034-job-admission.md) measured more than 1,000 internal
 jobs before the next interrupt. A polling callback can block dispatch
 but cannot stop allocation at entry 1,001. Study the actual insertion
-point in QuickJS-NG 0.16.2 without editing the shared Cargo registry,
+point in QuickJS-NG without editing the shared Cargo registry,
 the ordinary script worker or the browser.
 
 ## Reproducible overlay
@@ -20,6 +20,15 @@ then use Cargo offline and locked. The [runner](../../tests/job-admission/run.sh
 destroys its own copies at exit. No library update, registry change
 or patch in the shipping path. Recheck all source locations, licensing,
 ABI and ownership on any version change.
+
+## Current source
+
+[ADR 253](253-script-engine.md) moved this patch to rquickjs-sys 0.15.0,
+which bundles upstream commit `70aaed7`. The insertion, dispatch and poll code
+is the same text as before. One new caller, for dynamic import, uses the same
+insertion function. The runtime is still zeroed on creation. The study opens
+one VM with the stack hooks that pages no longer have, so that it can still
+prove the native ceiling without the older counters.
 
 ## Queue ownership
 
