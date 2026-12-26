@@ -10,28 +10,41 @@ STAGES = ("html", "css", "images", "fonts", "layout", "paint", "frame", "resize"
 # Pin work independently of timing. Changes in geometry or fixture size
 # require an explicit review before two reports can share this baseline.
 # ADR 248 drops the line breaks after the doctype and <html>, which took two
-# text nodes and two visits from each page. Heights and items are unchanged.
+# text nodes and two visits from each page. ADR 252 paints a marker for each
+# of the three list items on index and guide. Heights are unchanged.
 WORK = {
-    "index": (2201, 0, 108, 42, 34, "983.0400000000002", "1405.440000000001", 102),
-    "guide": (1040, 0, 55, 22, 14, "525.76", "717.76", 53),
+    "index": (2201, 0, 108, 42, 37, "983.0400000000002", "1405.440000000001", 102),
+    "guide": (1040, 0, 55, 22, 17, "525.76", "717.76", 53),
     "color": (1734, 2293, 90, 36, 42, "1193.7012", "1569.9859999999996", 84),
 }
 for n in (1000, 10000, 100000):
     WORK[str(n)] = (6*n + 39, 0, n, n//2 + 1, n-6, 10*(n-6), 10*(n-6), n-2)
 
 
-# Recordings made before ADR 248 kept those two nodes. They stay readable,
-# but one report is checked against one whole baseline and a new capture may
-# only use the current one.
-EARLIER = dict(WORK)
-for name in ("index", "guide", "color"):
+# Recordings made before ADR 252 lack the markers, and those from before
+# ADR 248 also kept the two nodes. They stay readable, but one report is
+# checked against one whole baseline and a new capture may only use the
+# current one.
+MARKERS = {"index": 3, "guide": 3}
+UNMARKED = dict(WORK)
+for name, count in MARKERS.items():
     row = WORK[name]
+    UNMARKED[name] = (*row[:4], row[4] - count, *row[5:])
+EARLIER = dict(UNMARKED)
+for name in ("index", "guide", "color"):
+    row = UNMARKED[name]
     EARLIER[name] = (*row[:2], row[2] + 2, *row[3:7], row[7] + 2)
 
 
 def baseline(report):
-    nodes = re.search(r"^# case=index .*?\bnodes=(\d+) ", report, re.MULTILINE)
-    return EARLIER if nodes and int(nodes[1]) == EARLIER["index"][2] else WORK
+    # The index page comes first in every report and tells the three apart.
+    start = report.find("# case=index ")
+    found = [re.search(rf"\b{key}=(\d+) ", report[start:]) for key in ("nodes", "(?:wide_)?items")]
+    if start >= 0 and all(found):
+        for work in (UNMARKED, EARLIER):
+            if tuple(int(m[1]) for m in found) == (work["index"][2], work["index"][4]):
+                return work
+    return WORK
 
 
 def current(report):

@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-from native import check_report, current
+from native import EARLIER, UNMARKED, WORK, baseline, check_report, current
 
 ROOT = Path(__file__).parent
 RAW = (ROOT / "results/linux-6c96917-a.txt").read_text()
@@ -26,6 +26,15 @@ class Baseline(unittest.TestCase):
                 check_report(mixed, REVISION)
         with self.assertRaises(ValueError):
             current(RAW)
+
+    def test_each_whole_baseline_is_recognized(self):
+        for work in (WORK, UNMARKED, EARLIER):
+            _, _, nodes, _, items, *_ = work["index"]
+            for label in ("items", "wide_items"):
+                report = f"# head\n# case=index nodes={nodes} html=1\n# {label}={items} height=1\n"
+                self.assertIs(baseline(report), work)
+        # An unknown pair falls back to the current counts, which refuse it.
+        self.assertIs(baseline("# case=index nodes=110 \n# items=37 height=1\n"), WORK)
 
     def test_darwin_units(self):
         converted = RAW.replace("# os=Linux ", "# os=Darwin ").replace("peak_rss_kib", "peak_rss_bytes")

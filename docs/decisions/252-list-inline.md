@@ -59,6 +59,17 @@ Without a document type, class and ID selectors ignore ASCII case. Rules are
 filed under lowercase names there, so the index stays complete. An item
 outside every list keeps its marker inside its text.
 
+## Pinned benchmark counts
+
+The Linux suite at `9411f5d` failed one benchmark that pins display items.
+Index and guide each hold three list items, so each page gains three markers
+at both widths. Nodes, resize visits and the color page are unchanged. Older
+reports keep [their own baselines](../../benchmarks/native.py).
+
+One script test failed too. Its page has no document type, where `.Row` now
+finds `row`, as the [DOM Standard](https://dom.spec.whatwg.org/#scope-match-a-selectors-string)
+and CSS ask. The page now declares one, and a separate check covers both modes.
+
 ## Limits
 
 Compared by eye with Chrome on one page with all of these features. Marker

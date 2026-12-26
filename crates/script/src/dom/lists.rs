@@ -3,7 +3,7 @@ use crate::runtime::Failure;
 use engine::html::{EditError, NodeId};
 use std::rc::Rc;
 
-const SOURCE: &str = r#"<style>[data-read-state=Done]{background:blue}</style>
+const SOURCE: &str = r#"<!doctype html><style>[data-read-state=Done]{background:blue}</style>
 <body style="margin:0"><div id="outside" class="row">X</div><main><section>
 <div id="i-1" class="new row" data-read-state="New">A</div></section><div class="row">B</div></main>"#;
 

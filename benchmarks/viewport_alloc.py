@@ -9,21 +9,24 @@ from statistics import median
 import subprocess
 import sys
 
-from native import MANIFEST, WORK, baseline, current, require
+from native import MANIFEST, MARKERS, WORK, baseline, current, require
 from viewport import output, source
 
 STAGES = ("scroll", "layout", "paint", "resize")
 COLUMNS = "# case,phase,iteration,scroll_calls,scroll_bytes,layout_calls,layout_bytes,paint_calls,paint_bytes"
-NARROW_ITEMS = {"index": 55, "guide": 24, "color": 58}
+NARROW_ITEMS = {"index": 58, "guide": 27, "color": 58}
 
 
 def case_rows(lines, case, work=WORK):
     # Pin both display list lengths to ADR 117. Generated rows fit at either width.
     size, assets, nodes, _, items, height, _, visits = work[case]
     offset = min(257, int(float(height)) - 480)
+    narrow = NARROW_ITEMS.get(case, items)
+    if work is not WORK:
+        narrow -= MARKERS.get(case, 0)
     require(next(lines, "") == f"# case={case} nodes={nodes} html={size} assets={assets} "
             f"offset={offset} derived_visits={visits} wide_items={items} "
-            f"narrow_items={NARROW_ITEMS.get(case, items)}", case)
+            f"narrow_items={narrow}", case)
     rows = []
     for phase, count in (("warm", 3), ("sample", 100)):
         for i in range(1, count + 1):

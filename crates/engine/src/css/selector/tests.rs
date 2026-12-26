@@ -130,6 +130,16 @@ fn simple_dom_queries_consume_exactly_one_supported_test() {
     for query in [".bar", "#Intro-1", "[data-k='A],b']"] {
         assert!(!SimpleSelector::parse(query).unwrap().matches(&doc, element));
     }
+    // Without a document type, names in class and ID selectors ignore case.
+    let mut old = parse([b"<p>".as_slice()], None).unwrap();
+    let element = old.create_element("p").unwrap();
+    old.set_attribute(element, "class", "Bar").unwrap();
+    old.set_attribute(element, "id", "intro").unwrap();
+    old.set_attribute(element, "data-k", "a").unwrap();
+    for (query, found) in [(".bAR", true), ("#Intro", true), ("[data-k=A]", false)] {
+        let selector = SimpleSelector::parse(query).unwrap();
+        assert_eq!(selector.matches(&old, element), found, "{query}");
+    }
     for bad in [
         "", " ", ".", "#", "#2", "π", "#π", ".a.b", "p,div", "p i", "p#x", "p/**/", "p/*", "[id]x",
         "[id][id]", "[id=]", "[id", ":root", ":is(p)", "*",
