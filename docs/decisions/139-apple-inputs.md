@@ -219,6 +219,11 @@ Two fresh builds at `0d2e193` agreed on the remapped guest
 All 66 other rows matched `5dad8ea`. The full record has SHA-256
 `fbb33664be6819609c64d438816976149c15ca25c8e99ea3bd4a416c123f5177`.
 
+Two fresh builds at `63c2e7a` agreed on the remapped guest
+`223d796756c2a6df9dc616600f8faa9ada5da8fd83d91ad19d44a83e696872ec`.
+All 66 other rows matched `0d2e193`. The full record has SHA-256
+`859c4c095c4d1739b900624c69980899d0b8aabd57f71634170dd6e856103170`.
+
 This guest uses remapped compiler paths. The separately
 [signed package](140-signed-evidence.md) uses the ordinary build recipe.
 Compare the inputs of each recipe separately. Neither digest authenticates

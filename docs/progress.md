@@ -21,6 +21,9 @@ A separate matrix fixes [35 original tables](../tests/compat/table_widths.md). O
 600 random tables the differences from Chrome fell from 389 to none. Four older
 tests pinned equal shares. Each was measured in Chrome before it changed.
 
+At `63c2e7a` two clean Mac builds [agreed on the guest](decisions/139-apple-inputs.md)
+and the [signed composition](decisions/140-signed-evidence.md) passed.
+
 ## Boxes beside floats
 
 **2026-12-26 · Revision 1.08-floats.1 · M4, M6 · X1, N03, R05–R06, R08–R09, S03, V01–V04**
