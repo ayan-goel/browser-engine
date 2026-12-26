@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Automatic span verification
+
+**2026-12-26 · Revision 1.13.1 · M4, M6 · S03, V01–V04**
+
+Both full suites passed on `9afd1da0`, tree
+`f10cd20371f725a76e8644899d2e468c89120039`. Linux reported 1,751 Rust
+test results, 592 of 592 pinned CSS cases and 343 validated documents.
+The Mac passed all 38 tasks with 1,770 Rust test results, including
+14 from the two extra paint runs. Neither host ignored any test.
+
+The Mac's debug and release runs matched the Linux paint counts below.
+The signed host passed all three launches again. Private exclusion,
+recovery and the original offline trial checks passed. The cause of the
+two earlier preparation failures at `fe8a75b` remains unknown. No new
+sandbox containers appeared. Removing disposable build caches between
+test groups kept the run within the available disk space without
+changing the checks.
+
+This records the verified revision separately so its exact source tree
+remains identifiable. No page was loaded from the network. The live
+trial and distribution gates remain closed.
+
 ## Automatic spanning cells
 
 **2026-12-26 · Revision 1.13 · M4, M6 · R05–R06, R08–R09, X1, S03, V01–V04**
@@ -33,7 +55,7 @@ on Linux. The first paint run missed both fills. Following
 [ADR 071](decisions/071-paint-checkpoint.md), the new fixed observations
 gave 19,520 then 52,160 pixels in v2 and 19,200 then 51,840 in v4.
 All seven release isolator tests passed with unchanged criteria.
-Full checks on both hosts remain open. Public loading stays off.
+See [full verification](#automatic-span-verification). Public loading stays off.
 
 ## Forms and tables verification
 

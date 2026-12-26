@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.13 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.13.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1565,6 +1565,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.13.1 | 2026-12-26 | [Automatic span verification](docs/progress.md#automatic-span-verification) records the matching Linux and Mac suites, including the signed host and both paint observations (M4, M6, S03, V01–V04). |
 | 1.13 | 2026-12-26 | [Automatic spanning cells](docs/progress.md#automatic-spanning-cells) preserve column lengths under wrapping text and remeasure both offline paint pauses (M4, M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.12.5 | 2026-12-26 | [Forms and tables verification](docs/progress.md#forms-and-tables-verification) records full Linux and Mac results on the same tree, including the disk interruption (M4, M6, S03, V01–V04). |
 | 1.12.4 | 2026-12-26 | [Signed host diagnostics](docs/progress.md#signed-host-diagnostics) identify failed assertions by test source location without forwarding runtime text (M2, M4, P01–P04, S01, V01). |
