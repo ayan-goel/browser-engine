@@ -2,11 +2,13 @@
 //! store the winning value in the matching cascade slot.
 use super::{Choice, Specified};
 use crate::css::{
-    BoxSizing, Display, Float, ListStyleType, Overflow, OverflowWrap, Position, Transform,
+    BoxSizing, Display, Float, Overflow, OverflowWrap, Position, Transform,
     border::BorderProperty,
     color::Color,
+    decoration,
     dimensions::DimensionProperty,
-    extra, flex, generated, gradient, grid, limits, radius, sticky, table, text_spacing,
+    extra, flex, generated, gradient, grid, limits, list_style, radius, sticky, table,
+    text_spacing,
     token::Token::{self, *},
     typography::TextProperty,
     ua,
@@ -31,7 +33,8 @@ pub(super) enum Property {
     Grid(grid::Property),
     Extra(extra::Property),
     Content(generated::Property),
-    ListStyleType(Choice<ListStyleType>),
+    List(list_style::Property),
+    Decoration(decoration::Property),
     InlineSize(Choice<bool>),
     Color(Choice<Color>),
     Transform(Choice<Transform>),
@@ -66,8 +69,11 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         }
         "float" => Property::Float(Float::parse(values)?),
         "display" => Property::Display(Choice::parse(values, false, Display::parse)?),
-        "list-style-type" => {
-            Property::ListStyleType(Choice::parse(values, true, ListStyleType::parse)?)
+        "list-style" | "list-style-type" | "list-style-position" => {
+            Property::List(list_style::Property::parse(name, values)?)
+        }
+        s if s.starts_with("text-decoration") => {
+            Property::Decoration(decoration::Property::parse(name, values)?)
         }
         "color" => Property::Color(Choice::parse(values, true, Color::parse)?),
         "background" | "background-color" | "background-image" => {
@@ -117,7 +123,8 @@ impl Property {
             Property::Table(value) => value.apply(style),
             Property::Float(value) => style.float = value,
             Property::Display(value) => style.display = value,
-            Property::ListStyleType(value) => style.list_style_type = value,
+            Property::List(value) => value.apply(style),
+            Property::Decoration(ref value) => value.apply(style),
             Property::Color(ref value) => style.color = value.clone(),
             Property::Transform(value) => value.apply(style),
             Property::Background(ref value) => value.apply(style),

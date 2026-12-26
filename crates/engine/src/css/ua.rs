@@ -3,16 +3,17 @@
 //! so no rule is matched and an element outside this list costs one test.
 use super::{
     BoxSizing, Computed, TextAlign, VerticalAlign,
+    block_align::Placement,
     border::Border,
     color::Color,
     declaration::{
         Choice::{self, *},
         Specified,
     },
+    decoration,
     dimensions::Size,
-    graphic,
+    graphic, list_style,
     table_model::Separation,
-    token::{Token, escaped},
     units::Measure,
 };
 use crate::html::{Document, NodeId, NodeKind};
@@ -21,6 +22,8 @@ use std::collections::BTreeMap;
 mod color;
 mod hints;
 pub(super) mod quirks;
+mod revert;
+pub(super) use revert::Revert;
 #[cfg(test)]
 mod tests;
 
@@ -32,9 +35,10 @@ const GRAY: Color = Color::Rgba(0x808080ff);
 /// element name alone, or that share a parser with other properties.
 #[derive(Clone, Copy)]
 pub(super) struct Base {
-    pub align: Choice<TextAlign>,
+    pub align: Choice<Placement>,
     pub vertical: Choice<VerticalAlign>,
     pub sizing: Choice<BoxSizing>,
+    pub list: list_style::Draft,
 }
 
 impl Default for Base {
@@ -43,6 +47,7 @@ impl Default for Base {
             align: Inherit,
             vertical: Initial,
             sizing: Initial,
+            list: Default::default(),
         }
     }
 }
@@ -103,6 +108,10 @@ pub(super) fn apply(
     match name {
         "table" => {
             style.ua.sizing = Value(BoxSizing::BorderBox);
+            // Browsers move the table as a box and start its own text afresh.
+            if parent.placement().moves_boxes() {
+                style.ua.align = Initial;
+            }
         }
         "thead" | "tbody" | "tfoot" => style.ua.vertical = Value(VerticalAlign::Middle),
         "tr" => {
@@ -120,10 +129,23 @@ pub(super) fn apply(
             style.ua.vertical = Inherit;
             // Alignment chosen on an ancestor reaches a heading unchanged.
             if parent.text_align() == TextAlign::Start {
-                style.ua.align = Value(TextAlign::Center);
+                style.ua.align = Value(TextAlign::Center.into());
             }
         }
-        "dl" | "ol" | "ul" if in_list(doc, owner) => style.dimensions.drop_margin([true; 2]),
+        "dl" | "ol" | "ul" | "dir" | "menu" => {
+            let (nested, depth) = nesting(doc, owner);
+            if nested {
+                style.dimensions.drop_margin([true; 2]);
+            }
+            if name != "dl" {
+                list_style::defaults(name, depth, attributes, style);
+            }
+            return;
+        }
+        "li" => return list_style::hint(name, attributes, style),
+        "sub" => style.ua.vertical = Value(VerticalAlign::Sub),
+        "sup" => style.ua.vertical = Value(VerticalAlign::Super),
+        "s" | "strike" | "del" => return decoration::strike(style),
         "svg" => {
             let size = |key: &str| graphic::length(attributes.get(key)?);
             if let Some(width) = size("width") {
@@ -149,7 +171,8 @@ pub(super) fn apply(
                 style.border = Border::solid(2., Color::Current);
             }
         }
-        "caption" | "center" => style.ua.align = Value(TextAlign::Center),
+        "caption" => style.ua.align = Value(TextAlign::Center.into()),
+        "center" => style.ua.align = Value(Placement::CENTER),
         "col" | "colgroup" => {}
         // Groove and inset need two shades. One solid line keeps the size.
         "hr" => {
@@ -161,7 +184,7 @@ pub(super) fn apply(
             style.color = Value(Color::Rgba(0x000000ff));
             style.background = Value(Color::Rgba(0xffff00ff));
         }
-        _ => return,
+        _ => return hints::align(name, attributes, style),
     }
     style.sizing = style.ua.sizing;
     style.vertical = style.ua.vertical;
@@ -169,16 +192,23 @@ pub(super) fn apply(
     hints::apply(doc, owner, name, attributes, style);
 }
 
-/// Lists inside another list have no margin of their own.
-fn in_list(doc: &Document, mut id: Option<NodeId>) -> bool {
+/// Whether a list lies inside another, which removes its margins, and how
+/// many lists other than `dl` surround it, up to the two that matter.
+fn nesting(doc: &Document, mut id: Option<NodeId>) -> (bool, usize) {
     // Tree depth is limited, and only a list element asks.
+    let (mut nested, mut depth) = (false, 0);
     while let Some((name, _)) = element(doc, id) {
-        if matches!(name, "dl" | "ol" | "ul" | "dir" | "menu") {
-            return true;
+        if matches!(name, "ol" | "ul" | "dir" | "menu") {
+            nested = true;
+            depth += 1;
+            if depth == 2 {
+                break;
+            }
         }
+        nested |= name == "dl";
         id = id.and_then(|id| doc.get(id)?.parent);
     }
-    false
+    (nested, depth)
 }
 
 /// The Standard keeps a form out of a table's layout even under author
@@ -194,54 +224,5 @@ fn element(doc: &Document, id: Option<NodeId>) -> Option<(&str, &Attributes)> {
     match &doc.get(id?)?.kind {
         NodeKind::Element { name, attributes } => Some((name, attributes)),
         _ => None,
-    }
-}
-
-/// `revert` and `revert-layer` for the properties above. The cascade has no
-/// author layers, so both return to the UA value and drop any attribute.
-#[derive(Clone, Copy)]
-pub(super) enum Revert {
-    Align,
-    Vertical,
-    Sizing,
-    Spacing,
-    Collapse,
-}
-
-impl Revert {
-    pub fn parse(name: &str, tokens: &[Token<'_>]) -> Option<Self> {
-        let [Token::Name(word) | Token::EscapedName(word)] = tokens else {
-            return None;
-        };
-        if !escaped::matches(word, "revert") && !escaped::matches(word, "revert-layer") {
-            return None;
-        }
-        Some(match name {
-            "text-align" => Self::Align,
-            "vertical-align" => Self::Vertical,
-            "box-sizing" => Self::Sizing,
-            "border-spacing" => Self::Spacing,
-            "border-collapse" => Self::Collapse,
-            _ => return None,
-        })
-    }
-
-    pub fn apply(self, style: &mut Specified) {
-        match self {
-            Self::Align => style.text.align = style.ua.align,
-            Self::Vertical => style.vertical = style.ua.vertical,
-            Self::Sizing => style.sizing = style.ua.sizing,
-            // An absent choice falls back to `separation`.
-            Self::Spacing => {
-                if let Some(draft) = &mut style.visual {
-                    draft.spacing = None;
-                }
-            }
-            Self::Collapse => {
-                if let Some(draft) = &mut style.visual {
-                    draft.collapse = None;
-                }
-            }
-        }
     }
 }

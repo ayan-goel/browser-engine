@@ -3,6 +3,7 @@
 use crate::html::{Document, NodeId, NodeKind};
 use std::collections::HashMap;
 
+mod block_align;
 mod border;
 mod box_sizing;
 #[cfg(test)]
@@ -19,6 +20,7 @@ mod color_tests;
 mod computed;
 mod container;
 mod declaration;
+mod decoration;
 mod dimensions;
 mod display;
 #[cfg(test)]
@@ -35,6 +37,7 @@ mod float_tests;
 mod generated;
 mod graphic;
 pub(crate) use graphic::Natural;
+mod inline_shift;
 mod lengths;
 mod limits;
 pub(crate) use limits::Bounds;
@@ -45,6 +48,7 @@ mod line_calc;
 mod line_tests;
 #[cfg(test)]
 mod line_value_tests;
+mod list_style;
 #[cfg(test)]
 mod list_tests;
 mod overflow;
@@ -78,6 +82,7 @@ mod tests;
 #[cfg(test)]
 mod text_align_tests;
 mod text_spacing;
+pub(crate) use text_spacing::TextStyle;
 mod token;
 mod transform;
 pub(crate) use transform::Transform;
@@ -93,9 +98,10 @@ pub use gradient::Linear;
 pub use box_sizing::BoxSizing;
 pub use computed::{Computed, LineHeight};
 pub use dimensions::Length;
-pub use display::{Display, ListStyleType};
+pub use display::Display;
 pub use edges::Edges;
 pub use float::Float;
+pub use list_style::ListStyleType;
 pub use overflow::Overflow;
 pub use selector::SimpleSelector;
 pub use table::VerticalAlign;

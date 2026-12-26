@@ -162,9 +162,13 @@ impl<'a> Open<'a> {
 
 impl Placed<'_> {
     pub fn align(&self) -> VerticalAlign {
-        self.cell
-            .owner
-            .map_or_else(Default::default, |o| o.style.vertical_align())
+        use VerticalAlign::*;
+        let owner = self.cell.owner;
+        match owner.map_or(Baseline, |o| o.style.vertical_align()) {
+            align @ (Top | Middle | Bottom) => align,
+            // CSS 2.2 §17.5.3 gives a cell no other placement.
+            _ => Baseline,
+        }
     }
 
     // Without a line box CSS 2.2 uses the bottom content edge. Take it from
@@ -187,9 +191,9 @@ impl Placed<'_> {
         let spare = (height - (self.content - self.top)).max(0.);
         match self.align() {
             VerticalAlign::Top => 0.,
-            VerticalAlign::Baseline => baseline - self.baseline(),
             VerticalAlign::Middle => spare / 2.,
             VerticalAlign::Bottom => spare,
+            _ => baseline - self.baseline(),
         }
     }
 

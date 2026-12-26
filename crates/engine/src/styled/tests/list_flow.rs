@@ -19,7 +19,7 @@ fn counters_follow_generated_items_and_resume_after_nested_lists() {
     assert_eq!(
         text(&scene),
         [
-            "9.", "A", "C", "D", "11.", "E", "•", "F", "1.", "G", "-2.", "H", "-1.", "I", "0.", "J"
+            "9.", "A", "C", "D", "11.", "E", "◦", "F", "1.", "G", "-2.", "H", "-1.", "I", "0.", "J"
         ]
     );
 }

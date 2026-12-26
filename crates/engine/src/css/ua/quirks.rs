@@ -15,6 +15,12 @@ pub(in crate::css) fn apply(
     page: Option<u32>,
     style: &mut Specified,
 ) {
+    if matches!(name, "li" | "ol" | "ul" | "dir" | "menu") {
+        let (list, item) = surroundings(doc, owner);
+        if !list && (name == "li" || item) {
+            list_style::loose(style, name == "li");
+        }
+    }
     match name {
         "table" => {
             // Text styles stop at a table, except that its color comes
@@ -27,7 +33,7 @@ pub(in crate::css) fn apply(
         }
         "form" => style.dimensions.space_after(1.),
         "blockquote" | "dl" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "listing" | "ol" | "p"
-        | "plaintext" | "pre" | "ul" | "xmp" => {
+        | "dir" | "menu" | "plaintext" | "pre" | "ul" | "xmp" => {
             let Some((parent, _)) = element(doc, owner) else {
                 return;
             };
@@ -56,6 +62,20 @@ fn alone<'a>(doc: &Document, siblings: impl Iterator<Item = &'a NodeId>, id: Nod
         .take(NEIGHBORS)
         .find(|&&sibling| sibling == id || substantial(doc, sibling))
         == Some(&id)
+}
+
+/// Whether a list, and before it any list item, surrounds an element.
+fn surroundings(doc: &Document, mut id: Option<NodeId>) -> (bool, bool) {
+    let mut item = false;
+    // Almost every item finds its list at the first step.
+    while let Some((name, _)) = element(doc, id) {
+        if matches!(name, "ol" | "ul" | "dir" | "menu") {
+            return (true, item);
+        }
+        item |= name == "li";
+        id = id.and_then(|id| doc.get(id)?.parent);
+    }
+    (false, item)
 }
 
 fn substantial(doc: &Document, id: NodeId) -> bool {

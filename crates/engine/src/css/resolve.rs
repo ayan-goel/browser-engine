@@ -129,11 +129,7 @@ pub(super) fn resolve<'a>(
         let mut result = Computed {
             display,
             position,
-            list_style_type: specified.list_style_type.resolve(
-                initial.list_style_type,
-                parent.list_style_type,
-                |v| v,
-            ),
+            list_style_type: specified.list.kind(parent),
             ..initial.clone()
         };
         let request = specified.text.resolve(
@@ -168,6 +164,7 @@ pub(super) fn resolve<'a>(
             .dimensions
             .resolve(name, parent, rem, sizing, &mut result);
         specified.vertical.store(parent, &mut result);
+        specified.list.store(parent, &mut result);
         let (solid, colors) = specified
             .border
             .resolve(parent, parent_solid, rem, &mut result);
@@ -175,7 +172,13 @@ pub(super) fn resolve<'a>(
         let separation = tables.enter((ancestors.len(), name), draft, &result, parent, rem);
         let spacing = draft.map(|v| v.text);
         let reset = text_spacing::Reset::of(name, control.is_some());
-        let mut text = text_spacing::resolve(spacing, reset, parent, em, rem);
+        let extra = draft.and_then(|v| v.extra.as_deref());
+        let shift = inline_shift::resolve(extra, parent, &result, rem);
+        let own = (specified.text.underline, extra.map(|e| &e.decoration));
+        let (underline, lines) = decoration::resolve(own, parent, &result, rem, control.is_some());
+        result.underline = underline;
+        let text = text_spacing::resolve(spacing, reset, parent, em, rem);
+        let mut text = text_spacing::place(text, shift, lines);
         if side.is_some() {
             text = Some(text_spacing::generated(text));
         }

@@ -102,7 +102,8 @@ const CASES: [Case; 28] = [
     (
         "sub and sup",
         "H<sub>2</sub>O<sup>x</sup>",
-        "H<x style='font-size:.8333333333333334em;line-height:normal'>2</x>O<x style='font-size:.8333333333333334em;line-height:normal'>x</x>",
+        "H<x style='font-size:.8333333333333334em;line-height:normal;vertical-align:sub'>2</x>O\
+         <x style='font-size:.8333333333333334em;line-height:normal;vertical-align:super'>x</x>",
     ),
     (
         "small and big",

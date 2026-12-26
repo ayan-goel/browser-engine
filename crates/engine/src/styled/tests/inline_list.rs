@@ -21,7 +21,7 @@ fn inline_list_markers_follow_visible_boxes_and_share_block_ordinals() {
     assert_eq!(
         text(&scene),
         [
-            "9. ", "AB", "11.", "C", "• ", "D", "-3. ", "E", "-2. ", "F", "-1. ", "G", "0.", "H"
+            "9. ", "AB", "11.", "C", "◦ ", "D", "-3. ", "E", "-2. ", "F", "-1. ", "G", "0.", "H"
         ]
     );
 }

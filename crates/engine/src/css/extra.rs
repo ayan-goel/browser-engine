@@ -1,11 +1,13 @@
 //! Rare box values. One pointer in the optional effects holds them all, so
 //! other decorated elements never carry the individual fields.
 use super::{
-    Computed,
+    Computed, Length,
     declaration::{Choice, Specified},
+    decoration,
     generated::Generated,
-    shadow,
+    inline_shift, shadow,
     token::Token::{self, Name, Number},
+    units::Measure,
 };
 use crate::layout::Shadow;
 
@@ -24,6 +26,9 @@ pub(super) struct Draft {
     hidden: Option<Choice<bool>>,
     opacity: Choice<f64>,
     shadow: Choice<shadow::List>,
+    pub decoration: decoration::Draft,
+    /// The length of a `vertical-align` without a keyword.
+    pub raise: Choice<Measure>,
 }
 
 impl Property {
@@ -80,6 +85,7 @@ impl Draft {
                 _ => Box::default(),
             },
             generated: None,
+            raise: inline_shift::raise(self.raise, parent, output, rem),
         };
         (extra != Extra::default()).then(|| Box::new(extra))
     }
@@ -99,6 +105,8 @@ pub(crate) struct Extra {
     opacity: f64,
     shadows: Box<[Shadow]>,
     generated: Option<Generated>,
+    // Kept only for an explicit inherit.
+    raise: Length,
 }
 
 impl Default for Extra {
@@ -108,6 +116,7 @@ impl Default for Extra {
             opacity: 1.,
             shadows: Box::default(),
             generated: None,
+            raise: Length::Px(0.),
         }
     }
 }
@@ -115,6 +124,10 @@ impl Default for Extra {
 impl Computed {
     fn extra(&self) -> Option<&Extra> {
         self.effects()?.extra.as_deref()
+    }
+
+    pub(super) fn raise(&self) -> Length {
+        self.extra().map_or(Length::Px(0.), |e| e.raise)
     }
 
     /// Start below every float of the same formatting context.

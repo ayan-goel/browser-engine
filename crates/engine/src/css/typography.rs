@@ -1,5 +1,6 @@
 use super::{
     Computed, LineHeight, OverflowWrap, TextAlign, WhiteSpace, WhiteSpaceTrim,
+    block_align::Placement,
     declaration::Choice::{self, *},
     line_calc::Calculation,
     space,
@@ -30,12 +31,13 @@ pub(super) struct Text {
     query_width: Option<f64>,
     size: Choice<Measure>,
     height: Choice<Height>,
-    pub align: Choice<TextAlign>,
+    pub align: Choice<Placement>,
     bold: Choice<bool>,
     italic: Choice<bool>,
     family: Choice<Family>,
-    underline: Choice<bool>,
-    white_space: Choice<WhiteSpace>,
+    /// The box's own line. Initial also stops the lines of its ancestors.
+    pub underline: Choice<bool>,
+    pub white_space: Choice<WhiteSpace>,
     trim: Choice<WhiteSpaceTrim>,
 }
 
@@ -123,7 +125,6 @@ impl Text {
             italic: self.italic.resolve(false, inherited.italic, |v| v),
         };
         output.font = request.select(size);
-        output.underline = self.underline.resolve(false, parent.underline, |v| v);
         let mode = self
             .white_space
             .resolve(WhiteSpace::Normal, parent.white_space(), |v| v);
@@ -143,7 +144,7 @@ impl Text {
         };
         let align = self
             .align
-            .resolve(TextAlign::Start, parent.text_align(), |v| v);
+            .resolve(TextAlign::Start.into(), parent.placement(), |v| v);
         let wrap = wrap.resolve(OverflowWrap::Normal, parent.overflow_wrap(), |v| v);
         output.set_line(height, align, wrap);
         request
@@ -159,7 +160,6 @@ pub(super) enum TextProperty {
     Bold(Choice<bool>),
     Italic(Choice<bool>),
     Family(Choice<Family>),
-    Underline(Choice<bool>),
     WhiteSpace(Choice<WhiteSpace>, Choice<WhiteSpaceTrim>),
     Trim(Choice<WhiteSpaceTrim>),
 }
@@ -179,11 +179,10 @@ impl TextProperty {
             Self::Size(value) => text.size = value,
             Self::LineHeight(ref value) if !text.accepts_height(value) => {}
             Self::LineHeight(ref value) => text.height = value.clone(),
-            Self::Align(value) => text.align = value,
+            Self::Align(value) => text.align = value.placed(),
             Self::Bold(value) => text.bold = value,
             Self::Italic(value) => text.italic = value,
             Self::Family(value) => text.family = value,
-            Self::Underline(value) => text.underline = value,
             Self::WhiteSpace(mode, trim) => {
                 text.white_space = mode;
                 text.trim = trim;
@@ -202,9 +201,6 @@ impl TextProperty {
             "font-weight" => Self::Bold(Choice::parse(tokens, true, weight)?),
             "font-style" => Self::Italic(toggle("italic", "normal")?),
             "font-family" => Self::Family(Choice::parse(tokens, true, |v| faces.family(v))?),
-            "text-decoration" | "text-decoration-line" => {
-                Self::Underline(toggle("underline", "none")?)
-            }
             "white-space" => {
                 let (mode, trim) = space::shorthand(tokens)?;
                 Self::WhiteSpace(mode, trim)

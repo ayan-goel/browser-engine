@@ -1,5 +1,5 @@
 use super::*;
-use crate::css::{Edges, OverflowWrap};
+use crate::css::{Edges, OverflowWrap, TextStyle};
 use std::num::NonZeroUsize;
 
 #[derive(Clone, Copy)]
@@ -79,6 +79,18 @@ impl<'a> InlineBox<'a> {
     }
 }
 
+/// The parts of the inherited text style that a run depends on. Equal ones
+/// let adjacent pieces of text join, whatever their indentation.
+#[derive(Clone, Copy)]
+pub(super) struct Voice<'a>(pub &'a TextStyle);
+
+impl PartialEq for Voice<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self.0, other.0)
+            || self.0.shift == other.0.shift && self.0.effect == other.0.effect
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct Inline<'a> {
     pub font: Font,
@@ -90,7 +102,7 @@ pub(super) struct Inline<'a> {
     // and suspended lines keep their storage budgets.
     link: Option<NonZeroUsize>,
     // Ordinary text carries no reference and keeps the direct callback.
-    pub effect: Option<&'a crate::layout::Effect>,
+    pub voice: Option<Voice<'a>>,
     pub inside: bool,
     pub hidden: bool,
 }
@@ -108,7 +120,7 @@ impl<'a> Inline<'a> {
                 OverflowWrap::Normal
             },
             link: link.and_then(|i| NonZeroUsize::new(i + 1)),
-            effect: style.text_effect(),
+            voice: style.run_style().map(Voice),
             inside: false,
             hidden: style.hidden(),
         }
@@ -152,8 +164,12 @@ impl<'a> Span<'a> {
     }
 
     pub fn measure(&mut self, measure: Measure<'_>) {
-        if let Part::Text(text, style) | Part::Marker(text, style) = &self.part {
-            self.width = style.measure(text, measure);
+        match &self.part {
+            Part::Text(text, style) => self.width = style.measure(text, measure),
+            Part::Marker(text, style) => {
+                self.width = style.marker_effect().measure(text, style.font, measure);
+            }
+            _ => {}
         }
     }
 
@@ -180,7 +196,17 @@ impl<'a> Span<'a> {
         )
     }
 
-    pub fn height(&self) -> f64 {
+    /// Height of the box and the distance of its center below the line's.
+    pub fn extent(&self) -> (f64, f64) {
+        let shift = match self.part {
+            Part::Start(edge) => edge.style.shift(),
+            Part::Text(_, style) | Part::Tabs(_, style) | Part::Marker(_, style) => style.shift(),
+            _ => 0.,
+        };
+        (self.height(), shift)
+    }
+
+    fn height(&self) -> f64 {
         match self.part {
             Part::Start(edge) => edge.style.line_height,
             Part::End | Part::Indent | Part::Atomic(_) | Part::Origin { .. } => 0.,

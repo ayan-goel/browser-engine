@@ -10,10 +10,11 @@ mod structural_tests;
 #[cfg(test)]
 mod tests;
 
-use crate::html::{Document, NodeId, NodeKind};
+use crate::html::{Document, NodeId, NodeKind, Quirks};
 use attribute::Attribute;
 use child::{Child, Positions};
 use compound::Budget;
+use std::collections::BTreeMap;
 
 use super::token::{
     Token::{self, *},
@@ -57,6 +58,20 @@ struct Compound<'a> {
 }
 
 impl Compound<'_> {
+    fn names_match(&self, doc: &Document, attributes: &BTreeMap<String, String>) -> bool {
+        // Quirk: class and ID selectors ignore ASCII case.
+        let fold = doc.quirks() == Quirks::Full;
+        let same = |a: &str, b: &str| a == b || fold && a.eq_ignore_ascii_case(b);
+        self.ids
+            .iter()
+            .all(|id| attributes.get("id").is_some_and(|value| same(value, id)))
+            && self.classes.iter().all(|class| {
+                attributes
+                    .get("class")
+                    .is_some_and(|list| list.split_ascii_whitespace().any(|c| same(c, class)))
+            })
+    }
+
     fn needs_positions(&self) -> bool {
         self.predicates.iter().any(|test| match test {
             Predicate::Child(_) => true,
@@ -82,15 +97,7 @@ impl Compound<'_> {
             return false;
         }
         self.tag.is_none_or(|tag| tag.eq_ignore_ascii_case(name))
-            && self
-                .ids
-                .iter()
-                .all(|id| attributes.get("id").map(String::as_str) == Some(*id))
-            && self.classes.iter().all(|class| {
-                attributes
-                    .get("class")
-                    .is_some_and(|list| list.split_ascii_whitespace().any(|c| c == *class))
-            })
+            && self.names_match(doc, attributes)
             && self.predicates.iter().all(|test| match test {
                 Predicate::Attribute(test) => test.matches(attributes),
                 Predicate::Child(test) => positions.is_some_and(|path| test.matches(path, up)),

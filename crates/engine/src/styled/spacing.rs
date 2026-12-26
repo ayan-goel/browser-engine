@@ -25,10 +25,19 @@ impl Computed {
 
 impl Inline<'_> {
     pub fn effect(&self) -> Option<Effect> {
-        self.effect.map(|effect| Effect {
+        let effect = self.voice?.0.effect;
+        (effect != Effect::default()).then_some(Effect {
             inside: self.inside,
-            ..*effect
+            ..effect
         })
+    }
+
+    pub fn shift(&self) -> f64 {
+        self.voice.map_or(0., |voice| voice.0.shift)
+    }
+
+    pub fn marker_effect(&self) -> Effect {
+        marker::effect(self.voice.map(|voice| &voice.0.effect))
     }
 
     pub fn measure(&self, text: &str, measure: Measure<'_>) -> f64 {
@@ -39,7 +48,8 @@ impl Inline<'_> {
     }
 
     fn capitalizes(&self) -> bool {
-        self.effect.is_some_and(|e| e.case == Case::Capitalize)
+        self.voice
+            .is_some_and(|voice| voice.0.effect.case == Case::Capitalize)
     }
 
     /// Style the remainder of a run cut inside a word.

@@ -114,5 +114,8 @@ impl Mapping {
         let b = item.bounds;
         (text.x, text.y, text.width, text.height) = (b.x, b.y, b.width, b.height);
         text.font.size *= self.sy;
+        if let Some(effect) = &mut text.effect {
+            effect.lines.scale(self.sy);
+        }
     }
 }

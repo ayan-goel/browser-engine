@@ -105,9 +105,14 @@ impl<'a> Plan<'a> {
                         if let Some(anchor) = attributes.get("id") {
                             plan.anchors.entry(anchor).or_insert(id);
                         }
-                        if let Some(value) =
-                            marker::number(display, name, attributes, &mut counter, &mut stack, end)
-                        {
+                        if let Some(value) = marker::number(
+                            display,
+                            (name, attributes),
+                            &mut counter,
+                            &mut stack,
+                            end,
+                            || marker::owned(doc, styles, id),
+                        ) {
                             plan.numbers.insert(id, value);
                         }
                         if style.positioned() || style.sticky() {

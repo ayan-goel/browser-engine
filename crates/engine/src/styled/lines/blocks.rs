@@ -14,9 +14,8 @@ impl<'a> Lines<'a> {
     ) -> Continuation<'a> {
         // INVARIANT: Only pending and painted inline edges can straddle a
         // block. Finish all content under the old block before switching.
+        // A waiting marker stays for the first line of the next block.
         self.finish(flow, None);
-        // A block-first item keeps its marker at the content top.
-        self.marker = None;
         for buffer in [&mut self.word, &mut self.line] {
             debug_assert!(buffer.is_empty());
             // Short blocks can share scratch storage. Release larger buffers

@@ -103,11 +103,18 @@ impl<'a> Contexts<'a> {
         }
         self.suspended
             .push(lines.finish_block(flow, Default::default()));
+        lines.marker = None;
         flow.contain_floats();
         if let Some(scope) = group::Scope::begin(flow, grid.style()) {
             pending.push(Visit::Group(scope));
         }
-        self.block_style = grid.open(flow, self.block_style, pending, width, widths);
+        let share = if grid.inline || side != Float::None {
+            0.
+        } else {
+            self.share()
+        };
+        let outer = (self.block_style, share);
+        self.block_style = grid.open(flow, outer, pending, width, widths);
         lines.enter(self.block_style);
     }
 
@@ -190,6 +197,8 @@ impl<'a> Contexts<'a> {
                     .pop()
                     .expect("every block suspends its parent");
                 lines.finish_block(flow, resume);
+                // A box without a line leaves its marker at the content top.
+                lines.marker = lines.marker.and_then(|m| m.before(start.first));
                 if self.probe.is_some() {
                     self.widths.close(&flow.block, lines, self.block_style);
                 }

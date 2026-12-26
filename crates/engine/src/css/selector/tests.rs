@@ -111,7 +111,7 @@ fn simple_dom_queries_consume_exactly_one_supported_test() {
     use super::SimpleSelector;
     use crate::html::parse;
 
-    let mut doc = parse([], None).unwrap();
+    let mut doc = parse([b"<!doctype html>".as_slice()], None).unwrap();
     let element = doc.create_element("section").unwrap();
     doc.set_attribute(element, "class", "foo\tBar").unwrap();
     doc.set_attribute(element, "id", "intro-1").unwrap();

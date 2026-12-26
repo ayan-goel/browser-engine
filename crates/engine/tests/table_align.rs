@@ -27,6 +27,10 @@ const STYLE: &str = "<!doctype html><style>body{margin:0;line-height:20px}table{
 // of the pinned hhea ascent and descent: 16 × (1825 − 443) ÷ 2048 ÷ 2.
 const LOWER: f64 = 5.3984375;
 
+// Inline middle puts a box's center half an x-height above the baseline,
+// which itself lies half of LOWER × 2 below the line's center.
+const HALF: f64 = LOWER - 16. * 940. / 2048. / 2.;
+
 const CASES: [Case; 20] = [
     (
         "undeclared",
@@ -119,8 +123,8 @@ const CASES: [Case; 20] = [
     ),
     (
         "rejected values",
-        "<table><tr><td class=h>A</td><td class=m style='vertical-align:super;vertical-align:5px;\
-         vertical-align:top bottom;vertical-align:text-top'>B</td></tr></table>",
+        "<table><tr><td class=h>A</td><td class=m style='vertical-align:above;vertical-align:5px 5px;\
+         vertical-align:top bottom;vertical-align:text-middle'>B</td></tr></table>",
         &[("A", 0., 0.), ("B", 10., 20.)],
         60.,
     ),
@@ -149,10 +153,10 @@ const CASES: [Case; 20] = [
         55.,
     ),
     (
-        "inline boxes ignore it",
+        "inline boxes use the line",
         "<span class=b>A</span><b class=m>B</b>",
-        &[("A", 0., 0.), ("B", 10., 0.)],
-        20.,
+        &[("A", 0., 0.), ("B", 10., HALF)],
+        20. + HALF,
     ),
 ];
 

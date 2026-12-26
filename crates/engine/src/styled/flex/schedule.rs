@@ -64,9 +64,15 @@ pub(in crate::styled) fn contents<'a>(
             unreachable!()
         };
         let plan = input.plan.as_ref().unwrap();
+        // No marker of an earlier item may wait for this item's lines.
+        lines.marker = None;
         if let Some(&n) = plan.numbers.get(&entry.id) {
-            lines.marker =
-                marker::emit(flow, flow.block.x - edge.inset().left, style, entry.link, n);
+            if style.list_inside() {
+                lines.lead(edge, n, flow);
+            } else {
+                let left = flow.block.x - edge.inset().left;
+                lines.marker = marker::emit(flow, left, style, entry.link, n);
+            }
         }
         if picture::replaced(name) {
             if let Some(probe) = flow.atomic.probe.as_mut() {

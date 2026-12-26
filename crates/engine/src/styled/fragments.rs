@@ -28,6 +28,11 @@ pub(super) struct Fragment<'a> {
 }
 
 impl Fragment<'_> {
+    /// Height of the box and the distance of its center below the line's.
+    pub fn extent(&self) -> (f64, f64) {
+        (self.edge.style.line_height, self.edge.style.shift())
+    }
+
     fn paint(&self, flow: &mut Flow<'_>, right: f64, height: f64, last: bool, ruby_row: bool) {
         let edge = self.edge;
         let style = edge.style;
@@ -44,9 +49,11 @@ impl Fragment<'_> {
         } else {
             style.line_height
         };
+        // Ruby rows place their own text and never move a box.
+        let shift = if ruby_row { 0. } else { style.shift() };
         let rect = Rect {
             x: self.x,
-            y: flow.block.y + (height - line_height) / 2. - inset.top,
+            y: flow.block.y + (height - line_height) / 2. + shift - inset.top,
             width: right - self.x,
             height: line_height + inset.top + inset.bottom,
         };
@@ -75,16 +82,8 @@ pub(super) fn emit<'a>(
     let bare = line.iter().any(Span::bare) && line.iter().all(|s| s.bare() || s.empty());
     if bare {
         height = 0.;
-    } else {
-        for fragment in active.iter() {
-            height = height.max(fragment.edge.style.line_height);
-        }
     }
-    height = line
-        .iter()
-        .filter(|span| !bare || span.bare())
-        .map(Span::height)
-        .fold(height, f64::max);
+    let (height, up, down) = raise::measure(line, active, height, bare);
     let extra = line
         .iter()
         .filter_map(|span| match &span.part {
@@ -95,7 +94,8 @@ pub(super) fn emit<'a>(
     let (above, below, baseline) = atomic::align(line, height, font);
     // Ruby and atomic ascents reserve the same space above this line.
     // Sum only the independent descent below the baseline.
-    let above = above.max(extra);
+    let above = above.max(extra).max(up);
+    let below = below.max(down);
     let (left, available) = if flow.floats.is_some() {
         // Keep float placement independent of alignment, including the
         // painted advance of hanging spaces across a lower obstruction.
@@ -112,7 +112,7 @@ pub(super) fn emit<'a>(
     flow.block.y += above;
     let baseline = flow.block.y + baseline;
     if let Some(outside) = marker {
-        marker::align(&mut flow.scene, outside, height, above);
+        outside.align(&mut flow.scene, flow.block.y, height);
     }
     paint(flow, line, active, x, height, Some(baseline));
     flow.atomic.first_baseline.get_or_insert(baseline);
@@ -132,6 +132,11 @@ pub(super) fn paint<'a>(
     let ruby_row = baseline.is_none();
     let baseline = baseline.unwrap_or(flow.block.y);
     for span in line.drain(..) {
+        let effect = match &span.part {
+            Part::Text(_, style) | Part::Tabs(_, style) => style.effect(),
+            Part::Marker(_, style) => Some(style.marker_effect()),
+            _ => None,
+        };
         match span.part {
             Part::Start(edge) => active.push(Fragment {
                 edge,
@@ -165,15 +170,16 @@ pub(super) fn paint<'a>(
             Part::Text(_, style) | Part::Tabs(_, style) | Part::Marker(_, style)
                 if style.hidden => {}
             Part::Text(text, style) | Part::Tabs(text, style) | Part::Marker(text, style) => {
+                let shift = if ruby_row { 0. } else { style.shift() };
                 let run = Run {
                     text,
                     x,
-                    y: flow.block.y + (height - style.line_height) / 2.,
+                    y: flow.block.y + (height - style.line_height) / 2. + shift,
                     width: span.width,
                     height: style.line_height,
                     font: style.font,
                     link: style.link(),
-                    effect: style.effect().map(Box::new),
+                    effect: effect.map(Box::new),
                 };
                 let scene = &mut flow.scene;
                 scene.items.push(Item {

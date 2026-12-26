@@ -5,6 +5,7 @@ pub(super) fn px(value: Length, basis: f64) -> Option<f64> {
 }
 
 mod decoration;
+mod share;
 pub(super) use decoration::{background, decorate, fill, paint_edges};
 
 // A sum loses information when another signed margin joins an empty

@@ -18,20 +18,21 @@ impl<'a> Grid<'a> {
     pub fn open(
         &'a self,
         flow: &mut Flow<'_>,
-        outer: &'a Computed,
+        (outer, share): (&'a Computed, f64),
         pending: &mut Vec<Visit<'a>>,
         width: f64,
         widths: Vec<f64>,
     ) -> &'a Computed {
         let owner = self.frame();
         let basis = flow.block.width;
-        let (start, child) = BoxStart::open(
+        let (mut start, mut child) = BoxStart::open(
             &mut flow.block,
             owner.style,
             &flow.scene,
             (Some(width), None),
             true,
         );
+        start.share_spare(&mut child, &flow.block, owner.style, share);
         if self.captions.is_empty() {
             let parent = std::mem::replace(&mut flow.block, child);
             pending.push(Visit::Close(start, parent, outer, owner.link));

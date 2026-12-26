@@ -1,4 +1,5 @@
 use super::*;
+use crate::css::ListStyleType;
 
 pub(super) struct Entry<'a> {
     pub id: NodeId,
@@ -8,6 +9,8 @@ pub(super) struct Entry<'a> {
     pub id_attr: Option<&'a String>,
     pub root: bool,
     pub used_width: Option<f64>,
+    /// Part of the spare width that the container puts on the left.
+    pub share: f64,
 }
 
 impl<'a> Entry<'a> {
@@ -28,6 +31,7 @@ impl<'a> Entry<'a> {
             id_attr,
             root,
             used_width,
+            share,
         } = self;
         contexts
             .suspended
@@ -58,13 +62,13 @@ impl<'a> Entry<'a> {
         if fit && flow.atomic.probe.is_none() && probe.is_none() {
             dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
         }
-        let (start, child) = BoxStart::open(
-            &mut flow.block,
-            style,
-            &flow.scene,
-            dimensions,
-            root || clipping || style.positioned() || style.display.independent() || item,
-        );
+        let independent =
+            root || clipping || style.positioned() || style.display.independent() || item;
+        let (mut start, mut child) =
+            BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, independent);
+        if !item {
+            start.share_spare(&mut child, &flow.block, style, share);
+        }
         if let Some(port) = contexts.ports.last_mut() {
             port.include(
                 contexts.atoms.len(),
@@ -87,8 +91,13 @@ impl<'a> Entry<'a> {
             )));
         }
         let parent = std::mem::replace(&mut flow.block, child);
-        if let Some(number) = ordinal {
-            lines.marker = marker::emit(flow, start.left, style, link, number);
+        if independent {
+            lines.marker = None;
+        }
+        let ordinal = ordinal.filter(|_| style.list_style_type != ListStyleType::None);
+        if let Some(number) = ordinal.filter(|_| !style.list_inside()) {
+            let own = marker::emit(flow, start.left, style, link, number);
+            lines.marker = marker::Outside::join(lines.marker, own);
         }
         // Restore the block's alignment and tab grid together after the child.
         pending.push(Visit::Close(start, parent, contexts.block_style, link));
@@ -97,6 +106,9 @@ impl<'a> Entry<'a> {
         }
         contexts.block_style = style;
         lines.enter(style);
+        if let Some(number) = ordinal.filter(|_| style.list_inside()) {
+            lines.lead(InlineBox::new(flow, style, link, None), number, flow);
+        }
         if let Some(anchor) = id_attr {
             flow.scene
                 .anchors
@@ -138,13 +150,14 @@ impl Entry<'_> {
             return;
         }
         flow.contain_floats();
-        let (start, child) = BoxStart::open(
+        let (mut start, mut child) = BoxStart::open(
             &mut flow.block,
             style,
             &flow.scene,
             (Some(width), Some(height)),
             true,
         );
+        start.share_spare(&mut child, &flow.block, style, self.share);
         edge.locate(&mut flow.scene, start.y);
         let bounds = Rect {
             x: child.x,
@@ -194,9 +207,8 @@ impl Entry<'_> {
                 self.style,
                 attributes,
                 image,
-                self.link,
-                self.ordinal,
-                self.id_attr,
+                (self.link, self.ordinal, self.id_attr),
+                self.share,
             );
         }
     }

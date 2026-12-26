@@ -41,6 +41,7 @@ fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value
         | Property::Grid(_)
         | Property::Content(_)
         | Property::Extra(_)
+        | Property::Decoration(_)
         | Property::Sizing(_) => {}
         _ => return None,
     }

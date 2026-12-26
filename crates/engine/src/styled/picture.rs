@@ -115,9 +115,8 @@ pub(super) fn block(
     style: &Computed,
     attrs: &BTreeMap<String, String>,
     image: Option<Graphic>,
-    link: Option<usize>,
-    ordinal: Option<i64>,
-    anchor: Option<&String>,
+    (link, ordinal, anchor): (Option<usize>, Option<i64>, Option<&String>),
+    share: f64,
 ) {
     // Resolve percentages only once, before auto margins consume spare width.
     // A missing intrinsic ratio leaves the undeclared sides available to alt text.
@@ -128,7 +127,9 @@ pub(super) fn block(
         }
         None => flow.block.dimensions(style, Phase::Place),
     };
-    let (start, child) = BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, true);
+    let (mut start, mut child) =
+        BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, true);
+    start.share_spare(&mut child, &flow.block, style, share);
     if let Some(anchor) = anchor {
         flow.scene.anchors.entry(anchor.clone()).or_insert(start.y);
     }

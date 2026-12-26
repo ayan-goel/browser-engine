@@ -33,7 +33,7 @@ pub(super) const CASES: &[Case] = &[
     ),
     case!(
         "nested reset",
-        "ul{counter-reset:i;margin:0;padding:0}li{counter-increment:i}",
+        "ul{counter-reset:i;margin:0;padding:0}li{display:block;counter-increment:i}",
         "content:counter(i) ' '",
         "",
         "<ul><li class=t>{b}a<ul><li class=t>{b}b</li><li class=t>{b}c</li></ul></li><li class=t>{b}d</li></ul>",

@@ -8,14 +8,18 @@ use super::{
 };
 use crate::{
     font::Spacing,
-    layout::{Case, Effect},
+    layout::{Case, Effect, Lines},
 };
 use std::sync::Arc;
+
+mod used;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct TextStyle {
     pub effect: Effect,
     pub indent: Length,
+    /// Distance of an inline box's center below the center of its line.
+    pub shift: f64,
 }
 
 const INITIAL: TextStyle = TextStyle {
@@ -27,8 +31,10 @@ const INITIAL: TextStyle = TextStyle {
         case: Case::None,
         inside: false,
         generated: false,
+        lines: Lines::NONE,
     },
     indent: Length::Px(0.),
+    shift: 0.,
 };
 
 /// UA rules that stop inheritance. A control resets all four properties and
@@ -200,8 +206,30 @@ pub(super) fn resolve(
                 _ => Length::Px(m.pixels(em, rem)),
             },
         ),
+        shift: 0.,
     };
     (text != INITIAL).then(|| Arc::new(text))
+}
+
+/// Add the values that follow from the box as well as from inheritance.
+/// Descendants keep sharing one allocation while they agree with it.
+pub(super) fn place(
+    text: Option<Arc<TextStyle>>,
+    shift: f64,
+    lines: Lines,
+) -> Option<Arc<TextStyle>> {
+    let mut style = text.as_deref().copied().unwrap_or(INITIAL);
+    if style.shift == shift && style.effect.lines == lines {
+        return text;
+    }
+    style.shift = shift;
+    style.effect.lines = lines;
+    (style != INITIAL).then(|| Arc::new(style))
+}
+
+/// The lines that an element passes to its descendants.
+pub(super) fn lines(style: &Computed) -> Lines {
+    style.text_style().map_or(Lines::NONE, |t| t.effect.lines)
 }
 
 /// Mark text that the document does not contain. No element inherits from a
@@ -210,34 +238,4 @@ pub(super) fn generated(text: Option<Arc<TextStyle>>) -> Arc<TextStyle> {
     let mut style = text.map_or(INITIAL, |text| *text);
     style.effect.generated = true;
     Arc::new(style)
-}
-
-impl Computed {
-    fn text_style(&self) -> Option<&TextStyle> {
-        self.effects()?.text.as_deref()
-    }
-
-    /// Used pixels. The keyword normal computes to zero.
-    pub fn letter_spacing(&self) -> f64 {
-        self.text_style().map_or(0., |t| t.effect.spacing.letter)
-    }
-
-    pub fn word_spacing(&self) -> f64 {
-        self.text_style().map_or(0., |t| t.effect.spacing.word)
-    }
-
-    pub fn text_transform(&self) -> Case {
-        self.text_style().map_or(Case::None, |t| t.effect.case)
-    }
-
-    pub fn text_indent(&self) -> Length {
-        self.text_style().map_or(INITIAL.indent, |t| t.indent)
-    }
-
-    /// None keeps ordinary runs on the direct measurement and paint path.
-    pub(crate) fn text_effect(&self) -> Option<&Effect> {
-        self.text_style()
-            .map(|t| &t.effect)
-            .filter(|effect| **effect != INITIAL.effect)
-    }
 }

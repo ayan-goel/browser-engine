@@ -114,7 +114,7 @@ impl Dimensions {
                 None
             }
             "p" | "pre" | "xmp" | "listing" | "plaintext" => Some(1.),
-            "ol" | "ul" => {
+            "ol" | "ul" | "dir" | "menu" => {
                 padding[3] = px(40.);
                 Some(1.)
             }

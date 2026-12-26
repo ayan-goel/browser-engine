@@ -1,12 +1,47 @@
 use super::*;
-use crate::css::ListStyleType;
-use std::{collections::BTreeMap, num::NonZeroUsize};
+use crate::layout::{Case, Effect, Lines};
+use std::collections::BTreeMap;
+
+mod label;
+mod pending;
+pub(super) use pending::Outside;
 
 type Attributes = BTreeMap<String, String>;
 
 pub(super) struct Counter {
     next: i64,
+    // Minus one in a reversed list.
+    step: i64,
     ordered: bool,
+}
+
+/// HTML elements that number their own items.
+fn scopes(name: &str) -> bool {
+    matches!(name, "ol" | "ul" | "dir" | "menu")
+}
+
+/// Items that a list numbers itself. A nested list counts its own, so each
+/// node is visited for one list only.
+pub(super) fn owned(doc: &Overlay<'_>, styles: &HashMap<NodeId, Computed>, list: NodeId) -> i64 {
+    let children = |id| doc.get(id).map_or(&[][..], |node| &node.children);
+    let mut stack = children(list).to_vec();
+    let mut count = 0;
+    while let Some(id) = stack.pop() {
+        let Some(NodeKind::Element { name, .. }) = doc.get(id).map(|node| &node.kind) else {
+            continue;
+        };
+        let Some(display) = styles.get(&id).map(|style| style.display) else {
+            continue;
+        };
+        if display == Display::None {
+            continue;
+        }
+        count += i64::from(display.is_list_item());
+        if display == Display::Contents || !scopes(name) {
+            stack.extend_from_slice(children(id));
+        }
+    }
+    count
 }
 
 fn integer(attributes: &Attributes, key: &str) -> Option<i64> {
@@ -21,15 +56,17 @@ fn integer(attributes: &Attributes, key: &str) -> Option<i64> {
 }
 
 impl Counter {
-    pub fn reset(name: &str, attributes: &Attributes) -> Self {
+    fn reset(name: &str, attributes: &Attributes, owned: impl FnOnce() -> i64) -> Self {
         let ordered = name == "ol";
         let start = if ordered {
             integer(attributes, "start")
         } else {
             None
         };
+        let reversed = ordered && attributes.contains_key("reversed");
         Self {
-            next: start.unwrap_or(1),
+            next: start.unwrap_or_else(|| if reversed { owned() } else { 1 }),
+            step: if reversed { -1 } else { 1 },
             ordered,
         }
     }
@@ -48,6 +85,7 @@ impl Counter {
             pending.insert(siblings_end, Visit::RestoreCounter(None));
             Self {
                 next: 1,
+                step: 1,
                 ordered: false,
             }
         });
@@ -58,21 +96,21 @@ impl Counter {
             counter.next = value;
         }
         let value = counter.next;
-        counter.next += 1;
+        counter.next += counter.step;
         value
     }
 }
 
 pub(super) fn number(
     display: Display,
-    name: &str,
-    attributes: &Attributes,
+    (name, attributes): (&str, &Attributes),
     current: &mut Option<Counter>,
     pending: &mut Vec<Visit<'_>>,
     siblings_end: usize,
+    owned: impl FnOnce() -> i64,
 ) -> Option<i64> {
-    if display != Display::Contents && matches!(name, "ol" | "ul") {
-        let saved = current.replace(Counter::reset(name, attributes));
+    if display != Display::Contents && scopes(name) {
+        let saved = current.replace(Counter::reset(name, attributes, owned));
         pending.push(Visit::RestoreCounter(saved));
     }
     display
@@ -81,10 +119,19 @@ pub(super) fn number(
 }
 
 fn label(style: &Computed, ordinal: i64, suffix: &str) -> Option<String> {
-    match style.list_style_type {
-        ListStyleType::None => None,
-        ListStyleType::Disc => Some(format!("•{suffix}")),
-        ListStyleType::Decimal => Some(format!("{ordinal}.{suffix}")),
+    label::text(style.list_style_type, ordinal, suffix)
+}
+
+/// A marker is no part of the document's text, so search, copying and link
+/// names skip it. It also takes no lines and, as the Standard's own marker
+/// rule says, no change of case.
+pub(super) fn effect(base: Option<&Effect>) -> Effect {
+    Effect {
+        case: Case::None,
+        inside: false,
+        generated: true,
+        lines: Lines::default(),
+        ..base.copied().unwrap_or_default()
     }
 }
 
@@ -101,10 +148,6 @@ pub(super) fn inside(edge: InlineBox<'_>, ordinal: i64) -> Option<inline::Span<'
     })
 }
 
-// A one-based item position leaves zero for an absent marker. That
-// keeps the optional marker in one word in every suspended line builder.
-pub(super) struct Outside(NonZeroUsize);
-
 pub(super) fn emit(
     flow: &mut Flow<'_>,
     left: f64,
@@ -118,7 +161,8 @@ pub(super) fn emit(
     let text = label(style, ordinal, "")?;
     // The gap is outside the border. Keep it out of both the hit region
     // and line breaking so the content column survives multi-digit labels.
-    let width = style.text_width(&text, flow.measure);
+    let effect = effect(style.text_effect());
+    let width = effect.measure(&text, style.font, flow.measure);
     let run = Run {
         text,
         font: style.font,
@@ -127,7 +171,7 @@ pub(super) fn emit(
         width,
         height: style.line_height,
         link,
-        effect: style.owned_effect(),
+        effect: Some(Box::new(effect)),
     };
     let scene = &mut flow.scene;
     scene.items.push(Item {
@@ -141,16 +185,5 @@ pub(super) fn emit(
         },
     });
     scene.runs.push(run);
-    NonZeroUsize::new(scene.items.len()).map(Outside)
-}
-
-pub(super) fn align(scene: &mut Scene, marker: Outside, height: f64, above: f64) {
-    // The first line can be taller than its block's strut. Correct both
-    // paint and hit geometry before decorations can reorder the items.
-    let item = &mut scene.items[marker.0.get() - 1];
-    let Paint::Text { run, .. } = item.paint else {
-        unreachable!("marker is text")
-    };
-    item.bounds.y += above + (height - item.bounds.height) / 2.;
-    scene.runs[run].y = item.bounds.y;
+    Outside::last(&scene.items)
 }

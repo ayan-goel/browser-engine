@@ -5,10 +5,12 @@ use super::{
     variables::Environment,
 };
 use crate::html::{Document, NodeId, NodeKind};
-use std::collections::HashMap;
+use std::{borrow::Cow, collections::HashMap};
 
 mod media;
 mod sheet;
+#[cfg(test)]
+mod tests;
 pub(super) use sheet::stylesheets;
 
 struct Rule<'a> {
@@ -39,8 +41,9 @@ pub(super) struct Rules<'a> {
     has_custom: bool,
     pub(super) positions: Option<Positions>,
     list: Vec<Rule<'a>>,
-    ids: HashMap<&'a str, Vec<usize>>,
-    classes: HashMap<&'a str, Vec<usize>>,
+    // Quirks mode files both under lowercase names.
+    ids: HashMap<Cow<'a, str>, Vec<usize>>,
+    classes: HashMap<Cow<'a, str>, Vec<usize>>,
     attribute_names: HashMap<String, Vec<usize>>,
     tags: HashMap<String, Vec<usize>>,
     rest: Vec<usize>,
@@ -51,6 +54,14 @@ pub(super) struct Rules<'a> {
     // buffer capacity, retaining the largest lists until this pass ends.
     candidates: Vec<usize>,
     matches: Vec<(Specificity, usize)>,
+}
+
+/// The form of a class or ID that the index stores.
+fn folded(name: &str, fold: bool) -> Cow<'_, str> {
+    if fold && name.bytes().any(|b| b.is_ascii_uppercase()) {
+        return Cow::Owned(name.to_ascii_lowercase());
+    }
+    Cow::Borrowed(name)
 }
 
 impl<'a> Rules<'a> {
@@ -77,9 +88,10 @@ impl<'a> Rules<'a> {
                 }
                 // File each arm once under its most selective name. The full
                 // match still runs, so a bucket only has to be a superset.
+                let fold = rules.faces.1;
                 let bucket = match selector.key() {
-                    Key::Id(id) => rules.ids.entry(id).or_default(),
-                    Key::Class(class) => rules.classes.entry(class).or_default(),
+                    Key::Id(id) => rules.ids.entry(folded(id, fold)).or_default(),
+                    Key::Class(class) => rules.classes.entry(folded(class, fold)).or_default(),
                     // HTML names are lowercase and selectors ignore case.
                     Key::Tag(tag) => rules.tags.entry(tag.to_ascii_lowercase()).or_default(),
                     Key::Attribute(name) => rules.attribute_names.entry(name).or_default(),
@@ -95,6 +107,7 @@ impl<'a> Rules<'a> {
     }
 
     fn collect_candidates(&mut self, doc: &Document, id: NodeId) {
+        let fold = self.faces.1;
         let found = &mut self.candidates;
         found.clear();
         found.extend_from_slice(&self.rest);
@@ -111,7 +124,7 @@ impl<'a> Rules<'a> {
                 }
             }
             if let Some(id) = attributes.get("id") {
-                add(self.ids.get(id.as_str()));
+                add(self.ids.get(&*folded(id, fold)));
             }
             if !self.classes.is_empty()
                 && let Some(list) = attributes.get("class")
@@ -121,13 +134,17 @@ impl<'a> Rules<'a> {
                 let mut first = None;
                 let mut others = std::collections::HashSet::new();
                 for class in list.split_ascii_whitespace() {
-                    if first == Some(class) {
+                    if first.is_some_and(|(name, _)| name == class) {
                         continue;
                     }
-                    if let Some(bucket) = self.classes.get(class) {
+                    if let Some(bucket) = self.classes.get(&*folded(class, fold)) {
+                        // Spellings that differ in case share one bucket.
+                        let bucket_id = bucket.as_ptr();
                         if first.is_none() {
-                            first = Some(class);
-                        } else if !others.insert(class) {
+                            first = Some((class, bucket_id));
+                        } else if first.is_some_and(|(_, id)| id == bucket_id)
+                            || !others.insert(bucket_id)
+                        {
                             continue;
                         }
                         add(Some(bucket));
@@ -218,37 +235,4 @@ impl<'a> Rules<'a> {
         }
         env
     }
-}
-
-#[cfg(test)]
-#[test]
-fn repeated_class_tokens_and_selector_arms_keep_one_ordered_candidate() {
-    let html = format!(
-        "<style>.b, .a, #x {{color:red}} P {{color:green}} .a {{color:blue}}</style>\
-        <p id=x class='{}'>",
-        "a b ".repeat(4096)
-    );
-    let doc = crate::html::parse([html.as_bytes()], None).unwrap();
-    let elements = super::elements(&doc);
-    let (mut rules, _) = stylesheets(&doc, &elements, &|_| None, Default::default(), None);
-    let id = *elements.last().unwrap();
-    rules.collect_candidates(&doc, id);
-    assert_eq!(rules.candidates, [0, 1, 2]);
-    assert_eq!(super::compute(&doc, &|_| None)[&id].color, 0xff0000ff);
-}
-
-#[cfg(test)]
-#[test]
-fn a_match_cannot_carry_into_a_sibling_or_overwrite_its_inline_variable() {
-    let html = "<style>.a,.b,#x{--ink:red;color:var(--ink)!important}
-        .b{color:green!important}</style>
-        <p id=x class='b a b'></p><p id=y></p>
-        <p id=z class=b style='--ink:blue;color:var(--ink)!important'></p>";
-    let doc = crate::html::parse([html.as_bytes()], None).unwrap();
-    let ids = super::elements(&doc);
-    let styles = super::compute(&doc, &|_| None);
-    let last = &ids[ids.len() - 3..];
-    assert_eq!(styles[&last[0]].color, 0xff0000ff);
-    assert_eq!(styles[&last[1]].color, 0x000000ff);
-    assert_eq!(styles[&last[2]].color, 0x0000ffff);
 }

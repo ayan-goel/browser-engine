@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Lists and inline text
+
+**2026-12-25 · Revision 1.05-lists.1 · M6 · X1, R05–R09, S03, V01–V04**
+
+Main reached `1ca15c5` with both full suites green: 1,676 Linux tests and
+1,681 on Apple Silicon, none ignored, and all 35 Mac tasks.
+
+[ADR 252](decisions/252-list-inline.md) gives plain lists their bullets and
+numbers, draws struck and overlined text, raises superscripts and lowers
+subscripts, and lets `center` and `align` move tables and boxes. Class and ID
+selectors ignore case on pages without a document type. A separate matrix fixes
+[90 original cases](../tests/compat/list_inline.md), of which 13 matched before.
+
+A helper wrote the first version and stopped when agents were reduced to one.
+The lead reviewed the whole change, compared one page with Chrome, and added
+the guest checks and records. The comparison shows larger gaps around
+paragraphs inside items, because parent and child margins still do not join.
+
 ## HTML tree, foreign content and sharp pages
 
 **2026-12-25 · Revision 1.04 · M4, M6, M7 · X1, D01, R01–R09, S03**

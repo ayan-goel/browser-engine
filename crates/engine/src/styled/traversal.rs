@@ -5,6 +5,7 @@ mod contexts;
 mod descend;
 mod inline_box;
 mod overflow;
+mod share;
 use contexts::Contexts;
 
 pub(super) fn walk<'a>(
@@ -132,11 +133,11 @@ pub(super) fn walk<'a>(
                 } else {
                     marker::number(
                         style.display,
-                        name,
-                        attributes,
+                        (name, attributes),
                         &mut contexts.counter,
                         &mut pending,
                         siblings_end,
+                        || marker::owned(input.doc, input.styles, id),
                     )
                 };
                 // Contents passes style and link ownership to children without
@@ -163,6 +164,7 @@ pub(super) fn walk<'a>(
                     id_attr,
                     used_width,
                     root,
+                    share: contexts.share(),
                 };
                 let control = form::Face::read(input.doc, node);
                 if block && side == Float::None {

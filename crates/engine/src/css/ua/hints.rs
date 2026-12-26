@@ -1,7 +1,7 @@
 //! Legacy table attributes as presentational hints. The HTML Standard places
 //! them below every author rule, which is where the UA slots already are.
 use super::*;
-use crate::css::{Float, table_model::Spacing};
+use crate::css::{Float, WhiteSpace, table_model::Spacing};
 
 // Far beyond any page, and small enough that sums of sizes stay exact.
 const MAX: f64 = 16_777_216.;
@@ -68,15 +68,18 @@ pub(super) fn apply(
         choose(
             v,
             [
-                ("left", TextAlign::Left),
-                ("right", TextAlign::Right),
-                ("center", TextAlign::Center),
-                ("middle", TextAlign::Center),
-                ("absmiddle", TextAlign::Center),
+                ("left", TextAlign::Left.into()),
+                ("right", Placement::RIGHT),
+                ("center", Placement::CENTER),
+                ("middle", Placement::CENTER),
+                ("absmiddle", Placement::CENTER),
             ],
         )
     }) {
         style.text.align = Value(align);
+    }
+    if cell && attributes.contains_key("nowrap") {
+        style.text.white_space = Value(WhiteSpace::NoWrap);
     }
     if let Some(align) = get("valign").and_then(|v| {
         choose(
@@ -90,6 +93,50 @@ pub(super) fn apply(
         )
     }) {
         style.vertical = Value(align);
+    }
+}
+
+/// `align` on the elements that take nothing else from this module.
+pub(super) fn align(name: &str, attributes: &Attributes, style: &mut Specified) {
+    if attributes.is_empty() {
+        return;
+    }
+    let Some(value) = attributes.get("align") else {
+        return;
+    };
+    let text = |middle| {
+        choose(
+            value,
+            [
+                ("left", TextAlign::Left),
+                ("center", TextAlign::Center),
+                (middle, TextAlign::Center),
+                ("right", TextAlign::Right),
+            ],
+        )
+    };
+    match name {
+        // A division aligns its child boxes as well as its text.
+        "div" => {
+            if let Some(align) = text("middle") {
+                style.text.align = Value(match align {
+                    TextAlign::Center => Placement::CENTER,
+                    TextAlign::Right => Placement::RIGHT,
+                    align => align.into(),
+                });
+            }
+        }
+        "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
+            if let Some(align) = text("center") {
+                style.text.align = Value(align.into());
+            }
+        }
+        "img" => {
+            if let Some(side) = choose(value, [("left", Float::Left), ("right", Float::Right)]) {
+                style.float = Value(side);
+            }
+        }
+        _ => {}
     }
 }
 

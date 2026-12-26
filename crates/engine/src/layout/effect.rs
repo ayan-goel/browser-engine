@@ -1,5 +1,5 @@
 //! Rendered text derived from an unchanged source run.
-use super::{Font, Run};
+use super::{Font, Lines, Run};
 use crate::font::{MAX_SCALARS, Spacing, is_mark};
 use std::borrow::Cow;
 
@@ -24,6 +24,8 @@ pub struct Effect {
     /// selection, copying and link names skip them. They still paint and
     /// reach accessibility as text.
     pub generated: bool,
+    /// Lines along the run, other than a plain underline.
+    pub lines: Lines,
 }
 
 // Keep dumps of authored text comparable with revisions before the mark.
@@ -35,6 +37,9 @@ impl std::fmt::Debug for Effect {
             .field("inside", &self.inside);
         if self.generated {
             s.field("generated", &true);
+        }
+        if self.lines != Lines::NONE {
+            s.field("lines", &self.lines);
         }
         s.finish()
     }

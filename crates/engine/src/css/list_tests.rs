@@ -33,7 +33,7 @@ fn only_complete_block_flow_list_identifiers_override_prior_values() {
         );
     }
     for value in [
-        "square",
+        "armenian",
         "inside",
         "decimal disc",
         "decimal()",
@@ -67,7 +67,7 @@ fn marker_type_inherits_through_boxless_and_non_list_ancestors() {
     assert_eq!(style(page, "z").list_style_type, ListStyleType::Disc);
     assert_eq!(style(page, "u").list_style_type, ListStyleType::Disc);
     assert_eq!(style(page, "h").display, Display::None);
-    assert_eq!(style(page, "ordinary").display, Display::Block);
+    assert_eq!(style(page, "ordinary").display, Display::ListItem);
 }
 
 #[test]

@@ -212,12 +212,8 @@ impl<'a> Suspended<'a> {
 // Keep ordinary inline centering intact and grow each side independently
 // when an atomic margin box extends beyond the existing line.
 pub(super) fn align(line: &[Span<'_>], height: f64, font: Font) -> (f64, f64, f64) {
-    let difference = if font.mono {
-        1705. - 615.
-    } else {
-        1825. - 443.
-    };
-    let baseline = (height + font.size * (difference / 2048.)) / 2.;
+    let (ascent, descent) = font.extents();
+    let baseline = (height + (ascent - descent)) / 2.;
     let mut above: f64 = 0.;
     let mut below: f64 = 0.;
     for span in line {

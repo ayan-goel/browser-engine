@@ -6,10 +6,11 @@ pub(super) use parse::with_faces;
 use property::{Property, property};
 
 use super::{
-    BoxSizing, Display, Float, ListStyleType, OverflowWrap, Position, VerticalAlign,
+    BoxSizing, Display, Float, OverflowWrap, Position, VerticalAlign,
     border::Border,
     color::Color,
     dimensions::Dimensions,
+    list_style,
     token::{
         Token::{self, *},
         trim,
@@ -60,7 +61,7 @@ pub(super) struct Specified {
     pub vertical: Choice<VerticalAlign>,
     pub display: Choice<Display>,
     pub position: Choice<Position>,
-    pub list_style_type: Choice<ListStyleType>,
+    pub list: list_style::Draft,
     pub inline_size: Choice<bool>,
     pub text: Text,
     pub dimensions: Dimensions,
@@ -82,8 +83,9 @@ pub(super) fn defaults(
     let display = match name {
         "html" | "body" | "div" | "main" | "section" | "header" | "footer" | "aside"
         | "article" | "nav" | "form" | "address" | "hr" | "p" | "pre" | "xmp" | "listing"
-        | "plaintext" | "ol" | "ul" | "li" | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5"
-        | "h6" => Display::Block,
+        | "plaintext" | "ol" | "ul" | "dir" | "menu" | "blockquote" | "h1" | "h2" | "h3" | "h4"
+        | "h5" | "h6" => Display::Block,
+        "li" => Display::ListItem,
         _ => Display::html(name),
     };
     let mut defaults = Specified {
@@ -94,11 +96,7 @@ pub(super) fn defaults(
         ua: Default::default(),
         display: Value(display),
         position: Initial,
-        list_style_type: match name {
-            "ol" => Value(ListStyleType::Decimal),
-            "ul" => Value(ListStyleType::Disc),
-            _ => Inherit,
-        },
+        list: Default::default(),
         inline_size: Initial,
         dimensions: Dimensions::defaults(name),
         border: Border::initial(),

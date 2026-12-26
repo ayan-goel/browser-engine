@@ -1,5 +1,6 @@
 use super::{
     Display, Edges, Length, ListStyleType, OverflowWrap, TextAlign, WhiteSpace, WhiteSpaceTrim,
+    block_align::Placement,
     lengths::BoxLengths,
     space::Spacing,
     typography::INITIAL_SIZE,
@@ -42,7 +43,11 @@ impl Default for Computed {
             model: Model::Plain(Geometry {
                 lengths,
                 units,
-                line_tags: LineTags::new(LineUnit::Normal, TextAlign::Start, OverflowWrap::Normal),
+                line_tags: LineTags::new(
+                    LineUnit::Normal,
+                    TextAlign::Start.into(),
+                    OverflowWrap::Normal,
+                ),
                 spacing: Spacing::new(WhiteSpace::Normal, WhiteSpaceTrim::default()),
             }),
             border_width: Edges::all(0.),
@@ -94,15 +99,19 @@ enum LineUnit {
 pub(super) struct LineTags(u8);
 
 impl LineTags {
-    fn new(unit: LineUnit, align: TextAlign, wrap: OverflowWrap) -> Self {
-        Self(unit as u8 | (align as u8) << 2 | (wrap as u8) << 5)
+    fn new(unit: LineUnit, align: Placement, wrap: OverflowWrap) -> Self {
+        Self(unit as u8 | align.tag() << 2 | (wrap as u8) << 5)
     }
 }
 
 impl Computed {
     pub fn text_align(&self) -> TextAlign {
-        use TextAlign::*;
-        [Start, Left, Center, Right, End][usize::from((self.geometry().line_tags.0 >> 2) & 7)]
+        self.placement().text()
+    }
+
+    /// The inherited value, which can also move child boxes.
+    pub(super) fn placement(&self) -> Placement {
+        Placement::from_tag((self.geometry().line_tags.0 >> 2) & 7)
     }
 
     pub fn overflow_wrap(&self) -> OverflowWrap {
@@ -129,7 +138,7 @@ impl Computed {
         }
     }
 
-    pub(super) fn set_line(&mut self, height: LineHeight, align: TextAlign, wrap: OverflowWrap) {
+    pub(super) fn set_line(&mut self, height: LineHeight, align: Placement, wrap: OverflowWrap) {
         let (unit, value) = match height {
             LineHeight::Normal => (LineUnit::Normal, 0.),
             LineHeight::Factor(n) => (LineUnit::Factor, n),

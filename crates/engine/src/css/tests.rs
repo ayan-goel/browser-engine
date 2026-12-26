@@ -65,7 +65,7 @@ fn nonmatching_id_does_not_raise_specificity_and_inline_beats_id() {
 #[test]
 fn mixed_combinators_retry_earlier_descendants_and_preserve_case() {
     let p = style(
-        "<style>main > div.a /**/ P#X.b.c{color:blue}
+        "<!doctype html><style>main > div.a /**/ P#X.b.c{color:blue}
         main > p, p#x, .B, .bb {color:red!important}</style>
         <main><div class=a><div class=a><p class='b c' id=X>",
         "X",

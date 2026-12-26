@@ -1,6 +1,6 @@
 use super::*;
 
-const ROLES: &str = "<style>k{display:table-column}j{display:table-column-group}t{display:table-caption}s{display:inline-table}</style>";
+const ROLES: &str = "<style>k{display:table-column}j{display:table-column-group}t{display:table-caption}s{display:inline-table;text-decoration:none}</style>";
 
 #[test]
 fn tracks_constrain_shared_widths_and_paint_below_row_and_cell() {
@@ -135,7 +135,7 @@ fn orphan_tracks_in_an_inline_form_one_atomic_table() {
 #[test]
 fn ignored_column_descendants_cannot_claim_ids_links_ordinals_or_image_lookups() {
     let page = format!(
-        "{STYLE}{ROLES}<style>li{{display:list-item;list-style-type:decimal}}</style>\
+        "{STYLE}{ROLES}<style>li{{display:list-item;list-style-type:decimal;list-style-position:outside}}</style>\
         <g><j><div><li>bad</li><a id=same href=skip>bad<img></a></div>\
         <k><li>bad</li><img><a href=lost id=real>bad</a></k></j><r><li id=same><a href=x id=real><img alt=A></a></li></r></g>"
     );

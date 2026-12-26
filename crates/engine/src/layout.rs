@@ -8,10 +8,12 @@ mod display;
 pub use display::{Item, Paint, Rect};
 mod effect;
 mod flow;
+mod lines;
 mod shadow;
 pub(crate) use effect::ends_inside;
 pub use effect::{Case, Effect};
 use flow::Flow;
+pub use lines::{Lines, Stroke};
 pub use shadow::Shadow;
 pub(crate) use shadow::Silhouette;
 

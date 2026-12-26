@@ -71,6 +71,15 @@ impl<'a> Lines<'a> {
         self.record_content(wraps);
     }
 
+    /// Start an item's text with its marker. Nothing separates the two, and
+    /// white space from the markup after it adds no second gap.
+    pub fn lead(&mut self, edge: InlineBox<'a>, ordinal: i64, flow: &mut Flow<'_>) {
+        if let Some(span) = marker::inside(edge, ordinal) {
+            self.word_part(span, false, flow);
+            self.suppress_space = true;
+        }
+    }
+
     pub fn image(
         &mut self,
         image: Replacement<'a>,

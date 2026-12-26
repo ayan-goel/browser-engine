@@ -557,8 +557,10 @@ owner and the ordinary service builds separate.
   with one `inline`, one `list-item` and optional `flow` in any order.
   Keep this distinct inline mode through explicit inheritance. Blockify
   it on the document element, preserving the marker. Inherit `list-style-type` independently of
-  display, supporting disc, decimal and none. Keep styled fixture
-  `li` elements as ordinary blocks unless selected by CSS.
+  display. Support disc, circle, square, decimal, alphabetic and roman
+  types, both positions and the shorthand, and make `li` a
+  [list item by default](docs/decisions/252-list-inline.md). Refuse marker
+  images. Keep markers out of search, copying and link names.
   Accept [flow-root](docs/decisions/155-flow-root.md) alone or with
   one `block`, one `list-item` or both in any order. Preserve the
   independent inner mode and optional marker through explicit inheritance.
@@ -842,6 +844,8 @@ owner and the ordinary service builds separate.
   source letter's expansion. Indent only the first formatted line of a
   block container and count that advance in fitting, alignment and
   intrinsic widths. Count rendered scalars against the 4,096 run limit.
+  Draw solid [underlines, overlines and lines through text](docs/decisions/252-list-inline.md)
+  in the color of the box that declares them. Refuse other line styles.
   In styled horizontal lines, keep ordinary break opportunities first.
   With anywhere or break-word, split a still overflowing identifier or link
   between complete Latin clusters on a fresh line. Preserve combining marks,
@@ -929,6 +933,9 @@ owner and the ordinary service builds separate.
   and height deficits among rows without a definite height. Keep links,
   targets and row-major reading order.
   Accept `vertical-align` of top, middle, bottom or baseline on cells.
+  On inline boxes also accept sub, super, text-top, text-bottom, lengths
+  and percentages, [moving the box](docs/decisions/252-list-inline.md) from
+  its line's center. Inline top and bottom stay centered.
   Align baseline cells by their first line across the row where they
   start. Undeclared HTML cells take the value of their row, which is middle
   by default. Other cells start at the CSS initial value of baseline.
@@ -1516,6 +1523,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.05-lists.1 | 2026-12-25 | [Lists and inline text](docs/progress.md#lists-and-inline-text) gives every list its markers, draws lines along text, moves superscripts and subscripts, and aligns boxes as legacy HTML asks (M6, X1, R05–R09, S03, V01–V04). |
 | 1.04 | 2026-12-25 | [HTML tree, foreign content and sharp pages](docs/progress.md#html-tree-foreign-content-and-sharp-pages) registers 1,322 local observations. Development builds [optimize the interpreter](docs/decisions/161-service-seal.md#processor-limit-in-debug-builds) under an unchanged limit (M4, M6, X1, R01–R09, S03, V01). |
 | 1.03-crisp.1 | 2026-12-25 | [Sharp web pages](docs/progress.md#sharp-web-pages) draws page frames at the display's density inside unchanged ceilings and spreads the root or body background over the whole canvas (M4, M5, M7, D01, B01–B05, R03–R05, S02–S03, V01). |
 | 1.03-tree.2 | 2026-12-25 | [Foreign content and quirks](docs/progress.md#foreign-content-and-quirks) keeps a drawing as one empty box, reads text-only elements as text and follows eight named quirks (M6, R01–R05, R07–R09, X1, S01, S03, V01–V04). |

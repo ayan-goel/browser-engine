@@ -1,5 +1,8 @@
 use super::{Face, Font, FontError, Frame, PaintError, Painter, Rect};
-use crate::{font::Spacing, layout::Run};
+use crate::{
+    font::Spacing,
+    layout::{Lines, Run, Stroke},
+};
 
 pub(super) fn faces() -> Result<[Face<'static>; 8], FontError> {
     Ok([
@@ -109,18 +112,47 @@ impl Painter {
         if style.focused {
             frame.fill(clip.intersect(bounds), 0x0069ff40);
         }
+        // An underline and an overline lie beneath the letters, and a line
+        // through them on top. A stroke is at least one device pixel and at
+        // most one em, so all of them stay within the reach checked above.
+        let scale = frame.view.scale;
+        let thickness = |stroke: Stroke| {
+            stroke.thickness.map_or((size / 18.).round(), |css| {
+                (f64::from(css) * scale).round().min(size)
+            })
+        };
+        let lines = run.effect.as_ref().map_or(Lines::NONE, |e| e.lines);
+        let rule = |frame: &mut Frame, stroke: Stroke, y: f64, height: f64| {
+            let line = Rect {
+                y,
+                height,
+                ..bounds
+            };
+            frame.fill(clip.intersect(line), stroke.color.unwrap_or(style.color));
+        };
+        if style.underline {
+            let height = thickness(lines.under).max(1.);
+            let y = baseline + (size / 12.).round().max(1.);
+            rule(frame, lines.under, y, height);
+        }
+        if let Some(stroke) = lines.over {
+            let height = thickness(stroke).max(1.);
+            rule(
+                frame,
+                stroke,
+                snap(baseline - metrics.ascent) - height,
+                height,
+            );
+        }
         if style.stretch == 1. {
             frame.mask(clip, mask, snap(bounds.x), baseline, style.color);
         } else {
             frame.stretch_mask(clip, mask, (snap(bounds.x), baseline), &style, cancelled)?;
         }
-        if style.underline {
-            let line = Rect {
-                y: baseline + (size / 12.).round().max(1.),
-                height: (size / 18.).round().max(1.),
-                ..bounds
-            };
-            frame.fill(clip.intersect(line), style.color);
+        if let Some(stroke) = lines.through {
+            let height = thickness(stroke).max(1.);
+            let y = snap(baseline - metrics.ascent / 3. - height / 2.);
+            rule(frame, stroke, y, height);
         }
         Ok(())
     }

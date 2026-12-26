@@ -21,6 +21,7 @@ mod links;
 mod marker;
 mod picture;
 mod position;
+mod raise;
 mod replacement;
 mod ruby;
 mod run_in;

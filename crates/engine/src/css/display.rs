@@ -180,27 +180,3 @@ impl Display {
 }
 
 mod roles;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ListStyleType {
-    Disc,
-    Decimal,
-    None,
-}
-
-impl ListStyleType {
-    pub(super) fn parse(values: &[Token<'_>]) -> Option<Self> {
-        let [Name(s) | EscapedName(s)] = values else {
-            return None;
-        };
-        if escaped::matches(s, "disc") {
-            Some(Self::Disc)
-        } else if escaped::matches(s, "decimal") {
-            Some(Self::Decimal)
-        } else if escaped::matches(s, "none") {
-            Some(Self::None)
-        } else {
-            None
-        }
-    }
-}
