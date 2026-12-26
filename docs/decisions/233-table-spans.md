@@ -21,6 +21,9 @@ cell that does not fit becomes 1 × 1 and later cells may still use the
 remainder. Failing the whole document would let one attribute hide it.
 Ordinary cells cost nothing here because the DOM already bounds them.
 
+[ADR 261](261-automatic-spans.md) refines the original rule below for
+automatic tables. [Fixed tables](260-fixed-tables.md) retain all slots.
+
 Create a column only where a cell starts or a column box defines it.
 Browsers keep an empty track for the unused part of `colspan=100` above
 two cells. Dropping it avoids storage and spacing for nothing, at the

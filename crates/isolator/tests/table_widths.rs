@@ -64,3 +64,20 @@ fn fixed_tracks_ignore_later_text_and_preserve_hits() {
     assert_eq!(frame.hit_test(59, 26), None);
     assert_eq!(frame.hit_test(62, 26), Some("x"));
 }
+
+#[test]
+fn automatic_spans_preserve_the_following_link() {
+    let page = "<!doctype html><style>body{margin:0}td{padding:0}table{border-spacing:0}</style>\
+        <table width=200><col width=25%><col><col style='background:lime'>\
+        <tr><td colspan=2>left<td><a href=x>next</a></table>\
+        <table width=200><tr><td width=60>a<td width=10%>b<td>c\
+        <tr><td colspan=2>a heading that wraps over many short words<td>d</table>";
+    for mask in 0..4 {
+        for offset in [0, 15, 40] {
+            draw(page, mask, offset);
+        }
+    }
+    let frame = draw(page, 0, 0);
+    assert_eq!(frame.hit_test(49, 8), None);
+    assert_eq!(frame.hit_test(51, 8), Some("x"));
+}

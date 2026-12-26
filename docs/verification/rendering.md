@@ -1939,7 +1939,9 @@ isolator test. Require every [original case](../../tests/compat/table_widths.md)
 the [table spans](../../tests/compat/table_spans.md) and the whole engine suite.
 Run `cargo test --locked --offline -p engine --test fixed_tables` for the
 [fixed cases](../../tests/compat/table_widths.md#fixed-tables). The same
-isolator test covers automatic and fixed tables.
+isolator test covers automatic and fixed tables. Include
+`cargo test --locked --offline -p engine --test table_widths --test table_borders`
+for [automatic spanning cells](../../tests/compat/table_widths.md#automatic-spanning-cells).
 
 ## Page details
 

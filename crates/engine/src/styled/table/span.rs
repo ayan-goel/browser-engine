@@ -114,10 +114,10 @@ impl Slots {
     pub(super) fn assign(
         &mut self,
         groups: &mut [Group<'_>],
-        declared: usize,
+        declared: &mut columns::Columns<'_>,
         fixed: bool,
     ) -> usize {
-        let mut columns = declared;
+        let mut columns = 0;
         let mut spanning = false;
         for group in &mut *groups {
             let mut open: Vec<Open> = Vec::new();
@@ -165,39 +165,22 @@ impl Slots {
         }
         // Fixed layout shares space even with slots under a span that have
         // no cell of their own. Their allocation was charged above.
-        if spanning && !fixed {
-            columns = compact(groups, declared);
+        if fixed {
+            columns.max(declared.count())
+        } else if spanning || declared.count() > columns {
+            declared.compact(groups, columns)
+        } else {
+            columns
         }
-        columns
     }
-}
-
-// A column exists only where a cell originates or a column box defines it.
-// Dropping the others keeps `colspan=1000` above two cells at two tracks,
-// with no storage, spacing or share of the width for the remainder.
-fn compact(groups: &mut [Group<'_>], declared: usize) -> usize {
-    let cells = groups.iter().flat_map(|g| &g.rows).flat_map(|r| &r.cells);
-    let mut starts: Vec<usize> = (0..declared).chain(cells.map(|c| c.span.column)).collect();
-    starts.sort_unstable();
-    starts.dedup();
-    for cell in groups
-        .iter_mut()
-        .flat_map(|g| &mut g.rows)
-        .flat_map(|r| &mut r.cells)
-    {
-        let first = starts.partition_point(|&s| s < cell.span.column);
-        let end = starts.partition_point(|&s| s < cell.span.end());
-        cell.span.column = first;
-        cell.span.wide = cell.span.columns > 1;
-        cell.span.columns = end - first;
-    }
-    starts.len()
 }
 
 /// Settle narrower spans first, so a wide heading only adds what its
 /// columns still lack. A deficit is divided as a table's own width is.
 pub(super) fn widen(tracks: &mut [Track], mut cells: Vec<(Span, Track)>, gap: f64) {
-    cells.sort_by_key(|(span, _)| span.columns);
+    // Resolve equal spans in column order so exchanging two rows cannot
+    // change which overlapping span assigns its percentage first.
+    cells.sort_by_key(|(span, _)| (span.columns, span.column));
     for (span, bounds) in cells {
         let tracks = &mut tracks[span.range()];
         let inner = gap * (span.columns - 1) as f64;
@@ -211,12 +194,19 @@ pub(super) fn widen(tracks: &mut [Track], mut cells: Vec<(Span, Track)>, gap: f6
                 width.max = width.max.max(width.min);
             }
         }
+        // A percentage column can have a large intrinsic width but a small
+        // share of this span. Its old maximum cannot pay another track's
+        // deficit. Resolve the shares again at the span's width.
         let max: f64 = tracks.iter().map(|t| t.max).sum();
-        if bounds.max - inner > max {
-            for (track, width) in
-                std::iter::zip(track::divide(tracks, bounds.max - inner), &mut *tracks)
-            {
-                width.max = width.max.max(track);
+        if bounds.max - inner > max || tracks.iter().any(|t| t.has_percent) {
+            let target = bounds.max - inner;
+            let sizes = track::preferred(tracks, target, bounds.fixed);
+            for (track, width) in std::iter::zip(sizes, &mut *tracks) {
+                // A soft line can wrap across declared columns. Only a
+                // declared span or the minimum above can enlarge a length.
+                if bounds.fixed || !width.fixed || width.has_percent {
+                    width.max = width.max.max(track);
+                }
             }
         }
     }
@@ -226,17 +216,17 @@ pub(super) fn widen(tracks: &mut [Track], mut cells: Vec<(Span, Track)>, gap: f6
 /// without one, by their content.
 fn share_percent(tracks: &mut [Track], wanted: f64) {
     let known: f64 = tracks.iter().map(|t| t.percent).sum();
-    let open = tracks.iter().filter(|t| t.percent == 0.);
+    let open = tracks.iter().filter(|t| !t.has_percent);
     let (count, content) = open.fold((0., 0.), |(n, sum), t| (n + 1., sum + t.max));
     if wanted <= known || count == 0. {
         return;
     }
-    for track in tracks.iter_mut().filter(|t| t.percent == 0.) {
+    for track in tracks.iter_mut().filter(|t| !t.has_percent) {
         let part = if content > 0. {
             track.max / content
         } else {
             1. / count
         };
-        track.percent = (wanted - known) * part;
+        track.set_percent((wanted - known) * part);
     }
 }

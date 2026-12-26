@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.12.5 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.13 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -956,6 +956,19 @@ owner and the ordinary service builds separate.
   Align baseline cells by their first line across the row where they
   start. Undeclared HTML cells take the value of their row, which is middle
   by default. Other cells start at the CSS initial value of baseline.
+  In [automatic layout](docs/decisions/261-automatic-spans.md), let a spanning cell's longest word widen any
+  covered column. When its text can wrap, do not enlarge a declared
+  length just to keep the whole line together. A length declared on
+  the spanning cell still contributes to the preferred width. In
+  automatic layout reserve tracks where cells begin or where columns
+  have positive widths. When dropping other tracks, preserve the column
+  backgrounds, anchors and border ownership of the remaining grid.
+  Resolve equal spans from left to right. Resolve percentage shares
+  against each span's requested width before testing for a shortage.
+  Keep a zero percentage share distinct from an unconstrained column
+  when distributing surplus width in automatic layout. For a wrapping
+  span without a declared length, measure preferred content before
+  resolving percentage columns against the final table width.
   Cascade non-inherited `table-layout` as auto or fixed. For
   [fixed tables](docs/decisions/260-fixed-tables.md) with a declared width,
   honor column declarations first, then first-row cells. Share remaining
@@ -1552,6 +1565,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.13 | 2026-12-26 | [Automatic spanning cells](docs/progress.md#automatic-spanning-cells) preserve column lengths under wrapping text and remeasure both offline paint pauses (M4, M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.12.5 | 2026-12-26 | [Forms and tables verification](docs/progress.md#forms-and-tables-verification) records full Linux and Mac results on the same tree, including the disk interruption (M4, M6, S03, V01–V04). |
 | 1.12.4 | 2026-12-26 | [Signed host diagnostics](docs/progress.md#signed-host-diagnostics) identify failed assertions by test source location without forwarding runtime text (M2, M4, P01–P04, S01, V01). |
 | 1.12.3 | 2026-12-26 | [Composition listener timing](docs/progress.md#composition-listener-timing) requires a quiet interval for each loopback check (M4, A03, S01–S02, V01). |

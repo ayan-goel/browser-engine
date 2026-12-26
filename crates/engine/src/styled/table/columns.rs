@@ -29,7 +29,7 @@ fn declared(style: &Computed) -> Track {
     };
     match style.width() {
         Length::Px(px) => (track.max, track.fixed) = (limits.fit(px), true),
-        Length::Percent(percent) => track.percent = percent.clamp(0., 100.),
+        Length::Percent(percent) => track.set_percent(percent),
         _ => {}
     }
     track
@@ -68,35 +68,78 @@ impl<'a> Columns<'a> {
         self.count
     }
 
+    pub fn constrain(&self, tracks: &mut [Track], fixed: bool) {
+        self.constraints(fixed, |index, wish| tracks[index].meet(wish));
+    }
+
     /// A group without children is itself a column. With children only
     /// an absolute width in automatic layout can supply a missing width.
-    pub fn constrain(&self, tracks: &mut [Track], fixed: bool) {
+    fn constraints(&self, fixed: bool, mut apply: impl FnMut(usize, Track)) {
         #[derive(Clone, Copy)]
         enum Column {
             Implicit,
             Automatic,
             Declared,
         }
-        let mut columns = vec![Column::Implicit; tracks.len()];
+        let mut columns = vec![Column::Implicit; self.count];
         for layer in &self.tracks {
+            // Preserve an empty layer for its anchor without letting its
+            // width become a constraint on the following column.
+            if layer.range.is_empty() {
+                continue;
+            }
             let index = layer.range.start;
             columns[index] = if layer.owner.style.width() == Length::Auto {
                 Column::Automatic
             } else {
                 Column::Declared
             };
-            tracks[index].meet(declared(layer.owner.style));
+            apply(index, declared(layer.owner.style));
         }
         for layer in &self.groups {
             let wish = declared(layer.owner.style);
             for index in layer.range.clone() {
                 match columns[index] {
-                    Column::Implicit => tracks[index].meet(wish),
-                    Column::Automatic if !fixed && wish.fixed => tracks[index].meet(wish),
+                    Column::Implicit => apply(index, wish),
+                    Column::Automatic if !fixed && wish.fixed => apply(index, wish),
                     _ => {}
                 }
             }
         }
+    }
+
+    /// Empty, unsized columns under a span do not introduce extra gaps.
+    /// Map all ranges together before collapsed borders and paint see them.
+    pub fn compact(&mut self, groups: &mut [Group<'_>], columns: usize) -> usize {
+        // Each position comes from a column box, a cell or an already
+        // charged span slot. One prefix count per column avoids a dense
+        // row-by-column grid even for a large rowspan.
+        let mut offsets = vec![0; columns.max(self.count) + 1];
+        self.constraints(false, |index, wish| {
+            if wish.max > 0. || wish.percent > 0. {
+                offsets[index + 1] = 1;
+            }
+        });
+        let cells = groups.iter().flat_map(|g| &g.rows).flat_map(|r| &r.cells);
+        for cell in cells {
+            offsets[cell.span.column + 1] = 1;
+        }
+        for i in 1..offsets.len() {
+            offsets[i] += offsets[i - 1];
+        }
+        for layer in self.groups.iter_mut().chain(&mut self.tracks) {
+            layer.range = offsets[layer.range.start]..offsets[layer.range.end];
+        }
+        self.count = offsets[self.count];
+        let rows = groups.iter_mut().flat_map(|g| &mut g.rows);
+        for cell in rows.flat_map(|row| &mut row.cells) {
+            let span = &mut cell.span;
+            let first = offsets[span.column];
+            span.wide = span.columns > 1;
+            span.columns = offsets[span.end()] - first;
+            span.column = first;
+        }
+        offsets[columns].max(self.count)
     }
 
     /// Groups first. Each list is ordered by disjoint column ranges.

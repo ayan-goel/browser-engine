@@ -11,11 +11,19 @@ pub(in crate::styled) struct Track {
     pub max: f64,
     /// A length was declared, so surplus goes to other columns first.
     pub fixed: bool,
-    /// Share of the table, 0 to 100. Zero means none was declared.
+    /// A zero share of a spanning percentage still makes the column
+    /// ineligible for flexible surplus in automatic layout.
+    pub has_percent: bool,
+    /// Share of the table, 0 to 100.
     pub percent: f64,
 }
 
 impl Track {
+    pub fn set_percent(&mut self, percent: f64) {
+        self.has_percent = true;
+        self.percent = percent.clamp(0., 100.);
+    }
+
     /// Take in one more cell of the same column. A declared width stays,
     /// even beside a cell whose text would like more.
     pub fn meet(&mut self, cell: Self) {
@@ -27,6 +35,7 @@ impl Track {
         }
         .max(self.min);
         self.fixed |= cell.fixed;
+        self.has_percent |= cell.has_percent;
         self.percent = self.percent.max(cell.percent);
     }
 }
@@ -76,7 +85,7 @@ pub(super) fn divide(tracks: &[Track], target: f64) -> Vec<f64> {
     // column. The used widths lie between the two around the target.
     let step = |level: usize, track: &Track| match level {
         0 => track.min,
-        _ if track.percent > 0. => base(track, target),
+        _ if track.has_percent => base(track, target),
         2 if track.fixed => track.max,
         3 => track.max,
         _ => track.min,
@@ -104,10 +113,10 @@ pub(super) fn divide(tracks: &[Track], target: f64) -> Vec<f64> {
         let sum: f64 = weights.iter().sum();
         (sum > 0.).then_some((weights, sum))
     };
-    let plain = |t: &Track| t.percent == 0. && !t.fixed;
+    let plain = |t: &Track| !t.has_percent && !t.fixed;
     let (weights, sum) = weigh(&|t| if plain(t) { t.max } else { 0. })
         .or_else(|| weigh(&|t| f64::from(plain(t))))
-        .or_else(|| weigh(&|t| if t.percent == 0. { t.max } else { 0. }))
+        .or_else(|| weigh(&|t| if !t.has_percent { t.max } else { 0. }))
         .or_else(|| weigh(&|t| t.percent))
         .unwrap_or_else(|| (vec![1.; tracks.len()], tracks.len().max(1) as f64));
     let surplus = (target - below).max(0.);
@@ -116,4 +125,23 @@ pub(super) fn divide(tracks: &[Track], target: f64) -> Vec<f64> {
         .zip(weights)
         .map(|(t, weight)| step(3, t) + surplus * (weight / sum))
         .collect()
+}
+
+/// An unsized column takes the span's flexible surplus first. When
+/// only lengths and percentages remain, a wrapping span can grow its
+/// percentage columns before resolving the table's final width.
+pub(super) fn preferred(tracks: &[Track], target: f64, definite: bool) -> Vec<f64> {
+    if definite
+        || tracks.iter().any(|t| !t.fixed && !t.has_percent)
+        || !tracks.iter().any(|t| t.has_percent)
+    {
+        return divide(tracks, target);
+    }
+    let mut natural = tracks.to_vec();
+    for track in natural.iter_mut().filter(|t| t.has_percent) {
+        track.has_percent = false;
+        track.percent = 0.;
+        track.fixed = false;
+    }
+    divide(&natural, target)
 }

@@ -134,7 +134,9 @@ from declarations and the first row, retaining measurements for captions
 and atomic descendants. A [table cursor](../../crates/engine/src/styled/table/place.rs)
 resumes after each cell to give siblings shared column widths and row
 heights. [Column ranges](../../crates/engine/src/styled/table/columns.rs)
-constrain shared tracks and place their backgrounds. The
+constrain shared tracks and place their backgrounds. They remap cell
+and column boundaries together when [automatic spans](../decisions/261-automatic-spans.md)
+leave empty columns. The
 [caption cursor](../../crates/engine/src/styled/table/captions.rs)
 suspends the grid while formatting top captions. Inline grids use
 the atomic scene queue. See [ADR 172](../decisions/172-table-flow.md)

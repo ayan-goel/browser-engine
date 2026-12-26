@@ -29,7 +29,8 @@ where browsers agree with it.
   group supplies one implicit column and can give it a percentage too.
   [Revision 1.12.1](../progress.md#column-groups) corrects the earlier
   rule that copied group percentages to every auto-width child.
-- A cell over several columns shares what they lack by the same rule. If only
+- A cell over several columns shares what they lack by the same rule,
+  with [ADR 261](261-automatic-spans.md) handling percentages and wrapping. If only
   its first column holds other cells, its width does not fix that column.
 
 A declared cell width may now shrink to the longest word. CSS 2.2 calls it a

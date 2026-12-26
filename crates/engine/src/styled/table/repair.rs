@@ -92,7 +92,7 @@ pub(super) fn collect<'a>(
             let style = &input.styles[&entry.id];
             let model = style.separation();
             let fixed = model.fixed && style.width() != Length::Auto;
-            let columns = slots.assign(&mut groups, declared.count(), fixed);
+            let columns = slots.assign(&mut groups, &mut declared, fixed);
             let cells = groups.iter().flat_map(|g| &g.rows).flat_map(|r| &r.cells);
             for cell in cells.chain(&captions) {
                 if !cell.content.is_empty() {

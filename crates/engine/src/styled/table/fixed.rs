@@ -64,7 +64,7 @@ impl Cell<'_> {
                 track.fixed = true;
             }
             Length::Percent(percent) => {
-                track.percent = percent.clamp(0., 100.);
+                track.set_percent(percent);
                 // A single content-box cell adds its edges to the percentage.
                 // Across a span Chrome divides the percentage alone.
                 if self.span.columns == 1

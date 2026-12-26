@@ -141,3 +141,24 @@ fn enormous_spacing_stays_finite() {
             .all(|r| r.x.is_finite() && r.y.is_finite())
     );
 }
+
+#[test]
+fn compacted_column_layers_keep_color_and_anchors() {
+    for border in ["separate", "collapse"] {
+        let table = |middle: &str, span| {
+            render(
+                &format!(
+                    "<table style='width:100px;border-spacing:4px;border-collapse:{border}'>\
+                     <col style='background:lime'>{middle}<col id=last style='background:blue'>\
+                     <tr style='height:20px'><td colspan={span}>A</td><td>B</td></tr></table>"
+                ),
+                160.,
+            )
+        };
+        let compact = table("<col id=empty style='background:black'>", 2);
+        let plain = table("", 1);
+        assert_eq!(compact.anchors["empty"], compact.anchors["last"]);
+        assert_eq!(compact.anchors["last"], plain.anchors["last"]);
+        assert!(pixels(&compact, 160, 50) == pixels(&plain, 160, 50));
+    }
+}

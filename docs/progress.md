@@ -8,6 +8,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Automatic spanning cells
+
+**2026-12-26 · Revision 1.13 · M4, M6 · R05–R06, R08–R09, X1, S03, V01–V04**
+
+[ADR 261](decisions/261-automatic-spans.md) drops unused, unsized
+columns and preserves declared lengths under wrapping headings. In a
+400 px table a 60 px column had grown to 316.125 px. Treating every
+percentage as flexible while measuring headings fixed four cases but
+broke seven others. Give unsized columns the space first.
+
+On Linux, 62 of 2,500 generated automatic tables differed from Chrome
+at `690a143e`, including the 16 already reported. All 2,500 now agree.
+Another 2,000 samples with different seeds also agreed. In total, 15,905
+cell starts across 4,253 distinct tables and repeats were compared. Each
+first word had to start within 0.1 CSS px of Chrome at a 600 px viewport.
+The allowance covers fractional layout rounding. Sampled tables had one
+to four columns and up to three rows, with mixed widths, spacing, padding,
+groups and spans. All 1,200 fixed samples still agreed. These are
+exploratory measurements outside the committed compatibility counts.
+
+All 64 focused native tests, ten isolated tests and targeted Clippy passed
+on Linux. The first paint run missed both fills. Following
+[ADR 071](decisions/071-paint-checkpoint.md), the new fixed observations
+gave 19,520 then 52,160 pixels in v2 and 19,200 then 51,840 in v4.
+All seven release isolator tests passed with unchanged criteria.
+Full checks on both hosts remain open. Public loading stays off.
+
 ## Forms and tables verification
 
 **2026-12-26 · Revision 1.12.5 · M4, M6 · S03, V01–V04**

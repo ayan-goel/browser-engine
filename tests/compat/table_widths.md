@@ -31,3 +31,15 @@ one Chrome layout unit (1/64 px). The [guest test](../../crates/isolator/tests/t
 checks complete v4 replies with all four style masks at three offsets and
 link hits either side of a column edge. These regressions add no rows
 to the 35 automatic cases.
+
+## Automatic spanning cells
+
+[Native regressions](../../crates/engine/tests/table_widths/spanning.rs)
+cover wrapping and unbreakable headings, empty tracks, equal spans in both
+row orders, percentages of different bases, zero shares and surplus.
+[Paint checks](../../crates/engine/tests/table_borders/controls.rs)
+compare separated and collapsed tables before and after adding a covered
+column and require both anchors. The [isolated renderer](../../crates/isolator/tests/table_widths.rs)
+must agree with native output for all four style masks and three offsets,
+with the link at the compacted column boundary. These are supplementary
+checks outside the 35 original width cases.

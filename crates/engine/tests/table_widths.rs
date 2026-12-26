@@ -68,3 +68,6 @@ fn hostile_widths_stay_finite() {
         assert!(scene.runs.iter().all(|run| run.x.is_finite()), "{size}");
     }
 }
+
+#[path = "table_widths/spanning.rs"]
+mod spanning;

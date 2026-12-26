@@ -191,6 +191,13 @@ Move the first pause in each protocol 3,000 units earlier to 7,140,000
 and 7,157,000 to allow more room on both sides. Keep the 5,000-unit
 second slice, full white suffix, single attempt and runtime limits.
 
+[Automatic spanning cells](../progress.md#automatic-spanning-cells) moved
+both first observations before the fill on Linux. The v2 diagnostic at
+7,208,000 found 162 then 19,520 pixels. V4 at 7,225,000 found 158 then
+19,200. Start at the second observed point in each protocol, 7,213,000
+and 7,230,000. Both points are inside the fill with room for the same
+5,000-unit second slice. Preserve every surface and lifetime check.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

@@ -165,7 +165,7 @@ impl<'a> Cell<'a> {
             if !caption {
                 track.fixed = matches!(width, Length::Px(_));
                 if let Length::Percent(percent) = width {
-                    track.percent = percent.clamp(0., 100.);
+                    track.set_percent(percent);
                 }
             }
         }
