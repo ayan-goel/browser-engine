@@ -201,6 +201,12 @@ impl Computed {
 
     // Closing a block needs only this side. Carrying it across the subtree
     // would widen the pending visit for every sibling.
+    /// Padding and borders on both sides.
+    pub(crate) fn horizontal_inset(&self, basis: f64) -> f64 {
+        let (_, padding) = self.block_edges(basis);
+        padding.left + padding.right + self.border_width.left + self.border_width.right
+    }
+
     pub(crate) fn bottom_margin(&self) -> Length {
         self.geometry()
             .units

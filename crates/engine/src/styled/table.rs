@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 mod captions;
 pub(super) use captions::Captions;
+mod beside;
 mod cells;
 mod collapse;
 mod columns;

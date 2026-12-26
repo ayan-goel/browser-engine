@@ -1,6 +1,7 @@
 //! Continue below an opened box with the formatter that owns its children.
 use super::*;
 
+#[inline(never)]
 pub(super) fn descend<'a>(
     contexts: &mut Contexts<'a>,
     parent: visit::Entry<'a>,
@@ -25,6 +26,7 @@ pub(super) fn descend<'a>(
     }
     if matches!(&node.kind, NodeKind::Element { name, .. } if name == "br") {
         lines.finish(flow, Some(style.line_height));
+        flow.clear_floats(style.clears(), Default::default());
     }
     if style.display.is_flex() || tracks {
         if let Some(probe) = probe {

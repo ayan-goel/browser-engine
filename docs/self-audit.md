@@ -28,8 +28,8 @@ all of it, so this is a review, not independent assurance.
 - A worker that sees its owner's pipe close has 20 ms to end cleanly. On a
   badly stalled machine it could report a failure instead, and the service then
   admits no more pages until the app restarts. It fails closed.
-- A page that names more than 64 pictures is refused whole. That is safe, and
-  too strict for everyday pages. Leaving out the surplus needs its own change.
+- A page that names more than 64 pictures was refused whole. That was safe and
+  too strict. [ADR 255](decisions/255-beside-floats.md) now leaves out the surplus.
 - The broker library still offers a path that trusts Mozilla's roots without
   revocation or receipts. Only in-memory test peers can drive it, and no
   program that ships holds sockets for it.

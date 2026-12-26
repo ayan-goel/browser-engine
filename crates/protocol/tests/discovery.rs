@@ -48,8 +48,14 @@ fn reject_unsupported_policy_and_excessive_reference_counts() {
         .map(|i| format!("<img src='{i}.png'>"))
         .collect::<String>();
     assert_eq!(scan(&source, Phase::Images).unwrap().len(), 64);
-    source.push_str("<img src=excess.png>");
-    assert!(scan(&source, Phase::Images).is_err());
+    // Surplus pictures are left out in document order. Surplus sheets are not.
+    source.push_str("<img src=excess.png><img src=0.png>");
+    let names = scan(&source, Phase::Images).unwrap();
+    assert!(names.len() == 64 && names[63] == "63.png");
+    let sheets = (0..65)
+        .map(|i| format!("<link rel=stylesheet href='{i}.css'>"))
+        .collect::<String>();
+    assert!(scan(&sheets, Phase::Sheets).is_err());
 }
 
 #[test]

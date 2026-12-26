@@ -75,11 +75,16 @@ impl References {
         name.len() <= MAX_NAME && path(name)
     }
 
+    /// Whether another name would exceed what one document may ask for.
+    pub fn full(&self) -> bool {
+        self.names.len() >= MAX_NAMES
+    }
+
     pub fn add(&mut self, name: &str) -> Result<(), Error> {
         if !Self::eligible(name) || self.names.iter().any(|n| n == name) {
             return Err(Error::Malformed);
         }
-        if self.names.len() >= MAX_NAMES {
+        if self.full() {
             return Err(Error::Limit);
         }
         self.names.push(name.to_owned());

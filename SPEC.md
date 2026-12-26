@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.07 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.08-floats.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -695,7 +695,7 @@ owner and the ordinary service builds separate.
   each source scalar, and keep the source for every text consumer.
   In styled fixtures accept [`::before` and `::after`](docs/decisions/242-generated-content.md)
   after a selector's subject. Cascade `content` as none, normal or up to
-  16 strings, `attr(name)` and `counter(name)` pieces, and `clear` as none or both. Reject
+  16 strings, `attr(name)` and `counter(name)` pieces, and `clear` for [either side or both](docs/decisions/255-beside-floats.md). Reject
   other values as a unit. Resolve `counter-reset`, `counter-increment` and
   decimal `counter(name)` in document order with at most 64 active
   counters. Limit a document to 8,192 generated boxes and
@@ -828,6 +828,8 @@ owner and the ordinary service builds separate.
   empty ordinary blocks without a separating edge, height or line, and
   [between a parent and its first and last child](docs/decisions/254-joined-margins.md).
   Start a box that clears floats below them or at its margin, never both.
+  Place tables, block pictures and independent boxes [beside floats](docs/decisions/255-beside-floats.md)
+  where they fit, and never over them.
   Keep the entire principal box of a linked flow root hittable.
   In horizontal LTR flow align each finished line within the block's
   content interval after float exclusions. Leave start and left at the
@@ -1442,7 +1444,7 @@ scripts and malformed messages end in a killed or exited, reaped worker.
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
 | Fixture IPC v1 | 32-byte header, 16 KiB HTML plus 1–4,096 CSS px width, 64 KiB reply payload, absolute geometry up to 1,048,576 CSS px, 5 s worker runtime |
 | Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
-| Page IPC v4 | 32-byte header, 1 MiB request payload including 64 KiB HTML and the v2 resource records, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
+| Page IPC v4 | 32-byte header, 1 MiB request payload including 64 KiB HTML and the v2 resource records, the first 64 parts of a page with surplus pictures left out, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | macOS fixture worker (v1–v4) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | macOS broker child | 3 CPU seconds and 256 MiB resident memory per document, no file growth |
@@ -1528,6 +1530,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.08-floats.1 | 2026-12-26 | [Boxes beside floats](docs/progress.md#boxes-beside-floats) places tables, pictures and independent boxes next to floats, clears one side, and leaves out pictures past the 64th instead of refusing the page (M4, M6, X1, N03, R05–R06, R08–R09, S03, V01–V04). |
 | 1.07 | 2026-12-26 | [Refusals, limits and a second audit pass](docs/progress.md#refusals-limits-and-a-second-audit-pass) shows malformed requests refused and page limits held on the signed offline path, and keeps Rust 1.88.0 (M4, N02–N03, S01–S04, V01–V04). |
 | 1.06-margins.1 | 2026-12-26 | [Joined margins](docs/progress.md#joined-margins) lets parents share margins with their first and last child, as browsers do, and corrects boxes that clear floats (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.05 | 2026-12-25 | [Lists and a safer script engine](docs/progress.md#lists-and-a-safer-script-engine) registers 1,412 local observations and joins the engine advisory fix (M5, M6, J01–J03, X1, R05–R09, S01–S04). |

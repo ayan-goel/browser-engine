@@ -46,11 +46,14 @@ impl Manifest {
         Ok(())
     }
 
-    pub fn accept(&mut self, id: Operation, names: References) -> Result<(), Error> {
+    pub fn accept(&mut self, id: Operation, mut names: References) -> Result<(), Error> {
         if self.pending != Some(id) {
             return Err(Error::Unauthorized);
         }
-        if names.names.len() > 64 - self.seen.len() {
+        let room = 64 - self.seen.len();
+        // Sheets already used some of the 64 places. The scan cannot know
+        // about one that was left out, so drop surplus pictures here.
+        if self.complete == 0 && names.names.len() > room {
             return Err(Error::Limit);
         }
         let mut additions = BTreeSet::new();
@@ -62,6 +65,8 @@ impl Manifest {
                 return Err(Error::Malformed);
             }
         }
+        names.names.truncate(room);
+        additions.retain(|name| names.names.contains(name));
         self.seen.append(&mut additions);
         self.pending = None;
         self.complete += 1;

@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Boxes beside floats
+
+**2026-12-26 · Revision 1.08-floats.1 · M4, M6 · X1, N03, R05–R06, R08–R09, S03, V01–V04**
+
+Main reached `77d5fb8` with both full suites green: 1,700 Linux tests and
+1,705 on Apple Silicon, none ignored, and all 36 Mac tasks.
+
+[ADR 255](decisions/255-beside-floats.md) lets tables, pictures, clipping boxes
+and flexible rows stand beside floats, supports `clear` on either side, and keeps a
+page whose pictures exceed the 64 places. A separate matrix fixes
+[39 original pages](../tests/compat/beside_floats.md) that Chrome places alike. On
+700 random pages the differences fell from 251 to 16.
+
 ## Refusals, limits and a second audit pass
 
 **2026-12-26 · Revision 1.07 · M4 · N02–N03, S01–S04, V01–V04**

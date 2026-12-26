@@ -14,6 +14,8 @@ mod calc;
 #[cfg(test)]
 mod calc_tests;
 mod cascade;
+mod clear;
+pub(crate) use clear::Sides;
 mod color;
 #[cfg(test)]
 mod color_tests;

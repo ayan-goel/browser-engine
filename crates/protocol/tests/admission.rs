@@ -55,8 +55,8 @@ fn missing_names_and_wire_overhead_consume_the_same_budget() {
     let names = |n| References {
         names: (0..n).map(|i| format!("img{i}")).collect(),
     };
-    assert_eq!(p.accept(op, names(64)), Err(Error::Limit));
-    p.accept(op, names(63)).unwrap();
+    // The omitted sheet took one of 64 places, so the last picture is dropped.
+    p.accept(op, names(64)).unwrap();
     for n in 0..62 {
         p.omit(&format!("img{n}")).unwrap();
     }

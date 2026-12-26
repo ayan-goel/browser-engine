@@ -1,5 +1,5 @@
 use super::*;
-use crate::css::ListStyleType;
+use crate::css::{ListStyleType, Sides};
 
 pub(super) struct Entry<'a> {
     pub input: &'a Input<'a>,
@@ -15,6 +15,7 @@ pub(super) struct Entry<'a> {
 }
 
 impl<'a> Entry<'a> {
+    #[inline(never)]
     pub fn open(
         self,
         contexts: &mut Contexts<'a>,
@@ -42,10 +43,9 @@ impl<'a> Entry<'a> {
         let clipping = !item && style.clips_block();
         // Contain the floats: this box and its parent's height both continue
         // below the lowest one.
-        let clearing = style.clears() && flow.floats.is_some();
-        if (clipping || style.display.independent()) && !clearing {
-            flow.contain_floats();
-        }
+        let clearing = flow.floating().meets(style.clears());
+        // Such a box contains its own floats and never overlaps outer ones.
+        let apart = !item && (clipping || style.display.independent());
         let measuring = probe.is_some() || flow.atomic.probe.is_some();
         let independent =
             root || clipping || style.positioned() || style.display.independent() || item;
@@ -58,12 +58,17 @@ impl<'a> Entry<'a> {
         } else {
             let leading = boxes::Leading {
                 input,
-                floats: flow.floats.is_some() && !clearing,
+                floats: if clearing {
+                    Sides::NONE
+                } else {
+                    flow.floating()
+                },
             };
             boxes::Ahead::Joins(leading.margins(id, style, flow.block.width))
         };
+        let margins = ahead.with(style, flow.block.width);
         if clearing {
-            flow.clear_floats(ahead.with(style, flow.block.width));
+            flow.clear_floats(style.clears(), margins);
         }
         // A grid item closes with its row, once its height is known.
         let group = (!item && !measuring)
@@ -79,13 +84,32 @@ impl<'a> Entry<'a> {
         }
         let fit = item && grid::fits_content(style);
         let mut dimensions = flow.block.dimensions(style, phase);
+        let mut room = floats::Beside::default();
+        if apart && flow.floats.is_some() {
+            let inset = style.horizontal_inset(flow.block.width);
+            let least = style.width_range(Some(flow.block.width)).min;
+            let width = dimensions.0.unwrap_or(least) + inset;
+            room = flow.beside(
+                style,
+                floats::Need {
+                    margins,
+                    height: None,
+                    fits: &|space| width <= space,
+                },
+            );
+            if room.narrows() {
+                let fill = || room.fill(style, flow.block.width);
+                dimensions.0 = Some(dimensions.0.unwrap_or_else(fill));
+            }
+        }
         dimensions.0 = used_width.or(dimensions.0);
         if fit && flow.atomic.probe.is_none() && probe.is_none() {
             dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
         }
         let (mut start, mut child) =
             BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, ahead);
-        if !item {
+        start.pass(&mut child, &flow.block, style, &room);
+        if !item && !room.narrows() {
             start.share_spare(&mut child, &flow.block, style, share);
         }
         if let Some(port) = contexts.ports.last_mut() {
@@ -118,6 +142,9 @@ impl<'a> Entry<'a> {
             let own = marker::emit(flow, start.left, style, link, number);
             lines.marker = marker::Outside::join(lines.marker, own);
         }
+        if room.outer.is_some() {
+            pending.push(Visit::Floats(room.outer));
+        }
         // Restore the block's alignment and tab grid together after the child.
         pending.push(Visit::Close(start, parent, contexts.block_style, link));
         if flow.atomic.probe.is_some() && (style.positioned() || style.display.is_grid() || fit) {
@@ -138,97 +165,6 @@ impl<'a> Entry<'a> {
             contexts
                 .ports
                 .push(overflow::Port::open(contexts, flow, id, style));
-        }
-    }
-}
-
-impl Entry<'_> {
-    pub fn control(
-        self,
-        lines: &mut Lines<'_>,
-        flow: &mut Flow<'_>,
-        face: form::Face<'_>,
-        probe: Option<table::Probe>,
-    ) {
-        lines.finish(flow, None);
-        lines.marker = None;
-        let style = self.style;
-        let edge = InlineBox::new(flow, style, self.link, self.id_attr);
-        let (width, height) = face.size(style, flow, Phase::new(flow, probe));
-        // Intrinsic passes need the whole margin box but no display items.
-        if let Some(intrinsic) = flow.atomic.probe.as_mut() {
-            let widths = atomic::Widths::replaced(width, edge);
-            intrinsic.widths.include(widths);
-            return;
-        }
-        if probe.is_some() {
-            let width = Phase::new(flow, probe).replaced(style, width);
-            lines.widest = lines
-                .widest
-                .max(flow.block.x + edge.left() + width + edge.right());
-            return;
-        }
-        flow.contain_floats();
-        let (mut start, mut child) = BoxStart::open(
-            &mut flow.block,
-            style,
-            &flow.scene,
-            (Some(width), Some(height)),
-            boxes::Ahead::Separate,
-        );
-        start.share_spare(&mut child, &flow.block, style, self.share);
-        edge.locate(&mut flow.scene, start.y);
-        let bounds = Rect {
-            x: child.x,
-            y: child.y,
-            width,
-            height,
-        };
-        if let Some(number) = self.ordinal {
-            marker::emit(flow, start.left, style, self.link, number);
-        }
-        let rect = start
-            .finish(child, &mut flow.block, style, &mut flow.scene)
-            .expect("controls have independent boxes");
-        let first = flow.scene.items.len();
-        boxes::paint_edges(
-            &mut flow.scene,
-            first,
-            rect,
-            style,
-            style.border_width,
-            self.link,
-        );
-        face.paint(flow, bounds, edge);
-        group::close(&mut flow.scene, first, style);
-    }
-
-    pub fn image(
-        self,
-        lines: &mut Lines<'_>,
-        flow: &mut Flow<'_>,
-        attributes: &std::collections::BTreeMap<String, String>,
-        image: Option<Graphic>,
-        probe: Option<table::Probe>,
-    ) {
-        lines.finish(flow, None);
-        if let Some(probe) = probe {
-            let width = table::image_width(flow, self.style, attributes, image, probe);
-            lines.widest = lines.widest.max(width);
-        }
-        lines.marker = None;
-        if let Some(intrinsic) = flow.atomic.probe.as_mut() {
-            intrinsic.image(self.style, attributes, image, flow.measure);
-        } else {
-            flow.contain_floats();
-            picture::block(
-                flow,
-                self.style,
-                attributes,
-                image,
-                (self.link, self.ordinal, self.id_attr),
-                self.share,
-            );
         }
     }
 }

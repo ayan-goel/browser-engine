@@ -31,6 +31,16 @@ impl Side {
         *self.0.range(..=Y(y)).next_back()?.1
     }
 
+    /// The edge that takes the most room anywhere from `y` to `end`.
+    pub(super) fn widest(&self, y: f64, end: f64, most: fn(f64, f64) -> f64) -> Option<f64> {
+        let below = self
+            .0
+            .range((Excluded(Y(y)), Unbounded))
+            .take_while(|(at, _)| at.0 < end)
+            .filter_map(|(_, edge)| *edge);
+        self.edge(y).into_iter().chain(below).reduce(most)
+    }
+
     pub(super) fn next(&self, y: f64) -> f64 {
         self.0
             .range((Excluded(Y(y)), Unbounded))

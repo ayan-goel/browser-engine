@@ -1,7 +1,7 @@
 import AppKit
 
-/// Pages exactly at a limit load. One step further loses a picture or the
-/// page, never more than that, and asks for nothing extra.
+/// Pages exactly at a limit load. One step further loses that one
+/// file, never more, and asks for nothing extra.
 @MainActor
 final class LimitChecks: LiveCase {
     init() { super.init() }
@@ -18,15 +18,8 @@ final class LimitChecks: LiveCase {
         try require(try !shows([0xee, 0xb2, 0x8b]), "a picture past the page total")
         // 64 parts, the most that one page may ask for.
         try await parts("/crowd", "Crowd", (0..<64).map { "\($0).png" })
-        let page = try pixels(), fetched = hub.fetched
-        submit(Self.site + "/crush")
-        try await until("a page with 65 pictures") { try frame.pending == nil }
-        // The scan refuses the whole list, and a failed worker gives no reason.
-        let message = try frame.error ?? "nothing"
-        try require(message == "The page could not be drawn.", "65 pictures said \(message)")
-        try require(try frame.title == "Crowd" && hub.fetched == fetched, "65 pictures were asked for")
-        host.stopPage()
-        try await until("the kept page's own pixels") { try pixels() == page }
+        // The page shows a 65th picture's place and asks for nothing more.
+        try await parts("/crush", "Crowd", (0..<64).map { "\($0).png" })
         try await load("/")
         try require(hub.unclean == 0, "a child ended badly")
         host.window.close()

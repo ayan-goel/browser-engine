@@ -1,15 +1,32 @@
 //! Physical margin edges in one horizontal block formatting context.
 use super::*;
+use crate::css::Sides;
+mod beside;
 mod side;
+pub(super) use beside::{Beside, Need};
 use side::Side;
 
-#[derive(Default)]
 pub(super) struct Exclusions {
     left: Side,
     right: Side,
     last_top: Option<f64>,
     bottom: f64,
+    // Per side, for boxes that clear only one.
+    bottoms: [f64; 2],
     paint: Vec<Item>,
+}
+
+impl Default for Exclusions {
+    fn default() -> Self {
+        Self {
+            left: Side::default(),
+            right: Side::default(),
+            last_top: None,
+            bottom: f64::NEG_INFINITY,
+            bottoms: [f64::NEG_INFINITY; 2],
+            paint: Vec::new(),
+        }
+    }
 }
 
 struct Band {
@@ -19,6 +36,15 @@ struct Band {
 }
 
 impl Exclusions {
+    /// The lowest end of the floats on these sides.
+    fn end(&self, sides: Sides) -> Option<f64> {
+        [Sides::LEFT, Sides::RIGHT]
+            .into_iter()
+            .zip(self.bottoms)
+            .filter_map(|(side, end)| sides.meets(side).then_some(end))
+            .reduce(f64::max)
+    }
+
     fn band(&self, block: &Block, y: f64) -> Band {
         let right = block.x + block.width;
         Band {
@@ -46,11 +72,20 @@ impl Exclusions {
 }
 
 impl Flow<'_> {
-    pub(super) fn place_float(&mut self, side: Float, width: f64, height: f64, scene: Scene) {
+    pub(super) fn place_float(
+        &mut self,
+        (side, clear): (Float, Sides),
+        width: f64,
+        height: f64,
+        scene: Scene,
+    ) {
         let floats = self.floats.get_or_insert_with(Default::default);
         let mut y = self.block.next_y();
         if let Some(top) = floats.last_top {
             y = y.max(top);
+        }
+        if let Some(end) = floats.end(clear) {
+            y = y.max(end);
         }
         let (top, band) = floats.fit(&self.block, y, width);
         let bottom = top + height;
@@ -61,6 +96,8 @@ impl Flow<'_> {
         };
         floats.last_top = Some(top);
         floats.bottom = floats.bottom.max(bottom);
+        let own = &mut floats.bottoms[usize::from(side == Float::Right)];
+        *own = own.max(bottom);
         if bottom > top && width > 0. {
             if side == Float::Left {
                 floats.left.cover(top, bottom, x + width);
@@ -90,14 +127,29 @@ impl Flow<'_> {
         }
     }
 
-    /// Move the next box, whose top margins these are, below every float.
-    /// It starts there or at its own margin and never adds one to the other.
-    pub(super) fn clear_floats(&mut self, margins: boxes::Margins) {
-        if let Some(floats) = &self.floats {
-            let top = self.block.border_top(margins).max(floats.bottom);
-            self.contain_floats();
-            self.block.y = top - margins.sum();
+    /// Move the next box, whose top margins these are, below the floats on
+    /// some sides. It starts there or at its own margin, never at the sum.
+    #[inline(never)]
+    pub(super) fn clear_floats(&mut self, sides: Sides, margins: boxes::Margins) {
+        let end = self.floats.as_ref().and_then(|floats| floats.end(sides));
+        let natural = self.block.border_top(margins);
+        if let Some(end) = end.filter(|end| *end > natural) {
+            self.block.gap();
+            self.block.y = end - margins.sum();
         }
+    }
+
+    /// The sides that have any float.
+    pub(super) fn floating(&self) -> Sides {
+        let mut sides = Sides::NONE;
+        if let Some(floats) = &self.floats {
+            for (side, end) in [Sides::LEFT, Sides::RIGHT].into_iter().zip(floats.bottoms) {
+                if end > f64::NEG_INFINITY {
+                    sides.include(side);
+                }
+            }
+        }
+        sides
     }
 
     pub(super) fn contain_floats(&mut self) {

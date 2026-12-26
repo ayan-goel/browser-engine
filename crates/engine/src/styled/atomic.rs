@@ -1,6 +1,7 @@
 //! An independent flow root owns its unfinished lines until the outer
 //! formatter knows both the soft break and the line's final baseline.
 use super::*;
+use crate::css::Sides;
 use inline::{Part, Span};
 use std::collections::VecDeque;
 use std::mem;
@@ -29,7 +30,7 @@ pub(super) struct Metrics {
 
 enum Kind<'a> {
     Root(NodeId, InlineBox<'a>),
-    Table(f64),
+    Table(f64, Sides),
 }
 
 pub(super) struct Suspended<'a> {
@@ -79,7 +80,7 @@ impl<'a> Suspended<'a> {
     }
 
     pub fn table(
-        width: f64,
+        (width, clear): (f64, Sides),
         outer: &'a Computed,
         wraps: bool,
         lines: &mut Lines<'a>,
@@ -89,7 +90,7 @@ impl<'a> Suspended<'a> {
         // Preserve the containing width for percentage and auto sizing.
         let child = Flow::new(Block::viewport(flow.block.width), flow.measure);
         Self {
-            kind: Kind::Table(width),
+            kind: Kind::Table(width, clear),
             outer,
             wraps,
             lines: mem::take(lines),
@@ -110,11 +111,11 @@ impl<'a> Suspended<'a> {
         child.contain_floats();
         let (id, edge) = match self.kind {
             Kind::Root(id, edge) => (id, edge),
-            Kind::Table(width) => {
+            Kind::Table(width, clear) => {
                 child.block.gap();
                 let total = child.block.y;
                 if side != Float::None {
-                    flow.place_float(side, width, total, child.scene);
+                    flow.place_float((side, clear), width, total, child.scene);
                     return self.outer;
                 }
                 let ascent = child.atomic.first_baseline.unwrap_or(total);
@@ -190,7 +191,8 @@ impl<'a> Suspended<'a> {
             placement::append(&mut scene, child.scene, edge.left(), margin.top + inset.top);
             group::close(&mut scene, 0, edge.style);
             if side != Float::None {
-                flow.place_float(side, margin.left + rect.width + margin.right, total, scene);
+                let place = (side, edge.style.clears());
+                flow.place_float(place, margin.left + rect.width + margin.right, total, scene);
                 return self.outer;
             }
             flow.atomic.ready.push_back(scene);

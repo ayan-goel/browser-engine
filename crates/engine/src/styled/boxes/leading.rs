@@ -2,7 +2,10 @@
 //! or edge can lie many boxes further down, but floats, markers, anchors and
 //! backgrounds need the final top at once. Read the styles ahead one time.
 use super::*;
-use crate::{css::ListStyleType, html::Node};
+use crate::{
+    css::{ListStyleType, Sides},
+    html::Node,
+};
 
 /// How the inside of a box relates to its own margins.
 pub(in crate::styled) enum Ahead {
@@ -28,8 +31,8 @@ impl Ahead {
 
 pub(in crate::styled) struct Leading<'a> {
     pub input: &'a Input<'a>,
-    /// Floats are open, so a box that contains or clears them moves first.
-    pub floats: bool,
+    /// Floats are open, so a box that clears them moves first.
+    pub floats: Sides,
 }
 
 struct Frame<'a> {
@@ -124,7 +127,11 @@ impl<'a> Leading<'a> {
             return Step::Enter(group);
         }
         if style.float() != Float::None {
-            self.floats = true;
+            self.floats.include(if style.float() == Float::Left {
+                Sides::LEFT
+            } else {
+                Sides::RIGHT
+            });
             return Step::Skip;
         }
         let whole = picture::replaced(name) || form::Face::read(self.input.doc, node).is_some();
@@ -146,7 +153,7 @@ impl<'a> Leading<'a> {
             return Step::Stop;
         }
         let closed = whole || display.is_table() || display.independent() || style.clips_block();
-        if self.floats && (closed || style.clears()) {
+        if self.floats.meets(style.clears()) {
             return Step::Stop;
         }
         let (margin, padding) = style.block_edges(width);

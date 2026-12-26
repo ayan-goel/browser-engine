@@ -72,18 +72,13 @@ fn v4_omissions_consume_names_across_both_phases() {
     for count in [62, 63, 64] {
         let mut page = scanning_images();
         let names = (0..count).map(|i| format!("img{i}")).collect();
-        let result = page.accept(images, References { names });
-        if count == 64 {
-            assert_eq!(result, Err(protocol::Error::Limit));
-            assert_eq!(page.next_name(), None);
-            assert!(page.finish().is_err());
-        } else {
-            result.unwrap();
-            for i in 0..count {
-                page.omit(&format!("img{i}")).unwrap();
-            }
-            assert!(page.finish().unwrap().resources.is_empty());
+        page.accept(images, References { names }).unwrap();
+        // The omitted sheet used one of 64 places. The last picture has none.
+        for i in 0..count.min(63) {
+            page.omit(&format!("img{i}")).unwrap();
         }
+        assert_eq!(page.next_name(), None);
+        assert!(page.finish().unwrap().resources.is_empty());
     }
 }
 

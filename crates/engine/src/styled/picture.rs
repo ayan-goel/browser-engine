@@ -120,13 +120,22 @@ pub(super) fn block(
 ) {
     // Resolve percentages only once, before auto margins consume spare width.
     // A missing intrinsic ratio leaves the undeclared sides available to alt text.
-    let dimensions = match image {
+    let mut dimensions = match image {
         Some(graphic) => {
             let (w, h) = graphic.size(style, &flow.block, Phase::Place);
             (Some(w), Some(h))
         }
         None => flow.block.dimensions(style, Phase::Place),
     };
+    // Alternative text without a declared size fills the line it is given.
+    let known = (
+        dimensions.0.unwrap_or_default(),
+        dimensions.1.unwrap_or(f64::INFINITY),
+    );
+    let room = flow.beside_replaced(style, known.0, known.1);
+    if room.narrows() && dimensions.0.is_none() {
+        dimensions.0 = Some(room.fill(style, flow.block.width));
+    }
     let (mut start, mut child) = BoxStart::open(
         &mut flow.block,
         style,
@@ -134,7 +143,10 @@ pub(super) fn block(
         dimensions,
         boxes::Ahead::Separate,
     );
-    start.share_spare(&mut child, &flow.block, style, share);
+    start.pass(&mut child, &flow.block, style, &room);
+    if !room.narrows() {
+        start.share_spare(&mut child, &flow.block, style, share);
+    }
     if let Some(anchor) = anchor {
         flow.scene.anchors.entry(anchor.clone()).or_insert(start.y);
     }
@@ -165,6 +177,7 @@ pub(super) fn block(
     let child = std::mem::replace(&mut flow.block, parent);
     start.close(child, &mut flow.block, style, &mut flow.scene, link);
     group::close(&mut flow.scene, start.first, style);
+    flow.resume_floats(room.outer);
 }
 
 #[cfg(test)]

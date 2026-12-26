@@ -14,6 +14,7 @@ pub(super) struct Item<'a> {
 impl<'a> Item<'a> {
     // Return true when the box consumed its subtree. Floating containers
     // use the same independent sizing and child walk as atomic inlines.
+    #[inline(never)]
     pub fn open(
         self,
         contexts: &mut Contexts<'a>,
@@ -58,7 +59,13 @@ impl<'a> Item<'a> {
                     local.block.y = margin.top;
                     marker::emit(&mut local, margin.left, style, link, number);
                 }
-                flow.place_float(side, replacement.width(), replacement.height(), local.scene);
+                let place = (side, style.clears());
+                flow.place_float(
+                    place,
+                    replacement.width(),
+                    replacement.height(),
+                    local.scene,
+                );
             } else {
                 lines.image(replacement, marker, wraps, flow);
             }

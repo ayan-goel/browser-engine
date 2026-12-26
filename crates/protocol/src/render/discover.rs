@@ -61,6 +61,11 @@ fn references(
     let names = RefCell::new(References::default());
     let record = |name: &str| -> Result<(), Error> {
         let mut list = names.borrow_mut();
+        // A page keeps its first pictures and goes on without the rest. It
+        // cannot go on without a sheet, which could hide or move anything.
+        if phase == Phase::Images && list.full() {
+            return Ok(());
+        }
         if References::eligible(name) && !list.names.iter().any(|entry| entry == name) {
             list.add(name)?;
         }

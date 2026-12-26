@@ -40,7 +40,8 @@ Nothing here represents measurements of a live site.
 | [Foreign content](foreign_content.md) | 32 | Match SVG, raw text and quirks pages with explicit markup. |
 | [Lists and inline text](list_inline.md) | 90 | Match markers, text lines and alignment with explicit boxes or worked positions. |
 | [Joined margins](margin_joining.md) | 39 | Place lines and height where margins meet through parents, children and siblings. |
-| Total | 1,451 | Count each input once. |
+| [Boxes beside floats](beside_floats.md) | 39 | Place words in boxes that must not overlap floats, and after clearing one side. |
+| Total | 1,490 | Count each input once. |
 
 Use [the verification procedure](../../docs/verification/rendering.md#local-page-patterns).
 Run every test in each group. A crash, timeout, missing row, changed

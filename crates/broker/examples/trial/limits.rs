@@ -52,8 +52,8 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
             logo,
         ],
         "/crowd" => crowd("/crowd", PARTS, PARTS),
-        // The scan must refuse this one before any picture is asked for.
-        "/crush" => crowd("/crush", PARTS + 1, 0),
+        // The last picture is left out and never asked for.
+        "/crush" => crowd("/crush", PARTS + 1, PARTS),
         _ => return None,
     })
 }

@@ -5,9 +5,14 @@ mod contexts;
 mod descend;
 mod inline_box;
 mod overflow;
+mod replaced;
 mod share;
+mod tables;
 use contexts::Contexts;
 
+// Every node passes through this loop. The interpreter that runs it in the
+// sandbox charges for each spilled local, so the steps below stay separate
+// functions. Merged into this frame, they cost all pages about a tenth more.
 pub(super) fn walk<'a>(
     input: &'a Input<'a>,
     mut flow: Flow<'a>,

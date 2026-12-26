@@ -1,7 +1,7 @@
 //! Legacy table attributes as presentational hints. The HTML Standard places
 //! them below every author rule, which is where the UA slots already are.
 use super::*;
-use crate::css::{Float, WhiteSpace, table_model::Spacing};
+use crate::css::{Float, Sides, WhiteSpace, table_model::Spacing};
 
 // Far beyond any page, and small enough that sums of sizes stay exact.
 const MAX: f64 = 16_777_216.;
@@ -100,6 +100,12 @@ pub(super) fn apply(
 pub(super) fn align(name: &str, attributes: &Attributes, style: &mut Specified) {
     if attributes.is_empty() {
         return;
+    }
+    if name == "br"
+        && let Some(sides) = attributes.get("clear").and_then(|v| Sides::attribute(v))
+    {
+        let visual = style.visual.get_or_insert_with(Default::default);
+        visual.extra.get_or_insert_with(Default::default).clear = Value(sides);
     }
     let Some(value) = attributes.get("align") else {
         return;

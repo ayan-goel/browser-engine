@@ -20,8 +20,8 @@ impl<'a> Grid<'a> {
         flow: &mut Flow<'_>,
         (outer, share): (&'a Computed, f64),
         pending: &mut Vec<Visit<'a>>,
-        width: f64,
-        widths: Vec<f64>,
+        room: floats::Beside,
+        (width, widths): (f64, Vec<f64>),
     ) -> &'a Computed {
         let owner = self.frame();
         let basis = flow.block.width;
@@ -32,7 +32,13 @@ impl<'a> Grid<'a> {
             (Some(width), None),
             boxes::Ahead::Separate,
         );
-        start.share_spare(&mut child, &flow.block, owner.style, share);
+        start.pass(&mut child, &flow.block, owner.style, &room);
+        if !room.narrows() {
+            start.share_spare(&mut child, &flow.block, owner.style, share);
+        }
+        if room.outer.is_some() {
+            pending.push(Visit::Floats(room.outer));
+        }
         if self.captions.is_empty() {
             let parent = std::mem::replace(&mut flow.block, child);
             pending.push(Visit::Close(start, parent, outer, owner.link));
