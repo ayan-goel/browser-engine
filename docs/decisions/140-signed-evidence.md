@@ -412,6 +412,18 @@ windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
 Both caller refusals, stopped reply rejection, style policy, failure
 retention and Back passed.
 
+## First-load answers at `e5d417a`
+
+The [signed inventory](../../tests/composition/arm64-e5d417a.json)
+covers tree `361f438baa28533f52ff3feb7ee6b320ed2a4df9`. Its SHA-256
+including LF is
+`f7402ae6a1871ba6af616b7175c1083b92f47dede5abe8e62401e8044db40138`.
+Only Raster contained the 4,382,041-byte guest. The five direct import
+lists, tool versions and lock digest matched `fb55393`. Both signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Both caller refusals, stopped reply rejection, style policy, failure
+retention and Back passed.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

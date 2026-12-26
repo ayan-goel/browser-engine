@@ -32,6 +32,11 @@ revocation lists and Apple's current schema. Both are widened, with tests that s
 lists. The schema and policy were read and the review is recorded. The bundle is still
 empty and public loading stays off. Batch 2 is due after 16:52:43 UTC on 2026-12-27.
 
+Main reached `b471187` with the page details, both full suites green: 1,720 Linux tests
+and 1,725 on Apple Silicon, none ignored, and all 36 Mac checks. At `e5d417a` two clean Mac
+builds [agreed on the guest](decisions/139-apple-inputs.md) and the
+[signed composition](decisions/140-signed-evidence.md) passed.
+
 ## Page details
 
 **2026-12-26 · Revision 1.10 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
