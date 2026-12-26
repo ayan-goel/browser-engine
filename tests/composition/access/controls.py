@@ -45,5 +45,7 @@ def snapshot(root):
 
 
 def quiet(listener):
-    if select.select([listener], [], [], 0)[0]:
+    # A successful loopback connect can precede accept readiness on macOS.
+    # Observe for 50 ms to cover scheduling delay. Any readiness still fails.
+    if select.select([listener], [], [], 0.05)[0]:
         raise ValueError("Unexpected connection to the fixture listener")

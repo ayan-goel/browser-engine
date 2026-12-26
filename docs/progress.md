@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Composition listener timing
+
+**2026-12-26 · Revision 1.12.3 · M4 · A03, S01–S02, V01**
+
+The Mac run at `4b702af` passed both paint checks in debug and release
+with the same counts as Linux. It stopped at the portable composition
+test. A successful loopback connection was not immediately readable.
+In a separate 100-connection check the immediate observation missed
+three on the Mac and none on Linux. All three became readable within
+20 microseconds.
+
+The [composition check](decisions/129-composition-access.md#listener-timing)
+now waits up to 50 ms for an unexpected connection, leaving scheduling
+margin over the measured delays. A delay in just the unit test would
+leave the same race in the signed harness. The new deterministic
+regression failed before the change. All six controls passed in normal
+and optimized Python on Linux and the Mac after the change.
+
+The earlier Linux run at `5f6f8d5` completed with only the two reported
+checkpoint failures. Full reruns on the new tree are pending. No change
+to the app, privileges, test fixtures or public loading.
+
 ## Form and table paint observations
 
 **2026-12-26 · Revision 1.12.2 · M4, M6 · A03, B13, R08–R09, S03, V01**

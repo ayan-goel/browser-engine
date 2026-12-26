@@ -57,6 +57,17 @@ the socket imports in Launcher and both tools. Browser and Broker link
 Rust static archives that may retain socket references from the standard
 library. Those references alone cannot identify an access probe.
 
+### Listener timing
+
+[Revision 1.12.3](../progress.md#composition-listener-timing) replaces an
+instantaneous readiness poll with one 50 ms observation for each quiet
+check. A loopback client on the Mac can finish connecting before the
+listener becomes readable. Waiting in the test case alone would still
+let the evidence harness miss that interval. The nine quiet checks add
+up to 450 ms per complete run. The first unexpected connection fails
+immediately. No extra connection is accepted or discarded. A bounded
+observation does not establish absence after its deadline.
+
 ## Signed receiver checks
 
 The [two refusals](../../tests/composition/access/Refusals.swift) use

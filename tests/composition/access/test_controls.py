@@ -3,6 +3,7 @@ from pathlib import Path
 import socket
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from controls import check_artifact, check_owner, check_receipt, quiet, snapshot
 
@@ -63,6 +64,20 @@ class Controls(unittest.TestCase):
             history.unlink()
             history.symlink_to(root / "document")
             self.assertNotEqual(original, snapshot(root))
+
+    def test_connection_becomes_readable_after_connect_returns(self):
+        listener = object()
+
+        def delayed(read, write, errors, timeout):
+            # Model a handshake queued 1 ms after the client returns. A real
+            # sleep would make the outcome depend on host scheduling.
+            self.assertEqual(read, [listener])
+            return (read if timeout >= 0.001 else [], [], [])
+
+        with patch("controls.select.select", side_effect=delayed) as observe:
+            with self.assertRaisesRegex(ValueError, "Unexpected connection"):
+                quiet(listener)
+            observe.assert_called_once_with([listener], [], [], 0.05)
 
     def test_extra_connection(self):
         with socket.socket() as listener:

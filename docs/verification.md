@@ -222,7 +222,9 @@ requirement or private sampler. This replaces the [bound variant](decisions/132-
 Never substitute an ad hoc run for this check.
 
 On either platform run `python3 -B tests/composition/access/test_controls.py`
-for the portable evidence checks. On Linux, with `STUDY_ROOT` and
+for the portable evidence checks. Require both a real queued connection
+and a simulated late arrival to fail the [50 ms quiet check](decisions/129-composition-access.md#listener-timing).
+On Linux, with `STUDY_ROOT` and
 `STUDY_PORT` unset, also run the test entry parser and missing-control
 checks in both profiles from the root.
 
