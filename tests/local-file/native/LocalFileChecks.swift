@@ -196,7 +196,8 @@ final class LocalFileChecks {
         guard let window = files.window, let run = window.run else { throw CheckFailure("no run") }
         try require(window.header.origin.stringValue == "file:// \(marker).html", "origin label")
         let first = run.frame?.pixels
-        try click(60, 128)
+        // The middle of the 22 px field, below the heading and one line.
+        try click(60, 117)
         try await until("focus") { run.editing }
         for character in "Café notes" { try press(String(character), 0) }
         try press("\u{7f}", 51)
@@ -206,7 +207,7 @@ final class LocalFileChecks {
         let typed = run.frame?.pixels
         // Find the button by looking, as its position depends on font widths.
         for x in stride(from: 260.0, to: 460, by: 20) where run.frame?.pixels == typed || run.editing {
-            try click(x, 128)
+            try click(x, 117)
             try await Task.sleep(nanoseconds: 60_000_000)
         }
         try await until("button") { run.frame?.pixels != typed }
