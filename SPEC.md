@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.12.3 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.12.4 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1552,6 +1552,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.12.4 | 2026-12-26 | [Signed host diagnostics](docs/progress.md#signed-host-diagnostics) identify failed assertions by test source location without forwarding runtime text (M2, M4, P01–P04, S01, V01). |
 | 1.12.3 | 2026-12-26 | [Composition listener timing](docs/progress.md#composition-listener-timing) requires a quiet interval for each loopback check (M4, A03, S01–S02, V01). |
 | 1.12.2 | 2026-12-26 | [Form and table paint observations](docs/progress.md#form-and-table-paint-observations) recalibrate the two offline first pauses for the changed guest with the same pixel checks and resource ceilings (M4, M6, A03, B13, R08–R09, S03, V01). |
 | 1.12.1 | 2026-12-26 | [Column groups](docs/progress.md#column-groups) distinguish an implicit column from explicit children in fixed and automatic layout (M6, R05–R06, R08–R09, X1, V01). |

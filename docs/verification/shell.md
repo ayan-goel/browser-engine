@@ -397,6 +397,13 @@ The [driver](../../tests/macos/verify-host.py) reuses a random test directory
 inside that container only. An interruption can leave the directory behind.
 Never supply a personal profile.
 
+In the signed test host, an assertion reports its Swift file and line.
+The driver must check both streams for the private marker first. Its
+startup controls accept only a complete source location with an existing
+file and in-range line. Paths, unknown names, extra text and an unrecognized
+error must yield only the exit status. The marker takes priority even with
+a valid location on the other stream. Keep every exit and receipt check.
+
 For P1–P2 expect three fresh processes with exit codes 76, 77 and 0.
 
 1. Start with capture off. Opt in, confirm a labeled bookmark and open

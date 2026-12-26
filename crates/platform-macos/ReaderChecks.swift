@@ -4,7 +4,16 @@ import AppKit
 enum ReaderChecks {
     struct Failure: Error, CustomStringConvertible {
         let description: String
+        #if HOST_PROBE
+        // This host exercises private records. Only the compiler's source
+        // location can cross the diagnostic pipe, never the runtime reason.
+        init(_ reason: String, file: StaticString = #fileID, line: UInt = #line) {
+            let name = String(describing: file).split(separator: "/").last ?? ""
+            description = "Fixture check \(name):\(line)"
+        }
+        #else
         init(_ reason: String) { description = reason }
+        #endif
     }
 
     static func run(_ reader: ReaderWindow) async throws {

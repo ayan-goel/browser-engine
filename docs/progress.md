@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed host diagnostics
+
+**2026-12-26 · Revision 1.12.4 · M2, M4 · P01–P04, S01, V01**
+
+Linux passed at `fe8a75b` with 1,742 tests, none ignored, and 342 documents.
+On the Mac the signed host twice exited 1 during preparation in the full
+suite. Standalone checks, a fresh signed build and a run immediately after
+the native tests passed. Neither failure identified the assertion. This
+remains unresolved and the standalone results do not qualify the build.
+
+The [signed test host](verification/shell.md#signed-native-host) now emits
+the compiler's file name and line for a failed assertion. Logging the
+reason could expose a runtime value, even after a known prefix. Accept
+only a known file and valid line after the private-marker check. The
+ordinary app and all required statuses and receipts are unchanged.
+
+The new diagnostic controls failed on the old driver and passed in normal
+and optimized Python on Linux after the change. Full verification on both
+hosts remains pending. Public loading stays off.
+
 ## Composition listener timing
 
 **2026-12-26 · Revision 1.12.3 · M4 · A03, S01–S02, V01**

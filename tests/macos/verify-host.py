@@ -1,6 +1,7 @@
 """Probe an isolated signed test app. Never select a personal profile."""
 from pathlib import Path
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -14,22 +15,25 @@ nonce = secrets.token_hex(12)
 
 
 def launch_error(result, expected, required):
-    # Inspect both streams before forwarding even a known failure prefix.
+    # Inspect both streams before reporting even a known source location.
     # An unexpected exit must never turn a privacy failure into a log entry.
     if f"private-{nonce}".encode() in result.stdout + result.stderr:
         return "Private marker present in host output"
     if result.returncode != expected or any(s not in result.stdout for s in required):
         for line in result.stderr.splitlines():
-            # Only fixed, test-authored diagnostics may be forwarded.
-            if line in (
-                b"Profile checks failed: Stale idle exit reached a newer document",
-                b"Profile checks failed: Stale exit republished or replaced the winner",
-                b"Reader checks failed: Missing page did not retain position and show its error",
-                b"Reader checks failed: Recovering from a missing page did not restore the viewport",
-            ):
-                return line.decode("ascii")
-            if line.startswith(b"Profile checks failed: Child frame check failed"):
-                return line.decode("ascii", errors="replace")
+            # The signed host can name a test assertion, never a path,
+            # runtime message or profile value. Rebuild the line from a
+            # known source name and line number instead of echoing stderr.
+            match = re.fullmatch(
+                rb"(Profile|Reader) checks failed: Fixture check ([A-Za-z0-9_]{1,80}[.]swift):([1-9][0-9]{0,3})",
+                line,
+            )
+            if match:
+                stage, name, number = (part.decode("ascii") for part in match.groups())
+                for folder in ("tests/macos", "crates/platform-macos"):
+                    source = Path(folder) / name
+                    if source.is_file() and int(number) <= len(source.read_bytes().splitlines()):
+                        return f"{stage} checks failed: Fixture check {name}:{number}"
         return f"failed with status {result.returncode}"
     return None
 
@@ -48,6 +52,23 @@ def check_diagnostics():
     failed = subprocess.CompletedProcess([], 1, b"", line)
     if launch_error(failed, 0, []) != "Private marker present in host output":
         raise SystemExit("Private diagnostic control failed")
+    site = b"Profile checks failed: Fixture check HostChecks.swift:23"
+    for diagnostic, expected in [
+        (site, site.decode("ascii")),
+        (site.replace(b":23", b":9999"), "failed with status 1"),
+        (site.replace(b"HostChecks", b"X" * 300), "failed with status 1"),
+        (site + b" unexpected data", "failed with status 1"),
+        (site.replace(b"HostChecks", b"../HostChecks"), "failed with status 1"),
+        (site.replace(b"HostChecks", b"UnknownFile"), "failed with status 1"),
+        (b"Profile checks failed: Child frame check failed with extra text", "failed with status 1"),
+    ]:
+        sample = subprocess.CompletedProcess([], 1, b"", diagnostic)
+        if launch_error(sample, 0, []) != expected:
+            raise SystemExit("Unexpected source location diagnostic")
+    # A private marker overrides even a valid location on the other stream.
+    private = subprocess.CompletedProcess([], 1, line, site)
+    if launch_error(private, 0, []) != "Private marker present in host output":
+        raise SystemExit("Source diagnostic hid a private marker")
     # A failed host must explain an early EOF, but a successful host must
     # never hide a missing launch or an unexpected fixture exit.
     missing = SystemExit("Missing helper")
