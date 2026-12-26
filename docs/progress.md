@@ -29,6 +29,9 @@ first control sizes. Each new value was measured in Chrome or follows from its r
 The three benchmark pages changed height, so
 [their baselines](../benchmarks/native.py) moved and the old ones stay readable.
 
+The catalog fixture leaned on buttons that took the page's font and colour. It now
+resets both, as real pages do, and draws the same frames.
+
 The second pass first ran at two nested levels only, and a page shell of three
 flexible columns kept its text at the top. Six levels and a count for nested passes
 cover it without letting hostile nesting multiply the work.

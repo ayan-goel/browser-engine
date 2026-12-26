@@ -8,8 +8,8 @@ const THIRD: &str = "Map of the Moon";
 const IDLE: &str = "Choose an essay";
 
 // The host paints literal blocks, independent of the buttons, media rule,
-// dataset and script in the worker. The four pixels of inset match the
-// control's text gutter at the fixed session width.
+// dataset and script in the worker. The page resets its buttons to the
+// surrounding font and gives them the same four pixels of padding.
 fn expected(selected: Option<&str>, status: &str) -> Vec<u8> {
     let mut html = String::from(
         "<body style='margin:0;font-size:14px;line-height:20px;color:#183746'>\
