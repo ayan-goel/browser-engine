@@ -207,7 +207,8 @@ fn descendants_contribute_both_edges_and_table_height_is_a_minimum() {
     );
     for width in [80., 320., 1024.] {
         let scene = render(&page, width);
-        let second = 30. + (width * 0.5 - 40.) / 2.;
+        // Surplus follows the content, 30 to 10.
+        let second = 30. + (width * 0.5 - 40.) * 0.75;
         assert_eq!(
             positions(&scene),
             [("A B", 0., 0.), ("Z", second, 0.), ("after", 0., 30.)]

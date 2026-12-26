@@ -19,6 +19,22 @@ pub(super) fn at<'l, 'a>(layer: &'l [Layer<'a>], column: usize) -> Option<&'l La
     layer.get(index).filter(|band| band.range.contains(&column))
 }
 
+/// What a column or group asks for, apart from its cells.
+fn declared(style: &Computed) -> Track {
+    let limits = style.width_range(None);
+    let mut track = Track {
+        min: limits.min,
+        max: limits.min,
+        ..Track::default()
+    };
+    match style.width() {
+        Length::Px(px) => (track.max, track.fixed) = (limits.fit(px), true),
+        Length::Percent(percent) => track.percent = percent.clamp(0., 100.),
+        _ => {}
+    }
+    track
+}
+
 impl<'a> Columns<'a> {
     pub fn push(&mut self, entry: Entry<'a>, input: &Input<'a>) {
         let owner = entry.owner(input);
@@ -52,30 +68,19 @@ impl<'a> Columns<'a> {
         self.count
     }
 
-    // Explicit column minima precede spanning cells and group constraints.
-    pub fn constrain(&self, tracks: &mut [size::Track]) {
-        Self::apply(&self.tracks, tracks, 0.);
-    }
-
-    pub fn constrain_groups(&self, tracks: &mut [size::Track], gap: f64) {
-        Self::apply(&self.groups, tracks, gap);
-    }
-
-    fn apply(layers: &[Layer<'_>], tracks: &mut [size::Track], gap: f64) {
-        // Spread only the remaining deficit so wide cells keep their
-        // measured floor.
-        for layer in layers {
-            let columns = &mut tracks[layer.range.clone()];
-            let style = layer.owner.style;
-            let declared = boxes::px(style.width(), 0.).unwrap_or_default();
-            let wanted = style.width_range(None).fit(declared);
-            let current: f64 = columns.iter().map(|c| c.min).sum();
-            // A group's width includes the spacing between its columns.
-            let inner = gap * (columns.len() - 1) as f64;
-            let extra = (wanted - inner - current).max(0.) / columns.len() as f64;
-            for column in columns {
-                column.min += extra;
-                column.max = column.max.max(column.min);
+    /// A column's own width wins. Without one it takes the width of its
+    /// group, which every such column gets in full.
+    pub fn constrain(&self, tracks: &mut [Track]) {
+        let mut own = vec![false; tracks.len()];
+        for layer in &self.tracks {
+            let index = layer.range.start;
+            own[index] = layer.owner.style.width() != Length::Auto;
+            tracks[index].meet(declared(layer.owner.style));
+        }
+        for layer in &self.groups {
+            let wish = declared(layer.owner.style);
+            for index in layer.range.clone().filter(|&index| !own[index]) {
+                tracks[index].meet(wish);
             }
         }
     }

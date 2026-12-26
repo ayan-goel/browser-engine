@@ -16,6 +16,8 @@ mod place;
 mod repair;
 mod settle;
 mod size;
+mod track;
+use track::Track;
 mod span;
 mod tracks;
 pub(super) use place::Cursor;
@@ -91,7 +93,7 @@ pub(super) struct Grid<'a> {
     caption_min: f64,
     declared: columns::Columns<'a>,
     groups: Vec<Group<'a>>,
-    columns: Vec<size::Track>,
+    columns: Vec<Track>,
     // Horizontal and vertical space around every cell.
     gap: [f64; 2],
     collapsed: Option<Box<collapse::Collapsed>>,

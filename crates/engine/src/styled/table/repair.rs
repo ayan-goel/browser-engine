@@ -121,7 +121,7 @@ pub(super) fn collect<'a>(
                     caption_min: 0.,
                     declared,
                     groups,
-                    columns: vec![size::Track::default(); columns],
+                    columns: vec![Track::default(); columns],
                     gap,
                     collapsed,
                     settles,

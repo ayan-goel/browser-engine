@@ -6,12 +6,6 @@ pub(in crate::styled) enum Probe {
     Max,
 }
 
-#[derive(Default, Clone, Copy)]
-pub(super) struct Track {
-    pub(super) min: f64,
-    pub(super) max: f64,
-}
-
 impl<'a> Owner<'a> {
     pub(super) fn inset(self, basis: f64) -> crate::css::Edges<f64> {
         InlineBox {
@@ -48,18 +42,16 @@ impl<'a> Grid<'a> {
             .flat_map(|r| &r.cells)
         {
             let bounds = cell.measure(input, tables, sizes);
-            if cell.span.columns > 1 {
+            if cell.span.columns > 1 || cell.span.wide {
                 wide.push((cell.span, bounds));
                 continue;
             }
-            let column = &mut self.columns[cell.span.column];
-            column.min = column.min.max(bounds.min);
-            column.max = column.max.max(bounds.max);
+            self.columns[cell.span.column].meet(bounds);
         }
         let gap = self.gap[0];
         self.declared.constrain(&mut self.columns);
         span::widen(&mut self.columns, wide, gap);
-        self.declared.constrain_groups(&mut self.columns, gap);
+        track::cap(&mut self.columns);
         for caption in &self.captions {
             let min = caption.measure(input, tables, sizes).min;
             self.caption_min = self.caption_min.max(min);
@@ -73,15 +65,19 @@ impl<'a> Grid<'a> {
         self.caption_min - p.left - p.right
     }
 
-    fn limits(&self) -> Track {
+    fn limits(&self) -> (f64, f64) {
         // Spacing surrounds every column. A grid without one has no edges.
-        let gaps = match self.columns.len() {
+        let gaps = self.gaps();
+        (
+            self.columns.iter().map(|c| c.min).sum::<f64>() + gaps,
+            self.columns.iter().map(|c| c.max).sum::<f64>() + gaps,
+        )
+    }
+
+    fn gaps(&self) -> f64 {
+        match self.columns.len() {
             0 => 0.,
             count => self.gap[0] * (count + 1) as f64,
-        };
-        Track {
-            min: self.columns.iter().map(|c| c.min).sum::<f64>() + gaps,
-            max: self.columns.iter().map(|c| c.max).sum::<f64>() + gaps,
         }
     }
 
@@ -90,29 +86,21 @@ impl<'a> Grid<'a> {
     }
 
     pub fn widths(&self, available: f64) -> (f64, Vec<f64>) {
-        let Track { min, max } = self.limits();
+        let (min, _) = self.limits();
+        let gaps = self.gaps();
         let target = self
             .frame()
             .style
             .content_width(Some(available))
-            .unwrap_or_else(|| (available - self.frame().horizontal(available)).min(max));
+            .unwrap_or_else(|| {
+                let room = available - self.frame().horizontal(available);
+                room.min(track::wish(&self.columns) + gaps)
+            });
         // The measured columns stay a floor under any maximum. Limits use
         // the frame because collapsed tables keep half of their outer lines.
         let limits = self.frame().style.width_range(Some(available));
         let target = limits.fit(target).max(min).max(self.floor(available));
-        // CSS 2.2 leaves surplus distribution to the UA. Interpolate
-        // between measured bounds, then share explicit excess equally.
-        let fraction = if max > min {
-            ((target - min) / (max - min)).min(1.)
-        } else {
-            0.
-        };
-        let excess = (target - max).max(0.) / self.columns.len().max(1) as f64;
-        let widths = self
-            .columns
-            .iter()
-            .map(|c| c.min + (c.max - c.min) * fraction + excess)
-            .collect();
+        let widths = track::divide(&self.columns, target - gaps);
         (target, widths)
     }
 }
@@ -123,14 +111,14 @@ impl Grid<'_> {
         let limits = grid.limits();
         let declared = grid.frame().style.content_width(Some(0.));
         let natural = match probe {
-            Probe::Min => limits.min,
-            Probe::Max => limits.max,
+            Probe::Min => limits.0,
+            Probe::Max => limits.1,
         };
         grid.frame()
             .style
             .width_range(None)
             .fit(declared.unwrap_or(natural))
-            .max(limits.min)
+            .max(limits.0)
             .max(self.floor(0.))
             + grid.frame().horizontal(0.)
     }
@@ -143,10 +131,12 @@ impl<'a> Cell<'a> {
         let mut minimum = 0.;
         let mut edges = 0.;
         let mut limits = crate::css::Bounds::default();
+        let mut track = Track::default();
         let caption = self.parent.display == Display::TableCaption && self.owner.is_some();
         if let Some(owner) = self.owner {
             let style = owner.style;
-            let declared = (style.width().pixels(Some(0.)), None);
+            let width = style.width();
+            let declared = (width.pixels(Some(0.)), None);
             limits = style.width_range_within(self.border, None);
             minimum = limits.fit(
                 style
@@ -160,6 +150,12 @@ impl<'a> Cell<'a> {
             } else {
                 p.left + p.right
             };
+            if !caption {
+                track.fixed = matches!(width, Length::Px(_));
+                if let Length::Percent(percent) = width {
+                    track.percent = percent.clamp(0., 100.);
+                }
+            }
         }
         // Measure atomic descendants once. Subsequent probes consume
         // their cached bounds without re-entering those subtrees.
@@ -171,24 +167,30 @@ impl<'a> Cell<'a> {
                 flow.atomic.probe = Some(Default::default());
             }
             let (_, width, _) = walk(input, flow, tables, sizes, self.parent, pending, probe);
-            // A cell never clips its longest word. Its maximum only
-            // lowers the preferred width, unlike a caption's block box.
-            let width = match probe {
-                Some(Probe::Min) if !caption => width,
-                _ => limits.fit(width),
-            };
-            width.max(minimum) + edges
+            width
         };
         if input.has_atoms {
             measure(None);
         }
-        let min = measure(Some(Probe::Min));
-        let max = if caption {
-            min
+        // A cell never clips its longest word. Its own width is a wish that
+        // a narrow table may refuse, unlike a caption's block box.
+        let longest = measure(Some(Probe::Min));
+        if caption {
+            let min = limits.fit(longest).max(minimum) + edges;
+            return Track {
+                min,
+                max: min,
+                ..track
+            };
+        }
+        track.min = longest.max(limits.min) + edges;
+        track.max = if track.fixed {
+            minimum + edges
         } else {
-            measure(Some(Probe::Max)).max(min)
-        };
-        Track { min, max }
+            limits.fit(measure(Some(Probe::Max))) + edges
+        }
+        .max(track.min);
+        track
     }
 }
 

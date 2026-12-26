@@ -16,7 +16,7 @@ cargo test --locked --offline --release -p isolator --features embedded \
     --test selector_lists --test font_shorthand --test logical_edges --test media_width --test variable_edges --test form_paint --test gradients \
     --test rounded_borders --test overflow_scroll --test basic_transforms --test sticky_flow --test bundled_faces \
     --test box_limits --test text_spacing --test table_spans --test flex_layout \
-    --test grid_tracks --test generated_content --test box_effects --test html_defaults --test html_tree --test foreign_content --test list_inline --test margin_joining --test beside_floats -- --test-threads=1
+    --test grid_tracks --test generated_content --test box_effects --test html_defaults --test html_tree --test foreign_content --test list_inline --test margin_joining --test beside_floats --test table_widths -- --test-threads=1
 cargo test --locked --offline --release -p isolator --lib --features paint-checkpoint
 sh tests/build-probe.sh
 cargo build --offline --locked --release -p isolator --features denial-probe

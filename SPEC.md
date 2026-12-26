@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.08-floats.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.09 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -933,8 +933,9 @@ owner and the ordinary service builds separate.
   and `rowspan` on `td` and `th`, clamped to 1–1,000 and 0–65,534, where
   zero rows means the rest of the row group. Charge each extra slot to
   one document budget of 65,536 before use and treat a cell that does
-  not fit as 1 × 1. Share width deficits equally among spanned columns
-  and height deficits among rows without a definite height. Keep links,
+  not fit as 1 × 1. Share width between columns by [percentage, declared
+  width and content](docs/decisions/256-table-widths.md), and height deficits
+  equally among rows without a definite height. Keep links,
   targets and row-major reading order.
   Accept `vertical-align` of top, middle, bottom or baseline on cells.
   On inline boxes also accept sub, super, text-top, text-bottom, lengths
@@ -1530,6 +1531,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.09 | 2026-12-26 | [Table widths](docs/progress.md#table-widths) shares a table's width as browsers do, with percentages, declared widths that may shrink and surplus for flexible columns (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.08-floats.1 | 2026-12-26 | [Boxes beside floats](docs/progress.md#boxes-beside-floats) places tables, pictures and independent boxes next to floats, clears one side, and leaves out pictures past the 64th instead of refusing the page (M4, M6, X1, N03, R05–R06, R08–R09, S03, V01–V04). |
 | 1.07 | 2026-12-26 | [Refusals, limits and a second audit pass](docs/progress.md#refusals-limits-and-a-second-audit-pass) shows malformed requests refused and page limits held on the signed offline path, and keeps Rust 1.88.0 (M4, N02–N03, S01–S04, V01–V04). |
 | 1.06-margins.1 | 2026-12-26 | [Joined margins](docs/progress.md#joined-margins) lets parents share margins with their first and last child, as browsers do, and corrects boxes that clear floats (M6, X1, R05–R06, R08–R09, S03, V01–V04). |

@@ -12,6 +12,9 @@ pub(super) struct Span {
     pub column: usize,
     pub columns: usize,
     pub rows: usize,
+    /// The author gave it several columns, even if none but the first holds
+    /// another cell and the rest were dropped from the grid.
+    pub wide: bool,
 }
 
 impl Span {
@@ -19,6 +22,7 @@ impl Span {
         column: 0,
         columns: 1,
         rows: 1,
+        wide: false,
     };
 
     pub fn read(entry: Entry<'_>, input: &Input<'_>) -> Self {
@@ -37,6 +41,7 @@ impl Span {
                 .unwrap_or(1)
                 .min(MAX_COLUMNS),
             rows: value("rowspan").unwrap_or(1).min(MAX_ROWS),
+            wide: false,
         }
     }
 
@@ -176,29 +181,55 @@ fn compact(groups: &mut [Group<'_>], declared: usize) -> usize {
         let first = starts.partition_point(|&s| s < cell.span.column);
         let end = starts.partition_point(|&s| s < cell.span.end());
         cell.span.column = first;
+        cell.span.wide = cell.span.columns > 1;
         cell.span.columns = end - first;
     }
     starts.len()
 }
 
-// CSS 2.2 §17.5.2.2 leaves the split open and asks for about the same
-// amount per column. Settle narrower spans first so that a wide heading
-// only adds what its columns still lack.
-pub(super) fn widen(tracks: &mut [size::Track], mut cells: Vec<(Span, size::Track)>, gap: f64) {
+/// Settle narrower spans first, so a wide heading only adds what its
+/// columns still lack. A deficit is divided as a table's own width is.
+pub(super) fn widen(tracks: &mut [Track], mut cells: Vec<(Span, Track)>, gap: f64) {
     cells.sort_by_key(|(span, _)| span.columns);
     for (span, bounds) in cells {
         let tracks = &mut tracks[span.range()];
         let inner = gap * (span.columns - 1) as f64;
-        let share =
-            |total: f64, wanted: f64| (wanted - inner - total).max(0.) / span.columns as f64;
-        let extra = share(tracks.iter().map(|t| t.min).sum(), bounds.min);
-        for track in &mut *tracks {
-            track.min += extra;
-            track.max = track.max.max(track.min);
+        share_percent(tracks, bounds.percent);
+        let min: f64 = tracks.iter().map(|t| t.min).sum();
+        if bounds.min - inner > min {
+            for (track, width) in
+                std::iter::zip(track::divide(tracks, bounds.min - inner), &mut *tracks)
+            {
+                width.min = width.min.max(track);
+                width.max = width.max.max(width.min);
+            }
         }
-        let extra = share(tracks.iter().map(|t| t.max).sum(), bounds.max);
-        for track in tracks {
-            track.max += extra;
+        let max: f64 = tracks.iter().map(|t| t.max).sum();
+        if bounds.max - inner > max {
+            for (track, width) in
+                std::iter::zip(track::divide(tracks, bounds.max - inner), &mut *tracks)
+            {
+                width.max = width.max.max(track);
+            }
         }
+    }
+}
+
+/// What a wide cell asks beyond its columns' own percentages goes to those
+/// without one, by their content.
+fn share_percent(tracks: &mut [Track], wanted: f64) {
+    let known: f64 = tracks.iter().map(|t| t.percent).sum();
+    let open = tracks.iter().filter(|t| t.percent == 0.);
+    let (count, content) = open.fold((0., 0.), |(n, sum), t| (n + 1., sum + t.max));
+    if wanted <= known || count == 0. {
+        return;
+    }
+    for track in tracks.iter_mut().filter(|t| t.percent == 0.) {
+        let part = if content > 0. {
+            track.max / content
+        } else {
+            1. / count
+        };
+        track.percent = (wanted - known) * part;
     }
 }

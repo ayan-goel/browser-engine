@@ -10,16 +10,20 @@ fn tracks_constrain_shared_widths_and_paint_below_row_and_cell() {
         <r><c>A</c><c>B</c><c>C</c></r><r style='background:green'>\
         <c style='background:black'>D</c><c>E</c></r></g>"
     );
-    // The group adds 20 px to each track, preserving the larger first minimum.
-    let scene = render(&page, 64.);
+    // The first column keeps its own width, and the second takes the group's.
+    let near = render(&page, 64.);
+    let second = 10. + 20. * 0.34;
+    assert!((near.runs[1].x - second).abs() < 1e-9);
+    assert!((near.runs[2].x - second - 10. - 70. * 0.34).abs() < 1e-9);
+    let scene = render(&page, 320.);
     assert_eq!(
         positions(&scene),
         [
             ("A", 0., 0.),
-            ("B", 50., 0.),
-            ("C", 80., 0.),
+            ("B", 30., 0.),
+            ("C", 110., 0.),
             ("D", 0., 20.),
-            ("E", 50., 20.)
+            ("E", 30., 20.)
         ]
     );
     let mut painter = Painter::new().unwrap();
@@ -28,7 +32,7 @@ fn tracks_constrain_shared_widths_and_paint_below_row_and_cell() {
             &scene,
             &Images::default(),
             View {
-                width: 110,
+                width: 140,
                 height: 45,
                 scroll: 0.,
                 scale: 1.,
@@ -36,12 +40,12 @@ fn tracks_constrain_shared_widths_and_paint_below_row_and_cell() {
             },
         )
         .unwrap();
-    let pixel = |x, y| &frame[(y * 110 + x) * 4..][..4];
-    assert_eq!(pixel(49usize, 19usize), [0, 0, 255, 255]);
-    assert_eq!(pixel(50, 19), [255, 0, 0, 255]);
-    assert_eq!(pixel(80, 19), [255; 4]);
-    assert_eq!(pixel(49, 39), [0, 0, 0, 255]);
-    assert_eq!(pixel(50, 39), [0, 128, 0, 255]);
+    let pixel = |x, y| &frame[(y * 140 + x) * 4..][..4];
+    assert_eq!(pixel(29usize, 19usize), [0, 0, 255, 255]);
+    assert_eq!(pixel(30, 19), [255, 0, 0, 255]);
+    assert_eq!(pixel(110, 19), [255; 4]);
+    assert_eq!(pixel(29, 39), [0, 0, 0, 255]);
+    assert_eq!(pixel(30, 39), [0, 128, 0, 255]);
 }
 
 #[test]

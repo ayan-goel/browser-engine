@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Table widths
+
+**2026-12-26 · Revision 1.09 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+Main reached `70f0733` with both full suites green: 1,706 Linux tests and
+1,711 on Apple Silicon, none ignored, and all 36 Mac tasks. The local page copy
+that Ayan tries was rebuilt from it.
+
+[ADR 256](decisions/256-table-widths.md) shares a table's width as browsers do.
+A separate matrix fixes [35 original tables](../tests/compat/table_widths.md). On
+600 random tables the differences from Chrome fell from 389 to none. Four older
+tests pinned equal shares. Each was measured in Chrome before it changed.
+
 ## Boxes beside floats
 
 **2026-12-26 · Revision 1.08-floats.1 · M4, M6 · X1, N03, R05–R06, R08–R09, S03, V01–V04**

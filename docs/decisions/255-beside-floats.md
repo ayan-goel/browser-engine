@@ -51,5 +51,5 @@ pages the work is now 5% lower for text, 1% lower for tables, and 3% higher for
 Of 700 random pages with floats, 251 placed a word elsewhere than Chrome, and
 16 do now. Most of these hold a box with its own margin that does not fit beside a
 float at the very top of its parent. Two differences are older: how a table
-shares surplus width between declared columns, and how a table is placed in a
-flexible row. No new dependency, permission or resource.
+shares surplus width between declared columns, which [ADR 256](256-table-widths.md)
+corrects, and how a table is placed in a flexible row. No new dependency, permission or resource.

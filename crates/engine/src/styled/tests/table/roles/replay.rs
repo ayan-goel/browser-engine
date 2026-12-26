@@ -129,7 +129,9 @@ fn inline_table_inside_an_auto_flow_root_reserves_both_intrinsic_bounds() {
         "{STYLE}{ROLES}<a href=go style='display:inline-block'>\
         <s><k style='width:30px'></k><c>AA BB</c><c>C</c></s></a>"
     );
-    for (available, width, height) in [(30., 40., 40.), (55., 55., 40.), (90., 60., 20.)] {
+    // The column asks for 30 px, wraps its text and gives way to its longest
+    // word. It never grows past its own width.
+    for (available, width, height) in [(30., 30., 40.), (55., 40., 40.), (90., 40., 40.)] {
         let scene = render(&page, available);
         assert_eq!(scene.height, height);
         assert_eq!(scene.hit_test(width - 1., height - 1.), Some(0));

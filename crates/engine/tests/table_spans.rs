@@ -59,9 +59,9 @@ const CASES: [Case; 24] = [
         40.,
     ),
     (
-        "equal deficit",
+        "deficit by content",
         "<table><tr><td colspan=2>ABCDEFGH</td></tr><tr><td>IJK</td><td>L</td></tr></table>",
-        &[("ABCDEFGH", 0., 0.), ("IJK", 0., 20.), ("L", 50., 20.)],
+        &[("ABCDEFGH", 0., 0.), ("IJK", 0., 20.), ("L", 60., 20.)],
         40.,
     ),
     (
@@ -71,10 +71,10 @@ const CASES: [Case; 24] = [
         &[
             ("ABCDEFGHI", 0., 0.),
             ("JKLMNO", 0., 20.),
-            ("P", 60. + 40. / 3., 20.),
+            ("P", 540. / 7., 20.),
             ("Q", 0., 40.),
-            ("R", 30. + 20. / 3., 40.),
-            ("S", 60. + 40. / 3., 40.),
+            ("R", 270. / 7., 40.),
+            ("S", 540. / 7., 40.),
         ],
         60.,
     ),

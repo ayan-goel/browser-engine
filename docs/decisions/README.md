@@ -236,6 +236,7 @@
 | [253 · Script engine memory safety](253-script-engine.md) | Adopted | M5, J01–J03, S01–S04, RUSTSEC-2026-0709, four later fixes, fewer globals and a version floor |
 | [254 · Joined margins](254-joined-margins.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, margins shared by parents and children, clearing and reading ahead once |
 | [255 · Boxes beside floats](255-beside-floats.md) | Offline fixtures | M4, M6, R05–R06, R08–R09, X1, N03, S03, V01–V04, room next to floats, clearing one side and pages with more than 64 pictures |
+| [256 · Table widths](256-table-widths.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, percentage, declared and flexible columns, surplus, column groups and wide cells |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

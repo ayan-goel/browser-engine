@@ -9,7 +9,7 @@ skips. A mismatch, crash or timeout fails the run.
 
 | Group | Cases | Distinction |
 | --- | ---: | --- |
-| Column spans | 7 | Fit, widening, equal deficit, narrow spans first, definite columns and wrapping |
+| Column spans | 7 | Fit, widening, deficit by content, narrow spans first, definite columns and wrapping |
 | Row spans | 6 | Carried columns, tall contents, definite rows, zero rows and group ends |
 | Both axes | 3 | A square span and two overlaps |
 | Values | 6 | Zero, negative, trailing text, malformed and huge numbers |
