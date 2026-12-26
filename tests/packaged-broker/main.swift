@@ -144,5 +144,9 @@ func run() {
     #endif
 }
 
+if mode == "malformed" {
+    checkMalformed()
+    exit(0)
+}
 run()
 client.invalidate()

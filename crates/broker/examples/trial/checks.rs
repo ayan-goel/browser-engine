@@ -3,6 +3,7 @@ use super::site::{LOGO, ORIGIN, PAGE, SHEET};
 use broker::ipc::{Budget, Error, LeaseState};
 use broker::pool::Pool;
 use resources::Subresource::{Image, Style};
+use resources::page::{HTML, PACKET, SHEET as CSS};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
@@ -64,6 +65,7 @@ pub fn run() {
     assert!(tab.fetch(document, Image, "logo.png", &stop).is_ok());
     tab.close().unwrap();
 
+    document = ceilings(&mut tab, document);
     slow(&mut tab, document + 1);
     // A repeated part and an unplanned one end the child without a reply,
     // and the pool admits nothing more. This proves that the ledger counts.
@@ -81,6 +83,48 @@ pub fn run() {
         let next = tab.navigate(2, &address("/"), &stop);
         assert_eq!(next.err(), Some(Error::Untrusted));
     }
+}
+
+/// Each limit admits its exact value and refuses one more.
+fn ceilings(tab: &mut broker::pool::Client<'_>, mut document: u64) -> u64 {
+    let stop = AtomicBool::new(false);
+    let mut open = |tab: &mut broker::pool::Client<'_>, path| {
+        document += 1;
+        let page = tab.navigate(document, &address(path), &stop).unwrap();
+        (document, page.body.len())
+    };
+    let (id, html) = open(tab, "/full");
+    assert_eq!(html, HTML);
+    let sheet = tab.fetch(id, Style, "style.css", &stop).unwrap();
+    assert_eq!(sheet.body.len(), CSS);
+    assert!(tab.fetch(id, Image, "logo.png", &stop).is_ok());
+    tab.close().unwrap();
+
+    let (id, _) = open(tab, "/broad");
+    let image = tab.fetch(id, Image, "broad.png", &stop);
+    assert_eq!(image.err(), Some(Error::Oversize));
+    assert!(tab.fetch(id, Image, "logo.png", &stop).is_ok());
+    tab.close().unwrap();
+
+    let (id, html) = open(tab, "/brim");
+    let image = tab.fetch(id, Image, "brim.png", &stop).unwrap();
+    assert_eq!(html + image.body.len(), PACKET);
+    // The page goes on without a part that no longer fits.
+    let more = tab.fetch(id, Image, "logo.png", &stop);
+    assert_eq!(more.err(), Some(Error::Oversize));
+    tab.close().unwrap();
+
+    let (id, _) = open(tab, "/crowd");
+    for n in 0..64 {
+        assert!(tab.fetch(id, Image, &format!("{n}.png"), &stop).is_ok());
+    }
+    // The child refuses the next one before its ledger could see it.
+    assert_eq!(
+        tab.fetch(id, Image, "64.png", &stop).err(),
+        Some(Error::Limit)
+    );
+    let _ = tab.close();
+    document
 }
 
 fn slow(tab: &mut broker::pool::Client<'_>, document: u64) {

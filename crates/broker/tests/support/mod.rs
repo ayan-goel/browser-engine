@@ -14,6 +14,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 pub use tls_peer::Peer;
+#[allow(
+    unused_imports,
+    reason = "Only the trial replies choose a record size."
+)]
+pub use tls_peer::Profile;
 
 #[derive(Default, PartialEq)]
 pub enum Fault {

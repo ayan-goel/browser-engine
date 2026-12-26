@@ -31,6 +31,7 @@ for role in "$app/Contents/MacOS/Browser" "$service/Broker" "$service/Controlled
     python3 -B tests/composition/linkage.py browser "$role"
 done
 "$app/Contents/MacOS/Browser"
+"$app/Contents/MacOS/Browser" malformed
 client -D BROKER_CHECKS
 compile tests/macos/AccessChecks.swift tests/macos/control/main.swift -o "$work/control"
 python3 "$testdir/check.py" "$work"

@@ -27,8 +27,8 @@ pub enum Act {
     Html(&'static [u8]),
     Css(&'static [u8]),
     Png(&'static [u8]),
-    /// A success with this many spaces and the media type.
-    Filler(&'static str, usize),
+    /// A success with this media type, padded with spaces to a length.
+    Padded(&'static str, &'static [u8], usize),
     /// A success with these extra or replaced header lines.
     Fields(&'static str),
     Redirect(&'static str),
@@ -54,7 +54,7 @@ pub struct Step {
     pub act: Act,
 }
 
-fn page(target: &'static str, act: Act) -> Step {
+pub fn page(target: &'static str, act: Act) -> Step {
     Step {
         target,
         kind: None,
@@ -62,7 +62,7 @@ fn page(target: &'static str, act: Act) -> Step {
     }
 }
 
-fn part(target: &'static str, kind: Subresource, act: Act) -> Step {
+pub fn part(target: &'static str, kind: Subresource, act: Act) -> Step {
     Step {
         target,
         kind: Some(kind),
@@ -85,7 +85,7 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
         }
         "/heavy" => Some(vec![
             page("/heavy", Html(PAGE)),
-            part("/style.css", Style, Filler("text/css", HEAVY)),
+            part("/style.css", Style, Padded("text/css", b"", HEAVY)),
             logo,
         ]),
         "/foreign" => Some(vec![
@@ -116,7 +116,7 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
         "/peer" => alone("/peer", OtherPeer),
         "/certificate" => alone("/certificate", Certificate),
         "/expired" => alone("/expired", Expired),
-        "/large" => alone("/large", Filler("text/html", HEAVY)),
+        "/large" => alone("/large", Padded("text/html", b"", HEAVY)),
         "/refresh" => alone("/refresh", Fields("Refresh: 0; url=/")),
         "/unknown" => alone("/unknown", Fields("Fixture-Policy: none")),
         "/partial" => alone("/partial", Fields("Content-Range: bytes 0-0/9")),
@@ -125,7 +125,7 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
         "/hold" => alone("/hold", Hold),
         // A control. Its image is not planned, so the ledger must object.
         "/extra" => alone("/extra", Html(EXTRA)),
-        _ => None,
+        _ => super::limits::plan(first),
     }
 }
 
@@ -143,7 +143,11 @@ impl Act {
             Self::Html(body) => whole("text/html; charset=utf-8", "", body),
             Self::Css(body) => whole("text/css", "", body),
             Self::Png(body) => whole("image/png", "", body),
-            Self::Filler(media, length) => whole(media, "", &vec![b' '; length]),
+            Self::Padded(media, start, length) => {
+                let mut body = start.to_vec();
+                body.resize(length, b' ');
+                whole(media, "", &body)
+            }
             Self::Fields(line) => whole("text/html", &format!("{line}\r\n"), b"<p>refused"),
             Self::Redirect(to) => Some(
                 format!("HTTP/1.1 302 Found\r\nLocation: {to}\r\nContent-Length: 0\r\n\r\n").into(),

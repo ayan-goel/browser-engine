@@ -1,6 +1,6 @@
 //! One planned hop through the real scheduler, DNS parser, TLS and HTTP.
 use super::site::{Act, Step};
-use super::support::{Fault, Memory, Peer};
+use super::support::{Fault, Memory, Peer, Profile};
 use broker::{Channel, ControlledIo, Controls, Outcome};
 use resources::broker::{Broker, Dispatch};
 use std::io;
@@ -21,7 +21,14 @@ pub fn drive(
         std::thread::sleep(Duration::from_secs(60));
         std::process::exit(1);
     }
-    let mut peer = Peer::new(matches!(step.act, Act::Expired), true);
+    // A connection carries at most 4,096 records. A body near the page total
+    // needs records of an ordinary size, as a real server sends.
+    let long = matches!(step.act, Act::Padded(..));
+    let mut peer = Peer::configured(Profile {
+        expired: matches!(step.act, Act::Expired),
+        fragment: (!long).then_some(256),
+        ..Profile::default()
+    });
     // rustls holds 64 KiB by default and would cut the oversized bodies.
     peer.server.set_buffer_limit(None);
     let root = match step.act {

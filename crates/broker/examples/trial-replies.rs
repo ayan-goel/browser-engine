@@ -9,6 +9,8 @@ mod checks;
 mod hop;
 #[path = "trial/ledger.rs"]
 mod ledger;
+#[path = "trial/limits.rs"]
+mod limits;
 #[path = "trial/site.rs"]
 mod site;
 #[path = "../tests/support/mod.rs"]

@@ -19,6 +19,8 @@ pub struct Profile {
     pub include_issuer: bool,
     pub algorithm: &'static rcgen::SignatureAlgorithm,
     pub tickets: usize,
+    /// Bytes per record. None uses the size that ordinary servers send.
+    pub fragment: Option<usize>,
 }
 
 impl Default for Profile {
@@ -30,6 +32,8 @@ impl Default for Profile {
             include_issuer: true,
             algorithm: &rcgen::PKCS_ECDSA_P256_SHA256,
             tickets: 0,
+            // Small records exercise encrypted handshake fragmentation.
+            fragment: Some(256),
         }
     }
 }
@@ -93,8 +97,7 @@ impl Peer {
         if profile.alpn {
             config.alpn_protocols.push(b"http/1.1".to_vec());
         }
-        // Small records exercise encrypted handshake fragmentation.
-        config.max_fragment_size = Some(256);
+        config.max_fragment_size = profile.fragment;
         config.send_tls13_tickets = profile.tickets;
         // Exercise the ticket extension without sending any early data.
         if profile.tickets > 0 {

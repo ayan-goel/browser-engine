@@ -79,7 +79,7 @@ def access():
 for variant in ("replies", "sockets"):
     build(variant)
 # Each part starts its own app, so none inherits another's services.
-for part in ("--pages", "--refusals", "--stops", "--records", "--control"):
+for part in ("--pages", "--refusals", "--limits", "--stops", "--records", "--control"):
     run("replies", part, 120)
 run("sockets", "--sockets", 60)
 access()
