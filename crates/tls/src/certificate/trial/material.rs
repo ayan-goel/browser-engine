@@ -38,11 +38,15 @@ pub(super) struct Issuer {
     pub floor: [u8; 20],
 }
 
-/// SHA-256 of the Amazon Root CA 3 and Amazon ECDSA 256 M04 certificates, in
-/// the order of `Material::issuers`. INVARIANT: ADR 241 approves a revocation
-/// source for these two alone, and a filled bundle cannot name another.
-pub(super) const APPROVED: [&str; 2] = [
-    "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4",
+/// SHA-256 of the Amazon Root CA 3 certificate, the first of `issuers`.
+pub(super) const ROOT: &str = "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4";
+
+/// SHA-256 of its sister issuers M01, M03 and M04, one of which is the second.
+/// INVARIANT: ADR 258 approves the revocation lists of these alone, and a
+/// filled bundle cannot name another. M02 is approved but was never seen.
+pub(super) const AUTHORITIES: [&str; 3] = [
+    "332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7",
+    "493e78eee8cca1f26e6494ed924985af3fa9e6110eaa61c3214e8d73b4047316",
     "d241192cce57d438986723972dd6f18b5a3a3456a708e8f273d147223ab6fa5d",
 ];
 
@@ -50,14 +54,11 @@ impl Material {
     /// Compares the reviewed digests. The evidence check then compares the
     /// certificate bytes with the same digests before using them.
     pub fn approved(&self) -> bool {
-        self.issuers.iter().zip(APPROVED).all(|(issuer, pin)| {
-            let hex: String = issuer
-                .certificate_sha256
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect();
-            hex == pin
-        })
+        let [root, authority] = self.issuers.each_ref().map(|issuer| {
+            let pin = issuer.certificate_sha256.iter();
+            pin.map(|byte| format!("{byte:02x}")).collect::<String>()
+        });
+        root == ROOT && AUTHORITIES.contains(&authority.as_str())
     }
 }
 

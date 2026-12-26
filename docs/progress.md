@@ -17,7 +17,7 @@ revocation list until its own expiry for a day after our fetch, in the maintenan
 tool and in the browser's check. Amazon's policy page is no longer fetched, and the
 latest Apple policy stays in the private folder for the review.
 
-All 67 tool tests, four lock tests and 146 TLS tests pass on Linux. They cover
+All 69 tool tests, four lock tests and 146 TLS tests pass on Linux. They cover
 a list issued 40 days ago, equality at both limits, a fetch time in the future, a
 missing time and one list leaning on the other's fetch. `APPROVED`, the bundle and
 public loading are unchanged: nothing is approved.
@@ -30,7 +30,9 @@ differed. The leaf is new, valid from 2026-12-26 to 2027-03-02, with SHA-256
 `crl.e2m01.amazontrust.com/e2m01.crl`, not M04's. The chain and name verified against the
 Mac's own roots, so this looks like a normal renewal. The runbook stops here, so nothing
 was downloaded, the daily limit was not used and the private record is unchanged.
-Whether to approve M01's list is Ayan's decision.
+
+Ayan then approved the lists of [all four sister issuers](decisions/258-first-load-answers.md#sister-issuers).
+M01's certificate was read once more from the Mac and pinned, and our rules accept the new leaf.
 
 ## Page details
 

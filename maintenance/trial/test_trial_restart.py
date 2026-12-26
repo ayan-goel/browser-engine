@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from publishers import digest
 from refresh import refresh
+from review import compare
 from snapshots import restore
 from state import DAY, RECORD, Refused, Store
 from synthetic import ct_list, inputs, policy
@@ -23,7 +24,7 @@ BOTH = (SECOND, FIRST)
 
 
 def verify(role, data, now):
-    if data != FILES[role]:
+    if data != FILES["rootca3"]:
         raise ValueError("wrong issuer bytes")
     issued = now - now % DAY
     return dict(issued=issued, expires=issued + DAY, number=issued, sha256=digest(data))
@@ -36,9 +37,9 @@ class Restart(unittest.TestCase):
         self.folder = Path(work.name) / "private"
         self.trial(FILES, (FIRST,), NOW)
 
-    def trial(self, files, reviews, at):
+    def trial(self, files, reviews, at, authority="e2m04"):
         with patch("refresh.APPROVED", reviews), redirect_stdout(StringIO()):
-            refresh(self.folder, files.__getitem__, verify, lambda: at)
+            refresh(self.folder, authority, files.__getitem__, verify, lambda: at)
 
     def read(self):
         with Store(self.folder) as state:
@@ -79,6 +80,23 @@ class Restart(unittest.TestCase):
             self.trial(moved, (FIRST,), NOW + DAY)
         self.trial(moved, (policy(moved), FIRST), NOW + 2 * DAY)
         self.assertEqual(len(self.read()), 2)
+
+    def test_a_renewal_under_a_sister_issuer_keeps_the_root_and_list_history(self):
+        sister = {"e2m01" if key == "e2m04" else key: raw for key, raw in FILES.items()}
+        self.trial(sister, (FIRST,), NOW + DAY, "e2m01")
+        saved = self.read()
+        self.assertEqual([item["authority"] for item in saved], ["e2m01", "e2m04"])
+        self.assertEqual(set(restore(saved, lambda: NOW + DAY, (FIRST,), verify)),
+                         {"apple", "rootca3", "e2m01"})
+        for change in ({"authority": "e2m04"}, {"authority": "e2m02"}, {"authority": None}):
+            bad = [{**saved[0], **change}, saved[1]]
+            with self.subTest(change=change), self.assertRaises(Refused):
+                restore(bad, lambda: NOW + DAY, (FIRST,), verify)
+        # The root's list still may not go back when the authority changes.
+        older = deepcopy(saved)
+        older[1]["rootca3"]["number"] += 2 * DAY
+        with self.assertRaisesRegex(Refused, "CRL rollback"):
+            compare(older[1], older[0])
 
     def test_missing_reviews_and_reordered_history_are_refused(self):
         self.trial(NEXT, BOTH, NOW + DAY)

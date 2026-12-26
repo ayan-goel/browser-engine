@@ -4,8 +4,7 @@ from base64 import b64decode, b64encode
 
 from ct_freshness import second
 from publishers import LIMIT
-from review import (ISSUERS, SAVED, compare, dates, key, matches, observation, reviewed,
-                    verified_crl)
+from review import compare, dates, held, key, matches, observation, reviewed, saved, verified_crl
 from state import Refused
 
 
@@ -24,22 +23,24 @@ def _decode(text):
 
 
 def _recheck(item, when, policies, verify):
-    if (set(item) != {"checked", "ct", "pins", "data", *ISSUERS}
+    roles = held(item)
+    names = saved(item["authority"])
+    if (set(item) != {"authority", "checked", "ct", "pins", "data", *roles}
             or not second(item["checked"]) or not second(when) or when < item["checked"]
-            or type(item["data"]) is not dict or set(item["data"]) != SAVED):
+            or type(item["data"]) is not dict or set(item["data"]) != names):
         raise Refused("invalid snapshot")
     try:
         checked = observation(item)
         policy = policies[key(item["pins"])]
-        if max(checked.fetched, *(item[role]["fetched"] for role in ISSUERS)) > item["checked"]:
+        if max(checked.fetched, *(item[role]["fetched"] for role in roles)) > item["checked"]:
             raise Refused("a fetch later than its snapshot")
         dates(item, when)
     except (AttributeError, KeyError, TypeError) as error:
         raise Refused("incomplete or unreviewed snapshot") from error
 
-    files = {name: _decode(item["data"][name]) for name in SAVED}
+    files = {name: _decode(item["data"][name]) for name in sorted(names)}
     matches(checked, files["apple"], policy)
-    for role in ISSUERS:
+    for role in roles:
         if verified_crl(role, files[role], item[role]["fetched"], when, verify) != item[role]:
             raise Refused("changed CRL evidence")
     return files

@@ -12,14 +12,19 @@ import sys
 import time
 
 from publishers import digest
-from review import APPROVED, ISSUERS
+from review import APPROVED, held
 from snapshots import restore
 from state import Refused, Store
 
-FILES = {"apple": "apple.json", "rootca3": "rootca3.crl", "e2m04": "e2m04.crl"}
+FILES = {"apple": "apple.json", "rootca3": "rootca3.crl", "e2m01": "e2m01.crl", "e2m03": "e2m03.crl",
+         "e2m04": "e2m04.crl"}
 CERTIFICATES = {
     "rootca3": ("../../../../../tests/ct-reference/amazon-root-ca-3.der",
                 "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4"),
+    "e2m01": ("../../../tests/issuers/e2m01.der",
+              "332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7"),
+    "e2m03": ("../../../tests/chains/amazon/e2m03.cer",
+              "493e78eee8cca1f26e6494ed924985af3fa9e6110eaa61c3214e8d73b4047316"),
     "e2m04": ("../../../tests/issuers/e2m04.der",
               "d241192cce57d438986723972dd6f18b5a3a3456a708e8f273d147223ab6fa5d"),
 }
@@ -58,14 +63,16 @@ def render(page, snapshots):
         f"            version: {earlier['ct']['version']},",
         f"            asset_version: {earlier['ct']['asset_version']},", "        },", "    },",
         "    issuers: ["]
-    for role in ISSUERS:
+    for role in held(current):
         place, pin = CERTIFICATES[role]
+        # A change of authority starts with no older number to hold on to.
+        floor = earlier.get(role, current[role])["number"]
         lines += ["        Issuer {", f'            certificate: include_bytes!("{place}"),',
                   octets("certificate_sha256", 12, pin),
                   f"            list: {evidence(FILES[role])},",
                   octets("list_sha256", 12, current[role]["sha256"]),
                   f"            fetched: {current[role]['fetched']},",
-                  octets("floor", 12, earlier[role]["number"], 20), "        },"]
+                  octets("floor", 12, floor, 20), "        },"]
     return "\n".join(lines + ["    ],", "});", ""])
 
 
@@ -96,7 +103,7 @@ def prepare(state, page, receipt, folder, clock, policies, verify):
     # review and the history. Returned bytes are the only ones written.
     files = restore(state.snapshots, clock, policies, verify)
     current = state.snapshots[0]
-    fetched = {"apple": current["ct"]["fetched"], **{role: current[role]["fetched"] for role in ISSUERS}}
+    fetched = {"apple": current["ct"]["fetched"], **{role: current[role]["fetched"] for role in held(current)}}
     agrees(receipt, files, fetched)
     text = render(page, state.snapshots)
     save(folder, files)

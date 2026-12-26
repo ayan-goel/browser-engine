@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from publishers import LIMIT, ROOTS, TARGETS, body, fetch, system_roots, url
+from publishers import LIMIT, ROOTS, TARGETS, batch, body, fetch, system_roots, url
 from state import Refused
 
 
@@ -38,7 +38,13 @@ class Publishers(unittest.TestCase):
                 body(reply)
 
     def test_only_one_get_per_fixed_source(self):
-        self.assertEqual(set(TARGETS), {"rootca3", "e2m04", "apple", "schema", "apple_policy"})
+        self.assertEqual(set(TARGETS), {"rootca3", "e2m01", "e2m03", "e2m04", "apple", "schema",
+                                       "apple_policy"})
+        # One batch asks for the page's own issuer and no sister of it.
+        self.assertEqual(batch("e2m01"), ("rootca3", "e2m01", "apple", "schema", "apple_policy"))
+        for other in ("e2m02", "rootca3", "apple", "", None, "e2m01.crl"):
+            with self.assertRaisesRegex(Refused, "unapproved issuer"):
+                batch(other)
         self.assertEqual(url("apple"), "https://valid.apple.com/ct/log_list/current_log_list.json")
         self.assertEqual(url("apple_policy"), "https://raw.githubusercontent.com/apple/"
                          "apple-root-program/main/ct/ct-policy.md")

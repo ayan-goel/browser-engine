@@ -58,7 +58,7 @@ lists then last at most 24 hours from our fetch, so the load must follow within 
 | # | Item | Mark |
 | --- | --- | --- |
 | 14 | [Page session](decisions/095-page-session.md), [wire format](decisions/097-broker-service.md) and [signed composition](decisions/096-signed-pages.md) with compiled replies | Done |
-| 15 | Choose the page. Its certificate must come from [Amazon ECDSA 256 M04](decisions/241-issuer-m04.md) under Amazon Root CA 3, the only approved pair. The [candidate](#candidate-first-page) does. Left: the final go on the day | Ayan, Q9 |
+| 15 | Choose the page. Its certificate must come from a [pinned sister issuer](decisions/258-first-load-answers.md#sister-issuers) under Amazon Root CA 3. The [candidate](#candidate-first-page) does. Left: the final go on the day | Ayan, Q9 |
 | 16 | Check the page against our limits before the day: HTML up to 64 KiB, each sheet up to 64 KiB, 1 MiB in total, [reviewed headers](decisions/097-broker-service.md#static-response-policy), P-256 and AES-128-GCM, readable without scripts. The candidate's certificate [passed](decisions/241-issuer-m04.md#the-leaf-seen-there). Its stylesheet, logo and GET headers are unchecked, and reading contents needs a new yes | Offline |
 | 17 | Connect the address bar to the page session, in a [separate trial app](decisions/244-live-path-app.md) with compiled replies. [Browser.app](decisions/109-isolation-matrix.md) still contains no session or services and sends nothing | Done |
 | 18 | Give the network child the worker limits, verified launch and accounting of the compiled-reply child, and [package it](decisions/244-live-path-app.md#three-broker-children) without a network permission, where a lookup fails | Done |

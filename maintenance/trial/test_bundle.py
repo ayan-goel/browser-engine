@@ -31,7 +31,7 @@ class Bundle(unittest.TestCase):
         self.review = (policy(FILES),)
         output = StringIO()
         with patch("refresh.APPROVED", self.review), redirect_stdout(output):
-            refresh(self.root / "record", FILES.__getitem__, verify, lambda: NOW)
+            refresh(self.root / "record", "e2m04", FILES.__getitem__, verify, lambda: NOW)
         self.receipt = output.getvalue() + "Staged one verified offline snapshot\nexit 0\n"
 
     def prepare(self, page=PAGE, receipt=None, at=NOW + 60, policies=None, crl=verify):
@@ -61,6 +61,9 @@ class Bundle(unittest.TestCase):
         made = render(PAGE, [now, older])
         self.assertIn("version: 520", made)
         self.assertIn("0x00, 0x07,", made)
+        # An earlier set from a sister issuer holds no number for this one.
+        sister = {("e2m01" if key == "e2m04" else key): value for key, value in older.items()}
+        self.assertEqual(render(PAGE, [now, {**sister, "authority": "e2m01"}]), made)
 
     def test_every_doubt_leaves_no_folder(self):
         def other(role, raw, now):

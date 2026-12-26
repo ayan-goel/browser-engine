@@ -4,12 +4,25 @@ from dataclasses import asdict, dataclass
 
 from ct_freshness import (Checked, Revision, fingerprint, follows, fresh, revision, second,
                           valid_revision, well_formed)
-from publishers import TARGETS, LIMIT, digest, url
+from publishers import AUTHORITIES, LIMIT, batch, digest, url
 from state import Refused, DAY
 
-ISSUERS = ("rootca3", "e2m04")
-SAVED = {*ISSUERS, "apple"}
-PINS = set(TARGETS) - set(ISSUERS)
+PINS = {"apple", "schema", "apple_policy"}
+
+
+def issuers(authority):
+    """The root first, then the one issuer under it that signed the page."""
+    if type(authority) is not str or authority not in AUTHORITIES:
+        raise Refused("unapproved issuer")
+    return ("rootca3", authority)
+
+
+def held(item):
+    return issuers(item.get("authority"))
+
+
+def saved(authority):
+    return {*issuers(authority), "apple"}
 
 
 @dataclass(frozen=True)
@@ -88,7 +101,7 @@ def matches(checked, raw, policy):
 def dates(item, now):
     if not fresh(observation(item), now):
         raise Refused("CT list check expired or in the future")
-    for role in ISSUERS:
+    for role in held(item):
         record = item[role]
         if (any(type(record[k]) is not int for k in ("issued", "expires", "number", "fetched"))
                 or record["number"] < 0 or not record["issued"] <= now < record["expires"]
@@ -109,8 +122,8 @@ def verified_crl(role, raw, fetched, now, verify):
     return {**signed, "fetched": fetched}
 
 
-def evaluate(files, fetched, now, policies, verify):
-    if (set(files) != set(TARGETS) or set(fetched) != SAVED
+def evaluate(files, fetched, authority, now, policies, verify):
+    if (set(files) != set(batch(authority)) or set(fetched) != saved(authority)
             or any(type(data) is not bytes or not 0 < len(data) <= LIMIT for data in files.values())):
         raise Refused("incomplete publisher set")
     reviewed(policies)
@@ -121,20 +134,21 @@ def evaluate(files, fetched, now, policies, verify):
     checked = Checked(url("apple"), pins["apple"], current.revision.version,
                       current.revision.asset_version, fetched["apple"])
     matches(checked, files["apple"], current)
-    item = {"ct": asdict(checked), "pins": pins, "checked": now}
+    item = {"ct": asdict(checked), "pins": pins, "checked": now, "authority": authority}
     if not fresh(observation(item), now):
         raise Refused("CT list check expired or in the future")
-    for role in ISSUERS:
+    for role in held(item):
         item[role] = verified_crl(role, files[role], fetched[role], now, verify)
     dates(item, now)
-    item["data"] = {name: b64encode(files[name]).decode("ascii") for name in SAVED}
+    item["data"] = {name: b64encode(files[name]).decode("ascii") for name in sorted(saved(authority))}
     return item
 
 
 def compare(old, new):
     # Same issue identifier with different content is ambiguous. No update
     # may move any issuer or CT watermark backwards, even after expiry.
-    for role in ISSUERS:
+    # Another authority has numbers of its own. The root's still compare.
+    for role in (role for role in held(new) if role in held(old)):
         left, right = old[role], new[role]
         same = all(left[k] == right[k] for k in ("number", "issued", "expires", "sha256"))
         if (right["number"] < left["number"] or right["issued"] < left["issued"]

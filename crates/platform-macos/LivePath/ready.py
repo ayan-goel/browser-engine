@@ -34,19 +34,23 @@ def filled(source, page):
     numbers = [int(value) for value in re.findall(r"(?:fetched|version): (\d+),", block)]
     if [len(row) for row in digests] != [32, 32, 32, 20, 32, 32, 20] or len(numbers) != 5:
         raise Refused("malformed evidence bundle")
-    logs, _, root, root_floor, _, leaf, leaf_floor = digests
+    logs, _, root, root_floor, authority, leaf, leaf_floor = digests
+    named = [role for role, (_, pin) in CERTIFICATES.items() if role != "rootca3" and pin == authority.hex()]
+    if len(named) != 1:
+        raise Refused("another issuer certificate")
+    role = named[0]
     fetched, version, asset, root_fetched, leaf_fetched = numbers
 
     def issuer(sha256, floor, second):
         return {"sha256": sha256.hex(), "number": int.from_bytes(floor, "big"), "fetched": second}
 
-    snapshot = {"ct": dict(sha256=logs.hex(), fetched=fetched, version=version, asset_version=asset),
+    snapshot = {"authority": role, "ct": dict(sha256=logs.hex(), fetched=fetched, version=version, asset_version=asset),
                 "rootca3": issuer(root, root_floor, root_fetched),
-                "e2m04": issuer(leaf, leaf_floor, leaf_fetched)}
+                role: issuer(leaf, leaf_floor, leaf_fetched)}
     # Rendering again covers every byte of the block, the page included.
     if render(page, [snapshot]) != block:
         raise Refused("the evidence bundle names another page or was edited")
-    return {"apple": logs.hex(), "rootca3": root.hex(), "e2m04": leaf.hex()}
+    return {"apple": logs.hex(), "rootca3": root.hex(), role: leaf.hex()}
 
 
 def private(folder, pins, root=ROOT):
@@ -55,10 +59,10 @@ def private(folder, pins, root=ROOT):
     if (not path.is_absolute() or path.resolve() != path or path.is_relative_to(root)
             or meta.st_mode != stat.S_IFDIR | 0o700 or meta.st_uid != os.getuid()):
         raise Refused("the evidence folder is not private")
-    if set(os.listdir(path)) != set(FILES.values()):
+    if set(os.listdir(path)) != {FILES[name] for name in pins}:
         raise Refused("unexpected files beside the evidence, or an opened trial")
-    for name, file in FILES.items():
-        fd = os.open(path / file, os.O_RDONLY | os.O_NOFOLLOW)
+    for name in pins:
+        fd = os.open(path / FILES[name], os.O_RDONLY | os.O_NOFOLLOW)
         with os.fdopen(fd, "rb") as opened:
             meta = os.fstat(fd)
             if meta.st_mode != stat.S_IFREG | 0o600 or meta.st_nlink != 1 or meta.st_uid != os.getuid():

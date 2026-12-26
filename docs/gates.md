@@ -296,7 +296,7 @@ The Security.framework approval covers an offline experiment only.
 Use synthetic or historical public certificates, disable fetching before
 evaluation and leave the keychain unchanged. No production use, public
 loads or browser update feed. Only the separate [manual trial tool](decisions/160-trial-maintenance.md)
-may retrieve the Root CA 3 and M04 CRLs and Apple CT data with publisher review
+may retrieve the CRLs of Root CA 3 and one [approved sister issuer](decisions/258-first-load-answers.md#sister-issuers) and Apple CT data with publisher review
 materials. No more than one pre-trial batch per 24 hours. Keep the private
 record outside browser profiles and require verified provenance, freshness,
 reuse terms and rollback checks. No evidence enters the browser.

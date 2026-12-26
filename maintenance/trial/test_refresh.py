@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from publishers import TARGETS, digest
+from publishers import batch, digest
 from refresh import PublicText, reason, refresh
 from state import DAY, Refused, Store
 from synthetic import inputs, policy
@@ -34,7 +34,7 @@ class Refresh(unittest.TestCase):
             return dict(issued=now, expires=now + 60, sha256=digest(raw), number=1)
 
         with patch("refresh.APPROVED", (policy(files),)), redirect_stdout(StringIO()):
-            refresh(folder, get or files.__getitem__, verify, clock)
+            refresh(folder, "e2m04", get or files.__getitem__, verify, clock)
 
     def test_list_is_dated_before_its_request_and_survives_no_clock_step(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -71,8 +71,8 @@ class Refresh(unittest.TestCase):
                 return dict(issued=now, expires=now + 60, sha256=digest(raw), number=1)
 
             with self.assertRaisesRegex(Refused, "unreviewed"):
-                refresh(Path(temp) / "a", get, verify, lambda: 123 * DAY)
-            self.assertEqual(calls, list(TARGETS))
+                refresh(Path(temp) / "a", "e2m04", get, verify, lambda: 123 * DAY)
+            self.assertEqual(calls, list(batch("e2m04")))
             with Store(Path(temp) / "a") as store:
                 self.assertEqual((store.last, store.snapshots), (123 * DAY, []))
                 # The refused batch leaves two files, and nothing else, to read.
@@ -84,6 +84,13 @@ class Refresh(unittest.TestCase):
             for text in (digest(files["apple"]), "version 525", "assetVersion 33", f"apple fetched at {123 * DAY}",
                          f"rootca3 fetched at {123 * DAY}", f"e2m04 fetched at {123 * DAY}"):
                 self.assertIn(text, output.getvalue())
+
+    def test_an_unapproved_issuer_is_refused_before_the_day_is_charged(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for authority in ("e2m02", "rootca3", None):
+                with self.assertRaisesRegex(Refused, "unapproved issuer"):
+                    refresh(Path(temp) / "a", authority, self.fail, self.fail, self.fail)
+            self.assertFalse((Path(temp) / "a").exists())
 
     def test_failed_attempt_charges_day_and_keeps_prior_snapshot(self):
         with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()):
@@ -102,13 +109,13 @@ class Refresh(unittest.TestCase):
                 return dict(issued=now, expires=now + 60, sha256=digest(raw), number=123)
 
             with patch("refresh.APPROVED", (policy(files),)):
-                refresh(folder, get, verify, lambda: date)
+                refresh(folder, "e2m04", get, verify, lambda: date)
                 date += DAY
                 with self.assertRaises(Refused):
-                    refresh(folder, get, verify, lambda: date)
+                    refresh(folder, "e2m04", get, verify, lambda: date)
                 with self.assertRaises(Refused):
-                    refresh(folder, get, verify, lambda: date + 1)
-            self.assertEqual(calls, list(TARGETS) * 2)
+                    refresh(folder, "e2m04", get, verify, lambda: date + 1)
+            self.assertEqual(calls, list(batch("e2m04")) * 2)
             with Store(folder) as store:
                 self.assertEqual(store.last, date)
                 self.assertEqual(len(store.snapshots), 1)

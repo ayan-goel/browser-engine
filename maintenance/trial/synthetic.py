@@ -3,8 +3,8 @@
 import json
 
 from ct_freshness import revision
-from publishers import TARGETS, digest
-from review import Policy
+from publishers import batch, digest
+from review import PINS, Policy
 
 
 def ct_list(version=525, asset=33, **extra):
@@ -12,9 +12,9 @@ def ct_list(version=525, asset=33, **extra):
 
 
 def inputs(version=525, asset=33, **extra):
-    return {**dict.fromkeys(TARGETS, b"{}"), "apple": ct_list(version, asset, **extra)}
+    return {**dict.fromkeys(batch("e2m04"), b"{}"), "apple": ct_list(version, asset, **extra)}
 
 
 def policy(files):
-    pins = {key: digest(data) for key, data in files.items() if key not in ("rootca3", "e2m04")}
+    pins = {key: digest(data) for key, data in files.items() if key in PINS}
     return Policy(pins, revision(files["apple"]), "fixture receipt", "fixture Apple", "fixture Amazon")

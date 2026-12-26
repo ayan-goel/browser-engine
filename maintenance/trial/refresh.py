@@ -11,8 +11,8 @@ import sys
 import time
 
 from crl_time import SignedRefusal
-from publishers import TARGETS, digest, fetch
-from review import APPROVED, ISSUERS, SAVED, compare, dates, evaluate
+from publishers import AUTHORITIES, batch, digest, fetch
+from review import APPROVED, compare, dates, evaluate, issuers, saved
 from snapshots import check_history
 from state import KEPT, Refused, Store, unique
 
@@ -80,27 +80,29 @@ def reason(error):
     return type(error).__name__
 
 
-def refresh(folder, get, verify, clock):
+def refresh(folder, authority, get, verify, clock):
+    # Refuse an unapproved issuer before the day is charged.
+    sources, signers, dated = batch(authority), issuers(authority), saved(authority)
     with Store(folder) as state:
         if state.snapshots:
             check_history(state.snapshots, APPROVED, verify)
         state.reserve(clock())
         files, fetched = {}, {}
-        for key in TARGETS:
+        for key in sources:
             try:
                 # Date each list from before its request. Time spent waiting
                 # can then only shorten its use, never extend it.
                 started = clock()
                 raw = get(key)
                 describe(key, raw)
-                if key in ISSUERS:
+                if key in signers:
                     record = verify(key, raw, clock())
                     print(key, "signature and dates accepted", record["issued"], record["expires"])
                 if key in KEPT:
                     # Before any verdict, so a refused batch can be reviewed.
                     state.keep(key, raw)
                     print(key, "kept for review")
-                if key in SAVED:
+                if key in dated:
                     fetched[key] = started
                     print(key, "fetched at", started)
                 files[key] = raw
@@ -113,7 +115,7 @@ def refresh(folder, get, verify, clock):
             raise Refused("clock rollback")
         if APPROVED is None:
             print("No reviewed CT list fetch and publisher reuse permissions")
-        candidate = evaluate(files, fetched, now, APPROVED, verify)
+        candidate = evaluate(files, fetched, authority, now, APPROVED, verify)
         if state.snapshots:
             compare(state.snapshots[0], candidate)
 
@@ -127,8 +129,9 @@ def refresh(folder, get, verify, clock):
 
 
 def main():
-    if sys.platform != "darwin" or sys.argv[1:] != ["--before-offline-trial"]:
-        raise SystemExit("Expected a manual pre-trial run on the development Mac")
+    if (sys.platform != "darwin" or len(sys.argv) != 3 or sys.argv[1] != "--before-offline-trial"
+            or sys.argv[2] not in AUTHORITIES):
+        raise SystemExit("Expected a manual pre-trial run on the development Mac for one approved issuer")
     from issuers import check_crl
 
     home = Path(pwd.getpwuid(os.getuid()).pw_dir)
@@ -140,7 +143,7 @@ def main():
     # consumes more than a socket timeout. An interruption costs the day.
     signal.alarm(120)
     try:
-        refresh(parent / "BrowserEngineTrialEvidence", fetch, check_crl, lambda: int(time.time()))
+        refresh(parent / "BrowserEngineTrialEvidence", sys.argv[2], fetch, check_crl, lambda: int(time.time()))
     except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
         reason = str(error) if isinstance(error, Refused) else type(error).__name__
         raise SystemExit("No new snapshot accepted. " + reason) from None

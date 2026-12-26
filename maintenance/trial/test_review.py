@@ -31,7 +31,7 @@ class Review(unittest.TestCase):
     def proof(self, files=FILES, fetched=NOW, now=NOW, reviews=None, crl=verify, lists=None):
         # The CT list and both revocation lists have times of their own.
         lists = now if lists is None else lists
-        return evaluate(files, times(fetched, lists), now, reviews or (policy(files),), crl)
+        return evaluate(files, times(fetched, lists), "e2m04", now, reviews or (policy(files),), crl)
 
     def test_no_review_is_configured_and_none_is_implied(self):
         self.assertIsNone(APPROVED)
@@ -41,7 +41,7 @@ class Review(unittest.TestCase):
                  (self.review,) * 4)
         for reviews in wrong:
             with self.assertRaises(Refused):
-                evaluate(FILES, times(NOW, NOW), NOW, reviews, silent)
+                evaluate(FILES, times(NOW, NOW), "e2m04", NOW, reviews, silent)
         for field in ("receipt", "apple_reuse", "amazon_reuse"):
             for value in (None, True, "", "   "):
                 with self.subTest(field=field, value=value), self.assertRaises(Refused):
@@ -97,7 +97,7 @@ class Review(unittest.TestCase):
             restore(saved, lambda: NOW + DAY, self.reviews, old)
         for value in (NOW - DAY, NOW + 1, None, True, float(NOW), -1):
             with self.subTest(value=value), self.assertRaises(Refused):
-                evaluate(FILES, times(NOW, value), NOW, self.reviews, old)
+                evaluate(FILES, times(NOW, value), "e2m04", NOW, self.reviews, old)
         # The signed expiry still wins when it comes first.
         soon = lambda *a: {**verify(*a), "expires": NOW + 60}
         saved = [self.proof(crl=soon)]
@@ -107,7 +107,7 @@ class Review(unittest.TestCase):
         # Every kept list needs a time, and no other file may bring one.
         for bad in ({"apple": NOW}, {**times(NOW, NOW), "schema": NOW}, {}):
             with self.assertRaisesRegex(Refused, "incomplete"):
-                evaluate(FILES, bad, NOW, self.reviews, old)
+                evaluate(FILES, bad, "e2m04", NOW, self.reviews, old)
 
     def test_a_refetched_list_renews_its_day_and_an_older_fetch_never_replaces_it(self):
         crl = lambda *a: {**verify(*a), "issued": NOW - 9}

@@ -17,8 +17,8 @@ if __package__:
     from . import issuers
 else:
     import issuers
-from publishers import TARGETS
-from review import ISSUERS
+from bundle import CERTIFICATES
+from publishers import AUTHORITIES, TARGETS
 
 
 BASE = Path(__file__).resolve().parents[2]
@@ -90,9 +90,9 @@ class IssuerTests(unittest.TestCase):
                 self.check(raw=data)
 
     def test_actual_roles_and_changed_pins(self):
-        self.assertEqual(set(issuers._PINS), {"rootca3", "e2m04"})
-        for role, subject in (("rootca3", "CN=Amazon Root CA 3,O=Amazon,C=US"),
-                              ("e2m04", "CN=Amazon ECDSA 256 M04,O=Amazon,C=US")):
+        self.assertEqual(set(issuers._PINS), {"rootca3", *AUTHORITIES})
+        subjects = {f"e2m0{n}": f"CN=Amazon ECDSA 256 M0{n},O=Amazon,C=US" for n in (1, 3, 4)}
+        for role, subject in {"rootca3": "CN=Amazon Root CA 3,O=Amazon,C=US", **subjects}.items():
             pin = issuers._PINS[role]
             self.assertEqual(issuers._issuer(pin, ISSUED)[1], subject)
             with self.assertRaises(ValueError):
@@ -110,56 +110,71 @@ class IssuerTests(unittest.TestCase):
                                        env={"OPENSSL_CONF": "/dev/null", "LC_ALL": "C"})
 
     def test_pinned_authority_has_exactly_the_reviewed_fields(self):
-        # ADR 241 lists these values. The digest already fixes the bytes, so
-        # this proves that the reviewed description belongs to them.
-        path = str(issuers._PINS["e2m04"][0])
+        # ADRs 241 and 258 list these values. The digest already fixes the
+        # bytes, so this proves that the reviewed description belongs to them.
+        for role, serial, minute, key_id, spki in (
+                ("e2m01", "0773126684D577C0FCF8D3A342BEA86F94FC8F", "22:31:46",
+                 "4F:59:FC:BC:06:16:28:BF:A2:C8:DB:08:FB:CF:13:24:BA:69:42:5C",
+                 "427dab55bc82df04137b8aca241f5753559a0adc2d04da6eb0cedfe5e1e38fd3"),
+                ("e2m03", "077312703D7951FD4EB2D73CAB826AFBAA080D", "22:33:55",
+                 "CB:23:C3:F3:02:73:6F:BA:C1:A4:AD:F8:71:C6:10:28:16:DF:EC:BF",
+                 "11e6a7320dd8ab2e9a3762e10b6f300038470c1fdccd9f64e1171ea6fa06c118"),
+                ("e2m04", "07731272B752AC8ADCCB0A3027F7DFEC18424A", "22:34:28",
+                 "20:76:A0:E1:59:26:ED:45:B4:02:72:19:C2:4D:AE:77:37:B4:1B:49",
+                 "f1d71264818e9242405d5ef5307da5b0526e1bc4f61a4900ab7a06c1d0b8b07a")):
+            with self.subTest(role=role):
+                self.fields(role, serial, minute, key_id, spki)
+
+    def fields(self, role, serial, minute, key_id, spki):
+        path = str(issuers._PINS[role][0])
         report = self.openssl(
             "x509", "-inform", "DER", "-in", path, "-noout", "-nameopt", "RFC2253", "-serial",
             "-subject", "-issuer", "-dates", "-ext",
             "basicConstraints,keyUsage,subjectKeyIdentifier,authorityKeyIdentifier,crlDistributionPoints")
         self.assertEqual([" ".join(line.split()) for line in report.splitlines() if line.strip()], [
-            "serial=07731272B752AC8ADCCB0A3027F7DFEC18424A",
-            "subject=CN=Amazon ECDSA 256 M04,O=Amazon,C=US",
+            f"serial={serial}",
+            f"subject=CN=Amazon ECDSA 256 {role[-3:].upper()},O=Amazon,C=US",
             "issuer=CN=Amazon Root CA 3,O=Amazon,C=US",
-            "notBefore=Aug 23 22:34:28 2022 GMT", "notAfter=Aug 23 22:34:28 2030 GMT",
+            f"notBefore=Aug 23 {minute} 2022 GMT", f"notAfter=Aug 23 {minute} 2030 GMT",
             "X509v3 Basic Constraints: critical", "CA:TRUE, pathlen:0",
             "X509v3 Key Usage: critical", "Digital Signature, Certificate Sign, CRL Sign",
             "X509v3 Subject Key Identifier:",
-            "20:76:A0:E1:59:26:ED:45:B4:02:72:19:C2:4D:AE:77:37:B4:1B:49",
+            key_id,
             "X509v3 Authority Key Identifier:",
             "AB:B6:DB:D7:06:9E:37:AC:30:86:07:91:70:C7:9C:C4:19:B1:78:C0",
             "X509v3 CRL Distribution Points:", "Full Name:",
             "URI:http://crl.rootca3.amazontrust.com/rootca3.crl"])
         key = self.openssl("x509", "-inform", "DER", "-in", path, "-noout", "-pubkey")
         raw = base64.b64decode("".join(key.splitlines()[1:-1]))
-        self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "f1d71264818e9242405d5ef5307da5b0526e1bc4f61a4900ab7a06c1d0b8b07a")
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), spki)
 
-    def test_pinned_root_signed_the_pinned_authority(self):
-        def verify(root):
+    def test_pinned_root_signed_each_pinned_authority(self):
+        def verify(root, role):
             with tempfile.TemporaryDirectory() as temp:
                 files = []
-                for index, path in enumerate((root, issuers._PINS["e2m04"][0])):
+                for index, path in enumerate((root, issuers._PINS[role][0])):
                     files.append(str(Path(temp) / f"{index}.pem"))
                     self.openssl("x509", "-inform", "DER", "-in", str(path), "-out", files[-1])
                 return self.openssl("verify", "-no-CApath", "-no-CAstore", "-attime", str(ISSUED),
                                     "-CAfile", *files)
 
-        self.assertTrue(verify(issuers._PINS["rootca3"][0]).endswith(": OK\n"))
-        with self.assertRaises(subprocess.CalledProcessError):
-            verify(self.pins["root"][0])
+        for role in AUTHORITIES:
+            self.assertTrue(verify(issuers._PINS["rootca3"][0], role).endswith(": OK\n"))
+            with self.assertRaises(subprocess.CalledProcessError):
+                verify(self.pins["root"][0], role)
 
-    def test_no_other_issuer_remains_and_the_browser_agrees(self):
-        self.assertEqual({key: TARGETS[key] for key in issuers._PINS}, {
-            "rootca3": ("crl.rootca3.amazontrust.com", "/rootca3.crl"),
-            "e2m04": ("crl.e2m04.amazontrust.com", "/e2m04.crl")})
-        self.assertEqual(set(ISSUERS), set(issuers._PINS))
-        for path in Path(issuers.__file__).parent.glob("*.py"):
-            self.assertNotRegex(path.read_text(), "e2m0[0-35-9]|256 M0[0-35-9]", path.name)
+    def test_every_list_has_one_source_and_the_browser_agrees(self):
+        names = ("rootca3", *AUTHORITIES)
+        self.assertEqual({key: TARGETS[key] for key in issuers._PINS},
+                         {name: (f"crl.{name}.amazontrust.com", f"/{name}.crl") for name in names})
         source = (BASE / "crates/tls/src/certificate/trial/material.rs").read_text()
         # Both copies keep the root first.
-        self.assertEqual(re.findall('"([0-9a-f]{64})"', source),
-                         [issuers._PINS[key][1] for key in ("rootca3", "e2m04")])
+        pins = [issuers._PINS[name][1] for name in names]
+        self.assertEqual(re.findall('"([0-9a-f]{64})"', source), pins)
+        self.assertEqual([CERTIFICATES[name][1] for name in names], pins)
+        for name in names:
+            place = BASE / "crates/tls/src/certificate/trial" / CERTIFICATES[name][0]
+            self.assertEqual(place.resolve(), issuers._PINS[name][0].resolve())
 
     def test_input_refusal_precedes_tool(self):
         with patch.object(subprocess, "run") as run:

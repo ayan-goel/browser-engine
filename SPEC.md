@@ -1199,7 +1199,7 @@ before public loading. This approval does not open the gate.
   For manual pre-trial maintenance on the Mac, allow a separate
   [offline CRL check](docs/decisions/159-issuer-check.md) with the
   installed Homebrew OpenSSL 3.6.2 command. Accept one complete DER list
-  under 4 MiB for the pinned Amazon Root CA 3 or ECDSA 256 M04 issuer.
+  under 4 MiB for the pinned Amazon Root CA 3, ECDSA 256 M01, M03 or M04 issuer.
   Verify CA and CRL signing usage, issuer, signature, unrestricted scope,
   number and signed times. Reject future issues, expiry at equality and
   unsupported structures. Return staging metadata
@@ -1211,9 +1211,8 @@ before public loading. This approval does not open the gate.
   public connections or production integration.
   Only the separate [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
-  and ECDSA 256 M04 and Apple's CT log list and verification materials.
-  [M04 replaced M03](docs/decisions/241-issuer-m04.md) with Ayan's approval,
-  so M03 has no approved source. Before a trial read only certificates and
+  and [one pinned sister issuer](docs/decisions/258-first-load-answers.md#sister-issuers) of ECDSA 256 M01 to M04, and Apple's
+  CT log list and verification materials. M02 has no pin yet and stays refused. Before a trial read only certificates and
   headers of the candidate site, and only from the Mac. Fetch no page
   contents from anywhere without asking him. Follow the [trial runbook](docs/trial-day.md),
   which stops unless every step matches.
@@ -1536,7 +1535,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
-| 1.10-trial.1 | 2026-12-26 | [First-load answers](docs/progress.md#first-load-answers) count a revocation list until its own expiry for a day after our fetch, drop Amazon's policy page and keep Apple's policy privately (M4, F03, S03–S04). Public loading stays off. |
+| 1.10-trial.1 | 2026-12-26 | [First-load answers](docs/progress.md#first-load-answers) count a revocation list until its own expiry for a day after our fetch, approve Amazon's sister issuers, drop its policy page and keep Apple's policy privately (M4, F03, S03–S04). Public loading stays off. |
 | 1.10 | 2026-12-26 | [Page details](docs/progress.md#page-details) takes line heights and baselines from fonts, breaks words after hyphens, spreads stretched cards, gives controls and form groups browser defaults and reads every named character (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.09 | 2026-12-26 | [Table widths](docs/progress.md#table-widths) shares a table's width as browsers do, with percentages, declared widths that may shrink and surplus for flexible columns (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.08-floats.1 | 2026-12-26 | [Boxes beside floats](docs/progress.md#boxes-beside-floats) places tables, pictures and independent boxes next to floats, clears one side, and leaves out pictures past the 64th instead of refusing the page (M4, M6, X1, N03, R05–R06, R08–R09, S03, V01–V04). |

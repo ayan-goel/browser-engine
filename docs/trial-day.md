@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-26 · Revision 1.10-trial.1 · M4 · Stopped at step 5**
+**2026-12-26 · Revision 1.10-trial.1 · M4 · Batch 1 allowed, nothing later**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -12,11 +12,11 @@ nothing and report it. A failed batch still uses up its 24 hours.
 
 ## Stop here today
 
-Do not start step 1 until every row is closed in a reviewed commit.
+Steps 1 to 8 may run. Do not start step 9 until every row is closed in a
+reviewed commit.
 
 | Open | Why it stops the trial |
 | --- | --- |
-| The page's certificate now comes from another Amazon authority | [Step 5 refused](progress.md#first-load-answers) on 2026-12-26. Only M04's list is approved. Ayan decides |
 | The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
 | Self-audit, versions and signed checks | Items 4, 5 and 21 to 24 |
 
@@ -52,7 +52,7 @@ Expect exactly `same`. Stop if any file is listed.
 shasum -a 256 -c crates/tls/tests/issuers/SHA256SUMS tests/ct-reference/SHA256SUMS
 ```
 
-Expect `Ran 67 tests`, then `OK`, then three lines ending in `: OK`.
+Expect `Ran 69 tests`, then `OK`, then four lines ending in `: OK`.
 
 **3. Private record and daily limit.** This prints no evidence.
 
@@ -95,19 +95,19 @@ Verified peername: valid.rootca3.demo.amazontrust.com
 New, TLSv1.3, Cipher is TLS_AES_128_GCM_SHA256
 ALPN protocol: http/1.1
 Verify return code: 0 (ok)
-a4fc9e805c75305fdb4b7be64c32139feccdc5a681a40d37636f404bafef19cb  -
-d241192cce57d438986723972dd6f18b5a3a3456a708e8f273d147223ab6fa5d  -
-notBefore=Dec 19 00:00:00 2026 GMT
-notAfter=Feb 23 23:59:59 2027 GMT
+a6808c1e93019272af1a19be025b266d6e432c7af4d53fa5fd33ce286d2ab4b0  -
+332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7  -
+notBefore=Dec 26 00:00:00 2026 GMT
+notAfter=Mar  2 23:59:59 2027 GMT
 X509v3 CRL Distribution Points:
     Full Name:
-      URI:http://crl.e2m04.amazontrust.com/e2m04.crl
+      URI:http://crl.e2m01.amazontrust.com/e2m01.crl
 ```
 
 Stop if the first digest differs. Amazon renewed the page's certificate, and
 the [leaf checks](decisions/241-issuer-m04.md#the-leaf-seen-there) must be
-repeated. Stop for good if the second differs, because M04 is then not the
-issuer that Ayan approved.
+repeated. If the second differs, its issuer must be [one of the pinned ones](decisions/258-first-load-answers.md#sister-issuers).
+Use that name in place of `e2m01` below, after the same review. Otherwise stop.
 
 ## Batch 1, for review only
 
@@ -118,7 +118,7 @@ R=~/Library/BrowserEngineTrialReceipts; mkdir -p -m 700 "$R" && chmod 700 "$R"
 F="$R/$(date -u +%Y%m%dT%H%M%SZ).txt"
 (umask 077; env -i PATH=/usr/bin:/bin LC_ALL=C /opt/homebrew/bin/python3 -IB -c \
   'import sys; sys.path.insert(0,"maintenance/trial"); import refresh; refresh.main()' \
-  --before-offline-trial >"$F" 2>&1; echo "exit $?" >>"$F"); cat "$F"
+  --before-offline-trial e2m01 >"$F" 2>&1; echo "exit $?" >>"$F"); cat "$F"
 ```
 
 Expect these lines. Capitals stand for a value that varies.
@@ -127,9 +127,9 @@ Expect these lines. Capitals stand for a value that varies.
 rootca3 SIZE SHA256
 rootca3 signature and dates accepted ISSUED EXPIRES
 rootca3 fetched at SECOND
-e2m04 SIZE SHA256
-e2m04 signature and dates accepted ISSUED EXPIRES
-e2m04 fetched at SECOND
+e2m01 SIZE SHA256
+e2m01 signature and dates accepted ISSUED EXPIRES
+e2m01 fetched at SECOND
 apple SIZE SHA256
 apple fields ['assetVersion', 'operators', 'version']
 apple version VERSION
@@ -193,7 +193,7 @@ batch 1 starts over. Then find the deadline.
 /opt/homebrew/bin/python3 -IB -c 'import json,pathlib,time
 s=json.loads((pathlib.Path.home()/"Library/BrowserEngineTrialEvidence/record.json").read_text())["snapshots"]
 c=s[0]; ends=[c["ct"]["fetched"]+604800]
-for k in ("rootca3","e2m04"): ends+=[c[k]["fetched"]+86400,c[k]["expires"]]
+for k in ("rootca3",c["authority"]): ends+=[c[k]["fetched"]+86400,c[k]["expires"]]
 print("snapshots",len(s)); print("minutes left",int(min(ends)-time.time())//60)'
 ```
 

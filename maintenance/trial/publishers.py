@@ -10,20 +10,34 @@ from types import MappingProxyType
 from state import Refused
 
 LIMIT = 4 << 20
-# Both CRL addresses match the pinned certificates and the approval in
-# ADR 241. ADR 258 dropped Amazon's policy page, which refuses this tool.
+# Every CRL address matches a pinned certificate and the approval in
+# ADR 258, which also dropped Amazon's policy page.
 # Keep the fetch targets independent of downloaded certificates,
 # HTML and response headers.
 # The policy uses GitHub's raw file because the page around it changes on
 # every request and could never match a reviewed digest.
 TARGETS = MappingProxyType({
     "rootca3": ("crl.rootca3.amazontrust.com", "/rootca3.crl"),
+    "e2m01": ("crl.e2m01.amazontrust.com", "/e2m01.crl"),
+    "e2m03": ("crl.e2m03.amazontrust.com", "/e2m03.crl"),
     "e2m04": ("crl.e2m04.amazontrust.com", "/e2m04.crl"),
     "apple": ("valid.apple.com", "/ct/log_list/current_log_list.json"),
     "schema": ("valid.apple.com", "/ct/log_list/current_log_list_schema.json"),
     "apple_policy": ("raw.githubusercontent.com",
                      "/apple/apple-root-program/main/ct/ct-policy.md"),
 })
+# Sister issuers under Amazon Root CA 3. Ayan approved M01 to M04. M02 has no
+# pin because its certificate was never seen, so it stays refused.
+AUTHORITIES = ("e2m01", "e2m03", "e2m04")
+
+
+def batch(authority):
+    """The five sources of one batch, for the one issuer the page uses now."""
+    if authority not in AUTHORITIES:
+        raise Refused("unapproved issuer")
+    return tuple(key for key in TARGETS if key == authority or key not in AUTHORITIES)
+
+
 # macOS ships this root bundle. HTTPS is the only authority for the CT list,
 # so roots added by Homebrew, a keychain or local software must not count.
 ROOTS = "/private/etc/ssl/cert.pem"

@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "crates/platform-macos/LivePath"))
 import ready  # noqa: E402
 
 PAGE = "https://page.fixture.test/"
-BYTES = {"apple": b"{}", "rootca3": b"root", "e2m04": b"leaf"}
+BYTES = {"apple": b"{}", "rootca3": b"root", "e2m01": b"leaf"}
 
 
 def git(root, *command):
@@ -33,14 +33,15 @@ class Ready(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / target.relative_to(self.root), target)
         snapshot = {"ct": dict(sha256=ready.digest(BYTES["apple"]), fetched=9, version=525, asset_version=33)}
-        for name in ("rootca3", "e2m04"):
+        snapshot["authority"] = "e2m01"
+        for name in ("rootca3", "e2m01"):
             snapshot[name] = dict(sha256=ready.digest(BYTES[name]), number=300, fetched=8)
         self.block = ready.render(PAGE, [snapshot])
         material.write_text("// before\n" + self.block)
         git(self.root, "init", "-q")
         self.commit()
         self.folder.mkdir(mode=0o700)
-        for name, file in ready.FILES.items():
+        for name, file in ((name, ready.FILES[name]) for name in BYTES):
             (self.folder / file).write_bytes(BYTES[name])
             (self.folder / file).chmod(0o600)
 

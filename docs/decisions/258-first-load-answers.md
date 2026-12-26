@@ -10,6 +10,7 @@ build is still asked on the day, and public loading stays off.
 | --- | --- |
 | Trust Amazon's list of revoked certificates until its own expiry, if downloaded in the last day | Both approved lists |
 | Stop requiring a download of Amazon's policy page | One source fewer |
+| Use the revocation lists of Amazon's sister issuers (asked separately, "Ok" at 11:49 ET) | M01 to M04 under Root CA 3 |
 | Keep copies of policy pages in the app's private data folder | The Apple policy, beside the schema |
 
 ## Revocation lists
@@ -36,6 +37,39 @@ fetch may not begin before the held set was last checked.
 missing from it until the issuer signs the next one. A person who can answer for
 the publisher could also serve an older list that has not expired, unless we hold a
 newer number. Browsers accept both, because the issuer chose that expiry.
+
+## Sister issuers
+
+The same day the [candidate page](../first-load.md#candidate-first-page) moved from a
+certificate by Amazon ECDSA 256 M04 to one by M01. At 11:49 ET Ayan answered "Ok" to using
+the revocation lists of all four sister issuers under Amazon Root CA 3, M01 to M04.
+
+A batch asks for the root's list and for the one issuer that the page uses that day,
+named on the command line. M01, M03 and M04 are pinned by digest in the
+[tool](../../maintenance/trial/issuers.py) and the [browser](../../crates/tls/src/certificate/trial/material.rs).
+**M02 stays refused.** Nobody here has seen its certificate, and it needs its own reviewed
+pin if the page ever moves to it. Any other issuer is refused before the day is charged.
+
+| Field | M01 |
+| --- | --- |
+| File | [e2m01.der](../../crates/tls/tests/issuers/e2m01.der), 727 bytes |
+| Source | Second certificate in the page's TLS handshake, read from Ayan's Mac |
+| Read | 2026-12-26 16:49:24 UTC, one connection without an HTTP request |
+| SHA-256 | `332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7` |
+| Serial | `0773126684D577C0FCF8D3A342BEA86F94FC8F` |
+| Valid | 2022-08-23 22:31:46 to 2030-08-23 22:31:46 UTC |
+| Key | P-256, SHA-256 of the public key `427dab55bc82df04137b8aca241f5753559a0adc2d04da6eb0cedfe5e1e38fd3` |
+
+M03 is the [historical file](../../crates/tls/tests/chains/amazon/e2m03.cer) already here. The
+pinned Root CA 3 verified all three signatures in OpenSSL and with ring.
+
+A kept set records its issuer. When the next set has another one, the root's list and the
+CT list must still not go back, but the new issuer's numbers start fresh.
+
+The page's new leaf has SHA-256 `a6808c1e93019272af1a19be025b266d6e432c7af4d53fa5fd33ce286d2ab4b0`.
+A temporary unit test ran [the same rules](241-issuer-m04.md#the-leaf-seen-there) on it, without
+revocation or CT evidence. Path, name and both ends of its validity passed, another name
+was refused, and it holds three CT timestamps where a 67-day certificate needs two.
 
 ## Policy pages
 

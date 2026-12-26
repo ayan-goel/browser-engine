@@ -35,7 +35,7 @@ class Freshness(unittest.TestCase):
 
             reviews = (policy(files),)
             with patch("refresh.APPROVED", reviews), self.assertRaisesRegex(Refused, "CRL lifetime"):
-                refresh(folder, files.__getitem__, verify, lambda: ISSUE + elapsed)
+                refresh(folder, "e2m04", files.__getitem__, verify, lambda: ISSUE + elapsed)
             self.assertEqual(elapsed, 4)
             with Store(folder) as store:
                 self.assertEqual(store.snapshots, [])
@@ -65,7 +65,7 @@ class Freshness(unittest.TestCase):
             self.assertEqual(digest(files[role]), pin)
         pins = {"rootca3": self.pins["root"], "e2m04": self.pins["issuer"]}
         with patch.object(issuers, "_PINS", pins):
-            item = evaluate(files, dict(apple=ISSUE - 5, rootca3=ISSUE, e2m04=ISSUE), ISSUE, reviews, issuers.check_crl)
+            item = evaluate(files, dict(apple=ISSUE - 5, rootca3=ISSUE, e2m04=ISSUE), "e2m04", ISSUE, reviews, issuers.check_crl)
             verify = unittest.mock.Mock(wraps=issuers.check_crl)
             restored = restore([item], lambda: ISSUE + 1, reviews, verify)
             for role in pins:
@@ -101,7 +101,7 @@ class Freshness(unittest.TestCase):
                 reviews = (policy(files),)
                 error = "clock rollback" if final < ISSUE else "CT list check expired"
                 with patch("refresh.APPROVED", reviews), self.assertRaisesRegex(Refused, error):
-                    refresh(folder, files.__getitem__, verify, lambda: next(clock))
+                    refresh(folder, "e2m04", files.__getitem__, verify, lambda: next(clock))
                 self.assertIsNone(next(clock, None))
                 with Store(folder) as state:
                     self.assertEqual(state.snapshots, [])
