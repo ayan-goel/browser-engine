@@ -106,3 +106,21 @@ A [separate local control](../../tests/service-seal/checks/main.swift)
 checks both ends of the slice, short reference data and extra or missing
 frame bytes. The control runs outside the service package. No service,
 request, identity requirement, deadline or admission policy changed.
+
+## Processor limit in debug builds
+
+**2026-12-25.** One debug run at `476a7a3` ended as unavailable. The same
+build then passed three times. The system log shows the drawing worker
+running for the last 3.0 seconds, the [processor limit](035-worker-limits.md)
+for one worker. Run directly, that debug worker drawing the full color page
+was stopped at the limit 12 of 12 times. The release worker needed 0.08
+seconds and matched the reference frame 12 of 12 times.
+
+The unoptimized interpreter was the cost. This batch raised the page's
+work by roughly 7% on Linux, which tipped a check already near its limit.
+Development builds now compile only the [interpreter](039-wasmi.md)
+optimized. The debug worker then took 0.3 seconds on Linux. Raising the
+limit or retrying was rejected, since either would hide a runaway worker.
+The tradeoff is less detail when debugging inside the interpreter. Release
+builds, the limit and every check are unchanged. The earlier failure at
+`475d31b` may share this cause, but no log from it survives to confirm it.

@@ -27,6 +27,12 @@ The first Linux run at `26aa1c0` failed two benchmark tests with
 [pinned node counts](decisions/248-html-tree.md#pinned-benchmark-counts).
 The review found only dropped whitespace, so the counts moved.
 
+At `476a7a3` Linux passed 1,676 tests with none ignored. Apple Silicon
+passed 1,681 and 34 of 35 tasks. The debug service check failed because the
+unoptimized interpreter [reached the worker's processor limit](decisions/161-service-seal.md#processor-limit-in-debug-builds).
+Development builds now optimize the interpreter. The limit did not move,
+and both suites must pass again before this batch reaches main.
+
 ## Sharp web pages
 
 **2026-12-25 · Revision 1.03-crisp.1 · M4, M5, M7 · D01, B01–B05, R03–R05, S02–S03, V01**

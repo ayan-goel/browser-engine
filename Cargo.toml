@@ -11,3 +11,18 @@ publish = false
 # real 100 ms task deadline in development. Keep Rust guards in debug mode.
 [profile.dev.package.rquickjs-sys]
 opt-level = 2
+
+# The interpreter must finish a full page inside the worker's three CPU
+# seconds in development too. Unoptimized, it reaches that limit and the OS
+# stops the worker. Our own crates stay unoptimized and keep every check.
+[profile.dev.package.wasmi]
+opt-level = 2
+
+[profile.dev.package.wasmi_core]
+opt-level = 2
+
+[profile.dev.package.wasmi_collections]
+opt-level = 2
+
+[profile.dev.package.wasmi_ir]
+opt-level = 2

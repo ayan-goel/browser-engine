@@ -37,3 +37,5 @@ and copies. A workload that exceeds either budget fails. A separate
 500 million unit fuel ceiling bounds guest computation. It is a provisional
 cutoff that admits the controlled color page, not a time measurement. The
 existing OS CPU and parent wall budgets remain independent.
+Development builds compile only the interpreter's four crates optimized, so
+a full page [stays inside the processor limit](161-service-seal.md#processor-limit-in-debug-builds).
