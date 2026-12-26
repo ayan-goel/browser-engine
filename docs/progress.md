@@ -33,6 +33,9 @@ The second pass first ran at two nested levels only, and a page shell of three
 flexible columns kept its text at the top. Six levels and a count for nested passes
 cover it without letting hostile nesting multiply the work.
 
+At `fb55393` two clean Mac builds [agreed on the guest](decisions/139-apple-inputs.md)
+and the [signed composition](decisions/140-signed-evidence.md) passed.
+
 ## Table widths
 
 **2026-12-26 · Revision 1.09 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
