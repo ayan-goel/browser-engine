@@ -1,6 +1,7 @@
 # Personal browsing self-audit
 
-**2026-12-22 · Source f03f752 · M4 remains blocked**
+**2026-12-26 · Second pass over the code that changed since f03f752 · M4 remains blocked**
+**2026-12-22 · First pass · Source f03f752**
 
 Scope covers the dormant public broker and the isolated guest. Inputs
 include untrusted URLs, DNS answers, peers, encoded documents and late
@@ -9,7 +10,40 @@ last committed frame and availability. The [acceptance criteria](gates.md#person
 apply to a specific build. This first pass covers source and offline
 controls, with earlier target evidence identified separately.
 
-## Findings
+## Second pass, 2026-12-26
+
+The lead read the code that decides whether a page may load and starts its
+workers, as it stood on top of `e62c6e5`: [certificate admission](../crates/tls/src/certificate/admission.rs),
+the [trial evidence](../crates/tls/src/certificate/trial.rs), the
+[revocation fields](../crates/tls/src/certificate/trial/crl.rs), the
+[receipt checks](../crates/tls/src/certificate/transparency.rs) and their list
+reader, the [network child](../crates/broker/src/live.rs), its
+[lookup](../crates/broker/src/live/lookup/service.rs) and
+[connection](../crates/broker/src/sockets/connect.rs), and the
+[held launch](../crates/broker/src/ipc/launch.rs). One person wrote or directed
+all of it, so this is a review, not independent assurance.
+
+**No material finding.** Each failure path refuses the page. Three notes:
+
+- A worker that sees its owner's pipe close has 20 ms to end cleanly. On a
+  badly stalled machine it could report a failure instead, and the service then
+  admits no more pages until the app restarts. It fails closed.
+- A page that names more than 64 pictures is refused whole. That is safe, and
+  too strict for everyday pages. Leaving out the surplus needs its own change.
+- The broker library still offers a path that trusts Mozilla's roots without
+  revocation or receipts. Only in-memory test peers can drive it, and no
+  program that ships holds sockets for it.
+
+| Boundary | Now | Left before the load |
+| --- | --- | --- |
+| Authority | **Closed offline.** The parent [checks each held worker](decisions/236-worker-contract.md). The signed service [refused 78 malformed requests](verification/network.md#malformed-requests) and kept its records. | Repeat on the final build |
+| Peer and redirect | **Closed offline.** Private answers, a changed peer and every bad redirect refused in the [signed app](verification/shell.md#trial-app-checks) with one request each. | The real resolver and address, on the day |
+| Trust to GET | **Blocked by design.** No reviewed evidence is compiled in, so no public page can load. | The evidence and Ayan's go |
+| Cancellation | **Closed offline.** Stop at 40 moments, caller loss and a worker suspended in paint. | Repeat on the final build |
+| Document and renderer | **Closed offline.** Each limit [holds at its exact value](verification/shell.md#trial-app-checks) and one step past it, and the app recovers. | Repeat on the final build |
+| Dependencies and target | **Partial.** No open advisory in 60 packages at RustSec `bc59f0e`, 2026-12-24. [Rust stays at 1.88.0](decisions/251-rust.md). | Advisories again on the day, the final signed inventory |
+
+## First pass, 2026-12-22
 
 | Boundary | What the source enforces | Decision and next evidence |
 | --- | --- | --- |
@@ -44,8 +78,10 @@ advisories. [ADR 253](decisions/253-script-engine.md) records the update, the
 content check of the bundled source and four fixes that no release has yet.
 The inventory now covers six roles, and the source guard sets a version floor.
 
-**Open.** No step fetches new advisories. A person must compare the inventory
-with the RustSec database before each release of the local file package.
+A [comparison](../tests/audit-scope/advisories.py) of the lock with a local
+copy of the RustSec database now takes one command. It reports the old engine
+as affected, and an unreadable range as well. It never downloads anything, so
+a person must fetch the database and run it before each release.
 
 ## Certificate linkage follow-up
 

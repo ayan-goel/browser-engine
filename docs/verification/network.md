@@ -1382,7 +1382,26 @@ zero or our SIGKILL, each with positive usage. The client does not see
 which one occurred. The [Rust wait checks](#broker-terminal-usage) test
 signal 9 directly.
 
-### Packaged broker
+### Malformed requests
+
+On an Apple Silicon Mac run `sh tests/packaged-broker/run.sh`. A
+[raw sender](../../tests/packaged-broker/Malformed.swift) in the signed app
+speaks to the ordinary signed service without our client's own checks. It
+[requires](../../tests/packaged-broker/Refusals.swift) status 10 and nothing else for
+each of these, and one service process from start to end:
+
+- 19 bad numbers, among them zero and extreme IDs, roles, lengths and deadlines
+- a lease that is a device, a file, a socket, a writing end or holds a byte
+- another tab, a skipped, repeated or finished operation, an unopened or
+  released document and a second live document in one tab
+- an address that is short, too long, unreadable or behind a closed lease
+
+The same document and operation then load the exact fixture, which shows that
+no refusal changed a record. Five bad addresses fail without a byte. Eight workers
+serve one origin and a ninth waits only until its deadline. Thirty-two documents
+may be open and the next waits for a release.
+
+## Packaged broker
 
 On arm64 macOS 14 or later with offline dependencies, run
 `sh tests/packaged-broker/run.sh`. It builds an ad hoc signed command-line

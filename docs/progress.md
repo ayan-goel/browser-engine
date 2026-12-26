@@ -8,6 +8,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Refusals, limits and a second audit pass
+
+**2026-12-26 · Revision 1.07 · M4 · N02–N03, S01–S04, V01–V04**
+
+Main reached `e62c6e5` with both full suites green: 1,700 Linux tests and
+1,705 on Apple Silicon, none ignored, and all 36 Mac tasks.
+
+This closes the offline part of items 4, 5 and 22 of the [first load list](first-load.md):
+
+- The signed broker service [refused 78 malformed requests](verification/network.md#malformed-requests)
+  and kept its records.
+- The signed app [holds each page limit](verification/shell.md#trial-app-checks) at its
+  exact value and one step past it.
+- We [stay on Rust 1.88.0](decisions/251-rust.md). Newer releases still build
+  some safe code wrongly.
+- The [second audit pass](self-audit.md#second-pass-2026-12-26) found nothing material.
+  No package has an open advisory, and one command now checks that.
+
+Two of our first expectations were wrong and changed after review. A picture
+past the page total is left out, as the specification says, and the page goes
+on. A list of 65 pictures says "could not be drawn", since a failed worker
+gives no reason. One failure came from the test server, whose 256-byte records
+met our 4,096 record limit. Long replies now use records of ordinary size.
+Nothing was loaded from the internet, and no product code changed.
+
 ## Joined margins
 
 **2026-12-26 · Revision 1.06-margins.1 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

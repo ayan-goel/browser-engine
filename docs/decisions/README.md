@@ -231,6 +231,7 @@
 | [248 · HTML tree construction](248-html-tree.md) | Offline fixtures | M6, R01–R05, R08–R09, X1, S03, V01–V04, insertion modes, implied tags, scopes, active formatting, foster parenting and bounded work |
 | [249 · Sharp web pages](249-crisp-pages.md) | Offline | M4, M5, M7, D01, B01–B05, R03–R05, S02–S03, V01, frames at display density, stated fallback, background over the whole canvas and what page text would need |
 | [250 · Foreign content and quirks](250-foreign-content.md) | Offline fixtures | M6, R01–R05, R07–R09, X1, S01, S03, V01–V04, SVG and MathML parsing, one empty box per drawing, text-only elements, frames that never load and named quirks |
+| [251 · Stay on Rust 1.88.0](251-rust.md) | Lead decision | M4, S01–S04, V01–V04, advisories since 1.88, open compiler errors in newer releases and when to look again |
 | [252 · Lists and inline text](252-list-inline.md) | Offline fixtures | M6, R05–R09, X1, S03, V01–V04, default markers, lines along text, moved inline boxes, legacy box alignment and case in quirks selectors |
 | [253 · Script engine memory safety](253-script-engine.md) | Adopted | M5, J01–J03, S01–S04, RUSTSEC-2026-0709, four later fixes, fewer globals and a version floor |
 | [254 · Joined margins](254-joined-margins.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, margins shared by parents and children, clearing and reading ahead once |

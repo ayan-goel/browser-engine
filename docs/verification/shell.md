@@ -765,6 +765,7 @@ builds three variants, inspects all five programs of each and then requires:
 | Bundled pages | Six refused addresses stay refused over a web page and never reach the broker. Crossing both ways |
 | Tabs | A held load in one tab neither shows in nor stops another |
 | Refusals | 13 bad answers keep the page and its pixels, say the right thing, offer Retry only for an HTTP status or timeout and send one request each |
+| Limits | 64 KiB of HTML and of CSS and 64 parts load. A picture past 1 MiB, or past what the page has left, is omitted and the next one still loads. A 65th part refuses the page before anything is asked for. The kept page and the services survive |
 | Stop and close | At the document, at an image and at 40 moments of a short load. The child is gone within 2 s and no late page appears |
 | Records | With consent on, only the bundled page is recorded. No live address or title in the records or container |
 | Control | One unplanned request ends the child and every later load |

@@ -1,6 +1,6 @@
 # What stands between main and one live page
 
-**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 20 updated 2026-12-24.**
+**Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 20 updated 2026-12-24, 4, 5, 22 and 23 on 2026-12-26.**
 **The exact steps are in the [trial runbook](trial-day.md), which stops first.**
 
 The goal is one public HTTPS page, opened once by hand on the development
@@ -33,8 +33,8 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | 1 | [Renderer isolation](gates.md#m4-and-m5--shared-isolation): the interpreter denies page code files and sockets, and signed workers were refused outside access | Done |
 | 2 | Choose how a worker's identity is checked at launch. Ayan accepted the [browser's own check](decisions/236-worker-contract.md) for both workers | Done |
 | 3 | Build that launch for the renderer and the broker, then [repeat every stop, crash and swap case](progress.md#verified-worker-launch) with the real programs | Done |
-| 4 | Resolve the two [paint checkpoints](decisions/071-paint-checkpoint.md) that fail on the current renderer | Offline |
-| 5 | Finish S2 and S3 on the signed path. [Refused messages, combined load, worker memory, cancellation and recovery](gates.md#m4-and-m5--shared-isolation) are shown. The table there lists what is left | Offline |
+| 4 | Resolve the two [paint checkpoints](decisions/071-paint-checkpoint.md). Both are measured again after each renderer change and pass on Linux and Apple Silicon | Done |
+| 5 | Finish S2 and S3 on the signed path. [Refused messages, combined load, worker memory, cancellation and recovery](gates.md#m4-and-m5--shared-isolation) are shown. [Malformed requests](verification/network.md#malformed-requests) and [page limits](verification/shell.md#trial-app-checks) followed on 2026-12-26. The table there lists what stays outside | Done |
 
 ## 2. Certificate evidence
 
@@ -70,8 +70,8 @@ lists then last at most 24 hours, so the load must follow within that day.
 
 | # | Item | Mark |
 | --- | --- | --- |
-| 22 | Settle the macOS and Rust versions. Rust 1.88.0 no longer gets security fixes, and the Mac's 27.2.1 was [behind 27.3.1](decisions/105-audit-scope.md#signed-build-and-closure) | Ayan, Q8 |
-| 23 | Finish the [self-audit](self-audit.md) on that source, toolchain and signed build. Every boundary there is open, partial or blocked | Offline |
+| 22 | Settle the macOS and Rust versions. We [stay on Rust 1.88.0](decisions/251-rust.md), since newer ones build some safe code wrongly. The Mac's 27.2.1 was [behind 27.3.1](decisions/105-audit-scope.md#signed-build-and-closure), and updating it is Ayan's choice | Done |
+| 23 | Finish the [self-audit](self-audit.md) on that source, toolchain and signed build. The second pass closed four boundaries offline. The rest needs the final build | Offline, then trial day |
 | 24 | Repeat the signed denial, stop and recovery checks on that build | Offline |
 
 ## 5. Trial day
