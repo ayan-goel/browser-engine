@@ -9,7 +9,7 @@ impl<'a> Grid<'a> {
         tables: &Tables<'a>,
         sizes: &mut atomic::Sizes,
     ) {
-        self.declared.constrain(&mut self.columns);
+        self.declared.constrain(&mut self.columns, self.fixed);
         let mut rows = self.groups.iter().flat_map(|group| &group.rows);
         let first = rows.next().map_or(&[][..], |row| &row.cells);
         for cell in first {

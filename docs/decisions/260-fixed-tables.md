@@ -13,8 +13,9 @@ The initial value is auto. Keep the computed value on the cascade stack
 so an explicit inherit works even through a parent without a table box.
 Anonymous wrappers start at auto.
 
-A fixed table uses column and column-group widths, then cells in the first
-visual row. A length on a column wins over the first cell. Two percentages
+A fixed table uses column widths, then cells in the first visual row.
+[Revision 1.12.1](../progress.md#column-groups) limits column-group widths
+to groups without child columns. A length on a column wins over the first cell. Two percentages
 use the larger, keeping the column on a tie. A spanning length splits
 after subtracting the gaps it covers. A percentage splits directly. Include
 padding and borders for a single content-box cell when its percentage wins.

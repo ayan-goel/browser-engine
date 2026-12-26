@@ -61,7 +61,7 @@ impl<'a> Grid<'a> {
             self.columns[cell.span.column].meet(bounds);
         }
         let gap = self.gap[0];
-        self.declared.constrain(&mut self.columns);
+        self.declared.constrain(&mut self.columns, self.fixed);
         span::widen(&mut self.columns, wide, gap);
         track::cap(&mut self.columns);
     }

@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Column groups
+
+**2026-12-26 · Revision 1.12.1 · M6 · R05–R06, R08–R09, X1, V01**
+
+Chrome measurements of empty and populated groups showed that the engine
+copied too many widths. An empty group acts like one column. For actual
+children, only [automatic layout](decisions/256-table-widths.md) supplies
+a group length to a column whose own width is auto. Copying a percentage
+across several children could consume all the available space.
+[Fixed layout](decisions/260-fixed-tables.md) leaves explicit columns alone.
+A three-state marker replaces the previous width flag without a second
+pass over the children.
+
+A fixed 400 px table with an 80 px group, an auto column and a 60 px
+column started the third cell at 140 px before the change. Chrome put
+it at 230 px. All 20 focused native tests passed. The same 1,200
+fixed-layout comparisons still matched. On 500 separate automatic tables
+with spans and column groups, 29 differed before and 16 after, using
+the same first-word threshold as [fixed tables](#fixed-tables). All 16
+contain spanning cells. Automatic sizing under wide cells remains open.
+Full Linux and Mac checks are pending.
+
 ## Fixed tables
 
 **2026-12-26 · Revision 1.12 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**

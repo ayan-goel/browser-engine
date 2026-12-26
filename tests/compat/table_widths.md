@@ -24,7 +24,8 @@ spans first" changed with the rule, to what Chrome measures.
 The [fixed table tests](../../crates/engine/tests/fixed_tables.rs) use
 eight pixels per scalar, a 600 px viewport, a 300 px table and no padding
 or spacing unless declared. The first row, columns, spans, zero widths,
-explicit inheritance, fallback to automatic layout and percentages with
+explicit inheritance, fallback to automatic layout, empty and populated
+column groups and percentages with
 edges each have geometry assertions. The fractional comparison allows
 one Chrome layout unit (1/64 px). The [guest test](../../crates/isolator/tests/table_widths.rs)
 checks complete v4 replies with all four style masks at three offsets and

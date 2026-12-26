@@ -339,7 +339,9 @@ use the receiving width, first row baseline and one indivisible
 margin box. Repair orphan roles under inline parents with inline
 tables. [Automatic widths](../decisions/256-table-widths.md) account for
 column and group declarations after measuring cell content. Empty groups
-supply a single track. Paint group and column backgrounds under
+supply a single track with the declared group width. With explicit columns,
+only automatic layout uses the group length for auto-width children. A
+group percentage never repeats across explicit columns. Paint group and column backgrounds under
 rows. Exclude ignored descendants from image scans and placement.
 Wrap top captions at the table border width and include their minimum
 outer width when sizing the table.

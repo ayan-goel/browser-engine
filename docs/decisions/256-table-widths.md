@@ -25,7 +25,10 @@ where browsers agree with it.
   to percentages.
 - Percentages count up to 100 in column order. An automatic table grows until
   each holds its content, within the space it has.
-- A width on a column group applies to each of its columns that has none.
+- A group length applies to each child column with auto width. An empty
+  group supplies one implicit column and can give it a percentage too.
+  [Revision 1.12.1](../progress.md#column-groups) corrects the earlier
+  rule that copied group percentages to every auto-width child.
 - A cell over several columns shares what they lack by the same rule. If only
   its first column holds other cells, its width does not fix that column.
 

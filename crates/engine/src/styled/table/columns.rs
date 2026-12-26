@@ -68,19 +68,33 @@ impl<'a> Columns<'a> {
         self.count
     }
 
-    /// A column's own width wins. Without one it takes the width of its
-    /// group, which every such column gets in full.
-    pub fn constrain(&self, tracks: &mut [Track]) {
-        let mut own = vec![false; tracks.len()];
+    /// A group without children is itself a column. With children only
+    /// an absolute width in automatic layout can supply a missing width.
+    pub fn constrain(&self, tracks: &mut [Track], fixed: bool) {
+        #[derive(Clone, Copy)]
+        enum Column {
+            Implicit,
+            Automatic,
+            Declared,
+        }
+        let mut columns = vec![Column::Implicit; tracks.len()];
         for layer in &self.tracks {
             let index = layer.range.start;
-            own[index] = layer.owner.style.width() != Length::Auto;
+            columns[index] = if layer.owner.style.width() == Length::Auto {
+                Column::Automatic
+            } else {
+                Column::Declared
+            };
             tracks[index].meet(declared(layer.owner.style));
         }
         for layer in &self.groups {
             let wish = declared(layer.owner.style);
-            for index in layer.range.clone().filter(|&index| !own[index]) {
-                tracks[index].meet(wish);
+            for index in layer.range.clone() {
+                match columns[index] {
+                    Column::Implicit => tracks[index].meet(wish),
+                    Column::Automatic if !fixed && wish.fixed => tracks[index].meet(wish),
+                    _ => {}
+                }
             }
         }
     }

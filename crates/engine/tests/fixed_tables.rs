@@ -119,3 +119,25 @@ fn a_large_span_preserves_only_the_charged_slots() {
     assert_eq!(starts(zero), [0., 0.]);
     assert!(starts("<table></table>").is_empty());
 }
+
+#[test]
+fn column_groups_with_and_without_explicit_columns() {
+    let page = |mode, width, columns| {
+        starts(&format!(
+            "<table style='table-layout:{mode};width:400px'>\
+             <colgroup style='width:{width}'>{columns}</colgroup>\
+             <tr><td>a<td>bbb<td>c</table>"
+        ))
+    };
+    let cols = "<col><col width=60>";
+    assert_eq!(page("fixed", "80px", cols), [0., 170., 230.]);
+    assert_eq!(page("fixed", "50%", cols), [0., 170., 230.]);
+    assert_eq!(page("auto", "50%", cols), [0., 170., 230.]);
+    assert_eq!(page("auto", "80px", cols), [0., 80., 140.]);
+    assert_eq!(page("fixed", "50%", ""), [0., 200., 300.]);
+    assert_eq!(page("auto", "50%", ""), [0., 200., 350.]);
+    // An empty group before explicit columns still owns its implicit track.
+    let before = "<table><colgroup style='width:80px'></colgroup>\
+                  <colgroup><col width=20><col></colgroup><tr><td>a<td>b<td>c</table>";
+    assert_eq!(starts(before), [0., 80., 100.]);
+}
