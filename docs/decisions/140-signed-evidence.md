@@ -351,6 +351,19 @@ windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
 Both caller refusals, stopped reply rejection, style policy, failure
 retention and Back passed.
 
+## Lists and script engine at `cb429b9`
+
+The [signed inventory](../../tests/composition/arm64-cb429b9.json)
+covers tree `68e28934cedd415c5da8f8dc1579c9c02dce1893`. Its SHA-256
+including LF is
+`5089544c27aef661f357ba83e15fe67f07dd6951dfa59daf990767ca01f61896`.
+Only Raster contained the 4,305,076-byte guest. The five direct import
+lists and tool versions matched `26aa1c0`. The lock digest changed only for rquickjs, rquickjs-core and rquickjs-sys 0.15.0, which none of these roles links.
+Both signed
+windows matched 2,097,152 RGBA bytes, URL, title and one omitted image.
+Both caller refusals, stopped reply rejection, style policy, failure
+retention and Back passed.
+
 ## Scope
 
 A fresh build UUID and signature can change executable hashes. These

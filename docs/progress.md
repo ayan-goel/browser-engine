@@ -16,7 +16,16 @@ This batch joins [list markers and inline text](decisions/252-list-inline.md)
 with the [script engine update](decisions/253-script-engine.md). It registers
 [1,412 local observations](../tests/compat/README.md). The two
 [paint pauses](decisions/071-paint-checkpoint.md) moved and were measured again.
-Its Mac evidence and both full suites are pending, so main stays at `1ca15c5`.
+
+The first Linux run at `9411f5d` failed on [pinned item counts and one script
+page without a document type](decisions/252-list-inline.md#pinned-benchmark-counts).
+Both were test inputs, not engine faults. At `cb429b9` two clean Mac builds
+[agreed on the guest](decisions/139-apple-inputs.md) and the
+[signed composition](decisions/140-signed-evidence.md) passed.
+
+macOS removed 140 unused files from the private Mac checkout overnight, since
+it clears `/private/tmp` after three days without use. They came back from Git,
+the build output was discarded, and the runner now refuses any other change.
 
 ## Script engine memory safety
 
@@ -57,8 +66,9 @@ rquickjs 0.15.0 also removed the call that runs one job, so a small reviewed
 unsafe module now makes it. Draining the whole queue instead would have lost
 the step limit and the check after each job.
 
-**Not run.** The signed Mac checks waited an hour for the machine to be free
-and then gave up. Nothing here has run on Apple Silicon yet.
+**Apple Silicon.** The first attempt waited an hour for the machine and gave
+up. The full Mac suite now runs the memory cases and the signed page worker
+before this reaches main.
 
 ## Lists and inline text
 
