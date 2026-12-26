@@ -299,7 +299,11 @@ It keeps password lengths separate from borrowed field strings. The
 [inline replacement](../../crates/engine/src/styled/replacement.rs),
 block entry and flex cursor supply final content rectangles. Existing
 text clips and [mark fills](../../crates/engine/src/styled/form/marks.rs)
-use the same link owner. See [ADR 210](../decisions/210-form-paint.md).
+use the same link owner. [Choice layout](../../crates/engine/src/styled/form/choice.rs)
+measures every option and [textareas](../../crates/engine/src/styled/form/area.rs)
+clip a local scene. Their [text defaults](../../crates/engine/src/css/typography/defaults.rs)
+apply before author styles. See [ADR 210](../decisions/210-form-paint.md)
+and [ADR 259](../decisions/259-form-boxes.md).
 
 The [image formatter](../../crates/engine/src/styled/picture.rs) resolves CSS
 and HTML dimensions against the containing block before applying intrinsic

@@ -239,6 +239,7 @@
 | [256 · Table widths](256-table-widths.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, percentage, declared and flexible columns, surplus, column groups and wide cells |
 | [257 · Page details](257-page-details.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, baselines, breaks inside words, stretched contents, form groups and character references |
 | [258 · First-load answers](258-first-load-answers.md) | Owner decision | M4, F03, S03–S04, revocation lists until their own expiry, one policy source fewer and a kept policy copy |
+| [259 · Static form boxes](259-form-boxes.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, closed choices, lists, hints and clipped multiline text |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

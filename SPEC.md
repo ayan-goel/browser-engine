@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.10-trial.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.11 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -799,7 +799,12 @@ owner and the ordinary service builds separate.
   In [offline styled forms](docs/decisions/210-form-paint.md), paint
   single-line text and password inputs, checkbox and radio states,
   submit and button inputs and simple button labels as inert content.
-  Keep labels in normal flow. Apply author styles over
+  Paint [closed choices, lists and multiline fields](docs/decisions/259-form-boxes.md)
+  from markup. Size a choice to the widest option and show the last selected
+  option or the first enabled one when closed. Limit list size to 256 rows.
+  Wrap textarea text with preserved lines and clip it to its content box.
+  Show hints on empty text fields only. Never expose an unsupported input
+  value or password hint. Keep labels in normal flow. Apply author styles over
   [browser default sizes and margins](docs/decisions/257-page-details.md),
   reserve intrinsic dimensions, suppress hidden controls and clip text
   and link hits to the visible box. Mask password values before measurement
@@ -1535,6 +1540,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.11 | 2026-12-26 | [Static form boxes](docs/progress.md#static-form-boxes) lay out choices and multiline fields in offline fixtures (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.10-trial.1 | 2026-12-26 | [First-load answers](docs/progress.md#first-load-answers) count a revocation list until its own expiry for a day after our fetch, approve Amazon's sister issuers, drop its policy page and keep Apple's policy privately (M4, F03, S03–S04). Public loading stays off. |
 | 1.10 | 2026-12-26 | [Page details](docs/progress.md#page-details) takes line heights and baselines from fonts, breaks words after hyphens, spreads stretched cards, gives controls and form groups browser defaults and reads every named character (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.09 | 2026-12-26 | [Table widths](docs/progress.md#table-widths) shares a table's width as browsers do, with percentages, declared widths that may shrink and surplus for flexible columns (M6, X1, R05–R06, R08–R09, S03, V01–V04). |

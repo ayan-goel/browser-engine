@@ -202,7 +202,8 @@ pixel checks remain separate.
 
 ## Offline form paint
 
-Follow [ADR 210](../decisions/210-form-paint.md) and the
+Follow [ADR 210](../decisions/210-form-paint.md),
+[ADR 259](../decisions/259-form-boxes.md) and the
 [authored controls](../../tests/compat/form_paint.md). Use one job
 and the same optimized guest on both host profiles.
 
@@ -213,12 +214,12 @@ nice -n 12 sh tests/build-renderer.sh
 export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
 for flag in '' --release; do
     nice -n 12 cargo test --offline --locked $flag -p engine --lib -- styled:: css:: --test-threads=1 --quiet
-    nice -n 12 cargo test --offline --locked $flag -p engine --test form_paint --test box_sizing --test wpt --no-fail-fast -- --test-threads=1 --nocapture
-    nice -n 12 cargo test --offline --locked $flag -p isolator --features paint-checkpoint --test form_paint --test box_sizing --lib --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --offline --locked $flag -p engine --test form_boxes --test form_paint --test box_sizing --test wpt --no-fail-fast -- --test-threads=1 --nocapture
+    nice -n 12 cargo test --offline --locked $flag -p isolator --features paint-checkpoint --test page_details --test form_paint --test box_sizing --lib --no-fail-fast -- --test-threads=1 --nocapture
     nice -n 12 cargo test --offline --locked $flag -p script --test worker --test timer_turns --no-fail-fast -- --test-threads=1 --nocapture
 done
-nice -n 12 cargo clippy --offline --locked -p engine --lib --test form_paint --test box_sizing --test wpt -- -D warnings
-nice -n 12 cargo clippy --offline --locked -p isolator --features paint-checkpoint --lib --test form_paint --test box_sizing -- -D warnings
+nice -n 12 cargo clippy --offline --locked -p engine --lib --test form_boxes --test form_paint --test box_sizing --test wpt -- -D warnings
+nice -n 12 cargo clippy --offline --locked -p isolator --features paint-checkpoint --test page_details --lib --test form_paint --test box_sizing -- -D warnings
 nice -n 12 cargo clippy --offline --locked -p script --bin script-worker --test worker --test timer_turns -- -D warnings
 ```
 

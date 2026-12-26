@@ -118,8 +118,9 @@ impl<'a> Replacement<'a> {
         // A picture stands on the baseline. A control shares its label's.
         let descent = match self.content {
             Content::Control(face) => {
-                let below = self.edge.inset().bottom + self.edge.margin().bottom;
-                below + face.descent(self.edge.style, self.height)
+                let own = face.descent(self.edge.style, self.height);
+                let inside = own.map_or(0., |own| own + self.edge.inset().bottom);
+                inside + self.edge.margin().bottom
             }
             _ => 0.,
         };

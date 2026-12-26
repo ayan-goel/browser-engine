@@ -51,3 +51,20 @@ fn page_details_match_the_native_reply_and_move_their_links() {
         (None, Some("x"))
     );
 }
+
+#[test]
+fn static_form_boxes_match_native_paint_and_clip_links() {
+    let page = "<!doctype html><style>body{margin:0}textarea{display:block}</style>\
+        <a href=x><textarea rows=1 cols=6>first\nsecond</textarea></a>\
+        <select><option>one<option selected>two</select>\
+        <select multiple><option selected>a<option disabled>b</select>\
+        <textarea placeholder='words here'></textarea><input placeholder=mail>";
+    for mask in 0..4 {
+        for offset in [0, 12, 40] {
+            draw(page, mask, offset);
+        }
+    }
+    let frame = draw(page, 0, 0);
+    assert_eq!(frame.hit_test(6, 6), Some("x"));
+    assert_eq!(frame.hit_test(6, 24), None);
+}

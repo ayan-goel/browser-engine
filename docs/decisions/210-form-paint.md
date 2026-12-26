@@ -2,6 +2,9 @@
 
 **Offline fixtures · 2026-12-23 · M6 · X1, R04–R09, S03**
 
+[ADR 259](259-form-boxes.md) later added static lists, closed choices,
+hints and multiline fields.
+
 ## Decision
 
 Extend [fixture styles](009-styles.md) and [CPU replay](021-cpu-paint.md)

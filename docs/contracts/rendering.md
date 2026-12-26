@@ -531,25 +531,30 @@ and paint with the selected physical file.
 ## Static form controls
 
 In [styled fixtures](../decisions/210-form-paint.md), use the markup
-value for inputs of type text (also missing type), password, button
-and submit. Strip CR and LF from fields. For passwords retain only
-one bullet per remaining Unicode scalar for display. Use “Submit”
-only for an absent submit value. For a button element use its sole
-text child or an empty label, ignoring the value attribute. Collapse
-ASCII whitespace in captions. Leave richer children in normal flow.
-Read checked and disabled by presence on the element. Match type
-keywords without ASCII case distinctions. Suppress hidden inputs.
+value for text (also missing type), email, search, tel, url, number,
+password, button, reset and submit inputs. Strip CR and LF from fields.
+For passwords retain only one bullet per remaining Unicode scalar for
+display. Only empty non-password text fields show a placeholder.
+Use “Submit” and “Reset” for absent values on those buttons. A button
+element uses its sole text child or an empty label. Collapse ASCII
+whitespace in captions. Leave richer button children in normal flow.
+Read checked and disabled by presence. Suppress hidden inputs.
 
-For text and password content reserve 20 zero advances plus 8 px.
-Accept an integer size from 1 through 256 in place of 20. Outside
-that fixture range use the default to bound intrinsic width. For
-buttons use the caption advance plus 16 px. Set auto height to the
-larger of font size and line height plus 4 px. Center the single run
-vertically. Clip to the content rectangle inset horizontally by the
-smaller of 4 px and one quarter of the width. Center button captions
-under start alignment. Leave empty content axes without ink.
+Fields reserve 20 zero advances. Accept an integer size from 1 through
+256 in place of 20. Buttons reserve their caption. Both use the larger
+of font size and line height for content height. Add 2 px of vertical
+padding per side and 3 px horizontally for fields or 7 px for buttons.
 
-Use 14 px square checkbox content and a 16 px radio ring. Center
+[Static choices](../decisions/259-form-boxes.md) use border-box sizing.
+A closed choice reserves 16 px beside its widest option and adds 4 px
+horizontal and 1 px vertical padding per side. A list adds 2 px per side
+horizontally. A size from 2 through 256 makes a list. Multiple choices
+always use a list, defaulting to four rows and accepting 1 through 256.
+Out-of-range counts use the defaults. A textarea reserves 20 zero advances
+and two lines, plus 2 px padding per side. Accept rows and cols from 1
+through 1,000 each. Clip all lines and hits to the content area.
+
+Use 11 px square checkbox content and a 13 px radio ring. Center
 marks in the largest inscribed square. The radio has transparent
 paper and no default border. Give other controls a 1 px solid
 #5a646e border with white paper or #eff2f5 for buttons. Disabled

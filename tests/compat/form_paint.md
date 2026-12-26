@@ -7,17 +7,24 @@ row once even if several assertions fail. Require 24 unique inputs and
 zero skips. Keep replays, masks and all supplemental tests outside this
 denominator. These are fixture expectations, separate from pinned WPT.
 
-Use an eight-pixel advance per scalar, a 16 px font, 20 px line
-height, a 320 px viewport and no body margins. All boxes start at
-x = 0. Short controls align to the line bottom.
+Use an eight-pixel advance per scalar, a 320 px viewport and no body
+margins. The default control font and margins follow
+[page details](../../docs/decisions/257-page-details.md).
 
 | Group | Rows | Expected border boxes in CSS pixels |
 | --- | ---: | --- |
-| Text | 7 | 170 × 26 by default, 18 × 26 for size 1, 2058 × 26 for size 256, default for 0 and 257 |
-| Password | 3 | 170 × 26 or 42 × 26 for size 4, only normalized mask runs |
-| Toggle | 4 | 16 × 16, no text, independent of checked state |
-| Buttons | 6 | 26 high, width 18 plus the normalized caption advance |
-| CSS | 4 | 166 × 22, 160 × 16, 10 × 10 with empty content, 24 × 12 |
+| Text | 7 | 168 × 22 by default, 16 × 22 for size 1, 2056 × 22 for size 256, default for 0 and 257 |
+| Password | 3 | 168 × 22 or 40 × 22 for size 4, only normalized mask runs |
+| Toggle | 4 | 13 × 13 at left 4 for checks and 5 for radios, no text |
+| Buttons | 6 | 22 high, width 16 plus the normalized caption advance |
+| CSS | 4 | 166 × 22, 160 × 16, 10 × 10 with empty content, 20 × 8 |
+
+[Static box regressions](../../crates/engine/tests/form_boxes.rs) cover
+selection, disabled groups, clipping, hint colors, layout modes, row and
+column limits and measurement calls for 3,000 options. The
+[guest tests](../../crates/isolator/tests/page_details.rs) compare the
+complete native and isolated replies at three offsets under all four
+style masks and check the link boundary. Neither adds rows to the matrix.
 
 The [supplemental tests](../../crates/engine/tests/form_paint/replay.rs)
 check line fitting beside a label, source
@@ -39,16 +46,16 @@ of the tick and the bottom of the dot to distinguish the two shapes.
 
 A linked sheet fixes block display and a 20 px line height in every
 policy. A style element sets red and 32 px width. An attribute sets
-blue and 10 px height. The bundled digit advances eight pixels at
-the initial font size. Six digits plus the internal eight pixels
-and two one-pixel borders give the intrinsic width of 58.
+blue and 10 px height. The bundled digit advances six and two thirds of a pixel at
+the control font size. Six digits plus six pixels of padding
+and two one-pixel borders give the intrinsic width of 48.
 
 | Blocked sources | Width | Height | Interior |
 | --- | ---: | ---: | --- |
-| Neither | 34 | 12 | Blue |
-| Element | 58 | 12 | Blue |
-| Attribute | 34 | 26 | Red |
-| Both | 58 | 26 | White |
+| Neither | 40 | 16 | Blue |
+| Element | 48 | 16 | Blue |
+| Attribute | 40 | 22 | Red |
+| Both | 48 | 22 | White |
 
 Check every pixel for link coverage. Verify the frame color,
 side gutters, presence of ink and untouched white space outside

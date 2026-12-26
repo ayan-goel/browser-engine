@@ -136,14 +136,20 @@ impl Specified {
         let padding = match kind {
             Submit | Button => [2., 7.],
             Field | Password => [2., 3.],
+            Select => [1., 4.],
+            Area => [2., 2.],
+            List => [0., 2.],
             _ => [0., 0.],
         };
         self.dimensions.cushion(padding);
-        if !matches!(kind, Field | Password) {
+        if kind == Area {
+            self.text.area();
+        }
+        if !matches!(kind, Field | Password | Area) {
             self.ua.sizing = Choice::Value(BoxSizing::BorderBox);
             self.sizing = self.ua.sizing;
         }
-        if button {
+        if button || matches!(kind, Select | List | Area) {
             self.display = Choice::Value(Display::InlineBlock);
         }
         if matches!(kind, Checkbox | Radio) {

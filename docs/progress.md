@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Static form boxes
+
+**2026-12-26 · Revision 1.11 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
+
+[ADR 259](decisions/259-form-boxes.md) paints choices, lists and multiline
+text in offline fixtures. Reusing the line breaker preserves authored breaks
+and soft wrapping at the cost of a local scene. Hints appear only on empty
+text fields. No control can edit, submit or open a menu.
+
+The draft left clipped lines in page text, highlighted multiple selections
+in single-choice lists and used two size limits for lists. Regression tests
+reproduced all three. A local Chrome comparison also showed that both types
+of select use border-box sizing. A 90 px list in the draft measured 96 px.
+Updated the older form guide to match the dimensions already tested in 1.10.
+
+After correcting list sizing and separating text defaults, all 24 focused
+native tests and five release guest tests passed on Linux. Formatting,
+targeted Clippy and 341 document checks passed. The full suites and Mac
+verification remain open.
+Public loading stays disabled.
+
 ## First-load answers
 
 **2026-12-26 · Revision 1.10-trial.1 · M4 · F03, S03–S04**

@@ -3,13 +3,24 @@ use super::*;
 use crate::font::MAX_SCALARS;
 use crate::html::{Control, Node};
 
+mod area;
+mod choice;
 mod marks;
+use area::Area;
+use choice::Choice;
+
+// The grey that browsers use for a hint in an empty field.
+const HINT: u32 = 0x757575ff;
 
 #[derive(Clone, Copy)]
 pub(super) enum Face<'a> {
     Field(&'a str, u16),
+    /// The hint of an empty field.
+    Hint(&'a str, u16),
     Password(usize, u16),
     Button(&'a str),
+    Choice(Choice<'a>),
+    Area(Area<'a>),
     Checkbox(bool),
     Radio(bool),
 }
@@ -46,7 +57,10 @@ impl<'a> Face<'a> {
         let checked = || attributes.contains_key("checked");
         Some(match Control::read(name, attributes)? {
             Control::Hidden => return None,
-            Control::Field => Self::Field(value(""), size().unwrap_or(20)),
+            Control::Field => match (value(""), attributes.get("placeholder")) {
+                ("", Some(hint)) => Self::Hint(hint, size().unwrap_or(20)),
+                (text, _) => Self::Field(text, size().unwrap_or(20)),
+            },
             // INVARIANT: No password bytes enter a span, measure callback,
             // painter cache or scene. Retain only the bounded scalar count.
             Control::Password => {
@@ -55,7 +69,14 @@ impl<'a> Face<'a> {
             Control::Checkbox => Self::Checkbox(checked()),
             Control::Radio => Self::Radio(checked()),
             Control::Submit => Self::Button(value("Submit")),
-            Control::Button if name == "input" => Self::Button(value("")),
+            Control::Select | Control::List => Self::Choice(Choice { doc, select: node }),
+            Control::Area => Self::Area(Area { doc, node }),
+            Control::Button if name == "input" => {
+                let reset = attributes
+                    .get("type")
+                    .is_some_and(|t| t.eq_ignore_ascii_case("reset"));
+                Self::Button(value(if reset { "Reset" } else { "" }))
+            }
             // Preserve normal traversal for rich labels. Flattening arbitrary
             // descendants could expose hidden text or discard their links.
             Control::Button => match node.children.as_slice() {
@@ -73,7 +94,9 @@ impl<'a> Face<'a> {
 
     pub fn intrinsic(self, style: &Computed, measure: Measure<'_>) -> (f64, f64) {
         let width = match self {
-            Self::Field(_, size) | Self::Password(_, size) => {
+            Self::Choice(choice) => return choice.intrinsic(style, measure),
+            Self::Area(area) => return area.intrinsic(style, measure),
+            Self::Field(_, size) | Self::Hint(_, size) | Self::Password(_, size) => {
                 f64::from(size) * measure("0", style.font)
             }
             Self::Button(text) => style.text_width(&caption(text), measure),
@@ -84,14 +107,15 @@ impl<'a> Face<'a> {
     }
 
     /// Distance from the baseline of the label to the end of the content.
-    pub fn descent(self, style: &Computed, height: f64) -> f64 {
-        match self {
-            Self::Checkbox(_) | Self::Radio(_) => 0.,
-            _ => {
-                let (ascent, descent) = style.font.extents();
-                (height - (ascent - descent)) / 2.
-            }
-        }
+    /// Nothing where the lower border stands on the baseline instead.
+    pub fn descent(self, style: &Computed, height: f64) -> Option<f64> {
+        let boxed = match self {
+            Self::Checkbox(_) | Self::Radio(_) | Self::Area(_) => true,
+            Self::Choice(choice) => choice.rows() > 0,
+            _ => false,
+        };
+        let (ascent, descent) = style.font.extents();
+        (!boxed).then_some((height - (ascent - descent)) / 2.)
     }
 
     pub fn size(self, style: &Computed, flow: &Flow<'_>, phase: Phase) -> (f64, f64) {
@@ -106,7 +130,9 @@ impl<'a> Face<'a> {
             return;
         }
         let text = match self {
-            Self::Field(text, _) => single_line(text).collect(),
+            Self::Field(text, _) | Self::Hint(text, _) => single_line(text).collect(),
+            Self::Choice(choice) => return choice.paint(flow, bounds, edge),
+            Self::Area(area) => return area.paint(flow, bounds, edge),
             Self::Password(n, _) => "•".repeat(n),
             Self::Button(text) => caption(text),
             Self::Checkbox(checked) => return marks::checkbox(flow, bounds, edge, checked),
@@ -148,7 +174,11 @@ impl<'a> Face<'a> {
             link: edge.link,
             paint: Paint::Text {
                 run: flow.scene.runs.len(),
-                color: Some(style.color),
+                color: Some(if matches!(self, Self::Hint(..)) {
+                    HINT
+                } else {
+                    style.color
+                }),
                 underline: style.underline,
             },
         });

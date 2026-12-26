@@ -47,7 +47,7 @@ contents stay at the top.
   would be out of reach.
 - Control text uses the default serif face, since no other is on hand, so a field is
   one pixel taller than in Chrome and its width follows that face.
-- `select` and `textarea` still show their plain contents.
+- `select` and `textarea` showed plain contents until [ADR 259](259-form-boxes.md).
 
 ## Alternatives
 
