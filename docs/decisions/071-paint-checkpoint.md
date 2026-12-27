@@ -235,6 +235,13 @@ the smaller colored and white margins separately selects 7,351,000
 for v2 and 7,369,000 for v4. Retain the original 5,000-unit second
 slice, pixel checks, single attempt and ordinary limits.
 
+[Absolute insets](../progress.md#absolute-inset-paint-checks) moved both
+observations out of the fill. V2 at 7,355,000 gave 199 then 22,400
+pixels, v4 at 7,373,000 gave 283 then 29,760. The first readings were
+still on the first row. Move 5,000 units into the v2 fill and 4,000
+into v4 to start on full rows with room before completion. Use
+7,360,000 and 7,377,000 with the same second slice and surface checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

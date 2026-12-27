@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Absolute inset paint checks
+
+**2026-12-26 · Revision 1.18.1 · M4, M6 · R08–R09, S03, V01**
+
+At `10651aeb`, 598 engine unit tests, 59 focused layout checks, 16
+isolated tests and targeted Clippy passed on Linux. Both old paint
+pauses failed. [ADR 071](decisions/071-paint-checkpoint.md) moves the
+first pause of each protocol inside its measured fill. V2 grew from
+22,720 to 55,360 pixels and v4 from 23,360 to 56,000. All seven
+release unit checks passed. The disposable copy with both pauses
+12,000 units later failed exactly those two controls. Full verification
+remains open and public loading stays disabled.
+
 ## Absolute insets
 
 **2026-12-26 · Revision 1.18 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
