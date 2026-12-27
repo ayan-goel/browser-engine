@@ -16,6 +16,8 @@ cd "$work"
 tar xf input.tar
 python3 -B tests/inline-script/test_channel.py
 python3 -BO tests/inline-script/test_channel.py
+python3 -B tests/inline-script/test_identity.py
+python3 -BO tests/inline-script/test_identity.py
 touch .reserved-vm
 python3 -B crates/script/reserve/vm.py
 export CARGO_TARGET_DIR="$work/target"

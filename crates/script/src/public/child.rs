@@ -31,12 +31,35 @@ impl Drop for Owner {
 }
 
 impl Owner {
+    // INVARIANT: keep exclusive wait rights on the worker until the
+    // verifier is gone. A refusal or timeout drops both owners without
+    // ever giving the exchange thread a writable request pipe.
+    fn confirm(&self, root: &std::path::Path, deadline: Instant) {
+        let mut verifier = Owner(
+            Command::new(root.join("IdentityCheck.app/Contents/MacOS/IdentityCheck"))
+                .arg(self.0.id().to_string())
+                .arg("match")
+                .env_clear()
+                .current_dir("/")
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        );
+        assert!(verifier.status(deadline).success(), "live worker identity");
+    }
+
     fn status(&mut self, deadline: Instant) -> ExitStatus {
         loop {
             if let Some(status) = self.0.try_wait().unwrap() {
+                assert!(Instant::now() < deadline, "late child status");
                 return status;
             }
-            assert!(Instant::now() < deadline, "child did not exit after EOF");
+            assert!(
+                Instant::now() < deadline,
+                "child did not exit before deadline"
+            );
             thread::sleep(Duration::from_millis(5));
         }
     }
@@ -102,6 +125,9 @@ pub(super) fn exercise(page: Page, point: Point) {
             .spawn()
             .unwrap(),
     );
+    if cfg!(target_os = "macos") {
+        owner.confirm(&root, deadline);
+    }
     let stdin = owner.0.stdin.take().unwrap();
     let stdout = owner.0.stdout.take().unwrap();
     let mut stderr = owner.0.stderr.take().unwrap();

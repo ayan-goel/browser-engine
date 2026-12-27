@@ -43,6 +43,23 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Inline worker identity
+
+Run the [pipeline recipe](#inline-script-pipeline) on Apple Silicon.
+Both drivers must require the [running child check](../../tests/inline-script/main.swift)
+before sending a document. Require the native driver to report both
+withheld openings. Only a live requirement mismatch counts. A signal,
+missing identity, unexpected success in a negative case or other
+Security error fails the run. Check the worker hash again at the end
+of the native cases.
+
+Run `python3 -B tests/inline-script/test_identity.py` and repeat with
+`-BO`. These [portable controls](../../tests/inline-script/test_identity.py)
+substitute process results and check the absence of writes on timeout,
+late success, a wrong requirement or an unexpected verifier status.
+They also check rejection of ambiguous and malformed pins. Only the
+signed Mac run exercises the actual Security framework.
+
 ## Signed inline worker study
 
 Run `sh tests/inline-script/run.sh` on Apple Silicon from the intended

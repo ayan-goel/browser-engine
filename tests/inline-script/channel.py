@@ -66,7 +66,8 @@ def read(stream, count, deadline):
     return bytes(data)
 
 
-def exchange(binary, generation, html, blocks=0, *, status=0, change=None, cancel=False):
+def exchange(binary, verifier, generation, html, blocks=0, *, status=0, change=None,
+             cancel=False, requirement="match"):
     body = html.encode("utf-8")
     binding = Binding(generation, len(body), blocks)
     deadline = time.monotonic() + DEADLINE
@@ -77,7 +78,24 @@ def exchange(binary, generation, html, blocks=0, *, status=0, change=None, cance
     pixels = None
     try:
         expect(read(child.stdout, HEADER.size, deadline), binding.ready())
-        if cancel:
+        # INVARIANT: this owner has not waited on the worker. Its number
+        # stays reserved until the independent check has finished.
+        result = subprocess.run(
+            [verifier, str(child.pid), requirement], cwd="/", env={}, close_fds=True,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=max(0, deadline - time.monotonic()),
+        )
+        if time.monotonic() >= deadline:
+            raise TimeoutError("identity check")
+        if requirement in ("wrong-role", "wrong-hash"):
+            if result.returncode != 42:
+                raise CheckError("expected a requirement mismatch")
+            # EOF without an opening must produce a silent wire refusal.
+            child.stdin.close()
+            status = 18
+        elif requirement != "match" or result.returncode != 0:
+            raise CheckError("live worker identity")
+        elif cancel:
             # Withhold the opening so there can be no race with a valid frame.
             child.kill()
             status = -signal.SIGKILL

@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline worker identity
+
+**2026-12-27 · Revision 1.38 · M5 · J01–J03, S01–S04, V01–V04**
+
+At `39169149` Linux passed 1,851 Rust checks, 592 CSS vectors, 367
+documents, 21 reserved worker cases and 25 picked-file tests. Mac
+verification of that tree is in progress.
+
+[ADR 286](decisions/286-inline-identity.md) uses the existing offline
+identity rule on the unreaped Mac child. Checking the path alone could
+miss a different running image. A separate verifier costs a process per
+exchange and relies on the private study directory. The three
+[portable controls](verification/script.md#inline-worker-identity)
+passed under normal and optimized Python after both delivery tests
+failed against the earlier channel. Formatting and single-engine
+checks passed. Full Linux and signed Mac results remain open. This
+does not verify identity before entry or enable public execution.
+
 ## Document dispatch results
 
 **2026-12-27 · Revision 1.37.1 · M5 · J01–J03, R03, R05, S03, V01–V04**

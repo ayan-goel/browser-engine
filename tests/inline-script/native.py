@@ -2,10 +2,20 @@
 from itertools import count
 from pathlib import Path
 import plistlib
+import re
 import subprocess
 import sys
 
 from channel import Binding, CheckError, exchange
+
+
+def worker_hash(fields):
+    pins = [field[7:] for field in fields if field.startswith("CDHash=")]
+    # Reserve zero for the negative control. Ambiguous output cannot
+    # identify the executable whose grants the driver inspected.
+    if len(pins) != 1 or not re.fullmatch("[0-9a-f]{40}", pins[0]) or pins[0] == "0" * 40:
+        raise CheckError("worker code hash")
+    return pins[0]
 
 
 def verify(app):
@@ -29,17 +39,37 @@ def verify(app):
         if (not line.strip().startswith(("/usr/lib/", "/System/Library/"))
                 or any(name in line for name in ("WebKit", "JavaScriptCore", "WebCore"))):
             raise CheckError("worker linkage")
-    return binary
+    return binary, worker_hash(fields)
+
+
+def build_verifier(root, pin):
+    bundle = root / "IdentityCheck.app"
+    executable = bundle / "Contents/MacOS/IdentityCheck"
+    executable.parent.mkdir(parents=True)
+    info = dict(CFBundleIdentifier="local.browser-engine.inline-verifier",
+                CFBundleExecutable=executable.name, CFBundlePackageType="APPL",
+                NestedCDHash=pin, RejectedCDHash="0" * 40)
+    (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
+    # Reuse the existing offline Security framework check. No page data,
+    # worker paths or caller-supplied requirement strings go to this tool.
+    subprocess.run(["swiftc", "-O", "-warnings-as-errors", "-module-cache-path",
+                    root / "module-cache", "crates/platform-macos/Renderer/Identity.swift",
+                    "tests/inline-script/main.swift", "-o", executable], check=True)
+    subprocess.run(["codesign", "--force", "--timestamp=none", "--sign", "-",
+                    "--options", "runtime", bundle], check=True)
+    subprocess.run(["codesign", "--verify", "--strict", bundle], check=True)
+    return executable
 
 
 def main(app):
     if sys.platform != "darwin":
         raise CheckError("Mac required")
-    binary = verify(app)
+    binary, pin = verify(app)
+    verifier = build_verifier(app.parent, pin)
     runs = count(1)
 
     def run(html, **options):
-        return exchange(binary, next(runs), html, **options)
+        return exchange(binary, verifier, next(runs), html, **options)
 
     source = ("<style>.on{background:red}</style><body><script>"
               "const x=document.body;"
@@ -53,6 +83,9 @@ def main(app):
     fresh = ("<body style='background:green'><script>"
              "for(const k of ['old','fetch','eval','Function','process','require','localStorage'])"
              "if(k in globalThis)throw Error()</script>")
+    run(fresh, requirement="wrong-hash")
+    run(fresh, requirement="wrong-role")
+    print("Withheld both openings after live role and hash mismatches")
     run(fresh, cancel=True)
     run(fresh, change=lambda message: message[:-1], status=18)
     run(fresh, change=lambda message: message + b"x", status=18)
@@ -62,7 +95,8 @@ def main(app):
     run("<script>while(true){}</script>", status=10)
     if run(fresh) != b"\0\x80\0\xff" * (Binding.size // 4):
         raise CheckError("fresh document")
-    verify(app)
+    if verify(app) != (binary, pin):
+        raise CheckError("worker identity changed")
     print("Signed inline worker passed four masks, cancellation, six refusals and fresh paint")
 
 

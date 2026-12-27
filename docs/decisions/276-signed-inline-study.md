@@ -50,3 +50,5 @@ See [reproduction](../verification/script.md#signed-inline-worker-study)
 and [results](../progress.md#signed-inline-worker-study).
 
 [ADR 277](277-inline-pipeline.md) repeats the signed exchange with the Rust broker and synthetic HTTP responses.
+
+[ADR 286](286-inline-identity.md) checks the running worker before synthetic delivery. Production launch remains open.

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.37.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.38 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1472,6 +1472,13 @@ denial before launch and exact style-dependent frames. Use a five-second
 owner deadline around the worker's independent two-second limit. No
 live requests or external document input to the driver.
 
+In both Mac script studies, check the [live worker identity](docs/decisions/286-inline-identity.md)
+against the fixed role and the code hash sealed after grant verification.
+Keep the child unreaped during the check. Require both live identity
+and exact readiness before any synthetic opening. Refuse a missing
+or late result. This observation after launch cannot establish system
+enforcement before entry or authorize a production launcher.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1737,6 +1744,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.38 | 2026-12-27 | [Inline worker identity](docs/progress.md#inline-worker-identity) checks the live signed child before synthetic delivery in both Mac drivers (M5, J01–J03, S01–S04, V01–V04). |
 | 1.37.1 | 2026-12-27 | [Document dispatch results](docs/progress.md#document-dispatch-results) verify capture and bubble order, detached roots and nested events (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.37 | 2026-12-27 | [Document delegation](docs/progress.md#document-delegation) routes connected element events through the document on the original ancestor path (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.36.1 | 2026-12-27 | [Ancestor lookup results](docs/progress.md#ancestor-lookup-results) verify live membership and fixed event paths in both worker builds (M5, J01–J03, R03, R05, S03, V01–V04). |
