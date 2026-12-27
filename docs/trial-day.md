@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-27 · Revision 1.30 · M4 · Batch 1 done, batch 2 allowed**
+**2026-12-27 · Revision 1.32 · M4 · Batch 1 done, batch 2 allowed**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -277,8 +277,9 @@ sh $P/open.sh
 It repeats the lock and the permission check, then prints the page, commit and
 full app signing digest. Compare all three with the message Ayan answered.
 A person types `open once` and the first 12 characters of the digest.
-Expect the lock to confirm the same page again. The signature and
-inspection must still match before the load is spent. The app then opens
+The signature and inspection must still match. Expect the lock to
+confirm the same page again. It [checks the dates](decisions/280-trial-lifetime.md)
+on the private bytes and stops below 15 minutes before spending the load. The app then opens
 once. Submit the address once and record what item 30 lists. A second run
 refuses with `an opened trial`. Never delete that mark to run it again.
 

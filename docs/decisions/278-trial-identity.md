@@ -41,3 +41,5 @@ See [offline checks](../verification/shell.md#trial-app-checks) and
 [results](../progress.md#trial-signing-identity).
 
 [ADR 279](279-trial-inventory.md) extends the inventory to the signed sockets variant and distinguishes it from the final trial.
+
+[ADR 280](280-trial-lifetime.md) repeats the existing expiry rules at readiness and after manual confirmation.

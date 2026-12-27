@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.31 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.32 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1286,7 +1286,11 @@ before public loading. This approval does not open the gate.
   Compile in the page, the exact digests, the fetch second and the lowest
   accepted versions and list numbers. Parse the CT list with a closed set
   of fields and refuse the whole list on any defect. Refuse to open a bundle
-  for any issuers but Root CA 3 and M04. Before each lookup and
+  for any issuer pair except Root CA 3 and one pinned M01, M03 or M04
+  under [ADR 258](docs/decisions/258-first-load-answers.md).
+  [Recheck the private evidence lifetime](docs/decisions/280-trial-lifetime.md)
+  at build and before the manual launch. Apply the runbook's 15-minute
+  minimum again after confirmation. Before each lookup and
   again on each certificate, recheck every digest, version, signature,
   number, age and issuer against a new clock reading. Refuse a clock that
   moves back. Admit one exact page and its same-origin CSS and images and
@@ -1705,6 +1709,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.32 | 2026-12-27 | [Trial evidence lifetime](docs/progress.md#trial-evidence-lifetime) checks the remaining signed lifetime at build and manual confirmation (M4, F03, S03–S04, V01–V04). |
 | 1.31 | 2026-12-27 | [Signed network build inventory](docs/progress.md#signed-network-build-inventory) checks the five signed files and embedded renderer on the offline sockets variant (M4, A03, S01–S04, V01–V04). |
 | 1.30 | 2026-12-27 | [Trial signing identity](docs/progress.md#trial-signing-identity) distinguishes the full signed CodeDirectory digest from the short pin (M4, A03, S01–S04, V01–V04). |
 | 1.29.1 | 2026-12-27 | [Inline pipeline results](docs/progress.md#inline-pipeline-results) record synthetic HTTP frames and executable refusal on Linux (M5, F02, J01–J03, S01–S04, V01–V04). |

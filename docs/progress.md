@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Trial evidence lifetime
+
+**2026-12-27 · Revision 1.32 · M4 · F03, S03–S04, V01–V04**
+
+The network build inventory at `27bd0fa4` passed 1,851 Linux Rust
+checks, none ignored, 592 CSS vectors, 361 documents and seven reserved
+worker tests. Signed Mac verification remains open.
+
+[ADR 280](decisions/280-trial-lifetime.md) repeats the existing
+signature and lifetime checks on the same bounded private bytes.
+Digest equality alone would let the material age out during manual
+confirmation. The spec now names the sister issuers already approved
+in [ADR 258](decisions/258-first-load-answers.md). M02 remains excluded.
+
+Nine readiness, six inventory and 74 maintenance tests passed under
+both normal and optimized Python on Linux. Shell syntax and source
+guards passed. The bundle is still empty. The source comment requires
+final approval before filling it, while the runbook requests that
+approval on the finished build. Resolve this order before any packaging.
+The stop before step 9 remains. No publisher fetch or launch ran.
+
 ## Signed network build inventory
 
 **2026-12-27 · Revision 1.31 · M4 · A03, S01–S04, V01–V04**

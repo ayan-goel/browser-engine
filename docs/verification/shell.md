@@ -778,6 +778,13 @@ does not grant access or open a page.
 
 ## Trial app checks
 
+For [ADR 280](../decisions/280-trial-lifetime.md), run the
+[readiness tests](../../tests/live-path/test_ready.py) in both Python
+modes. The synthetic review, issuer results and clocks cover both
+fetch times, the earliest signed expiry, equality, a backward clock,
+a changed number or digest, CT review and version floors, and the
+900-second launch threshold. Keep the empty real bundle refused.
+
 For [ADR 278](../decisions/278-trial-identity.md) require the app's
 64-character CodeDirectory SHA-256 to match the active CDHash prefix
 in each offline inspection. The [portable cases](../../tests/live-path/test_inspect.py)

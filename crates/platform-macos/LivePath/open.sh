@@ -33,12 +33,12 @@ if test "$typed" != "open once $(printf %.12s "$digest")"; then
 fi
 # INVARIANT: a user can take time to answer. Do not spend the load
 # if the checked build, evidence or source changed while waiting.
-python3 -IB "$src/ready.py"
 current=$(inspect)
 if test "$current" != "$report"; then
     echo 'Trial app changed. Not started.' >&2
     exit 1
 fi
+python3 -IB "$src/ready.py" --opening
 # ready.py refuses a folder with any other file, so this spends the one load
 # before the app can start. A second run stops at the first check above.
 (set -C; umask 077; date -u +%Y-%m-%dT%H:%M:%SZ >"$TRIAL_EVIDENCE_DIR/opened")

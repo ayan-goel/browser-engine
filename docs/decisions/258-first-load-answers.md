@@ -118,3 +118,5 @@ Both reading commands also failed in an isolated interpreter, and now start.
 - **The new rule for the root's list only.** Safer by a little, but it needs two
   rules where Ayan was asked about one.
 - **Another address for Amazon's policy.** It adds a source nobody approved.
+
+[ADR 280](280-trial-lifetime.md) repeats the existing expiry rules at readiness and after manual confirmation.
