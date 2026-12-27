@@ -253,6 +253,7 @@
 | [270 · Responsive size comparisons](270-size-comparisons.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, min, max and clamp on physical and logical axes |
 | [271 · Responsive box limits](271-responsive-limits.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, comparisons in minimum and maximum dimensions |
 | [272 · Public script approval and inline response policy](272-inline-script-policy.md) | Owner approved, activation blocked | M4, M5, F01–F04, J01–J03, S01–S04, V01–V04, current HTML response restrictions and isolation gates |
+| [273 · Inline script document checks](273-script-document.md) | Offline checks | M5, J01–J03, R01–R03, S01–S04, V01–V04, bounded source snapshot and tree agreement before execution |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

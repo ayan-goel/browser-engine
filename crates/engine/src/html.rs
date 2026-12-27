@@ -12,6 +12,7 @@ pub(crate) use control::Control;
 pub use dom::{Document, EditError, Node, NodeId, NodeKind};
 pub(crate) use dom::{Insertion, Overlay};
 pub use quirks::Quirks;
+pub use token::inline::inline_document;
 
 const MAX_DEPTH: usize = 256;
 const MAX_ATTRIBUTES: usize = 256;

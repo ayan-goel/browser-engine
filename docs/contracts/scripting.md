@@ -21,6 +21,15 @@ A separate test supervisor kills and reaps stalled children. Test QuickJS
 limits and denial probes before interaction fixtures. No reader linkage,
 runtime document input or public script mode.
 
+**[Candidate documents](../decisions/273-script-document.md).** Check
+the full 64 KiB UTF-8 document before passing any source onward. Refuse
+NUL, conflicting metadata, unsupported contexts, incomplete tags, stale
+policy and unknown style bits. Keep up to 16 classic inline elements,
+16 KiB each and 32 KiB combined. Require a nonblank source and exact
+agreement between normalized tokens and the parsed HTML tree. Retain
+the original source list and both inline style restrictions. These
+checks alone grant no script or transport authority.
+
 **Fixture DOM edits.** Keep detached nodes addressable only by the original
 document until teardown. Check cycles, subtree depth and arena budgets before
 changing either parent. Bound cumulative new names, attribute values and

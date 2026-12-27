@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline script document checks
+
+**2026-12-27 · Revision 1.25 · M5 · J01–J03, R01–R03, S01–S04, V01–V04**
+
+The broker header checks at `49fb09b9` passed full Linux verification
+with 1,834 Rust results, none ignored, all 592 CSS vectors and 354
+documents. Mac verification of the preceding layout work remains open.
+
+[ADR 273](decisions/273-script-document.md) checks original tags
+before comparing the normalized sources with the final tree. A DOM
+walk alone could not distinguish an incomplete last tag from a clean
+end. The new regression first admitted a truncated start tag after an
+otherwise valid script. Requiring an empty input at EOF now refuses it.
+
+Seven document tests and 50 HTML unit tests passed in Linux debug.
+The checks included a synthetic broker response, canceled replacement,
+all style masks and source budgets. Targeted Clippy, the single-engine
+guard and the six-role audit inventory passed. Full verification is open.
+No VM received these inputs. Verified process binding and sandbox checks
+remain necessary before execution. The first trial stays static.
+
 ## Legacy header check
 
 **2026-12-27 · Revision 1.24.1 · M4, M5 · F02, J01, S01, V01**

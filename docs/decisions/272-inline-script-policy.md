@@ -68,3 +68,5 @@ a page's own claim of eligibility would let untrusted markup decide.
 No public worker launch, browser switch, protocol change or deployment
 in this step. See [checks](../verification/network.md#inline-script-response-policy)
 and [results](../progress.md#inline-script-policy).
+
+[ADR 273](273-script-document.md) adds offline document checks. It leaves process binding and activation open.

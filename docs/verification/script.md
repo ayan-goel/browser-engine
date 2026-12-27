@@ -1,5 +1,18 @@
 # Script execution and forms
 
+## Inline script documents
+
+Run `cargo test --locked --offline -p script --test inline_document`
+and `cargo test --locked --offline -p engine --lib html::`.
+The [candidate cases](../../crates/script/tests/inline_document.rs)
+require a current response, test all 256 mask bytes and check each
+size limit immediately below, at and above the ceiling. Check complete
+source order, normalized CR and LF, literal entities, later edits,
+foreign and inert contexts, invalid UTF-8 and truncated tags. The
+synthetic broker test replaces a document, cancels its successor and
+checks that neither can deliver further work. No public I/O, worker
+launch or sandbox claim follows from this suite.
+
 ## M5 script experiments
 
 Use Rust 1.88 and a C compiler. Fetch locked dependencies before going offline.

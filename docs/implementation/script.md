@@ -1,5 +1,13 @@
 # Script fixtures
 
+## Candidate documents
+
+[Offline admission](../../crates/script/src/public/document.rs)
+combines the response check and style restrictions with a
+[bounded HTML source snapshot](../../crates/engine/src/html/token/inline.rs).
+Only the [document tests](../../crates/script/tests/inline_document.rs)
+use this input. See [ADR 273](../decisions/273-script-document.md).
+
 ## M5 worker
 
 The [supervisor](../../crates/script/tests/supervisor/mod.rs) launches only

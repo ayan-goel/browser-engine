@@ -1,3 +1,4 @@
+pub(super) mod inline;
 use super::{
     MAX_TOKEN, ParseError,
     references::{Place, expand},
