@@ -9,6 +9,26 @@ fn by_id(dom: &mut Dom, key: &str) -> Option<usize> {
     Some(dom.register(id))
 }
 
+fn document_node(dom: &mut Dom, part: &str) -> Option<usize> {
+    // A subtree can outlive its attachment. Resolve only direct children
+    // on each read, then reuse the document's existing wrapper index.
+    let child = |parent, tag: &str| {
+        dom.document
+            .get(parent)?
+            .children
+            .iter()
+            .copied()
+            .find(|id| dom.tag(*id) == Some(tag))
+    };
+    let html = child(dom.document.root(), "html")?;
+    let id = match part {
+        "html" => html,
+        "head" | "body" => child(html, part)?,
+        _ => return None,
+    };
+    Some(dom.register(id))
+}
+
 fn query(
     ctx: &Ctx<'_>,
     dom: &mut Dom,
@@ -78,6 +98,13 @@ fn background(dom: &mut Dom, index: usize, value: &str) -> Option<bool> {
 }
 
 pub(super) fn bind<'js>(ctx: &Ctx<'js>, api: &Object<'js>, shared: Shared) -> Result<()> {
+    let state = shared.clone();
+    api.set(
+        "documentNode",
+        Function::new(ctx.clone(), move |part: String| {
+            document_node(&mut state.borrow_mut(), &part)
+        })?,
+    )?;
     let state = shared.clone();
     api.set(
         "lookup",

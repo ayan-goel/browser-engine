@@ -43,3 +43,5 @@ Sharing them costs one set and a retained function for this worker.
 
 See [checks](../verification/script.md#inline-document-readiness) and
 [progress](../progress.md#inline-document-readiness).
+
+[ADR 283](283-document-roots.md) adds live document element getters during this setup.

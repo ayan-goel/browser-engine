@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Live document roots
+
+**2026-12-27 · Revision 1.35 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+Document readiness at `f30fbce4` passed 1,851 Linux Rust checks, all
+592 CSS vectors, 364 documents and 13 reserved worker tests. None
+were ignored. Mac verification of the earlier changes remains open.
+
+[ADR 283](decisions/283-document-roots.md) looks up the current direct
+children on each read. A cached body would survive removal and a
+descendant selector could pick a nested lookalike. Keep wrapper identity
+while accepting the cost of scanning direct children. Ordinary script
+worker Clippy passed. Reserved VM, full and signed checks remain open.
+No public script execution or loading was enabled.
+
 ## Readiness event results
 
 **2026-12-27 · Revision 1.34.2 · M5 · J01–J03, R03, S03, V01–V04**

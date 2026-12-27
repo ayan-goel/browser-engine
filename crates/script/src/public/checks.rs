@@ -153,3 +153,6 @@ fn startup_interval_counts_every_firing_without_advancing_time() {
 
 #[path = "readiness.rs"]
 mod readiness;
+
+#[path = "roots.rs"]
+mod roots;

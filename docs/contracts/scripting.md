@@ -51,6 +51,12 @@ one BJF1 reply for the bound view, followed by EOF. Hold pixels until
 the child exits successfully and the document remains current. Keep
 this study outside the browser and static trial.
 
+**[Live document roots](../decisions/283-document-roots.md).**
+For one-shot HTML documents expose read-only documentElement, head
+and body. Match direct children of the document or its HTML element.
+Return null on absence and preserve wrapper identity across moves.
+New style elements follow the response policy. New scripts remain inert.
+
 **Fixture DOM edits.** Keep detached nodes addressable only by the original
 document until teardown. Check cycles, subtree depth and arena budgets before
 changing either parent. Bound cumulative new names, attribute values and

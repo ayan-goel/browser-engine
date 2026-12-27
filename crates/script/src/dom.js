@@ -222,7 +222,12 @@
         Object.assign(page, { addEventListener, removeEventListener, dispatchEvent });
         const fire = dispatchEvent.bind(page);
         let state = "loading";
-        Object.defineProperty(page, "readyState", { get: () => state, enumerable: true });
+        Object.defineProperties(page, {
+            readyState: { get: () => state, enumerable: true },
+            documentElement: { get: () => wrap(api.documentNode("html")), enumerable: true },
+            head: { get: () => wrap(api.documentNode("head")), enumerable: true },
+            body: { get: () => wrap(api.documentNode("body")), enumerable: true }
+        });
         return next => {
             if (next === "DOMContentLoaded") {
                 fire(new Event(next, { bubbles: true }));

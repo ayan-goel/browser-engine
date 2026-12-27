@@ -1,5 +1,15 @@
 # Script execution and forms
 
+## Live document roots
+
+Run the [pipeline checks](#inline-script-pipeline). The
+[root cases](../../crates/script/src/public/roots.rs) compare explicit
+and implied element identity, removal, reattachment, nested lookalikes,
+read-only access and the first frame after initialization. Compare
+all four style masks on an inserted sheet and an immediate body edit.
+Inserting a throwing script must leave the frame intact. The signed
+and supplied-response cases use a body without an ID.
+
 ## Inline document readiness
 
 Run the [pipeline checks](#inline-script-pipeline). Compare the exact

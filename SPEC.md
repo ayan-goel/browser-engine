@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.34.2 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.35 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1423,6 +1423,13 @@ or surplus input. Recheck the whole document on receipt. A readiness
 message alone does not prove confinement. Keep this exchange out of
 the static broker and picked-file protocols.
 
+In the [inline document bindings](docs/decisions/283-document-roots.md),
+read documentElement, head and body from the live tree. Return the
+same wrapper as a selector for the same node. Exclude detached nodes
+and nested lookalikes, and return null when the target is absent.
+Keep these properties read-only. Newly attached styles obey the
+original restrictions and inserted script elements never add tasks.
+
 For the [one-shot script worker](docs/decisions/275-inline-worker.md),
 use only the reserved VM and the original source snapshot. Check
 confinement before announcing readiness or reading input. Give the
@@ -1718,6 +1725,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.35 | 2026-12-27 | [Live document roots](docs/progress.md#live-document-roots) expose the current HTML, head and body wrappers during offline initialization (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.34.2 | 2026-12-27 | [Readiness event results](docs/progress.md#readiness-event-results) verify document step order and refusal behavior in the reserved VM (M5, J01–J03, R03, S03, V01–V04). |
 | 1.34.1 | 2026-12-27 | [Readiness context ownership](docs/progress.md#readiness-context-ownership) retains one VM context through DOM and listener setup (M5, J01–J03, R03, S03, V01). |
 | 1.34 | 2026-12-27 | [Inline document readiness](docs/progress.md#inline-document-readiness) dispatches document readiness events before startup timers (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |

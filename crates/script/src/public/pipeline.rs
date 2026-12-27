@@ -13,8 +13,8 @@ use std::process::ExitStatus;
 #[path = "child.rs"]
 mod child;
 
-const PAGE: &str = "<!doctype html><style>.active{background:red}</style><body id=x>\
-    <script>const x=document.getElementById('x');\
+const PAGE: &str = "<!doctype html><style>.active{background:red}</style><body>\
+    <script>const x=document.body;\
     Promise.resolve().then(()=>x.className='active')</script>\
     <script>if(x.className!=='active')throw Error();\
     document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>x.setAttribute('style','background:blue'),0))</script>";

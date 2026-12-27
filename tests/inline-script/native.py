@@ -41,8 +41,8 @@ def main(app):
     def run(html, **options):
         return exchange(binary, next(runs), html, **options)
 
-    source = ("<style>.on{background:red}</style><body id=x><script>"
-              "const x=document.getElementById('x');"
+    source = ("<style>.on{background:red}</style><body><script>"
+              "const x=document.body;"
               "Promise.resolve().then(()=>x.className='on')</script>"
               "<script>if(x.className!=='on')throw Error();"
               "document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>x.setAttribute('style','background:blue'),0));globalThis.old=1</script>")
