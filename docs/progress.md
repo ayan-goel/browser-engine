@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline stream checks
+
+**2026-12-27 · Revision 1.44 · M5 · J01–J03, S01–S03, V01–V04**
+
+At `1c534e0f` Linux passed 1,864 Rust checks, 592 CSS vectors,
+373 documents and 28 reserved worker cases including all four pipe
+controls. Mac verification of the new launcher remains open.
+
+[ADR 292](decisions/292-inline-streams.md) inspects each standard
+stream before readiness. The metadata checks avoid changing flags
+on shared descriptors. The Linux driver rejected a control that
+accepted all mappings. The [two tests and nine refusal cases](verification/script.md#inline-stream-checks)
+passed in an isolated debug and optimized harness with the new
+check. The Python identity tests also passed. Full worker and signed
+Mac results remain open. Public scripts remain disabled.
+
 ## Inline pipe inheritance
 
 **2026-12-27 · Revision 1.43 · M5 · J01–J03, S01–S03, V01–V04**

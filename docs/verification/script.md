@@ -43,6 +43,17 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Inline stream checks
+
+Run the [pipeline recipe](#inline-script-pipeline). Require the
+[stream controls](../../tests/inline-script/streams.py) to report
+nine refusals with status 15. Check each standard endpoint separately
+with the null device, reversed direction and nonblocking mode. The
+[worker tests](../../crates/script/src/public/streams.rs) cover actual
+pipe directions and synthetic file, socket, directory and device types.
+With correct pipes require status 20 on Linux and all signed deliveries
+on the Mac. These controls cannot authenticate the other endpoints.
+
 ## Inline pipe inheritance
 
 Run the [pipeline recipe](#inline-script-pipeline) serially on Linux

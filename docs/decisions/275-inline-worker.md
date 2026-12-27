@@ -66,3 +66,5 @@ See [checks](../verification/script.md#one-shot-script-worker) and
 [ADR 276](276-signed-inline-study.md) adds a separate signed Mac study with synthetic inputs only.
 
 [ADR 281](281-inline-startup-timers.md) admits callbacks due at virtual time zero before painting. Later deadlines still retire.
+
+[ADR 292](292-inline-streams.md) also checks all three standard endpoints in the worker before readiness.

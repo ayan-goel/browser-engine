@@ -29,6 +29,8 @@ mod dom;
 mod offline;
 #[allow(dead_code)]
 mod runtime;
+#[path = "public/streams.rs"]
+mod streams;
 #[path = "public/wire.rs"]
 mod wire;
 
@@ -65,6 +67,11 @@ fn arguments(mut args: impl Iterator<Item = String>) -> Option<Binding> {
 
 fn run() -> Result<(), Failure> {
     let binding = arguments(std::env::args().skip(1)).ok_or(Failure::Unknown)?;
+    // Reject a misdirected stream before writing even a readiness record.
+    // The launcher still owns peer identity and descriptor provenance.
+    if !streams::valid() {
+        return Err(Failure::Mismatch);
+    }
     // INVARIANT: no readiness, page read or VM before the sandbox denials,
     // descriptor limits and independent wall watchdog all succeed.
     let _watch = confine::enter()?;

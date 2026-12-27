@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from channel import Binding, CheckError, exchange
+from streams import refusals
 
 
 def worker_hash(fields):
@@ -66,6 +67,7 @@ def main(app):
         raise CheckError("Mac required")
     binary, pin = verify(app)
     verifier = build_verifier(app.parent, pin)
+    refusals(binary)
     runs = count(1)
 
     def run(html, **options):

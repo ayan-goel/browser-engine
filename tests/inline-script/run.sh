@@ -27,10 +27,7 @@ cargo build "$@"
 if test "$(uname -s)" = Linux; then
     # The actual worker must refuse Linux before announcing readiness.
     # Only compiled unit cases below exercise the VM without a Mac launch.
-    status=0
-    "$work/target/release/inline-page" 7 1 320 200 1 0 18 </dev/null >reply 2>errors || status=$?
-    test "$status" = 20 && test ! -s reply && test ! -s errors || exit 1
-    echo 'Unverified worker refused before readiness'
+    python3 -B tests/inline-script/streams.py "$work/target/release/inline-page"
 elif test "$(uname -s -m)" = "Darwin arm64"; then
     # Reuse the fixed study identity to avoid creating new containers.
     # Sign only this private build, with App Sandbox as its sole grant.

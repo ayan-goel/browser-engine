@@ -46,3 +46,5 @@ first trial or entitlements.
 
 See [checks](../verification/script.md#inline-pipe-inheritance)
 and [results](../progress.md#inline-pipe-inheritance).
+
+[ADR 292](292-inline-streams.md) also checks all three standard endpoints in the worker before readiness.
