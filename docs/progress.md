@@ -21,6 +21,18 @@ checks passed. A disposable copy delayed by 12,000 units failed only
 the two paint controls. Full verification remains open. Public loading
 stays disabled.
 
+## Responsive limit paint checks
+
+**2026-12-26 · Revision 1.23.1 · M4, M6 · R08–R09, S03, V01**
+
+At `4ba93b98`, 604 engine unit checks, 90 layout cases, 22 isolated
+tests and targeted Clippy passed on Linux. Both old paint points
+missed the fill. The [new measurements](decisions/071-paint-checkpoint.md)
+showed 21,760 then 54,400 painted pixels for v2 and 21,440 then
+54,080 for v4. All seven release unit tests passed. A disposable
+build delayed by 12,000 units failed exactly the two paint controls.
+Full verification remains open. Public access is disabled.
+
 ## Responsive box limits
 
 **2026-12-26 · Revision 1.23 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

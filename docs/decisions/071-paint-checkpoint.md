@@ -271,6 +271,13 @@ in a disposable build. Maximizing the smaller of the initial painted
 prefix and final untouched suffix gave 7,402,000 and 7,420,000
 respectively. Keep the existing second slice and both surface checks.
 
+[Responsive limits](../progress.md#responsive-limit-paint-checks) moved
+both fills later than the nearby diagnostic range. The independent
+offline scans selected 7,502,000 for v2 and 7,519,000 for v4. On
+the 1,000-unit grid these maximize the smaller margin, leaving at
+least 21,440 pixels on either side of the measured interval. Both
+protocols keep one signed attempt and the original second slice.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point
