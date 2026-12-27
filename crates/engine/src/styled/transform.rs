@@ -46,6 +46,13 @@ impl<'a> Scope<'a> {
             if let Paint::Shadow { shadow, .. } = &mut item.paint {
                 *shadow = shadow.scaled(map.sx, map.sy);
             }
+            if let Paint::FittedImage { destination, .. } = &mut item.paint {
+                // The enclosing item already received the translation.
+                destination.x *= map.sx;
+                destination.width *= map.sx;
+                destination.y *= map.sy;
+                destination.height *= map.sy;
+            }
             map.text(item, &mut scene.runs);
         }
     }

@@ -1,0 +1,68 @@
+//! Use one real bitmap and compare complete clipped replies before
+//! checking crop pixels against a full-size rendering of the source.
+#![cfg(feature = "embedded")]
+
+use protocol::{Operation, PageFrame, PageRequest, Resource, Window, render::Mode};
+
+fn frame(markup: &str, mask: u8, offset: u32) -> PageFrame {
+    let window = Window {
+        width: 120,
+        height: 80,
+        offset,
+    };
+    let id = Operation::new(1, 1, 8).unwrap();
+    let sheet = "body{margin:0}img{display:block;width:80px;height:80px;background:black}";
+    let png = include_bytes!("../../../tests/fixtures/pattern.png");
+    let request = PageRequest {
+        window,
+        html: format!("<!doctype html><link rel=stylesheet href=sheet>{markup}").into_bytes(),
+        style_blocks: mask,
+        resources: [
+            ("sheet".into(), Resource::Sheet(sheet.into())),
+            ("p".into(), Resource::Image(png.to_vec())),
+        ]
+        .into(),
+    };
+    let mut packet = Vec::new();
+    request.write(&mut packet, id).unwrap();
+    let mut native = Vec::new();
+    protocol::render::serve(Mode::Page, id, &packet[..], &mut native).unwrap();
+    let guest = isolator::serve(8, id.ids(), &packet).unwrap();
+    assert!(native == guest, "mask {mask}, offset {offset}");
+    PageFrame::read(&guest[..], id, window).unwrap()
+}
+
+#[test]
+fn style_policy_controls_crop_without_changing_links() {
+    let html = "<style>img{object-fit:contain}</style>\
+       <a href=photo><img src=p style='object-fit:cover;object-position:right'></a>";
+    let full = frame("<img src=p style='width:120px;height:60px'>", 0, 0);
+    for mask in 0..4 {
+        let page = frame(html, mask, 0);
+        let band = frame(html, mask, 20);
+        assert_eq!(page.content_height, 80);
+        assert!(band.rgba[..60 * 120 * 4] == page.rgba[20 * 120 * 4..]);
+        for y in 0..80 {
+            for x in 0..80 {
+                let src = match mask {
+                    0 | 1 => Some((60. + x as f64 * 0.75 + 0.375, (y as f64 + 0.5) * 0.75)),
+                    2 if !(20..60).contains(&y) => None,
+                    2 => Some(((x as f64 + 0.5) * 1.5, (y as f64 - 19.5) * 1.5)),
+                    _ => Some(((x as f64 + 0.5) * 1.5, (y as f64 + 0.5) * 0.75)),
+                };
+                let expected = if let Some((u, v)) = src {
+                    let offset = 4 * (v as usize * 120 + u as usize);
+                    &full.rgba[offset..offset + 4]
+                } else {
+                    &[0, 0, 0, 255]
+                };
+                let at = 4 * (y * 120 + x);
+                assert_eq!(&page.rgba[at..at + 4], expected, "mask {mask} at {x},{y}");
+            }
+        }
+        assert_eq!(page.hit_test(0, 0), Some("photo"));
+        assert_eq!(page.hit_test(79, 79), Some("photo"));
+        assert_eq!(page.hit_test(80, 79), None);
+        assert_eq!(band.hit_test(79, 60), None);
+    }
+}

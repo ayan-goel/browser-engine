@@ -318,6 +318,12 @@ out inside its declared dimensions when decoding fails. A sized
 outer fragment for pixels and fallback. When one axis is unknown, a local
 pass measures the alternative text before placing the fragment.
 
+The [position parser](../../crates/engine/src/css/object.rs) resolves font
+units during style computation. [Image placement](../../crates/engine/src/styled/picture/fit.rs)
+computes a local destination for inline, block, flex and grid content.
+The [sampler](../../crates/engine/src/paint/frame/image.rs) sees that full
+destination even when only a narrow band of it reaches the frame.
+
 ## Fixture image decoding
 
 [Images](../../crates/engine/src/image.rs) owns each document's pixel budget and

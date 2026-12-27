@@ -59,7 +59,12 @@ impl Legend {
         flow.block.y = self.y + height.max(self.border) + self.padding;
         let ends = flow.scene.items[self.first..].iter();
         let right = ends
-            .filter(|item| matches!(item.paint, Paint::Text { .. } | Paint::Image { .. }))
+            .filter(|item| {
+                matches!(
+                    item.paint,
+                    Paint::Text { .. } | Paint::Image { .. } | Paint::FittedImage { .. }
+                )
+            })
             .map(|item| item.bounds.x + item.bounds.width)
             .fold(self.left, f64::max);
         let found = pending.iter_mut().rev().find_map(|visit| match visit {

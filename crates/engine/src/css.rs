@@ -53,6 +53,8 @@ mod line_value_tests;
 mod list_style;
 #[cfg(test)]
 mod list_tests;
+mod object;
+pub(crate) use object::Fit;
 mod overflow;
 mod position;
 mod quirks;

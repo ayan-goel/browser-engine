@@ -886,6 +886,24 @@ Before decoding, reserve each specified dimension and use the alt text
 to size any unknown side. Once available, the intrinsic ratio replaces
 that estimate. With no declared dimensions or pixels, flow alt text normally.
 
+### Image fitting
+
+[ADR 262](../decisions/262-image-fitting.md) fits a decoded picture
+inside its used content area. Fill stretches both dimensions. Contain
+uses the smaller scale and cover the larger. None uses the intrinsic
+size. Scale-down chooses contain without enlarging the source.
+
+Both properties start fresh on every element. Fill and centered placement
+are the defaults. Support explicit inherit, initial and unset. A lone length
+or percentage sets x, a vertical keyword sets y and the other axis centers.
+Accept horizontal then vertical components, two keywords in either valid
+order or two edge-offset pairs in either axis order. Positions use signed
+CSS lengths in the existing simple units and percentages. Clamp lengths
+after conversion and percentage values before division to ±16,777,216
+to bound extreme offsets. Reject malformed combinations, three components
+and calculated offsets as a whole. Clip to the content box and every
+ancestor clip. Keep its whole clickable area and focus ring.
+
 **JPEG subset.** Decode one 8-bit baseline Huffman scan in grayscale or
 YCbCr (4:4:4, 4:2:2 or 4:2:0). Check restart markers and require a complete
 scan and end marker. See [ADR 015](../decisions/015-baseline-jpeg.md).

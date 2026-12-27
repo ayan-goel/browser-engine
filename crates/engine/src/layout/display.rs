@@ -85,6 +85,12 @@ pub enum Paint {
     Image {
         index: usize,
     },
+    /// The bitmap destination is relative to the content box. The box
+    /// itself remains the clip, link and focus target after placement.
+    FittedImage {
+        index: usize,
+        destination: Rect,
+    },
     /// A drawing or frame that keeps its place without showing anything.
     /// `Document::label` returns the text that stands for it.
     Blank {

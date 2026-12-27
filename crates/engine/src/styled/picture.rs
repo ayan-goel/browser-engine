@@ -1,5 +1,6 @@
 //! Replaced boxes: decoded pictures, drawings and frames.
 use super::*;
+mod fit;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
@@ -12,18 +13,9 @@ pub struct Picture {
 /// Smaller than the paint it becomes, since every inline span stores one.
 #[derive(Clone, Copy)]
 pub(super) enum Shown {
-    Picture(usize),
+    Picture(Picture),
     /// Nothing yet. The node identifies the drawing or frame.
     Blank(NodeId),
-}
-
-impl Shown {
-    pub fn paint(self) -> Paint {
-        match self {
-            Self::Picture(index) => Paint::Image { index },
-            Self::Blank(node) => Paint::Blank { node },
-        }
-    }
 }
 
 /// A replaced box and what it shows. Both pictures and empty graphics take
@@ -42,7 +34,7 @@ impl Graphic {
         // dimensions here so zoom and reflow never compound rounding.
         let (width, height) = (f64::from(picture.width), f64::from(picture.height));
         Self {
-            shown: Shown::Picture(picture.index),
+            shown: Shown::Picture(picture),
             natural: Natural {
                 width: Some(width),
                 height: Some(height),
@@ -191,7 +183,7 @@ pub(super) fn block(
                 bounds,
                 clip: None,
                 link,
-                paint: graphic.shown.paint(),
+                paint: graphic.shown.paint(style, bounds),
             });
         }
     } else if let Some(alt) = attrs.get("alt") {

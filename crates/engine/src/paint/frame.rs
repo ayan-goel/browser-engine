@@ -1,5 +1,6 @@
 mod canvas;
 mod gradient;
+mod image;
 mod rounded;
 mod shadow;
 mod stretch;
@@ -141,21 +142,6 @@ impl Frame {
             let start = (y * self.view.width + columns.start) * 4;
             self.pixels.copy_within(first..first + length, start);
         }
-    }
-
-    pub fn image(&mut self, visible: Rect, bounds: Rect, image: &Image) {
-        // Sample against the original destination. Renormalizing the clipped
-        // rectangle would stretch the remaining image on every scroll.
-        let source = |p: usize, start: f64, length: f64, n: u32| {
-            let unit = (p as f64 + 0.5 - start) / length;
-            ((unit * f64::from(n)) as usize).min(n as usize - 1)
-        };
-        let (pixels, _) = image.rgba.as_chunks::<4>();
-        self.composite(visible, |x, y| {
-            let i = source(x, bounds.x, bounds.width, image.width);
-            let j = source(y, bounds.y, bounds.height, image.height);
-            pixels[j * image.width as usize + i]
-        });
     }
 
     pub fn ring(&mut self, visible: Rect, bounds: Rect) {

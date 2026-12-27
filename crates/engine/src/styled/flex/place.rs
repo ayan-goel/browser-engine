@@ -103,16 +103,17 @@ impl ItemBox<'_> {
             && height > 0.
             && !edge.style.hidden()
         {
+            let bounds = Rect {
+                x: self.x,
+                y: rect.y + inset.top,
+                width: self.width,
+                height,
+            };
             scene.items.push(Item {
-                bounds: Rect {
-                    x: self.x,
-                    y: rect.y + inset.top,
-                    width: self.width,
-                    height,
-                },
+                bounds,
                 clip: None,
                 link: edge.link,
-                paint: picture.shown.paint(),
+                paint: picture.shown.paint(edge.style, bounds),
             });
         }
         let bottom = rect.y + rect.height;

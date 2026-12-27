@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.13.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.14 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1106,6 +1106,14 @@ owner and the ordinary service builds separate.
   scan block visits. Fit coefficient storage and RGBA together in remaining
   document bytes. Charge padded output blocks plus every scan visit before
   expansion. Preserve baseline scan, restart and admission behavior.
+  For decoded images, [fit and position](docs/decisions/262-image-fitting.md)
+  the bitmap inside the used content box. Cascade `object-fit` as fill
+  (initial), contain, cover, none or scale-down and `object-position` as
+  centered by default. Support one or two keywords or length-percentage
+  components and two edge-offset pairs. Resolve percentages against the
+  space left on each axis, including negative space. Crop at the content
+  edge. Preserve layout, clickable area, focus, missing-image fallback
+  and resource admission. Never allocate a scaled intermediate bitmap.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
   In the controlled interpreted v2 renderer only, [preflight image work](docs/decisions/068-image-admission.md)
@@ -1565,6 +1573,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.14 | 2026-12-26 | [Image fitting](docs/progress.md#image-fitting) preserves proportions and positions decoded pictures inside their boxes, with updated paint observations (M4, M6, R05–R09, X1, S03, V01–V04). |
 | 1.13.1 | 2026-12-26 | [Automatic span verification](docs/progress.md#automatic-span-verification) records the matching Linux and Mac suites, including the signed host and both paint observations (M4, M6, S03, V01–V04). |
 | 1.13 | 2026-12-26 | [Automatic spanning cells](docs/progress.md#automatic-spanning-cells) preserve column lengths under wrapping text and remeasure both offline paint pauses (M4, M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.12.5 | 2026-12-26 | [Forms and tables verification](docs/progress.md#forms-and-tables-verification) records full Linux and Mac results on the same tree, including the disk interruption (M4, M6, S03, V01–V04). |

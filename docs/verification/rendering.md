@@ -30,6 +30,26 @@ fills the full store and the separate interpreter checks exercise the
 fixed fuel limit. R4 layout, painting, navigation cancellation and S3
 peak memory require separate integration checks.
 
+## Image fitting
+
+Use the two pinned pattern fixtures and the ordinary renderer.
+
+```sh
+cargo test --locked --offline -p engine --test image_fitting --test box_limits --test basic_transforms
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --locked --offline --release -p isolator --features embedded --test image_fitting --test image_admission -- --test-threads=1
+```
+
+[Native samples](../../crates/engine/tests/image_fitting.rs) must agree
+pixel by pixel with the decoded PNG. [Placement cases](../../crates/engine/tests/image_fitting/placement.rs)
+use the GIF to distinguish left, center, right and transparency. Check
+clipping, inheritance, zoom, malformed values, cancellation and recovery.
+[Guest replies](../../crates/isolator/tests/image_fitting.rs) must equal
+native replies with all four style masks and both scroll offsets. The
+crop may change, while the link must keep the entire content area.
+Repeat the two [paint checks](../decisions/071-paint-checkpoint.md).
+
 ## Local image codecs
 
 Use `sh tests/local-codecs/run.sh` on the offline Linux and Apple

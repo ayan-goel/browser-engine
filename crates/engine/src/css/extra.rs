@@ -6,7 +6,7 @@ use super::{
     declaration::{Choice, Specified},
     decoration,
     generated::Generated,
-    inline_shift, shadow,
+    inline_shift, object, shadow,
     token::Token::{self, Name, Number},
     units::Measure,
 };
@@ -14,6 +14,8 @@ use crate::layout::Shadow;
 
 #[derive(Clone)]
 pub(super) enum Property {
+    Fit(Choice<object::Fit>),
+    Position(Choice<object::Position>),
     Clear(Choice<Sides>),
     Hidden(Choice<bool>),
     Opacity(Choice<f64>),
@@ -22,6 +24,7 @@ pub(super) enum Property {
 
 #[derive(Default)]
 pub(super) struct Draft {
+    object: object::Draft,
     pub clear: Choice<Sides>,
     // Absent means undeclared, which inherits.
     hidden: Option<Choice<bool>>,
@@ -35,6 +38,10 @@ pub(super) struct Draft {
 impl Property {
     pub fn parse(name: &str, tokens: &[Token<'_>]) -> Option<Self> {
         Some(match name {
+            "object-fit" => Self::Fit(Choice::parse(tokens, false, object::Fit::parse)?),
+            "object-position" => {
+                Self::Position(Choice::parse(tokens, false, object::Position::parse)?)
+            }
             "clear" => Self::Clear(Choice::parse(tokens, false, Sides::parse)?),
             "opacity" => Self::Opacity(Choice::parse(tokens, false, |v| {
                 let value = match v {
@@ -62,6 +69,8 @@ impl Property {
             .extra
             .get_or_insert_with(Default::default);
         match self {
+            Self::Fit(value) => draft.object.fit = *value,
+            Self::Position(value) => draft.object.position = *value,
             Self::Clear(value) => draft.clear = *value,
             Self::Hidden(value) => draft.hidden = Some(*value),
             Self::Opacity(value) => draft.opacity = *value,
@@ -73,6 +82,7 @@ impl Property {
 impl Draft {
     pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Option<Box<Extra>> {
         let extra = Extra {
+            object: self.object.resolve(output, parent, rem),
             clear: self.clear.resolve(Sides::NONE, parent.clears(), |v| v),
             opacity: self.opacity.resolve(1., parent.opacity(), |v| v),
             shadows: match self.shadow {
@@ -97,6 +107,7 @@ pub(super) fn hidden(style: &Specified, parent: &Computed) -> bool {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Extra {
+    object: Option<Box<object::Object>>,
     clear: Sides,
     opacity: f64,
     shadows: Box<[Shadow]>,
@@ -108,6 +119,7 @@ pub(crate) struct Extra {
 impl Default for Extra {
     fn default() -> Self {
         Self {
+            object: None,
             clear: Sides::NONE,
             opacity: 1.,
             shadows: Box::default(),
@@ -120,6 +132,10 @@ impl Default for Extra {
 impl Computed {
     fn extra(&self) -> Option<&Extra> {
         self.effects()?.extra.as_deref()
+    }
+
+    pub(crate) fn object(&self) -> Option<&object::Object> {
+        self.extra()?.object.as_deref()
     }
 
     pub(crate) fn raise(&self) -> Length {

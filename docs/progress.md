@@ -8,6 +8,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Image fitting
+
+**2026-12-26 · Revision 1.14 · M4, M6 · R05–R09, X1, S03, V01–V04**
+
+[ADR 262](decisions/262-image-fitting.md) places a bitmap within its
+box independently of layout. The first test stretched a 2:1 picture
+to a square instead of showing the background above and below it.
+Retaining a separate quirks flag beside the source dimensions increased
+an inline span from 88 to 96 bytes. Two enum tags restore the old limit.
+
+All eight native fitting tests passed. On Linux, 12 original examples
+of the pinned PNG matched all 302,400 pixels of Chrome with its
+nearest-neighbor sampler selected. With Chrome's default smoothing
+the four transition rows differed in each image. The GIF checks
+horizontal cropping separately since the PNG has solid horizontal bands.
+These comparisons do not establish smooth resampling.
+
+On Linux 598 engine unit tests, 58 related layout tests and ten isolated
+tests passed. The first paint run missed both checkpoints. Following
+[ADR 071](decisions/071-paint-checkpoint.md), the new first pauses gave
+25,920 then 58,560 pixels for v2 and 25,600 then 58,240 for v4. All seven
+release isolator unit tests passed. Formatting, targeted Clippy and 344
+document checks passed. Full checks on both hosts remain open. Public
+loading stays off.
+
 ## Automatic span verification
 
 **2026-12-26 · Revision 1.13.1 · M4, M6 · S03, V01–V04**
