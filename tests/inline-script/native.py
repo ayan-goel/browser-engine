@@ -90,6 +90,8 @@ def main(app):
     run(fresh, requirement="wrong-hash")
     run(fresh, requirement="wrong-role")
     print("Withheld both openings after live role and hash mismatches")
+    run(fresh, disconnect=True)
+    print("Worker exited on reply reader loss with request still open")
     run(fresh, cancel=True)
     run(fresh, change=lambda message: message[:-1], status=18)
     run(fresh, change=lambda message: message + b"x", status=18)

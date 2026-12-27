@@ -43,6 +43,17 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Inline worker owner loss
+
+Run the [pipeline recipe](#inline-script-pipeline). The [worker checks](../../crates/script/src/public/continuity.rs)
+must refuse invalid and changed parent numbers, tolerate request EOF
+and observe a closed reply reader. The [driver controls](../../tests/inline-script/test_identity.py)
+hold the request open and distinguish status 19 from kill, timeout,
+truncation and success. On Apple Silicon require the signed worker
+to exit with status 19 when only the reply reader closes after
+readiness. Require a successful fresh page afterward. This case
+does not kill the real parent or authenticate its signing identity.
+
 ## Static trial script exclusion
 
 Run `make check`. The [role checks](../../tests/isolation_roles.py)

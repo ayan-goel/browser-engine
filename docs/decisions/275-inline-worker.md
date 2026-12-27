@@ -70,3 +70,5 @@ See [checks](../verification/script.md#one-shot-script-worker) and
 [ADR 292](292-inline-streams.md) also checks all three standard endpoints in the worker before readiness.
 
 [ADR 293](293-static-script-guard.md) checks for accidental inclusion of the script bindings in the static trial.
+
+[ADR 294](294-inline-owner.md) adds a separate worker-side watch for loss of the parent or the reply reader.

@@ -12,6 +12,7 @@ pub(crate) const CPU_SECONDS: u64 = 60;
 // Fixed statuses outside the VM's own range.
 const OVER_MEMORY: i32 = 16;
 const OVER_TIME: i32 = 17;
+const LOST_OWNER: i32 = 19;
 
 /// A second thread ends the process while an operation overruns, even in
 /// native code that never polls the VM.
@@ -29,7 +30,7 @@ impl Watch {
         *self.0.0.lock().unwrap() = None;
     }
 
-    fn start() -> Option<Self> {
+    fn start(present: impl Fn() -> bool + Send + 'static) -> Option<Self> {
         let watch = Self(Arc::default());
         watch.arm();
         let shared = watch.0.clone();
@@ -42,6 +43,11 @@ impl Watch {
                         None => changed.wait(end).unwrap(),
                         Some(at) if Instant::now() >= at => leave(OVER_TIME),
                         Some(_) => {
+                            // Keep owner loss independent of VM execution or
+                            // a blocked request read. Never run page cleanup.
+                            if !present() {
+                                leave(LOST_OWNER);
+                            }
                             check_memory();
                             let pause = Duration::from_millis(5);
                             changed.wait_timeout(end, pause).unwrap().0
@@ -99,10 +105,18 @@ macro_rules! limit {
     }};
 }
 
+pub fn enter() -> Result<Watch, Failure> {
+    // The interactive reader has a different lifetime and can rest.
+    enter_while(|| true)
+}
+
 /// INVARIANT: the order matters. The denial check needs descriptors and
 /// the watchdog needs a thread. Both limits below remove them for good.
-pub fn enter() -> Result<Watch, Failure> {
-    let watch = Watch::start().ok_or(Failure::Sandbox)?;
+pub fn enter_while(present: impl Fn() -> bool + Send + 'static) -> Result<Watch, Failure> {
+    if !present() {
+        return Err(Failure::Sandbox);
+    }
+    let watch = Watch::start(present).ok_or(Failure::Sandbox)?;
     let ready = limit!(libc::RLIMIT_FSIZE, 0)
         && limit!(libc::RLIMIT_CORE, 0)
         && limit!(libc::RLIMIT_CPU, CPU_SECONDS)

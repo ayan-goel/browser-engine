@@ -44,3 +44,5 @@ See [verification](../verification/script.md#inline-worker-accounting)
 and [results](../progress.md#inline-worker-accounting).
 
 [ADR 291](291-inline-pipes.md) limits the Rust driver’s worker and verifier to separate standard pipes.
+
+[ADR 294](294-inline-owner.md) adds a separate worker-side watch for loss of the parent or the reply reader.

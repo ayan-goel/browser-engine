@@ -67,7 +67,7 @@ def read(stream, count, deadline):
 
 
 def exchange(binary, verifier, generation, html, blocks=0, *, status=0, change=None,
-             cancel=False, requirement="match"):
+             cancel=False, requirement="match", disconnect=False):
     body = html.encode("utf-8")
     binding = Binding(generation, len(body), blocks)
     deadline = time.monotonic() + DEADLINE
@@ -95,6 +95,11 @@ def exchange(binary, verifier, generation, html, blocks=0, *, status=0, change=N
             status = 18
         elif requirement != "match" or result.returncode != 0:
             raise CheckError("live worker identity")
+        elif disconnect:
+            # Keep the writer open and send no request. Only the worker's
+            # independent watch can observe that its reply reader left.
+            child.stdout.close()
+            status = 19
         elif cancel:
             # Withhold the opening so there can be no race with a valid frame.
             child.kill()
@@ -115,6 +120,8 @@ def exchange(binary, verifier, generation, html, blocks=0, *, status=0, change=N
             raise CheckError("unexpected worker exit")
         # A private reply cannot be complete until every writer has closed.
         for stream in (child.stdout, child.stderr):
+            if stream is child.stdout and disconnect:
+                continue
             try:
                 read(stream, 1, deadline)
             except EOFError:

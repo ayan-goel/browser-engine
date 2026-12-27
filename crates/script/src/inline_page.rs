@@ -20,6 +20,8 @@ mod checks;
 #[allow(dead_code)]
 #[path = "local/confine.rs"]
 mod confine;
+#[path = "public/continuity.rs"]
+mod continuity;
 #[path = "public/document.rs"]
 mod document;
 #[allow(dead_code)]
@@ -74,7 +76,7 @@ fn run() -> Result<(), Failure> {
     }
     // INVARIANT: no readiness, page read or VM before the sandbox denials,
     // descriptor limits and independent wall watchdog all succeed.
-    let _watch = confine::enter()?;
+    let _watch = confine::enter_while(continuity::watcher())?;
     let mut output = io::stdout().lock();
     output
         .write_all(&binding.ready())

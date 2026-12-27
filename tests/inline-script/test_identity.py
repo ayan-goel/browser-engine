@@ -52,6 +52,32 @@ class IdentityTests(unittest.TestCase):
                 with self.assertRaises(CheckError):
                     self.attempt(code, mode)
 
+    def test_lost_reader_requires_its_own_status_with_the_request_still_open(self):
+        for status in (19, 17, 18, -9, 0):
+            with self.subTest(status=status), patch("channel.subprocess.Popen") as launch, \
+                    patch("channel.read") as read, patch("channel.os.write") as write, \
+                    patch("channel.subprocess.run") as verify:
+                child = launch.return_value
+                child.pid = 83
+                verify.return_value = subprocess.CompletedProcess([], 0)
+                read.side_effect = [Binding(2, 6, 0).ready(), EOFError]
+
+                def wait(**options):
+                    child.stdout.close.assert_called()
+                    child.stdin.close.assert_not_called()
+                    return status
+
+                child.wait.side_effect = wait
+                args = (Path("/study/worker"), Path("/study/check"), 2, "sample")
+                if status == 19:
+                    self.assertIsNone(exchange(*args, disconnect=True))
+                else:
+                    with self.assertRaises(CheckError):
+                        exchange(*args, disconnect=True)
+                write.assert_not_called()
+                child.kill.assert_not_called()
+                verify.assert_called_once()
+
     def test_a_missing_or_late_match_withholds_the_opening(self):
         for code in (42, 1, -9):
             with self.assertRaises(CheckError):

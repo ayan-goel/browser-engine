@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.45 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.46 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1521,6 +1521,11 @@ Require recognizable DOM binding code in the study executable and reject
 it in any of the five signed static roles. These regression checks do
 not grant authority to launch either path.
 
+The [one-shot worker watchdog](docs/decisions/294-inline-owner.md)
+must also stop on a changed or unavailable parent or loss of the
+reply reader. Keep the independent wall limit and the normal request
+EOF. Continuity checks cannot authenticate a sender.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1786,6 +1791,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.46 | 2026-12-27 | [Inline worker owner loss](docs/progress.md#inline-worker-owner-loss) stops the standalone worker on parent change or a lost reply reader (M5, J01–J03, S01–S03, V01–V04). |
 | 1.45 | 2026-12-27 | [Static trial script exclusion](docs/progress.md#static-trial-script-exclusion) checks the study target, grant and compiled bindings against the five static roles (M4, M5, J01–J03, S01–S04, V01–V04). |
 | 1.44 | 2026-12-27 | [Inline stream checks](docs/progress.md#inline-stream-checks) reject invalid standard stream types, access modes and nonblocking endpoints before worker readiness (M5, J01–J03, S01–S03, V01–V04). |
 | 1.43 | 2026-12-27 | [Inline pipe inheritance](docs/progress.md#inline-pipe-inheritance) limits each study child to its three dedicated streams at launch (M5, J01–J03, S01–S03, V01–V04). |

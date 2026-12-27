@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline worker owner loss
+
+**2026-12-27 · Revision 1.46 · M5 · J01–J03, S01–S03, V01–V04**
+
+At `ae80a100` all 39 Mac stages passed with 1,899 Rust results,
+none ignored. The worker refused both live identity mismatches before
+input. The integrated case passed measured exit and forced stop during
+delivery. The source tree matched Linux and no container was added.
+At `33cc4f86` Linux passed 1,864 Rust checks, 592 CSS vectors, 375
+documents and 30 reserved worker cases. Both embedded fragments were
+present. Signed checks for that revision remain open.
+
+[ADR 294](decisions/294-inline-owner.md) observes the reply reader
+because request EOF is normal. It adds two observations per active
+sample. Both [continuity tests](verification/script.md#inline-worker-owner-loss)
+failed without this check and passed with it. An isolated Linux harness
+running the watchdog around a blocked read exited 0 on request EOF
+and 19 on reader loss. All four Python driver controls passed under
+both modes. Full checks and the actual signed reader-loss case remain
+open. Sender authentication and public execution remain blocked.
+
 ## Static trial script exclusion
 
 **2026-12-27 · Revision 1.45 · M4, M5 · J01–J03, S01–S04, V01–V04**
