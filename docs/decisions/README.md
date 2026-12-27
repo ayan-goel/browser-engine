@@ -255,6 +255,7 @@
 | [272 · Public script approval and inline response policy](272-inline-script-policy.md) | Owner approved, activation blocked | M4, M5, F01–F04, J01–J03, S01–S04, V01–V04, current HTML response restrictions and isolation gates |
 | [273 · Inline script document checks](273-script-document.md) | Offline checks | M5, J01–J03, R01–R03, S01–S04, V01–V04, bounded source snapshot and tree agreement before execution |
 | [274 · Inline script handoff](274-script-handoff.md) | Offline exchange | M5, J01–J03, F02, S01–S04, V01–V04, one final response, readiness and exact opening |
+| [275 · One-shot script worker](275-inline-worker.md) | Offline study | M5, J01–J03, R03, R08–R09, S01–S04, V01–V04, reserved VM and one bounded frame after all inline tasks |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

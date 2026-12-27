@@ -1,5 +1,21 @@
 # Script execution and forms
 
+## One-shot script worker
+
+With the intended tree staged, run `sh tests/inline-script/run.sh`.
+The [recipe](../../tests/inline-script/run.sh) builds the reserved VM
+offline in a private directory and runs the [compiled cases](../../crates/script/src/public/checks.rs)
+serially. Compare exact pixels across device scales and style masks,
+check task order, fresh globals, terminal errors and canonical launch
+fields. Require the Linux executable to return status 20 and empty
+output streams before readiness. This is a refusal check only.
+
+Run `cargo test --offline --locked -p script --test inline_handoff`
+in both profiles. Require the [frame cases](../../crates/script/tests/inline_handoff/frames.rs)
+to reject changed headers, wrong lengths, abnormal exit and a document
+closed after the reply. Real signed launch and sandbox checks remain
+separate.
+
 ## Inline script handoff
 
 Run `cargo test --locked --offline -p script --test inline_handoff --test inline_document`

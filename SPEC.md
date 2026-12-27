@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.26.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.27 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1410,6 +1410,17 @@ or surplus input. Recheck the whole document on receipt. A readiness
 message alone does not prove confinement. Keep this exchange out of
 the static broker and picked-file protocols.
 
+For the [one-shot script worker](docs/decisions/275-inline-worker.md),
+use only the reserved VM and the original source snapshot. Check
+confinement before announcing readiness or reading input. Give the
+page no network, profile, file, submission or input capability. Run
+classic scripts in order, draining microtasks after each. Stop on
+exceptions, unhandled rejections or resource refusal. Render once
+with both inline style restrictions. No timer turns or linked assets.
+Return only one exact RGBA frame. Require the matching generation,
+EOF and successful child exit before release. Keep the worker outside
+all browser builds pending signed launch and confinement verification.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1589,7 +1600,7 @@ scripts and malformed messages end in a killed or exited, reaped worker.
 | macOS broker child | 3 CPU seconds and 256 MiB resident memory per document, no file growth |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
 | Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 64 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
-| Inline script opening study | one readiness record and one opening header of 40 bytes each, 1–65,536 HTML bytes, 1–2,048 device px per axis and integral scale 1–3, one document per pipe |
+| Inline script opening study | readiness, opening and frame headers of 40 bytes each, 1–65,536 HTML bytes, 1–2,048 device px per axis and integral scale 1–3, 16 MiB RGBA, 2 s wall, 60 CPU s and 256 MiB peak resident memory per run, one document per pipe |
 | Local file | one file of 1–262,144 UTF-8 bytes, 1–2,048 device px per axis and 16 MiB RGBA per frame, offset and content height up to 1,048,576 px, 64 bytes of typed text per event, 2 s wall per operation, 60 CPU s and 256 MiB peak resident memory per run, one run at a time, plus the script row |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
@@ -1670,6 +1681,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.27 | 2026-12-27 | [One-shot script worker](docs/progress.md#one-shot-script-worker) tests bounded inline execution and frame replies offline (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |
 | 1.26.1 | 2026-12-27 | [Recovery check diagnostics](docs/progress.md#recovery-check-diagnostics) distinguish signed recovery failures by source line without printing page data (B5, B13, N01–N02, S02, V01). |
 | 1.26 | 2026-12-27 | [Inline script handoff](docs/progress.md#inline-script-handoff) binds the final response, generation and view in an offline one-shot exchange (M5, J01–J03, F02, S01–S04, V01–V04). |
 | 1.25.1 | 2026-12-27 | [Document check paint observations](docs/progress.md#document-check-paint-observations) remeasure the static module after the HTML changes (M4, M5, R01–R03, R08–R09, S03, V01). |

@@ -186,3 +186,6 @@ fn an_unexpected_redirect_is_retired_and_does_not_start_a_new_hop() {
     assert!(Pending::new(view(), request).finish(&mut b, hop).is_none());
     assert!(b.dispatch().is_none());
 }
+
+#[path = "inline_handoff/frames.rs"]
+mod frames;

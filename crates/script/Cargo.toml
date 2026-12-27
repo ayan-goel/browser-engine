@@ -32,3 +32,9 @@ name = "local-page"
 path = "src/local_page.rs"
 required-features = ["reserved-vm"]
 test = false
+
+# Separate one-shot study. No browser target packages or links this binary.
+[[bin]]
+name = "inline-page"
+path = "src/inline_page.rs"
+required-features = ["reserved-vm"]

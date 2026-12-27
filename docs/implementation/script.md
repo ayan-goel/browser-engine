@@ -8,7 +8,10 @@ combines the response check and style restrictions with a
 The [sender](../../crates/script/src/public/handoff.rs) takes the final
 HTML from the broker. The [receiver](../../crates/script/src/public/wire.rs)
 checks the opening against the expected binding before document
-admission. Both run only in tests. See [ADR 273](../decisions/273-script-document.md)
+admission. The sender runs only in tests. The separate
+[one-shot executable](../../crates/script/src/inline_page.rs)
+uses the receiver after confinement, with no browser integration.
+See [ADR 275](../decisions/275-inline-worker.md), [ADR 273](../decisions/273-script-document.md)
 and [ADR 274](../decisions/274-script-handoff.md).
 
 ## M5 worker

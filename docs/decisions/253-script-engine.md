@@ -81,3 +81,5 @@ free of defects. Treat the worker as compromised by any page and keep its
 sandbox, limits and single document. The ordinary worker has compiled scripts
 only and does not carry the four later fixes. Drop each one when a release
 contains it. The recipe stops on source it does not recognize.
+
+[ADR 275](275-inline-worker.md) adds an offline one-shot executable and frame checks without connecting it to the browser.

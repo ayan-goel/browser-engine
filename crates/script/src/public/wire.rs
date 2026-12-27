@@ -61,6 +61,23 @@ impl Binding {
         self.header(b"BJO1")
     }
 
+    pub fn dimensions(self) -> (u16, u16, u8) {
+        (self.view.width, self.view.height, self.view.scale)
+    }
+
+    pub fn pixel_bytes(self) -> usize {
+        let (width, height, _) = self.dimensions();
+        usize::from(width) * usize::from(height) * 4
+    }
+
+    pub fn frame_header(self) -> [u8; HEADER] {
+        // The view fixes the exact reply size. Never let a child select
+        // the allocation by reporting an arbitrary number of bytes.
+        let mut header = self.header(b"BJF1");
+        header[28..32].copy_from_slice(&(self.pixel_bytes() as u32).to_le_bytes());
+        header
+    }
+
     fn header(self, tag: &[u8; 4]) -> [u8; HEADER] {
         let mut bytes = [0; HEADER];
         bytes[..4].copy_from_slice(tag);

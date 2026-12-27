@@ -58,3 +58,5 @@ checks before activation. The first trial remains static.
 
 See [checks](../verification/script.md#inline-script-handoff) and
 [results](../progress.md#inline-script-handoff).
+
+[ADR 275](275-inline-worker.md) adds an offline one-shot executable and frame checks without connecting it to the browser.

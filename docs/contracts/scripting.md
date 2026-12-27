@@ -37,6 +37,15 @@ length before transfer. Require the dedicated opening tag and an
 exact body followed by EOF. Retire unexpected redirects. Test the
 exchange only in memory until the signed endpoint checks pass.
 
+**[One-shot worker](../decisions/275-inline-worker.md).** Require
+the reserved VM and confinement before readiness. Execute the original
+inline tasks in order with a microtask checkpoint after each. Abort on
+a throw, unhandled rejection or resource failure. Retire timers and
+the VM before painting with the admitted style policy. Expect exactly
+one BJF1 reply for the bound view, followed by EOF. Hold pixels until
+the child exits successfully and the document remains current. Keep
+this study outside the browser and static trial.
+
 **Fixture DOM edits.** Keep detached nodes addressable only by the original
 document until teardown. Check cycles, subtree depth and arena budgets before
 changing either parent. Bound cumulative new names, attribute values and

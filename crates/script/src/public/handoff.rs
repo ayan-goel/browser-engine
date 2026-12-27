@@ -1,9 +1,10 @@
 //! Sender side of the offline exchange. Never accept HTML or a policy
 //! decision from the page, a caller's buffer or a prior delivery.
-use super::wire::{Binding, View};
+use super::wire::{Binding, HEADER, View};
 use resources::MediaType;
 use resources::broker::{Broker, Completion, InlineScripts, RequestId, Ticket};
-use std::io::Write;
+use std::io::{Read, Write};
+use std::process::ExitStatus;
 
 pub struct Pending {
     view: View,
@@ -59,7 +60,7 @@ impl Offer {
         self.binding
     }
 
-    pub fn send(self, broker: &Broker, ready: &[u8], mut out: impl Write) -> Option<()> {
+    pub fn send(self, broker: &Broker, ready: &[u8], mut out: impl Write) -> Option<Awaiting> {
         let document = self.request.document();
         // INVARIANT: a late readiness message cannot revive an offer.
         // Check all evidence before the first byte and never retry a write.
@@ -70,6 +71,50 @@ impl Offer {
         }
         out.write_all(&self.binding.opening()).ok()?;
         out.write_all(&self.body).ok()?;
-        out.flush().ok()
+        out.flush().ok()?;
+        Some(Awaiting {
+            request: self.request,
+            binding: self.binding,
+        })
+    }
+}
+
+// Consume the reply once. A partial read, surplus byte or late exit
+// cannot leave an object that the owner can try to publish later.
+pub struct Awaiting {
+    request: RequestId,
+    binding: Binding,
+}
+
+pub struct PendingFrame {
+    request: RequestId,
+    pixels: Vec<u8>,
+}
+
+impl Awaiting {
+    pub fn read(self, mut input: impl Read) -> Option<PendingFrame> {
+        let mut header = [0; HEADER];
+        input.read_exact(&mut header).ok()?;
+        if header != self.binding.frame_header() {
+            return None;
+        }
+        let mut pixels = vec![0; self.binding.pixel_bytes()];
+        input.read_exact(&mut pixels).ok()?;
+        if input.read(&mut [0]).ok()? != 0 {
+            return None;
+        }
+        Some(PendingFrame {
+            request: self.request,
+            pixels,
+        })
+    }
+}
+
+impl PendingFrame {
+    pub fn release(self, broker: &Broker, status: ExitStatus) -> Option<Vec<u8>> {
+        // INVARIANT: the owner must reap this frame's child. A complete
+        // frame can precede a failed exit or a navigation in another tab.
+        let policy = broker.inline_script_policy(self.request.document()).ok()?;
+        (status.success() && policy == InlineScripts::Candidate).then_some(self.pixels)
     }
 }

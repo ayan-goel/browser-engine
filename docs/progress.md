@@ -8,6 +8,29 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## One-shot script worker
+
+**2026-12-27 · Revision 1.27 · M5 · J01–J03, R03, R08–R09, S01–S04, V01–V04**
+
+Recovery diagnostics at `9dd3fc28` passed 1,848 Linux Rust checks,
+all 592 CSS vectors and 356 documents. The Mac disk guard stopped
+the first attempt during workspace tests. A fresh run omits debug
+symbols only in Cargo's test profile, with all assertions and app
+builds unchanged. Its result remains open.
+
+[ADR 275](decisions/275-inline-worker.md) separates a single first
+paint from the picked-file and compiled fixture workers. A fixed
+response avoids introducing input, timer dispatch or navigation
+commands. The tradeoff is a single noninteractive frame. An invalid
+header or stale generation, failed exit, short body or surplus byte
+prevents release.
+
+All ten handoff checks passed in both Linux profiles. Targeted Clippy,
+the single-engine and dependency guards, and the six-role inventory
+passed. The separate reserved VM build, full suites and signed Mac
+launch verification remain open. No real document has been delivered
+to this worker. Public scripting and loading remain off.
+
 ## Recovery check diagnostics
 
 **2026-12-27 · Revision 1.26.1 · B5, B13, N01–N02, S02, V01**
