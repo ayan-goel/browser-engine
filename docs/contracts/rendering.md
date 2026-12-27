@@ -150,7 +150,7 @@ separate from the channel math limits.
 
 **Position.** In [styled fixtures](../decisions/182-position-flow.md),
 accept one ASCII case-insensitive identifier, including escapes.
-The supported schemes are static, absolute, fixed and sticky. Resolve inherit
+The supported schemes are static, relative, absolute, fixed and sticky. Resolve inherit
 explicitly. Initial, unset, revert and revert-layer select static in
 the single unlayered author cascade. Preserve the prior value on
 invalid input. Independent positioned boxes use automatic insets and
@@ -160,6 +160,14 @@ and clips only. Keep fixed ink out of scrollable height and call
 in CSS pixels. Use `Scene::link_scroll_target` for keyboard focus
 so a fixed link never scrolls unrelated document content. Document
 bands still slice one unscrolled painting.
+
+[Relative blocks](../decisions/265-relative-blocks.md) accept signed lengths,
+percentages, auto and additive calculations for top, right, bottom and left.
+The inset shorthand expands its one to four sides as for margins. Accept
+explicit inheritance, reset keywords and variable substitution. Left beats
+right and top beats bottom in horizontal LTR flow. An unresolved vertical
+percentage acts as auto. The offset affects paint and hits only after the
+box and its descendants have finished normal layout.
 
 In [sticky block flow](../decisions/214-sticky-flow.md), retain the
 normal size and following sibling position. Apply top to ordinary
@@ -229,6 +237,12 @@ free space among automatic horizontal margins. Stretch auto heights
 and keep fixed-height overflow visible. Inline and run-in variants
 fit as a unit and align on the first item. A flex item's final width
 is unavailable as a query basis during cascade.
+
+[Item order](../decisions/264-item-order.md) takes one signed, unitless
+integer value in flex and grid. Clamp to 32 bits, default to zero and
+accept explicit inherit and reset keywords. Sort stably after grouping
+anonymous text. Visual order controls placement and paint. Text runs and
+link indices keep their source order. Positioned children remain separate.
 
 For [flex alignment](../decisions/232-flex-layout.md), `gap` takes one or
 two values, row then column. Each is `normal` (zero) or a nonnegative
@@ -308,7 +322,7 @@ are non-inherited, take the CSS-wide and rollback keywords and accept
 shorthands and anything else as a whole declaration.
 
 Place items with both lines first, then those locked to a row, then the
-rest sparsely in source order. Size columns, format each item once at its
+rest sparsely in order-modified sequence. Size columns, format each item once at its
 area's width, then size rows. An unknown percentage track acts as auto.
 Percentage rows then resolve against the resulting height. Empty auto-fit
 tracks and their gaps collapse. `justify-content` and `align-content`
@@ -885,6 +899,36 @@ Paint inline images as indivisible fragments with their own hit bounds.
 Before decoding, reserve each specified dimension and use the alt text
 to size any unknown side. Once available, the intrinsic ratio replaces
 that estimate. With no declared dimensions or pixels, flow alt text normally.
+
+### Preferred aspect ratios
+
+[Preferred ratios](../decisions/263-aspect-ratio.md) accept a nonnegative
+number or two separated by a slash. Allow one auto keyword before or
+after the ratio, or alone. Zero terms and nonfinite quotients act as
+auto. Ignore negative terms, units, extra tokens and incomplete ratios.
+Support initial, unset, inherit and rollback. An omitted declaration
+keeps HTML dimension hints. Use the box-sizing edge for a plain ratio
+and the content edge for a fallback. Two definite dimensions win.
+
+### Image fitting
+
+[ADR 262](../decisions/262-image-fitting.md) fits a decoded picture
+inside its used content area. Fill stretches both dimensions. Contain
+uses the smaller scale and cover the larger. None uses the intrinsic
+size. Scale-down chooses contain without enlarging the source.
+
+Both properties start fresh on every element. Fill and centered placement
+are the defaults. Support explicit inherit, initial and unset. A lone length
+or percentage sets x, a vertical keyword sets y and the other axis centers.
+Accept horizontal then vertical components, two keywords in either valid
+order or two edge-offset pairs in either axis order. Positions use signed
+CSS lengths in the existing simple units and percentages. Clamp lengths
+after conversion and percentage values before division to ±16,777,216
+to bound extreme offsets. Reject malformed combinations, three components
+and calculated offsets as a whole. Clip to the content box and every
+ancestor clip. Keep its whole clickable area and focus ring.
+Use single precision for the local bitmap destination only. A fitted
+image index outside the 32-bit range cannot address a stored image.
 
 **JPEG subset.** Decode one 8-bit baseline Huffman scan in grayscale or
 YCbCr (4:4:4, 4:2:2 or 4:2:0). Check restart markers and require a complete

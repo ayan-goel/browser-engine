@@ -115,7 +115,7 @@ impl<'a> Plan<'a> {
                         ) {
                             plan.numbers.insert(id, value);
                         }
-                        if style.positioned() || style.sticky() {
+                        if style.positioned() || style.sticky() || style.relative() {
                             plan.positioned.insert(id, plan.positioned.len());
                         }
                         // Only out-of-flow siblings leave the sequence intact.

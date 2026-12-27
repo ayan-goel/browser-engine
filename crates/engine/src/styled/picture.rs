@@ -1,5 +1,6 @@
 //! Replaced boxes: decoded pictures, drawings and frames.
 use super::*;
+mod fit;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
@@ -12,18 +13,9 @@ pub struct Picture {
 /// Smaller than the paint it becomes, since every inline span stores one.
 #[derive(Clone, Copy)]
 pub(super) enum Shown {
-    Picture(usize),
+    Picture(Picture),
     /// Nothing yet. The node identifies the drawing or frame.
     Blank(NodeId),
-}
-
-impl Shown {
-    pub fn paint(self) -> Paint {
-        match self {
-            Self::Picture(index) => Paint::Image { index },
-            Self::Blank(node) => Paint::Blank { node },
-        }
-    }
 }
 
 /// A replaced box and what it shows. Both pictures and empty graphics take
@@ -42,7 +34,7 @@ impl Graphic {
         // dimensions here so zoom and reflow never compound rounding.
         let (width, height) = (f64::from(picture.width), f64::from(picture.height));
         Self {
-            shown: Shown::Picture(picture.index),
+            shown: Shown::Picture(picture),
             natural: Natural {
                 width: Some(width),
                 height: Some(height),
@@ -56,6 +48,11 @@ impl Graphic {
         let (width, height) = block.dimensions(style, phase);
         let wide = phase.width_range(style, block.width);
         let tall = style.height_range(block.width, block.height);
+        if let Some(ratio) =
+            aspect::Ratio::for_box(style, block.width, self.natural.ratio.is_some())
+        {
+            return ratio.size((width, height), wide, tall, || self.natural.size().0);
+        }
         match (width, height) {
             (Some(w), Some(h)) => (w, h),
             (Some(w), None) => (w, tall.fit(self.natural.height_at(w))),
@@ -99,6 +96,15 @@ pub(super) fn reserved(
 ) -> (Option<f64>, Option<f64>) {
     let sides = block.dimensions(style, phase);
     if sides.0.is_some() == sides.1.is_some() {
+        return sides;
+    }
+    if let Some(ratio) = aspect::Ratio::for_box(style, block.width, false) {
+        let wide = phase.width_range(style, block.width);
+        let tall = style.height_range(block.width, block.height);
+        let (w, h) = ratio.size(sides, wide, tall, || 0.);
+        return (Some(w), Some(h));
+    }
+    if style.aspect() != crate::css::Aspect::Hint {
         return sides;
     }
     let Some(natural) = Natural::attributes(attrs) else {
@@ -191,10 +197,25 @@ pub(super) fn block(
                 bounds,
                 clip: None,
                 link,
-                paint: graphic.shown.paint(),
+                paint: graphic.shown.paint(style, bounds),
             });
         }
-    } else if let Some(alt) = attrs.get("alt") {
+    } else {
+        // A reserved, linked image keeps its target before decoding even
+        // if the author supplied no alternative text.
+        if let Some(height) = flow.block.height
+            && !style.hidden()
+            && style.aspect() != crate::css::Aspect::Hint
+        {
+            let bounds = Rect {
+                x: flow.block.x,
+                y: flow.block.y,
+                width: flow.block.width,
+                height,
+            };
+            boxes::fill(&mut flow.scene, bounds, 0, link);
+        }
+        let alt = attrs.get("alt").map_or("", String::as_str);
         let mut lines = Lines::for_block(style);
         lines.text(alt, Inline::new(style, link), style.white_space(), flow);
         lines.finish(flow, None);

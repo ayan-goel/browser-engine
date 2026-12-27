@@ -30,6 +30,41 @@ fills the full store and the separate interpreter checks exercise the
 fixed fuel limit. R4 layout, painting, navigation cancellation and S3
 peak memory require separate integration checks.
 
+## Preferred aspect ratios
+
+Follow [image fitting](#image-fitting) and run
+`cargo test --locked --offline -p engine --test aspect_ratio --test margin_joining`.
+[Layout cases](../../crates/engine/tests/aspect_ratio.rs) cover decoded and
+missing images, padding, content floors, percentage descendants and
+box limits. [Controls](../../crates/engine/tests/aspect_ratio/controls.rs)
+check malformed values, extreme dimensions, margin separation and link
+geometry. For the [guest](../../crates/isolator/tests/image_fitting.rs),
+compare the entire native packet and the following link at two offsets
+for a forced square, an automatic fallback and a missing resource.
+
+## Image fitting
+
+Use the two pinned pattern fixtures and the ordinary renderer.
+
+```sh
+cargo test --locked --offline -p engine --test image_fitting --test box_limits --test basic_transforms
+sh tests/build-renderer.sh
+export BROWSER_RENDER_MODULE="$PWD/target/renderer.wasm"
+cargo test --locked --offline --release -p isolator --features embedded --test image_fitting --test image_admission -- --test-threads=1
+```
+
+[Native samples](../../crates/engine/tests/image_fitting.rs) must agree
+pixel by pixel with the decoded PNG. [Placement cases](../../crates/engine/tests/image_fitting/placement.rs)
+use the GIF to distinguish left, center, right and transparency. Check
+clipping, inheritance, zoom, malformed values, cancellation and recovery.
+[Guest replies](../../crates/isolator/tests/image_fitting.rs) must equal
+native replies with all four style masks and both scroll offsets. The
+crop may change, while the link must keep the entire content area.
+Require the three index cases around the 32-bit limit to refuse
+absent images. Run `cargo test --locked --offline -p engine --test rounded_borders`
+to confirm the 112-byte display item bound. Repeat the two
+[paint checks](../decisions/071-paint-checkpoint.md).
+
 ## Local image codecs
 
 Use `sh tests/local-codecs/run.sh` on the offline Linux and Apple
@@ -1138,6 +1173,16 @@ checks stable style and pixel addresses, skipped hidden JPEG, changing
 link geometry and retained focus. Keep the pinned color fixture checks
 and ordinary plain page navigation in the same run.
 
+## Relative blocks
+
+Run the [sticky commands](#sticky-block-flow), adding
+`--test relative_blocks --test basic_transforms --test margin_joining`
+to the native engine tests. The [relative cases](../../crates/engine/tests/relative_blocks.rs)
+pin offsets, resets, precedence, document extent, nested clips, link
+indices, anchors and sibling positions. [Guest checks](../../crates/isolator/tests/sticky_flow.rs)
+compare complete replies and check every pixel and hit under four policy
+masks at three document offsets.
+
 ## Sticky block flow
 
 For [ADR 214](../decisions/214-sticky-flow.md) use a cached Linux
@@ -1822,6 +1867,17 @@ Require every [original fragment](../../tests/compat/flex_layout.md) and
 separately the pinned observations. Record the two fixed
 [paint pauses](../decisions/071-paint-checkpoint.md) as measured. Never
 move a sample offset to pass them.
+
+## Item order
+
+Run `cargo test --locked --offline -p engine --test item_order --test flex_layout --test grid_tracks`
+and the existing guest flex and grid cases with the rebuilt module.
+[Native checks](../../crates/engine/tests/item_order.rs) compare item
+coordinates, link indices, text order, paint, overlap and the owner of a
+duplicate target. The 600-item case checks every run and destination.
+[Flex](../../crates/isolator/tests/flex_layout.rs) and
+[grid](../../crates/isolator/tests/grid_tracks.rs) compare the whole guest
+reply and every visible pixel and link under all four author style masks.
 
 ## Explicit grid tracks
 

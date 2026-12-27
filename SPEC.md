@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.13 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.17.2 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -631,9 +631,10 @@ owner and the ordinary service builds separate.
   `justify-self`. Reject names, areas, dense packing, subgrid and lists
   above 1,000 tracks as a unit.
   In offline fixtures accept [position](docs/decisions/182-position-flow.md)
-  as static (initial), absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
-  Cascade top independently as auto, zero or a signed px, em or rem
-  length. For positioned siblings support auto or a nonnegative integral
+  as static (initial), relative, absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
+  Cascade the four physical insets and `inset` as auto, zero, signed
+  lengths, percentages or additive calculations. Sticky top uses
+  only supported lengths. For positioned siblings support auto or a nonnegative integral
   z-index in the signed 32-bit range. Resolve position before display
   adjustment. Blockify absolute and fixed boxes before run-in adjustment and
   preserve box suppression, contents and independent inner roles.
@@ -798,6 +799,12 @@ owner and the ordinary service builds separate.
   definite containing height. Ignore cyclic percentage widths while
   measuring and let fluid images compress to their minimum. Scale images
   with two auto sides by ratio. Place links and hits on the used boxes.
+  Apply [preferred aspect ratios](docs/decisions/263-aspect-ratio.md)
+  in horizontal block flow and to pictures, including reserved space
+  before decoding. Derive an auto side from a definite side, using the
+  selected sizing box. Preserve two definite dimensions. An `auto` ratio
+  paired with a number uses the intrinsic ratio when available. Keep
+  the bitmap's natural proportions separate from its layout ratio.
   In [offline styled forms](docs/decisions/210-form-paint.md), paint
   single-line text and password inputs, checkbox and radio states,
   submit and button inputs and simple button labels as inert content.
@@ -992,7 +999,15 @@ owner and the ordinary service builds separate.
   Fit inline and moved run-in tables as indivisible margin boxes using
   the first row baseline. Repair orphan roles inside inlines with an
   inline table. Preserve image reflow, suppression and source link order.
-  In horizontal styled fixtures place grid items in source order,
+  In horizontal styled fixtures apply [item order](docs/decisions/264-item-order.md)
+  to in-flow flex and grid items before wrapping or automatic placement.
+  Default to zero, use ascending integer values with source order for
+  ties, and give anonymous text items zero. Paint in that order while
+  keeping text runs, link indices and duplicate target ownership in
+  document order. The bundled reader projects text in run order for
+  search and selection. Resolve overlapping text gestures in reverse
+  paint order. Changing visual order must not change the DOM.
+  Place implicit grid items in that visual order,
   one auto row per box or contiguous run of rendered text. Omit
   collapsed whitespace. Keep margins separate. Stretch the single
   auto column to at least its intrinsic minimum and share positive
@@ -1005,8 +1020,8 @@ owner and the ordinary service builds separate.
   across a definite height. Keep columns on one line. Resolve flexible
   lengths under [box limits](docs/decisions/230-box-limits.md) and bound
   stretched sizes, line breaking and automatic container heights by them.
-  Reversal moves boxes only. Paint, text, links and targets stay in
-  source order. Size column widths before formatting and settle heights
+  Reversal moves boxes only. It does not reverse paint or reading
+  order. Size column widths before formatting and settle heights
   from the measured content. Format items that ignore their contents last,
   with their flexed height definite. For rows, keep the following rules.
   Group contiguous text into anonymous items and omit whitespace-only
@@ -1023,13 +1038,13 @@ owner and the ordinary service builds separate.
   heights. Apply
   the row gap between implicit grid rows.
   For grids with [explicit tracks, placement or alignment](docs/decisions/243-grid-tracks.md),
-  place items by line and span and the rest sparsely in source order.
+  place items by line and span and the rest sparsely in visual order.
   Size columns from both intrinsic contributions, format each item once
   at its final width and then size rows. Distribute tracks and align items
   on both axes. Give items a definite height only in rows that cannot
   depend on contents. Charge explicit tracks, extra cells and skipped
   tracks to the slot budget and fall back to implicit placement beyond it.
-  Paint, text, links and targets stay in source order.
+  Preserve visual paint order even when an item must be formatted last.
   Lay out [generated boxes](docs/decisions/242-generated-content.md) as the
   first and last children of their owner. Paint, wrap and hit test their
   text. Keep it out of find, selection, copying and link names and expose
@@ -1041,6 +1056,13 @@ owner and the ordinary service builds separate.
   limit before doing the work. Paint outer shadows beneath and outside
   their border box. Charge each visible layer to a fixed frame budget
   before painting it.
+  Support [relative placement](docs/decisions/265-relative-blocks.md) on
+  ordinary in-flow blocks. Preserve the original slot and move the
+  completed paint, text, clips, hit regions and owned fragment targets
+  together. Resolve horizontal percentages against the containing width
+  and vertical percentages against definite height only. Prefer left and
+  top on overconstrained axes in horizontal LTR flow. Place eligible
+  relative layers above static siblings in stack order.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
@@ -1052,8 +1074,8 @@ owner and the ordinary service builds separate.
   block's content bottom allows. With auto top, keep the flow position.
   Defer column element spans, caption-side, general
   table sizing, other collapsed border styles, general float placement,
-  other explicit insets, relative positioning, nested sticky contexts,
-  complex collapse, multi-line flex columns, `order`, named Grid lines and areas,
+  absolute and fixed insets, relative inline movement, nested sticky contexts,
+  complex collapse, multi-line flex columns, named Grid lines and areas,
   dense packing, subgrid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -1106,6 +1128,17 @@ owner and the ordinary service builds separate.
   scan block visits. Fit coefficient storage and RGBA together in remaining
   document bytes. Charge padded output blocks plus every scan visit before
   expansion. Preserve baseline scan, restart and admission behavior.
+  For decoded images, [fit and position](docs/decisions/262-image-fitting.md)
+  the bitmap inside the used content box. Cascade `object-fit` as fill
+  (initial), contain, cover, none or scale-down and `object-position` as
+  centered by default. Support one or two keywords or length-percentage
+  components and two edge-offset pairs. Resolve percentages against the
+  space left on each axis, including negative space. Crop at the content
+  edge. Preserve layout, clickable area, focus, missing-image fallback
+  and resource admission. Never allocate a scaled intermediate bitmap.
+  Keep the 112-byte display-item ceiling on 64-bit hosts. Store local
+  bitmap offsets and sizes at single precision without narrowing the
+  content box, clip or hit geometry.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
   In the controlled interpreted v2 renderer only, [preflight image work](docs/decisions/068-image-admission.md)
@@ -1565,6 +1598,17 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.17.2 | 2026-12-26 | [Layout integration](docs/progress.md#layout-integration) records both image fitting suites and combines the layout series with the corrected browser guide (M4, M6, R05–R09, B04–B05, S03, V01–V04). |
+| 1.17.1 | 2026-12-26 | [Relative block paint checks](docs/progress.md#relative-block-paint-checks) measure both cancellation points on the updated guest (M4, M6, R08–R09, S03, V01). |
+| 1.17 | 2026-12-26 | [Relative blocks](docs/progress.md#relative-blocks) offset in-flow paint and link targets without moving later siblings (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
+| 1.16.1 | 2026-12-26 | [Item order paint observations](docs/progress.md#item-order-paint-observations) measure both stops inside the updated guest fill (M4, M6, R08–R09, S03, V01). |
+| 1.16 | 2026-12-26 | [Item order](docs/progress.md#item-order) places and paints flex and grid items independently of reading order (M6, R05–R06, R08–R09, B04–B05, X1, S03, V01–V04). |
+| 1.15.1 | 2026-12-26 | [Ratio paint observations](docs/progress.md#ratio-paint-observations) locate the two growing fills for the updated renderer (M4, M6, R08–R09, S03, V01). |
+| 1.15 | 2026-12-26 | [Preferred aspect ratios](docs/progress.md#preferred-aspect-ratios) reserve space on cards and pictures before and after decoding (M6, R05–R09, X1, S03, V01–V04). |
+| 1.14.2 | 2026-12-26 | [Compact image paint checks](docs/progress.md#compact-image-paint-checks) remeasure both cancellation observations after restoring the display item budget (M4, M6, R08–R09, S03, V01). |
+| 1.14.1 | 2026-12-26 | [Compact image destinations](docs/progress.md#compact-image-destinations) restore the display item budget and reject invalid image indices (M4, M6, R05–R09, S03, V01–V04). |
+| 1.14 | 2026-12-26 | [Image fitting](docs/progress.md#image-fitting) preserves proportions and positions decoded pictures inside their boxes, with updated paint observations (M4, M6, R05–R09, X1, S03, V01–V04). |
+| 1.13.1 | 2026-12-26 | [Automatic span verification](docs/progress.md#automatic-span-verification) records the matching Linux and Mac suites, including the signed host and both paint observations (M4, M6, S03, V01–V04). |
 | 1.13 | 2026-12-26 | [Automatic spanning cells](docs/progress.md#automatic-spanning-cells) preserve column lengths under wrapping text and remeasure both offline paint pauses (M4, M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.12.5 | 2026-12-26 | [Forms and tables verification](docs/progress.md#forms-and-tables-verification) records full Linux and Mac results on the same tree, including the disk interruption (M4, M6, S03, V01–V04). |
 | 1.12.4 | 2026-12-26 | [Signed host diagnostics](docs/progress.md#signed-host-diagnostics) identify failed assertions by test source location without forwarding runtime text (M2, M4, P01–P04, S01, V01). |

@@ -145,6 +145,9 @@ and [ADR 178](../decisions/178-table-roles.md) for limits.
 For [positioned boxes](../decisions/182-position-flow.md), record
 static points in the parent scene. [Independent placement](../../crates/engine/src/styled/position.rs)
 consumes those points in stack level and source order after normal flow.
+[Relative blocks](../../crates/engine/src/styled/relative.rs) translate
+their finished items before an ancestor can clip them. Eligible layers
+join the page sort with no viewport displacement.
 [Sticky headers](../../crates/engine/src/styled/sticky.rs) join that
 order after their containing block closes. Only ranges with remaining
 travel need sticky metadata. See [ADR 214](../decisions/214-sticky-flow.md).
@@ -176,7 +179,9 @@ The [flex cursor](../../crates/engine/src/styled/flex.rs) shares
 and intrinsic widths with atomic boxes. It [groups text](../../crates/engine/src/styled/flex/items.rs),
 [distributes negative space](../../crates/engine/src/styled/flex/size.rs)
 and [paints stretched boxes](../../crates/engine/src/styled/flex/place.rs)
-in source order. [Box decoration](../../crates/engine/src/styled/boxes/decoration.rs)
+in visual order. The [item order pass](../../crates/engine/src/styled/flex/order.rs)
+is shared by both cursors. It keeps text in document order while
+retaining each paint item's reference to its own run. [Box decoration](../../crates/engine/src/styled/boxes/decoration.rs)
 keeps transparent flex item hits over the whole border box while
 ordinary inline links retain their fragment policy. See [ADR 176](../decisions/176-flex-flow.md).
 
@@ -317,6 +322,17 @@ out inside its declared dimensions when decoding fails. A sized
 [inline image](../../crates/engine/src/styled/replacement.rs) uses the same
 outer fragment for pixels and fallback. When one axis is unknown, a local
 pass measures the alternative text before placing the fragment.
+
+The [ratio parser](../../crates/engine/src/css/aspect.rs) distinguishes
+a forced ratio from a fallback. [Size transfer](../../crates/engine/src/styled/aspect.rs)
+is shared by ordinary block placement and margin inspection, image
+reservation and final graphic sizing.
+
+The [position parser](../../crates/engine/src/css/object.rs) resolves font
+units during style computation. [Image placement](../../crates/engine/src/styled/picture/fit.rs)
+computes a local destination for inline, block, flex and grid content.
+The [sampler](../../crates/engine/src/paint/frame/image.rs) sees that full
+destination even when only a narrow band of it reaches the frame.
 
 ## Fixture image decoding
 

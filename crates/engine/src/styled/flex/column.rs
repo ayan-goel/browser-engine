@@ -144,7 +144,7 @@ impl Cursor<'_> {
     pub(super) fn stack(&mut self, mut aside: align::Aside, flow: &mut Flow<'_>) {
         let length = self.length.unwrap_or_default();
         if !self.turns.order.is_empty() {
-            // Restore source order for paint, links and text.
+            // Restore visual order after formatting definite items last.
             let turns = self.turns.order.iter();
             let mut layers: Vec<_> = turns.zip(std::mem::take(&mut aside.layers)).collect();
             layers.sort_by_key(|(index, _)| **index);
@@ -152,6 +152,7 @@ impl Cursor<'_> {
         }
         flow.block.y += length;
         let mut baseline = None;
+        let reading = Reading::capture(&self.items, aside.layers.iter(), &flow.scene);
         for (item, layer) in self.items.iter().zip(aside.layers) {
             let height = item.main.used;
             baseline.get_or_insert(item.start + layer.baseline(item, height));
@@ -160,6 +161,7 @@ impl Cursor<'_> {
             atomic::append(&mut flow.scene, layer.scene, 0., item.start);
             item.close(&mut flow.scene, first);
         }
+        reading.restore(&mut flow.scene);
         flow.atomic.first_baseline = self.previous.or(baseline);
         flow.atomic.baseline = baseline;
     }

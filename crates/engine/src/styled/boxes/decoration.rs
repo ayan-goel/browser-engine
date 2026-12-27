@@ -33,6 +33,7 @@ pub(in crate::styled) fn background(
     if color & 255 != 0
         || (style.positioned()
             || style.sticky()
+            || style.relative()
             || style.clips_block()
             || style.block_transform().is_some()
             || link.is_some())
@@ -75,6 +76,7 @@ pub(in crate::styled) fn decorate(
     // its children. Plain inline links can rely on the text hits alone.
     if !style.positioned()
         && !style.sticky()
+        && !style.relative()
         && style.block_transform().is_none()
         && style.background & 255 == 0
         && style.gradient().is_none()

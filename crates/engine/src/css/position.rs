@@ -7,6 +7,7 @@ use super::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Position {
     Static,
+    Relative,
     Sticky,
     Absolute,
     Fixed,
@@ -19,7 +20,7 @@ impl Position {
     // Explicit inheritance takes only the parent's positioning scheme.
     pub(super) fn for_display(self, display: Display) -> Self {
         match (self, display.is_inline()) {
-            (Self::Static | Self::Sticky, _) => self,
+            (Self::Static | Self::Relative | Self::Sticky, _) => self,
             (Self::Absolute | Self::AbsoluteInline, false) => Self::Absolute,
             (Self::Absolute | Self::AbsoluteInline, true) => Self::AbsoluteInline,
             (Self::Fixed | Self::FixedInline, false) => Self::Fixed,
@@ -28,7 +29,7 @@ impl Position {
     }
 
     pub(super) fn out_of_flow(self) -> bool {
-        !matches!(self, Self::Static | Self::Sticky)
+        !matches!(self, Self::Static | Self::Relative | Self::Sticky)
     }
 
     pub(crate) fn inline_origin(self) -> bool {
@@ -54,6 +55,8 @@ impl Position {
             Choice::Initial
         } else if escaped::matches(word, "static") {
             Choice::Value(Self::Static)
+        } else if escaped::matches(word, "relative") {
+            Choice::Value(Self::Relative)
         } else if escaped::matches(word, "sticky") {
             Choice::Value(Self::Sticky)
         } else if escaped::matches(word, "absolute") {
@@ -67,6 +70,15 @@ impl Position {
 }
 
 impl Computed {
+    pub(crate) fn relative(&self) -> bool {
+        self.position == Position::Relative
+            && matches!(
+                self.display,
+                Display::Block | Display::FlowRoot | Display::Flex | Display::Grid
+            )
+            && self.float() == super::Float::None
+    }
+
     // Only independent jobs leave flow. Sticky boxes retain their place
     // in sibling and intrinsic measurements until final paint ordering.
     pub(crate) fn positioned(&self) -> bool {

@@ -67,7 +67,9 @@ pub(super) fn place<'a>(
                 let layer = &mut layers[index];
                 let own = input.styles[&layer.id].opacity();
                 layer.fade(own * group::around(input, layer.id));
-                layer.place(scene, input.styles[&layer.id].top(), &mut sticky);
+                let style = &input.styles[&layer.id];
+                let top = if style.sticky() { style.top() } else { None };
+                layer.place(scene, top, &mut sticky);
                 continue;
             }
         };

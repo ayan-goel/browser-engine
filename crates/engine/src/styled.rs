@@ -4,6 +4,7 @@ use crate::html::{Insertion, NodeId, NodeKind, Overlay};
 use crate::layout::{Font, Item, Paint, Rect, Run, Scene};
 use std::collections::HashMap;
 
+mod aspect;
 mod atomic;
 mod boxes;
 mod canvas;
@@ -22,6 +23,7 @@ mod marker;
 mod picture;
 mod position;
 mod raise;
+mod relative;
 mod replacement;
 mod ruby;
 mod run_in;

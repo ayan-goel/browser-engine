@@ -2,6 +2,9 @@
 
 **Offline fixtures · 2026-12-23 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
 
+[ADR 265](265-relative-blocks.md) adds relative blocks without changing
+the automatic insets of the original absolute and fixed jobs.
+
 ## Cascade and scope
 
 Extend [fixture styles](009-styles.md) for [CSS Position 3](https://www.w3.org/TR/css-position-3/#position-property)

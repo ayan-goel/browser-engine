@@ -71,6 +71,9 @@ their combined extent. A box without text uses its bottom border edge.
 
 ## Order
 
+[ADR 264](264-item-order.md) changes placement and paint for explicit
+orders. The original behavior below still applies to equal orders.
+
 Decorate and append items in source order whatever their coordinates.
 Paint, reverse hit testing, link indices, Find and the
 [accessible projection](219-reader-projection.md) all read that order.
@@ -154,7 +157,7 @@ gaps to zero. The single column has no column gap.
 
 Positioned children keep their static origin at the content start.
 Grid item alignment stays open. Overflow still applies only to
-[ordinary blocks](212-overflow.md). There is no `order` property. Measured items receive no percentage reflow after
+[ordinary blocks](212-overflow.md). The `order` property followed in [ADR 264](264-item-order.md). Measured items receive no percentage reflow after
 stretching. The document, font, hit, geometry, memory and fuel limits
 are unchanged, as are the UI, permissions, network, scripts and distribution.
 

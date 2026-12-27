@@ -120,6 +120,14 @@ impl Property {
             "align-self" => Self::Own(choice(tokens, |v| {
                 keyword(v, &[("auto", Align::Auto)]).or_else(|| align(v))
             })?),
+            "order" => Self::Order(choice(tokens, |v| {
+                let [Token::Number(n, "")] = v else {
+                    return None;
+                };
+                // Saturate outside the signed range. Wrapping would put a
+                // large positive order ahead of every negative item.
+                (n.fract() == 0.).then_some(*n as i32)
+            })?),
             "flex" => factors(tokens)?,
             "flex-grow" => Self::Grow(choice(tokens, factor)?),
             "flex-shrink" => Self::Shrink(choice(tokens, factor)?),

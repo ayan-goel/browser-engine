@@ -163,7 +163,9 @@ impl<'a> Leading<'a> {
             return Step::Stop;
         }
         let block = Block::viewport(width);
-        let (declared, height) = block.dimensions(style, Phase::Place);
+        // A ratio can separate margins even when the block has no text.
+        let sides = block.dimensions(style, Phase::Place);
+        let (declared, height) = block.preferred(style, sides);
         let through = padding.bottom + border.bottom <= 0.
             && height.is_none_or(|h| h <= 0.)
             && style.height_range(width, None).min <= 0.

@@ -18,34 +18,54 @@ pub(super) struct Layer {
     travel: f64,
 }
 
+pub(super) fn can_lift(input: &Input<'_>, id: NodeId) -> bool {
+    // Only ordinary block ancestors share this scene and page scroll.
+    // An atomic scene, float or another sticky context needs its own
+    // coordinate conversion. Bound this check by the DOM depth limit.
+    let mut parent = input.doc.get(id).and_then(|node| node.parent);
+    if parent == Some(input.doc.root()) {
+        return false;
+    }
+    while let Some(ancestor) = parent.filter(|&p| p != input.doc.root()) {
+        let Some(style) = input.styles.get(&ancestor) else {
+            return false;
+        };
+        if !matches!(style.display, Display::Block | Display::FlowRoot)
+            || style.clips_block()
+            || style.block_transform().is_some()
+            || style.positioned()
+            || style.sticky()
+            || style.relative()
+            || style.float() != Float::None
+        {
+            return false;
+        }
+        parent = input.doc.get(ancestor).and_then(|node| node.parent);
+    }
+    true
+}
+
 impl Collector {
+    /// Reuse the page's existing stack ordering without attaching this
+    /// layer to the viewport or applying any sticky travel.
+    pub fn relative(&mut self, id: NodeId, items: Vec<Item>) {
+        self.ready.push(Layer {
+            id,
+            items,
+            y: 0.,
+            bottom: 0.,
+            travel: 0.,
+        });
+    }
+
     pub fn begin(&mut self, input: &Input<'_>, id: NodeId, depth: usize, owner: &Computed) {
         // A transformed subtree must stay together until its bounds,
         // clips and runs have been mapped at block close.
         if owner.block_transform().is_some() {
             return;
         }
-        // Only ordinary block ancestors share this scene and page scroll.
-        // An atomic scene, float or another sticky context needs its own
-        // coordinate conversion. Bound this check by the DOM depth limit.
-        let mut parent = input.doc.get(id).and_then(|node| node.parent);
-        if depth == 0 || parent == Some(input.doc.root()) {
+        if depth == 0 || !can_lift(input, id) {
             return;
-        }
-        while let Some(ancestor) = parent.filter(|&p| p != input.doc.root()) {
-            let Some(style) = input.styles.get(&ancestor) else {
-                return;
-            };
-            if !matches!(style.display, Display::Block | Display::FlowRoot)
-                || style.clips_block()
-                || style.block_transform().is_some()
-                || style.positioned()
-                || style.sticky()
-                || style.float() != Float::None
-            {
-                return;
-            }
-            parent = input.doc.get(ancestor).and_then(|node| node.parent);
         }
         self.active = Some((depth, id));
     }

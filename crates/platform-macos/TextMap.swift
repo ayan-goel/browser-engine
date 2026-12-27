@@ -7,6 +7,7 @@ struct TextMap {
     struct Span {
         let run: ReaderSnapshot.Run
         let item: ReaderSnapshot.Item
+        let paintIndex: Int
         var visible: NSRect { item.projected }
         let range: NSRange
 
@@ -37,29 +38,57 @@ struct TextMap {
 
     let content: NSString
     let spans: [Span]
+    private let paintOrder: [Int]?
+
+    // Text runs follow document order. Leave non-text slots in place and
+    // retain each original fragment index for hit testing and later frames.
+    // Already ordered pages need no permutation on scroll.
+    private static func readingIndices(_ items: [ReaderSnapshot.Item]) -> [Int]? {
+        var previous = -1
+        for item in items {
+            guard let run = item.paint.run else { continue }
+            if run < previous {
+                let text = items.indices.filter { items[$0].paint.run != nil }
+                let sorted = text.sorted { (items[$0].paint.run ?? 0) < (items[$1].paint.run ?? 0) }
+                var order = Array(items.indices)
+                for (slot, index) in zip(text, sorted) { order[slot] = index }
+                return order
+            }
+            previous = run
+        }
+        return nil
+    }
 
     init(_ frame: ReaderSnapshot) {
         var parts: [Span] = []
         let result = NSMutableString(capacity: 0)
         var prior: ReaderSnapshot.Run?
         var separated = false
-        for item in frame.scene.items where !item.visible.isEmpty {
+        let order = Self.readingIndices(frame.scene.items)
+        var previousIndex = -1
+        for slot in frame.scene.items.indices {
+            let paintIndex = order?[slot] ?? slot
+            let item = frame.scene.items[paintIndex]
+            guard !item.visible.isEmpty else { continue }
             guard let index = item.paint.run, frame.scene.runs.indices.contains(index) else { continue }
             let run = frame.scene.runs[index]
             // Generated text still occupies its place. Measure gaps against it
             // so an ornament inside a word cannot split the word.
-            if let prior, run.y != prior.y || run.x > prior.x + prior.width + 0.5 {
+            if let prior, run.y != prior.y || run.x > prior.x + prior.width + 0.5
+                || paintIndex < previousIndex {
                 separated = true
             }
+            previousIndex = paintIndex
             prior = run
             if run.generated { continue }
             if separated, !parts.isEmpty { result.append(" ") }
             separated = false
             let range = NSRange(location: result.length, length: run.text.utf16.count)
             result.append(run.text)
-            parts.append(Span(run: run, item: item, range: range))
+            parts.append(Span(run: run, item: item, paintIndex: paintIndex, range: range))
         }
         spans = parts
+        paintOrder = order == nil ? nil : parts.indices.sorted { parts[$0].paintIndex < parts[$1].paintIndex }
         content = result
     }
 
@@ -80,7 +109,8 @@ struct TextMap {
         // body text after scrolling even if their document rows are disjoint.
         var nearest: Span?
         var distance = CGFloat.infinity
-        for span in spans.reversed() {
+        for index in spans.indices.reversed() {
+            let span = spans[paintOrder?[index] ?? index]
             let box = span.visible
             if box.contains(point) { return span.offset(at: point.x) }
             let dx = max(box.minX - point.x, point.x - box.maxX, 0)
@@ -97,7 +127,9 @@ struct TextMap {
     func word(at point: NSPoint) -> NSRange? {
         // Dragging may snap to a nearby run. A word gesture requires
         // actual text under the pointer and may cross an inline style edge.
-        guard let span = spans.last(where: { $0.visible.contains(point) }) else { return nil }
+        guard let index = spans.indices.last(where: { spans[paintOrder?[$0] ?? $0].visible.contains(point) })
+        else { return nil }
+        let span = spans[paintOrder?[index] ?? index]
         let offset = span.offset(at: point.x)
         var word: NSRange?
         content.enumerateSubstrings(
@@ -154,7 +186,11 @@ extension TextMap {
         let labeled = Set(spans.compactMap { $0.run.link })
         var result: [Entry] = []
         var owners: [Int: Int] = [:]
-        for (index, item) in frame.scene.items.enumerated() where !item.visible.isEmpty {
+        let order = Self.readingIndices(frame.scene.items)
+        for slot in frame.scene.items.indices {
+            let index = order?[slot] ?? slot
+            let item = frame.scene.items[index]
+            guard !item.visible.isEmpty else { continue }
             let run = item.paint.run.flatMap { index in
                 frame.scene.runs.indices.contains(index) ? frame.scene.runs[index] : nil
             }

@@ -3,6 +3,8 @@
 use crate::html::{Document, NodeId, NodeKind};
 use std::collections::HashMap;
 
+mod aspect;
+pub(crate) use aspect::Aspect;
 mod block_align;
 mod border;
 mod box_sizing;
@@ -53,6 +55,8 @@ mod line_value_tests;
 mod list_style;
 #[cfg(test)]
 mod list_tests;
+mod object;
+pub(crate) use object::Fit;
 mod overflow;
 mod position;
 mod quirks;

@@ -8,6 +8,215 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Layout integration
+
+**2026-12-26 · Revision 1.17.2 · M4, M6 · R05–R09, B04–B05, S03, V01–V04**
+
+Image fitting passed on `7e76afcd` with 1,761 Rust results on Linux
+and 1,780 on the Mac, including 14 in the extra paint runs. No tests
+were ignored. The first 27 Mac tasks completed before the disk guard
+stopped the offline trial-app check. After clearing this build's
+intermediate products, that check ran from the beginning and all 11
+remaining tasks passed on the same tree. Container names were unchanged.
+
+The [browser guide](../README.md) changed independently at `6d1328d1`.
+The relative block branch passed all 1,788 Linux Rust checks at
+`d52f3670` with none ignored. The first combined Mac run was stopped
+when the guide commit was replaced. Preserve the corrected guide
+as written and check it with the accumulated image sizing,
+item order and relative placement work. A previous result on either
+parent is insufficient for the combined revision. Both full suites
+are pending on this tree. Public loading, scripts on public pages
+and distribution stay disabled.
+
+## Relative block paint checks
+
+**2026-12-26 · Revision 1.17.1 · M4, M6 · R08–R09, S03, V01**
+
+Linux passed 598 engine unit tests, 50 focused layout tests, 15
+isolated tests and targeted Clippy at `91cbd6a`. Both prior paint
+observations failed outside the usual diagnostic range. A separate
+offline host measured [new points](decisions/071-paint-checkpoint.md)
+on the same renderer. V2 advanced from 18,880 to 51,520 pixels and
+v4 from 25,280 to 57,920. The release unit suite passed all seven
+checks. Starting 12,000 units later in a disposable copy failed exactly
+the two paint cases. Full verification remains open.
+
+## Relative blocks
+
+**2026-12-26 · Revision 1.17 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
+
+Full Linux verification passed on `8485d97c` with 1,781 Rust results,
+none ignored, 592 pinned CSS cases and 346 documents. Mac checks remain
+open for this revision.
+
+[ADR 265](decisions/265-relative-blocks.md) moves a block's paint and
+fragment targets after layout. The original CSS rejection case used
+`relative` as an unsupported value. It now requires a valid inline
+scheme that stays in flow and rejects the two-keyword form instead.
+The existing sticky percentage fallback is unchanged.
+
+All six focused native tests passed. A local Chrome comparison matched
+the exact start and line center of a shifted link and the following
+sibling on 360 pages. A 200 px parent used three definite heights,
+alternating shorthand and longhand declarations with signed pixels,
+percentages, font units, auto and zero. The vertical offsets of the
+following sibling stayed unchanged.
+
+Guest and full verification remain open. Public loading stays off.
+
+## Item order paint observations
+
+**2026-12-26 · Revision 1.16.1 · M4, M6 · R08–R09, S03, V01**
+
+At `f198ff2` the 598 engine unit tests, 62 targeted layout tests,
+19 isolated tests and targeted Clippy passed on Linux. Both fixed
+paint observations missed the diagnostic window. A disposable host
+located the new [interior samples](decisions/071-paint-checkpoint.md)
+on the unchanged guest. V2 advanced from 21,120 to 53,760 body pixels
+and v4 from 20,800 to 53,440. The seven release unit checks passed.
+The negative copy shifted 12,000 units later failed exactly the two
+paint tests. Both full suites and the Mac projection checks remain open.
+
+## Item order
+
+**2026-12-26 · Revision 1.16 · M6 · R05–R06, R08–R09, B04–B05, X1, S03, V01–V04**
+
+Linux passed at `796700f3` with 1,772 Rust results, none ignored, all
+592 pinned CSS cases and 345 documents. Mac verification is pending.
+
+[ADR 264](decisions/264-item-order.md) arranges flex and grid items
+before wrapping and placement. Reordering the DOM would have changed
+selectors and keyboard traversal. A permutation of the completed text
+runs keeps their logical reading order while layers paint in visual
+order. The bundled reader also needs that separation for selection
+and accessible text. It keeps the original indices for pointer hits.
+
+Seven focused engine tests passed, including 600 items with ties.
+Chrome on Linux agreed on all 3,240 label positions across 540 local
+examples. Each of nine layouts used 60 sets of six signed order values
+from −4 through 4. The check compared each label in document order at
+its exact horizontal start and vertical line center with a 20 px line
+height. No measurements came from external pages.
+
+The guest, Mac text projection and full checks remain open.
+Public loading stays off.
+
+## Ratio paint observations
+
+**2026-12-26 · Revision 1.15.1 · M4, M6 · R08–R09, S03, V01**
+
+At `b26ec782` all 598 engine unit tests, 86 targeted layout tests,
+11 isolated tests and targeted Clippy passed on Linux. The two
+fixed paint observations failed outside the ordinary diagnostic range.
+
+An offline copy of the host measured both [paint intervals](decisions/071-paint-checkpoint.md)
+on that guest. The new fixed positions saw 19,520 then 52,160 pixels
+for v2 and 19,200 then 51,840 for v4. All seven release unit tests
+passed. Moving both pauses 12,000 units later in a disposable negative
+control failed exactly those two tests. Neither the search nor the
+negative positions enter the signed worker. Full checks remain open.
+
+## Preferred aspect ratios
+
+**2026-12-26 · Revision 1.15 · M6 · R05–R09, X1, S03, V01–V04**
+
+Full Linux verification passed on `7e76afcd` with 1,761 Rust test
+results, none ignored, all 592 pinned CSS cases and 344 documents.
+The independent Mac run is still open.
+
+[ADR 263](decisions/263-aspect-ratio.md) reserves an image box from one
+declared side and uses the same transfer for block cards. A cropped
+picture keeps its natural ratio for sampling. Applying border-box sizing
+to the fallback made a 160 px image with 20 px of edges 320 px tall.
+Chrome measured 300 px, which agrees with transferring the content size.
+
+All ten native ratio tests passed. A local Chrome comparison matched
+800 width and height pairs on Linux within one layout unit (1/64 CSS px).
+The inputs crossed ten size and limit rules, four edge combinations, five
+ratios and four contents at 320 px. The four contents were a decoded
+120 × 60 PNG, an unfilled image, an empty card and a 125 px child.
+
+Guest and full verification remain open. Public loading stays off.
+
+## Compact image paint checks
+
+**2026-12-26 · Revision 1.14.2 · M4, M6 · R08–R09, S03, V01**
+
+At `c16dd5d` the rebuilt Linux guest passed the ten isolated image
+and box tests. The 598 engine unit tests, 72 targeted layout tests and
+Clippy passed. Twelve local image comparisons with nearest-neighbor
+sampling still matched Chrome on every pixel. Both old paint observations
+missed the required interval. [ADR 071](decisions/071-paint-checkpoint.md)
+moves the first pause in each protocol 4,000 units earlier. Each new
+sample has more than 20,000 pixels of margin at either end.
+
+All seven release isolator checks passed on Linux. The signed workers
+retain one attempt and the same deadline. Full verification remains open.
+
+## Compact image destinations
+
+**2026-12-26 · Revision 1.14.1 · M4, M6 · R05–R09, S03, V01–V04**
+
+The full Linux run at `7912c12d` stopped at the existing 112-byte
+display-item check. The first fitted image widened every item to 136
+bytes. [ADR 262](decisions/262-image-fitting.md#storage) keeps just the
+local destination in single precision and protects the image lookup
+against narrowing. This avoids a separate table of destinations and
+keeps the full-precision clip, layout and link boxes.
+
+All nine fitting cases and five rounded-border tests passed on Linux.
+The display item is back to 112 bytes and its paint payload is 24 bytes.
+The original assertion stays unchanged. Rebuilt guest checks and both
+full suites remain open. Public loading stays off.
+
+## Image fitting
+
+**2026-12-26 · Revision 1.14 · M4, M6 · R05–R09, X1, S03, V01–V04**
+
+[ADR 262](decisions/262-image-fitting.md) places a bitmap within its
+box independently of layout. The first test stretched a 2:1 picture
+to a square instead of showing the background above and below it.
+Retaining a separate quirks flag beside the source dimensions increased
+an inline span from 88 to 96 bytes. Two enum tags restore the old limit.
+
+All eight native fitting tests passed. On Linux, 12 original examples
+of the pinned PNG matched all 302,400 pixels of Chrome with its
+nearest-neighbor sampler selected. With Chrome's default smoothing
+the four transition rows differed in each image. The GIF checks
+horizontal cropping separately since the PNG has solid horizontal bands.
+These comparisons do not establish smooth resampling.
+
+On Linux 598 engine unit tests, 58 related layout tests and ten isolated
+tests passed. The first paint run missed both checkpoints. Following
+[ADR 071](decisions/071-paint-checkpoint.md), the new first pauses gave
+25,920 then 58,560 pixels for v2 and 25,600 then 58,240 for v4. All seven
+release isolator unit tests passed. Formatting, targeted Clippy and 344
+document checks passed. Full checks on both hosts remain open. Public
+loading stays off.
+
+## Automatic span verification
+
+**2026-12-26 · Revision 1.13.1 · M4, M6 · S03, V01–V04**
+
+Both full suites passed on `9afd1da0`, tree
+`f10cd20371f725a76e8644899d2e468c89120039`. Linux reported 1,751 Rust
+test results, 592 of 592 pinned CSS cases and 343 validated documents.
+The Mac passed all 38 tasks with 1,770 Rust test results, including
+14 from the two extra paint runs. Neither host ignored any test.
+
+The Mac's debug and release runs matched the Linux paint counts below.
+The signed host passed all three launches again. Private exclusion,
+recovery and the original offline trial checks passed. The cause of the
+two earlier preparation failures at `fe8a75b` remains unknown. No new
+sandbox containers appeared. Removing disposable build caches between
+test groups kept the run within the available disk space without
+changing the checks.
+
+This records the verified revision separately so its exact source tree
+remains identifiable. No page was loaded from the network. The live
+trial and distribution gates remain closed.
+
 ## Automatic spanning cells
 
 **2026-12-26 · Revision 1.13 · M4, M6 · R05–R06, R08–R09, X1, S03, V01–V04**
@@ -33,7 +242,7 @@ on Linux. The first paint run missed both fills. Following
 [ADR 071](decisions/071-paint-checkpoint.md), the new fixed observations
 gave 19,520 then 52,160 pixels in v2 and 19,200 then 51,840 in v4.
 All seven release isolator tests passed with unchanged criteria.
-Full checks on both hosts remain open. Public loading stays off.
+See [full verification](#automatic-span-verification). Public loading stays off.
 
 ## Forms and tables verification
 

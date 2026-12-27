@@ -36,6 +36,7 @@ fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value
         | Property::Border(_)
         | Property::Radius(_)
         | Property::Dimension(_)
+        | Property::Sticky(crate::css::sticky::Property::Insets(_))
         | Property::Limit(_)
         | Property::Flex(_)
         | Property::Grid(_)

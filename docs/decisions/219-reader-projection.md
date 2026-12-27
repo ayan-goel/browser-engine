@@ -31,6 +31,10 @@ Use Foundation word boundaries on the projected string, including
 words that cross style boundaries. A double-click release cannot
 activate a link. The first single click still has its usual behavior.
 
+[ADR 264](264-item-order.md) separates reading order from paint order for
+reordered flex and grid text. Pointer selection still uses the last
+painted run first.
+
 ## Find and accessibility
 
 [Find](../../crates/platform-macos/ReaderText.swift) retains only the

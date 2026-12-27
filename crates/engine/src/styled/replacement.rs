@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
 enum Content<'a> {
-    // The flag marks a graphic that needs no text line around it. A blank
-    // one has a variant for that, since a flag would widen every span.
-    Decoded(usize, bool),
+    // Separate tags mark quirks images that need no surrounding text
+    // line. A flag beside the picture would widen every inline span.
+    Decoded(Picture),
+    BareDecoded(Picture),
     Blank(NodeId),
     BareBlank(NodeId),
     Control(form::Face<'a>),
@@ -34,7 +35,8 @@ impl<'a> Replacement<'a> {
         let (width, height, content) = if let Some(image) = image {
             let (w, h) = image.size(edge.style, &flow.block, phase);
             let content = match image.shown {
-                Shown::Picture(index) => Content::Decoded(index, image.bare),
+                Shown::Picture(picture) if image.bare => Content::BareDecoded(picture),
+                Shown::Picture(picture) => Content::Decoded(picture),
                 Shown::Blank(node) if image.bare => Content::BareBlank(node),
                 Shown::Blank(node) => Content::Blank(node),
             };
@@ -108,7 +110,7 @@ impl<'a> Replacement<'a> {
     pub fn bare(self) -> bool {
         matches!(
             self.content,
-            Content::Decoded(_, true) | Content::BareBlank(_) | Content::BareAlternative(_)
+            Content::BareDecoded(_) | Content::BareBlank(_) | Content::BareAlternative(_)
         ) && !self.atomic()
     }
 
@@ -173,18 +175,23 @@ impl<'a> Replacement<'a> {
         scene.height = scene.height.max(rect.y + rect.height);
         match self.content {
             Content::Control(face) => face.paint(flow, bounds, edge),
-            Content::Decoded(..) | Content::Blank(_) | Content::BareBlank(_) => {
+            Content::Decoded(_)
+            | Content::BareDecoded(_)
+            | Content::Blank(_)
+            | Content::BareBlank(_) => {
                 if bounds.width > 0. && bounds.height > 0. && !edge.style.hidden() {
                     scene.items.push(Item {
                         bounds,
                         clip: None,
                         link: edge.link,
                         paint: match self.content {
-                            Content::Decoded(index, _) => Shown::Picture(index),
+                            Content::Decoded(picture) | Content::BareDecoded(picture) => {
+                                Shown::Picture(picture)
+                            }
                             Content::Blank(node) | Content::BareBlank(node) => Shown::Blank(node),
                             _ => unreachable!("the outer match selected a graphic"),
                         }
-                        .paint(),
+                        .paint(edge.style, bounds),
                     });
                 }
             }

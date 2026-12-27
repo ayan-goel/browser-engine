@@ -198,6 +198,43 @@ both first observations before the fill on Linux. The v2 diagnostic at
 and 7,230,000. Both points are inside the fill with room for the same
 5,000-unit second slice. Preserve every surface and lifetime check.
 
+[Image fitting](../progress.md#image-fitting) moved the first samples
+outside the fill on Linux. The v2 diagnostic at 7,241,000 yielded 239
+then 25,920 pixels and v4 at 7,258,000 yielded 235 then 25,600. Start
+at the second observations, 7,246,000 and 7,263,000, to begin at complete
+rows and leave room for the original 5,000-unit second slice. Keep the
+pixel checks, signed single attempt and ordinary limits unchanged.
+
+[Compact image destinations](../progress.md#compact-image-paint-checks)
+moved both pauses outside the growing fill on Linux. The first diagnostic
+pairs on the rebuilt guest were 22,400 and 55,040 pixels at 7,242,000
+for v2 and 22,080 and 54,720 at 7,259,000 for v4. Both leave over
+20,000 pixels on either side of the observation. Use these first pauses
+with the same 5,000-unit slice, single attempt and full surface checks.
+
+[Preferred ratios](../progress.md#ratio-paint-observations) moved both
+pauses outside the 80,000-unit diagnostic range on Linux. A disposable
+host using the same guest, packets and checks found growing pairs from
+7,427,000 through 7,436,000 for v2 and 7,444,000 through 7,453,000 for
+v4 at 1,000-unit intervals. Maximize the smaller of the colored prefix
+and remaining white suffix. Use 7,433,000 for v2 and 7,450,000 for v4.
+Preserve the 5,000-unit second slice, signed single attempt and limits.
+
+[Item ordering](../progress.md#item-order-paint-observations) also moved
+both positions past the ordinary diagnostic range. On Linux the same
+isolated host measured growing pairs at 1,000-unit steps from 7,138,000
+through 7,148,000 for v2 and 7,155,000 through 7,165,000 for v4. The
+largest smaller margin again selects the interior positions, 7,145,000
+and 7,162,000. Keep all surface checks and the 5,000-unit second slice.
+
+[Relative block placement](../progress.md#relative-block-paint-checks)
+moved both observations outside the diagnostic range. A separate Linux
+host measured growth at 1,000-unit intervals from 7,345,000 through
+7,354,000 for v2 and 7,362,000 through 7,371,000 for v4. Maximizing
+the smaller colored and white margins separately selects 7,351,000
+for v2 and 7,369,000 for v4. Retain the original 5,000-unit second
+slice, pixel checks, single attempt and ordinary limits.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

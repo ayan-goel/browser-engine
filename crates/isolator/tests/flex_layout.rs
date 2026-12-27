@@ -153,3 +153,24 @@ fn style_masks_give_children_the_final_height_of_a_column_item() {
         check(html, sheet, mask, &boxes);
     }
 }
+
+#[test]
+fn order_moves_hit_targets_under_each_style_policy() {
+    let html = "<style>#one{order:2}</style><main><a href=one id=one></a>\
+        <a href=two id=two style='order:-1'></a><a href=three id=three></a></main>";
+    let sheet = "main{display:flex;width:60px}a{width:20px;height:20px}";
+    let lime = [0, 255, 0, 255];
+    for (mask, x) in [
+        (0, [40, 0, 20]),
+        (1, [20, 0, 40]),
+        (2, [40, 0, 20]),
+        (3, [0, 20, 40]),
+    ] {
+        let boxes = [
+            ("one", RED, [x[0], 0, 20, 20]),
+            ("two", BLUE, [x[1], 0, 20, 20]),
+            ("three", lime, [x[2], 0, 20, 20]),
+        ];
+        check(html, sheet, mask, &boxes);
+    }
+}

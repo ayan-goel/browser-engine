@@ -209,12 +209,11 @@ impl Painter {
                         frame.ring(visible, bounds);
                     }
                 }
-                Paint::Image { index } => {
+                Paint::Image { .. } | Paint::FittedImage { .. } => {
                     let Some(visible) = visible_box(clip, bounds) else {
                         continue;
                     };
-                    let image = images.get(index).ok_or(PaintError::MissingImage)?;
-                    frame.image(visible, bounds, image);
+                    frame.picture(item, visible, bounds, images)?;
                     if focused() {
                         frame.ring(visible, bounds);
                     }
