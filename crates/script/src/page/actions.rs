@@ -79,6 +79,19 @@ fn budget() -> Result<(), Failure> {
             if page.dom.borrow().attr(id, "class") != Some("é") || page.paint()?.is_none() {
                 return Err(Failure::Mismatch);
             }
+            page.vm.eval(
+                r#"
+                const list = item.classList;
+                for (const edit of [() => list.replace("é", "x"), () => list.value = "x"]) {
+                    let rejected = false;
+                    try { edit(); } catch (error) { rejected = error instanceof TypeError; }
+                    if (!rejected || list.value !== "é" || list.item(0) !== "é") throw Error();
+                }
+            "#,
+            )?;
+            if page.paint()?.is_some() {
+                return Err(Failure::Mismatch);
+            }
         } else {
             page.vm.eval(
                 r#"

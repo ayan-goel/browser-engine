@@ -1,5 +1,16 @@
 # Script execution and forms
 
+## Live class replacement
+
+Run the [DOM action checks](#offline-dom-actions) for missing
+arguments, invalid tokens, unmodified classes after a failed write,
+spacing on a miss and no unnecessary frame. Run the
+[pipeline recipe](#inline-script-pipeline). The [reserved cases](../../crates/script/src/public/class_tokens.rs)
+compare both directions of a collision, direct mutations during
+argument conversion, overridden methods, detached reads, nonbreaking
+spaces and the exact final color under four style masks. Repeat the
+picked-file suite for the shared class binding.
+
 ## Tree membership
 
 Run `cargo test -p script --locked --offline --test dom_lists`

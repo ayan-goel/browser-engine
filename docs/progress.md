@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Live class replacement
+
+**2026-12-27 · Revision 1.52 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+At `1b03b835` Linux passed 1,864 Rust checks, 592 CSS vectors,
+381 documents, 41 reserved cases and 25 picked-file tests. The
+Mac went offline during the notice suite. Its result is pending.
+
+[ADR 300](decisions/300-class-replacement.md) scans the current
+attribute for each list operation. This avoids stale values after
+direct edits. A single checked replacement preserves the old token
+on failure. The expanded compiled DOM action case exited 3 with the
+old binding and 0 after the change on Linux debug. Formatting passed.
+The [reserved comparisons](verification/script.md#live-class-replacement),
+full suites and signed checks remain open. Public scripts stay off.
+
 ## Tree membership results
 
 **2026-12-27 · Revision 1.51.1 · M5 · J01–J03, R03, S03, V01–V04**

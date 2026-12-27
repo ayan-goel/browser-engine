@@ -123,7 +123,10 @@ when resetting the phase, current target and stop flags on exit.
 
 Reflect className as a string and use HTML name matching for hasAttribute.
 Keep one live classList per wrapper. Support contains, variadic add and
-remove, and toggle with optional force. Compare tokens case-sensitively,
+remove, toggle with optional force and [ordered replacement](../decisions/300-class-replacement.md).
+Read distinct tokens with length and item. Reflect raw class text
+through value and string conversion. On a replacement collision keep
+the earlier position. Compare tokens case-sensitively,
 splitting on tab, line feed, form feed, carriage return and space.
 For edits reject empty tokens with SyntaxError and embedded separators
 with InvalidCharacterError before writing any part of a batch.

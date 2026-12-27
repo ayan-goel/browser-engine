@@ -57,7 +57,9 @@
     class Element extends Target {
         constructor() {
             super();
-            Object.defineProperty(this, "classList", { value: classList(this) });
+            Object.defineProperty(this, "classList", {
+                value: classList(api, () => indexOfElement(this))
+            });
             Object.defineProperty(this, "dataset", {
                 value: dataset(api, () => indexOfElement(this))
             });

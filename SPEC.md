@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.51.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.52 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1556,6 +1556,12 @@ and their document. Resolve membership from current native parents
 even during dispatch. Detaching a subtree keeps its document owner
 and internal relationships without keeping it connected.
 
+On each [live class list](docs/decisions/300-class-replacement.md),
+read the distinct token count and indexed items in first-occurrence
+order. Reflect the raw class string through value and string conversion.
+Replace one token atomically with a validated token. Preserve the
+earlier position on collisions and the original bytes on a miss.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1821,6 +1827,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.52 | 2026-12-27 | [Live class replacement](docs/progress.md#live-class-replacement) adds ordered replacement, item access and raw reflection to classList (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.51.1 | 2026-12-27 | [Tree membership results](docs/progress.md#tree-membership-results) verify live parentage and stable event paths after removal (M5, J01–J03, R03, S03, V01–V04). |
 | 1.51 | 2026-12-27 | [Tree membership](docs/progress.md#tree-membership) distinguishes current ancestry, connection and ownership during DOM changes (M5, J01–J03, R03, S03, V01–V04). |
 | 1.50.1 | 2026-12-27 | [Reflected attribute results](docs/progress.md#reflected-attribute-results) verify duplicate ID order, visibility changes and pixels under the original style restrictions (M5, J01–J03, R03, R05, S03, V01–V04). |

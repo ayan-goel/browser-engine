@@ -171,3 +171,6 @@ mod reflected;
 
 #[path = "membership.rs"]
 mod membership;
+
+#[path = "class_tokens.rs"]
+mod class_tokens;
