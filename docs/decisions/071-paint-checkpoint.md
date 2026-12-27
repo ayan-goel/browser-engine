@@ -212,6 +212,14 @@ for v2 and 22,080 and 54,720 at 7,259,000 for v4. Both leave over
 20,000 pixels on either side of the observation. Use these first pauses
 with the same 5,000-unit slice, single attempt and full surface checks.
 
+[Preferred ratios](../progress.md#ratio-paint-observations) moved both
+pauses outside the 80,000-unit diagnostic range on Linux. A disposable
+host using the same guest, packets and checks found growing pairs from
+7,427,000 through 7,436,000 for v2 and 7,444,000 through 7,453,000 for
+v4 at 1,000-unit intervals. Maximize the smaller of the colored prefix
+and remaining white suffix. Use 7,433,000 for v2 and 7,450,000 for v4.
+Preserve the 5,000-unit second slice, signed single attempt and limits.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

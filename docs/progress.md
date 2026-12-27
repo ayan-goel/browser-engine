@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Ratio paint observations
+
+**2026-12-26 · Revision 1.15.1 · M4, M6 · R08–R09, S03, V01**
+
+At `b26ec782` all 598 engine unit tests, 86 targeted layout tests,
+11 isolated tests and targeted Clippy passed on Linux. The two
+fixed paint observations failed outside the ordinary diagnostic range.
+
+An offline copy of the host measured both [paint intervals](decisions/071-paint-checkpoint.md)
+on that guest. The new fixed positions saw 19,520 then 52,160 pixels
+for v2 and 19,200 then 51,840 for v4. All seven release unit tests
+passed. Moving both pauses 12,000 units later in a disposable negative
+control failed exactly those two tests. Neither the search nor the
+negative positions enter the signed worker. Full checks remain open.
+
 ## Preferred aspect ratios
 
 **2026-12-26 · Revision 1.15 · M6 · R05–R09, X1, S03, V01–V04**
