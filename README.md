@@ -1,46 +1,61 @@
 # Browser Engine
 
-An offline browser for Apple Silicon Macs. Rust turns HTML and CSS into
-pixels, including layout, TrueType glyphs and PNG, JPEG and GIF decoding.
-The app opens three bundled pages. Public browsing and public scripts are disabled.
-A separate `make local-browser` package can [open one local HTML file](docs/decisions/235-local-file.md).
+Browser Engine is a native web browser for Apple Silicon Macs. It uses a
+from-scratch Rust rendering engine to turn HTML and CSS into pixels in an
+AppKit window. The engine handles layout, text selection, TrueType glyph
+rasterization, and PNG, JPEG, and GIF decoding.
+
+## Inside the browser
+
+- **Rendering.** The engine parses HTML and CSS, computes styles, lays out
+  text, tables, and form controls, and paints the result. Links, selection, and
+  find-in-page use the same layout geometry.
+- **Desktop app.** AppKit provides windows, tabs, and the address field. The
+  browser handles navigation, zoom, bookmarks, and opt-in history and saved
+  tabs. Private windows keep their records out of the Library.
+- **Networking.** The engine separates fetching from rendering. A broker
+  handles resource requests, and HTTP and TLS components can be exercised
+  against controlled endpoints.
+- **Scripting.** An isolated QuickJS worker runs interactive fixtures with
+  DOM updates, events, forms, and in-memory fetch.
 
 ## Run
 
-Use macOS 14 or later, Apple Command Line Tools and Rust 1.88 or newer.
+Use macOS 14 or later, Apple Command Line Tools, and Rust 1.88 or newer.
 
 ```sh
 make browser
 open target/Browser.app
 ```
 
-Press ⌘L, enter `color.html` and press Return to compare three image
-formats. Tab focuses a link and Return opens it. Esc cancels an edit
-or stops a pending load. Retry repeats an eligible failed read.
+The default build opens bundled pages offline. Press ⌘L, enter `color.html`,
+and press Return to compare the three image formats. Tab focuses a link and
+Return opens it. Esc cancels an edit or stops a pending load.
+
+Use `make local-browser` to build the separate package that can
+[open one local HTML file](docs/decisions/235-local-file.md). See the
+[specification](SPEC.md#milestones) for the public browsing and scripting gates.
 
 | Action | Shortcut |
 | --- | --- |
 | New window or private window | ⌘N or ⇧⌘N |
-| New, close or reopen a tab | ⌘T, ⌘W or ⇧⌘T |
+| New, close, or reopen a tab | ⌘T, ⌘W, or ⇧⌘T |
 | Switch tabs | ⇧⌘[ or ⇧⌘] |
-| Back, forward or reload | ⌘[, ⌘] or ⌘R |
-| Find, next or previous match | ⌘F, ⌘G or ⇧⌘G |
-| Zoom in, out or reset | ⌘+, ⌘− or ⌘0 |
+| Back, forward, or reload | ⌘[, ⌘], or ⌘R |
+| Find, next, or previous match | ⌘F, ⌘G, or ⇧⌘G |
+| Zoom in, out, or reset | ⌘+, ⌘−, or ⌘0 |
 | Bookmark or open Library | ⌘D or ⇧⌘L |
 
-## Local records
-
-History and Saved Tabs start off. In Library, enable either separately.
+History and Saved Tabs start off and can be enabled separately in Library.
 Removing a visit also removes matching saved and recently closed tabs.
-Open tabs and bookmarks stay intact. Private windows have no Library.
 
 ## Verify
 
 Run `make check` for component tests. On Linux, the [broker process
 tests](docs/verification/network.md#controlled-broker-descriptors) require
-glibc 2.34 or later. On a logged-in Mac, install the
-Wasm target with `rustup target add wasm32-unknown-unknown`, then run
-`make verify` for the signed development checks.
+glibc 2.34 or later. On a logged-in Mac, install the Wasm target with
+`rustup target add wasm32-unknown-unknown`, then run `make verify` for the
+signed development checks.
 
-[Roadmap](SPEC.md#milestones) · [Build policy](docs/decisions/013-one-engine.md) ·
+[Specification](SPEC.md) · [Implementation map](docs/implementation.md) ·
 [Progress](docs/progress.md) · [Verification](docs/verification.md) · [Contributing](AGENTS.md)
