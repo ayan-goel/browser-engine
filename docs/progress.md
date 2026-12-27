@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Trial signing identity
+
+**2026-12-27 · Revision 1.30 · M4 · A03, S01–S04, V01–V04**
+
+The integrated script study at `5a119a8b` passed 1,851 Linux Rust
+checks, none ignored, 592 CSS vectors, 359 documents and the seven
+separate reserved VM tests. Signed Mac delivery remains open.
+
+The approval request asked for a full SHA-256 but the original
+inspection printed a 40-character signing identifier. [ADR 278](decisions/278-trial-identity.md)
+checks the full CodeDirectory value against that identifier. It also
+repeats the build and evidence checks after manual confirmation to
+detect changes while waiting. The terminal confirmation and all
+activation gates remain in force.
+
+The four inspection tests and four readiness tests passed on Linux
+under normal and optimized Python. Shell syntax, trial guard and
+single-engine checks passed. Real signing output on the offline Mac
+builds and full verification remain open. No trial build or load ran.
+
 ## Inline pipeline results
 
 **2026-12-27 · Revision 1.29.1 · M5 · F02, J01–J03, S01–S04, V01–V04**

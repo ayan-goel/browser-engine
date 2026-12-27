@@ -8,22 +8,35 @@ set -eu
 src=crates/platform-macos/LivePath
 app=target/live-path/trial/Browser.app
 python3 -IB "$src/ready.py"
-python3 -B tests/live-path/inspect_bundle.py "$app" local.browser-engine.livepath.trial sockets --trial
-codesign --verify --deep --strict "$app"
+inspect() {
+    codesign --verify --deep --strict "$app" || return 1
+    python3 -B tests/live-path/inspect_bundle.py "$app" local.browser-engine.livepath.trial sockets --trial
+}
+report=$(inspect)
+printf '%s\n' "$report"
 if ! test -t 0 || ! test -t 1; then
     echo 'Only a person at a terminal can start the trial.' >&2
     exit 1
 fi
-digest=$(codesign -dvvv "$app" 2>&1 | sed -n 's/^CDHash=//p')
-test "${#digest}" = 40
+digest=${report##* }
+test "${#digest}" = 64
+case "$digest" in *[!0-9a-f]*) exit 1 ;; esac
 echo "Page   $TRIAL_PAGE"
 echo "Commit $TRIAL_COMMIT"
-echo "App    $digest"
+echo "App CodeDirectory SHA-256    $digest"
 echo 'Go on only if Ayan said yes today to this page, this app and this time.'
 printf 'Type "open once" and the first 12 characters of the app digest: '
 read -r typed
 if test "$typed" != "open once $(printf %.12s "$digest")"; then
     echo 'Not started.' >&2
+    exit 1
+fi
+# INVARIANT: a user can take time to answer. Do not spend the load
+# if the checked build, evidence or source changed while waiting.
+python3 -IB "$src/ready.py"
+current=$(inspect)
+if test "$current" != "$report"; then
+    echo 'Trial app changed. Not started.' >&2
     exit 1
 fi
 # ready.py refuses a folder with any other file, so this spends the one load

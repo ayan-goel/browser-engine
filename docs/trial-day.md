@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-26 · Revision 1.10-trial.1 · M4 · Batch 1 done, batch 2 allowed**
+**2026-12-27 · Revision 1.30 · M4 · Batch 1 done, batch 2 allowed**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -253,14 +253,15 @@ sh $P/activate.sh
 ```
 
 Expect `checked`, then a line that starts `Checked five roles, exact grants`
-and ends with the app digest, then `Packaged target/live-path/trial/Browser.app`.
+and ends with `App CodeDirectory SHA-256` and the
+[64-character signing digest](decisions/278-trial-identity.md), then `Packaged target/live-path/trial/Browser.app`.
 Stop on anything else. Items 25, 26 and 28 apply to this exact file.
 
 **11. Ask Ayan for the final go.** Send him this, filled in, after steps 1 to
 10 passed on the same day:
 
 > Final check. May I open https://valid.rootca3.demo.amazontrust.com/ once,
-> with build <commit> and app digest <SHA-256>, before <time>? It may load
+> with build <commit> and app CodeDirectory SHA-256 <64 hex digits>, before <time>? It may load
 > only that page and its own CSS and images. I will retire the build after.
 
 Go on only after a clear yes to **that** page, build and time. No answer, a
@@ -274,8 +275,10 @@ sh $P/open.sh
 ```
 
 It repeats the lock and the permission check, then prints the page, commit and
-app digest. Compare all three with the message Ayan answered. A person types
-`open once` and the first 12 characters of the digest. The app then opens
+full app signing digest. Compare all three with the message Ayan answered.
+A person types `open once` and the first 12 characters of the digest.
+Expect the lock to confirm the same page again. The signature and
+inspection must still match before the load is spent. The app then opens
 once. Submit the address once and record what item 30 lists. A second run
 refuses with `an opened trial`. Never delete that mark to run it again.
 

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.29.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.30 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -349,6 +349,10 @@ web address.
   to the broker service alone, must refuse unless one exact page is named and
   the reviewed evidence for that page is complete. Opening the page then
   still needs Ayan's final go, typed by a person for that exact build.
+  Use the [full SHA-256 of the app CodeDirectory](docs/decisions/278-trial-identity.md)
+  in the approval request and at the terminal. Match the short CDHash
+  to its prefix, retain every child pin, and recheck the signed bundle
+  and the exact digest after manual confirmation before spending the load.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -1696,6 +1700,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.30 | 2026-12-27 | [Trial signing identity](docs/progress.md#trial-signing-identity) distinguishes the full signed CodeDirectory digest from the short pin (M4, A03, S01–S04, V01–V04). |
 | 1.29.1 | 2026-12-27 | [Inline pipeline results](docs/progress.md#inline-pipeline-results) record synthetic HTTP frames and executable refusal on Linux (M5, F02, J01–J03, S01–S04, V01–V04). |
 | 1.29 | 2026-12-27 | [Inline script pipeline](docs/progress.md#inline-script-pipeline) tests generation-bound delivery from supplied HTTP responses through the reserved worker (M5, F02, J01–J03, S01–S04, V01–V04). |
 | 1.28 | 2026-12-27 | [Signed inline worker study](docs/progress.md#signed-inline-worker-study) exercises a disposable Mac worker on synthetic pages only (M5, J01–J03, S01–S04, R08–R09, V01–V04). |

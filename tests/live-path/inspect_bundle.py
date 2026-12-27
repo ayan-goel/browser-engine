@@ -1,6 +1,7 @@
 """Check the five signed roles of the trial app: grants, pins, socket code."""
 from pathlib import Path
 import plistlib
+import re
 import subprocess
 import sys
 
@@ -24,6 +25,24 @@ def roles(app, identifier, child, trial):
         "launcher": (launcher, launcher / "Contents/MacOS/Launcher", identifier + ".launcher", {SANDBOX}),
         "raster": (None, launcher / "Contents/MacOS/Raster", identifier + ".launcher.raster", {SANDBOX, INHERIT}),
     }
+
+
+def approval_digest(fields):
+    """Return only the full SHA-256 corresponding to the active signing pin."""
+    def single(prefix):
+        values = [field[len(prefix):] for field in fields if field.startswith(prefix)]
+        if len(values) != 1:
+            raise SystemExit("missing or ambiguous app signing identity")
+        return values[0]
+
+    # CDHash is a truncated identifier even when the signature uses SHA-256.
+    # Never substitute that shorter string for the digest the owner approves.
+    if single("Hash type=") != "sha256 size=32":
+        raise SystemExit("unexpected app signing hash type")
+    full = single("CandidateCDHashFull sha256=")
+    if not re.fullmatch("[0-9a-f]{64}", full) or single("CDHash=") != full[:40]:
+        raise SystemExit("invalid or inconsistent app signing digest")
+    return full
 
 
 def judge(role, actual, fields, name, grants):
@@ -60,9 +79,12 @@ def main():
         raise SystemExit("unexpected programs in the bundle")
     hashes, infos = {}, {}
     for role, (bundle, binary, name, grants) in table.items():
-        shown = subprocess.run(["codesign", "-dvvv", "--entitlements", "-", "--xml", binary],
+        shown = subprocess.run(["codesign", "-dvvvv", "--entitlements", "-", "--xml", binary],
                                check=True, capture_output=True)
-        hashes[role] = judge(role, plistlib.loads(shown.stdout), shown.stderr.decode().splitlines(), name, grants)
+        fields = shown.stderr.decode().splitlines()
+        if role == "app":
+            digest = approval_digest(fields)
+        hashes[role] = judge(role, plistlib.loads(shown.stdout), fields, name, grants)
         if bundle:
             infos[role] = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
         # Socket code belongs to one program of one variant and nowhere else.
@@ -73,7 +95,8 @@ def main():
             if not line.strip().startswith(("/usr/lib/", "/System/Library/")) or "WebKit" in line:
                 raise SystemExit(f"{role} library {line.strip()}")
     pins(infos, hashes)
-    print(f"Checked five roles, exact grants, four pins and socket code ({child}). App {hashes['app']}")
+    print(f"Checked five roles, exact grants, four pins and socket code ({child}). "
+          f"App CodeDirectory SHA-256 {digest}")
 
 
 if __name__ == "__main__":

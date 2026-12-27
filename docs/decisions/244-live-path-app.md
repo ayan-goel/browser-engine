@@ -130,3 +130,5 @@ allows one named grant file instead of none.
 - The engine does not lay out `<table>` rows yet, so the synthetic table shows
   its cells in running lines. The candidate has a table too.
 - N2, N3 and the gates stay open until they pass on the final build.
+
+[ADR 278](278-trial-identity.md) requires the full app signing digest and another inspection after confirmation.

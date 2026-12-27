@@ -759,6 +759,13 @@ built package, run `python3 -B tests/local-file/native.py --loop 8 12`.
 
 ## Trial app checks
 
+For [ADR 278](../decisions/278-trial-identity.md) require the app's
+64-character CodeDirectory SHA-256 to match the active CDHash prefix
+in each offline inspection. The [portable cases](../../tests/live-path/test_inspect.py)
+reject missing, duplicated, wrong-length, malformed and conflicting
+fields. Require the empty-bundle tests to keep refusing before the
+terminal prompt. Do not open a trial to test the confirmation.
+
 These cover [ADR 244](../decisions/244-live-path-app.md). On any host run
 `python3 -B tests/live-path/test_ready.py`, `python3 -B tests/live-path/test_inspect.py`,
 `sh crates/platform-macos/LivePath/rust.sh --test`,

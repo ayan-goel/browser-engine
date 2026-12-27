@@ -28,6 +28,22 @@ class Inspect(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 bundle.judge("app", good, changed, "x", {bundle.SANDBOX})
 
+    def test_approval_names_the_full_signed_code_directory(self):
+        full = "12" * 20 + "ab" * 12
+        fields = ["Hash type=sha256 size=32", "CDHash=" + full[:40],
+                  "CandidateCDHash sha256=" + full[:40], "CandidateCDHashFull sha256=" + full]
+        self.assertEqual(bundle.approval_digest(fields), full)
+        for bad in [
+            fields[:-1], fields[1:], fields + [fields[-1]], fields + [fields[1]],
+            ["Hash type=sha1 size=20", *fields[1:]], [fields[0], *fields[2:]],
+            [*fields[:-1], fields[-1][:-1]], [*fields[:-1], fields[-1] + "0"],
+            [*fields[:-1], fields[-1][:-1] + "z"], [*fields[:-1], fields[-1].replace("12", "34")],
+            [*fields[:-1], fields[-1].replace("sha256=", "sha1=")],
+            [*fields, "Hash type=sha1 size=20"],
+        ]:
+            with self.subTest(fields=bad), self.assertRaises(SystemExit):
+                bundle.approval_digest(bad)
+
     def test_each_parent_pins_its_child_and_build(self):
         hashes = {role: role * 2 for role in ("app", "broker", "child", "launcher", "raster")}
         infos = {"app": {"NestedCDHash": hashes["launcher"], "BrokerCDHash": hashes["broker"], "StudyBuild": "u"},
