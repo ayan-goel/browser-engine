@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.29 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.29.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1696,6 +1696,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.29.1 | 2026-12-27 | [Inline pipeline results](docs/progress.md#inline-pipeline-results) record synthetic HTTP frames and executable refusal on Linux (M5, F02, J01–J03, S01–S04, V01–V04). |
 | 1.29 | 2026-12-27 | [Inline script pipeline](docs/progress.md#inline-script-pipeline) tests generation-bound delivery from supplied HTTP responses through the reserved worker (M5, F02, J01–J03, S01–S04, V01–V04). |
 | 1.28 | 2026-12-27 | [Signed inline worker study](docs/progress.md#signed-inline-worker-study) exercises a disposable Mac worker on synthetic pages only (M5, J01–J03, S01–S04, R08–R09, V01–V04). |
 | 1.27.1 | 2026-12-27 | [Reserved worker checks](docs/progress.md#reserved-worker-checks) record first-frame comparisons and the Linux refusal before readiness (M5, J01–J03, S01–S04, V01–V04). |

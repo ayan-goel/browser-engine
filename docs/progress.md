@@ -8,6 +8,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline pipeline results
+
+**2026-12-27 · Revision 1.29.1 · M5 · F02, J01–J03, S01–S04, V01–V04**
+
+All seven [reserved worker checks](verification/script.md#inline-script-pipeline)
+passed in Linux release with the exact source and recipe at `7ca1e586`.
+The staged test tree differed only in documentation. A denied script
+policy produced no offer. Four supplied responses passed through the
+broker, serialized opening, checked HTML, VM and frame receiver in
+memory and matched every pixel. The actual executable refused before
+receiving input on Linux. The three portable channel tests passed in
+both Python modes. Full verification and signed Mac process delivery
+remain open. No public load or execution was enabled.
+
 ## Inline script pipeline
 
 **2026-12-27 · Revision 1.29 · M5 · F02, J01–J03, S01–S04, R08–R09, V01–V04**
