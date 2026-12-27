@@ -32,3 +32,5 @@ workers share the binding. Public execution remains disabled.
 
 See [checks](../verification/script.md#element-matching-and-closest)
 and [results](../progress.md#element-matching-and-closest).
+
+[ADR 285](285-document-delegation.md) includes the one-shot document on the original event path of connected elements.

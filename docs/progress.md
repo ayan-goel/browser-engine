@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Document delegation
+
+**2026-12-27 · Revision 1.37 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+At `ea630b3a` all 1,851 Linux Rust results, 592 CSS vectors, 366
+documents and 18 reserved worker tests passed. The earlier Mac
+suite remains open.
+
+[ADR 285](decisions/285-document-delegation.md) snapshots native parents
+before the first callback. This uses one temporary chain and prevents
+a page getter from substituting a different ancestor. The shared
+dispatcher now lives separately from the element wrappers. The
+ordinary DOM, keyboard and timer tests passed on Linux debug, as did
+targeted Clippy. Paired reserved worker, full and signed checks remain
+open. Public execution stays disabled.
+
 ## Ancestor lookup results
 
 **2026-12-27 · Revision 1.36.1 · M5 · J01–J03, R03, R05, S03, V01–V04**

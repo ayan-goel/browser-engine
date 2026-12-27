@@ -88,6 +88,11 @@ tests the receiver only. The second checks the receiver then its live
 element ancestors. Return the existing wrapper or null, including on
 detached trees. Neither operation changes a dispatch already in progress.
 
+**[Document delegation](../decisions/285-document-delegation.md).**
+Include the one-shot document before element capture and after bubbling
+only if the original path reaches the document. Dispatch directly at
+the document without ancestors. Nested dispatch sees current membership.
+
 **[DOM actions](../decisions/204-dom-actions.md).** Match function callbacks
 by identity with exact event type and capture on one element. Ignore
 duplicates regardless of once. Snapshot each invocation separately and

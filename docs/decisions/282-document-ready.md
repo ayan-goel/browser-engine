@@ -45,3 +45,5 @@ See [checks](../verification/script.md#inline-document-readiness) and
 [progress](../progress.md#inline-document-readiness).
 
 [ADR 283](283-document-roots.md) adds live document element getters during this setup.
+
+[ADR 285](285-document-delegation.md) includes the one-shot document on the original event path of connected elements.

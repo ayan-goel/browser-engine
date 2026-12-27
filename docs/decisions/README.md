@@ -265,6 +265,7 @@
 | [282 · Inline document readiness](282-document-ready.md) | Offline study | M5, J01–J03, R03, R08–R09, S01–S04, V01–V04, DOMContentLoaded and document state before timer dispatch |
 | [283 · Live document roots](283-document-roots.md) | Offline study | M5, J01–J03, R03, R05, S03, V01–V04, current HTML, head and body wrappers |
 | [284 · Element matching and closest](284-element-ancestors.md) | Offline workers | M5, J01–J03, R03, R05, S03, V01–V04, inclusive matching and live ancestor lookup |
+| [285 · Document event delegation](285-document-delegation.md) | Offline study | M5, J01–J03, R03, R05, S03, V01–V04, document capture, bubbling, cancellation and detached roots |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

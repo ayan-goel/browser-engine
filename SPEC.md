@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.36.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.37 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1423,6 +1423,13 @@ or surplus input. Recheck the whole document on receipt. A readiness
 message alone does not prove confinement. Keep this exchange out of
 the static broker and picked-file protocols.
 
+For [document delegation](docs/decisions/285-document-delegation.md)
+include the one-shot document in capture and bubbling only for a target
+connected at dispatch start. Snapshot actual parents before the first
+listener. Keep that path through removal and reparenting, recomputing
+it for nested events. Keep detached dispatch local. Preserve existing
+event flags, listener cancellation and task limits.
+
 In the [inline document bindings](docs/decisions/283-document-roots.md),
 read documentElement, head and body from the live tree. Return the
 same wrapper as a selector for the same node. Exclude detached nodes
@@ -1730,6 +1737,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.37 | 2026-12-27 | [Document delegation](docs/progress.md#document-delegation) routes connected element events through the document on the original ancestor path (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.36.1 | 2026-12-27 | [Ancestor lookup results](docs/progress.md#ancestor-lookup-results) verify live membership and fixed event paths in both worker builds (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.36 | 2026-12-27 | [Element matching and closest](docs/progress.md#element-matching-and-closest) find live ancestors for delegated DOM actions (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.35.1 | 2026-12-27 | [Document root results](docs/progress.md#document-root-results) verify live wrappers, style restrictions and inert inserted scripts (M5, J01–J03, R03, R05, S03, V01–V04). |

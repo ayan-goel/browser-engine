@@ -318,6 +318,16 @@ expire and a fresh copy to repeat the sequence to KBIUmqpZTabPNLDE.
 Require one text frame per checkpoint, zero reads and submissions
 and an idle final queue. The hidden form supplies no pixel reference.
 
+## Document delegation
+
+Run the [pipeline recipe](#inline-script-pipeline). Require the
+[delegation tests](../../crates/script/src/public/delegation.rs) to
+match the ABCDEF frame and the red frame after detachment. Check
+currentTarget, eventPhase and cancellation. A nested detached event
+and an event attached during dispatch must stay off the document.
+Verify that a custom parent getter has no effect. Repeat the ordinary
+DOM, keyboard, timer, compiled worker and picked-file checks.
+
 ## Element matching and closest
 
 Run `cargo test --offline --locked -p script --test dom_lists` in
