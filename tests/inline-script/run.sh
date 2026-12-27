@@ -18,6 +18,8 @@ python3 -B tests/inline-script/test_channel.py
 python3 -BO tests/inline-script/test_channel.py
 python3 -B tests/inline-script/test_identity.py
 python3 -BO tests/inline-script/test_identity.py
+python3 -B tests/inline-script/test_parent.py
+python3 -BO tests/inline-script/test_parent.py
 touch .reserved-vm
 python3 -B crates/script/reserve/vm.py
 export CARGO_TARGET_DIR="$work/target"
@@ -45,3 +47,7 @@ fi
 # The process test uses this exact executable. On the Mac the signature
 # and permissions must pass before the Rust driver can send any input.
 cargo test "$@" -- --test-threads=1
+# Keep the baseline process cases independent of the additional parent
+# constraint. Derive the exact test executable from this same build.
+cargo test "$@" --no-run --message-format=json >test-build.jsonl
+python3 -B tests/inline-script/parent.py

@@ -40,3 +40,5 @@ new grant or change to the static trial.
 
 See [verification](../verification/script.md#inline-worker-owner-loss)
 and [evidence](../progress.md#inline-worker-owner-loss).
+
+[ADR 295](295-inline-parent.md) proposes a separate worker copy constrained to its signed Rust test parent.

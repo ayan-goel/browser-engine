@@ -275,6 +275,7 @@
 | [292 · Inspect standard streams before inline readiness](292-inline-streams.md) | Offline study | M5, J01–J03, S01–S03, V01–V04, check FIFO type, blocking mode and direction before readiness |
 | [293 · Keep inline script code out of the static trial](293-static-script-guard.md) | Offline checks | M4, M5, J01–J03, S01–S04, V01–V04, reserved target and five-role exclusion checks |
 | [294 · Stop the inline worker on owner loss](294-inline-owner.md) | Offline study | M5, J01–J03, S01–S03, V01–V04, original parent and reply pipe continuity under the existing watchdog |
+| [295 · Constrain a script worker copy to the test owner](295-inline-parent.md) | Proposed offline study | M5, J01–J03, S01–S04, V01–V04, direct parent identifier and code hash on a separate worker copy |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

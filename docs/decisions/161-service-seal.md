@@ -124,3 +124,5 @@ limit or retrying was rejected, since either would hide a runaway worker.
 The tradeoff is less detail when debugging inside the interpreter. Release
 builds, the limit and every check are unchanged. The earlier failure at
 `475d31b` may share this cause, but no log from it survives to confirm it.
+
+[ADR 295](295-inline-parent.md) proposes a separate worker copy constrained to its signed Rust test parent.

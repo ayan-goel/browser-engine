@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline worker parent rule
+
+**2026-12-27 · Revision 1.47 · M5 · J01–J03, S01–S04, V01–V04**
+
+At `254be146` Linux passed 1,864 Rust checks, 592 CSS vectors,
+376 documents, 32 reserved worker cases and 25 picked-file tests.
+The signed owner loss case remains open.
+
+[ADR 295](decisions/295-inline-parent.md) proposes a reverse launch
+rule on a worker copy. A separate verifier avoids a circular code hash
+dependency but relies on the private study directory. Three [portable
+controls](verification/script.md#inline-worker-parent-rule) passed in
+normal and optimized Python using synthetic records. Full Linux
+selection, Mac format validation and actual constrained launch are
+pending. No production sender or public input is approved here.
+
 ## Inline worker owner loss
 
 **2026-12-27 · Revision 1.46 · M5 · J01–J03, S01–S03, V01–V04**

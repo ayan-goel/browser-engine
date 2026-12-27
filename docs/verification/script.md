@@ -43,6 +43,19 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Inline worker parent rule
+
+Run the [pipeline recipe](#inline-script-pipeline). The [portable controls](../../tests/inline-script/test_parent.py)
+reject the wrong slot, incomplete or altered facts, duplicate test
+artifacts, symlinks and foreign paths. Linux must identify the actual
+archived test executable and find the integrated case exactly once.
+
+On Apple Silicon the [additional study](../../tests/inline-script/parent.py)
+runs after the ordinary worker checks. Require a validated parent
+constraint, complete decoded identifier and hash, successful signed
+delivery through the named test, and unchanged pins afterward. A
+failure is terminal. Keep public loading and script execution off.
+
 ## Inline worker owner loss
 
 Run the [pipeline recipe](#inline-script-pipeline). The [worker checks](../../crates/script/src/public/continuity.rs)
