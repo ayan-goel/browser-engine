@@ -17,7 +17,7 @@ const PAGE: &str = "<!doctype html><style>.active{background:red}</style><body i
     <script>const x=document.getElementById('x');\
     Promise.resolve().then(()=>x.className='active')</script>\
     <script>if(x.className!=='active')throw Error();\
-    x.setAttribute('style','background:blue')</script>";
+    setTimeout(()=>x.setAttribute('style','background:blue'),0)</script>";
 
 // The expected color follows independent element and attribute restrictions.
 const CASES: [(&str, [u8; 4]); 4] = [

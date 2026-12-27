@@ -93,8 +93,20 @@ fn render(binding: Binding, input: impl Read, out: &mut impl Write) -> Result<()
             return Err(Failure::Script);
         }
     }
-    // End all callbacks before layout. Pending timers never run, and
-    // a DOM insertion cannot add to the original script snapshot.
+    // The first-frame clock never advances. Each due callback drains
+    // its own microtasks and consumes one of the VM's bounded turns.
+    // Do not publish earlier edits if a later callback fails.
+    loop {
+        let fired = vm.fire(0)?.ok_or(Failure::Script)?;
+        if unhandled.get() != 0 {
+            return Err(Failure::Script);
+        }
+        if !fired {
+            break;
+        }
+    }
+    // Retire future deadlines before layout. Inserted scripts cannot
+    // add to the original source snapshot.
     drop(vm);
     let (width, height, scale) = binding.dimensions();
     let css_width = f64::from(width) / f64::from(scale);

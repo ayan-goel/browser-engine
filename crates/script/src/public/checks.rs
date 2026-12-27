@@ -20,7 +20,7 @@ fn scripts_and_reactions_commit_one_final_frame() {
     let dynamic = "<body style='margin:0'><p id=x>old</p><script>\
         const x = document.getElementById('x'); x.textContent='A';\
         Promise.resolve().then(()=>x.textContent+='B');</script>\
-        <script>x.textContent+='C'; setTimeout(()=>x.textContent='late',0)</script>";
+        <script>x.textContent+='C'; setTimeout(()=>x.textContent='late',1)</script>";
     for scale in [1, 2, 3] {
         let actual = check(dynamic, 0, scale).unwrap();
         let expected = check(
@@ -95,5 +95,58 @@ fn launch_arguments_are_canonical_and_complete() {
         ("7 1 320 200 1 0", false),
     ] {
         assert_eq!(arguments(args.split(' ').map(String::from)).is_some(), ok);
+    }
+}
+
+#[test]
+fn startup_callbacks_follow_scripts_and_drain_microtasks_before_the_next_callback() {
+    let source = "<body style='margin:0'><p id=x></p><script>\
+        const x=document.getElementById('x');x.textContent='A';\
+        const append=s=>x.textContent+=s;\
+        setTimeout(s=>{append(s);queueMicrotask(()=>append('E'));setTimeout(append,0,'G')},0,'D');\
+        const gone=setTimeout(append,0,'bad');clearInterval(gone);\
+        const tick=setInterval(()=>{clearTimeout(tick);append('F')},-1);\
+        setTimeout(append,1,'late');Promise.resolve().then(()=>append('B'))</script>\
+        <script>append('C')</script>";
+    let actual = check(source, 0, 1).unwrap();
+    let expected = check(
+        "<body style='margin:0'><p>ABCDEFG</p><script>1</script>",
+        0,
+        1,
+    )
+    .unwrap();
+    assert!(actual == expected);
+}
+
+#[test]
+fn failed_startup_work_never_publishes_a_partial_edit() {
+    for task in [
+        "throw Error('private')",
+        "Promise.reject(1)",
+        "while(true){}",
+    ] {
+        let source = format!(
+            "<body id=x><script>setTimeout(()=>{{document.getElementById('x').textContent='lost';{task}}},0)</script>"
+        );
+        assert!(check(&source, 0, 1).is_err());
+    }
+    check("<script>setTimeout(()=>{},1)</script>", 0, 1).unwrap();
+}
+
+#[test]
+fn startup_interval_counts_every_firing_without_advancing_time() {
+    for turns in [999, 1000, 1001] {
+        let source = format!(
+            "<body id=x><script>let n=0;const id=setInterval(()=>{{\
+            if(++n==={turns}){{clearInterval(id);document.getElementById('x').setAttribute('style','background:red')}}\
+            }},0)</script>"
+        );
+        match check(&source, 0, 1) {
+            Ok(pixels) => {
+                assert!(turns <= 1000);
+                assert!(pixels.chunks_exact(4).all(|p| p == [255, 0, 0, 255]));
+            }
+            Err(reason) => assert!(turns == 1001 && matches!(reason, Failure::Timers)),
+        }
     }
 }

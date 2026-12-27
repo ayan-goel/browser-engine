@@ -53,3 +53,5 @@ public loading and execution disabled.
 
 See [verification](../verification/script.md#inline-script-pipeline)
 and [evidence](../progress.md#inline-script-pipeline).
+
+[ADR 281](281-inline-startup-timers.md) admits callbacks due at virtual time zero before painting. Later deadlines still retire.

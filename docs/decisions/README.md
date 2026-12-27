@@ -261,6 +261,7 @@
 | [278 · Full trial signing identity](278-trial-identity.md) | Offline verification | M4, A03, S01–S04, V01–V04, full CodeDirectory SHA-256, active CDHash agreement and post-confirmation inspection |
 | [279 · Signed network build inventory](279-trial-inventory.md) | Offline tool | M4, A03, S01–S04, V01–V04, five signed files, exact guest and signing digest |
 | [280 · Trial evidence lifetime](280-trial-lifetime.md) | Offline verification | M4, F03, S03–S04, V01–V04, checked CRL and CT lifetime at the build lock and manual confirmation |
+| [281 · Inline startup timers](281-inline-startup-timers.md) | Offline study | M5, J01–J03, R03, R08–R09, S01–S04, V01–V04, first-frame timer order and bounded firing |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

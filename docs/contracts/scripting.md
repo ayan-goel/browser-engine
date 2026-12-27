@@ -40,8 +40,10 @@ exchange only in memory until the signed endpoint checks pass.
 **[One-shot worker](../decisions/275-inline-worker.md).** Require
 the reserved VM and confinement before readiness. Execute the original
 inline tasks in order with a microtask checkpoint after each. Abort on
-a throw, unhandled rejection or resource failure. Retire timers and
-the VM before painting with the admitted style policy. Expect exactly
+a throw, unhandled rejection or resource failure. After all scripts,
+run [startup timers](../decisions/281-inline-startup-timers.md) due
+at time zero, draining microtasks between callbacks. Retire later
+timers and the VM before painting with the admitted style policy. Expect exactly
 one BJF1 reply for the bound view, followed by EOF. Hold pixels until
 the child exits successfully and the document remains current. Keep
 this study outside the browser and static trial.

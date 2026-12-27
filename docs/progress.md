@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline startup timers
+
+**2026-12-27 · Revision 1.33 · M5 · J01–J03, R03, R08–R09, S01–S04, V01–V04**
+
+The evidence lifetime changes at `df4ac28d` passed 1,851 Linux Rust
+checks, none ignored, all 592 CSS vectors, 362 documents and the
+seven reserved worker tests. The earlier Mac suite remains open.
+
+[ADR 281](decisions/281-inline-startup-timers.md) runs only callbacks
+due at virtual time zero after the script snapshot. Discarding all
+timers lost initial edits. Advancing time would fire future callbacks
+before their intended deadline. Keep the original turn and operation
+limits. The portable channel checks passed in both Python modes.
+The paired VM comparison, signed checks and full suites remain open.
+The trial remains static. No public execution was enabled.
+
 ## Trial evidence lifetime
 
 **2026-12-27 · Revision 1.32 · M4 · F03, S03–S04, V01–V04**

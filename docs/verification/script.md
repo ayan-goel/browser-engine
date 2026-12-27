@@ -1,5 +1,17 @@
 # Script execution and forms
 
+## Inline startup timers
+
+Run the [pipeline recipe](#inline-script-pipeline). The
+[compiled cases](../../crates/script/src/public/checks.rs) require
+the exact pixels for ABCDEFG across scripts, promises, immediate
+callbacks and cancellation. Require the one-millisecond callback to
+stay pending. Compare the full red surface at 999 and 1,000 interval
+firings and require a timer refusal at 1,001. A throw, rejected
+promise or deadline in a callback must leave the reply empty.
+The response-driven and signed cases now perform the final inline
+color change through a zero-delay callback.
+
 ## Inline script pipeline
 
 Run `sh tests/inline-script/run.sh`. The [integrated cases](../../crates/script/src/public/pipeline.rs)
