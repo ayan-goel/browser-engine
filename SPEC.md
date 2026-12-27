@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.22 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.22.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1629,6 +1629,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.22.1 | 2026-12-26 | [Responsive size paint checks](docs/progress.md#responsive-size-paint-checks) place both test pauses inside their measured fills (M4, M6, R08–R09, S03, V01). |
 | 1.22 | 2026-12-26 | [Responsive size comparisons](docs/progress.md#responsive-size-comparisons) evaluate min, max and clamp for declared dimensions on reflow (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.21.1 | 2026-12-26 | [Calculated dimension paint checks](docs/progress.md#calculated-dimension-paint-checks) verify both partial paint observations after changing axis storage (M4, M6, R08–R09, S03, V01). |
 | 1.21 | 2026-12-26 | [Calculated dimensions](docs/progress.md#calculated-dimensions) resize panels and images with additive width and height rules (M6, X1, R05–R06, R08–R09, S03, V01–V04). |

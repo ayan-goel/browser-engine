@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Responsive size paint checks
+
+**2026-12-26 · Revision 1.22.1 · M4, M6 · R08–R09, S03, V01**
+
+At `1899e878`, 602 engine unit tests, 89 layout checks, 18 isolated
+tests and targeted Clippy passed on Linux. Both original pauses failed.
+The [nearby measurements](decisions/071-paint-checkpoint.md) left little
+unpainted space. Sampling earlier yielded 19,200 then 51,840 painted
+pixels for v2 and 25,280 then 57,920 for v4. All seven release unit
+checks passed. A disposable copy delayed by 12,000 units failed only
+the two paint controls. Full verification remains open. Public loading
+stays disabled.
+
 ## Responsive size comparisons
 
 **2026-12-26 · Revision 1.22 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

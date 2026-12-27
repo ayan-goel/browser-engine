@@ -264,6 +264,13 @@ the v2 pause at 7,449,000 and v4 at 7,466,000, maximizing the smaller
 of the painted prefix and remaining white suffix on the sampled grid.
 Both retain at least 18,880 white pixels after the second slice.
 
+[Responsive sizes](../progress.md#responsive-size-paint-checks) moved
+the fill earlier. The first nearby observations ended at 71,360 pixels
+for v2 and 71,040 for v4. Compare neighboring points 1,000 units apart
+in a disposable build. Maximizing the smaller of the initial painted
+prefix and final untouched suffix gave 7,402,000 and 7,420,000
+respectively. Keep the existing second slice and both surface checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point
