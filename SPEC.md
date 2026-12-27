@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.50 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.50.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1815,6 +1815,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.50.1 | 2026-12-27 | [Reflected attribute results](docs/progress.md#reflected-attribute-results) verify duplicate ID order, visibility changes and pixels under the original style restrictions (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.50 | 2026-12-27 | [Reflected ID and visibility](docs/progress.md#reflected-id-and-visibility) connects element properties to lookup, visibility and restyling (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.49.1 | 2026-12-27 | [Recovery notice captures](docs/progress.md#recovery-notice-captures) record both compact failure states and 96 signed recovery sequences (M2, D01, B5, B13, N01–N02, S02, V01). |
 | 1.49 | 2026-12-27 | [Selected tab notice](docs/progress.md#selected-tab-notice) restores the failure row after a background worker exits (M2, D01, B5, B13, N01–N02, S02, V01). |

@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reflected attribute results
+
+**2026-12-27 · Revision 1.50.1 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+The expanded DOM list case passed on Linux debug. The three
+[reserved comparisons](verification/script.md#reflected-id-and-visibility)
+failed on the previous implementation and passed with the sources at
+`cdd18659`. The first duplicate ID followed document order after a
+move, an empty ID remained unassigned, and visibility changes matched
+the reference pixels under all four style policies. All 38 reserved
+cases and release worker Clippy passed. Full and signed checks remain
+open. An until-found attribute remains hidden until explicitly removed.
+
 ## Reflected ID and visibility
 
 **2026-12-27 · Revision 1.50 · M5 · J01–J03, R03, R05, S03, V01–V04**
