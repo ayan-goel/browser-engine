@@ -3,14 +3,13 @@
 use super::{
     Computed, Edges, Length,
     declaration::{Choice, Specified},
-    dimensions::{Size, edge},
+    dimensions::Axis,
     token::Token::{self, Name},
 };
 
-#[derive(Clone, Copy)]
 pub(super) struct Property {
     slot: usize,
-    value: Choice<Size>,
+    value: Choice<Axis>,
 }
 
 impl Property {
@@ -26,23 +25,23 @@ impl Property {
             "none"
         };
         let value = Choice::parse(values, false, |tokens| match tokens {
-            [Name(s)] if s.eq_ignore_ascii_case(absent) => Some(Size::Auto),
-            _ => edge(tokens, true),
+            [Name(s)] if s.eq_ignore_ascii_case(absent) => Some(Axis::Auto),
+            _ => Axis::numeric(tokens),
         })?;
         Some(Self { slot, value })
     }
 
-    pub fn apply(self, style: &mut Specified) {
+    pub fn apply(&self, style: &mut Specified) {
         // An initial value over untouched slots needs no optional storage.
         if style.visual.is_none() && matches!(self.value, Choice::Initial) {
             return;
         }
-        style.visual.get_or_insert_with(Default::default).limits.0[self.slot] = self.value;
+        style.visual.get_or_insert_with(Default::default).limits.0[self.slot] = self.value.clone();
     }
 }
 
 #[derive(Default)]
-pub(super) struct Draft([Choice<Size>; 4]);
+pub(super) struct Draft([Choice<Axis>; 4]);
 
 impl Draft {
     pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Option<Box<Limits>> {
@@ -142,8 +141,7 @@ impl Computed {
     /// Replaced boxes with a percentage maximum can shrink to nothing in
     /// a container that is still being measured.
     pub(crate) fn percent_max_width(&self) -> bool {
-        self.limits()
-            .is_some_and(|l| matches!(l.0[1], Length::Percent(_) | Length::Calc { .. }))
+        self.limits().is_some_and(|l| l.0[1].needs_basis())
     }
 
     /// A container query must not guess a width while any limit is unknown.

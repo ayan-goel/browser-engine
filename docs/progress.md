@@ -21,6 +21,28 @@ checks passed. A disposable copy delayed by 12,000 units failed only
 the two paint controls. Full verification remains open. Public loading
 stays disabled.
 
+## Responsive box limits
+
+**2026-12-26 · Revision 1.23 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+Responsive size comparisons at `e53e6d24` passed full Linux verification
+with 1,825 Rust results, none ignored, all 592 CSS vectors and 352
+documents. The Mac suite for the earlier integration remains open.
+
+[ADR 271](decisions/271-responsive-limits.md) shares the numeric grammar
+but preserves each limit's keyword and priority. Replacing a maximum
+with a fixed declaration would lose automatic image sizing. The first
+centered-column comparison failed before implementation. All seven
+native box limit tests then passed, including eight new scene pairs.
+The former rejection of two valid min arguments now checks the resulting
+limit directly. A missing argument still leaves the earlier rule intact.
+
+Linux Chrome agreed on all four rectangle values to within 1/64 CSS px
+for 1,440 original fixtures. Four layouts crossed three box models,
+five width limits, four height limits, three declared sizes and two
+parent sizes. The tolerance allows fractional layout units. Guest
+and full checks remain open. Public access stays disabled.
+
 ## Responsive size comparisons
 
 **2026-12-26 · Revision 1.22 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

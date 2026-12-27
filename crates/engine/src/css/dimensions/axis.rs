@@ -20,6 +20,14 @@ impl Axis {
     pub(super) fn parse(tokens: &[Token<'_>]) -> Option<Self> {
         match tokens {
             [Name(s)] if s.eq_ignore_ascii_case("auto") => Some(Self::Auto),
+            _ => Self::numeric(tokens),
+        }
+    }
+
+    // Limits handle their distinct auto and none keywords before sharing
+    // the same numeric grammar as declared dimensions.
+    pub(in crate::css) fn numeric(tokens: &[Token<'_>]) -> Option<Self> {
+        match tokens {
             [Function(name, args)] if Self::supports(name) => {
                 // Bound the secondary buffer before tokenizing, as for edges.
                 if args.len() > MAX_BYTES {
@@ -54,7 +62,7 @@ impl Axis {
         )
     }
 
-    pub(super) fn resolve(self, em: f64, rem: f64) -> Length {
+    pub(in crate::css) fn resolve(self, em: f64, rem: f64) -> Length {
         match self {
             Self::Auto => Length::Auto,
             Self::Length(m) => length(m, em, rem),

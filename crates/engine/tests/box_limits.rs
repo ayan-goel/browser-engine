@@ -58,3 +58,43 @@ fn authored_box_limits() {
     );
     assert!(failed.is_empty(), "{failed:?}");
 }
+
+#[test]
+fn responsive_limits_match_fixed_controls_across_formatters() {
+    for (source, control) in [
+        (
+            "<div style='max-width:min(100% - 20px,240px);margin:0 auto'>A</div>",
+            "<div style='width:240px;margin:0 auto'>A</div>",
+        ),
+        (
+            "<div style='width:20px;min-width:max(25%,100px);max-width:60px'>A</div>",
+            "<div style='width:100px'>A</div>",
+        ),
+        (
+            "<div style='height:100px'><div style='min-block-size:clamp(30px,60%,90px)'>A</div></div>",
+            "<div style='height:100px'><div style='height:60px'>A</div></div>",
+        ),
+        (
+            "<div style='height:120px'><div style='height:100px;max-height:min(50%,80px)'>A</div></div>",
+            "<div style='height:120px'><div style='height:60px'>A</div></div>",
+        ),
+        (
+            "<div style='box-sizing:border-box;max-inline-size:min(60%,200px);padding:0 10px'>A</div>",
+            "<div style='width:160px;padding:0 10px'>A</div>",
+        ),
+        (
+            "<div style='display:flex'><div style='width:200px;max-width:min(50%,180px)'>A</div><div>B</div></div>",
+            "<div style='display:flex'><div style='width:150px'>A</div><div>B</div></div>",
+        ),
+        (
+            "<div style='display:grid;grid-template-columns:160px'><div style='max-width:clamp(40px,50%,120px)'>A</div></div>",
+            "<div style='display:grid;grid-template-columns:160px'><div style='width:80px'>A</div></div>",
+        ),
+        (
+            "<img src=x style='display:block;max-width:min(20%,90px)'>",
+            "<img src=x style='display:block;width:60px;height:30px'>",
+        ),
+    ] {
+        assert!(render(source, 300.) == render(control, 300.), "{source}");
+    }
+}

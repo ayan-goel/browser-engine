@@ -43,3 +43,5 @@ general nesting and track constraints on table cells and columns.
 
 See [results](../progress.md#responsive-size-comparisons) and
 [verification](../verification/rendering.md#responsive-size-comparisons).
+
+[ADR 271](271-responsive-limits.md) extends size comparisons to minimum and maximum dimensions.

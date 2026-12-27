@@ -153,7 +153,7 @@ pub const CASCADE: [Case; 8] = [
     ),
     (
         "malformed",
-        "<div style='max-width:50px;max-width:-1px;max-width:60px 70px;max-width:min(1px,2px)'>A</div>",
+        "<div style='max-width:50px;max-width:-1px;max-width:60px 70px;max-width:min(1px,,2px)'>A</div>",
         "<div style='width:50px'>A</div>",
     ),
 ];

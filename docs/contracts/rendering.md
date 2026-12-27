@@ -95,7 +95,9 @@ cannot yet resolve.
 **Box limits.** Read min-width, max-width, min-height and max-height under
 [ADR 230](../decisions/230-box-limits.md). Minimums start at auto and
 maximums at none. Accept one nonnegative px, em, rem or percentage, unitless
-zero or the 32-term additive calc. A calculated result clamps at zero
+zero, the 32-term additive calc or a [responsive comparison](../decisions/271-responsive-limits.md).
+Use the [dimension grammar](#calculated-dimensions) with the same term
+and byte budgets. A calculated result clamps at zero
 after its percentage resolves. Apply inherit, initial, unset and custom
 properties to each side alone. Preserve the prior winner on invalid input.
 Convert border-box limits like dimensions, then clamp the used content

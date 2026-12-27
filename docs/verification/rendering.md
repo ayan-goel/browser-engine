@@ -1443,6 +1443,17 @@ streams with `cmp`, including the three warm-ups and 100 measured cycles
 for each [workload](../../benchmarks/README.md#viewport-allocation-requests).
 These counts cover retained scroll, reflow and repaint only.
 
+## Responsive box limits
+
+Run the [box limit checks](#box-limits) with the rebuilt guest.
+The [additional native comparisons](../../crates/engine/tests/box_limits.rs)
+check eight complete scenes separately from the original 72 cases.
+The [cascade checks](../../crates/engine/src/css/limits_tests.rs)
+cover a missing query basis, inherited fonts, substitution and
+conflicting limits. The [guest checks](../../crates/isolator/tests/box_limits.rs)
+compare whole replies and check the centered column and clickable
+boundary at three widths under all four style masks.
+
 ## Box limits
 
 For [ADR 230](../decisions/230-box-limits.md), rebuild the guest and run

@@ -31,7 +31,7 @@ fn initial_and_absent_limits_keep_ordinary_storage() {
         "max-width:-1px",
         "max-width:10",
         "max-width:10px 20px",
-        "max-width:min(10px,20px)",
+        "max-width:min(10px,)",
         "min-width:min-content",
         "max-width:fit-content",
         "max-width:calc(10px * 2)",
@@ -131,4 +131,37 @@ fn logical_limits_use_the_existing_physical_slots() {
     let physical = declared("max-width:10px;min-width:4%;max-height:3em;min-height:7px");
     assert!(logical == physical);
     assert_eq!(declared("max-inline-size:10px").width_range(None).max, 10.);
+}
+
+#[test]
+fn responsive_limits_keep_the_declared_size_and_wait_for_a_basis() {
+    let card =
+        declared("width:220px;max-width:min(80% - 10px,160px);min-height:clamp(20px,50%,60px)");
+    assert_eq!(card.width(), Px(220.));
+    assert!(card.percent_max_width());
+    assert_eq!(card.query_width(None), None);
+    assert_eq!(card.query_width(Some(100.)), Some(70.));
+    assert_eq!(card.query_width(Some(240.)), Some(160.));
+    assert_eq!(card.height_range(200., None).min, 0.);
+    assert_eq!(card.height_range(200., Some(80.)).min, 40.);
+    assert_eq!(
+        declared("max-width:min(10px,20px)").width_range(None).max,
+        10.
+    );
+    assert_eq!(declared("max-width:min(1px,2px)").width_range(None).max, 1.);
+}
+
+#[test]
+fn conflicting_comparisons_preserve_the_minimum_and_variable_priority() {
+    let card =
+        declared("--gap:8px;min-inline-size:max(45px,50% - var(--gap));max-width:min(30px,100%)");
+    let range = card.width_range(Some(160.));
+    assert_eq!((range.min, range.max), (72., 72.));
+    let reset = declared("max-width:15px;max-width:clamp(1px,var(--missing),2px)");
+    assert!(reset.effects().is_none());
+    let inherited = link(
+        "<div style='font-size:10px;max-width:min(12em,75%)'><a style='font-size:20px;max-width:inherit'>",
+    );
+    assert_eq!(inherited.width_range(Some(240.)).max, 120.);
+    assert_eq!(inherited.width_range(Some(80.)).max, 60.);
 }

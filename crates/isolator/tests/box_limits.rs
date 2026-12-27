@@ -103,3 +103,37 @@ fn nested_limits_reach_the_depth_refusal_and_recover() {
     assert!(matches!(page(254), Err(Error::Rejected(Failure::Document))));
     assert!(page(1).unwrap() == before);
 }
+
+#[test]
+fn responsive_limits_follow_allowed_styles_and_center_the_clickable_column() {
+    let html = "<style>main{max-width:min(100% - 16px,96px)}</style>\
+        <main><a href=story style='max-inline-size:clamp(20px,50%,42px)'></a></main>";
+    for mask in 0..4 {
+        for width in [40_u16, 88, 160] {
+            let page = render(html, SHEET, width, mask).unwrap();
+            let column = if mask & 1 == 0 {
+                (width - 16).min(96)
+            } else {
+                width.min(80)
+            };
+            let span = if mask & 2 == 0 {
+                (column / 2).clamp(20, 42)
+            } else {
+                column
+            };
+            let left = (width - column) / 2;
+            for x in 0..width {
+                let inside = (left..left + span).contains(&x);
+                let expected = if inside { [255, 0, 0, 255] } else { [255; 4] };
+                let start = usize::from(x) * 4;
+                assert_eq!(
+                    &page.rgba[start..start + 4],
+                    &expected,
+                    "width {width} mask {mask} x {x}"
+                );
+                assert_eq!(page.hit_test(x, 11), inside.then_some("story"));
+                assert_eq!(page.hit_test(x, 12), None);
+            }
+        }
+    }
+}

@@ -29,6 +29,11 @@ edges. None adds a row. Keep the [592 upstream observations](../wpt/README.md#co
 independent. See [ADR 230](../../docs/decisions/230-box-limits.md) and
 [reproduction](../../docs/verification/rendering.md#box-limits).
 
+[Responsive limits](../../docs/decisions/271-responsive-limits.md)
+add eight separate comparisons. The malformed cascade row now uses
+an empty middle argument in `min(1px,,2px)`. The former `min(1px,2px)`
+is valid and has a positive [one-pixel limit test](../../crates/engine/src/css/limits_tests.rs).
+
 ## Results
 
 With the same tests on `40fff81`, 8 passed and 64 failed on Linux debug.

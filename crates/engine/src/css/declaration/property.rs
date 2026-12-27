@@ -123,7 +123,7 @@ impl Property {
             Property::Text(ref value) => value.apply(&mut style.text, element),
             Property::InlineSize(value) => style.inline_size = value,
             Property::Sticky(ref value) => value.apply(style),
-            Property::Limit(value) => value.apply(style),
+            Property::Limit(ref value) => value.apply(style),
             Property::Flex(value) => value.apply(style),
             Property::Grid(ref value) => value.apply(style),
             Property::Extra(ref value) => value.apply(style),

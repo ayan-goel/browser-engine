@@ -71,3 +71,5 @@ limits. No new pass, cache, permission or persistent state. Follow the
 [checks](../verification/rendering.md#box-limits). To roll back, revert
 the cascade slots, clamps, image hints and flex sweep together and
 rebuild the guest.
+
+[ADR 271](271-responsive-limits.md) extends size comparisons to minimum and maximum dimensions.

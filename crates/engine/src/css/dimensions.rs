@@ -11,7 +11,7 @@ use super::{
 mod axis;
 mod compare;
 mod hints;
-use axis::Axis;
+pub(super) use axis::Axis;
 
 #[derive(Clone, Copy)]
 pub(super) enum Size {
