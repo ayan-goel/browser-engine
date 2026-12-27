@@ -4,7 +4,8 @@ use super::{Page, check_pixels};
 use crate::{handoff::PendingFrame, wire::HEADER};
 use std::{
     io::Read,
-    process::{Command, Stdio},
+    os::unix::process::ExitStatusExt,
+    process::{ChildStdin, Command, Stdio},
     sync::mpsc,
     thread,
     time::{Duration, Instant},
@@ -14,6 +15,7 @@ use std::{
 pub(super) enum Point {
     Refusal,
     BeforeSend,
+    DuringSend,
     BeforeRelease,
     Success([u8; 4]),
 }
@@ -25,6 +27,7 @@ use receipt::Owner;
 enum ResultFrame {
     NoReady,
     Withheld,
+    Stopped,
     Received(resources::broker::Broker, PendingFrame),
 }
 
@@ -32,7 +35,9 @@ fn exchange(
     mut page: Page,
     point: Point,
     mut stdout: impl Read,
-    stdin: impl std::io::Write,
+    mut stdin: ChildStdin,
+    stop: mpsc::SyncSender<ChildStdin>,
+    deadline: Instant,
 ) -> ResultFrame {
     let mut ready = [0; HEADER];
     if matches!(point, Point::Refusal) {
@@ -47,8 +52,31 @@ fn exchange(
         assert_eq!(stdout.read(&mut [0]).unwrap(), 0);
         return ResultFrame::Withheld;
     }
+    if matches!(point, Point::DuringSend) {
+        let mut cut = None;
+        let awaiting = page
+            .offer
+            .send_while(&page.broker, &ready, &mut stdin, |sent| {
+                if sent >= HEADER + 4096 {
+                    cut = Some(sent);
+                    return false;
+                }
+                Instant::now() < deadline
+            });
+        assert_eq!(cut, Some(HEADER + 4096));
+        assert!(awaiting.is_none());
+        page.broker.close(page.id).unwrap();
+        // Keep the request open until the owner stops the worker. A
+        // normal exit on truncated EOF would not exercise forced stop.
+        stop.send(stdin).unwrap();
+        assert_eq!(stdout.read(&mut [0]).unwrap(), 0);
+        return ResultFrame::Stopped;
+    }
     // Passing ownership of stdin closes the request before the reply read.
-    let awaiting = page.offer.send(&page.broker, &ready, stdin).unwrap();
+    let awaiting = page
+        .offer
+        .send_while(&page.broker, &ready, stdin, |_| Instant::now() < deadline)
+        .unwrap();
     let frame = awaiting.read(stdout).unwrap();
     if matches!(point, Point::BeforeRelease) {
         page.broker.close(page.id).unwrap();
@@ -89,17 +117,29 @@ pub(super) fn exercise(page: Page, point: Point) {
     let stdout = owner.child().stdout.take().unwrap();
     let mut stderr = owner.child().stderr.take().unwrap();
     let (tx, rx) = mpsc::sync_channel(1);
+    let (stop, partial) = mpsc::sync_channel(1);
     let io = thread::spawn(move || {
-        let received = exchange(page, point, stdout, stdin);
+        let received = exchange(page, point, stdout, stdin, stop, deadline);
         assert_eq!(stderr.read(&mut [0]).unwrap(), 0, "unexpected diagnostic");
         let _ = tx.send(received);
+    });
+    let held = matches!(point, Point::DuringSend).then(|| {
+        let pipe = partial
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .expect("missing partial request");
+        owner.child().kill().unwrap();
+        pipe
     });
     let result = rx
         .recv_timeout(deadline.saturating_duration_since(Instant::now()))
         .expect("handoff failed");
     io.join().unwrap();
     let status = owner.measured_status(deadline);
+    drop(held);
     match (point, result) {
+        (Point::DuringSend, ResultFrame::Stopped) => {
+            assert_eq!(status.signal(), Some(libc::SIGKILL))
+        }
         (Point::Refusal, ResultFrame::NoReady) => assert_eq!(status.code(), Some(20)),
         (Point::BeforeSend, ResultFrame::Withheld) => assert_eq!(status.code(), Some(18)),
         (Point::BeforeRelease, ResultFrame::Received(b, frame)) => {

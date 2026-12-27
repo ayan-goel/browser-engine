@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Stopping an inline opening
+
+**2026-12-27 · Revision 1.40 · M5 · J01–J03, S02–S03, V01–V04**
+
+At `8af21015` Linux passed 1,851 Rust checks, 592 CSS vectors,
+369 documents, 24 reserved worker cases and both modes of the
+portable driver tests. The measured Linux refusal passed.
+
+[ADR 288](decisions/288-inline-stop.md) bounds the writes between
+cancellation checks. This costs more calls and keeps the independent
+deadline for blocked writes. Three controls failed with an initial
+check alone. All 15 [handoff tests](verification/script.md#stopping-an-inline-opening)
+passed on Linux debug and release, including a split body write at
+the 4 KiB boundary. Targeted Clippy, formatting and the single-engine
+guard passed. Full checks and the signed partial-transfer stop remain
+open. Public access stays disabled.
+
 ## Inline worker accounting
 
 **2026-12-27 · Revision 1.39 · M5 · J01–J03, S02–S03, V01–V04**

@@ -60,7 +60,17 @@ impl Offer {
         self.binding
     }
 
-    pub fn send(self, broker: &Broker, ready: &[u8], mut out: impl Write) -> Option<Awaiting> {
+    pub fn send(self, broker: &Broker, ready: &[u8], out: impl Write) -> Option<Awaiting> {
+        self.send_while(broker, ready, out, |_| true)
+    }
+
+    pub fn send_while(
+        self,
+        broker: &Broker,
+        ready: &[u8],
+        mut out: impl Write,
+        mut active: impl FnMut(usize) -> bool,
+    ) -> Option<Awaiting> {
         let document = self.request.document();
         // INVARIANT: a late readiness message cannot revive an offer.
         // Check all evidence before the first byte and never retry a write.
@@ -69,9 +79,34 @@ impl Offer {
         {
             return None;
         }
-        out.write_all(&self.binding.opening()).ok()?;
-        out.write_all(&self.body).ok()?;
+        // Bound the next write to 1/16 of the maximum HTML body. A short
+        // write must return to the cancellation check, even inside a header.
+        // A blocked syscall still needs the owner's independent deadline.
+        let mut sent = 0;
+        let opening = self.binding.opening();
+        // Preserve the same body boundaries even after a short write.
+        for mut remaining in std::iter::once(opening.as_slice()).chain(self.body.chunks(4096)) {
+            while !remaining.is_empty() {
+                if !active(sent) {
+                    return None;
+                }
+                let n = out.write(remaining).ok()?;
+                if n == 0 || n > remaining.len() {
+                    return None;
+                }
+                remaining = &remaining[n..];
+                sent += n;
+            }
+        }
+        if !active(sent) {
+            return None;
+        }
         out.flush().ok()?;
+        // Cancellation during flush retires the receiver even if the
+        // child already has every byte. Delivery cannot be undone.
+        if !active(sent) {
+            return None;
+        }
         Some(Awaiting {
             request: self.request,
             binding: self.binding,

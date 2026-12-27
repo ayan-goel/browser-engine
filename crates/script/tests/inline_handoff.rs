@@ -193,3 +193,6 @@ fn an_unexpected_redirect_is_retired_and_does_not_start_a_new_hop() {
 
 #[path = "inline_handoff/frames.rs"]
 mod frames;
+
+#[path = "inline_handoff/stop.rs"]
+mod stop;

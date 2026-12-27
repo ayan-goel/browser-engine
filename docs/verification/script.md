@@ -43,6 +43,20 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Stopping an inline opening
+
+Run `cargo test -p script --locked --offline --test inline_handoff`
+in both profiles. The [sender cases](../../crates/script/tests/inline_handoff/stop.rs)
+cut short writes at every byte, cancel during flush, split the first
+body write, send a full 64 KiB body and simulate a zero or interrupted
+write. Require exactly the authorized prefix and no receiver after a stop.
+
+Run the [pipeline recipe](#inline-script-pipeline) on Apple Silicon.
+The integrated [driver](../../crates/script/src/public/child.rs)
+must also stop a ready worker after 4,136 bytes with its input still
+open. Require signal 9, positive usage within both ceilings, no output
+after readiness and a fresh complete frame from the next worker.
+
 ## Inline worker accounting
 
 Run `sh tests/inline-script/run.sh`. The Rust [owner](../../crates/script/src/public/receipt.rs)

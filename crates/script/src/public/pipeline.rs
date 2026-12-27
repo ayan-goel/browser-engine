@@ -37,6 +37,10 @@ struct Page {
 }
 
 fn prepare(generation: u64, policy: &str) -> Option<Page> {
+    prepare_body(generation, policy, PAGE)
+}
+
+fn prepare_body(generation: u64, policy: &str, body: &str) -> Option<Page> {
     let mut broker = Broker::public();
     let url = Url::parse("https://docs.example.org/fixture").unwrap();
     let request = broker.navigate(None, Intent::Live, url).unwrap();
@@ -48,10 +52,10 @@ fn prepare(generation: u64, policy: &str) -> Option<Page> {
         .unwrap();
     let head = format!(
         "HTTP/1.1 200 Test\r\nContent-Type: text/html\r\nContent-Security-Policy: {policy}\r\nContent-Length: {}\r\n\r\n",
-        PAGE.len()
+        body.len()
     );
     broker.push(ticket, head.as_bytes()).unwrap();
-    broker.push(ticket, PAGE.as_bytes()).unwrap();
+    broker.push(ticket, body.as_bytes()).unwrap();
     let offer = pending.finish(&mut broker, ticket)?;
     assert!(broker.dispatch().is_none());
     Some(Page {
@@ -97,5 +101,9 @@ fn only_a_confined_child_can_receive_an_opening() {
     }
     child::exercise(prepare(5, CASES[0].0).unwrap(), BeforeSend);
     child::exercise(prepare(6, CASES[2].0).unwrap(), BeforeRelease);
-    child::exercise(prepare(7, CASES[3].0).unwrap(), Success([255; 4]));
+    // Keep a complete script in the first chunk. The receiver still
+    // owes the entire declared document and EOF before it can run.
+    let padded = format!("{PAGE}{}", " ".repeat(8192));
+    child::exercise(prepare_body(7, CASES[0].0, &padded).unwrap(), DuringSend);
+    child::exercise(prepare(8, CASES[3].0).unwrap(), Success([255; 4]));
 }
