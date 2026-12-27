@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.36 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.36.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1730,6 +1730,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.36.1 | 2026-12-27 | [Ancestor lookup results](docs/progress.md#ancestor-lookup-results) verify live membership and fixed event paths in both worker builds (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.36 | 2026-12-27 | [Element matching and closest](docs/progress.md#element-matching-and-closest) find live ancestors for delegated DOM actions (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.35.1 | 2026-12-27 | [Document root results](docs/progress.md#document-root-results) verify live wrappers, style restrictions and inert inserted scripts (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.35 | 2026-12-27 | [Live document roots](docs/progress.md#live-document-roots) expose the current HTML, head and body wrappers during offline initialization (M5, J01–J03, R03, R05, S03, V01–V04). |

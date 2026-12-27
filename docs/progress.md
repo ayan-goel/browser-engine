@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Ancestor lookup results
+
+**2026-12-27 · Revision 1.36.1 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+Both [ancestor cases](verification/script.md#element-matching-and-closest)
+failed on the previous worker and passed with the sources at `be28e926`.
+All 18 reserved Linux release checks and worker Clippy passed. The
+original event path delivered the callback after a move and closest
+found the new parent. The compiled DOM test also passed in release.
+Full verification and signed Mac results remain open. Public
+loading and script execution stay disabled.
+
 ## Element matching and closest
 
 **2026-12-27 · Revision 1.36 · M5 · J01–J03, R03, R05, S03, V01–V04**
