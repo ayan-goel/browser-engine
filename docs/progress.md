@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Readiness event results
+
+**2026-12-27 · Revision 1.34.2 · M5 · J01–J03, R03, S03, V01–V04**
+
+All three [readiness checks](verification/script.md#inline-document-readiness)
+failed on the earlier worker and passed at `43115692` in the same
+Linux release study. All 13 reserved worker tests and Clippy passed.
+The complete frame matched ABCDEFGH after both state changes, promise
+jobs, DOMContentLoaded and the immediate timer. A failure in a listener
+left no frame. Full suites and signed Mac checks remain open.
+No public code ran.
+
 ## Readiness context ownership
 
 **2026-12-27 · Revision 1.34.1 · M5 · J01–J03, R03, S03, V01**
