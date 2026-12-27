@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Document root results
+
+**2026-12-27 · Revision 1.35.1 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+All three [root controls](verification/script.md#live-document-roots)
+failed before the change and passed on the worker sources at
+`71cc23fe`. Linux release passed all 16 reserved VM cases and worker
+Clippy. Implied elements shared identity with selector results, detached
+and nested replacements did not qualify, and reattachment restored
+the original wrapper. Inserted styles obeyed all four policy masks.
+An inserted throwing script remained inert. Full verification and
+signed Mac results remain open. No public page was loaded.
+
 ## Live document roots
 
 **2026-12-27 · Revision 1.35 · M5 · J01–J03, R03, R05, S03, V01–V04**
