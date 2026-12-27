@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Readiness context ownership
+
+**2026-12-27 · Revision 1.34.1 · M5 · J01–J03, R03, S03, V01**
+
+The three new readiness tests failed on the previous worker as expected.
+The first implementation at `9e24a590` then failed to compile in the
+reserved build. DOM installation consumed the context handle before the
+driver could restore the private API. Pass a clone of the handle into
+installation as the picked-file worker does. Both operations stay
+inside the original VM. The paired comparison and full checks remain
+open. No public execution is enabled.
+
 ## Inline document readiness
 
 **2026-12-27 · Revision 1.34 · M5 · J01–J03, R03, R08–R09, S01–S04, V01–V04**

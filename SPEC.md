@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.34 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.34.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1718,6 +1718,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.34.1 | 2026-12-27 | [Readiness context ownership](docs/progress.md#readiness-context-ownership) retains one VM context through DOM and listener setup (M5, J01–J03, R03, S03, V01). |
 | 1.34 | 2026-12-27 | [Inline document readiness](docs/progress.md#inline-document-readiness) dispatches document readiness events before startup timers (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |
 | 1.33.1 | 2026-12-27 | [Startup timer results](docs/progress.md#startup-timer-results) compare the earlier and updated reserved worker at the firing limit (M5, J01–J03, S03, V01–V04). |
 | 1.33 | 2026-12-27 | [Inline startup timers](docs/progress.md#inline-startup-timers) run tasks due at virtual time zero before the one-shot frame (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |

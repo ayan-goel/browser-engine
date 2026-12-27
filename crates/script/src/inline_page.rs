@@ -82,7 +82,7 @@ fn render(binding: Binding, input: impl Read, out: &mut impl Write) -> Result<()
     let vm = Vm::for_page()?;
     let unhandled = vm.track_rejections();
     let ready = vm.task(|ctx| {
-        let installed = dom::install(ctx, dom.clone());
+        let installed = dom::install(ctx.clone(), dom.clone());
         // Break the temporary binding cycle even on failed installation.
         // Keep only the bound event driver, never the private DOM handles.
         let handles = offline::take(&dom);
