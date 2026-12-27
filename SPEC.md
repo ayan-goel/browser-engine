@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.19 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.19.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1610,6 +1610,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.19.1 | 2026-12-26 | [Relative item paint checks](docs/progress.md#relative-item-paint-checks) measure both cancellation points after final card placement (M4, M6, R08–R09, S03, V01). |
 | 1.19 | 2026-12-26 | [Relative items](docs/progress.md#relative-items) keep badges and links on flex and grid cards after alignment (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.18.1 | 2026-12-26 | [Absolute inset paint checks](docs/progress.md#absolute-inset-paint-checks) measure both cancellation points for independent job placement (M4, M6, R08–R09, S03, V01). |
 | 1.18 | 2026-12-26 | [Absolute insets](docs/progress.md#absolute-insets) place badges, overlays and fixed links against their containing boxes (M6, R05–R06, R08–R09, X1, S03, V01–V04). |

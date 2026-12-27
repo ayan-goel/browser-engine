@@ -242,6 +242,16 @@ still on the first row. Move 5,000 units into the v2 fill and 4,000
 into v4 to start on full rows with room before completion. Use
 7,360,000 and 7,377,000 with the same second slice and surface checks.
 
+[Relative items](../progress.md#relative-item-paint-checks) put both
+fills earlier than the diagnostic window. In a disposable copy, scan
+each failed request independently from 84,000 to 600,000 units away
+in steps of 4,000, stopping on the first growing pair. Sample every
+1,000 units within 12,000 of that point. Maximize the smaller of the
+first painted prefix and the last white suffix to leave room on both
+sides. V2 at 7,135,000 and v4 at 7,152,000 each left over 19,000
+untouched pixels after the same second slice. The signed study still
+has one fixed attempt.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

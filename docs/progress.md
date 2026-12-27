@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Relative item paint checks
+
+**2026-12-26 · Revision 1.19.1 · M4, M6 · R08–R09, S03, V01**
+
+At `239c1085`, 598 engine unit tests, 89 layout checks, 17 isolated
+tests and targeted Clippy passed on Linux. Both earlier pause points
+missed the fill and the nearby search found no growing pair.
+[ADR 071](decisions/071-paint-checkpoint.md) records the independent
+measurements. V2 grew from 24,640 to 57,280 painted pixels and v4 from
+24,320 to 56,960. All seven release unit checks passed. A disposable
+copy with the first pauses 12,000 units later failed exactly those two
+checks. Full Linux and Mac suites remain open. Public loading stays off.
+
 ## Relative items
 
 **2026-12-26 · Revision 1.19 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
