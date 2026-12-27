@@ -52,6 +52,12 @@ readers with equal URLs and exercise a fragment. Retire a preview on
 tab selection and close during a pending navigation before delivery.
 The last reader stays on the guide in both runs.
 
+The [text projection checks](../../crates/platform-macos/TextProjectionChecks.swift)
+also put two overlapping linked words in reverse paint order. Require
+Find and accessible text to follow the source, the topmost word to
+receive the pointer, and both accessible entries to retain the indices
+of their original fragments.
+
 ## Native shell
 
 The [recovery driver](../../tests/macos/verify-host.py) requires both the

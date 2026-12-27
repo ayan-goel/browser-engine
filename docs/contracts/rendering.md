@@ -230,6 +230,12 @@ and keep fixed-height overflow visible. Inline and run-in variants
 fit as a unit and align on the first item. A flex item's final width
 is unavailable as a query basis during cascade.
 
+[Item order](../decisions/264-item-order.md) takes one signed, unitless
+integer value in flex and grid. Clamp to 32 bits, default to zero and
+accept explicit inherit and reset keywords. Sort stably after grouping
+anonymous text. Visual order controls placement and paint. Text runs and
+link indices keep their source order. Positioned children remain separate.
+
 For [flex alignment](../decisions/232-flex-layout.md), `gap` takes one or
 two values, row then column. Each is `normal` (zero) or a nonnegative
 px, em, rem or percentage length. Resolve a percentage against the
@@ -308,7 +314,7 @@ are non-inherited, take the CSS-wide and rollback keywords and accept
 shorthands and anything else as a whole declaration.
 
 Place items with both lines first, then those locked to a row, then the
-rest sparsely in source order. Size columns, format each item once at its
+rest sparsely in order-modified sequence. Size columns, format each item once at its
 area's width, then size rows. An unknown percentage track acts as auto.
 Percentage rows then resolve against the resulting height. Empty auto-fit
 tracks and their gaps collapse. `justify-content` and `align-content`

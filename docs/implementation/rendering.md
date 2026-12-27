@@ -176,7 +176,9 @@ The [flex cursor](../../crates/engine/src/styled/flex.rs) shares
 and intrinsic widths with atomic boxes. It [groups text](../../crates/engine/src/styled/flex/items.rs),
 [distributes negative space](../../crates/engine/src/styled/flex/size.rs)
 and [paints stretched boxes](../../crates/engine/src/styled/flex/place.rs)
-in source order. [Box decoration](../../crates/engine/src/styled/boxes/decoration.rs)
+in visual order. The [item order pass](../../crates/engine/src/styled/flex/order.rs)
+is shared by both cursors. It keeps text in document order while
+retaining each paint item's reference to its own run. [Box decoration](../../crates/engine/src/styled/boxes/decoration.rs)
 keeps transparent flex item hits over the whole border box while
 ordinary inline links retain their fragment policy. See [ADR 176](../decisions/176-flex-flow.md).
 

@@ -13,6 +13,8 @@ mod items;
 mod justify;
 mod line;
 mod lines;
+mod order;
+pub(super) use order::Reading;
 mod place;
 mod schedule;
 mod size;

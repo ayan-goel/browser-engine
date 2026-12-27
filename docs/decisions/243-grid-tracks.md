@@ -87,7 +87,7 @@ so that sums stay finite.
 
 ## Limits
 
-No baseline alignment along the inline axis, writing modes, `order` or
+[ADR 264](264-item-order.md) adds item ordering. No baseline alignment along the inline axis, writing modes or
 overflow clipping on items. Controls and pictures keep their natural size
 unless told to stretch, and a control keeps its natural height. Positioned
 children keep their static origin at the content start. A percentage height

@@ -128,3 +128,18 @@ fn hostile_repetition_finishes_inside_the_guest() {
     );
     check(&html, "", 0, &[("one", RED, [0, 0, 120, 20])]);
 }
+
+#[test]
+fn explicit_overlap_follows_order_modified_paint() {
+    let html = "<style>#one{order:3}</style><main><a href=one id=one></a>\
+        <a href=two id=two style='order:5'></a></main>";
+    let sheet = "main{display:grid;grid-template-columns:40px;grid-template-rows:20px}\
+        a{grid-column:1;grid-row:1}";
+    for mask in 0..4 {
+        let mut boxes = [("one", RED, [0, 0, 40, 20]), ("two", BLUE, [0, 0, 40, 20])];
+        if mask == 2 {
+            boxes.reverse();
+        }
+        check(html, sheet, mask, &boxes);
+    }
+}

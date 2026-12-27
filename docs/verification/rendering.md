@@ -1858,6 +1858,17 @@ separately the pinned observations. Record the two fixed
 [paint pauses](../decisions/071-paint-checkpoint.md) as measured. Never
 move a sample offset to pass them.
 
+## Item order
+
+Run `cargo test --locked --offline -p engine --test item_order --test flex_layout --test grid_tracks`
+and the existing guest flex and grid cases with the rebuilt module.
+[Native checks](../../crates/engine/tests/item_order.rs) compare item
+coordinates, link indices, text order, paint, overlap and the owner of a
+duplicate target. The 600-item case checks every run and destination.
+[Flex](../../crates/isolator/tests/flex_layout.rs) and
+[grid](../../crates/isolator/tests/grid_tracks.rs) compare the whole guest
+reply and every visible pixel and link under all four author style masks.
+
 ## Explicit grid tracks
 
 Run on offline Linux with Rust 1.88.0, one job and incremental builds

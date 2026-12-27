@@ -102,6 +102,7 @@ impl Cursor<'_> {
         let spacing = justify::Spacing::new(style.lines, free, lines.len(), direction);
         let mut offset = spacing.start;
         let start = flow.block.y;
+        let reading = Reading::capture(&self.items, aside.layers.iter(), &flow.scene);
         let mut layers = aside.layers.into_iter();
         let mut baseline = None;
         for (range, line) in self.ranges().zip(lines) {
@@ -115,6 +116,7 @@ impl Cursor<'_> {
             baseline = baseline.or(first);
             offset += line.height + gap + spacing.between;
         }
+        reading.restore(&mut flow.scene);
         flow.block.y += length;
         flow.atomic.first_baseline = self.previous.or(baseline);
         flow.atomic.baseline = baseline;
@@ -149,8 +151,7 @@ impl Cursor<'_> {
             if baseline.is_none_or(|(_, shared)| !shared && item.on_baseline()) {
                 baseline = Some((y + ascent, item.on_baseline()));
             }
-            // Append in source order, so overlap, links and text order never
-            // depend on where alignment moved a box.
+            // Reversal changes positions, not the order of overlapping layers.
             let first = scene.items.len();
             item.paint(scene, y, height);
             atomic::append(scene, layer.scene, 0., y);

@@ -8,6 +8,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Item order
+
+**2026-12-26 · Revision 1.16 · M6 · R05–R06, R08–R09, B04–B05, X1, S03, V01–V04**
+
+Linux passed at `796700f3` with 1,772 Rust results, none ignored, all
+592 pinned CSS cases and 345 documents. Mac verification is pending.
+
+[ADR 264](decisions/264-item-order.md) arranges flex and grid items
+before wrapping and placement. Reordering the DOM would have changed
+selectors and keyboard traversal. A permutation of the completed text
+runs keeps their logical reading order while layers paint in visual
+order. The bundled reader also needs that separation for selection
+and accessible text. It keeps the original indices for pointer hits.
+
+Seven focused engine tests passed, including 600 items with ties.
+Chrome on Linux agreed on all 3,240 label positions across 540 local
+examples. Each of nine layouts used 60 sets of six signed order values
+from −4 through 4. The check compared each label in document order at
+its exact horizontal start and vertical line center with a 20 px line
+height. No measurements came from external pages.
+
+The guest, Mac text projection and full checks remain open.
+Public loading stays off.
+
 ## Ratio paint observations
 
 **2026-12-26 · Revision 1.15.1 · M4, M6 · R08–R09, S03, V01**

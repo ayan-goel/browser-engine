@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.15.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.16 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -998,7 +998,15 @@ owner and the ordinary service builds separate.
   Fit inline and moved run-in tables as indivisible margin boxes using
   the first row baseline. Repair orphan roles inside inlines with an
   inline table. Preserve image reflow, suppression and source link order.
-  In horizontal styled fixtures place grid items in source order,
+  In horizontal styled fixtures apply [item order](docs/decisions/264-item-order.md)
+  to in-flow flex and grid items before wrapping or automatic placement.
+  Default to zero, use ascending integer values with source order for
+  ties, and give anonymous text items zero. Paint in that order while
+  keeping text runs, link indices and duplicate target ownership in
+  document order. The bundled reader projects text in run order for
+  search and selection. Resolve overlapping text gestures in reverse
+  paint order. Changing visual order must not change the DOM.
+  Place implicit grid items in that visual order,
   one auto row per box or contiguous run of rendered text. Omit
   collapsed whitespace. Keep margins separate. Stretch the single
   auto column to at least its intrinsic minimum and share positive
@@ -1011,8 +1019,8 @@ owner and the ordinary service builds separate.
   across a definite height. Keep columns on one line. Resolve flexible
   lengths under [box limits](docs/decisions/230-box-limits.md) and bound
   stretched sizes, line breaking and automatic container heights by them.
-  Reversal moves boxes only. Paint, text, links and targets stay in
-  source order. Size column widths before formatting and settle heights
+  Reversal moves boxes only. It does not reverse paint or reading
+  order. Size column widths before formatting and settle heights
   from the measured content. Format items that ignore their contents last,
   with their flexed height definite. For rows, keep the following rules.
   Group contiguous text into anonymous items and omit whitespace-only
@@ -1029,13 +1037,13 @@ owner and the ordinary service builds separate.
   heights. Apply
   the row gap between implicit grid rows.
   For grids with [explicit tracks, placement or alignment](docs/decisions/243-grid-tracks.md),
-  place items by line and span and the rest sparsely in source order.
+  place items by line and span and the rest sparsely in visual order.
   Size columns from both intrinsic contributions, format each item once
   at its final width and then size rows. Distribute tracks and align items
   on both axes. Give items a definite height only in rows that cannot
   depend on contents. Charge explicit tracks, extra cells and skipped
   tracks to the slot budget and fall back to implicit placement beyond it.
-  Paint, text, links and targets stay in source order.
+  Preserve visual paint order even when an item must be formatted last.
   Lay out [generated boxes](docs/decisions/242-generated-content.md) as the
   first and last children of their owner. Paint, wrap and hit test their
   text. Keep it out of find, selection, copying and link names and expose
@@ -1059,7 +1067,7 @@ owner and the ordinary service builds separate.
   Defer column element spans, caption-side, general
   table sizing, other collapsed border styles, general float placement,
   other explicit insets, relative positioning, nested sticky contexts,
-  complex collapse, multi-line flex columns, `order`, named Grid lines and areas,
+  complex collapse, multi-line flex columns, named Grid lines and areas,
   dense packing, subgrid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
   Latin shaping and measured fractional advances. Pin fonts, preserve clusters
@@ -1582,6 +1590,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.16 | 2026-12-26 | [Item order](docs/progress.md#item-order) places and paints flex and grid items independently of reading order (M6, R05–R06, R08–R09, B04–B05, X1, S03, V01–V04). |
 | 1.15.1 | 2026-12-26 | [Ratio paint observations](docs/progress.md#ratio-paint-observations) locate the two growing fills for the updated renderer (M4, M6, R08–R09, S03, V01). |
 | 1.15 | 2026-12-26 | [Preferred aspect ratios](docs/progress.md#preferred-aspect-ratios) reserve space on cards and pictures before and after decoding (M6, R05–R09, X1, S03, V01–V04). |
 | 1.14.2 | 2026-12-26 | [Compact image paint checks](docs/progress.md#compact-image-paint-checks) remeasure both cancellation observations after restoring the display item budget (M4, M6, R08–R09, S03, V01). |

@@ -84,7 +84,10 @@ impl Aside {
         let depends = style.direction.vertical()
             || style.wrap != Wrap::None
             || shared && items.iter().any(ItemBox::follows);
-        (depends || !items.iter().all(ItemBox::stretches)).then(Self::default)
+        // A reordered line also needs the run count of each item to
+        // restore its logical text sequence after placement.
+        (depends || !items.iter().all(ItemBox::stretches) || order::reordered(items))
+            .then(Self::default)
     }
 
     pub fn begin(&mut self, flow: &mut Flow<'_>) {

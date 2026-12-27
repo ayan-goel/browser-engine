@@ -98,9 +98,13 @@ impl Cursor<'_> {
         let layers = std::mem::take(&mut self.aside.layers);
         let shims = self.shims(&layers);
         let mut layers: Vec<_> = self.order.iter().zip(layers).collect();
-        // Append in source order, so overlap, links and text order never
-        // depend on placement or on which rows settled first.
+        // Restore visual order regardless of which rows settled first.
         layers.sort_by_key(|(index, _)| **index);
+        let reading = flex::Reading::capture(
+            &self.items,
+            layers.iter().map(|(_, layer)| layer),
+            &flow.scene,
+        );
         let top = flow.block.y;
         let first = |index: usize| {
             let [column, row] = &self.areas[index];
@@ -127,6 +131,7 @@ impl Cursor<'_> {
             atomic::append(&mut flow.scene, layer.scene, 0., y);
             item.close(&mut flow.scene, first);
         }
+        reading.restore(&mut flow.scene);
         flow.block.y = top + used;
         flow.atomic.first_baseline = self.previous.or(baseline);
         flow.atomic.baseline = baseline;

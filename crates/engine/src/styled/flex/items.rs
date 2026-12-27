@@ -125,5 +125,6 @@ pub(in crate::styled) fn collect<'a>(
         items.push(item);
     }
 
+    order::sort(&mut items, children, input);
     items
 }

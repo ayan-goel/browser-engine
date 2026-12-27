@@ -56,8 +56,37 @@ enum TextProjectionChecks {
         guard held.bounds(in: next).map(next.viewRect)?.minY == 8 else {
             throw Failure("Accessible link stayed at its original position")
         }
+        try orderedFragments()
         try generatedText()
         print("Text projection checks passed.")
+    }
+
+    private static func orderedFragments() throws {
+        // Two overlapping words are painted in reverse document order.
+        // The last painted word must own the click, even when read first.
+        let box = NSRect(x: 0, y: 0, width: 30, height: 10)
+        let runs = ["one", "two"].enumerated().map { index, text in
+            ReaderSnapshot.Run(text: text, bounds: box, link: index) { CGFloat($0 * 10) }
+        }
+        let items = [1, 0].map { index in
+            ReaderSnapshot.Item(visible: box, link: index, paint: .init(run: index),
+                                shiftY: 0, stretch: 1)
+        }
+        let frame = ReaderSnapshot(
+            generation: 1, replacedDocument: false, url: "fixture://reader/index.html",
+            title: "Order", canBack: false, canForward: false, scroll: 0, zoom: 1,
+            focus: nil, error: nil, pending: nil, failedAddress: nil, retry: 0,
+            scene: .init(height: 10, links: ["a", "b"], items: items, runs: runs))
+        let map = TextMap(frame)
+        let point = NSPoint(x: 11, y: 4)
+        let entries = map.readingOrder(in: frame)
+        guard map.content == "one two", map.offset(at: point) == 1,
+              map.word(at: point) == NSRange(location: 0, length: 3),
+              map.matches("two") == [NSRange(location: 4, length: 3)],
+              entries.map(\.label) == ["one", "two"],
+              entries.map(\.fragments) == [[1], [0]] else {
+            throw Failure("Text order changed the topmost painted word")
+        }
     }
 
     private static func generatedText() throws {

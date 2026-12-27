@@ -59,7 +59,9 @@ pub(super) fn explicit<'a>(parent: Entry<'a>, input: &'a Input<'a>) -> bool {
             // Text reports its parent, whose own placement is not an item's.
             input.styles.get(&child.id).is_some_and(|style| {
                 !style.positioned()
-                    && (aligned(style.flex().own) || style.grid().is_some_and(Grid::is_item))
+                    && (style.flex().order != 0
+                        || aligned(style.flex().own)
+                        || style.grid().is_some_and(Grid::is_item))
             })
         })
 }
