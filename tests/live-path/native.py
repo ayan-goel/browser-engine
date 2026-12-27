@@ -1,10 +1,11 @@
 """Drive the packaged trial app offscreen, in all three offline variants.
 
-usage: native.py [--signed] [--built]
+usage: native.py [--signed] [--built] or native.py --signed --inventory
 Every part runs under App Sandbox with fixed bundle names and synthetic data.
 No build here holds a network permission, and none names a real host.
 """
 import base64
+import json
 import os
 from pathlib import Path
 import socket
@@ -13,7 +14,8 @@ import sys
 import tempfile
 
 OPTIONS = sys.argv[1:]
-if not set(OPTIONS) <= {"--signed", "--built"}:
+INVENTORY = OPTIONS == ["--signed", "--inventory"]
+if not INVENTORY and not set(OPTIONS) <= {"--signed", "--built"}:
     raise SystemExit(2)
 SIGNED = ["--signed"] if "--signed" in OPTIONS else []
 OUT = Path("target/live-path")
@@ -76,11 +78,21 @@ def access():
             raise SystemExit("a connection arrived from the sandbox")
 
 
+if INVENTORY:
+    # Never attribute a prebuilt executable to the current checkout.
+    import inventory
+    tree = inventory.artifacts.source()
 for variant in ("replies", "sockets"):
     build(variant)
+if INVENTORY:
+    before = inventory.capture(tree)
 # Each part starts its own app, so none inherits another's services.
 for part in ("--pages", "--refusals", "--limits", "--stops", "--records", "--control"):
     run("replies", part, 120)
 run("sockets", "--sockets", 60)
+if INVENTORY:
+    inventory.same(before, inventory.capture(tree))
 access()
+if INVENTORY:
+    print("OFFLINE INVENTORY " + json.dumps(before, sort_keys=True))
 print("Native live path checks passed.")

@@ -22,6 +22,7 @@ check:
 	python3 -B tests/verified-launch/test_check.py
 	python3 -B tests/live-path/test_ready.py
 	python3 -B tests/live-path/test_inspect.py
+	python3 -B tests/live-path/test_inventory.py
 	python3 -B tests/owned-launch/test_receipts.py
 	python3 -B tests/composition/access/test_controls.py
 	python3 -B benchmarks/test_native.py

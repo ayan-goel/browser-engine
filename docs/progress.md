@@ -8,6 +8,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed network build inventory
+
+**2026-12-27 · Revision 1.31 · M4 · A03, S01–S04, V01–V04**
+
+The approval digest change at `c3efd3ef` passed full Linux verification
+with 1,851 Rust results, none ignored, 592 CSS vectors, 360 documents
+and seven reserved VM checks. On an earlier offline Mac app the full
+64-character CodeDirectory SHA-256 had the expected 40-character
+prefix. The updated signed suite remains open.
+
+[ADR 279](decisions/279-trial-inventory.md) checks the signed Network
+child separately from the controlled test broker. Retain the original
+inventory for the earlier recipe. The new report checks the embedded
+module, direct libraries and all five signed program digests. The
+gate checklist now reflects the recorded first batch review. The stop
+before packaging remains in place.
+
+A refusal test caught a missing import when the collector ran outside
+the repository. Resolve the readiness module from the checked source
+and require the same checkout for all inputs. Seventeen portable
+inventory, inspection and readiness tests passed under normal and
+optimized Python. Actual signed inventories and full verification
+remain open. No publisher data was fetched and no trial was launched.
+
 ## Trial signing identity
 
 **2026-12-27 · Revision 1.30 · M4 · A03, S01–S04, V01–V04**

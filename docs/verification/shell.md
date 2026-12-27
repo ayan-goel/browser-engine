@@ -757,6 +757,25 @@ from a new process at once and again 15 seconds later. A finding names the
 file and the kind of match, never its content. To repeat only that part on a
 built package, run `python3 -B tests/local-file/native.py --loop 8 12`.
 
+## Signed network build inventory
+
+Run `python3 -B tests/live-path/test_inventory.py` and
+`python3 -B tests/composition/test_artifacts.py` with and without Python
+optimization. On the Mac, use `python3 -B tests/live-path/native.py --signed --inventory`
+on an unchanged source tree for the signed offline checks. Require a
+single OFFLINE INVENTORY record after all controls. Compare its source
+tree, lock digest, module and role names with the build. It must name
+`sockets-checks-signed`, with Network in place of Controlled.
+
+Only if [the runbook](../trial-day.md#the-single-load) has allowed and
+completed step 10, collect the final local record from that checkout
+and environment with
+`python3 -IB tests/live-path/inventory.py --trial <full-app-CodeDirectory-SHA-256>`.
+Use the exact 64 characters from step 10. Require the trial variant and
+compare all five signed files, module, source and tooling with the final
+review. On any difference stop. Keep the record private. The command
+does not grant access or open a page.
+
 ## Trial app checks
 
 For [ADR 278](../decisions/278-trial-identity.md) require the app's

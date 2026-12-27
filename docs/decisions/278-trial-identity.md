@@ -39,3 +39,5 @@ evidence bundle stays empty. The runbook still stops before step 9.
 
 See [offline checks](../verification/shell.md#trial-app-checks) and
 [results](../progress.md#trial-signing-identity).
+
+[ADR 279](279-trial-inventory.md) extends the inventory to the signed sockets variant and distinguishes it from the final trial.

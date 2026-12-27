@@ -304,16 +304,21 @@ The CT list's age counts from [our own verified fetch](decisions/238-ct-freshnes
 under Ayan's decision of 2026-12-23. The list expires after seven days
 and cannot go back to a lower version. A stale list from Apple's host still
 passes if its versions are not lower. The [offline tests](verification/network.md#ct-list-freshness)
-use synthetic lists. The following still block a trial snapshot.
+use synthetic lists. [ADR 258](decisions/258-first-load-answers.md)
+records the first reviewed batch and the owner's approval for private
+copies. The [review entry](../maintenance/trial/review.py) pins the
+Apple list, schema and policy. Amazon's policy page is no longer required.
+The first batch produced no accepted snapshot.
 
-- No fetch has been reviewed, so `APPROVED` is `None`.
-- Neither publisher's reuse permission is recorded.
-- The first batch received HTTP 403 for Amazon's repository page and
-  accepted neither CRL. Every source must succeed in one batch.
-- A root CA may sign its CRL less often than our 24-hour limit needs, and
-  the tool keeps no schema or policy text to review. See [ADR 241](decisions/241-issuer-m04.md#problems-this-exposed).
-- Norton's network extension is active on the development Mac. If it
-  intercepts HTTPS, the fetch will refuse its certificate.
+- The second batch still requires the [entire preflight](trial-day.md#before-each-batch)
+  and a full day since the first attempt. Stop on any difference,
+  including interception or changed reviewed bytes. Keep Norton unchanged.
+- Both revocation lists must pass their checks and remain inside their
+  signed dates and the 24-hour fetch window. No extension at equality.
+- A successful refresh alone cannot authorize packaging or a page load.
+  The [runbook stop](trial-day.md#stop-here-today), final signed
+  [inventory](verification/shell.md#signed-network-build-inventory)
+  and exact page and build approval still apply.
 
 ### Before adding network privilege
 

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.30 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.31 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -353,6 +353,11 @@ web address.
   in the approval request and at the terminal. Match the short CDHash
   to its prefix, retain every child pin, and recheck the signed bundle
   and the exact digest after manual confirmation before spending the load.
+  Collect a [signed inventory](docs/decisions/279-trial-inventory.md)
+  for the network variant. Distinguish the offline check build from the
+  final one-page build. Bind the five signed arm64 files, direct system
+  imports and exact renderer module to the source tree, lock digest and
+  tool versions. Keep the record free of personal and publisher data.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -1700,6 +1705,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.31 | 2026-12-27 | [Signed network build inventory](docs/progress.md#signed-network-build-inventory) checks the five signed files and embedded renderer on the offline sockets variant (M4, A03, S01–S04, V01–V04). |
 | 1.30 | 2026-12-27 | [Trial signing identity](docs/progress.md#trial-signing-identity) distinguishes the full signed CodeDirectory digest from the short pin (M4, A03, S01–S04, V01–V04). |
 | 1.29.1 | 2026-12-27 | [Inline pipeline results](docs/progress.md#inline-pipeline-results) record synthetic HTTP frames and executable refusal on Linux (M5, F02, J01–J03, S01–S04, V01–V04). |
 | 1.29 | 2026-12-27 | [Inline script pipeline](docs/progress.md#inline-script-pipeline) tests generation-bound delivery from supplied HTTP responses through the reserved worker (M5, F02, J01–J03, S01–S04, V01–V04). |

@@ -437,3 +437,5 @@ throughout. It cannot establish an independent audit, prove that a file
 could not change between reads, enumerate dynamically loaded code, show
 that the bytes executed or qualify a distribution. The controlled broker
 uses fixture peers. No live trust or launch gate changes.
+
+[ADR 279](279-trial-inventory.md) extends the inventory to the signed sockets variant and distinguishes it from the final trial.

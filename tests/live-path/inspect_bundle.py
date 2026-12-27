@@ -69,11 +69,8 @@ def pins(infos, hashes):
         raise SystemExit("a service belongs to another build")
 
 
-def main():
-    app, identifier, child = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-    if sys.argv[4:] not in ([], ["--trial"]) or (sys.argv[4:] and child != "sockets"):
-        raise SystemExit(2)
-    table = roles(app, identifier, child, bool(sys.argv[4:]))
+def inspect(app, identifier, child, trial):
+    table = roles(app, identifier, child, trial)
     programs = {path for path in app.rglob("MacOS/*")}
     if programs != {binary for _, binary, _, _ in table.values()}:
         raise SystemExit("unexpected programs in the bundle")
@@ -93,8 +90,16 @@ def main():
         linked = subprocess.run(["otool", "-L", binary], check=True, capture_output=True, text=True).stdout
         for line in linked.splitlines()[1:]:
             if not line.strip().startswith(("/usr/lib/", "/System/Library/")) or "WebKit" in line:
-                raise SystemExit(f"{role} library {line.strip()}")
+                raise SystemExit(f"{role} unexpected direct library")
     pins(infos, hashes)
+    return digest
+
+
+def main():
+    app, identifier, child = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+    if sys.argv[4:] not in ([], ["--trial"]) or (sys.argv[4:] and child != "sockets"):
+        raise SystemExit(2)
+    digest = inspect(app, identifier, child, bool(sys.argv[4:]))
     print(f"Checked five roles, exact grants, four pins and socket code ({child}). "
           f"App CodeDirectory SHA-256 {digest}")
 

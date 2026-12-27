@@ -259,6 +259,7 @@
 | [276 · Signed inline worker study](276-signed-inline-study.md) | Offline Mac study | M5, J01–J03, S01–S04, R08–R09, V01–V04, synthetic pipes, readiness, termination and fresh frames |
 | [277 · Inline script pipeline](277-inline-pipeline.md) | Offline synthetic responses | M5, F02, J01–J03, S01–S04, R08–R09, V01–V04, complete response-to-frame checks and stale delivery refusal |
 | [278 · Full trial signing identity](278-trial-identity.md) | Offline verification | M4, A03, S01–S04, V01–V04, full CodeDirectory SHA-256, active CDHash agreement and post-confirmation inspection |
+| [279 · Signed network build inventory](279-trial-inventory.md) | Offline tool | M4, A03, S01–S04, V01–V04, five signed files, exact guest and signing digest |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

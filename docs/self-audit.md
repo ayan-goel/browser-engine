@@ -41,7 +41,7 @@ all of it, so this is a review, not independent assurance.
 | Trust to GET | **Blocked by design.** No reviewed evidence is compiled in, so no public page can load. | The evidence and Ayan's go |
 | Cancellation | **Closed offline.** Stop at 40 moments, caller loss and a worker suspended in paint. | Repeat on the final build |
 | Document and renderer | **Closed offline.** Each limit [holds at its exact value](verification/shell.md#trial-app-checks) and one step past it, and the app recovers. | Repeat on the final build |
-| Dependencies and target | **Partial.** No open advisory in 60 packages at RustSec `bc59f0e`, 2026-12-24. [Rust stays at 1.88.0](decisions/251-rust.md). | Advisories again on the day, the final signed inventory |
+| Dependencies and target | **Partial.** No open advisory in 60 packages at RustSec `bc59f0e`, 2026-12-24. [Rust stays at 1.88.0](decisions/251-rust.md). | Advisories again on the day, the [final signed inventory](verification/shell.md#signed-network-build-inventory) |
 
 ## First pass, 2026-12-22
 
