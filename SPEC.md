@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.37 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.37.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1737,6 +1737,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.37.1 | 2026-12-27 | [Document dispatch results](docs/progress.md#document-dispatch-results) verify capture and bubble order, detached roots and nested events (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.37 | 2026-12-27 | [Document delegation](docs/progress.md#document-delegation) routes connected element events through the document on the original ancestor path (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.36.1 | 2026-12-27 | [Ancestor lookup results](docs/progress.md#ancestor-lookup-results) verify live membership and fixed event paths in both worker builds (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.36 | 2026-12-27 | [Element matching and closest](docs/progress.md#element-matching-and-closest) find live ancestors for delegated DOM actions (M5, J01–J03, R03, R05, S03, V01–V04). |

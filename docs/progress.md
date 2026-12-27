@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Document dispatch results
+
+**2026-12-27 · Revision 1.37.1 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+The three [delegation cases](verification/script.md#document-delegation)
+failed on the earlier worker and passed with the sources at `45c47206`.
+Linux release passed all 21 reserved VM cases and worker Clippy. The
+frame matched the ABCDEF reference. The outer event stayed on its
+original path after removal while the nested event remained detached.
+A page-defined parent getter did not change dispatch. Full and signed
+checks remain open. Public execution stays disabled.
+
 ## Document delegation
 
 **2026-12-27 · Revision 1.37 · M5 · J01–J03, R03, R05, S03, V01–V04**
