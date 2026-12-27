@@ -159,14 +159,26 @@ enum RecoveryChecks {
     ) throws {
         host.window.contentView?.layoutSubtreeIfNeeded()
         let frame = try host.page.snapshot()
-        guard frame.error == error, host.visibleIssue == error, frame.pending == nil,
-              host.page.lastDelivery === delivery, old.url == guide, frame.url == old.url,
-              frame.title == old.title, frame.canBack, frame.canForward,
-              old.focus != nil, frame.focus == old.focus, old.scroll > 0, frame.scroll == old.scroll,
-              frame.scene.links == old.scene.links, frame.scene.height == old.scene.height,
-              frame.scene.runs.map(\.text) == old.scene.runs.map(\.text),
-              frame.scene.runs.map(\.bounds) == old.scene.runs.map(\.bounds) else {
-            throw Failure("Exit changed the scene, retried or lost history")
+        // The signed host reports only a source line. Keep each invariant
+        // distinct without exposing page contents or diagnostics.
+        guard frame.error == error else { throw Failure("Wrong exit reason") }
+        guard host.visibleIssue == error else { throw Failure("Missing exit notice") }
+        guard frame.pending == nil else { throw Failure("Exit left a pending load") }
+        guard host.page.lastDelivery === delivery else { throw Failure("Exit retried") }
+        guard old.url == guide, frame.url == old.url else { throw Failure("Exit changed URL") }
+        guard frame.title == old.title else { throw Failure("Exit changed title") }
+        guard frame.canBack, frame.canForward else { throw Failure("Exit lost history") }
+        guard old.focus != nil else { throw Failure("No focus before exit") }
+        guard frame.focus == old.focus else { throw Failure("Exit lost focus") }
+        guard old.scroll > 0 else { throw Failure("No scroll before exit") }
+        guard frame.scroll == old.scroll else { throw Failure("Exit changed scroll") }
+        guard frame.scene.links == old.scene.links else { throw Failure("Exit changed links") }
+        guard frame.scene.height == old.scene.height else { throw Failure("Exit changed height") }
+        guard frame.scene.runs.map(\.text) == old.scene.runs.map(\.text) else {
+            throw Failure("Exit changed text")
+        }
+        guard frame.scene.runs.map(\.bounds) == old.scene.runs.map(\.bounds) else {
+            throw Failure("Exit changed bounds")
         }
     }
 

@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Recovery check diagnostics
+
+**2026-12-27 · Revision 1.26.1 · B5, B13, N01–N02, S02, V01**
+
+The script handoff at `09c086bf` passed Linux verification with
+1,848 Rust results, none ignored, 592 CSS vectors and 356 documents.
+The earlier Mac run at `029b5f27` stopped at the combined recovery
+assertion in the signed host. All 17 previous stages passed.
+
+Split the [existing conditions](../tests/macos/RecoveryChecks.swift)
+across distinct source lines instead of logging values that can
+contain private page data. No timing, fixture input, reader behavior
+or expected value changed. Signed diagnosis and both full suites
+remain open. Public loading and execution stay disabled.
+
 ## Inline script handoff
 
 **2026-12-27 · Revision 1.26 · M5 · J01–J03, F02, S01–S04, V01–V04**
