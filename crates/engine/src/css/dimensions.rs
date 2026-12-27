@@ -2,7 +2,7 @@ use super::{
     BoxSizing, Computed,
     calc::Sum,
     declaration::Choice::{self, *},
-    edges::{Edges, Sides, side},
+    edges::{Edges, Sides, Target, side},
     lengths::BoxLengths,
     token::Token::{self, Function, Name},
     units::Measure,
@@ -81,19 +81,11 @@ fn edges(suffix: Option<&str>, values: &[Token<'_>], padding: bool) -> Option<Si
         }
         _ => edge(part, padding),
     };
-    // Only horizontal LTR is supported. Normalize before cascading so
-    // a physical declaration can still win either half of a logical pair.
-    let index = match suffix {
-        Some("inline") => return Sides::pair([3, 1], values, parse),
-        Some("block") => return Sides::pair([0, 2], values, parse),
-        Some("inline-start") => Some(3),
-        Some("inline-end") => Some(1),
-        Some("block-start") => Some(0),
-        Some("block-end") => Some(2),
-        Some(name) => Some(side(name)?),
-        None => None,
+    let target = match suffix {
+        Some(name) => Target::logical(name).or_else(|| side(name).map(Target::One))?,
+        None => Target::All,
     };
-    Sides::parse(index, values, parse)
+    target.parse(values, parse)
 }
 
 pub(super) struct Dimensions {

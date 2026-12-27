@@ -71,3 +71,14 @@ fn position_percentages_do_not_claim_the_static_parents_query_width() {
         <i id=x style='line-height:25px;line-height:calc(10cqw)'></i></span></div>";
     assert_eq!(style(page, "x").line_height, 25.);
 }
+
+#[test]
+fn sticky_top_tracks_only_supported_block_start_values() {
+    let page = "<!doctype html><div id=a style='position:sticky;inset-block:7px auto;\
+        inset-inline:8px;inset-block-start:10%'></div>\
+        <div id=b style='position:sticky;top:8px;inset-block:revert'></div>";
+    let header = style(page, "a");
+    assert_eq!(header.top(), Some(7.));
+    assert_eq!(header.insets().top, Length::Percent(10.));
+    assert_eq!(style(page, "b").top(), None);
+}

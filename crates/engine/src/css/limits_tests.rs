@@ -36,7 +36,8 @@ fn initial_and_absent_limits_keep_ordinary_storage() {
         "max-width:fit-content",
         "max-width:calc(10px * 2)",
         "min-width:revert",
-        "max-inline-size:10px",
+        "max-inline-size:10px 20px",
+        "max-inline-depth:10px",
         "min-depth:10px",
         "min-depth:var(--missing)",
     ] {
@@ -121,4 +122,13 @@ fn query_width_waits_for_every_limit() {
     assert_eq!(width("width:80px;max-width:50%", Some(100.)), Some(50.));
     assert_eq!(width("width:80px;min-width:calc(100% + 1px)", None), None);
     assert_eq!(width("max-width:50px", Some(100.)), None);
+}
+
+#[test]
+fn logical_limits_use_the_existing_physical_slots() {
+    let logical =
+        declared("max-inline-size:10px;min-inline-size:4%;max-block-size:3em;min-block-size:7px");
+    let physical = declared("max-width:10px;min-width:4%;max-height:3em;min-height:7px");
+    assert!(logical == physical);
+    assert_eq!(declared("max-inline-size:10px").width_range(None).max, 10.);
 }

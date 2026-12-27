@@ -3,7 +3,7 @@ use super::{
     Computed, Display, Edges, Float, Length, Position,
     declaration::{Choice, Specified},
     dimensions::{Size, edge},
-    edges::{Sides, side},
+    edges::{Sides, Target, side},
     flex::{keyword, wide},
     token::Token,
     units::Measure,
@@ -30,14 +30,23 @@ impl Property {
             return (n.fract() == 0. && (0.0..=f64::from(i32::MAX)).contains(n))
                 .then_some(Self::Level(Choice::Value(*n as i32)));
         }
-        let index = side(name);
+        // Unknown inset suffixes must fail even for a pending variable.
+        // Treating one as the full shorthand would unset all four sides.
+        let target = match name {
+            "inset" => Target::All,
+            _ => match name.strip_prefix("inset-") {
+                Some(suffix) => Target::logical(suffix)?,
+                None => Target::One(side(name)?),
+            },
+        };
         let sides = if let Some(choice) = wide(values) {
-            match index {
-                Some(i) => Sides::One(i, choice),
-                None => Sides::All([choice; 4]),
+            match target {
+                Target::One(i) => Sides::One(i, choice),
+                Target::Pair(indices) => Sides::Pair(indices, [choice; 2]),
+                Target::All => Sides::All([choice; 4]),
             }
         } else {
-            Sides::parse(index, values, |v| {
+            target.parse(values, |v| {
                 keyword(v, &[("auto", Size::Auto)]).or_else(|| edge(v, false))
             })?
         };

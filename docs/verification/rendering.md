@@ -1343,6 +1343,19 @@ Compare the [12 scene and pixel streams](../../benchmarks/compact-edges.md#repro
 and [six allocation cases](../../benchmarks/README.md#viewport-allocation-requests)
 to `4acc212`. Keep the same compiler and callbacks on both builds.
 
+## Logical sizes and insets
+
+Run `cargo test --locked --offline -p engine --lib --test logical_sizing --test logical_edges --test variable_edges --test relative_items`.
+The [size and position cases](../../crates/engine/tests/logical_sizing.rs)
+check final link rectangles, limits, competing priorities, inherited
+offsets, invalid lists and variable substitution. The formerly
+unsupported `max-inline-size:10px` now has a positive computed limit
+check alongside malformed and unknown variants. Run the isolated
+[logical edges](#logical-edges) checks below. The additional
+[guest case](../../crates/isolator/tests/logical_edges.rs) compares
+every pixel and link hit under all four combinations of blocked styles.
+Keep the 48 original margin and padding cases separate.
+
 ## Logical edges
 
 For [ADR 199](../decisions/199-logical-edges.md), build one release

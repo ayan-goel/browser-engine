@@ -12,6 +12,10 @@ fn page(width: u16, mask: u8) -> PageFrame {
     let base = "body{margin:0}main{display:flow-root;width:50%;margin:0 auto;padding:2px 0}\
         a{display:flow-root;background:red;margin:3px 4px 5px 6px;padding:1px 2px 3px 4px}\
         div{height:6px;background:blue}";
+    render(width, mask, html, base)
+}
+
+fn render(width: u16, mask: u8, html: &[u8], base: &str) -> PageFrame {
     let id = Operation::new(1, 1, 8).unwrap();
     let window = Window {
         width,
@@ -69,6 +73,27 @@ fn link_padding_content_and_margin_follow_both_style_sources() {
                 linked.then_some("entry"),
                 "width {width}, mask {mask} at {x},{y}"
             );
+        }
+    }
+}
+
+#[test]
+fn logical_dimensions_and_offsets_follow_their_allowed_source() {
+    let base = "body{margin:0}main{position:relative;width:80px;height:40px}\
+        a{display:block;position:absolute;right:2px;bottom:3px;width:10px;height:8px;background:blue}";
+    let html = b"<link rel=stylesheet href=base><style>a{inline-size:50%;max-inline-size:28px;\
+        inset-inline:auto 5px}</style><main><a href=card style='block-size:25%;min-block-size:12px;\
+        inset-block-end:8px'></a></main>";
+    for mask in 0..4 {
+        let frame = render(96, mask, html, base);
+        let across = if mask & 1 == 0 { 47..75 } else { 68..78 };
+        let down = if mask & 2 == 0 { 20..32 } else { 29..37 };
+        for (i, pixel) in frame.rgba.chunks_exact(4).enumerate() {
+            let (x, y) = ((i % 96) as u16, (i / 96) as u16);
+            let inside = across.contains(&x) && down.contains(&y);
+            let expected = if inside { [0, 0, 255, 255] } else { [255; 4] };
+            assert_eq!(pixel, expected, "mask {mask} at {x},{y}");
+            assert_eq!(frame.hit_test(x, y), inside.then_some("card"));
         }
     }
 }

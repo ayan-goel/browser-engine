@@ -8,6 +8,29 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Logical sizes and insets
+
+**2026-12-26 · Revision 1.20 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+Relative items at `13adabd1` passed Linux verification with 1,805 Rust
+results, none ignored, 592 CSS cases and 349 documents. Mac verification
+of the preceding integration remains open.
+
+[ADR 268](decisions/268-logical-sizing.md) shares physical declaration
+slots to preserve order when both spellings address one edge. This
+avoids a second cascade pass but assumes horizontal left-to-right flow.
+The previously unsupported ten-pixel maximum inline size now has its
+own positive test. Unknown names and malformed limits remain inert.
+
+Three native tests first failed, including a link with zero area when
+the expected size was 80 × 30. The new sizing cases and the logical
+edge, variable and relative block suites then passed. A separate Linux
+Chrome comparison found no differences over 1/64 CSS px in x, y, width
+or height for 1,440 synthetic links. Six horizontal and five vertical
+inset rules crossed three box models and four size choices on each
+axis. The tolerance accounts for fractional layout units. Isolated and
+full checks remain open. Public loading stays off.
+
 ## Relative item paint checks
 
 **2026-12-26 · Revision 1.19.1 · M4, M6 · R08–R09, S03, V01**

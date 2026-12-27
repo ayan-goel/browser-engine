@@ -53,6 +53,9 @@ select one physical side or an ordered [pair](../../crates/engine/src/css/edges.
 before the cascade. Rollback restores element defaults only on winning
 sides. The existing accessors expose all four computed values in
 physical order. See [ADR 199](../decisions/199-logical-edges.md).
+[Logical sizes](../../crates/engine/src/css/declaration/property.rs)
+share the physical dimension and limit slots. [Insets](../../crates/engine/src/css/sticky.rs)
+reuse the same side mapping as margins. See [ADR 268](../decisions/268-logical-sizing.md).
 [Box sizing](../../crates/engine/src/css/box_sizing.rs) converts declared
 dimensions to content dimensions for layout and known query widths.
 The [unit tags](../../crates/engine/src/css/lengths.rs) share one byte for

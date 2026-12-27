@@ -38,3 +38,5 @@ separate from pinned CSS and [check](../verification/rendering.md#logical-edges)
 guest replies and link boundaries independently. To restore the earlier
 subset, revert the parsing, rollback handling and local controls together
 and rebuild the guest. No persisted data, permission or gate changes.
+
+[ADR 268](268-logical-sizing.md) extends the horizontal mapping to sizes and insets.

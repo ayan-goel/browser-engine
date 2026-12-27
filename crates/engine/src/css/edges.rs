@@ -56,6 +56,40 @@ pub(super) fn side(name: &str) -> Option<usize> {
         .position(|&s| name == s)
 }
 
+// Only horizontal LTR is supported. Map before cascading so physical
+// longhands can independently override the start or end of a pair.
+pub(super) enum Target {
+    All,
+    One(usize),
+    Pair([usize; 2]),
+}
+
+impl Target {
+    pub fn logical(suffix: &str) -> Option<Self> {
+        Some(match suffix {
+            "inline" => Self::Pair([3, 1]),
+            "block" => Self::Pair([0, 2]),
+            "inline-start" => Self::One(3),
+            "inline-end" => Self::One(1),
+            "block-start" => Self::One(0),
+            "block-end" => Self::One(2),
+            _ => return None,
+        })
+    }
+
+    pub fn parse<T: Copy>(
+        self,
+        values: &[Token<'_>],
+        parse: impl Fn(&[Token<'_>]) -> Option<T>,
+    ) -> Option<Sides<T>> {
+        match self {
+            Self::All => Sides::parse(None, values, parse),
+            Self::One(i) => Sides::parse(Some(i), values, parse),
+            Self::Pair(indices) => Sides::pair(indices, values, parse),
+        }
+    }
+}
+
 // Preserve which sides were omitted. Otherwise a single longhand could
 // accidentally replace higher-priority declarations on three other sides.
 pub(super) enum Sides<T> {
@@ -95,7 +129,7 @@ impl<T: Copy> Sides<T> {
         }))
     }
 
-    pub fn pair(
+    fn pair(
         indices: [usize; 2],
         tokens: &[Token<'_>],
         parse: impl Fn(&[Token<'_>]) -> Option<T>,

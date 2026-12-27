@@ -43,6 +43,17 @@ pub(super) enum Property {
 }
 
 pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
+    // Horizontal LTR fixes both axes. Use the physical parser now so
+    // declaration order and variable fallback share one winning slot.
+    let name = match name {
+        "inline-size" => "width",
+        "block-size" => "height",
+        "min-inline-size" => "min-width",
+        "min-block-size" => "min-height",
+        "max-inline-size" => "max-width",
+        "max-block-size" => "max-height",
+        name => name,
+    };
     if let Some(value) = ua::Revert::parse(name, values) {
         return Some(Property::Revert(value));
     }
@@ -57,6 +68,7 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         "top" | "right" | "bottom" | "left" | "inset" | "z-index" => {
             Property::Sticky(sticky::Property::parse(name, values)?)
         }
+        key if key.starts_with("inset-") => Property::Sticky(sticky::Property::parse(key, values)?),
         "min-width" | "max-width" | "min-height" | "max-height" => {
             Property::Limit(limits::Property::parse(name, values)?)
         }

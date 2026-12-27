@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.19.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.20 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -679,6 +679,12 @@ owner and the ordinary service builds separate.
   block to top then bottom. Apply one value to both ends or two in order.
   Reject invalid lists as a unit. Share physical side priority, CSS-wide
   resets and used lengths. Keep RTL and vertical writing out of scope.
+  Map [logical sizes and insets](docs/decisions/268-logical-sizing.md)
+  in the same horizontal LTR flow. Share width and height slots with
+  `inline-size` and `block-size`, including min and max limits. Use
+  the corresponding physical grammars. Apply `inset-inline` and
+  `inset-block` as one or two offsets, and each start or end longhand
+  as one. Preserve priority across physical and logical spellings.
   Inherit [text-align](docs/decisions/189-text-align.md) in styled fixtures.
   Retain start (initial), left, center, right and end as distinct values
   through `Computed::text_align()`. Ignore unsupported declarations as a unit.
@@ -1610,6 +1616,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.20 | 2026-12-26 | [Logical sizes and insets](docs/progress.md#logical-sizes-and-insets) size and position horizontal LTR boxes through their physical cascade slots (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.19.1 | 2026-12-26 | [Relative item paint checks](docs/progress.md#relative-item-paint-checks) measure both cancellation points after final card placement (M4, M6, R08–R09, S03, V01). |
 | 1.19 | 2026-12-26 | [Relative items](docs/progress.md#relative-items) keep badges and links on flex and grid cards after alignment (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.18.1 | 2026-12-26 | [Absolute inset paint checks](docs/progress.md#absolute-inset-paint-checks) measure both cancellation points for independent job placement (M4, M6, R08–R09, S03, V01). |
