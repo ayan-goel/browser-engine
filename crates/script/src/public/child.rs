@@ -4,8 +4,9 @@ use super::{Page, check_pixels};
 use crate::{handoff::PendingFrame, wire::HEADER};
 use std::{
     io::Read,
+    os::fd::OwnedFd,
     os::unix::process::ExitStatusExt,
-    process::{ChildStdin, Command, Stdio},
+    process::{ChildStdin, ChildStdout, Command, Stdio},
     sync::mpsc,
     thread,
     time::{Duration, Instant},
@@ -16,6 +17,7 @@ pub(super) enum Point {
     Refusal,
     BeforeSend,
     DuringSend,
+    DuringReply,
     BeforeRelease,
     Success([u8; 4]),
 }
@@ -34,9 +36,9 @@ enum ResultFrame {
 fn exchange(
     mut page: Page,
     point: Point,
-    mut stdout: impl Read,
+    mut stdout: ChildStdout,
     mut stdin: ChildStdin,
-    stop: mpsc::SyncSender<ChildStdin>,
+    stop: mpsc::SyncSender<OwnedFd>,
     deadline: Instant,
 ) -> ResultFrame {
     let mut ready = [0; HEADER];
@@ -68,7 +70,7 @@ fn exchange(
         page.broker.close(page.id).unwrap();
         // Keep the request open until the owner stops the worker. A
         // normal exit on truncated EOF would not exercise forced stop.
-        stop.send(stdin).unwrap();
+        stop.send(stdin.into()).unwrap();
         assert_eq!(stdout.read(&mut [0]).unwrap(), 0);
         return ResultFrame::Stopped;
     }
@@ -77,7 +79,26 @@ fn exchange(
         .offer
         .send_while(&page.broker, &ready, stdin, |_| Instant::now() < deadline)
         .unwrap();
-    let frame = awaiting.read(stdout).unwrap();
+    if matches!(point, Point::DuringReply) {
+        let mut cut = None;
+        let frame = awaiting.read_while(&mut stdout, |received| {
+            if received >= HEADER + 65536 {
+                cut = Some(received);
+                return false;
+            }
+            Instant::now() < deadline
+        });
+        assert_eq!(cut, Some(HEADER + 65536));
+        assert!(frame.is_none());
+        page.broker.close(page.id).unwrap();
+        // Retain the read end until the measured wait. Closing it here
+        // could make the writer exit on a broken pipe before Stop.
+        stop.send(stdout.into()).unwrap();
+        return ResultFrame::Stopped;
+    }
+    let frame = awaiting
+        .read_while(stdout, |_| Instant::now() < deadline)
+        .unwrap();
     if matches!(point, Point::BeforeRelease) {
         page.broker.close(page.id).unwrap();
     }
@@ -123,10 +144,10 @@ pub(super) fn exercise(page: Page, point: Point) {
         assert_eq!(stderr.read(&mut [0]).unwrap(), 0, "unexpected diagnostic");
         let _ = tx.send(received);
     });
-    let held = matches!(point, Point::DuringSend).then(|| {
+    let held = matches!(point, Point::DuringSend | Point::DuringReply).then(|| {
         let pipe = partial
             .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-            .expect("missing partial request");
+            .expect("missing partial transfer");
         owner.child().kill().unwrap();
         pipe
     });
@@ -137,7 +158,7 @@ pub(super) fn exercise(page: Page, point: Point) {
     let status = owner.measured_status(deadline);
     drop(held);
     match (point, result) {
-        (Point::DuringSend, ResultFrame::Stopped) => {
+        (Point::DuringSend | Point::DuringReply, ResultFrame::Stopped) => {
             assert_eq!(status.signal(), Some(libc::SIGKILL))
         }
         (Point::Refusal, ResultFrame::NoReady) => assert_eq!(status.code(), Some(20)),

@@ -43,6 +43,20 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Stopping an inline reply
+
+Run `cargo test -p script --locked --offline --test inline_handoff`
+in both profiles. The [receiver cases](../../crates/script/tests/inline_handoff/frames.rs)
+split reads at 13 bytes. Check the exact consumed prefix at stops in
+the header, inside the pixels and before EOF. Require cancellation
+during EOF to suppress even a complete surface. Compare all pixels
+and the largest requested read in a successful transfer.
+
+On Apple Silicon the [pipeline recipe](#inline-script-pipeline) must
+also stop a signed worker during a 4 MiB reply. Keep the reader open
+after 65,536 pixel bytes, require signal 9 and measured exit, then
+check a clean subsequent frame.
+
 ## Stopping an inline opening
 
 Run `cargo test -p script --locked --offline --test inline_handoff`

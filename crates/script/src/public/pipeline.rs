@@ -37,14 +37,19 @@ struct Page {
 }
 
 fn prepare(generation: u64, policy: &str) -> Option<Page> {
-    prepare_body(generation, policy, PAGE)
+    prepare_body(generation, policy, PAGE, (120, 80))
 }
 
-fn prepare_body(generation: u64, policy: &str, body: &str) -> Option<Page> {
+fn prepare_body(
+    generation: u64,
+    policy: &str,
+    body: &str,
+    (width, height): (u16, u16),
+) -> Option<Page> {
     let mut broker = Broker::public();
     let url = Url::parse("https://docs.example.org/fixture").unwrap();
     let request = broker.navigate(None, Intent::Live, url).unwrap();
-    let pending = Pending::new(View::new(1, generation, 120, 80, 1).unwrap(), request);
+    let pending = Pending::new(View::new(1, generation, width, height, 1).unwrap(), request);
     // Supply every byte and address directly. No resolver or socket.
     let ticket = broker.dispatch().unwrap().ticket;
     broker
@@ -104,6 +109,15 @@ fn only_a_confined_child_can_receive_an_opening() {
     // Keep a complete script in the first chunk. The receiver still
     // owes the entire declared document and EOF before it can run.
     let padded = format!("{PAGE}{}", " ".repeat(8192));
-    child::exercise(prepare_body(7, CASES[0].0, &padded).unwrap(), DuringSend);
-    child::exercise(prepare(8, CASES[3].0).unwrap(), Success([255; 4]));
+    child::exercise(
+        prepare_body(7, CASES[0].0, &padded, (120, 80)).unwrap(),
+        DuringSend,
+    );
+    // A 4 MiB surface exceeds the study pipe's buffering. Stop after
+    // the first 64 KiB while the writer still owes the rest.
+    child::exercise(
+        prepare_body(8, CASES[0].0, PAGE, (1024, 1024)).unwrap(),
+        DuringReply,
+    );
+    child::exercise(prepare(9, CASES[3].0).unwrap(), Success([255; 4]));
 }

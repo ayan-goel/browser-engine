@@ -42,3 +42,5 @@ command, network input, permission or change to the first trial.
 
 See [checks](../verification/script.md#stopping-an-inline-opening) and
 [results](../progress.md#stopping-an-inline-opening).
+
+[ADR 289](289-frame-stop.md) extends the cancellation study to partially read replies.

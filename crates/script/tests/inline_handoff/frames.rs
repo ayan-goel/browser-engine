@@ -56,3 +56,74 @@ fn frame_size_uses_device_pixels_and_is_bounded() {
         assert_eq!(&header[28..32], &(bytes as u32).to_le_bytes());
     }
 }
+
+struct Short<'a> {
+    bytes: &'a [u8],
+    largest: usize,
+    eof: bool,
+}
+
+impl std::io::Read for Short<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        self.largest = self.largest.max(buf.len());
+        let n = buf.len().min(13).min(self.bytes.len());
+        buf[..n].copy_from_slice(&self.bytes[..n]);
+        self.bytes = &self.bytes[n..];
+        self.eof = n == 0;
+        Ok(n)
+    }
+}
+
+#[test]
+fn frame_stop_after_short_reads_discards_every_partial_reply() {
+    for cut in [
+        0,
+        13,
+        HEADER,
+        HEADER + 13,
+        HEADER + 65536,
+        HEADER + 320 * 240 * 4,
+    ] {
+        let mut b = Broker::public();
+        let (_, awaiting, bytes) = sent(&mut b);
+        let mut input = Short {
+            bytes: &bytes,
+            largest: 0,
+            eof: false,
+        };
+        assert!(awaiting.read_while(&mut input, |n| n < cut).is_none());
+        assert_eq!(input.bytes.len(), bytes.len() - cut);
+        assert!(!input.eof);
+    }
+}
+
+#[test]
+fn frame_stop_during_eof_still_refuses_a_complete_frame() {
+    let mut b = Broker::public();
+    let (_, awaiting, bytes) = sent(&mut b);
+    let mut input = Short {
+        bytes: &bytes,
+        largest: 0,
+        eof: false,
+    };
+    let mut end = false;
+    let frame = awaiting.read_while(&mut input, |n| {
+        n != bytes.len() || !std::mem::replace(&mut end, true)
+    });
+    assert!(input.eof && frame.is_none());
+}
+
+#[test]
+fn frame_chunks_preserve_all_pixels_after_short_reads() {
+    let mut b = Broker::public();
+    let (_, awaiting, bytes) = sent(&mut b);
+    let mut input = Short {
+        bytes: &bytes,
+        largest: 0,
+        eof: false,
+    };
+    let frame = awaiting.read(&mut input).unwrap();
+    assert!(input.eof && input.largest <= 65536);
+    let pixels = frame.release(&b, ExitStatus::from_raw(0)).unwrap();
+    assert!(pixels == bytes[HEADER..]);
+}

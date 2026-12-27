@@ -8,6 +8,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Stopping an inline reply
+
+**2026-12-27 · Revision 1.41 · M5 · J01–J03, S02–S03, V01–V04**
+
+The document events tree at `39169149` passed all 39 Mac stages
+with 1,891 Rust results, none ignored. The source tree matched Linux
+and the signed inventory matched all five roles, the lock and the
+renderer. The sandbox container list was unchanged. At `ae80a100`
+Linux passed 1,856 Rust checks, 592 CSS vectors, 370 documents and
+24 reserved worker cases. The Mac run for that revision is underway.
+
+[ADR 289](decisions/289-frame-stop.md) trades additional reads for
+cancellation checks during frame receipt. Keeping the reader open
+distinguishes a forced stop from a broken pipe. Three controls failed
+with only an initial cancellation check. All 18 [handoff tests](verification/script.md#stopping-an-inline-reply)
+passed on Linux debug and release, along with targeted Clippy. Full
+suites and the signed partial reply case remain open. No public page
+or permission is involved.
+
 ## Stopping an inline opening
 
 **2026-12-27 · Revision 1.40 · M5 · J01–J03, S02–S03, V01–V04**

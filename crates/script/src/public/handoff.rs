@@ -127,15 +127,27 @@ pub struct PendingFrame {
 }
 
 impl Awaiting {
-    pub fn read(self, mut input: impl Read) -> Option<PendingFrame> {
+    pub fn read(self, input: impl Read) -> Option<PendingFrame> {
+        self.read_while(input, |_| true)
+    }
+
+    pub fn read_while(
+        self,
+        mut input: impl Read,
+        mut active: impl FnMut(usize) -> bool,
+    ) -> Option<PendingFrame> {
         let mut header = [0; HEADER];
-        input.read_exact(&mut header).ok()?;
-        if header != self.binding.frame_header() {
+        fill(&mut input, &mut header, 0, &mut active)?;
+        // Never allocate a surface from a stale or unverified header.
+        if header != self.binding.frame_header() || !active(HEADER) {
             return None;
         }
         let mut pixels = vec![0; self.binding.pixel_bytes()];
-        input.read_exact(&mut pixels).ok()?;
-        if input.read(&mut [0]).ok()? != 0 {
+        fill(&mut input, &mut pixels, HEADER, &mut active)?;
+        // EOF can block after the last pixel. Check the operation again
+        // before creating anything that can later release the surface.
+        let total = HEADER + pixels.len();
+        if !active(total) || input.read(&mut [0]).ok()? != 0 || !active(total) {
             return None;
         }
         Some(PendingFrame {
@@ -143,6 +155,30 @@ impl Awaiting {
             pixels,
         })
     }
+}
+
+fn fill(
+    input: &mut impl Read,
+    bytes: &mut [u8],
+    mut count: usize,
+    active: &mut impl FnMut(usize) -> bool,
+) -> Option<()> {
+    // One check per 64 KiB at most, or sooner on a short read. This
+    // costs 256 checks on a full 16 MiB frame even with a fast reader.
+    for mut chunk in bytes.chunks_mut(64 * 1024) {
+        while !chunk.is_empty() {
+            if !active(count) {
+                return None;
+            }
+            let n = input.read(chunk).ok()?;
+            if n == 0 || n > chunk.len() {
+                return None;
+            }
+            count += n;
+            chunk = &mut chunk[n..];
+        }
+    }
+    Some(())
 }
 
 impl PendingFrame {
