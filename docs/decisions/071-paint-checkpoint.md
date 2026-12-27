@@ -220,6 +220,13 @@ v4 at 1,000-unit intervals. Maximize the smaller of the colored prefix
 and remaining white suffix. Use 7,433,000 for v2 and 7,450,000 for v4.
 Preserve the 5,000-unit second slice, signed single attempt and limits.
 
+[Item ordering](../progress.md#item-order-paint-observations) also moved
+both positions past the ordinary diagnostic range. On Linux the same
+isolated host measured growing pairs at 1,000-unit steps from 7,138,000
+through 7,148,000 for v2 and 7,155,000 through 7,165,000 for v4. The
+largest smaller margin again selects the interior positions, 7,145,000
+and 7,162,000. Keep all surface checks and the 5,000-unit second slice.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

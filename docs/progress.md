@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Item order paint observations
+
+**2026-12-26 · Revision 1.16.1 · M4, M6 · R08–R09, S03, V01**
+
+At `f198ff2` the 598 engine unit tests, 62 targeted layout tests,
+19 isolated tests and targeted Clippy passed on Linux. Both fixed
+paint observations missed the diagnostic window. A disposable host
+located the new [interior samples](decisions/071-paint-checkpoint.md)
+on the unchanged guest. V2 advanced from 21,120 to 53,760 body pixels
+and v4 from 20,800 to 53,440. The seven release unit checks passed.
+The negative copy shifted 12,000 units later failed exactly the two
+paint tests. Both full suites and the Mac projection checks remain open.
+
 ## Item order
 
 **2026-12-26 · Revision 1.16 · M6 · R05–R06, R08–R09, B04–B05, X1, S03, V01–V04**

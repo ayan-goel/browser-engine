@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.16 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.16.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1590,6 +1590,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.16.1 | 2026-12-26 | [Item order paint observations](docs/progress.md#item-order-paint-observations) measure both stops inside the updated guest fill (M4, M6, R08–R09, S03, V01). |
 | 1.16 | 2026-12-26 | [Item order](docs/progress.md#item-order) places and paints flex and grid items independently of reading order (M6, R05–R06, R08–R09, B04–B05, X1, S03, V01–V04). |
 | 1.15.1 | 2026-12-26 | [Ratio paint observations](docs/progress.md#ratio-paint-observations) locate the two growing fills for the updated renderer (M4, M6, R08–R09, S03, V01). |
 | 1.15 | 2026-12-26 | [Preferred aspect ratios](docs/progress.md#preferred-aspect-ratios) reserve space on cards and pictures before and after decoding (M6, R05–R09, X1, S03, V01–V04). |
