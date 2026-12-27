@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.33 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.33.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1713,6 +1713,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.33.1 | 2026-12-27 | [Startup timer results](docs/progress.md#startup-timer-results) compare the earlier and updated reserved worker at the firing limit (M5, J01–J03, S03, V01–V04). |
 | 1.33 | 2026-12-27 | [Inline startup timers](docs/progress.md#inline-startup-timers) run tasks due at virtual time zero before the one-shot frame (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |
 | 1.32 | 2026-12-27 | [Trial evidence lifetime](docs/progress.md#trial-evidence-lifetime) checks the remaining signed lifetime at build and manual confirmation (M4, F03, S03–S04, V01–V04). |
 | 1.31 | 2026-12-27 | [Signed network build inventory](docs/progress.md#signed-network-build-inventory) checks the five signed files and embedded renderer on the offline sockets variant (M4, A03, S01–S04, V01–V04). |

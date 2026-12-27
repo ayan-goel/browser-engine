@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Startup timer results
+
+**2026-12-27 · Revision 1.33.1 · M5 · J01–J03, S03, V01–V04**
+
+The three new [startup cases](verification/script.md#inline-startup-timers)
+failed with the earlier worker and passed with the change at `a6d6afd7`.
+Both runs used the same tests and reserved VM sources. At 999 and
+1,000 firings the entire frame was red. Firing 1,001 was refused with
+no frame. The task sequence matched the static ABCDEFG frame and the
+later callback stayed pending. All ten reserved Linux release tests
+and worker Clippy passed. Full verification and signed Mac results are
+still open. Public execution remains disabled.
+
 ## Inline startup timers
 
 **2026-12-27 · Revision 1.33 · M5 · J01–J03, R03, R08–R09, S01–S04, V01–V04**
