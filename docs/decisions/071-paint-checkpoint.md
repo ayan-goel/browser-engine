@@ -252,6 +252,12 @@ sides. V2 at 7,135,000 and v4 at 7,152,000 each left over 19,000
 untouched pixels after the same second slice. The signed study still
 has one fixed attempt.
 
+[Logical sizing](../progress.md#logical-sizing-paint-checks) moved
+both fills beyond the nearby search. Repeating the independent offline
+measurements above placed v2 at 7,254,000 and v4 at 7,271,000. Each
+pair leaves over 21,000 pixels on both sides of the measurement.
+Keep both packets, the second slice and the single signed attempt fixed.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

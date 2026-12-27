@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Logical sizing paint checks
+
+**2026-12-26 · Revision 1.20.1 · M4, M6 · R08–R09, S03, V01**
+
+At `dc9e187c`, 600 engine unit tests, 41 layout checks, 14 isolated
+tests and targeted Clippy passed on Linux. Both prior paint pauses
+missed the fill. The independent measurements in
+[ADR 071](decisions/071-paint-checkpoint.md) yielded 22,400 then
+55,040 painted pixels for v2 and 22,080 then 54,720 for v4.
+All seven release unit checks passed. Delaying both first pauses by
+12,000 units in a disposable build failed exactly those two controls.
+Full Linux and Mac checks remain open. Public loading stays off.
+
 ## Logical sizes and insets
 
 **2026-12-26 · Revision 1.20 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
