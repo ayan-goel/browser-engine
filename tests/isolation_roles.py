@@ -37,7 +37,7 @@ def check_graph(workspace, package, expected, *, target=MAC, features="", edges=
                          f"unexpected {sorted(actual - wanted)}")
 
     names = {name for name, _ in resolved}
-    restricted = {"wasmi", "rustls", "rcgen", "rquickjs", "rquickjs-sys"}
+    restricted = {"wasmi", "rustls", "rcgen", "rquickjs", "rquickjs-core", "rquickjs-sys"}
     if names & restricted != set(allowed):
         raise SystemExit(f"{package} ({edges}) unexpected runtime or peer set {sorted(names & restricted)}")
 
@@ -48,6 +48,19 @@ def check_grants(path, expected):
     values = plistlib.loads(path.read_bytes())
     if set(values) != expected or any(value is not True for value in values.values()):
         raise SystemExit(f"Unexpected sandbox grants in {path}")
+
+
+def check_inline_target(packages):
+    # A normal build must never select the reserved worker by default.
+    targets = [(p["name"], t) for p in packages for t in p["targets"]
+               if t["name"] == "inline-page" or Path(t["src_path"]).name == "inline_page.rs"]
+    if len(targets) != 1:
+        raise SystemExit("missing or ambiguous inline worker")
+    package, target = targets[0]
+    if (package != "script" or target["name"] != "inline-page" or target["kind"] != ["bin"]
+            or Path(target["src_path"]) != Path("crates/script/src/inline_page.rs").resolve()
+            or target.get("required-features") != ["reserved-vm"]):
+        raise SystemExit("unexpected inline worker target")
 
 
 def main():
@@ -62,9 +75,16 @@ def main():
     check_graph(workspace, "isolator", "isolator:embedded", features="embedded", allowed={"wasmi"})
     check_graph(workspace, "render-module", "render-module protocol engine inflate", target=GUEST)
 
+    check_inline_target(metadata["packages"])
+    runtime = {"rquickjs", "rquickjs-core", "rquickjs-sys"}
+    check_graph(workspace, "script", "script engine resources inflate", allowed=runtime)
+    check_graph(workspace, "script", "script:reserved-vm engine resources inflate",
+                features="reserved-vm", allowed=runtime)
+
     host = Path("crates/platform-macos")
     sandbox = {"com.apple.security.app-sandbox"}
     check_grants(host / "Bundle/Browser.entitlements", sandbox)
+    check_grants(Path("crates/script/macos/Worker.entitlements"), sandbox)
     # One owner-approved host grant. Its service and worker reuse the plain
     # sandbox files checked here, so neither can gain the file right.
     check_grants(host / "LocalFile/Host.entitlements",

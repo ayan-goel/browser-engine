@@ -68,3 +68,5 @@ See [checks](../verification/script.md#one-shot-script-worker) and
 [ADR 281](281-inline-startup-timers.md) admits callbacks due at virtual time zero before painting. Later deadlines still retire.
 
 [ADR 292](292-inline-streams.md) also checks all three standard endpoints in the worker before readiness.
+
+[ADR 293](293-static-script-guard.md) checks for accidental inclusion of the script bindings in the static trial.

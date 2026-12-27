@@ -24,6 +24,7 @@ export CARGO_TARGET_DIR="$work/target"
 set -- --locked --offline --release -p script --features reserved-vm --bin inline-page
 cargo clippy "$@" -- -D warnings
 cargo build "$@"
+python3 -B tests/inline-script/inline_payload.py "$work/target/release/inline-page"
 if test "$(uname -s)" = Linux; then
     # The actual worker must refuse Linux before announcing readiness.
     # Only compiled unit cases below exercise the VM without a Mac launch.

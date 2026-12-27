@@ -368,13 +368,19 @@ integrity checks separate.
 
 ## M5 · Offline interaction
 
-The owner approved public JavaScript on 2026-12-26. The
-[response policy](decisions/272-inline-script-policy.md) is the first
-offline check only. The public script path remains closed pending
-document policy, a bound protocol, a reserved VM, signed confinement,
-S1–S3 on that path and review of the actual build. No local-file or
-fixture result substitutes for those checks. The first load remains
-static and still needs final approval of the page and build.
+The owner approved public JavaScript on 2026-12-26. The first load
+remains [static](decisions/293-static-script-guard.md) and needs final
+approval of the exact page and build. All public execution stays off.
+
+| Gate | Offline study | Still required for public scripts |
+| --- | --- | --- |
+| S1 | [Signed worker](verification/script.md#signed-inline-worker-study), [running identity](verification/script.md#inline-worker-identity), [launch pipes](verification/script.md#inline-pipe-inheritance) and [stream checks](verification/script.md#inline-stream-checks) | Authenticate the actual sender and worker on the browser route. Repeat denials and verify storage isolation on the final signed build. |
+| S2 | [Policy](decisions/272-inline-script-policy.md), [document](decisions/273-script-document.md), [handoff](verification/script.md#inline-script-handoff) and [destination](verification/script.md#inline-frame-destination) | Bind the real policy source to private endpoints. Verify stale replies, authority and host state on rejection through the actual owner. |
+| S3 | [Reserved VM](decisions/224-vm-queue.md), [terminal usage](verification/script.md#inline-worker-accounting), stop during [opening](verification/script.md#stopping-an-inline-opening) and [reply](verification/script.md#stopping-an-inline-reply) | Verify live and combined limits, cancellation, caller loss and recovery in the intended application. |
+
+These are study procedures. See the [progress log](progress.md) for
+the actual trees tested. The signed study uses synthetic documents
+and an ad hoc identity. It does not establish production launch.
 
 Ayan approved a [read-only local file grant](decisions/235-local-file.md)
 on 2026-12-23. It covers one HTML file he picks and nothing else. It does

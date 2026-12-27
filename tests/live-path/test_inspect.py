@@ -8,6 +8,25 @@ NAME = "local.browser-engine.livepath"
 
 
 class Inspect(unittest.TestCase):
+    def test_static_roles_refuse_either_worker_binding(self):
+        markers = bundle.inline_payload.MARKERS
+        bundle.inline_payload.require_worker(b"".join(markers))
+        for i, marker in enumerate(markers):
+            with self.assertRaises(SystemExit):
+                bundle.inline_payload.require_worker(b"".join(markers[:i] + markers[i + 1:]))
+            for child in ("replies", "sockets", "access"):
+                for role in bundle.roles(Path("a"), NAME, child, False):
+                    data = bundle.MARK if role == "child" and child == "sockets" else b""
+                    bundle.check_code(role, child, data)
+                    with self.subTest(role=role, child=child, i=i), self.assertRaises(SystemExit):
+                        bundle.check_code(role, child, data + marker)
+
+    def test_socket_code_stays_exclusive_to_the_selected_child(self):
+        for role in bundle.roles(Path("a"), NAME, "sockets", True):
+            wrong = b"" if role == "child" else bundle.MARK
+            with self.assertRaises(SystemExit):
+                bundle.check_code(role, "sockets", wrong)
+
     def test_only_a_trial_broker_may_hold_the_network_grant(self):
         for child in ("replies", "sockets", "access"):
             for role, (_, _, name, grants) in bundle.roles(Path("a"), NAME, child, False).items():

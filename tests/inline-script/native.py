@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 from channel import Binding, CheckError, exchange
+from inline_payload import require_worker
 from streams import refusals
 
 
@@ -40,6 +41,7 @@ def verify(app):
         if (not line.strip().startswith(("/usr/lib/", "/System/Library/"))
                 or any(name in line for name in ("WebKit", "JavaScriptCore", "WebCore"))):
             raise CheckError("worker linkage")
+    require_worker(binary.read_bytes())
     return binary, worker_hash(fields)
 
 

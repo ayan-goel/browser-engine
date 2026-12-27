@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Static trial script exclusion
+
+**2026-12-27 · Revision 1.45 · M4, M5 · J01–J03, S01–S04, V01–V04**
+
+At `2df4d623` Linux passed 1,864 Rust checks, 592 CSS vectors,
+374 documents, 30 reserved worker tests and all nine invalid stream
+controls. The Linux worker also refused proper pipes at its separate
+sandbox check. Signed stream tests remain open.
+
+[ADR 293](decisions/293-static-script-guard.md) checks the current
+embedded bindings alongside the list of programs. This catches
+binding code inside a named role but depends on the current source
+fragments. All 30 synthetic insertions passed the old inspection
+and were refused by the revised one. The two role tests, six inspection
+tests and six inventory tests passed in both Python modes. Full worker
+and signed artifact checks remain open. The first trial stays static.
+
 ## Inline stream checks
 
 **2026-12-27 · Revision 1.44 · M5 · J01–J03, S01–S03, V01–V04**

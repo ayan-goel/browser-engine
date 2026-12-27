@@ -273,6 +273,7 @@
 | [290 · A destination for each inline frame](290-inline-destination.md) | Offline study | M5, J01–J03, S02–S03, V01–V04, retire transfers and reject stale pixels across view replacement |
 | [291 · Three dedicated pipes per script study child](291-inline-pipes.md) | Offline study | M5, J01–J03, S01–S03, V01–V04, explicit stream inheritance and exclusive wait ownership |
 | [292 · Inspect standard streams before inline readiness](292-inline-streams.md) | Offline study | M5, J01–J03, S01–S03, V01–V04, check FIFO type, blocking mode and direction before readiness |
+| [293 · Keep inline script code out of the static trial](293-static-script-guard.md) | Offline checks | M4, M5, J01–J03, S01–S04, V01–V04, reserved target and five-role exclusion checks |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

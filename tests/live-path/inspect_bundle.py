@@ -5,6 +5,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "inline-script"))
+import inline_payload  # noqa: E402
+
 SANDBOX = "com.apple.security.app-sandbox"
 INHERIT = "com.apple.security.inherit"
 CLIENT = "com.apple.security.network.client"
@@ -69,6 +72,15 @@ def pins(infos, hashes):
         raise SystemExit("a service belongs to another build")
 
 
+def check_code(role, child, data):
+    # INVARIANT: the first trial is static even in a sockets build.
+    # Reject either binding independently of the executable filename.
+    if any(marker in data for marker in inline_payload.MARKERS):
+        raise SystemExit(f"{role} contains script bindings")
+    if (MARK in data) is not (role == "child" and child == "sockets"):
+        raise SystemExit(f"{role} socket code")
+
+
 def inspect(app, identifier, child, trial):
     table = roles(app, identifier, child, trial)
     programs = {path for path in app.rglob("MacOS/*")}
@@ -85,8 +97,7 @@ def inspect(app, identifier, child, trial):
         if bundle:
             infos[role] = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
         # Socket code belongs to one program of one variant and nowhere else.
-        if (MARK in binary.read_bytes()) is not (role == "child" and child == "sockets"):
-            raise SystemExit(f"{role} socket code")
+        check_code(role, child, binary.read_bytes())
         linked = subprocess.run(["otool", "-L", binary], check=True, capture_output=True, text=True).stdout
         for line in linked.splitlines()[1:]:
             if not line.strip().startswith(("/usr/lib/", "/System/Library/")) or "WebKit" in line:

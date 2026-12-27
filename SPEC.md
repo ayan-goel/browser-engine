@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.44 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.45 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1515,6 +1515,12 @@ write-only reply and diagnostics. Refuse missing evidence or a mismatch
 without reading the opening or starting the VM. These checks cannot
 establish the identity of the other endpoints.
 
+Keep the [static trial separate from script studies](docs/decisions/293-static-script-guard.md).
+Check the reserved worker target, dependencies and grants independently.
+Require recognizable DOM binding code in the study executable and reject
+it in any of the five signed static roles. These regression checks do
+not grant authority to launch either path.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1780,6 +1786,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.45 | 2026-12-27 | [Static trial script exclusion](docs/progress.md#static-trial-script-exclusion) checks the study target, grant and compiled bindings against the five static roles (M4, M5, J01–J03, S01–S04, V01–V04). |
 | 1.44 | 2026-12-27 | [Inline stream checks](docs/progress.md#inline-stream-checks) reject invalid standard stream types, access modes and nonblocking endpoints before worker readiness (M5, J01–J03, S01–S03, V01–V04). |
 | 1.43 | 2026-12-27 | [Inline pipe inheritance](docs/progress.md#inline-pipe-inheritance) limits each study child to its three dedicated streams at launch (M5, J01–J03, S01–S03, V01–V04). |
 | 1.42 | 2026-12-27 | [Inline frame destination](docs/progress.md#inline-frame-destination) rejects stale view transfers and cross-view release even when all numeric fields match (M5, J01–J03, S02–S03, V01–V04). |

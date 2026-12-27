@@ -132,3 +132,5 @@ allows one named grant file instead of none.
 - N2, N3 and the gates stay open until they pass on the final build.
 
 [ADR 278](278-trial-identity.md) requires the full app signing digest and another inspection after confirmation.
+
+[ADR 293](293-static-script-guard.md) checks for accidental inclusion of the script bindings in the static trial.

@@ -43,6 +43,22 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Static trial script exclusion
+
+Run `make check`. The [role checks](../../tests/isolation_roles.py)
+compare the default and reserved script configurations separately.
+The [portable controls](../../tests/test_isolation_roles.py) alter target
+metadata, feature selection and dependencies. The [bundle tests](../../tests/live-path/test_inspect.py)
+place each binding separately in all five synthetic roles with each
+of three child choices. All 30 combinations must fail inspection.
+
+Run the [pipeline recipe](#inline-script-pipeline) and require both
+[embedded fragments](../../tests/inline-script/inline_payload.py)
+in its release executable. On Apple Silicon repeat in the signed
+study worker and require neither in any signed static role during
+the [trial app checks](shell.md#trial-app-checks). The ordinary
+offline checks do not build or open a live trial.
+
 ## Inline stream checks
 
 Run the [pipeline recipe](#inline-script-pipeline). Require the
