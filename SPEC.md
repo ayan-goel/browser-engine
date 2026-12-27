@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.24 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.24.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1649,6 +1649,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.24.1 | 2026-12-27 | [Legacy header check](docs/progress.md#legacy-header-check) verifies the static renderer guard and legacy CSP refusal together (M4, M5, F02, J01, S01, V01). |
 | 1.24 | 2026-12-26 | [Inline script policy](docs/progress.md#inline-script-policy) records public script approval and tests response restrictions offline (M4, M5, F01–F04, J01–J03, S01–S04, V01–V04). |
 | 1.23.1 | 2026-12-26 | [Responsive limit paint checks](docs/progress.md#responsive-limit-paint-checks) verify both cancellation points after sharing the limit parser (M4, M6, R08–R09, S03, V01). |
 | 1.23 | 2026-12-26 | [Responsive box limits](docs/progress.md#responsive-box-limits) apply size comparisons to minimums and maximums (M6, X1, R05–R06, R08–R09, S03, V01–V04). |

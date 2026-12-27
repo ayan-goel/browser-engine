@@ -92,8 +92,8 @@ fn every_header_can_veto_but_no_style_permission_can_grant_scripts() {
     for field in [
         "Integrity-Policy: blocked-destinations=(script)",
         "Content-Security-Policy: script-src 'none'",
-        "X-Content-Security-Policy: script-src 'none'",
-        "X-WebKit-CSP: script-src 'none'",
+        "X-CONTENT-Security-Policy: script-src 'none'",
+        "x-webkit-csp: script-src 'none'",
     ] {
         for fields in [
             format!("{field}\r\nContent-Security-Policy: script-src 'unsafe-inline'\r\n"),

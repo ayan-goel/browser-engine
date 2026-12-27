@@ -8,6 +8,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Legacy header check
+
+**2026-12-27 · Revision 1.24.1 · M4, M5 · F02, J01, S01, V01**
+
+All 1,834 Linux Rust results passed at `cbea0acf`. The separate
+[single-engine check](../tests/single-engine.sh) flagged the spelling
+of a legacy CSP header in the synthetic input. HTTP field names are
+case insensitive. Use lowercase for that field and mixed case for
+the other legacy policy. Both still require refusal. The unchanged
+source guard and all five [header tests](../crates/resources/tests/inline_script_policy.rs)
+passed in the targeted run, with both Rust profiles exercised.
+Full Linux and Mac verification remain open. No public load or script
+execution was enabled.
+
 ## Inline script policy
 
 **2026-12-26 · Revision 1.24 · M4, M5 · F01–F04, J01–J03, S01–S04, V01–V04**
