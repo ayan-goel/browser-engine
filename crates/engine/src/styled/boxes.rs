@@ -22,6 +22,7 @@ pub(super) struct BoxStart {
     pub width: f64,
     // The last margin inside meets this box's own bottom margin.
     joins_end: bool,
+    pub grow_for_content: bool,
     // Where a legend interrupts the top border, from left to right.
     pub gap: Option<[f32; 2]>,
 }
@@ -89,6 +90,7 @@ impl BoxStart {
                 y,
                 width: inner + left + right,
                 joins_end: ends && height.is_none(),
+                grow_for_content: false,
                 gap: None,
             },
             child,
@@ -164,9 +166,14 @@ impl BoxStart {
         if marked {
             child.y = child.y.max(self.top + style.line_height);
         }
-        let height = child
-            .height
-            .unwrap_or_else(|| self.used_height(child.y - self.top, parent, style));
+        let natural = child.y - self.top;
+        let height = match child.height {
+            Some(height) if self.grow_for_content => {
+                self.used_height(height.max(natural), parent, style)
+            }
+            Some(height) => height,
+            None => self.used_height(natural, parent, style),
+        };
         let bottom = self.top + height.max(0.) + self.bottom;
         parent.y = bottom;
         next.include(margin);

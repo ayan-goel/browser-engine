@@ -886,6 +886,16 @@ Before decoding, reserve each specified dimension and use the alt text
 to size any unknown side. Once available, the intrinsic ratio replaces
 that estimate. With no declared dimensions or pixels, flow alt text normally.
 
+### Preferred aspect ratios
+
+[Preferred ratios](../decisions/263-aspect-ratio.md) accept a nonnegative
+number or two separated by a slash. Allow one auto keyword before or
+after the ratio, or alone. Zero terms and nonfinite quotients act as
+auto. Ignore negative terms, units, extra tokens and incomplete ratios.
+Support initial, unset, inherit and rollback. An omitted declaration
+keeps HTML dimension hints. Use the box-sizing edge for a plain ratio
+and the content edge for a fallback. Two definite dimensions win.
+
 ### Image fitting
 
 [ADR 262](../decisions/262-image-fitting.md) fits a decoded picture

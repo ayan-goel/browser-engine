@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.14.2 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.15 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -798,6 +798,12 @@ owner and the ordinary service builds separate.
   definite containing height. Ignore cyclic percentage widths while
   measuring and let fluid images compress to their minimum. Scale images
   with two auto sides by ratio. Place links and hits on the used boxes.
+  Apply [preferred aspect ratios](docs/decisions/263-aspect-ratio.md)
+  in horizontal block flow and to pictures, including reserved space
+  before decoding. Derive an auto side from a definite side, using the
+  selected sizing box. Preserve two definite dimensions. An `auto` ratio
+  paired with a number uses the intrinsic ratio when available. Keep
+  the bitmap's natural proportions separate from its layout ratio.
   In [offline styled forms](docs/decisions/210-form-paint.md), paint
   single-line text and password inputs, checkbox and radio states,
   submit and button inputs and simple button labels as inert content.
@@ -1576,6 +1582,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.15 | 2026-12-26 | [Preferred aspect ratios](docs/progress.md#preferred-aspect-ratios) reserve space on cards and pictures before and after decoding (M6, R05–R09, X1, S03, V01–V04). |
 | 1.14.2 | 2026-12-26 | [Compact image paint checks](docs/progress.md#compact-image-paint-checks) remeasure both cancellation observations after restoring the display item budget (M4, M6, R08–R09, S03, V01). |
 | 1.14.1 | 2026-12-26 | [Compact image destinations](docs/progress.md#compact-image-destinations) restore the display item budget and reject invalid image indices (M4, M6, R05–R09, S03, V01–V04). |
 | 1.14 | 2026-12-26 | [Image fitting](docs/progress.md#image-fitting) preserves proportions and positions decoded pictures inside their boxes, with updated paint observations (M4, M6, R05–R09, X1, S03, V01–V04). |

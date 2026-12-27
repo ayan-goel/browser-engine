@@ -30,6 +30,18 @@ fills the full store and the separate interpreter checks exercise the
 fixed fuel limit. R4 layout, painting, navigation cancellation and S3
 peak memory require separate integration checks.
 
+## Preferred aspect ratios
+
+Follow [image fitting](#image-fitting) and run
+`cargo test --locked --offline -p engine --test aspect_ratio --test margin_joining`.
+[Layout cases](../../crates/engine/tests/aspect_ratio.rs) cover decoded and
+missing images, padding, content floors, percentage descendants and
+box limits. [Controls](../../crates/engine/tests/aspect_ratio/controls.rs)
+check malformed values, extreme dimensions, margin separation and link
+geometry. For the [guest](../../crates/isolator/tests/image_fitting.rs),
+compare the entire native packet and the following link at two offsets
+for a forced square, an automatic fallback and a missing resource.
+
 ## Image fitting
 
 Use the two pinned pattern fixtures and the ordinary renderer.

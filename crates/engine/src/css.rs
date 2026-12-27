@@ -3,6 +3,8 @@
 use crate::html::{Document, NodeId, NodeKind};
 use std::collections::HashMap;
 
+mod aspect;
+pub(crate) use aspect::Aspect;
 mod block_align;
 mod border;
 mod box_sizing;

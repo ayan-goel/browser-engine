@@ -113,8 +113,16 @@ impl<'a> Entry<'a> {
         if fit && flow.atomic.probe.is_none() && probe.is_none() {
             dimensions.0 = Some(grid::fit(id, style, &flow.block, sizes));
         }
+        // Use the width left by floats and grid placement. Only an
+        // automatic height inferred here may grow to fit descendants.
+        let automatic = dimensions.1.is_none();
+        if !measuring && !style.display.is_table() {
+            dimensions = flow.block.preferred(style, dimensions);
+        }
         let (mut start, mut child) =
             BoxStart::open(&mut flow.block, style, &flow.scene, dimensions, ahead);
+        start.grow_for_content =
+            automatic && dimensions.1.is_some() && aspect::content_floor(style);
         start.pass(&mut child, &flow.block, style, &room);
         if !item && !room.narrows() {
             start.share_spare(&mut child, &flow.block, style, share);

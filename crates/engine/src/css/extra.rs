@@ -1,7 +1,7 @@
 //! Rare box values. One pointer in the optional effects holds them all, so
 //! other decorated elements never carry the individual fields.
 use super::{
-    Computed, Length,
+    Aspect, Computed, Length,
     clear::Sides,
     declaration::{Choice, Specified},
     decoration,
@@ -14,6 +14,7 @@ use crate::layout::Shadow;
 
 #[derive(Clone)]
 pub(super) enum Property {
+    Aspect(Choice<Aspect>),
     Fit(Choice<object::Fit>),
     Position(Choice<object::Position>),
     Clear(Choice<Sides>),
@@ -24,6 +25,7 @@ pub(super) enum Property {
 
 #[derive(Default)]
 pub(super) struct Draft {
+    aspect: Option<Choice<Aspect>>,
     object: object::Draft,
     pub clear: Choice<Sides>,
     // Absent means undeclared, which inherits.
@@ -38,6 +40,7 @@ pub(super) struct Draft {
 impl Property {
     pub fn parse(name: &str, tokens: &[Token<'_>]) -> Option<Self> {
         Some(match name {
+            "aspect-ratio" => Self::Aspect(Aspect::parse(tokens)?),
             "object-fit" => Self::Fit(Choice::parse(tokens, false, object::Fit::parse)?),
             "object-position" => {
                 Self::Position(Choice::parse(tokens, false, object::Position::parse)?)
@@ -69,6 +72,7 @@ impl Property {
             .extra
             .get_or_insert_with(Default::default);
         match self {
+            Self::Aspect(value) => draft.aspect = Some(*value),
             Self::Fit(value) => draft.object.fit = *value,
             Self::Position(value) => draft.object.position = *value,
             Self::Clear(value) => draft.clear = *value,
@@ -82,6 +86,9 @@ impl Property {
 impl Draft {
     pub fn resolve(self, output: &Computed, parent: &Computed, rem: f64) -> Option<Box<Extra>> {
         let extra = Extra {
+            aspect: self.aspect.map_or(Aspect::Hint, |choice| {
+                choice.resolve(Aspect::Auto, parent.aspect(), |v| v)
+            }),
             object: self.object.resolve(output, parent, rem),
             clear: self.clear.resolve(Sides::NONE, parent.clears(), |v| v),
             opacity: self.opacity.resolve(1., parent.opacity(), |v| v),
@@ -107,6 +114,7 @@ pub(super) fn hidden(style: &Specified, parent: &Computed) -> bool {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Extra {
+    aspect: Aspect,
     object: Option<Box<object::Object>>,
     clear: Sides,
     opacity: f64,
@@ -119,6 +127,7 @@ pub(crate) struct Extra {
 impl Default for Extra {
     fn default() -> Self {
         Self {
+            aspect: Aspect::Hint,
             object: None,
             clear: Sides::NONE,
             opacity: 1.,
@@ -132,6 +141,10 @@ impl Default for Extra {
 impl Computed {
     fn extra(&self) -> Option<&Extra> {
         self.effects()?.extra.as_deref()
+    }
+
+    pub(crate) fn aspect(&self) -> Aspect {
+        self.extra().map_or(Aspect::Hint, |e| e.aspect)
     }
 
     pub(crate) fn object(&self) -> Option<&object::Object> {

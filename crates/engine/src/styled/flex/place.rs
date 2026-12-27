@@ -56,6 +56,19 @@ impl ItemBox<'_> {
     }
 
     pub(super) fn natural_height(&self, block: &Block, top: f64) -> f64 {
+        if let Some(edge) = self.edge
+            && let Some(ratio) = aspect::Ratio::for_box(
+                edge.style,
+                edge.basis,
+                self.image.is_some_and(|pic| pic.natural.ratio.is_some()),
+            )
+        {
+            let height = ratio.height(self.width);
+            if !self.replaced && aspect::content_floor(edge.style) {
+                return height.max(block.y - top - self.margin().top - self.inset().top);
+            }
+            return height;
+        }
         let content = {
             if let Some(pic) = self.image {
                 pic.natural.height_at(self.width)

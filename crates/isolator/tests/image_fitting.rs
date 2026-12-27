@@ -66,3 +66,24 @@ fn style_policy_controls_crop_without_changing_links() {
         assert_eq!(band.hit_test(79, 60), None);
     }
 }
+
+#[test]
+fn reserved_shape_and_intrinsic_shape_control_the_next_link() {
+    for (source, ratio, top) in [
+        ("p", "1", 60),
+        ("p", "auto 1", 30),
+        ("absent", "auto 1", 60),
+    ] {
+        let html = format!(
+            "<a href=photo><img src={source} style='width:60px;height:auto;\
+            aspect-ratio:{ratio};object-fit:cover'></a>\
+            <a href=next style='display:block;background:red;height:10px'></a>"
+        );
+        let page = frame(&html, 0, 0);
+        assert_eq!(page.hit_test(5, top - 1), Some("photo"));
+        assert_eq!(page.hit_test(5, top), Some("next"));
+        let band = frame(&html, 0, 12);
+        assert_eq!(band.hit_test(5, top - 12), Some("next"));
+        assert_eq!(band.hit_test(5, top - 2), None);
+    }
+}

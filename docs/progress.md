@@ -8,6 +8,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Preferred aspect ratios
+
+**2026-12-26 · Revision 1.15 · M6 · R05–R09, X1, S03, V01–V04**
+
+Full Linux verification passed on `7e76afcd` with 1,761 Rust test
+results, none ignored, all 592 pinned CSS cases and 344 documents.
+The independent Mac run is still open.
+
+[ADR 263](decisions/263-aspect-ratio.md) reserves an image box from one
+declared side and uses the same transfer for block cards. A cropped
+picture keeps its natural ratio for sampling. Applying border-box sizing
+to the fallback made a 160 px image with 20 px of edges 320 px tall.
+Chrome measured 300 px, which agrees with transferring the content size.
+
+All ten native ratio tests passed. A local Chrome comparison matched
+800 width and height pairs on Linux within one layout unit (1/64 CSS px).
+The inputs crossed ten size and limit rules, four edge combinations, five
+ratios and four contents at 320 px. The four contents were a decoded
+120 × 60 PNG, an unfilled image, an empty card and a 125 px child.
+
+Guest and full verification remain open. Public loading stays off.
+
 ## Compact image paint checks
 
 **2026-12-26 · Revision 1.14.2 · M4, M6 · R08–R09, S03, V01**

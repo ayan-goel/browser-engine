@@ -318,6 +318,11 @@ out inside its declared dimensions when decoding fails. A sized
 outer fragment for pixels and fallback. When one axis is unknown, a local
 pass measures the alternative text before placing the fragment.
 
+The [ratio parser](../../crates/engine/src/css/aspect.rs) distinguishes
+a forced ratio from a fallback. [Size transfer](../../crates/engine/src/styled/aspect.rs)
+is shared by ordinary block placement and margin inspection, image
+reservation and final graphic sizing.
+
 The [position parser](../../crates/engine/src/css/object.rs) resolves font
 units during style computation. [Image placement](../../crates/engine/src/styled/picture/fit.rs)
 computes a local destination for inline, block, flex and grid content.

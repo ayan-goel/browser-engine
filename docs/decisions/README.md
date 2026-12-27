@@ -243,6 +243,7 @@
 | [260 · Fixed tables](260-fixed-tables.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, first-row widths, column priority, spans and percentages |
 | [261 · Automatic spanning cells](261-automatic-spans.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, empty columns, overlapping percentage spans and flexible heading widths |
 | [262 · Image fitting](262-image-fitting.md) | Offline fixtures | M6, R05–R09, X1, S03, V01–V04, fit modes, source positioning, crop clips, focus and link geometry |
+| [263 · Preferred aspect ratios](263-aspect-ratio.md) | Offline fixtures | M6, R05–R09, X1, S03, V01–V04, card sizing, automatic sides and reserved image shapes |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -6,6 +6,9 @@ Extends [box limits](230-box-limits.md) and [CPU paint](021-cpu-paint.md)
 for decoded raster images. A square thumbnail used to stretch a wide
 photograph even when its author asked for a crop.
 
+[ADR 263](263-aspect-ratio.md) later adds preferred ratios to the layout
+box while preserving the bitmap's intrinsic shape for fitting.
+
 ## Decision
 
 Follow [CSS Images 3](https://www.w3.org/TR/css-images-3/#the-object-fit)
