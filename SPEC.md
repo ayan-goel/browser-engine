@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.48 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.48.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1805,6 +1805,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.48.1 | 2026-12-27 | [Attribute presence results](docs/progress.md#attribute-presence-results) compare live edits, policy-dependent pixels and slot recovery in the reserved VM (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.48 | 2026-12-27 | [Attribute presence](docs/progress.md#attribute-presence) adds removal and optional forced toggles under existing edit and style restrictions (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.47 | 2026-12-27 | [Inline worker parent rule](docs/progress.md#inline-worker-parent-rule) pairs a private signed worker copy with the exact test owner for synthetic inputs (M5, J01–J03, S01–S04, V01–V04). |
 | 1.46 | 2026-12-27 | [Inline worker owner loss](docs/progress.md#inline-worker-owner-loss) stops the standalone worker on parent change or a lost reply reader (M5, J01–J03, S01–S03, V01–V04). |

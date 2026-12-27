@@ -8,6 +8,18 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Attribute presence results
+
+**2026-12-27 · Revision 1.48.1 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+The three [presence cases](verification/script.md#attribute-presence)
+failed without the implementation. The same tests passed with the
+source at `6efc4ff2`, along with all 32 other reserved worker cases
+and release Clippy on Linux. The revealed element matched the literal
+page under all four style policies. A name conversion that changed
+the attribute ran once. Removal freed a slot after the 257th insertion
+was refused. Full Linux, picked-file and Mac checks remain open.
+
 ## Attribute presence
 
 **2026-12-27 · Revision 1.48 · M5 · J01–J03, R03, R05, S03, V01–V04**
