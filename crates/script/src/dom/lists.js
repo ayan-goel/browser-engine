@@ -93,6 +93,13 @@ for (const method of ["removeAttribute", "toggleAttribute"]) {
 }
 rejects(() => first.toggleAttribute("bad name", false), "InvalidCharacterError");
 
+check(document.isConnected && document.ownerDocument === null && document.contains(document));
+check(first.ownerDocument === document && first.isConnected && document.contains(first));
+check(main.contains(first) && first.contains(first) && !first.contains(main));
+check(!group.contains(document) && !document.contains(null) && !first.contains(undefined));
+rejects(() => first.contains(), "TypeError");
+rejects(() => document.contains({}), "TypeError");
+rejects(() => first.contains.call({}, null), "TypeError");
 check(first.id === "i-1" && group.id === "" && first.hidden === false);
 first.hidden = false;
 
@@ -129,6 +136,8 @@ function reflect() {
 function detach() {
     group.remove();
     group.remove();
+    check(!group.isConnected && !first.isConnected && group.contains(first));
+    check(first.ownerDocument === document && !main.contains(first) && !document.contains(first));
     check(group.parentElement === null && group.querySelector(".row") === first);
     check(first.closest("main") === null && first.closest("section") === group);
     check(first.matches("[data-read-state=Done]"));
@@ -147,6 +156,8 @@ function move() {
     check(main.appendChild(group) === group);
     const added = group.lastElementChild;
     main.append(added, first);
+    check(first.isConnected && document.contains(first) && main.contains(first));
+    check(!group.contains(first) && group.ownerDocument === document);
     check(group.firstElementChild === null && group.querySelectorAll(".row").length === 0);
     const current = main.querySelectorAll(".row");
     check(current.length === 3 && current[0] === last && current[1] === added && current[2] === first);

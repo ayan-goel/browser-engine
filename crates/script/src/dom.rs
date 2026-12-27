@@ -8,6 +8,7 @@ mod attributes;
 mod elements;
 #[cfg(not(feature = "reserved-vm"))]
 pub mod lists;
+mod tree;
 
 pub type Shared = Rc<RefCell<Dom>>;
 
@@ -73,27 +74,6 @@ impl Dom {
             .collect()
     }
 
-    fn event_path(&mut self, index: usize) -> Option<Vec<Option<usize>>> {
-        let mut id = self.resolve(index)?;
-        let mut path = Vec::new();
-        // The document is never an element handle. Only reaching its
-        // actual root adds the final marker. Detached parents end early.
-        // Snapshot under one borrow before any page listener can move it.
-        while let Some(parent) = self.document.get(id)?.parent {
-            if parent == self.document.root() {
-                path.push(None);
-                break;
-            }
-            if self.tag(parent).is_none() {
-                // Preserve the existing boundary at a foreign parent.
-                break;
-            }
-            path.push(Some(self.register(parent)));
-            id = parent;
-        }
-        Some(path)
-    }
-
     pub fn scripts(&self) -> Vec<String> {
         self.walk(self.document.root())
             .filter(|id| {
@@ -120,23 +100,7 @@ pub fn install(ctx: Ctx<'_>, shared: Shared) -> Result<()> {
             Ok::<_, rquickjs::Error>(state.borrow_mut().register(id))
         })?,
     )?;
-    let state = shared.clone();
-    api.set(
-        "eventPath",
-        Function::new(ctx.clone(), move |index: usize| {
-            state.borrow_mut().event_path(index)
-        })?,
-    )?;
-    let state = shared.clone();
-    api.set(
-        "parent",
-        Function::new(ctx.clone(), move |index: usize| {
-            let mut dom = state.borrow_mut();
-            let id = dom.document.get(dom.resolve(index)?)?.parent?;
-            dom.tag(id)?;
-            Some(dom.register(id))
-        })?,
-    )?;
+    tree::bind(&ctx, &api, shared.clone())?;
     let state = shared.clone();
     api.set(
         "text",
@@ -185,7 +149,8 @@ pub fn install(ctx: Ctx<'_>, shared: Shared) -> Result<()> {
     let classes: Function = ctx.eval(include_str!("dom/classes.js"))?;
     let dataset: Function = ctx.eval(include_str!("dom/dataset.js"))?;
     let dispatch: Function = ctx.eval(include_str!("dom/dispatch.js"))?;
-    setup.call::<_, ()>((api, classes, dataset, dispatch))?;
+    let membership: Function = ctx.eval(include_str!("dom/tree.js"))?;
+    setup.call::<_, ()>((api, classes, dataset, dispatch, membership))?;
     // The synthetic event subclasses share the dispatcher installed above.
     // No page script runs between these two bootstrap steps.
     ctx.eval(include_str!("dom/events.js"))

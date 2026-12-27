@@ -168,3 +168,6 @@ mod presence;
 
 #[path = "reflected.rs"]
 mod reflected;
+
+#[path = "membership.rs"]
+mod membership;

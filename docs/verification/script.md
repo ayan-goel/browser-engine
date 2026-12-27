@@ -1,5 +1,16 @@
 # Script execution and forms
 
+## Tree membership
+
+Run `cargo test -p script --locked --offline --test dom_lists`
+and the [pipeline recipe](#inline-script-pipeline). Compare
+[detachment and replacement](../../crates/script/src/public/membership.rs)
+against the literal page, verify document and element identity,
+and reject forged nodes. Remove a subtree during capture. The target
+must see its current detached state while the original document
+still receives the bubbling event. Require the complete blue frame.
+Repeat the picked-file suite for the shared bindings.
+
 ## Reflected ID and visibility
 
 Run `cargo test -p script --locked --offline --test dom_lists` and

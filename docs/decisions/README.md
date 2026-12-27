@@ -279,6 +279,7 @@
 | [296 · Remove and toggle HTML attributes](296-attribute-presence.md) | Offline workers | M5, J01–J03, R03, R05, S03, V01–V04, attribute presence, edit budgets and restyling |
 | [297 · Settle the selected tab's notice](297-selection-notice.md) | M2 recovery | D01, B5, B13, N01–N02, S02, V01, resolve the trusted row and viewport together after selection |
 | [298 · Reflected ID and hidden state](298-reflected-attributes.md) | Offline workers | M5, J01–J03, R03, R05, S03, V01–V04, live element identity, visibility and checked property writes |
+| [299 · Live tree membership during dispatch](299-tree-membership.md) | Offline workers | M5, J01–J03, R03, S03, V01–V04, current containment, document ownership and attachment |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

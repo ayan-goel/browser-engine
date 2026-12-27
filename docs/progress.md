@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Tree membership
+
+**2026-12-27 · Revision 1.51 · M5 · J01–J03, R03, S03, V01–V04**
+
+At `2b606fa7` Linux passed 1,864 Rust checks, 592 CSS vectors,
+380 documents, 38 reserved cases and 25 picked-file tests.
+The Mac suite for the earlier notice fix is still open.
+
+[ADR 299](decisions/299-tree-membership.md) separates live parent
+walks from the saved dispatch path. Each check walks the current
+chain without allocating wrappers. The expanded DOM list case failed
+on the earlier implementation. Formatting passed. The [membership
+comparisons](verification/script.md#tree-membership), full suites
+and signed checks remain open. Public scripts remain disabled.
+
 ## Reflected attribute results
 
 **2026-12-27 · Revision 1.50.1 · M5 · J01–J03, R03, R05, S03, V01–V04**

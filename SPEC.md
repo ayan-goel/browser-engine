@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.50.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.51 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1550,6 +1550,12 @@ An empty ID never resolves through getElementById. Preserve the
 until-found keyword without adding a search or automatic reveal path.
 Keep current style, edit and script admission limits.
 
+For [tree membership](docs/decisions/299-tree-membership.md),
+expose contains, isConnected and ownerDocument on supported elements
+and their document. Resolve membership from current native parents
+even during dispatch. Detaching a subtree keeps its document owner
+and internal relationships without keeping it connected.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1815,6 +1821,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.51 | 2026-12-27 | [Tree membership](docs/progress.md#tree-membership) distinguishes current ancestry, connection and ownership during DOM changes (M5, J01–J03, R03, S03, V01–V04). |
 | 1.50.1 | 2026-12-27 | [Reflected attribute results](docs/progress.md#reflected-attribute-results) verify duplicate ID order, visibility changes and pixels under the original style restrictions (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.50 | 2026-12-27 | [Reflected ID and visibility](docs/progress.md#reflected-id-and-visibility) connects element properties to lookup, visibility and restyling (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.49.1 | 2026-12-27 | [Recovery notice captures](docs/progress.md#recovery-notice-captures) record both compact failure states and 96 signed recovery sequences (M2, D01, B5, B13, N01–N02, S02, V01). |

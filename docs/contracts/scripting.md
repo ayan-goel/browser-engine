@@ -96,6 +96,12 @@ Keep the until-found keyword distinct from true and false. The
 renderer hides both present states until an explicit edit removes
 the attribute. No automatic reveal or beforematch event.
 
+**[Tree membership](../decisions/299-tree-membership.md).**
+Include the receiver itself in contains. Use current native parents
+for contains and isConnected throughout dispatch. A detached subtree
+retains its internal relationships and original ownerDocument until
+the VM ends. The document has no ownerDocument.
+
 **[Element matching](../decisions/284-element-ancestors.md).**
 Use the same simple selector syntax for matches and closest. The first
 tests the receiver only. The second checks the receiver then its live

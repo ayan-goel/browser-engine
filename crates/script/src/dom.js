@@ -1,4 +1,4 @@
-((api, classList, dataset, dispatch) => {
+((api, classList, dataset, dispatch, membership) => {
     "use strict";
     const wrappers = new Map();
     const ids = new WeakMap();
@@ -187,5 +187,6 @@
             }
         };
     };
+    membership(api, Element.prototype, page, indexOfElement, checked);
     globalThis.document = page;
 })

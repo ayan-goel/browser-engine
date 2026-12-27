@@ -38,3 +38,5 @@ Public access and script execution remain disabled.
 
 See [tests](../verification/script.md#document-delegation) and
 [progress](../progress.md#document-delegation).
+
+[ADR 299](299-tree-membership.md) distinguishes live tree membership from the saved path during dispatch.
