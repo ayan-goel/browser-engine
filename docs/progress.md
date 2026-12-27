@@ -8,6 +8,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Recovery notice captures
+
+**2026-12-27 · Revision 1.49.1 · M2 · D01, B5, B13, N01–N02, S02, V01**
+
+A dedicated offscreen host using the changed Swift files at `e186ba43`
+with the earlier fixture library at `e563d688` passed 96 consecutive
+signed recovery sequences. It ran both loss phases, stale delivery,
+Stop and manual recovery with the stronger geometry check. This
+isolated the original failure from profile setup. Full checks on the
+combined tree remain open.
+
+Compared with [Galley's trusted rows](decisions/246-galley.md#trusted-rows),
+both 480 by 340 pt content captures show the complete 44 pt notice
+between the address and the retained, scrolled page. The [loading
+loss](design/galley/recovery-loading.png) shows the failed fixture
+destination and Retry. The [idle loss](design/galley/recovery-idle.png)
+asks for Reload and shows no failed address. The focused guide link
+is visible in both. These synthetic captures omit the window frame.
+
 ## Selected tab notice
 
 **2026-12-27 · Revision 1.49 · M2 · D01, B5, B13, N01–N02, S02, V01**

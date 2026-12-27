@@ -35,3 +35,5 @@ layout check and the window's notice accessors.
 
 See [reproduction](../verification/shell.md#signed-fixture-loss-and-recovery)
 and [results](../progress.md#selected-tab-notice).
+
+[Compact captures](../progress.md#recovery-notice-captures) show both signed recovery cases after selection.
