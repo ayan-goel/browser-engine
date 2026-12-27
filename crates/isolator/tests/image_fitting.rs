@@ -110,3 +110,27 @@ fn calculated_picture_sizes_and_gutters_move_hits_with_the_bitmap() {
         assert!(band.rgba[..68 * 120 * 4] == full.rgba[12 * 120 * 4..]);
     }
 }
+
+#[test]
+fn responsive_images_keep_clamped_hits_under_both_style_policies() {
+    let html = "<style>img{width:min(100% - 12px, 100px)}</style>\
+        <a href=photo><img src=p style='height:clamp(40px,25%,55px)'></a>";
+    // A definite height lets the child resolve its middle percentage.
+    let html = format!("<div style='height:200px'>{html}</div>");
+    for mask in 0..4 {
+        let w = if mask & 1 == 0 { 100 } else { 80 };
+        let h = if mask & 2 == 0 { 50 } else { 80 };
+        let full = frame(&html, mask, 0);
+        let expected = frame(
+            &format!("<a href=photo><img src=p style='width:{w}px;height:{h}px'></a>"),
+            0,
+            0,
+        );
+        assert!(full.rgba == expected.rgba);
+        assert_eq!(full.hit_test(w - 1, h - 1), Some("photo"));
+        assert_eq!(full.hit_test(w, h - 1), None);
+        let band = frame(&html, mask, 12);
+        assert_eq!(band.hit_test(w - 1, h - 12), None);
+        assert!(band.rgba[..68 * 120 * 4] == full.rgba[12 * 120 * 4..]);
+    }
+}

@@ -34,26 +34,6 @@ impl BoxSizing {
     }
 }
 
-impl Length {
-    pub(crate) fn pixels(self, basis: Option<f64>) -> Option<f64> {
-        match self {
-            Self::Px(n) => Some(n),
-            Self::Percent(n) => Some(basis? * (n / 100.)),
-            Self::Calc {
-                px,
-                percent,
-                nonnegative,
-            } => {
-                // A negative offset may become positive on resize. Clamp only
-                // the used padding or size, preserving signed margins at every width.
-                let value = (px + basis? * (percent / 100.)).clamp(f64::MIN, f64::MAX);
-                Some(if nonnegative { value.max(0.) } else { value })
-            }
-            Self::Auto => None,
-        }
-    }
-}
-
 impl Computed {
     pub fn box_sizing(&self) -> BoxSizing {
         self.geometry().units.sizing

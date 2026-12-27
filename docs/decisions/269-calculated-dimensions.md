@@ -46,3 +46,5 @@ solver. No new data source, permission, worker limit or wire field.
 
 See [results](../progress.md#calculated-dimensions) and
 [verification](../verification/rendering.md#calculated-dimensions).
+
+[ADR 270](270-size-comparisons.md) extends the axis payload for responsive comparisons.

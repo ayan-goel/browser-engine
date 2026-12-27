@@ -71,7 +71,7 @@ pub(crate) struct Effects {
     pub transform: Option<super::Transform>,
     pub radius: Option<[super::Length; 2]>,
     pub colors: Option<super::Edges<u32>>,
-    pub axes: Option<Box<[f64; 2]>>,
+    pub(super) axes: Option<Box<[super::lengths::Tail; 2]>>,
     pub gradient: Option<super::Linear>,
     // Boxed so other decorated elements pay for one pointer.
     pub limits: Option<Box<super::limits::Limits>>,

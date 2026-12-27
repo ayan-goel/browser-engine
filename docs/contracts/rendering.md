@@ -638,6 +638,15 @@ then floor at zero and convert border-box dimensions to content sizes.
 Keep earlier values for malformed sums and the existing unset behavior
 for failed variable substitution. See [ADR 269](../decisions/269-calculated-dimensions.md).
 
+For [comparison functions](../decisions/270-size-comparisons.md),
+share the flat sum limits across all comma-separated arguments.
+Allow one explicit calc wrapper per argument. Accept one or more
+arguments for min or max with at most one percentage-dependent sum.
+Clamp takes three arguments, two fixed bounds around a fixed sum
+or a single percentage. Compare before applying the zero floor,
+with the lower bound winning crossed clamp limits. Preserve the
+dependence on a percentage basis through inheritance and reflow.
+
 ## Calculated line height
 
 Extend [flat sums](../decisions/110-line-calc.md) for line height with

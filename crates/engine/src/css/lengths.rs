@@ -1,5 +1,6 @@
 mod axes;
 use super::{BoxSizing, Computed, Edges, Length};
+pub(super) use axes::Tail;
 
 // Keep the aligned coefficients separate so the box and line-height tags
 // can share the same eight bytes on 64-bit hosts.
@@ -40,6 +41,9 @@ enum Unit {
 impl Unit {
     fn split(length: Length) -> (Self, Components) {
         let (unit, px, percent) = match length {
+            Length::Min { .. } | Length::Max { .. } | Length::Clamp { .. } => {
+                unreachable!("comparisons are restricted to dimensions")
+            }
             Length::Auto => (Self::Auto, 0., 0.),
             Length::Px(n) => (Self::Px, n, 0.),
             Length::Percent(n) => (Self::Percent, 0., n),
@@ -112,7 +116,7 @@ impl BoxLengths {
         height: Length,
         margin: Edges<Length>,
         padding: Edges<Length>,
-    ) -> (Self, BoxUnits, Option<[f64; 2]>) {
+    ) -> (Self, BoxUnits, Option<[Tail; 2]>) {
         let (width_unit, width, x) = Unit::pack(width);
         let (height_unit, height, y) = Unit::pack(height);
         let axes = (width_unit == Unit::Calc || height_unit == Unit::Calc).then_some([x, y]);

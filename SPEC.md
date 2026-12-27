@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.21.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.22 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -799,6 +799,12 @@ owner and the ordinary service builds separate.
   Resolve against the current containing axis before applying the zero
   floor, box sizing and limits. Leave height automatic if its percentage
   basis remains indefinite.
+  Accept [size comparisons](docs/decisions/270-size-comparisons.md)
+  in physical and logical dimensions. For `min()` and `max()`, allow
+  one or more additive arguments with at most one percentage-dependent
+  argument. For `clamp()`, allow two fixed bounds around a fixed sum
+  or single percentage. The lower bound wins if the bounds conflict.
+  Share the 32-term and 1,024-byte budgets across the entire function.
   Expose dimensions and edges as owned lengths through computed style accessors.
   For border-box, subtract used padding and solid borders from each
   definite dimension after resolving percentages, flooring the content at
@@ -1623,6 +1629,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.22 | 2026-12-26 | [Responsive size comparisons](docs/progress.md#responsive-size-comparisons) evaluate min, max and clamp for declared dimensions on reflow (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.21.1 | 2026-12-26 | [Calculated dimension paint checks](docs/progress.md#calculated-dimension-paint-checks) verify both partial paint observations after changing axis storage (M4, M6, R08–R09, S03, V01). |
 | 1.21 | 2026-12-26 | [Calculated dimensions](docs/progress.md#calculated-dimensions) resize panels and images with additive width and height rules (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.20.1 | 2026-12-26 | [Logical sizing paint checks](docs/progress.md#logical-sizing-paint-checks) locate both partial fills after adding logical size and inset rules (M4, M6, R08–R09, S03, V01). |

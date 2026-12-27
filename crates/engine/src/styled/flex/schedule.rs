@@ -82,12 +82,11 @@ pub(in crate::styled) fn contents<'a>(
                 let width = flow.block.dimensions(style, phase).0;
                 if let Some(pic) = image {
                     let natural = pic.natural.size().0;
-                    let preferred =
-                        if matches!(style.width(), Length::Percent(_) | Length::Calc { .. }) {
-                            natural
-                        } else {
-                            pic.size(style, &flow.block, phase).0
-                        };
+                    let preferred = if style.width().needs_basis() {
+                        natural
+                    } else {
+                        pic.size(style, &flow.block, phase).0
+                    };
                     probe.widths = Widths {
                         minimum: natural.min(preferred),
                         preferred,

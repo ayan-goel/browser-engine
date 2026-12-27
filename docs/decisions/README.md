@@ -250,6 +250,7 @@
 | [267 · Relative flex and grid items](267-relative-items.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, final areas and badge placement after alignment |
 | [268 · Logical sizes and insets](268-logical-sizing.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, shared physical size limits and side priorities in horizontal LTR |
 | [269 · Calculated dimensions](269-calculated-dimensions.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, additive width and height rules and percentage dependence across reflow |
+| [270 · Responsive size comparisons](270-size-comparisons.md) | Offline fixtures | M6, X1, R05–R06, R08–R09, S03, V01–V04, min, max and clamp on physical and logical axes |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

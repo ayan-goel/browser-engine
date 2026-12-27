@@ -1119,6 +1119,17 @@ and the original one-pixel sums as positive cases. With a rebuilt
 guest, run the [image fitting checks](../../crates/isolator/tests/image_fitting.rs)
 and compare image pixels and link boundaries across style masks and bands.
 
+## Responsive size comparisons
+
+Run `cargo test --offline --locked -p engine --lib --test responsive_sizes --test calculated_dimensions --test box_limits`.
+The [responsive cases](../../crates/engine/tests/responsive_sizes.rs)
+resize one map through the bounds, cross clamp limits, inherit a
+percentage against a new basis and reflow a stretched grid child.
+Check invalid fallback and both sides of the shared term and byte
+ceilings. With the rebuilt guest, compare the [picture replies](../../crates/isolator/tests/image_fitting.rs)
+with explicit dimensions under all four masks, including the clipped
+band and the first point outside the link.
+
 ## Offline line height vectors
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)

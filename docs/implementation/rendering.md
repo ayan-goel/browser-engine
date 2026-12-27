@@ -249,6 +249,9 @@ distinguishes sums with percentage terms before their coefficients can
 cancel. [Axis tags](../../crates/engine/src/css/lengths/axes.rs) recover
 the second coefficient from an optional pair after the cascade. See
 [ADR 269](../decisions/269-calculated-dimensions.md).
+For [comparisons](../../crates/engine/src/css/dimensions/compare.rs)
+the cascade reduces fixed arguments first. The [owned length](../../crates/engine/src/css/length.rs)
+then needs only the current containing size. See [ADR 270](../decisions/270-size-comparisons.md).
 The [line parser](../../crates/engine/src/css/line_calc/parser.rs) checks
 types and precedence with bounded nesting. [Container state](../../crates/engine/src/css/container.rs)
 travels with the inheritance stack. [Typography](../../crates/engine/src/css/typography.rs)

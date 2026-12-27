@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Responsive size comparisons
+
+**2026-12-26 · Revision 1.22 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+Calculated dimensions at `1df999cb` passed full Linux verification with
+1,819 Rust results, none ignored, all 592 CSS vectors and 351 documents.
+The Mac suite for the preceding integration remains open.
+
+[ADR 270](decisions/270-size-comparisons.md) reduces fixed terms once
+to avoid revisiting an expression tree at each resize. The earlier
+engine kept a 35 px fallback where a responsive gutter required 48 px.
+Both the resize and shared term checks failed before implementation.
+All five native cases then passed. On x86-64 Linux an owned length
+now uses 32 bytes, up from 24, and a computed style remains 232 bytes.
+
+Linux Chrome agreed on x, y, width and height within 1/64 CSS px for
+1,440 synthetic links across four formatting contexts, three box models,
+five width expressions, four height expressions, three separate limit
+choices and two parent sizes. The tolerance allows fractional layout
+units. Guest and full checks remain open. Public loading remains off.
+
 ## Calculated dimension paint checks
 
 **2026-12-26 · Revision 1.21.1 · M4, M6 · R08–R09, S03, V01**

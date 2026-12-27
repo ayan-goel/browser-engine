@@ -1,5 +1,5 @@
 use super::{
-    BoxSizing, Computed,
+    BoxSizing, Computed, Length,
     calc::Sum,
     declaration::Choice::{self, *},
     edges::{Edges, Sides, Target, side},
@@ -9,22 +9,9 @@ use super::{
 };
 
 mod axis;
+mod compare;
 mod hints;
 use axis::Axis;
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Length {
-    Auto,
-    Px(f64),
-    /// Percentages are in CSS units. A value of 100 fills the containing block.
-    Percent(f64),
-    /// Mixed lengths retain the range restriction until their basis is known.
-    Calc {
-        px: f64,
-        percent: f64,
-        nonnegative: bool,
-    },
-}
 
 #[derive(Clone, Copy)]
 pub(super) enum Size {
@@ -178,7 +165,7 @@ impl Dimensions {
         rem: f64,
         sizing: BoxSizing,
         output: &mut Computed,
-    ) -> Option<[f64; 2]> {
+    ) -> Option<[super::lengths::Tail; 2]> {
         let em = output.font.size;
         let size = |value: Size| value.resolve(em, rem);
         // This unlayered author cascade rolls back to the element's UA
