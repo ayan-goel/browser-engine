@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.48.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.49 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -118,6 +118,10 @@ checks them beside the address and document in a separate test build.
   one-time grants to origin and capability. Revoke on navigation or closure.
   Cancel on stop. Isolate renderer failure to its tab, offer manual recovery,
   review after unclean exit and prevent crash loops.
+  On returning to a failed tab, [settle its notice](docs/decisions/297-selection-notice.md)
+  above the retained page. A hidden notice on the previous tab must
+  not collapse the selected tab's error row. Preserve the original
+  document, focus, scroll and history without resubmitting a request.
   In a dedicated [test shell](docs/decisions/075-actions-shell.md), bind the
   synthetic B11–B12 controls to the selected reader tab and its committed
   fixture. Require a fresh AppKit control dispatch for each request and
@@ -1805,6 +1809,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.49 | 2026-12-27 | [Selected tab notice](docs/progress.md#selected-tab-notice) restores the failure row after a background worker exits (M2, D01, B5, B13, N01–N02, S02, V01). |
 | 1.48.1 | 2026-12-27 | [Attribute presence results](docs/progress.md#attribute-presence-results) compare live edits, policy-dependent pixels and slot recovery in the reserved VM (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.48 | 2026-12-27 | [Attribute presence](docs/progress.md#attribute-presence) adds removal and optional forced toggles under existing edit and style restrictions (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.47 | 2026-12-27 | [Inline worker parent rule](docs/progress.md#inline-worker-parent-rule) pairs a private signed worker copy with the exact test owner for synthetic inputs (M5, J01–J03, S01–S04, V01–V04). |

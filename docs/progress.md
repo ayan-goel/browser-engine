@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Selected tab notice
+
+**2026-12-27 · Revision 1.49 · M2 · D01, B5, B13, N01–N02, S02, V01**
+
+The signed script study at `e563d688` passed the exact parent rule
+and the lost reader check. The Mac suite then failed at the signed
+host's visible exit notice assertion. That revision did not advance
+main. Linux at `a88d4a62` passed 1,864 Rust checks, 592 CSS vectors,
+378 documents, 35 reserved worker cases and 25 picked-file tests.
+
+In a focused signed offscreen host, background loading loss left the
+correct message in a 480 by 0 pt notice on runs 6 and 14 of separate
+series. The 44 pt constraint was active. Explicit invalidation of the
+notice and parent restored the row. Invalidating only the parent at
+the height change still failed on run 22. [ADR 297](decisions/297-selection-notice.md)
+checks for stale geometry after selection instead. A prototype passed
+64 consecutive recovery sequences. The signed regression now checks
+both edges and the actual height in addition to message, focus,
+scroll, history and retained scene. Full verification remains open.
+
 ## Attribute presence results
 
 **2026-12-27 · Revision 1.48.1 · M5 · J01–J03, R03, R05, S03, V01–V04**

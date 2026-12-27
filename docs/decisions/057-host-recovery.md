@@ -33,3 +33,5 @@ attachment even if that submission later fails. The host still prepares
 its own successful scenes. No helper bytes become a frame. This proves
 neither production crash recovery nor safe handling of external documents.
 The [manual snapshot policy](024-offline-profile.md) remains in force.
+
+[ADR 297](297-selection-notice.md) checks the actual notice frame after selection when the returning tab has failed.

@@ -118,3 +118,5 @@ The record moves to version 2. Version 1 files load unchanged and are replaced
 whole by the next edit. An earlier browser refuses version 2 and leaves it
 alone. Storing positions in a second file was rejected, since clearing would
 then need two commits and could fail between them.
+
+[ADR 297](297-selection-notice.md) checks the actual notice frame after selection when the returning tab has failed.

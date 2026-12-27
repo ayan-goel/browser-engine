@@ -94,6 +94,16 @@ final class ReaderNotice: NSView {
         height.constant = text == nil ? 0 : (loading ? 28 : 44)
     }
 
+    // Selecting a tab can change the notice during a viewport resize.
+    // AppKit can finish that pass with the old frame marked clean. Settle
+    // the shared layout once, outside the resize callback, before display.
+    func settleSelection() {
+        guard let parent = superview, bounds.height != height.constant else { return }
+        needsLayout = true
+        parent.needsLayout = true
+        parent.layoutSubtreeIfNeeded()
+    }
+
     private func setTrailing(_ page: ReaderPage?) {
         trailing?.isActive = false
         retryButton?.removeFromSuperview()
@@ -122,4 +132,13 @@ final class ReaderNotice: NSView {
         window.makeFirstResponder(owner)
         owner.send("retry:\(token)")
     }
+}
+
+extension ReaderWindow {
+    var visibleLoading: String? { issue.visibleLoading }
+    var visibleIssue: String? { issue.visibleIssue }
+    var failedDestination: String? { issue.failedDestination }
+    var retryButton: NSButton? { issue.retryButton }
+
+    func showIssue(_ message: String?) { issue.show(message) }
 }

@@ -163,6 +163,12 @@ enum RecoveryChecks {
         // distinct without exposing page contents or diagnostics.
         guard frame.error == error else { throw Failure("Wrong exit reason") }
         guard host.visibleIssue == error else { throw Failure("Missing exit notice") }
+        // The correct text can be installed in a zero-height row when
+        // returning from the sibling. Check the actual laid-out surfaces.
+        let notice = host.issue.convert(host.issue.bounds, to: nil)
+        let page = host.page.convert(host.page.bounds, to: nil)
+        guard notice.height == 44, notice.width == page.width,
+              notice.minY == page.maxY else { throw Failure("Exit notice did not reserve its row") }
         guard frame.pending == nil else { throw Failure("Exit left a pending load") }
         guard host.page.lastDelivery === delivery else { throw Failure("Exit retried") }
         guard old.url == guide, frame.url == old.url else { throw Failure("Exit changed URL") }

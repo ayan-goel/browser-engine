@@ -443,6 +443,10 @@ cancellation, manual recovery and unclean restart result. The
 79 within five seconds. Its private exit acknowledgement follows process
 reaping. The [host checks](../../tests/macos/RecoveryChecks.swift) run
 after the manual profile save and before the first host's abrupt exit.
+For both background failures require a visible notice immediately on
+return. In the compact fixture with rulers off, its 44 pt row spans
+the page width and its lower edge meets the page's upper edge. Check
+the actual rectangles in window coordinates as well as the message.
 If a recovery assertion fails, use the reported source line to
 identify the field. Never print either snapshot or the raw message.
 

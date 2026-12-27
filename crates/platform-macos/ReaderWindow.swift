@@ -137,6 +137,7 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         else { showIssue(ReaderBridge.Failure.unavailable.localizedDescription) }
         closeDrawer()
         focusContent()
+        issue.settleSelection()
     }
 
     func focusContent() { window.makeFirstResponder(currentTab.showsStart ? start : page) }
@@ -239,11 +240,4 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         closedPage = nil
         onClose?()
     }
-
-    var visibleLoading: String? { issue.visibleLoading }
-    var visibleIssue: String? { issue.visibleIssue }
-    var failedDestination: String? { issue.failedDestination }
-    var retryButton: NSButton? { issue.retryButton }
-
-    func showIssue(_ message: String?) { issue.show(message) }
 }
