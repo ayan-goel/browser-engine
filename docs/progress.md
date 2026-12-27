@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Tree membership results
+
+**2026-12-27 · Revision 1.51.1 · M5 · J01–J03, R03, S03, V01–V04**
+
+The compiled DOM list case passed in Linux debug. The first baseline
+filter also selected an older delegation case. Selecting only the
+[membership module](verification/script.md#tree-membership) confirmed
+all three new cases failed without the change. At `9ef1a293` all 41
+reserved worker cases passed in release, including that delegation
+case. The detached target retained its owner and the original document
+received the event. The final blue frame matched every pixel. Release
+worker Clippy passed. Full and signed checks remain open.
+
 ## Tree membership
 
 **2026-12-27 · Revision 1.51 · M5 · J01–J03, R03, S03, V01–V04**
