@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Element matching and closest
+
+**2026-12-27 · Revision 1.36 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+Live document roots at `55673d92` passed 1,851 Linux Rust checks, 592
+CSS vectors, 365 documents and 16 reserved VM tests. None were ignored.
+The earlier Mac checks remain open.
+
+[ADR 284](decisions/284-element-ancestors.md) walks current native
+parents in one call. A full selector list would miss detached trees
+and spend time on unrelated nodes. The existing compiled DOM test
+first exited with status 3 under the new cases, then passed in Linux
+debug. Targeted Clippy passed. Reserved worker, release and full
+checks remain open. No public execution was enabled.
+
 ## Document root results
 
 **2026-12-27 · Revision 1.35.1 · M5 · J01–J03, R03, R05, S03, V01–V04**

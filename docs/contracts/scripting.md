@@ -82,6 +82,12 @@ and cycles with HierarchyRequestError before moving any argument.
 Reflect dataset properties through the same checked attribute store.
 Retire snapshots and dataset references with the owning VM.
 
+**[Element matching](../decisions/284-element-ancestors.md).**
+Use the same simple selector syntax for matches and closest. The first
+tests the receiver only. The second checks the receiver then its live
+element ancestors. Return the existing wrapper or null, including on
+detached trees. Neither operation changes a dispatch already in progress.
+
 **[DOM actions](../decisions/204-dom-actions.md).** Match function callbacks
 by identity with exact event type and capture on one element. Ignore
 duplicates regardless of once. Snapshot each invocation separately and

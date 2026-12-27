@@ -318,6 +318,17 @@ expire and a fresh copy to repeat the sequence to KBIUmqpZTabPNLDE.
 Require one text frame per checkpoint, zero reads and submissions
 and an idle final queue. The hidden form supplies no pixel reference.
 
+## Element matching and closest
+
+Run `cargo test --offline --locked -p script --test dom_lists` in
+debug and release. The [compiled case](../../crates/script/src/dom/lists.js)
+covers type, ID, class, attribute comparison, exact 514-byte boundary,
+invalid syntax, wrong receiver and detached roots. Repeat the
+[inline checks](#inline-script-pipeline). The [reserved cases](../../crates/script/src/public/ancestors.rs)
+move an event target during dispatch and compare the final red frame.
+The old listener must run, the new one must not, and closest must
+report the new parent. Repeat lookup after a detached attribute edit.
+
 ## Scoped DOM lists
 
 Run the [dedicated test](../../crates/script/tests/dom_lists.rs) and both

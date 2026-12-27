@@ -51,6 +51,19 @@ for (const root of [document, main]) {
     }
 }
 
+check(first.matches("DIV") && first.matches(".row") && !first.matches("#outside"));
+check(first.closest(".row") === first && first.closest("section") === group);
+check(first.closest("MAIN") === main && first.closest(".missing") === null);
+check(first.closest("[DATA-READ-STATE=new i]") === first && !first.matches("[data-read-state=new]"));
+for (const method of ["matches", "closest"]) {
+    rejects(() => first[method](), "TypeError");
+    rejects(() => first[method].call({}, ".row"), "TypeError");
+    check(first[method](" ".repeat(510) + ".row"));
+    for (const bad of ["", "div,p", ".new.row", "main div", ".row/*", " ".repeat(511) + ".row"]) {
+        rejects(() => first[method](bad), "SyntaxError");
+    }
+}
+
 const data = first.dataset;
 check(data === first.dataset && data.readState === "New" && data.unknown === undefined);
 check("readState" in data && Object.keys(data).includes("readState"));
@@ -87,6 +100,8 @@ function detach() {
     group.remove();
     group.remove();
     check(group.parentElement === null && group.querySelector(".row") === first);
+    check(first.closest("main") === null && first.closest("section") === group);
+    check(first.matches("[data-read-state=Done]"));
     check(document.querySelector("#i-1") === null && main.querySelector(".row") === last);
     check(rows.length === 2 && rows[0] === first && data.readState === "Done");
     const added = document.createElement("DiV");

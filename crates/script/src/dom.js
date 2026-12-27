@@ -83,6 +83,11 @@
         return checked(ids.get(node));
     }
 
+    function nearest(node, selector, ancestors) {
+        if (selector === undefined) throw new TypeError("missing selector");
+        return wrap(api.nearest(indexOfElement(node), String(selector), ancestors));
+    }
+
     class Element {
         constructor() {
             listeners.set(this, new Set());
@@ -109,6 +114,8 @@
         hasAttribute(key) { return this.getAttribute(key) !== null; }
         getAttribute(key) { return api.get(indexOfElement(this), String(key)) ?? null; }
         setAttribute(key, value) { api.set(indexOfElement(this), String(key), String(value)); }
+        matches(selector) { return nearest(this, selector, false) !== null; }
+        closest(selector) { return nearest(this, selector, true); }
         querySelector(selector) { return query(indexOfElement(this), selector, false); }
         querySelectorAll(selector) { return query(indexOfElement(this), selector, true); }
         appendChild(child) {

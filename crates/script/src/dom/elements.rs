@@ -29,15 +29,48 @@ fn document_node(dom: &mut Dom, part: &str) -> Option<usize> {
     Some(dom.register(id))
 }
 
+fn selector<'a>(ctx: &Ctx<'_>, source: &'a str) -> Result<SimpleSelector<'a>> {
+    SimpleSelector::parse(source)
+        .ok_or_else(|| Exception::throw_syntax(ctx, "expected a simple selector"))
+}
+
+fn nearest(
+    ctx: &Ctx<'_>,
+    dom: &mut Dom,
+    index: usize,
+    source: &str,
+    ancestors: bool,
+) -> Result<Option<usize>> {
+    let test = selector(ctx, source)?;
+    let mut id = dom
+        .resolve(index)
+        .ok_or_else(|| Exception::throw_type(ctx, "invalid element"))?;
+    // Follow current native parents even during a dispatch whose path
+    // is frozen. A detached subtree ends at its own root. No traversal
+    // uses a page-overridable parent getter or walks unrelated siblings.
+    while dom.tag(id).is_some() {
+        if test.matches(&dom.document, id) {
+            return Ok(Some(dom.register(id)));
+        }
+        if !ancestors {
+            break;
+        }
+        let Some(parent) = dom.document.get(id).and_then(|node| node.parent) else {
+            break;
+        };
+        id = parent;
+    }
+    Ok(None)
+}
+
 fn query(
     ctx: &Ctx<'_>,
     dom: &mut Dom,
     root: Option<usize>,
-    selector: &str,
+    source: &str,
     all: bool,
 ) -> Result<Vec<usize>> {
-    let test = SimpleSelector::parse(selector)
-        .ok_or_else(|| Exception::throw_syntax(ctx, "expected a simple selector"))?;
+    let test = selector(ctx, source)?;
     let start = match root {
         None => dom.document.root(),
         Some(index) => dom
@@ -119,6 +152,16 @@ pub(super) fn bind<'js>(ctx: &Ctx<'js>, api: &Object<'js>, shared: Shared) -> Re
             ctx.clone(),
             move |ctx: Ctx<'_>, root: Option<usize>, selector: String, all: bool| {
                 query(&ctx, &mut state.borrow_mut(), root, &selector, all)
+            },
+        )?,
+    )?;
+    let state = shared.clone();
+    api.set(
+        "nearest",
+        Function::new(
+            ctx.clone(),
+            move |ctx: Ctx<'_>, index: usize, selector: String, ancestors: bool| {
+                nearest(&ctx, &mut state.borrow_mut(), index, &selector, ancestors)
             },
         )?,
     )?;

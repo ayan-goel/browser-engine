@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.35.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.36 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1490,7 +1490,12 @@ ASCII tag, ID or class, or one HTML attribute test within a total of
 514 UTF-8 bytes. Reject unsupported selectors in full with SyntaxError.
 Match only descendants in tree order, including within detached elements.
 Return the first wrapper or null and a static indexed list respectively.
-Reuse wrappers across moves. Reflect dataset reads, writes and deletion
+Reuse wrappers across moves. For [matches and closest](docs/decisions/284-element-ancestors.md),
+use the same simple selector grammar and size limit. Test the element
+itself for matches. For closest, start there and climb the current
+element parents to the nearest match, returning null on a miss.
+Respect moves and detached roots. Neither lookup changes the DOM.
+Reflect dataset reads, writes and deletion
 through checked `data-*` attributes.
 Keep createElement, appendChild, element-only append and remove within the
 same document. Preflight the entire batch before moving any child.
@@ -1725,6 +1730,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.36 | 2026-12-27 | [Element matching and closest](docs/progress.md#element-matching-and-closest) find live ancestors for delegated DOM actions (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.35.1 | 2026-12-27 | [Document root results](docs/progress.md#document-root-results) verify live wrappers, style restrictions and inert inserted scripts (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.35 | 2026-12-27 | [Live document roots](docs/progress.md#live-document-roots) expose the current HTML, head and body wrappers during offline initialization (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.34.2 | 2026-12-27 | [Readiness event results](docs/progress.md#readiness-event-results) verify document step order and refusal behavior in the reserved VM (M5, J01–J03, R03, S03, V01–V04). |

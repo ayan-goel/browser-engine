@@ -53,3 +53,5 @@ background sample. This checks dirty frames and class selection. It
 does not establish full DOM compatibility or target sandbox enforcement.
 
 [ADR 282](282-document-ready.md) adds document readiness events before the one-shot timer phase.
+
+[ADR 284](284-element-ancestors.md) uses the same simple selector rules for live ancestry, independently of event paths.
