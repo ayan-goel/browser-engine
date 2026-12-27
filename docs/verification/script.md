@@ -43,6 +43,19 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Inline pipe inheritance
+
+Run the [pipeline recipe](#inline-script-pipeline) serially on Linux
+with glibc and on Apple Silicon. The [launch controls](../../crates/script/src/public/pipe_tests.rs)
+must reject aliased mappings, observe EOF on an unrelated inheritable
+pipe before a successful echo, collect SIGKILL on Stop and close both
+outputs on owner loss while the request is still open. The fixed echo
+control is `/bin/cat` without arguments. Only synthetic bytes enter it.
+The same [launcher](../../crates/script/src/public/pipes.rs) starts
+the worker and, on the Mac, the independent identity verifier.
+Require the normal confinement refusal on Linux and repeat the signed
+checks on the Mac.
+
 ## Inline frame destination
 
 Run `cargo test -p script --locked --offline --test inline_handoff` in

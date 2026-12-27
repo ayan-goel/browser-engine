@@ -43,3 +43,5 @@ input or change to the first trial.
 
 See [checks](../verification/script.md#inline-worker-identity) and
 [progress](../progress.md#inline-worker-identity).
+
+[ADR 291](291-inline-pipes.md) limits the Rust driver’s worker and verifier to separate standard pipes.

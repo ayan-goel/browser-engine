@@ -42,3 +42,5 @@ network path or change to the first trial.
 
 See [verification](../verification/script.md#inline-worker-accounting)
 and [results](../progress.md#inline-worker-accounting).
+
+[ADR 291](291-inline-pipes.md) limits the Rust driver’s worker and verifier to separate standard pipes.

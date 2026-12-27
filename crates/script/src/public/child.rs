@@ -3,10 +3,9 @@
 use super::{Destination, Page, check_pixels};
 use crate::{handoff::incoming::PendingFrame, wire::HEADER};
 use std::{
-    io::Read,
+    io::{PipeReader, PipeWriter, Read},
     os::fd::OwnedFd,
     os::unix::process::ExitStatusExt,
-    process::{ChildStdin, ChildStdout, Command, Stdio},
     sync::mpsc,
     thread,
     time::{Duration, Instant},
@@ -24,7 +23,7 @@ pub(super) enum Point {
 
 #[path = "receipt.rs"]
 mod receipt;
-use receipt::Owner;
+use receipt::launch;
 
 enum ResultFrame {
     NoReady,
@@ -36,8 +35,8 @@ enum ResultFrame {
 fn exchange(
     mut page: Page,
     point: Point,
-    mut stdout: ChildStdout,
-    mut stdin: ChildStdin,
+    mut stdout: PipeReader,
+    mut stdin: PipeWriter,
     stop: mpsc::SyncSender<OwnedFd>,
     deadline: Instant,
 ) -> ResultFrame {
@@ -120,23 +119,10 @@ pub(super) fn exercise((target, page): (Destination, Page), point: Point) {
         root.join("target/release/inline-page")
     };
     let deadline = Instant::now() + Duration::from_secs(5);
-    let mut owner = Owner::new(
-        Command::new(worker)
-            .args(args)
-            .env_clear()
-            .current_dir("/")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap(),
-    );
+    let (mut owner, stdin, stdout, mut stderr) = launch(&worker, args).unwrap();
     if cfg!(target_os = "macos") {
         owner.confirm(&root, deadline);
     }
-    let stdin = owner.child().stdin.take().unwrap();
-    let stdout = owner.child().stdout.take().unwrap();
-    let mut stderr = owner.child().stderr.take().unwrap();
     let (tx, rx) = mpsc::sync_channel(1);
     let (stop, partial) = mpsc::sync_channel(1);
     let io = thread::spawn(move || {
@@ -148,7 +134,7 @@ pub(super) fn exercise((target, page): (Destination, Page), point: Point) {
         let pipe = partial
             .recv_timeout(deadline.saturating_duration_since(Instant::now()))
             .expect("missing partial transfer");
-        owner.child().kill().unwrap();
+        assert!(owner.stop(), "expected a live worker");
         pipe
     });
     let result = rx

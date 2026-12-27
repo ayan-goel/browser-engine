@@ -1,9 +1,9 @@
 //! Test-only wait owner. The worker executable has no process launcher.
 use crate::confine::{CPU_SECONDS, MEMORY};
 use std::{
-    io,
+    io::{self, Read},
     os::unix::process::ExitStatusExt,
-    process::{Child, Command, ExitStatus, Stdio},
+    process::ExitStatus,
     thread,
     time::{Duration, Instant},
 };
@@ -13,6 +13,10 @@ use std::{
 #[allow(unsafe_code)]
 #[path = "../../../broker/src/ipc/launch/process/wait.rs"]
 mod wait;
+
+#[path = "pipes.rs"]
+mod pipes;
+pub(super) use pipes::launch;
 
 #[path = "receipt_tests.rs"]
 mod tests;
@@ -25,81 +29,94 @@ fn accepted(report: wait::Report) -> Option<ExitStatus> {
         .then_some(report.status)
 }
 
-pub(super) struct Owner(Option<Child>);
+pub(super) struct Owner(Option<libc::pid_t>);
 
 impl Owner {
-    pub(super) fn new(child: Child) -> Self {
-        Self(Some(child))
-    }
-
-    pub(super) fn child(&mut self) -> &mut Child {
-        self.0.as_mut().expect("wait rights lost")
+    fn pid(&self) -> libc::pid_t {
+        self.0.expect("wait rights lost")
     }
 
     // The worker stays owned until the independent verifier has exited.
     // Withhold both pipe ends from the exchange thread on any failure.
     pub(super) fn confirm(&mut self, root: &std::path::Path, deadline: Instant) {
-        let verifier = Owner::new(
-            Command::new(root.join("IdentityCheck.app/Contents/MacOS/IdentityCheck"))
-                .arg(self.child().id().to_string())
-                .arg("match")
-                .env_clear()
-                .current_dir("/")
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-                .unwrap(),
-        );
+        let (verifier, input, mut output, mut errors) = launch(
+            &root.join("IdentityCheck.app/Contents/MacOS/IdentityCheck"),
+            [self.pid().to_string(), "match".to_owned()],
+        )
+        .unwrap();
+        drop(input);
         assert!(
             verifier.terminal(deadline).status.success(),
             "live worker identity"
         );
+        assert_eq!(output.read(&mut [0]).unwrap(), 0);
+        assert_eq!(errors.read(&mut [0]).unwrap(), 0);
     }
 
     pub(super) fn measured_status(self, deadline: Instant) -> ExitStatus {
         accepted(self.terminal(deadline)).expect("missing or excessive worker usage")
     }
 
+    fn observe(&mut self) -> io::Result<Option<wait::Report>> {
+        let result = wait::poll(self.pid(), true);
+        // INVARIANT: a consumed terminal wait or lost wait rights disarm
+        // the PID even when a later deadline or counter check fails.
+        match &result {
+            Ok(Some(r)) if r.status.code().is_some() || r.status.signal().is_some() => {
+                self.0 = None
+            }
+            Err(e) if e.raw_os_error() == Some(libc::ECHILD) => self.0 = None,
+            _ => {}
+        }
+        result
+    }
+
     fn terminal(mut self, deadline: Instant) -> wait::Report {
-        let pid = libc::pid_t::try_from(self.child().id()).unwrap();
-        assert!(pid > 0);
         loop {
             assert!(
                 Instant::now() < deadline,
                 "child did not exit before deadline"
             );
-            match wait::poll(pid, true) {
+            match self.observe() {
                 Ok(Some(report)) => {
-                    // A stop is not a terminal exit. Retain ownership for cleanup.
-                    assert!(report.status.code().is_some() || report.status.signal().is_some());
-                    // INVARIANT: wait4 consumed this child. Disarm before even
-                    // checking the clock, so refusal can never signal a reused PID.
-                    self.0.take();
+                    assert!(self.0.is_none(), "nonterminal wait");
                     assert!(Instant::now() < deadline, "late child status");
                     return report;
                 }
                 Ok(None) => thread::sleep(Duration::from_millis(5)),
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                Err(e) => {
-                    if e.raw_os_error() == Some(libc::ECHILD) {
-                        self.0.take();
-                    }
-                    panic!("worker wait failed: {e}");
+                Err(e) => panic!("worker wait failed: {e}"),
+            }
+        }
+    }
+
+    #[allow(unsafe_code)]
+    pub(super) fn stop(&mut self) -> bool {
+        loop {
+            match self.observe() {
+                Ok(None) => {
+                    // SAFETY: Only an unreaped, positive PID just observed
+                    // running can be signalled by this exclusive waiter.
+                    return unsafe { libc::kill(self.pid(), libc::SIGKILL) == 0 };
                 }
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                _ => return false,
             }
         }
     }
 }
 
 impl Drop for Owner {
+    #[allow(unsafe_code)]
     fn drop(&mut self) {
-        // Only a successful nonterminal wait proves this number is still
-        // ours. A timed out exchange cannot leave a frame for publication.
-        if let Some(child) = &mut self.0 {
-            if matches!(child.try_wait(), Ok(None)) {
-                let _ = child.kill();
-                let _ = child.wait();
+        if self.0.is_none() || !self.stop() {
+            return;
+        }
+        // SAFETY: This failure path still owns the wait after SIGKILL.
+        // Consume only this child and never use its number afterward.
+        while unsafe { libc::waitpid(self.pid(), std::ptr::null_mut(), 0) } < 0 {
+            if io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                break;
             }
         }
     }

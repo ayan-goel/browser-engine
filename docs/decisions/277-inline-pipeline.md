@@ -63,3 +63,5 @@ and [evidence](../progress.md#inline-script-pipeline).
 [ADR 288](288-inline-stop.md) adds cancellation checks during writes and a signed partial-transfer stop case.
 
 [ADR 290](290-inline-destination.md) binds each operation to one host view lifetime through frame release.
+
+[ADR 291](291-inline-pipes.md) limits the Rust driver’s worker and verifier to separate standard pipes.

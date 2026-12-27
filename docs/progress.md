@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline pipe inheritance
+
+**2026-12-27 · Revision 1.43 · M5 · J01–J03, S01–S03, V01–V04**
+
+At `97209900` Linux passed 1,864 Rust checks, 592 CSS vectors, 372
+documents and 24 reserved worker cases. Signed view checks remain open.
+
+The Linux control found an inheritable synthetic writer remained open
+in a child launched by the earlier Rust command pattern. The
+[explicit mappings](decisions/291-inline-pipes.md) cost platform code
+but remove dependence on unrelated handles being marked for closure.
+All four [launch controls](verification/script.md#inline-pipe-inheritance)
+passed in an isolated Linux harness alongside three usage checks and
+a real measured wait. The writer reached EOF before the four-byte echo.
+Full verification and Darwin behavior remain open. This change is
+confined to the offline test driver.
+
 ## Inline frame destination
 
 **2026-12-27 · Revision 1.42 · M5 · J01–J03, S02–S03, V01–V04**
