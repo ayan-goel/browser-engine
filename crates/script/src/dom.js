@@ -150,7 +150,9 @@
             // Freeze the path before capture. Moving the target cannot
             // redirect this dispatch into a different ancestor chain.
             const path = [];
-            for (let p = this.parentElement; p; p = p.parentElement) path.push(p);
+            if (this !== page) {
+                for (let p = this.parentElement; p; p = p.parentElement) path.push(p);
+            }
             state.active = true;
             try {
                 event.target = this;
@@ -211,6 +213,24 @@
         },
         getElementById: key => wrap(api.lookup(key)),
         createElement: name => wrap(api.create(name))
+    };
+    // Only the one-shot worker requests this before page code. Keep the
+    // state transition and bound dispatch on the private side of the API.
+    api.documentEvents = () => {
+        listeners.set(page, new Set());
+        const { addEventListener, removeEventListener, dispatchEvent } = Element.prototype;
+        Object.assign(page, { addEventListener, removeEventListener, dispatchEvent });
+        const fire = dispatchEvent.bind(page);
+        let state = "loading";
+        Object.defineProperty(page, "readyState", { get: () => state, enumerable: true });
+        return next => {
+            if (next === "DOMContentLoaded") {
+                fire(new Event(next, { bubbles: true }));
+            } else {
+                state = next;
+                fire(new Event("readystatechange"));
+            }
+        };
     };
     globalThis.document = page;
 })

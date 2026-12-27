@@ -45,7 +45,7 @@ def main(app):
               "const x=document.getElementById('x');"
               "Promise.resolve().then(()=>x.className='on')</script>"
               "<script>if(x.className!=='on')throw Error();"
-              "setTimeout(()=>x.setAttribute('style','background:blue'),0);globalThis.old=1</script>")
+              "document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>x.setAttribute('style','background:blue'),0));globalThis.old=1</script>")
     for mask, color in enumerate((b"\0\0\xff\xff", b"\0\0\xff\xff", b"\xff\0\0\xff", b"\xff"*4)):
         pixels = run(source, blocks=mask)
         if pixels != color * (Binding.size // 4):

@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline document readiness
+
+**2026-12-27 · Revision 1.34 · M5 · J01–J03, R03, R08–R09, S01–S04, V01–V04**
+
+At `c3efd3ef` the same tree passed 1,851 Linux and 1,877 Mac Rust
+checks, none ignored. All 39 Mac stages passed. The signed inline
+worker matched four style masks, cancellation, six refusals and
+a fresh paint. Both integrated response cases passed. Six offline
+package inspections returned full signing digests. No new container
+appeared. This covers the study only. Startup timers at `11fc4c49`
+passed 1,851 Linux checks, 592 CSS cases, 363 documents and ten
+reserved worker tests. Mac verification remains open.
+
+[ADR 282](decisions/282-document-ready.md) reuses the existing listener
+records for document initialization. A separate dispatch after the
+paint would lose visible changes. The portable channel checks and
+source guard passed. The signed driver's two main inputs still fit
+one pipe write at 362 and 204 bytes. Paired VM, full suite and signed
+results remain open. Public loading and execution remain disabled.
+
 ## Startup timer results
 
 **2026-12-27 · Revision 1.33.1 · M5 · J01–J03, S03, V01–V04**

@@ -39,3 +39,5 @@ the first trial or public execution.
 
 See [checks](../verification/script.md#inline-startup-timers) and
 [progress](../progress.md#inline-startup-timers).
+
+[ADR 282](282-document-ready.md) adds document readiness events before the one-shot timer phase.

@@ -1,5 +1,15 @@
 # Script execution and forms
 
+## Inline document readiness
+
+Run the [pipeline checks](#inline-script-pipeline). Compare the exact
+ABCDEFGH frame in the [readiness cases](../../crates/script/src/public/readiness.rs)
+with its control. Verify the event target, phases, flags, removal,
+one-shot behavior during nested dispatch, read-only state, private
+delivery after the public method changes and no frame on failure.
+Require the style mask and HTTP cases to pass with the final color
+update scheduled by DOMContentLoaded.
+
 ## Inline startup timers
 
 Run the [pipeline recipe](#inline-script-pipeline). The

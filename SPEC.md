@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.33.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.34 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1429,8 +1429,13 @@ confinement before announcing readiness or reading input. Give the
 page no network, profile, file, submission or input capability. Run
 classic scripts in order, draining microtasks after each. Stop on
 exceptions, unhandled rejections or resource refusal. Render once
-with both inline style restrictions. After the last inline script,
-run only [timer turns due at virtual time zero](docs/decisions/281-inline-startup-timers.md).
+with both inline style restrictions. During the original scripts,
+report loading through a read-only document.readyState. After the
+last script, [dispatch readiness](docs/decisions/282-document-ready.md)
+in order. Report interactive with readystatechange, then send
+DOMContentLoaded once, then report complete with readystatechange.
+Drain microtasks after each dispatch. Use the same listener identity,
+removal, once and cancellation rules as element events. Then run only [timer turns due at virtual time zero](docs/decisions/281-inline-startup-timers.md).
 Drain microtasks between callbacks, count every firing under the same
 1,000-turn limit and refuse a failed batch before painting. Discard
 later deadlines on teardown. No linked assets or real-time wakeups.
@@ -1713,6 +1718,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.34 | 2026-12-27 | [Inline document readiness](docs/progress.md#inline-document-readiness) dispatches document readiness events before startup timers (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |
 | 1.33.1 | 2026-12-27 | [Startup timer results](docs/progress.md#startup-timer-results) compare the earlier and updated reserved worker at the firing limit (M5, J01–J03, S03, V01–V04). |
 | 1.33 | 2026-12-27 | [Inline startup timers](docs/progress.md#inline-startup-timers) run tasks due at virtual time zero before the one-shot frame (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |
 | 1.32 | 2026-12-27 | [Trial evidence lifetime](docs/progress.md#trial-evidence-lifetime) checks the remaining signed lifetime at build and manual confirmation (M4, F03, S03–S04, V01–V04). |

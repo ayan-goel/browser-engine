@@ -41,7 +41,10 @@ exchange only in memory until the signed endpoint checks pass.
 the reserved VM and confinement before readiness. Execute the original
 inline tasks in order with a microtask checkpoint after each. Abort on
 a throw, unhandled rejection or resource failure. After all scripts,
-run [startup timers](../decisions/281-inline-startup-timers.md) due
+[advance readiness](../decisions/282-document-ready.md) from loading
+to interactive and complete. Send readystatechange at each transition,
+with DOMContentLoaded between them. Drain microtasks after each event.
+Then run [startup timers](../decisions/281-inline-startup-timers.md) due
 at time zero, draining microtasks between callbacks. Retire later
 timers and the VM before painting with the admitted style policy. Expect exactly
 one BJF1 reply for the bound view, followed by EOF. Hold pixels until

@@ -38,6 +38,7 @@ use engine::{
     paint::{Painter, View as Canvas},
     styled,
 };
+use rquickjs::{Function, Persistent};
 use runtime::{Failure, Vm};
 use std::{
     io::{self, Read, Write},
@@ -80,12 +81,16 @@ fn render(binding: Binding, input: impl Read, out: &mut impl Write) -> Result<()
     let dom = dom::Dom::new(page.document);
     let vm = Vm::for_page()?;
     let unhandled = vm.track_rejections();
-    vm.task(|ctx| {
+    let ready = vm.task(|ctx| {
         let installed = dom::install(ctx, dom.clone());
         // Break the temporary binding cycle even on failed installation.
-        // This worker never needs the local reader's input wrapper.
-        drop(offline::take(&dom));
-        installed
+        // Keep only the bound event driver, never the private DOM handles.
+        let handles = offline::take(&dom);
+        installed?;
+        let offline::Handles(api) = handles.ok_or(rquickjs::Error::Unknown)?;
+        let setup: Function = api.restore(&ctx)?.get("documentEvents")?;
+        let driver: Function = setup.call(())?;
+        Ok(Persistent::save(&ctx, driver))
     })?;
     for source in page.scripts {
         let completed = vm.turn(|ctx| ctx.eval::<(), _>(source))?;
@@ -93,6 +98,15 @@ fn render(binding: Binding, input: impl Read, out: &mut impl Write) -> Result<()
             return Err(Failure::Script);
         }
     }
+    // Separate turns drain microtasks after each event. Page-created
+    // events can invoke listeners but cannot advance the native sequence.
+    for step in ["interactive", "DOMContentLoaded", "complete"] {
+        let done = vm.turn(|ctx| ready.clone().restore(&ctx)?.call::<_, ()>((step,)))?;
+        if done.is_none() || unhandled.get() != 0 {
+            return Err(Failure::Script);
+        }
+    }
+    drop(ready);
     // The first-frame clock never advances. Each due callback drains
     // its own microtasks and consumes one of the VM's bounded turns.
     // Do not publish earlier edits if a later callback fails.
