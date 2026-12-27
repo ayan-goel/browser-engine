@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.27.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.28 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1421,6 +1421,13 @@ Return only one exact RGBA frame. Require the matching generation,
 EOF and successful child exit before release. Keep the worker outside
 all browser builds pending signed launch and confinement verification.
 
+In a [signed Mac study](docs/decisions/276-signed-inline-study.md),
+verify the exact reserved worker with the existing script sandbox identity
+and no additional entitlements. Supply only synthetic documents after
+matching readiness. Require complete frames, silent refusals, bounded
+termination and fresh state across children. The standalone study cannot
+authorize browser integration or public execution.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1681,6 +1688,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.28 | 2026-12-27 | [Signed inline worker study](docs/progress.md#signed-inline-worker-study) exercises a disposable Mac worker on synthetic pages only (M5, J01–J03, S01–S04, R08–R09, V01–V04). |
 | 1.27.1 | 2026-12-27 | [Reserved worker checks](docs/progress.md#reserved-worker-checks) record first-frame comparisons and the Linux refusal before readiness (M5, J01–J03, S01–S04, V01–V04). |
 | 1.27 | 2026-12-27 | [One-shot script worker](docs/progress.md#one-shot-script-worker) tests bounded inline execution and frame replies offline (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |
 | 1.26.1 | 2026-12-27 | [Recovery check diagnostics](docs/progress.md#recovery-check-diagnostics) distinguish signed recovery failures by source line without printing page data (B5, B13, N01–N02, S02, V01). |

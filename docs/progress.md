@@ -8,6 +8,25 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed inline worker study
+
+**2026-12-27 · Revision 1.28 · M5 · J01–J03, S01–S04, R08–R09, V01–V04**
+
+The one-shot worker at `93798966` passed full Linux verification with
+1,851 Rust results, none ignored, all 592 CSS vectors and 357 documents.
+The Mac suite for recovery diagnostics remains open.
+
+[ADR 276](decisions/276-signed-inline-study.md) signs the reserved
+executable directly in an isolated study instead of granting a test
+host access to a picked file. Using the existing script test identity
+keeps the sandbox container count fixed. It cannot establish storage
+isolation for a production launch.
+
+All three channel checks passed on Linux with and without Python
+optimization. The recipe passed shell syntax validation. The signed
+Mac run, the full suites for this revision and production process
+binding remain open. No change to public loading or execution.
+
 ## Reserved worker checks
 
 **2026-12-27 · Revision 1.27.1 · M5 · J01–J03, S01–S04, V01–V04**

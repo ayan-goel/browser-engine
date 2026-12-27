@@ -1,5 +1,18 @@
 # Script execution and forms
 
+## Signed inline worker study
+
+Run `sh tests/inline-script/run.sh` on Apple Silicon from the intended
+clean tree. In addition to the [one-shot checks](#one-shot-script-worker),
+require the [native driver](../../tests/inline-script/native.py) to
+verify a hardened ad hoc signature, the fixed script worker identifier,
+only App Sandbox and system libraries. Require all four masks, a stopped
+child, six silent refusals and a final fresh frame. The [channel](../../tests/inline-script/channel.py)
+bounds reads and reaps the child on all exits. Repeat
+`python3 -B tests/inline-script/test_channel.py` with and without
+Python optimization on Linux. These portable cases check record
+layout, changed headers, short reads and the deadline only.
+
 ## One-shot script worker
 
 With the intended tree staged, run `sh tests/inline-script/run.sh`.

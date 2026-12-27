@@ -62,3 +62,5 @@ on real pages and distribution remain off.
 
 See [checks](../verification/script.md#one-shot-script-worker) and
 [results](../progress.md#one-shot-script-worker).
+
+[ADR 276](276-signed-inline-study.md) adds a separate signed Mac study with synthetic inputs only.

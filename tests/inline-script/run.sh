@@ -5,15 +5,17 @@ set -eu
 umask 077
 test "$#" -eq 0
 export CARGO_INCREMENTAL=0 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=1
-git diff --quiet -- Cargo.toml Cargo.lock crates tests/fixtures tests/audit-scope
+git diff --quiet -- Cargo.toml Cargo.lock crates tests/fixtures tests/audit-scope tests/inline-script
 tree=$(git write-tree)
 echo "Inline worker input tree $tree"
 mkdir -p target
 work=$(mktemp -d "$PWD/target/inline-page.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
-git archive "$tree" Cargo.toml Cargo.lock crates tests/fixtures tests/audit-scope > "$work/input.tar"
+git archive "$tree" Cargo.toml Cargo.lock crates tests/fixtures tests/audit-scope tests/inline-script > "$work/input.tar"
 cd "$work"
 tar xf input.tar
+python3 -B tests/inline-script/test_channel.py
+python3 -BO tests/inline-script/test_channel.py
 touch .reserved-vm
 python3 -B crates/script/reserve/vm.py
 export CARGO_TARGET_DIR="$work/target"
@@ -28,4 +30,16 @@ if test "$(uname -s)" = Linux; then
     "$work/target/release/inline-page" 7 1 320 200 1 0 18 </dev/null >reply 2>errors || status=$?
     test "$status" = 20 && test ! -s reply && test ! -s errors || exit 1
     echo 'Unverified worker refused before readiness'
+elif test "$(uname -s -m)" = "Darwin arm64"; then
+    # Reuse the fixed study identity to avoid creating new containers.
+    # Sign only this private build, with App Sandbox as its sole grant.
+    app="$work/InlineStudy.app"
+    mkdir -p "$app/Contents/MacOS"
+    cp crates/script/macos/Info.plist "$app/Contents/"
+    cp "$work/target/release/inline-page" "$app/Contents/MacOS/script-worker"
+    codesign --force --timestamp=none --sign - --options runtime \
+        --entitlements crates/script/macos/Worker.entitlements "$app"
+    python3 -B tests/inline-script/native.py "$app"
+else
+    exit 1
 fi
