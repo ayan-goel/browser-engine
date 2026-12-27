@@ -258,6 +258,12 @@ measurements above placed v2 at 7,254,000 and v4 at 7,271,000. Each
 pair leaves over 21,000 pixels on both sides of the measurement.
 Keep both packets, the second slice and the single signed attempt fixed.
 
+[Calculated dimensions](../progress.md#calculated-dimension-paint-checks)
+moved the fill later in each protocol. The same offline scan placed
+the v2 pause at 7,449,000 and v4 at 7,466,000, maximizing the smaller
+of the painted prefix and remaining white suffix on the sampled grid.
+Both retain at least 18,880 white pixels after the second slice.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

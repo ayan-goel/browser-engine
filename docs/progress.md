@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Calculated dimension paint checks
+
+**2026-12-26 · Revision 1.21.1 · M4, M6 · R08–R09, S03, V01**
+
+At `8c7fadda`, 602 engine unit tests, 84 focused layout tests,
+17 isolated tests and targeted Clippy passed on Linux. Neither old
+pause caught a partial fill within its diagnostic range. The separate
+[ADR 071 measurements](decisions/071-paint-checkpoint.md) showed v2
+growing from 24,640 to 57,280 painted pixels and v4 from 25,280 to
+57,920. All seven release unit checks passed. Adding 12,000 units to
+both first pauses in a disposable copy failed only the two paint checks.
+Full verification remains open and public loading stays off.
+
 ## Calculated dimensions
 
 **2026-12-26 · Revision 1.21 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**

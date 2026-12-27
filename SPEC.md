@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.21 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.21.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1623,6 +1623,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.21.1 | 2026-12-26 | [Calculated dimension paint checks](docs/progress.md#calculated-dimension-paint-checks) verify both partial paint observations after changing axis storage (M4, M6, R08–R09, S03, V01). |
 | 1.21 | 2026-12-26 | [Calculated dimensions](docs/progress.md#calculated-dimensions) resize panels and images with additive width and height rules (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.20.1 | 2026-12-26 | [Logical sizing paint checks](docs/progress.md#logical-sizing-paint-checks) locate both partial fills after adding logical size and inset rules (M4, M6, R08–R09, S03, V01). |
 | 1.20 | 2026-12-26 | [Logical sizes and insets](docs/progress.md#logical-sizes-and-insets) size and position horizontal LTR boxes through their physical cascade slots (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
