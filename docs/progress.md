@@ -8,6 +8,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Calculated dimensions
+
+**2026-12-26 · Revision 1.21 · M6 · X1, R05–R06, R08–R09, S03, V01–V04**
+
+The image sizing, item order and relative block integration at
+`118132a1` passed 1,788 Linux and 1,807 Mac Rust checks, none ignored.
+The last 13 Mac checks ran on the same clean tree after the disk guard
+stopped the suite. All 38 stages passed. The container list was unchanged.
+Logical sizes and insets at `4573e65b` passed 1,812 Linux Rust checks,
+all 592 CSS vectors and 350 documents. Its Mac suite remains open.
+
+[ADR 269](decisions/269-calculated-dimensions.md) preserves percentages
+through reflow, including a zero coefficient in an indefinite height.
+All four new native layout cases failed before the change and passed
+with the first implementation. Storing sums inline exceeded the 592-byte
+temporary style limit. Sharing them with a separate flag still used 24
+bytes per axis. A distinct variant for each kind of sum kept that choice
+at 16 bytes and passed the original budget test on x86-64 Linux.
+
+The compact implementation agreed with Linux Chrome on all four bounds
+of 1,440 original links. Four layout contexts crossed three box models,
+five width expressions, four height expressions, three limit choices and
+two parent sizes. The 1/64 CSS px tolerance accounts for fractional
+layout units. Guest and full checks remain open. Public loading stays off.
+
 ## Logical sizing paint checks
 
 **2026-12-26 · Revision 1.20.1 · M4, M6 · R08–R09, S03, V01**

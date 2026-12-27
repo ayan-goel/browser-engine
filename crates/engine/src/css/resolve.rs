@@ -160,7 +160,9 @@ pub(super) fn resolve<'a>(
         let sizing = specified
             .sizing
             .resolve(initial.box_sizing(), parent.box_sizing(), |v| v);
-        specified
+        // The tags and optional coefficients form one computed value.
+        // Attach the pair before any query or child reads the axes.
+        let axes = specified
             .dimensions
             .resolve(name, parent, rem, sizing, &mut result);
         specified.vertical.store(parent, &mut result);
@@ -182,12 +184,13 @@ pub(super) fn resolve<'a>(
         if side.is_some() {
             text = Some(text_spacing::generated(text));
         }
-        if specified.visual.is_some() || colors.is_some() || text.is_some() {
+        if specified.visual.is_some() || colors.is_some() || text.is_some() || axes.is_some() {
             let mut effects = specified
                 .visual
                 .map_or_else(visual::Effects::default, |draft| {
                     draft.resolve(&result, parent, rem)
                 });
+            effects.axes = axes.map(Box::new);
             effects.colors = colors;
             effects.text = text;
             result.set_effects(effects);

@@ -6,13 +6,13 @@ impl Dimensions {
     // wins. A fallback after the cascade would survive height:auto and
     // squash an image whose width was limited.
     pub fn hints(&mut self, attributes: &std::collections::BTreeMap<String, String>) {
-        let hint = |name: &str| {
-            Some(Value(Some(crate::css::ua::dimension(
-                attributes.get(name)?,
-            )?)))
-        };
-        self.width = hint("width").unwrap_or(self.width);
-        self.height = hint("height").unwrap_or(self.height);
+        let hint = |name: &str| crate::css::ua::dimension(attributes.get(name)?);
+        if let Some(width) = hint("width") {
+            self.set_width(width);
+        }
+        if let Some(height) = hint("height") {
+            self.set_height(height);
+        }
     }
 
     /// Margins in pixels above and below, and at both sides.

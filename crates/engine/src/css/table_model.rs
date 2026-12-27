@@ -177,7 +177,8 @@ impl Computed {
         frame.border_color = 0;
         let align = self.vertical_align();
         let geometry = frame.geometry_mut();
-        (geometry.lengths, geometry.units) = BoxLengths::split(
+        // Only the edges change. The clone already owns any percentage pair.
+        (geometry.lengths, geometry.units, _) = BoxLengths::split(
             self.box_sizing(),
             self.width(),
             self.height(),

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.20.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.21 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -792,6 +792,13 @@ owner and the ordinary service builds separate.
   family, size, weight, line height, decoration and whitespace. Resolve px, em,
   rem and percentage widths. For margin, padding and line height, support
   [bounded additive calculations](docs/contracts/rendering.md#calculated-edges).
+  For [calculated dimensions](docs/decisions/269-calculated-dimensions.md),
+  apply the flat additive edge grammar to width and height, including
+  logical aliases. Resolve font terms before inheritance. Retain any
+  dependence on a percentage basis, even when its coefficient cancels.
+  Resolve against the current containing axis before applying the zero
+  floor, box sizing and limits. Leave height automatic if its percentage
+  basis remains indefinite.
   Expose dimensions and edges as owned lengths through computed style accessors.
   For border-box, subtract used padding and solid borders from each
   definite dimension after resolving percentages, flooring the content at
@@ -1616,6 +1623,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.21 | 2026-12-26 | [Calculated dimensions](docs/progress.md#calculated-dimensions) resize panels and images with additive width and height rules (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.20.1 | 2026-12-26 | [Logical sizing paint checks](docs/progress.md#logical-sizing-paint-checks) locate both partial fills after adding logical size and inset rules (M4, M6, R08–R09, S03, V01). |
 | 1.20 | 2026-12-26 | [Logical sizes and insets](docs/progress.md#logical-sizes-and-insets) size and position horizontal LTR boxes through their physical cascade slots (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.19.1 | 2026-12-26 | [Relative item paint checks](docs/progress.md#relative-item-paint-checks) measure both cancellation points after final card placement (M4, M6, R08–R09, S03, V01). |

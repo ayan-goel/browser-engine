@@ -33,7 +33,7 @@ pub(super) fn fluid(entry: &Entry<'_>, style: &Computed, input: &Input<'_>) -> b
     flexible
         || input.doc.get(entry.id).is_some_and(|node| {
             let mut children = node.children.iter().filter_map(|id| input.styles.get(id));
-            children.any(|child| matches!(child.height(), Length::Percent(_)))
+            children.any(|child| matches!(child.height(), Length::Percent(_) | Length::Calc { .. }))
         })
 }
 

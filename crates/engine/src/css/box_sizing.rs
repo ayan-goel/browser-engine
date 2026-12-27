@@ -45,7 +45,7 @@ impl Length {
                 nonnegative,
             } => {
                 // A negative offset may become positive on resize. Clamp only
-                // the used padding, preserving signed margins at every width.
+                // the used padding or size, preserving signed margins at every width.
                 let value = (px + basis? * (percent / 100.)).clamp(f64::MIN, f64::MAX);
                 Some(if nonnegative { value.max(0.) } else { value })
             }

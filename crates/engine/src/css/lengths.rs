@@ -1,3 +1,4 @@
+mod axes;
 use super::{BoxSizing, Computed, Edges, Length};
 
 // Keep the aligned coefficients separate so the box and line-height tags
@@ -58,19 +59,6 @@ impl Unit {
         (unit, Components { px, percent })
     }
 
-    fn axes(width: Self, height: Self) -> u8 {
-        width as u8 | ((height as u8) << 4)
-    }
-
-    fn axis(tag: u8, value: f64) -> Length {
-        let unit = [Self::Auto, Self::Px, Self::Percent][usize::from(tag & 3)];
-        // Only the tagged component is read for a single-unit dimension.
-        unit.expand(Components {
-            px: value,
-            percent: value,
-        })
-    }
-
     fn expand(self, Components { px, percent }: Components) -> Length {
         match self {
             Self::Auto => Length::Auto,
@@ -124,17 +112,10 @@ impl BoxLengths {
         height: Length,
         margin: Edges<Length>,
         padding: Edges<Length>,
-    ) -> (Self, BoxUnits) {
-        // Width and height have a single coefficient. Reject any future
-        // expansion of their grammar here before it can silently lose one.
-        let axis = |value| match value {
-            Length::Auto => (Unit::Auto, 0.),
-            Length::Px(n) => (Unit::Px, n),
-            Length::Percent(n) => (Unit::Percent, n),
-            Length::Calc { .. } => unreachable!("calculations are restricted to edges"),
-        };
-        let (width_unit, width) = axis(width);
-        let (height_unit, height) = axis(height);
+    ) -> (Self, BoxUnits, Option<[f64; 2]>) {
+        let (width_unit, width, x) = Unit::pack(width);
+        let (height_unit, height, y) = Unit::pack(height);
+        let axes = (width_unit == Unit::Calc || height_unit == Unit::Calc).then_some([x, y]);
         let margin = margin.map(Unit::split);
         let padding = padding.map(Unit::split);
         let units = BoxUnits {
@@ -149,22 +130,11 @@ impl BoxLengths {
             margin: margin.map(|(_, pair)| pair),
             padding: padding.map(|(_, pair)| pair),
         };
-        (lengths, units)
+        (lengths, units, axes)
     }
 }
 
 impl Computed {
-    pub fn width(&self) -> Length {
-        Unit::axis(self.geometry().units.axes, self.geometry().lengths.width)
-    }
-
-    pub fn height(&self) -> Length {
-        Unit::axis(
-            self.geometry().units.axes >> 4,
-            self.geometry().lengths.height,
-        )
-    }
-
     pub fn margin(&self) -> Edges<Length> {
         self.geometry()
             .units

@@ -29,7 +29,7 @@ pub struct Computed {
 
 impl Default for Computed {
     fn default() -> Self {
-        let (lengths, units) = BoxLengths::split(
+        let (lengths, units, _) = BoxLengths::split(
             super::BoxSizing::ContentBox,
             Length::Auto,
             Length::Auto,

@@ -627,6 +627,17 @@ signed margins. Apply the padding minimum after resolution, including
 after adding the percentage contribution for each containing width.
 Continue rejecting negative literal padding. See [ADR 085](../decisions/085-calculated-edges.md).
 
+## Calculated dimensions
+
+Width, height and their logical aliases accept the same flat sums as
+[edges](#calculated-edges). Resolve font units once on the declaring
+element. A calculation containing a percentage still needs a definite
+basis if the coefficient is zero. Preserve that dependence through
+inheritance and reflow. Use the containing width or definite height,
+then floor at zero and convert border-box dimensions to content sizes.
+Keep earlier values for malformed sums and the existing unset behavior
+for failed variable substitution. See [ADR 269](../decisions/269-calculated-dimensions.md).
+
 ## Calculated line height
 
 Extend [flat sums](../decisions/110-line-calc.md) for line height with

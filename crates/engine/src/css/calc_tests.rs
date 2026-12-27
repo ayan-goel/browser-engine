@@ -59,6 +59,8 @@ fn calc_rejects_incomplete_sums_and_unsupported_properties() {
     ] {
         for css in [
             format!("margin:1px calc({value}) 3px!important"),
+            format!("width:calc({value})"),
+            format!("height:calc({value})"),
             format!("line-height:calc({value})!important"),
         ] {
             assert!(declarations(&css).is_empty(), "{css}");
@@ -73,8 +75,8 @@ fn calc_rejects_incomplete_sums_and_unsupported_properties() {
         assert_eq!(style(&page, "x").line_height, pixels, "{args}");
     }
     for css in [
-        "width:calc(1px)",
-        "height:calc(1px)",
+        "width:calc(1px) 2px",
+        "height:calc(2px * 2)",
         "border:calc(1px) solid",
         "font-size:calc(1em)",
         "line-height:calc(1em) 2px",
@@ -115,10 +117,13 @@ fn over_budget_sums_preserve_prior_values_and_following_declarations() {
 fn check_limit(args: &str, expected: f64) {
     let page = format!(
         "<div id=x style='margin:7px;margin:calc({args});
+         width:7px;width:calc({args});height:7px;height:calc({args});
          line-height:7px;line-height:calc({args});padding:5px'>"
     );
     let x = style(&page, "x");
     assert_eq!(x.margin(), Edges::all(Px(expected)));
+    assert_eq!(x.width(), Px(expected));
+    assert_eq!(x.height(), Px(expected));
     assert_eq!(x.line_height, expected);
     assert_eq!(x.padding(), Edges::all(Px(5.)));
 }
@@ -166,4 +171,38 @@ fn distinct_edge_units_and_fractional_coefficients_survive_parent_removal() {
             calc(5.000000001, 6.000000001, true)
         ])
     );
+}
+
+#[test]
+fn dimensions_keep_both_coefficients_and_do_not_change_other_axis_bits() {
+    let page = "<!doctype html><html style='font-size:20px'><div style='font-size:12px;\
+        width:calc(43.125% - 2em);height:calc(1rem + 25% - 25%)'>\
+        <li id=x style='width:inherit;height:inherit;font-size:8px;vertical-align:text-bottom;\
+        list-style-position:inside;box-sizing:border-box;opacity:.5'>";
+    let x = style(page, "x").clone();
+    let dim = |px, percent| Calc {
+        px,
+        percent,
+        nonnegative: true,
+    };
+    assert_eq!(x.width(), dim(-24., 43.125));
+    assert_eq!(x.height(), dim(20., 0.));
+    assert_eq!(x.vertical_align(), super::VerticalAlign::TextBottom);
+    assert!(x.list_inside());
+    assert_eq!(x.box_sizing(), super::BoxSizing::BorderBox);
+    assert_eq!(x.opacity(), 0.5);
+    let frame = x.collapsed_frame(Edges::all(0.));
+    assert_eq!(frame.width(), x.width());
+    assert_eq!(frame.height(), x.height());
+}
+
+#[test]
+fn fixed_sums_keep_plain_storage_and_the_next_query_basis() {
+    let page = "<!doctype html><main id=x style='width:calc(1px);height:calc(1px)'></main>\
+      <main style='width:200px'><div style='width:calc(50% - 10px);container-type:inline-size'>\
+      <span id=y style='line-height:15px;line-height:calc(10cqw)'></span></div></main>";
+    let x = style(page, "x");
+    assert_eq!((x.width(), x.height()), (Px(1.), Px(1.)));
+    assert!(x.effects().is_none());
+    assert_eq!(style(page, "y").line_height, 9.);
 }

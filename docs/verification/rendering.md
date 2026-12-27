@@ -1107,6 +1107,18 @@ fallback, inheritance and both sides of the 32-term and 1,024-byte limits.
 Reuse one style map at 320 and 1024 px, checking the signed margin and the
 padding crossing zero. Verify inline wrap and hit boundaries separately.
 
+## Calculated dimensions
+
+Run `cargo test --offline --locked -p engine --lib --test calculated_dimensions --test box_limits --test image_fitting`.
+The [dimension checks](../../crates/engine/tests/calculated_dimensions.rs)
+reuse a single style map across three widths, test a zero percentage
+against an indefinite height and recheck children after stretch.
+Keep the 592-byte specified and 232-byte computed style ceilings on
+64-bit hosts. Verify the existing byte and term limits on both axes
+and the original one-pixel sums as positive cases. With a rebuilt
+guest, run the [image fitting checks](../../crates/isolator/tests/image_fitting.rs)
+and compare image pixels and link boundaries across style masks and bands.
+
 ## Offline line height vectors
 
 For R05–R06, V01–V02 and X1, run the [corpus checks](../../tests/wpt/README.md#reproduction)

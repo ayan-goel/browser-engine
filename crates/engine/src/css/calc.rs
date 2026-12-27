@@ -97,6 +97,10 @@ impl Sum {
         (self.length_px(em, rem) + percentage(self.percent, em)).clamp(f64::MIN, f64::MAX)
     }
 
+    pub(super) fn coefficients(self, em: f64, rem: f64) -> (f64, f64) {
+        (self.length_px(em, rem), self.percent)
+    }
+
     pub fn resolve(self, em: f64, rem: f64, nonnegative: bool) -> Length {
         let px = self.length_px(em, rem);
         if self.percent == 0. {

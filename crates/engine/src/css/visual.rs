@@ -54,6 +54,7 @@ impl Draft {
             transform,
             sticky: self.sticky.resolve(output, parent, rem),
             radius,
+            axes: None,
             colors: None,
             limits: self.limits.resolve(output, parent, rem),
             text: None,
@@ -70,6 +71,7 @@ pub(crate) struct Effects {
     pub transform: Option<super::Transform>,
     pub radius: Option<[super::Length; 2]>,
     pub colors: Option<super::Edges<u32>>,
+    pub axes: Option<Box<[f64; 2]>>,
     pub gradient: Option<super::Linear>,
     // Boxed so other decorated elements pay for one pointer.
     pub limits: Option<Box<super::limits::Limits>>,
@@ -90,6 +92,9 @@ impl std::fmt::Debug for Effects {
             .field("radius", &self.radius)
             .field("colors", &self.colors)
             .field("gradient", &self.gradient);
+        if let Some(axes) = &self.axes {
+            s.field("axes", axes);
+        }
         if let Some(limits) = &self.limits {
             s.field("limits", limits);
         }

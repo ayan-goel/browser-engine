@@ -8,7 +8,9 @@ use super::{
     units::Measure,
 };
 
+mod axis;
 mod hints;
+use axis::Axis;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Length {
@@ -16,7 +18,7 @@ pub enum Length {
     Px(f64),
     /// Percentages are in CSS units. A value of 100 fills the containing block.
     Percent(f64),
-    /// Mixed edges retain the range restriction until the containing width is known.
+    /// Mixed lengths retain the range restriction until their basis is known.
     Calc {
         px: f64,
         percent: f64,
@@ -47,13 +49,6 @@ pub(super) fn length(m: Measure, em: f64, rem: f64) -> Length {
     match m {
         Measure::Percent(n) => Length::Percent(n),
         _ => Length::Px(m.pixels(em, rem)),
-    }
-}
-
-fn size(tokens: &[Token<'_>]) -> Option<Option<Measure>> {
-    match tokens {
-        [Name(s)] if s.eq_ignore_ascii_case("auto") => Some(None),
-        _ => Measure::nonnegative(tokens).map(Some),
     }
 }
 
@@ -89,8 +84,8 @@ fn edges(suffix: Option<&str>, values: &[Token<'_>], padding: bool) -> Option<Si
 }
 
 pub(super) struct Dimensions {
-    width: Choice<Option<Measure>>,
-    height: Choice<Option<Measure>>,
+    width: Choice<Axis>,
+    height: Choice<Axis>,
     margin: [Choice<Size>; 4],
     padding: [Choice<Size>; 4],
     /// Whether the top and bottom margins of this name do not apply here.
@@ -138,11 +133,11 @@ impl Dimensions {
     }
 
     pub fn set_width(&mut self, value: Measure) {
-        self.width = Value(Some(value));
+        self.width = Value(Axis::Length(value));
     }
 
     pub fn set_height(&mut self, value: Measure) {
-        self.height = Value(Some(value));
+        self.height = Value(Axis::Length(value));
     }
 
     /// Drop the default top or bottom margin, also after a rollback.
@@ -177,13 +172,13 @@ impl Dimensions {
     }
 
     pub fn resolve(
-        &self,
+        self,
         name: &str,
         parent: &Computed,
         rem: f64,
         sizing: BoxSizing,
         output: &mut Computed,
-    ) {
+    ) -> Option<[f64; 2]> {
         let em = output.font.size;
         let size = |value: Size| value.resolve(em, rem);
         // This unlayered author cascade rolls back to the element's UA
@@ -202,21 +197,24 @@ impl Dimensions {
                     choice.resolve(Length::Px(0.), inherited, size)
                 })
             };
-        let axis = |m: Option<Measure>| m.map_or(Length::Auto, |m| length(m, em, rem));
+        let axis = |value: Axis| value.resolve(em, rem);
         let model = output.geometry_mut();
-        (model.lengths, model.units) = BoxLengths::split(
+        let (lengths, units, axes) = BoxLengths::split(
             sizing,
             self.width.resolve(Length::Auto, parent.width(), axis),
             self.height.resolve(Length::Auto, parent.height(), axis),
             edges(&self.margin, parent.margin(), |ua| ua.margin),
             edges(&self.padding, parent.padding(), |ua| ua.padding),
         );
+        model.lengths = lengths;
+        model.units = units;
+        axes
     }
 }
 
 pub(super) enum DimensionProperty {
-    Width(Choice<Option<Measure>>),
-    Height(Choice<Option<Measure>>),
+    Width(Choice<Axis>),
+    Height(Choice<Axis>),
     Margin(Sides<Size>),
     Padding(Sides<Size>),
 }
@@ -228,8 +226,10 @@ impl DimensionProperty {
             None => (name, None),
         };
         Some(match name {
-            "width" if suffix.is_none() => Self::Width(Choice::parse(values, false, size)?),
-            "height" if suffix.is_none() => Self::Height(Choice::parse(values, false, size)?),
+            "width" if suffix.is_none() => Self::Width(Choice::parse(values, false, Axis::parse)?),
+            "height" if suffix.is_none() => {
+                Self::Height(Choice::parse(values, false, Axis::parse)?)
+            }
             "margin" => Self::Margin(edges(suffix, values, false)?),
             "padding" => Self::Padding(edges(suffix, values, true)?),
             _ => return None,
@@ -238,8 +238,8 @@ impl DimensionProperty {
 
     pub fn apply(&self, style: &mut Dimensions) {
         match self {
-            Self::Width(v) => style.width = *v,
-            Self::Height(v) => style.height = *v,
+            Self::Width(v) => style.width = v.clone(),
+            Self::Height(v) => style.height = v.clone(),
             Self::Margin(v) => v.apply(&mut style.margin),
             Self::Padding(v) => v.apply(&mut style.padding),
         }

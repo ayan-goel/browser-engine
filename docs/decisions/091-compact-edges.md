@@ -40,3 +40,5 @@ in-memory only and need no migration.
 [ADR 180](180-line-normal.md) packs the edge tags to retain a full line-height coefficient within the same computed style budget.
 
 [ADR 211](211-gradients.md) adds optional gradient storage and reuses the existing color and edge representations.
+
+[ADR 269](269-calculated-dimensions.md) adds flat calculations and optional percentage storage for width and height.

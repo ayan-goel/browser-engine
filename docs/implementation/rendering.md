@@ -244,6 +244,11 @@ after typography, before inheritance by descendants. Resolve `currentcolor` on
 and [borders](../../crates/engine/src/css/border.rs).
 
 The [edge parser](../../crates/engine/src/css/calc.rs) collects flat sums.
+The [dimension parser](../../crates/engine/src/css/dimensions/axis.rs)
+distinguishes sums with percentage terms before their coefficients can
+cancel. [Axis tags](../../crates/engine/src/css/lengths/axes.rs) recover
+the second coefficient from an optional pair after the cascade. See
+[ADR 269](../decisions/269-calculated-dimensions.md).
 The [line parser](../../crates/engine/src/css/line_calc/parser.rs) checks
 types and precedence with bounded nesting. [Container state](../../crates/engine/src/css/container.rs)
 travels with the inheritance stack. [Typography](../../crates/engine/src/css/typography.rs)

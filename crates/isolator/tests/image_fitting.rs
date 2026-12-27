@@ -87,3 +87,26 @@ fn reserved_shape_and_intrinsic_shape_control_the_next_link() {
         assert_eq!(band.hit_test(5, top - 2), None);
     }
 }
+
+#[test]
+fn calculated_picture_sizes_and_gutters_move_hits_with_the_bitmap() {
+    let markup = "<style>img{width:calc(100% - 20px)}</style>\
+        <a href=photo><img src=p style='height:calc(40px + 5px)'></a>";
+    for mask in 0..4 {
+        let width = if mask & 1 == 0 { 100 } else { 80 };
+        let height = if mask & 2 == 0 { 45 } else { 80 };
+        let expected = frame(
+            &format!("<a href=photo><img src=p style='width:{width}px;height:{height}px'></a>"),
+            0,
+            0,
+        );
+        let full = frame(markup, mask, 0);
+        assert!(full.rgba == expected.rgba);
+        assert_eq!(full.content_height, u32::from(height));
+        assert_eq!(full.hit_test(width - 1, height - 1), Some("photo"));
+        assert_eq!(full.hit_test(width, height - 1), None);
+        let band = frame(markup, mask, 12);
+        assert_eq!(band.hit_test(width - 1, height - 12), None);
+        assert!(band.rgba[..68 * 120 * 4] == full.rgba[12 * 120 * 4..]);
+    }
+}

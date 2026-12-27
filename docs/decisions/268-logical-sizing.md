@@ -37,3 +37,5 @@ and the wire format are unchanged.
 
 See [measurements](../progress.md#logical-sizes-and-insets) and
 [verification](../verification/rendering.md#logical-sizes-and-insets).
+
+[ADR 269](269-calculated-dimensions.md) adds flat calculations and optional percentage storage for width and height.

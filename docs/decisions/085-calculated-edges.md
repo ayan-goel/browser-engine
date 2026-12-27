@@ -42,3 +42,5 @@ See the [selection and limitations](../../tests/wpt/README.md#margin-and-padding
 unit tags and records the follow-up Linux comparison.
 [ADR 110](110-line-calc.md) reuses the parser for line height with a
 font-size percentage basis.
+
+[ADR 269](269-calculated-dimensions.md) adds flat calculations and optional percentage storage for width and height.
