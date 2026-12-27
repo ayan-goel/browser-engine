@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Document check paint observations
+
+**2026-12-27 · Revision 1.25.1 · M4, M5 · R01–R03, R08–R09, S03, V01**
+
+At `973928ca` the workspace and script suites passed on Linux. The
+isolated service checks stopped at both original paint pauses.
+[ADR 071](decisions/071-paint-checkpoint.md) records the new sample
+points. Painted pixels grew from 22,400 to 55,040 for v2 and 22,080
+to 54,720 for v4. All seven release unit checks passed. A disposable
+build delaying both pauses by 12,000 units failed exactly the two
+paint controls. Full verification remains open. The static module
+still receives no script commands.
+
 ## Inline script document checks
 
 **2026-12-27 · Revision 1.25 · M5 · J01–J03, R01–R03, S01–S04, V01–V04**

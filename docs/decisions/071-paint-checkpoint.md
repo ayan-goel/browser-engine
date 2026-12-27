@@ -278,6 +278,13 @@ the 1,000-unit grid these maximize the smaller margin, leaving at
 least 21,440 pixels on either side of the measured interval. Both
 protocols keep one signed attempt and the original second slice.
 
+[Inline document checks](../progress.md#document-check-paint-observations)
+changed the static module build. The first nearby observations began
+on the first row at 273 and 269 pixels. Compare 1,000-unit steps
+around each pair and maximize the smaller of the first colored prefix
+and last white suffix. V2 at 7,518,000 and v4 at 7,535,000 keep
+over 21,000 pixels on either side with the original second slice.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

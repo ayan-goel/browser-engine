@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.25 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.25.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1658,6 +1658,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.25.1 | 2026-12-27 | [Document check paint observations](docs/progress.md#document-check-paint-observations) remeasure the static module after the HTML changes (M4, M5, R01–R03, R08–R09, S03, V01). |
 | 1.25 | 2026-12-27 | [Inline script document checks](docs/progress.md#inline-script-document-checks) bind a bounded source snapshot to the parsed tree on offline inputs (M5, J01–J03, R01–R03, S01–S04, V01–V04). |
 | 1.24.1 | 2026-12-27 | [Legacy header check](docs/progress.md#legacy-header-check) verifies the static renderer guard and legacy CSP refusal together (M4, M5, F02, J01, S01, V01). |
 | 1.24 | 2026-12-26 | [Inline script policy](docs/progress.md#inline-script-policy) records public script approval and tests response restrictions offline (M4, M5, F01–F04, J01–J03, S01–S04, V01–V04). |
