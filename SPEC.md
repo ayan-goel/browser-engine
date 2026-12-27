@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.52 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.52.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1827,6 +1827,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.52.1 | 2026-12-27 | [Class replacement results](docs/progress.md#class-replacement-results) verify replacement order, argument conversion and policy-dependent colors (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.52 | 2026-12-27 | [Live class replacement](docs/progress.md#live-class-replacement) adds ordered replacement, item access and raw reflection to classList (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.51.1 | 2026-12-27 | [Tree membership results](docs/progress.md#tree-membership-results) verify live parentage and stable event paths after removal (M5, J01–J03, R03, S03, V01–V04). |
 | 1.51 | 2026-12-27 | [Tree membership](docs/progress.md#tree-membership) distinguishes current ancestry, connection and ownership during DOM changes (M5, J01–J03, R03, S03, V01–V04). |

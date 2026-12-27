@@ -8,6 +8,17 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Class replacement results
+
+**2026-12-27 · Revision 1.52.1 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+The three [ordered class cases](verification/script.md#live-class-replacement)
+failed on the previous binding. With the sources at `cd810360`, all
+44 reserved cases and release worker Clippy passed on Linux. Collisions
+kept the first position in both directions. Conversion edits were
+visible to the same call. All pixels matched the expected color under
+each of the four style policies. Full and signed checks remain open.
+
 ## Live class replacement
 
 **2026-12-27 · Revision 1.52 · M5 · J01–J03, R03, R05, S03, V01–V04**
