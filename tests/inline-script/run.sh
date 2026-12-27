@@ -22,10 +22,9 @@ export CARGO_TARGET_DIR="$work/target"
 set -- --locked --offline --release -p script --features reserved-vm --bin inline-page
 cargo clippy "$@" -- -D warnings
 cargo build "$@"
-cargo test "$@" -- --test-threads=1
 if test "$(uname -s)" = Linux; then
     # The actual worker must refuse Linux before announcing readiness.
-    # Only compiled unit cases above exercise the VM without a Mac launch.
+    # Only compiled unit cases below exercise the VM without a Mac launch.
     status=0
     "$work/target/release/inline-page" 7 1 320 200 1 0 18 </dev/null >reply 2>errors || status=$?
     test "$status" = 20 && test ! -s reply && test ! -s errors || exit 1
@@ -43,3 +42,6 @@ elif test "$(uname -s -m)" = "Darwin arm64"; then
 else
     exit 1
 fi
+# The process test uses this exact executable. On the Mac the signature
+# and permissions must pass before the Rust driver can send any input.
+cargo test "$@" -- --test-threads=1

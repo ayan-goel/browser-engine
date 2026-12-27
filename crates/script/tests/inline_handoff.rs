@@ -61,6 +61,10 @@ fn only_document_bytes_follow_an_exact_opening() {
     let (binding, packet) = packet(BODY);
     assert_eq!(&packet[HEADER..], BODY);
     assert_eq!(&packet[..4], b"BJO1");
+    assert_eq!(
+        binding.launch_fields(),
+        [7, 12, 320, 240, 2, 2, BODY.len() as u64]
+    );
     assert_eq!(&binding.ready()[..4], b"BJR1");
     let page = binding.receive(&packet[..]).unwrap();
     assert_eq!(page.scripts, ["let x = 7;"]);

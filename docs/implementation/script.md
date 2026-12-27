@@ -14,6 +14,11 @@ uses the receiver after confinement, with no browser integration.
 See [ADR 275](../decisions/275-inline-worker.md), [ADR 273](../decisions/273-script-document.md)
 and [ADR 274](../decisions/274-script-handoff.md).
 
+The [integrated driver](../../crates/script/src/public/pipeline.rs)
+uses synthetic broker responses in the disposable reserved build.
+Only test code can start the [child owner](../../crates/script/src/public/child.rs).
+See [ADR 277](../decisions/277-inline-pipeline.md).
+
 ## M5 worker
 
 The [supervisor](../../crates/script/tests/supervisor/mod.rs) launches only

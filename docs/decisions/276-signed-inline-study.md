@@ -48,3 +48,5 @@ data. Keep the application and first trial disconnected.
 
 See [reproduction](../verification/script.md#signed-inline-worker-study)
 and [results](../progress.md#signed-inline-worker-study).
+
+[ADR 277](277-inline-pipeline.md) repeats the signed exchange with the Rust broker and synthetic HTTP responses.

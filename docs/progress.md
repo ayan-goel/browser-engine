@@ -8,6 +8,24 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline script pipeline
+
+**2026-12-27 · Revision 1.29 · M5 · F02, J01–J03, S01–S04, R08–R09, V01–V04**
+
+The standalone study at `bb91c61e` passed full Linux verification with
+1,851 Rust results, none ignored, 592 CSS vectors and 358 documents.
+The separate recipe passed the three portable channel checks in both
+Python modes and all five reserved VM cases. The Linux worker refused
+before readiness. Signed Mac results remain open.
+
+[ADR 277](decisions/277-inline-pipeline.md) adds a second driver so
+the response determines the policy instead of a fixture supplying the
+mask directly. Keep the independent driver for protocol comparison.
+The ten handoff tests passed in Linux debug. A review caught duplicate
+test module declarations before the reserved build finished. The
+corrected build, full suites and signed process tests remain open.
+No real document or account was used. Public execution stays disabled.
+
 ## Signed inline worker study
 
 **2026-12-27 · Revision 1.28 · M5 · J01–J03, S01–S04, R08–R09, V01–V04**

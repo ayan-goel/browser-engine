@@ -1,0 +1,101 @@
+//! Compiled synthetic HTTP input only. Neither the test transport nor
+//! its process owner is linked into the one-shot worker.
+use super::{
+    handoff::{Offer, Pending},
+    render,
+    wire::View,
+};
+use resources::Url;
+use resources::broker::{Broker, DocumentId, Intent};
+use std::os::unix::process::ExitStatusExt;
+use std::process::ExitStatus;
+
+#[path = "child.rs"]
+mod child;
+
+const PAGE: &str = "<!doctype html><style>.active{background:red}</style><body id=x>\
+    <script>const x=document.getElementById('x');\
+    Promise.resolve().then(()=>x.className='active')</script>\
+    <script>if(x.className!=='active')throw Error();\
+    x.setAttribute('style','background:blue')</script>";
+
+// The expected color follows independent element and attribute restrictions.
+const CASES: [(&str, [u8; 4]); 4] = [
+    ("script-src 'unsafe-inline'", [0, 0, 255, 255]),
+    ("style-src-elem 'none'", [0, 0, 255, 255]),
+    ("style-src-attr 'none'", [255, 0, 0, 255]),
+    (
+        "default-src 'none';script-src-elem 'unsafe-inline'",
+        [255; 4],
+    ),
+];
+
+struct Page {
+    broker: Broker,
+    id: DocumentId,
+    offer: Offer,
+}
+
+fn prepare(generation: u64, policy: &str) -> Option<Page> {
+    let mut broker = Broker::public();
+    let url = Url::parse("https://docs.example.org/fixture").unwrap();
+    let request = broker.navigate(None, Intent::Live, url).unwrap();
+    let pending = Pending::new(View::new(1, generation, 120, 80, 1).unwrap(), request);
+    // Supply every byte and address directly. No resolver or socket.
+    let ticket = broker.dispatch().unwrap().ticket;
+    broker
+        .pin(ticket, &["93.184.216.34".parse().unwrap()])
+        .unwrap();
+    let head = format!(
+        "HTTP/1.1 200 Test\r\nContent-Type: text/html\r\nContent-Security-Policy: {policy}\r\nContent-Length: {}\r\n\r\n",
+        PAGE.len()
+    );
+    broker.push(ticket, head.as_bytes()).unwrap();
+    broker.push(ticket, PAGE.as_bytes()).unwrap();
+    let offer = pending.finish(&mut broker, ticket)?;
+    assert!(broker.dispatch().is_none());
+    Some(Page {
+        broker,
+        id: request.document(),
+        offer,
+    })
+}
+
+fn check_pixels(pixels: Vec<u8>, expected: [u8; 4]) {
+    assert_eq!(pixels.len(), 120 * 80 * 4);
+    assert!(pixels.chunks_exact(4).all(|p| p == expected));
+}
+
+#[test]
+fn supplied_responses_control_the_final_paint() {
+    assert!(prepare(1, "script-src 'none'").is_none());
+    for (index, (policy, expected)) in CASES.into_iter().enumerate() {
+        let Page { broker, offer, .. } = prepare(index as u64 + 2, policy).unwrap();
+        let binding = offer.binding();
+        let mut opening = Vec::new();
+        let awaiting = offer.send(&broker, &binding.ready(), &mut opening).unwrap();
+        let mut output = Vec::new();
+        render(binding, opening.as_slice(), &mut output).unwrap();
+        let pending = awaiting.read(output.as_slice()).unwrap();
+        // This in-memory check has no child. The process test below
+        // requires the actual reaped status of the launched executable.
+        let pixels = pending.release(&broker, ExitStatus::from_raw(0)).unwrap();
+        check_pixels(pixels, expected);
+    }
+}
+
+#[test]
+fn only_a_confined_child_can_receive_an_opening() {
+    use child::Point::*;
+    if cfg!(target_os = "linux") {
+        child::exercise(prepare(1, CASES[0].0).unwrap(), Refusal);
+        return;
+    }
+    assert!(cfg!(target_os = "macos"));
+    for (index, (policy, color)) in CASES.into_iter().enumerate() {
+        child::exercise(prepare(index as u64 + 1, policy).unwrap(), Success(color));
+    }
+    child::exercise(prepare(5, CASES[0].0).unwrap(), BeforeSend);
+    child::exercise(prepare(6, CASES[2].0).unwrap(), BeforeRelease);
+    child::exercise(prepare(7, CASES[3].0).unwrap(), Success([255; 4]));
+}

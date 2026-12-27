@@ -53,6 +53,22 @@ impl Binding {
         })
     }
 
+    // Only test owners launch the standalone worker. Expose numbers
+    // from the accepted binding, never a document or a path.
+    #[cfg(test)]
+    pub fn launch_fields(self) -> [u64; 7] {
+        let view = self.view;
+        [
+            view.tab,
+            view.document,
+            view.width.into(),
+            view.height.into(),
+            view.scale.into(),
+            self.blocks.into(),
+            self.length.into(),
+        ]
+    }
+
     pub fn ready(self) -> [u8; HEADER] {
         self.header(b"BJR1")
     }

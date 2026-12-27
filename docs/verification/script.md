@@ -1,5 +1,16 @@
 # Script execution and forms
 
+## Inline script pipeline
+
+Run `sh tests/inline-script/run.sh`. The [integrated cases](../../crates/script/src/public/pipeline.rs)
+supply HTTP bytes to the broker and compare the resulting frame
+under four response policies after a denied case. The
+[process owner](../../crates/script/src/public/child.rs) must also
+observe an early refusal on Linux. On the Mac require four successful
+deliveries, no opening after a canceled generation, no release after
+a late cancellation and a fresh final delivery. The separate
+[signed study](#signed-inline-worker-study) must pass first.
+
 ## Signed inline worker study
 
 Run `sh tests/inline-script/run.sh` on Apple Silicon from the intended

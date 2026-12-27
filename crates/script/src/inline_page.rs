@@ -6,6 +6,12 @@
 compile_error!("The inline worker must use the full confinement check.");
 
 mod admission;
+#[cfg(test)]
+#[path = "public/handoff.rs"]
+mod handoff;
+#[cfg(test)]
+#[path = "public/pipeline.rs"]
+mod pipeline;
 // These shared modules also expose operations for the interactive local
 // reader. The one-shot worker has no event pipe or local file protocol.
 #[cfg(test)]

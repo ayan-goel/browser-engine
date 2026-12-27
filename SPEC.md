@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.28 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.29 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1428,6 +1428,14 @@ matching readiness. Require complete frames, silent refusals, bounded
 termination and fresh state across children. The standalone study cannot
 authorize browser integration or public execution.
 
+In the [offline pipeline](docs/decisions/277-inline-pipeline.md),
+derive the binding from one synthetic broker response. Require a
+matching worker announcement before sending HTML and the same live
+generation after reaping. Test cancellation at both boundaries, header
+denial before launch and exact style-dependent frames. Use a five-second
+owner deadline around the worker's independent two-second limit. No
+live requests or external document input to the driver.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1688,6 +1696,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.29 | 2026-12-27 | [Inline script pipeline](docs/progress.md#inline-script-pipeline) tests generation-bound delivery from supplied HTTP responses through the reserved worker (M5, F02, J01–J03, S01–S04, V01–V04). |
 | 1.28 | 2026-12-27 | [Signed inline worker study](docs/progress.md#signed-inline-worker-study) exercises a disposable Mac worker on synthetic pages only (M5, J01–J03, S01–S04, R08–R09, V01–V04). |
 | 1.27.1 | 2026-12-27 | [Reserved worker checks](docs/progress.md#reserved-worker-checks) record first-frame comparisons and the Linux refusal before readiness (M5, J01–J03, S01–S04, V01–V04). |
 | 1.27 | 2026-12-27 | [One-shot script worker](docs/progress.md#one-shot-script-worker) tests bounded inline execution and frame replies offline (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |
