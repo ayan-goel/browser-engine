@@ -246,6 +246,7 @@
 | [263 · Preferred aspect ratios](263-aspect-ratio.md) | Offline fixtures | M6, R05–R09, X1, S03, V01–V04, card sizing, automatic sides and reserved image shapes |
 | [264 · Item order](264-item-order.md) | Offline fixtures | M6, R05–R06, R08–R09, B04–B05, X1, S03, V01–V04, stable visual placement with source-order text and links |
 | [265 · Relative blocks](265-relative-blocks.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, physical insets, retained flow slots and stack order |
+| [266 · Absolute insets](266-absolute-insets.md) | Offline fixtures | M6, R05–R06, R08–R09, X1, S03, V01–V04, padding boxes, paired insets, automatic margins and clipped overlays |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.17.2 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.18 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1063,8 +1063,15 @@ owner and the ordinary service builds separate.
   and vertical percentages against definite height only. Prefer left and
   top on overconstrained axes in horizontal LTR flow. Place eligible
   relative layers above static siblings in stack order.
-  With automatic insets, place absolute and fixed boxes independently
-  at the static origin. Exclude them from sibling and intrinsic flow.
+  Resolve [absolute insets](docs/decisions/266-absolute-insets.md) from
+  the nearest supported relative or positioned padding box. Resolve
+  fixed offsets from the viewport. The renderer receives viewport width
+  only, so treat viewport bottom and vertical percentages as auto.
+  Stretch automatic block dimensions between definite opposing insets,
+  subject to min and max limits. Share spare space between automatic
+  margins when both offsets resolve. Retain positioned children above a
+  raised relative owner's paint. Preserve the original static coordinate
+  on an axis with no resolved inset. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
   above ordinary flow in ascending stack level, breaking ties in source
   order. Include absolute overflow in scrollable height and exclude
@@ -1074,7 +1081,7 @@ owner and the ordinary service builds separate.
   block's content bottom allows. With auto top, keep the flow position.
   Defer column element spans, caption-side, general
   table sizing, other collapsed border styles, general float placement,
-  absolute and fixed insets, relative inline movement, nested sticky contexts,
+  viewport-height insets, relative inline movement, nested sticky contexts,
   complex collapse, multi-line flex columns, named Grid lines and areas,
   dense packing, subgrid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
@@ -1598,6 +1605,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.18 | 2026-12-26 | [Absolute insets](docs/progress.md#absolute-insets) place badges, overlays and fixed links against their containing boxes (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.17.2 | 2026-12-26 | [Layout integration](docs/progress.md#layout-integration) records both image fitting suites and combines the layout series with the corrected browser guide (M4, M6, R05–R09, B04–B05, S03, V01–V04). |
 | 1.17.1 | 2026-12-26 | [Relative block paint checks](docs/progress.md#relative-block-paint-checks) measure both cancellation points on the updated guest (M4, M6, R08–R09, S03, V01). |
 | 1.17 | 2026-12-26 | [Relative blocks](docs/progress.md#relative-blocks) offset in-flow paint and link targets without moving later siblings (M6, R05–R06, R08–R09, X1, S03, V01–V04). |

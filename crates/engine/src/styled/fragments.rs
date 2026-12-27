@@ -155,6 +155,7 @@ pub(super) fn paint<'a>(
                     .placement
                     .origins_mut()
                     .push(crate::layout::Origin {
+                        region: None,
                         id,
                         link,
                         x: if inline { x } else { flow.block.x },

@@ -145,6 +145,9 @@ and [ADR 178](../decisions/178-table-roles.md) for limits.
 For [positioned boxes](../decisions/182-position-flow.md), record
 static points in the parent scene. [Independent placement](../../crates/engine/src/styled/position.rs)
 consumes those points in stack level and source order after normal flow.
+A [pending origin](../../crates/engine/src/layout/origin.rs) carries its
+nearest relative padding box and applicable clip. The [inset calculation](../../crates/engine/src/styled/position/containing.rs)
+uses that geometry or the enclosing independent job.
 [Relative blocks](../../crates/engine/src/styled/relative.rs) translate
 their finished items before an ancestor can clip them. Eligible layers
 join the page sort with no viewport displacement.

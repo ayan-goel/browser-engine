@@ -23,6 +23,9 @@ sticky or independent positioning context. Those descendants move
 inside their enclosing scene. Retain the existing sticky top when
 a percentage has no scrollport basis.
 
+[ADR 266](266-absolute-insets.md) later captures this padding box and
+its clip for independently positioned descendants.
+
 ## Cost and limits
 
 Store noninitial insets behind one optional pointer. A relative block

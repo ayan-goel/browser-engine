@@ -11,22 +11,24 @@ pub(super) struct Scope {
     outer: BTreeMap<String, f64>,
     offset: [f64; 2],
     lift: bool,
+    raised: bool,
+    padding: Rect,
+    border_bottom: f64,
+    clipped: bool,
 }
 
 fn offset(near: Length, far: Length, basis: Option<f64>) -> f64 {
-    // Left and top win in horizontal LTR flow. Bound the displacement
-    // before adding it through potentially hundreds of ancestors.
-    const LIMIT: f64 = 16_777_216.;
-    near.pixels(basis)
-        .or_else(|| far.pixels(basis).map(|p| -p))
+    position::distance(near, basis)
+        .or_else(|| position::distance(far, basis).map(|n| -n))
         .unwrap_or_default()
-        .clamp(-LIMIT, LIMIT)
 }
 
 impl Scope {
-    pub fn open(input: &Input<'_>, id: NodeId, flow: &mut Flow<'_>) -> Self {
+    pub fn open(input: &Input<'_>, id: NodeId, flow: &mut Flow<'_>, rect: Rect) -> Self {
         let scene = &mut flow.scene;
-        let edges = input.styles[&id].insets();
+        let style = &input.styles[&id];
+        let edges = style.insets();
+        let border = style.border_width;
         let x = offset(edges.left, edges.right, Some(flow.block.width));
         let y = offset(edges.top, edges.bottom, flow.block.height);
         let first_origin = match &scene.placement {
@@ -40,6 +42,15 @@ impl Scope {
             outer: std::mem::take(&mut scene.anchors),
             offset: [x, y],
             lift: sticky::can_lift(input, id),
+            raised: style.stack_level() > 0,
+            padding: Rect {
+                x: rect.x + border.left + x,
+                y: rect.y + border.top + y,
+                width: (rect.width - border.left - border.right).max(0.),
+                height: 0.,
+            },
+            border_bottom: border.bottom,
+            clipped: style.clips_block(),
         }
     }
 
@@ -50,11 +61,15 @@ impl Scope {
             scene.anchors.entry(key).or_insert(top + y);
         }
         if let Placement::Pending(points) = &mut scene.placement {
-            // Auto-inset descendants are laid out later. Move only static
+            let padding = Rect {
+                height: (flow.block.y + y - self.padding.y - self.border_bottom).max(0.),
+                ..self.padding
+            };
+            // Positioned descendants are laid out later. Move only static
             // origins captured while this particular box was open.
             for origin in &mut points[self.first_origin..] {
-                origin.x += x;
-                origin.y += y;
+                origin.translate(x, y);
+                origin.enclose(padding, self.clipped);
             }
         }
         scene.height = scene.height.max(flow.block.y + y);
@@ -75,7 +90,14 @@ impl Scope {
             }
         }
         if self.lift && self.first < scene.items.len() {
-            layers.relative(self.id, scene.items.split_off(self.first));
+            // Raised owners form one layer with their positioned children.
+            // Release those jobs only after painting this background.
+            let descendants = if self.raised {
+                scene.placement.origins_mut().split_off(self.first_origin)
+            } else {
+                Vec::new()
+            };
+            layers.relative(self.id, scene.items.split_off(self.first), descendants);
         }
     }
 }

@@ -16,8 +16,7 @@ pub(in crate::styled) fn append(scene: &mut Scene, mut child: Scene, x: f64, y: 
     let mut points = child.placement.into_origins();
     if !points.is_empty() {
         for point in &mut points {
-            point.x += x;
-            point.y += y;
+            point.translate(x, y);
         }
         join(scene.placement.origins_mut(), points);
     }

@@ -1214,6 +1214,17 @@ Compare v4 bytes and hit destinations under all four masks. Preserve
 the [fixed paint observations](../decisions/071-paint-checkpoint.md)
 and record their diagnostics separately from compatibility results.
 
+## Absolute insets
+
+Run `cargo test --locked --offline -p engine --test absolute_insets --test relative_blocks --test sticky_flow`.
+The [native cases](../../crates/engine/tests/absolute_insets.rs) pin
+opposite edges, percentages, stretching, nested owners, limits, clipping,
+overlap, automatic margins, anchor positions and fixed scroll behavior.
+Repeat the [positioned checks](#automatic-positioned-boxes) with the
+rebuilt guest. The [badge case](../../crates/isolator/tests/position.rs)
+requires full reply equality, exact pixels and matching link hits under
+all four style masks at three offsets.
+
 ## Automatic positioned boxes
 
 Run `cargo test --offline --locked -p browser --lib reader::` with

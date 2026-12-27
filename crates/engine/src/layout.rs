@@ -149,15 +149,8 @@ impl Placement {
     }
 }
 
-// Static origins move with provisional child scenes. Only final
-// item ranges survive placement, so a finished scene holds no DOM handles.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Origin {
-    pub id: crate::html::NodeId,
-    pub link: Option<usize>,
-    pub x: f64,
-    pub y: f64,
-}
+mod origin;
+pub(crate) use origin::Origin;
 
 impl std::fmt::Debug for Run {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

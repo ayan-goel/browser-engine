@@ -153,8 +153,12 @@ accept one ASCII case-insensitive identifier, including escapes.
 The supported schemes are static, relative, absolute, fixed and sticky. Resolve inherit
 explicitly. Initial, unset, revert and revert-layer select static in
 the single unlayered author cascade. Preserve the prior value on
-invalid input. Independent positioned boxes use automatic insets and
-shrink-to-fit auto widths. Apply the viewport offset to document ink
+invalid input. [Absolute and fixed boxes](../decisions/266-absolute-insets.md)
+use the physical inset rules below. With both opposing offsets resolve
+automatic dimensions from the remaining space, then distribute any
+surplus between automatic margins. A single offset keeps shrink-to-fit
+width. Resolve percentages against the nearest supported padding box
+or the known viewport width. The API supplies no viewport height. Apply the viewport offset to document ink
 and clips only. Keep fixed ink out of scrollable height and call
 `Scene::hit_test_scrolled(x, y, scroll)` with a clipped viewport point
 in CSS pixels. Use `Scene::link_scroll_target` for keyboard focus

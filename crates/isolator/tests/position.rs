@@ -150,3 +150,40 @@ fn bounded_nesting_and_excessive_fixed_text_refuse_cleanly() {
 
 #[path = "position/flow_replay.rs"]
 mod flow_replay;
+
+#[test]
+fn clipped_corner_badges_follow_the_visible_band() {
+    let html = "<link rel=stylesheet href=base><style>a{right:-4px}</style>\
+        <section><a href=badge style='bottom:-6px'></a></section>";
+    let sheet = "body{margin:0}section{position:relative;width:60px;height:40px;\
+        margin:10px;overflow:hidden;background:red;z-index:1}a{position:absolute;\
+        display:block;width:20px;height:16px;background:blue;bottom:0;right:0}";
+    for mask in 0..4 {
+        let mut req = request(html, mask);
+        req.resources
+            .insert("base".into(), Resource::Sheet(sheet.into()));
+        let left = if mask & 1 == 0 { 54 } else { 50 };
+        let top = if mask & 2 == 0 { 40 } else { 34 };
+        for offset in [0, 29, 42] {
+            req.window.offset = offset;
+            let frame = page(&req).unwrap();
+            for (i, px) in frame.rgba.chunks_exact(4).enumerate() {
+                let (x, y) = (i % 96, i / 96 + offset as usize);
+                let inside = (10..70).contains(&x) && (10..50).contains(&y);
+                let badge = inside && x >= left && y >= top;
+                let color = if badge {
+                    [0, 0, 255, 255]
+                } else if inside {
+                    [255, 0, 0, 255]
+                } else {
+                    [255; 4]
+                };
+                assert_eq!(px, color, "{mask} {offset} {x},{y}");
+                assert_eq!(
+                    frame.hit_test(x as u16, (i / 96) as u16),
+                    badge.then_some("badge")
+                );
+            }
+        }
+    }
+}

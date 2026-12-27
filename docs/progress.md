@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Absolute insets
+
+**2026-12-26 · Revision 1.18 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
+
+The corrected integration at `118132a1` passed Linux verification with
+1,788 Rust results, none ignored, all 592 pinned CSS cases and 347
+documents. The Mac run remains open.
+
+[ADR 266](decisions/266-absolute-insets.md) retains each relative owner's
+padding box until independent placement. A right-aligned badge that
+belonged at (107, 27) appeared at the static point (23, 33). Separate
+regressions caught a raised card covering its own badge and automatic
+margins failing to center a fixed-size overlay.
+
+All nine native cases passed. Linux Chrome agreed on all four edges
+within 1/64 CSS px for 1,440 original examples. The test crossed
+horizontal and vertical inset rules, three padding and sizing choices,
+four margin patterns and definite, percentage and stretched dimensions
+inside a 120 × 80 padding box. The tolerance allows for fractional
+layout units. Guest and full checks remain open. Public loading stays off.
+
 ## Layout integration
 
 **2026-12-26 · Revision 1.17.2 · M4, M6 · R05–R09, B04–B05, S03, V01–V04**

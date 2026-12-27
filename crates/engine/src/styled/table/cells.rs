@@ -215,7 +215,7 @@ impl Placed<'_> {
                 run.y += dy;
             }
             for point in &mut origins(scene)[self.origins.clone()] {
-                point.y += dy;
+                point.translate(0., dy);
             }
         }
         for (id, top) in mem::take(&mut self.anchors) {

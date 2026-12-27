@@ -115,6 +115,9 @@ impl<'a> Entry<'a> {
         }
         // Use the width left by floats and grid placement. Only an
         // automatic height inferred here may grow to fit descendants.
+        if style.positioned() && dimensions.1.is_none() && !measuring {
+            dimensions.1 = position::stretch(style, &flow.block);
+        }
         let automatic = dimensions.1.is_none();
         if !measuring && !style.display.is_table() {
             dimensions = flow.block.preferred(style, dimensions);
@@ -141,7 +144,10 @@ impl<'a> Entry<'a> {
             // Stack order applies the element's transform before moving
             // its completed layer, and its parent's clip afterwards.
             pending.push(Visit::Relative(Box::new(relative::Scope::open(
-                input, id, flow,
+                input,
+                id,
+                flow,
+                start.border_start(),
             ))));
         }
         if let Some(transform) = style.block_transform()

@@ -5,6 +5,9 @@
 [ADR 265](265-relative-blocks.md) adds relative blocks without changing
 the automatic insets of the original absolute and fixed jobs.
 
+[ADR 266](266-absolute-insets.md) adds explicit insets and the padding
+box of supported relative ancestors to that original scheme.
+
 ## Cascade and scope
 
 Extend [fixture styles](009-styles.md) for [CSS Position 3](https://www.w3.org/TR/css-position-3/#position-property)

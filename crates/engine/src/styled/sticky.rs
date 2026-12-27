@@ -12,6 +12,7 @@ pub(super) struct Collector {
 
 pub(super) struct Layer {
     pub id: NodeId,
+    pub points: Vec<crate::layout::Origin>,
     items: Vec<Item>,
     y: f64,
     bottom: f64,
@@ -48,10 +49,11 @@ pub(super) fn can_lift(input: &Input<'_>, id: NodeId) -> bool {
 impl Collector {
     /// Reuse the page's existing stack ordering without attaching this
     /// layer to the viewport or applying any sticky travel.
-    pub fn relative(&mut self, id: NodeId, items: Vec<Item>) {
+    pub fn relative(&mut self, id: NodeId, items: Vec<Item>, points: Vec<crate::layout::Origin>) {
         self.ready.push(Layer {
             id,
             items,
+            points,
             y: 0.,
             bottom: 0.,
             travel: 0.,
@@ -92,6 +94,7 @@ impl Collector {
                 let layer = Layer {
                     id,
                     items: flow.scene.items.split_off(start.first),
+                    points: Vec::new(),
                     y: start.y,
                     bottom: bottom + margin.max(0.),
                     travel: 0.,
