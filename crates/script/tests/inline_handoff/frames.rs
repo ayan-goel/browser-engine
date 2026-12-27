@@ -2,45 +2,45 @@ use super::*;
 use std::os::unix::process::ExitStatusExt;
 use std::process::ExitStatus;
 
-fn sent(b: &mut Broker) -> (RequestId, handoff::Awaiting, Vec<u8>) {
-    let (id, offer) = candidate(b, BODY);
+pub(super) fn sent(b: &mut Broker) -> (Destination, RequestId, handoff::Awaiting, Vec<u8>) {
+    let (target, id, offer) = candidate(b, BODY);
     let binding = offer.binding();
     let awaiting = offer.send(b, &binding.ready(), &mut Vec::new()).unwrap();
     let mut bytes = binding.frame_header().to_vec();
     bytes.resize(HEADER + 320 * 240 * 4, 42);
-    (id, awaiting, bytes)
+    (target, id, awaiting, bytes)
 }
 
 #[test]
 fn frame_waits_for_successful_exit_and_current_document() {
     for status in [0, 1 << 8, 9] {
         let mut b = Broker::public();
-        let (_, awaiting, bytes) = sent(&mut b);
+        let (target, _, awaiting, bytes) = sent(&mut b);
         let frame = awaiting.read(&bytes[..]).unwrap();
-        let pixels = frame.release(&b, ExitStatus::from_raw(status));
+        let pixels = frame.release(&b, target, ExitStatus::from_raw(status));
         assert_eq!(pixels.is_some(), status == 0);
         if let Some(pixels) = pixels {
             assert!(pixels == bytes[HEADER..]);
         }
     }
     let mut b = Broker::public();
-    let (id, awaiting, bytes) = sent(&mut b);
+    let (target, id, awaiting, bytes) = sent(&mut b);
     let frame = awaiting.read(&bytes[..]).unwrap();
     b.close(id.document()).unwrap();
-    assert!(frame.release(&b, ExitStatus::from_raw(0)).is_none());
+    assert!(frame.release(&b, target, ExitStatus::from_raw(0)).is_none());
 }
 
 #[test]
 fn wrong_header_short_and_surplus_frames_are_terminal() {
     for index in 0..HEADER {
         let mut b = Broker::public();
-        let (_, awaiting, mut bytes) = sent(&mut b);
+        let (_target, _, awaiting, mut bytes) = sent(&mut b);
         bytes[index] ^= 1;
         assert!(awaiting.read(&bytes[..]).is_none(), "{index}");
     }
     for delta in [-1, 1] {
         let mut b = Broker::public();
-        let (_, awaiting, mut bytes) = sent(&mut b);
+        let (_target, _, awaiting, mut bytes) = sent(&mut b);
         bytes.resize(bytes.len().checked_add_signed(delta).unwrap(), 0);
         assert!(awaiting.read(&bytes[..]).is_none());
     }
@@ -85,7 +85,7 @@ fn frame_stop_after_short_reads_discards_every_partial_reply() {
         HEADER + 320 * 240 * 4,
     ] {
         let mut b = Broker::public();
-        let (_, awaiting, bytes) = sent(&mut b);
+        let (_target, _, awaiting, bytes) = sent(&mut b);
         let mut input = Short {
             bytes: &bytes,
             largest: 0,
@@ -100,7 +100,7 @@ fn frame_stop_after_short_reads_discards_every_partial_reply() {
 #[test]
 fn frame_stop_during_eof_still_refuses_a_complete_frame() {
     let mut b = Broker::public();
-    let (_, awaiting, bytes) = sent(&mut b);
+    let (_target, _, awaiting, bytes) = sent(&mut b);
     let mut input = Short {
         bytes: &bytes,
         largest: 0,
@@ -116,7 +116,7 @@ fn frame_stop_during_eof_still_refuses_a_complete_frame() {
 #[test]
 fn frame_chunks_preserve_all_pixels_after_short_reads() {
     let mut b = Broker::public();
-    let (_, awaiting, bytes) = sent(&mut b);
+    let (target, _, awaiting, bytes) = sent(&mut b);
     let mut input = Short {
         bytes: &bytes,
         largest: 0,
@@ -124,6 +124,6 @@ fn frame_chunks_preserve_all_pixels_after_short_reads() {
     };
     let frame = awaiting.read(&mut input).unwrap();
     assert!(input.eof && input.largest <= 65536);
-    let pixels = frame.release(&b, ExitStatus::from_raw(0)).unwrap();
+    let pixels = frame.release(&b, target, ExitStatus::from_raw(0)).unwrap();
     assert!(pixels == bytes[HEADER..]);
 }

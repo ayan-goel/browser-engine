@@ -43,6 +43,20 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Inline frame destination
+
+Run `cargo test -p script --locked --offline --test inline_handoff` in
+both profiles. The [destination cases](../../crates/script/tests/inline_handoff/destination.rs)
+retire a view before completion, before the first write and during
+both directions of transfer. Require disposal of the finished ticket,
+no offer or transfer beyond the cancellation point and no frame for
+a different destination. Test a different tab, generation, aspect ratio,
+scale, identical view and a resize back to the first dimensions.
+The [receiver](../../crates/script/src/public/incoming.rs) must still
+release complete pixels to a live matching destination on clean exit.
+Repeat the [pipeline recipe](#inline-script-pipeline) with ownership
+of the destination kept outside the I/O thread.
+
 ## Stopping an inline reply
 
 Run `cargo test -p script --locked --offline --test inline_handoff`

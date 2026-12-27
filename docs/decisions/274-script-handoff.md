@@ -62,3 +62,5 @@ See [checks](../verification/script.md#inline-script-handoff) and
 [ADR 275](275-inline-worker.md) adds an offline one-shot executable and frame checks without connecting it to the browser.
 
 [ADR 288](288-inline-stop.md) adds cancellation checks during writes and a signed partial-transfer stop case.
+
+[ADR 290](290-inline-destination.md) binds each operation to one host view lifetime through frame release.

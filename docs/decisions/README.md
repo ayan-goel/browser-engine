@@ -270,6 +270,7 @@
 | [287 · Account for the inline worker at exit](287-inline-usage.md) | Offline study | M5, J01–J03, S02–S03, V01–V04, per-child CPU and peak resident bytes before release |
 | [288 · Stop during an inline opening](288-inline-stop.md) | Offline study | M5, J01–J03, S02–S03, V01–V04, bounded writes and forced stop before request EOF |
 | [289 · Stop during an inline reply](289-frame-stop.md) | Offline study | M5, J01–J03, S02–S03, V01–V04, bounded reads, partial frame discard and forced stop before reply EOF |
+| [290 · A destination for each inline frame](290-inline-destination.md) | Offline study | M5, J01–J03, S02–S03, V01–V04, retire transfers and reject stale pixels across view replacement |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

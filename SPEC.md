@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.41 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.42 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1497,6 +1497,12 @@ most 64 KiB and after EOF. Discard partial pixels. Stop a signed
 worker during a large frame with its reply pipe still open. Require
 measured termination before testing a new document.
 
+Keep a [single-use view destination](docs/decisions/290-inline-destination.md)
+in the offline host for each opening. Retire it on replacement,
+resize or closure. Require the original live destination during
+transfer and consume it on release. Reusing the same tab, generation
+or geometry cannot reinstate a retired destination.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1762,6 +1768,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.42 | 2026-12-27 | [Inline frame destination](docs/progress.md#inline-frame-destination) rejects stale view transfers and cross-view release even when all numeric fields match (M5, J01–J03, S02–S03, V01–V04). |
 | 1.41 | 2026-12-27 | [Stopping an inline reply](docs/progress.md#stopping-an-inline-reply) checks cancellation throughout frame receipt and tests forced termination during delivery (M5, J01–J03, S02–S03, V01–V04). |
 | 1.40 | 2026-12-27 | [Stopping an inline opening](docs/progress.md#stopping-an-inline-opening) bounds delivery between cancellation checks and tests a measured stop inside a signed transfer (M5, J01–J03, S02–S03, V01–V04). |
 | 1.39 | 2026-12-27 | [Inline worker accounting](docs/progress.md#inline-worker-accounting) requires measured terminal usage before a synthetic frame can leave the Rust owner (M5, J01–J03, S02–S03, V01–V04). |

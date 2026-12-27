@@ -6,7 +6,7 @@ mod handoff;
 #[path = "../src/public/wire.rs"]
 mod wire;
 
-use handoff::{Offer, Pending};
+use handoff::{Destination, Offer, Pending};
 use resources::broker::{Broker, Completion, Intent, RequestId, Ticket};
 use resources::{Subresource, Url};
 use wire::{Binding, HEADER, View};
@@ -35,21 +35,21 @@ fn supply(b: &mut Broker, code: u16, fields: &str, body: &[u8]) -> Ticket {
     ticket
 }
 
-fn candidate(b: &mut Broker, body: &[u8]) -> (RequestId, Offer) {
+fn candidate(b: &mut Broker, body: &[u8]) -> (Destination, RequestId, Offer) {
     let id = start(b);
-    let p = Pending::new(view(), id);
+    let (target, p) = Pending::start(view(), id);
     let ticket = supply(
         b,
         200,
         "Content-Type: text/html\r\nContent-Security-Policy: style-src-attr 'none'",
         body,
     );
-    (id, p.finish(b, ticket).unwrap())
+    (target, id, p.finish(b, ticket).unwrap())
 }
 
 fn packet(body: &[u8]) -> (Binding, Vec<u8>) {
     let mut b = Broker::public();
-    let (_, offer) = candidate(&mut b, body);
+    let (_target, _, offer) = candidate(&mut b, body);
     let binding = offer.binding();
     let mut message = Vec::new();
     offer.send(&b, &binding.ready(), &mut message).unwrap();
@@ -76,7 +76,7 @@ fn only_document_bytes_follow_an_exact_opening() {
 fn readiness_is_exact_and_stale_offers_send_nothing() {
     for index in 0..HEADER {
         let mut b = Broker::public();
-        let (_, offer) = candidate(&mut b, BODY);
+        let (_target, _, offer) = candidate(&mut b, BODY);
         let mut ready = offer.binding().ready();
         ready[index] ^= 1;
         let mut sent = Vec::new();
@@ -84,7 +84,7 @@ fn readiness_is_exact_and_stale_offers_send_nothing() {
         assert!(sent.is_empty());
     }
     let mut b = Broker::public();
-    let (id, offer) = candidate(&mut b, BODY);
+    let (_target, id, offer) = candidate(&mut b, BODY);
     let ready = offer.binding().ready();
     let next = b
         .navigate(Some(id.document()), Intent::Live, url())
@@ -119,34 +119,40 @@ fn the_receiver_refuses_every_changed_header_byte_and_any_length_mismatch() {
     }
 }
 
+fn eligible(b: &mut Broker, request: RequestId, ticket: Ticket) -> bool {
+    let (_target, pending) = Pending::start(view(), request);
+    pending.finish(b, ticket).is_some()
+}
+
 #[test]
 fn permissions_do_not_transfer_between_responses_or_hops() {
     let mut b = Broker::public();
     let id = start(&mut b);
     let other = start(&mut b);
     let ticket = supply(&mut b, 200, "Content-Type: text/html", BODY);
-    assert!(Pending::new(view(), other).finish(&mut b, ticket).is_none());
-    let offer = Pending::new(view(), id).finish(&mut b, ticket).unwrap();
+    assert!(!eligible(&mut b, other, ticket));
+    let (_target, pending) = Pending::start(view(), id);
+    let offer = pending.finish(&mut b, ticket).unwrap();
     let denied = supply(
         &mut b,
         200,
         "Content-Type: text/html\r\nContent-Security-Policy: script-src 'none'",
         BODY,
     );
-    assert!(Pending::new(view(), other).finish(&mut b, denied).is_none());
+    assert!(!eligible(&mut b, other, denied));
     let sheet = b
         .enqueue(id.document(), Subresource::Style, "a.css")
         .unwrap();
     let css = supply(&mut b, 200, "Content-Type: text/css", BODY);
-    assert!(Pending::new(view(), sheet).finish(&mut b, css).is_none());
+    assert!(!eligible(&mut b, sheet, css));
     let ready = offer.binding().ready();
     assert!(offer.send(&b, &ready, &mut Vec::new()).is_some());
     let third = start(&mut b);
     let first = supply(&mut b, 302, "Location: /new", b"");
     assert!(matches!(b.finish(first), Ok(Completion::Redirect(_))));
-    assert!(Pending::new(view(), third).finish(&mut b, first).is_none());
+    assert!(!eligible(&mut b, third, first));
     let last = supply(&mut b, 200, "Content-Type: text/html", BODY);
-    assert!(Pending::new(view(), third).finish(&mut b, last).is_some());
+    assert!(eligible(&mut b, third, last));
 }
 
 #[test]
@@ -170,8 +176,8 @@ fn invalid_view_and_policy_never_offer_an_opening() {
         let mut b = Broker::public();
         let req = start(&mut b);
         let ticket = supply(&mut b, 200, "Content-Type: text/html", &vec![b'x'; size]);
-        let candidate = Pending::new(view(), req).finish(&mut b, ticket);
-        assert_eq!(candidate.is_some(), (1..=65536).contains(&size), "{size}");
+        let candidate = eligible(&mut b, req, ticket);
+        assert_eq!(candidate, (1..=65536).contains(&size), "{size}");
     }
 }
 
@@ -187,7 +193,7 @@ fn an_unexpected_redirect_is_retired_and_does_not_start_a_new_hop() {
     let mut b = Broker::public();
     let request = start(&mut b);
     let hop = supply(&mut b, 302, "Location: /next", b"");
-    assert!(Pending::new(view(), request).finish(&mut b, hop).is_none());
+    assert!(!eligible(&mut b, request, hop));
     assert!(b.dispatch().is_none());
 }
 
@@ -196,3 +202,6 @@ mod frames;
 
 #[path = "inline_handoff/stop.rs"]
 mod stop;
+
+#[path = "inline_handoff/destination.rs"]
+mod destination;

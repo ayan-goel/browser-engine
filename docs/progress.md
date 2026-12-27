@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline frame destination
+
+**2026-12-27 · Revision 1.42 · M5 · J01–J03, S02–S03, V01–V04**
+
+At `7c0d9059` Linux passed 1,859 Rust checks, 592 CSS vectors, 371
+documents and 24 reserved worker cases. Signed reply cancellation
+remains open.
+
+[ADR 290](decisions/290-inline-destination.md) keeps one host allocation
+per operation. This costs a reference check during transfer and avoids
+relying on geometry that can recur after a resize. Four destination
+controls failed when only the broker document was checked. All 23
+[handoff cases](verification/script.md#inline-frame-destination) passed
+on Linux debug and release, including a resize back to the original
+dimensions. Targeted Clippy passed. Full and signed checks remain open.
+There is no browser integration or public load.
+
 ## Stopping an inline reply
 
 **2026-12-27 · Revision 1.41 · M5 · J01–J03, S02–S03, V01–V04**

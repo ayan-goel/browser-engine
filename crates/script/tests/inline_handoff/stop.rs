@@ -33,7 +33,7 @@ fn cancellation_between_short_writes_stops_at_every_byte() {
     let (_, packet) = packet(BODY);
     for cut in 0..=packet.len() {
         let mut broker = Broker::public();
-        let (_, offer) = candidate(&mut broker, BODY);
+        let (_target, _, offer) = candidate(&mut broker, BODY);
         let ready = offer.binding().ready();
         let mut out = Output {
             short: true,
@@ -49,7 +49,7 @@ fn cancellation_between_short_writes_stops_at_every_byte() {
 #[test]
 fn cancellation_after_flush_does_not_create_a_receiver() {
     let mut broker = Broker::public();
-    let (_, offer) = candidate(&mut broker, BODY);
+    let (_target, _, offer) = candidate(&mut broker, BODY);
     let ready = offer.binding().ready();
     let mut out = Output::default();
     let mut saw_end = false;
@@ -64,7 +64,7 @@ fn cancellation_after_flush_does_not_create_a_receiver() {
 fn a_full_opening_is_chunked_even_when_the_writer_accepts_every_byte() {
     let body = vec![b'x'; 65536];
     let mut broker = Broker::public();
-    let (_, offer) = candidate(&mut broker, &body);
+    let (_target, _, offer) = candidate(&mut broker, &body);
     let ready = offer.binding().ready();
     let mut out = Output::default();
     assert!(offer.send(&broker, &ready, &mut out).is_some());
@@ -76,7 +76,7 @@ fn a_full_opening_is_chunked_even_when_the_writer_accepts_every_byte() {
 #[test]
 fn a_short_write_cannot_skip_the_first_body_checkpoint() {
     let mut broker = Broker::public();
-    let (_, offer) = candidate(&mut broker, &[b'x'; 8192]);
+    let (_target, _, offer) = candidate(&mut broker, &[b'x'; 8192]);
     let ready = offer.binding().ready();
     let mut out = Output {
         split_body: true,
@@ -114,7 +114,7 @@ fn a_zero_or_interrupted_write_is_terminal() {
     }
     for interrupt in [false, true] {
         let mut broker = Broker::public();
-        let (_, offer) = candidate(&mut broker, BODY);
+        let (_target, _, offer) = candidate(&mut broker, BODY);
         let ready = offer.binding().ready();
         let mut out = Failed {
             interrupt,

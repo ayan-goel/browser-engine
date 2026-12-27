@@ -1,7 +1,7 @@
 //! Compiled synthetic HTTP input only. Neither the test transport nor
 //! its process owner is linked into the one-shot worker.
 use super::{
-    handoff::{Offer, Pending},
+    handoff::{Destination, Offer, Pending},
     render,
     wire::View,
 };
@@ -36,7 +36,7 @@ struct Page {
     offer: Offer,
 }
 
-fn prepare(generation: u64, policy: &str) -> Option<Page> {
+fn prepare(generation: u64, policy: &str) -> Option<(Destination, Page)> {
     prepare_body(generation, policy, PAGE, (120, 80))
 }
 
@@ -45,11 +45,12 @@ fn prepare_body(
     policy: &str,
     body: &str,
     (width, height): (u16, u16),
-) -> Option<Page> {
+) -> Option<(Destination, Page)> {
     let mut broker = Broker::public();
     let url = Url::parse("https://docs.example.org/fixture").unwrap();
     let request = broker.navigate(None, Intent::Live, url).unwrap();
-    let pending = Pending::new(View::new(1, generation, width, height, 1).unwrap(), request);
+    let (target, pending) =
+        Pending::start(View::new(1, generation, width, height, 1).unwrap(), request);
     // Supply every byte and address directly. No resolver or socket.
     let ticket = broker.dispatch().unwrap().ticket;
     broker
@@ -63,11 +64,14 @@ fn prepare_body(
     broker.push(ticket, body.as_bytes()).unwrap();
     let offer = pending.finish(&mut broker, ticket)?;
     assert!(broker.dispatch().is_none());
-    Some(Page {
-        broker,
-        id: request.document(),
-        offer,
-    })
+    Some((
+        target,
+        Page {
+            broker,
+            id: request.document(),
+            offer,
+        },
+    ))
 }
 
 fn check_pixels(pixels: Vec<u8>, expected: [u8; 4]) {
@@ -79,7 +83,7 @@ fn check_pixels(pixels: Vec<u8>, expected: [u8; 4]) {
 fn supplied_responses_control_the_final_paint() {
     assert!(prepare(1, "script-src 'none'").is_none());
     for (index, (policy, expected)) in CASES.into_iter().enumerate() {
-        let Page { broker, offer, .. } = prepare(index as u64 + 2, policy).unwrap();
+        let (target, Page { broker, offer, .. }) = prepare(index as u64 + 2, policy).unwrap();
         let binding = offer.binding();
         let mut opening = Vec::new();
         let awaiting = offer.send(&broker, &binding.ready(), &mut opening).unwrap();
@@ -88,7 +92,9 @@ fn supplied_responses_control_the_final_paint() {
         let pending = awaiting.read(output.as_slice()).unwrap();
         // This in-memory check has no child. The process test below
         // requires the actual reaped status of the launched executable.
-        let pixels = pending.release(&broker, ExitStatus::from_raw(0)).unwrap();
+        let pixels = pending
+            .release(&broker, target, ExitStatus::from_raw(0))
+            .unwrap();
         check_pixels(pixels, expected);
     }
 }

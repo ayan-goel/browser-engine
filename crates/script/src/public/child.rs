@@ -1,7 +1,7 @@
 //! Test-only owner of a single child. The independent deadline covers
 //! both directions of the pipe even when the worker stops reading.
-use super::{Page, check_pixels};
-use crate::{handoff::PendingFrame, wire::HEADER};
+use super::{Destination, Page, check_pixels};
+use crate::{handoff::incoming::PendingFrame, wire::HEADER};
 use std::{
     io::Read,
     os::fd::OwnedFd,
@@ -105,7 +105,7 @@ fn exchange(
     ResultFrame::Received(page.broker, frame)
 }
 
-pub(super) fn exercise(page: Page, point: Point) {
+pub(super) fn exercise((target, page): (Destination, Page), point: Point) {
     let args = page.offer.binding().launch_fields().map(|n| n.to_string());
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -165,10 +165,10 @@ pub(super) fn exercise(page: Page, point: Point) {
         (Point::BeforeSend, ResultFrame::Withheld) => assert_eq!(status.code(), Some(18)),
         (Point::BeforeRelease, ResultFrame::Received(b, frame)) => {
             assert!(status.success());
-            assert!(frame.release(&b, status).is_none());
+            assert!(frame.release(&b, target, status).is_none());
         }
         (Point::Success(color), ResultFrame::Received(b, frame)) => {
-            check_pixels(frame.release(&b, status).unwrap(), color)
+            check_pixels(frame.release(&b, target, status).unwrap(), color)
         }
         _ => panic!("unexpected delivery phase"),
     }

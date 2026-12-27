@@ -61,3 +61,5 @@ and [evidence](../progress.md#inline-script-pipeline).
 [ADR 287](287-inline-usage.md) requires a measured terminal wait in the integrated process owner.
 
 [ADR 288](288-inline-stop.md) adds cancellation checks during writes and a signed partial-transfer stop case.
+
+[ADR 290](290-inline-destination.md) binds each operation to one host view lifetime through frame release.

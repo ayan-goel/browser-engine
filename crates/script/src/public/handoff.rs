@@ -3,25 +3,36 @@
 use super::wire::{Binding, HEADER, View};
 use resources::MediaType;
 use resources::broker::{Broker, Completion, InlineScripts, RequestId, Ticket};
-use std::io::{Read, Write};
-use std::process::ExitStatus;
+use std::io::Write;
+use std::sync::{Arc, Weak};
+
+#[path = "incoming.rs"]
+pub mod incoming;
+pub use incoming::Awaiting;
+
+// INVARIANT: only the host retains a strong reference. A replacement
+// with the same dimensions must never revive a transfer from an old view.
+pub struct Destination(Arc<View>);
 
 pub struct Pending {
-    view: View,
+    target: Weak<View>,
     request: RequestId,
 }
 
 // Neither object is cloneable. The final body cannot be replaced by a
 // different document between acceptance and the single send attempt.
 pub struct Offer {
+    target: Weak<View>,
     request: RequestId,
     binding: Binding,
     body: Vec<u8>,
 }
 
 impl Pending {
-    pub fn new(view: View, request: RequestId) -> Self {
-        Self { view, request }
+    pub fn start(view: View, request: RequestId) -> (Destination, Self) {
+        let host = Destination(Arc::new(view));
+        let target = Arc::downgrade(&host.0);
+        (host, Self { target, request })
     }
 
     pub fn finish(self, broker: &mut Broker, ticket: Ticket) -> Option<Offer> {
@@ -43,10 +54,14 @@ impl Pending {
         {
             return None;
         }
+        // Finish the broker ticket even if the destination disappeared,
+        // but never let the offer itself prolong the life of the view.
+        let view = *self.target.upgrade()?;
         Some(Offer {
+            target: self.target,
             request: self.request,
             binding: Binding::new(
-                self.view,
+                view,
                 broker.style_blocks(document).ok()?,
                 resource.body.len(),
             )?,
@@ -82,6 +97,7 @@ impl Offer {
         // Bound the next write to 1/16 of the maximum HTML body. A short
         // write must return to the cancellation check, even inside a header.
         // A blocked syscall still needs the owner's independent deadline.
+        let mut active = |sent| active(sent) && self.target.strong_count() != 0;
         let mut sent = 0;
         let opening = self.binding.opening();
         // Preserve the same body boundaries even after a short write.
@@ -108,84 +124,9 @@ impl Offer {
             return None;
         }
         Some(Awaiting {
+            target: self.target,
             request: self.request,
             binding: self.binding,
         })
-    }
-}
-
-// Consume the reply once. A partial read, surplus byte or late exit
-// cannot leave an object that the owner can try to publish later.
-pub struct Awaiting {
-    request: RequestId,
-    binding: Binding,
-}
-
-pub struct PendingFrame {
-    request: RequestId,
-    pixels: Vec<u8>,
-}
-
-impl Awaiting {
-    pub fn read(self, input: impl Read) -> Option<PendingFrame> {
-        self.read_while(input, |_| true)
-    }
-
-    pub fn read_while(
-        self,
-        mut input: impl Read,
-        mut active: impl FnMut(usize) -> bool,
-    ) -> Option<PendingFrame> {
-        let mut header = [0; HEADER];
-        fill(&mut input, &mut header, 0, &mut active)?;
-        // Never allocate a surface from a stale or unverified header.
-        if header != self.binding.frame_header() || !active(HEADER) {
-            return None;
-        }
-        let mut pixels = vec![0; self.binding.pixel_bytes()];
-        fill(&mut input, &mut pixels, HEADER, &mut active)?;
-        // EOF can block after the last pixel. Check the operation again
-        // before creating anything that can later release the surface.
-        let total = HEADER + pixels.len();
-        if !active(total) || input.read(&mut [0]).ok()? != 0 || !active(total) {
-            return None;
-        }
-        Some(PendingFrame {
-            request: self.request,
-            pixels,
-        })
-    }
-}
-
-fn fill(
-    input: &mut impl Read,
-    bytes: &mut [u8],
-    mut count: usize,
-    active: &mut impl FnMut(usize) -> bool,
-) -> Option<()> {
-    // One check per 64 KiB at most, or sooner on a short read. This
-    // costs 256 checks on a full 16 MiB frame even with a fast reader.
-    for mut chunk in bytes.chunks_mut(64 * 1024) {
-        while !chunk.is_empty() {
-            if !active(count) {
-                return None;
-            }
-            let n = input.read(chunk).ok()?;
-            if n == 0 || n > chunk.len() {
-                return None;
-            }
-            count += n;
-            chunk = &mut chunk[n..];
-        }
-    }
-    Some(())
-}
-
-impl PendingFrame {
-    pub fn release(self, broker: &Broker, status: ExitStatus) -> Option<Vec<u8>> {
-        // INVARIANT: the owner must reap this frame's child. A complete
-        // frame can precede a failed exit or a navigation in another tab.
-        let policy = broker.inline_script_policy(self.request.document()).ok()?;
-        (status.success() && policy == InlineScripts::Candidate).then_some(self.pixels)
     }
 }
