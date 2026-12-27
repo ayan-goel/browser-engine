@@ -227,6 +227,14 @@ through 7,148,000 for v2 and 7,155,000 through 7,165,000 for v4. The
 largest smaller margin again selects the interior positions, 7,145,000
 and 7,162,000. Keep all surface checks and the 5,000-unit second slice.
 
+[Relative block placement](../progress.md#relative-block-paint-checks)
+moved both observations outside the diagnostic range. A separate Linux
+host measured growth at 1,000-unit intervals from 7,345,000 through
+7,354,000 for v2 and 7,362,000 through 7,371,000 for v4. Maximizing
+the smaller colored and white margins separately selects 7,351,000
+for v2 and 7,369,000 for v4. Retain the original 5,000-unit second
+slice, pixel checks, single attempt and ordinary limits.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

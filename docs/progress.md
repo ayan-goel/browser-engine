@@ -8,6 +8,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Relative block paint checks
+
+**2026-12-26 · Revision 1.17.1 · M4, M6 · R08–R09, S03, V01**
+
+Linux passed 598 engine unit tests, 50 focused layout tests, 15
+isolated tests and targeted Clippy at `91cbd6a`. Both prior paint
+observations failed outside the usual diagnostic range. A separate
+offline host measured [new points](decisions/071-paint-checkpoint.md)
+on the same renderer. V2 advanced from 18,880 to 51,520 pixels and
+v4 from 25,280 to 57,920. The release unit suite passed all seven
+checks. Starting 12,000 units later in a disposable copy failed exactly
+the two paint cases. Full verification remains open.
+
 ## Relative blocks
 
 **2026-12-26 · Revision 1.17 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
