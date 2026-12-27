@@ -30,6 +30,22 @@ pub(super) fn bind<'js>(ctx: &Ctx<'js>, api: &Object<'js>, shared: Shared) -> Re
             },
         )?,
     )?;
+    let state = shared.clone();
+    api.set(
+        "toggle",
+        Function::new(
+            ctx.clone(),
+            move |ctx: Ctx<'_>, index: usize, name: String, force: Option<bool>| {
+                let mut dom = state.borrow_mut();
+                let id = dom
+                    .resolve(index)
+                    .ok_or_else(|| Exception::throw_type(&ctx, "invalid element"))?;
+                let result = dom.document.toggle_attribute(id, &name, force);
+                drop(dom);
+                edited(&ctx, result)
+            },
+        )?,
+    )?;
     api.set(
         "set",
         Function::new(

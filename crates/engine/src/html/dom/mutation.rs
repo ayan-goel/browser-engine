@@ -75,6 +75,30 @@ impl Document {
         Ok(())
     }
 
+    pub fn toggle_attribute(
+        &mut self,
+        id: NodeId,
+        name: &str,
+        force: Option<bool>,
+    ) -> Result<bool, EditError> {
+        if !name_allowed(name) {
+            return Err(EditError::InvalidName);
+        }
+        let NodeKind::Element { attributes, .. } = &self.element(id)?.kind else {
+            return Err(EditError::NotElement);
+        };
+        let present = attributes.contains_key(&name.to_ascii_lowercase());
+        // A forced no-op must preserve both the value and remaining edit
+        // budget, even when the element has no free attribute slots.
+        let wanted = force.unwrap_or(!present);
+        match (present, wanted) {
+            (true, false) => self.remove_attribute(id, name)?,
+            (false, true) => self.set_attribute(id, name, "")?,
+            _ => {}
+        }
+        Ok(wanted)
+    }
+
     pub fn remove_attribute(&mut self, id: NodeId, name: &str) -> Result<(), EditError> {
         self.get(id).ok_or(EditError::Stale)?;
         if !name_allowed(name) {

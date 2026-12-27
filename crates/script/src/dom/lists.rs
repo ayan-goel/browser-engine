@@ -65,7 +65,10 @@ fn budget(page: &mut Page, id: NodeId) -> Result<(), Failure> {
         r#"
         data.x = "é";
         check(first.getAttribute("data-x") === "é");
+        check(first.toggleAttribute("data-x", true) && data.x === "é");
         check(delete data.x && data.x === undefined);
+        check(!first.toggleAttribute("data-x", false));
+        rejects(() => first.toggleAttribute("data-x"), "TypeError");
         rejects(() => { data.x = ""; }, "TypeError");
     "#,
     )?;

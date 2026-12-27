@@ -68,3 +68,5 @@ after changes. Reverting the binding requires removing the case and the
 page-only intrinsic together. No new document input or worker lifetime.
 
 [ADR 284](284-element-ancestors.md) uses the same simple selector rules for live ancestry, independently of event paths.
+
+[ADR 296](296-attribute-presence.md) shares the attribute store with removeAttribute and toggleAttribute.

@@ -8,6 +8,26 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Attribute presence
+
+**2026-12-27 · Revision 1.48 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+At `33cc4f86` all 39 Mac stages passed, with 1,913 Rust results and
+none ignored. The signed study contained both script markers and
+refused all nine invalid stream arrangements. The static roles passed
+the exclusion checks. The source tree matched Linux with no new
+containers. At `e563d688` Linux passed 1,864 Rust checks, 592 CSS
+vectors, 377 documents and 32 reserved cases. Cargo selected the
+expected test owner. The Mac decoded both expected facts on an
+empty synthetic executable. The full signed study remains open.
+
+[ADR 296](decisions/296-attribute-presence.md) shares the checked
+mutation store with two additional element methods. A native lookup
+keeps page overrides out of the decision. The compiled DOM list test
+failed before implementation and passed afterward in Linux debug.
+Formatting passed. The [reserved comparisons](verification/script.md#attribute-presence),
+full suites and signed checks remain open. No public page was loaded.
+
 ## Inline worker parent rule
 
 **2026-12-27 · Revision 1.47 · M5 · J01–J03, S01–S04, V01–V04**

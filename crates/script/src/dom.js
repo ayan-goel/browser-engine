@@ -74,6 +74,18 @@
         hasAttribute(key) { return this.getAttribute(key) !== null; }
         getAttribute(key) { return api.get(indexOfElement(this), String(key)) ?? null; }
         setAttribute(key, value) { api.set(indexOfElement(this), String(key), String(value)); }
+        removeAttribute(key) {
+            if (!arguments.length) throw new TypeError("missing attribute name");
+            const id = indexOfElement(this), name = String(key);
+            if (api.get(id, name) !== undefined) api.set(id, name, undefined);
+        }
+        toggleAttribute(key, force) {
+            if (!arguments.length) throw new TypeError("missing attribute name");
+            // Name conversion can edit this element. Resolve presence
+            // only afterward, inside the native mutation.
+            return api.toggle(indexOfElement(this), String(key),
+                force === undefined ? undefined : !!force);
+        }
         matches(selector) { return nearest(this, selector, false) !== null; }
         closest(selector) { return nearest(this, selector, true); }
         querySelector(selector) { return query(indexOfElement(this), selector, false); }

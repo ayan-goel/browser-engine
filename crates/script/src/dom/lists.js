@@ -81,7 +81,24 @@ rejects(() => group.appendChild(), "TypeError");
 rejects(() => document.createElement(), "TypeError");
 check(group.append() === undefined && last.parentElement === main && main.lastElementChild === last);
 
+// The enclosing fixture requires the initial scene to stay clean.
+// Forced presence must retain the original value without an edit.
+check(first.toggleAttribute("DATA-READ-STATE", true) === true);
+check(first.toggleAttribute("hidden", false) === false);
+check(first.removeAttribute("missing") === undefined);
+check(data.readState === "New");
+for (const method of ["removeAttribute", "toggleAttribute"]) {
+    rejects(() => first[method](), "TypeError");
+    rejects(() => first[method].call({}, "id"), "TypeError");
+}
+rejects(() => first.toggleAttribute("bad name", false), "InvalidCharacterError");
+
 function reflect() {
+    check(first.toggleAttribute("data-mark") && data.mark === "");
+    check(!first.toggleAttribute("DATA-MARK") && !("mark" in data));
+    check(first.toggleAttribute("data-mark", "false"));
+    first.removeAttribute("DATA-MARK");
+    check(!first.hasAttribute("data-mark"));
     first.setAttribute("DATA-READ-STATE", "Old");
     check(data.readState === "Old");
     data.itemId = 42;

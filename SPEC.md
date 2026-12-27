@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.47 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.48 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1533,6 +1533,13 @@ a synthetic result. Keep the independent worker checks. Refuse missing
 evidence without fallback. No production sender is authorized by this
 experiment.
 
+For [attribute presence](docs/decisions/296-attribute-presence.md),
+expose removeAttribute and toggleAttribute on supported HTML elements.
+Use the checked attribute store. Preserve an existing value on forced
+presence. A no-op must leave the edit budget and dirty state unchanged.
+Apply the original style policy after changes, including to hidden
+elements revealed during initialization.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1798,6 +1805,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.48 | 2026-12-27 | [Attribute presence](docs/progress.md#attribute-presence) adds removal and optional forced toggles under existing edit and style restrictions (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.47 | 2026-12-27 | [Inline worker parent rule](docs/progress.md#inline-worker-parent-rule) pairs a private signed worker copy with the exact test owner for synthetic inputs (M5, J01–J03, S01–S04, V01–V04). |
 | 1.46 | 2026-12-27 | [Inline worker owner loss](docs/progress.md#inline-worker-owner-loss) stops the standalone worker on parent change or a lost reply reader (M5, J01–J03, S01–S03, V01–V04). |
 | 1.45 | 2026-12-27 | [Static trial script exclusion](docs/progress.md#static-trial-script-exclusion) checks the study target, grant and compiled bindings against the five static roles (M4, M5, J01–J03, S01–S04, V01–V04). |

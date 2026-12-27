@@ -1,5 +1,18 @@
 # Script execution and forms
 
+## Attribute presence
+
+Run `cargo test -p script --locked --offline --test dom_lists`.
+Check missing arguments, receiver and name errors, dataset updates,
+no dirty frame on forced matches and no refund at the edit ceiling.
+Run the [pipeline recipe](#inline-script-pipeline) for the
+[reserved cases](../../crates/script/src/public/presence.rs).
+Compare the revealed and hidden elements to a literal page under
+all four style masks. Check conversion that mutates the same attribute,
+detached edits and refusal at the attribute ceiling followed by
+successful insertion after removal. Repeat the picked-file suite
+because the workers share their element methods.
+
 ## Live document roots
 
 Run the [pipeline checks](#inline-script-pipeline). The

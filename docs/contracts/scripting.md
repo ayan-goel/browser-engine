@@ -82,6 +82,13 @@ and cycles with HierarchyRequestError before moving any argument.
 Reflect dataset properties through the same checked attribute store.
 Retire snapshots and dataset references with the owning VM.
 
+**[Attribute presence](../decisions/296-attribute-presence.md).**
+Use removeAttribute to delete an existing supported attribute.
+With toggleAttribute, invert presence unless a force value other
+than undefined is given. Return the resulting Boolean. Preserve a
+present value on a forced match. Do not repaint or charge a no-op.
+Keep dataset, selectors and hidden content consistent with edits.
+
 **[Element matching](../decisions/284-element-ancestors.md).**
 Use the same simple selector syntax for matches and closest. The first
 tests the receiver only. The second checks the receiver then its live
