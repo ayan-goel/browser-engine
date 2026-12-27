@@ -88,8 +88,8 @@ pub enum Paint {
     /// The bitmap destination is relative to the content box. The box
     /// itself remains the clip, link and focus target after placement.
     FittedImage {
-        index: usize,
-        destination: Rect,
+        index: u32,
+        destination: super::BitmapRect,
     },
     /// A drawing or frame that keeps its place without showing anything.
     /// `Document::label` returns the text that stands for it.

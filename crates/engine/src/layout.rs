@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
+mod bitmap;
+pub use bitmap::BitmapRect;
 mod curve;
 pub use curve::Curve;
 pub(crate) use curve::interval;

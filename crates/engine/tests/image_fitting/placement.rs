@@ -7,7 +7,7 @@ fn destination(scene: &Scene) -> (Rect, Rect) {
         .items
         .iter()
         .find_map(|item| match item.paint {
-            Paint::FittedImage { destination, .. } => Some((item.bounds, destination)),
+            Paint::FittedImage { destination, .. } => Some((item.bounds, destination.into())),
             _ => None,
         })
         .expect("fitted picture")
@@ -106,7 +106,7 @@ fn large_positions_are_bounded_and_invalid_geometry_fails_closed() {
     let mut scene = photo("object-fit:none");
     for item in &mut scene.items {
         if let Paint::FittedImage { destination, .. } = &mut item.paint {
-            destination.x = f64::NAN;
+            destination.x = f32::NAN;
         }
     }
     assert_eq!(
@@ -150,5 +150,32 @@ fn left_center_and_right_select_distinct_source_columns() {
         assert_eq!(&pixels[..4], first, "{position}");
         assert_eq!(&pixels[4..8], last, "{position}");
         assert_eq!(&pixels[8..12], [255; 4]);
+    }
+}
+
+#[test]
+#[cfg(target_pointer_width = "64")]
+fn fitted_image_indices_cannot_wrap_to_an_existing_picture() {
+    let doc = html::parse([b"<img src=p style='object-fit:contain'>".as_slice()], None).unwrap();
+    let styles = css::compute(&doc, &|_| None);
+    let images = images();
+    let mut painter = Painter::new().unwrap();
+    // Only slot zero exists. Truncating the first value above u32::MAX
+    // would silently draw it for an invalid handle.
+    for index in [
+        u32::MAX as usize - 1,
+        u32::MAX as usize,
+        u32::MAX as usize + 1,
+    ] {
+        let picture = Picture {
+            index,
+            width: 120,
+            height: 60,
+        };
+        let scene = styled::with_images(&doc, &styles, 160., &|_, _| 0., &|_| Some(picture));
+        assert_eq!(
+            painter.render(&scene, &images, VIEW),
+            Err(PaintError::MissingImage)
+        );
     }
 }

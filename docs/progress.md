@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Compact image destinations
+
+**2026-12-26 · Revision 1.14.1 · M4, M6 · R05–R09, S03, V01–V04**
+
+The full Linux run at `7912c12d` stopped at the existing 112-byte
+display-item check. The first fitted image widened every item to 136
+bytes. [ADR 262](decisions/262-image-fitting.md#storage) keeps just the
+local destination in single precision and protects the image lookup
+against narrowing. This avoids a separate table of destinations and
+keeps the full-precision clip, layout and link boxes.
+
+All nine fitting cases and five rounded-border tests passed on Linux.
+The display item is back to 112 bytes and its paint payload is 24 bytes.
+The original assertion stays unchanged. Rebuilt guest checks and both
+full suites remain open. Public loading stays off.
+
 ## Image fitting
 
 **2026-12-26 · Revision 1.14 · M4, M6 · R05–R09, X1, S03, V01–V04**

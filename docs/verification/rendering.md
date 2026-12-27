@@ -48,7 +48,10 @@ clipping, inheritance, zoom, malformed values, cancellation and recovery.
 [Guest replies](../../crates/isolator/tests/image_fitting.rs) must equal
 native replies with all four style masks and both scroll offsets. The
 crop may change, while the link must keep the entire content area.
-Repeat the two [paint checks](../decisions/071-paint-checkpoint.md).
+Require the three index cases around the 32-bit limit to refuse
+absent images. Run `cargo test --locked --offline -p engine --test rounded_borders`
+to confirm the 112-byte display item bound. Repeat the two
+[paint checks](../decisions/071-paint-checkpoint.md).
 
 ## Local image codecs
 

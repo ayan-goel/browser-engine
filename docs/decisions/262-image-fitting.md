@@ -28,6 +28,22 @@ earlier would require a separate copy per placement and lose fractional
 coordinates. Changing the layout dimensions to match the bitmap would
 move adjacent text and give the wrong link target.
 
+## Storage
+
+[Revision 1.14.1](../progress.md#compact-image-destinations) replaces
+four double-precision destination components and a machine-sized index
+with [four single-precision components](../../crates/engine/src/layout/bitmap.rs)
+and a 32-bit index. The larger variant widened every display item to 136
+bytes, including text. Keeping a separate per-image side table would
+require remapping indices each time two scenes join.
+
+Keep the bitmap relative to the content box. Expand its offset before
+adding the full-precision page coordinate. A large local offset or many
+transforms can round a sample near a pixel boundary. The independent
+link and clipping geometry keeps double precision throughout. A handle
+too large for 32 bits becomes an invalid index, never a wrapped slot.
+The store admits only 100,000 entries.
+
 ## Limits
 
 Keep the original nearest-neighbor sampler, source checks, paint budgets,

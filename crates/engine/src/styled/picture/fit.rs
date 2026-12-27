@@ -22,7 +22,12 @@ impl Shown {
             width,
             height,
         };
-        Paint::FittedImage { index, destination }
+        // The image store admits only 100,000 entries. An invalid
+        // caller-supplied index must still fail lookup, never wrap to zero.
+        Paint::FittedImage {
+            index: u32::try_from(index).unwrap_or(u32::MAX),
+            destination: destination.into(),
+        }
     }
 }
 

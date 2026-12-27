@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.14 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.14.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1114,6 +1114,9 @@ owner and the ordinary service builds separate.
   space left on each axis, including negative space. Crop at the content
   edge. Preserve layout, clickable area, focus, missing-image fallback
   and resource admission. Never allocate a scaled intermediate bitmap.
+  Keep the 112-byte display-item ceiling on 64-bit hosts. Store local
+  bitmap offsets and sizes at single precision without narrowing the
+  content box, clip or hit geometry.
   Respect image budgets, reserve declared space, derive missing dimensions from
   intrinsic ratio, reflow on discovery and expose alt text on failure.
   In the controlled interpreted v2 renderer only, [preflight image work](docs/decisions/068-image-admission.md)
@@ -1573,6 +1576,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.14.1 | 2026-12-26 | [Compact image destinations](docs/progress.md#compact-image-destinations) restore the display item budget and reject invalid image indices (M4, M6, R05–R09, S03, V01–V04). |
 | 1.14 | 2026-12-26 | [Image fitting](docs/progress.md#image-fitting) preserves proportions and positions decoded pictures inside their boxes, with updated paint observations (M4, M6, R05–R09, X1, S03, V01–V04). |
 | 1.13.1 | 2026-12-26 | [Automatic span verification](docs/progress.md#automatic-span-verification) records the matching Linux and Mac suites, including the signed host and both paint observations (M4, M6, S03, V01–V04). |
 | 1.13 | 2026-12-26 | [Automatic spanning cells](docs/progress.md#automatic-spanning-cells) preserve column lengths under wrapping text and remeasure both offline paint pauses (M4, M6, R05–R06, R08–R09, X1, S03, V01–V04). |

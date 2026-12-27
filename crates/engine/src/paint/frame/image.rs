@@ -1,5 +1,6 @@
 //! Destination clipping and nearest-neighbor sampling of decoded pixels.
 use super::{Frame, Image, PaintError, Rect};
+use crate::image::Images;
 use crate::layout::{Item, Paint};
 use crate::paint::visible_box;
 
@@ -9,21 +10,30 @@ impl Frame {
         item: &Item,
         visible: Rect,
         bounds: Rect,
-        image: &Image,
+        images: &Images,
     ) -> Result<(), PaintError> {
-        if let Paint::FittedImage { destination, .. } = item.paint {
-            // Project once from the box origin. A clipped band must
-            // sample the same source pixels as a full-page paint.
-            let dest = self.view.project(Rect {
-                x: item.bounds.x + destination.x,
-                y: item.bounds.y + destination.y,
-                ..destination
-            })?;
-            if let Some(region) = visible_box(visible, dest) {
-                self.image(region, dest, image);
+        let (index, dest) = match item.paint {
+            Paint::Image { index } => {
+                let image = images.get(index).ok_or(PaintError::MissingImage)?;
+                self.image(visible, bounds, image);
+                return Ok(());
             }
-        } else {
-            self.image(visible, bounds, image);
+            Paint::FittedImage { index, destination } => {
+                // Expand the local offset before adding the page origin.
+                // Each scroll band samples the same destination.
+                let rect = Rect::from(destination);
+                let dest = self.view.project(Rect {
+                    x: item.bounds.x + rect.x,
+                    y: item.bounds.y + rect.y,
+                    ..rect
+                })?;
+                (index as usize, dest)
+            }
+            _ => unreachable!("only images are sent to the bitmap sampler"),
+        };
+        let image = images.get(index).ok_or(PaintError::MissingImage)?;
+        if let Some(region) = visible_box(visible, dest) {
+            self.image(region, dest, image);
         }
         Ok(())
     }

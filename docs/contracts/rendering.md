@@ -903,6 +903,8 @@ after conversion and percentage values before division to ±16,777,216
 to bound extreme offsets. Reject malformed combinations, three components
 and calculated offsets as a whole. Clip to the content box and every
 ancestor clip. Keep its whole clickable area and focus ring.
+Use single precision for the local bitmap destination only. A fitted
+image index outside the 32-bit range cannot address a stored image.
 
 **JPEG subset.** Decode one 8-bit baseline Huffman scan in grayscale or
 YCbCr (4:4:4, 4:2:2 or 4:2:0). Check restart markers and require a complete
