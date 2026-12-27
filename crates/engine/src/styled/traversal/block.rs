@@ -137,6 +137,13 @@ impl<'a> Entry<'a> {
         if let Some(group) = group {
             pending.push(Visit::Group(group));
         }
+        if style.relative() && !measuring && !item && !root {
+            // Stack order applies the element's transform before moving
+            // its completed layer, and its parent's clip afterwards.
+            pending.push(Visit::Relative(Box::new(relative::Scope::open(
+                input, id, flow,
+            ))));
+        }
         if let Some(transform) = style.block_transform()
             && !item
             && flow.atomic.probe.is_none()

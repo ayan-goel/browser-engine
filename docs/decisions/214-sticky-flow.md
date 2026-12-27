@@ -24,7 +24,8 @@ percentages. Support auto at level zero and nonnegative integral number
 tokens up to 2,147,483,647. Reject negative levels because they need a
 painting phase behind normal flow. As elsewhere the tokenizer supplies
 numeric values without their lexical spelling. Ignore unsupported
-declarations. No variable substitution on these two longhands.
+declarations. [ADR 265](265-relative-blocks.md) adds variable substitution on physical
+insets. Stack levels retain the original grammar.
 Use the [optional style extension](211-gradients.md) only when needed.
 
 ## Placement

@@ -39,7 +39,7 @@ impl Preflight {
         let mut setup = Self::default();
         for style in styles {
             setup.trim |= style.white_space_trim() != crate::css::WhiteSpaceTrim::default();
-            setup.plan |= style.positioned() || style.sticky();
+            setup.plan |= style.positioned() || style.sticky() || style.relative();
             setup.generated |= style.generated().is_some();
             let display = style.display;
             // Both layout modes need item minima even for a definite container.

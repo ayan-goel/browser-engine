@@ -8,6 +8,29 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Relative blocks
+
+**2026-12-26 · Revision 1.17 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
+
+Full Linux verification passed on `8485d97c` with 1,781 Rust results,
+none ignored, 592 pinned CSS cases and 346 documents. Mac checks remain
+open for this revision.
+
+[ADR 265](decisions/265-relative-blocks.md) moves a block's paint and
+fragment targets after layout. The original CSS rejection case used
+`relative` as an unsupported value. It now requires a valid inline
+scheme that stays in flow and rejects the two-keyword form instead.
+The existing sticky percentage fallback is unchanged.
+
+All six focused native tests passed. A local Chrome comparison matched
+the exact start and line center of a shifted link and the following
+sibling on 360 pages. A 200 px parent used three definite heights,
+alternating shorthand and longhand declarations with signed pixels,
+percentages, font units, auto and zero. The vertical offsets of the
+following sibling stayed unchanged.
+
+Guest and full verification remain open. Public loading stays off.
+
 ## Item order paint observations
 
 **2026-12-26 · Revision 1.16.1 · M4, M6 · R08–R09, S03, V01**

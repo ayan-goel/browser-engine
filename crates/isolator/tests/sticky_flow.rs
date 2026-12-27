@@ -95,3 +95,42 @@ fn sticky_hits_keep_the_existing_region_ceiling() {
         }
     }
 }
+
+#[test]
+fn relative_box_hits_follow_clipped_pixels_across_bands() {
+    let css = "body{margin:0}a{display:block;height:10px;background:red}\
+        #moving{position:relative;left:2px;top:6px;width:12px;background:blue}";
+    let html = b"<link rel=stylesheet href=s><style>#moving{left:4px}</style>\
+        <a href=first id=moving style='top:8px'></a><a href=second></a>";
+    for mask in 0..4 {
+        let left = if mask & 1 == 0 { 4 } else { 2 };
+        let top = if mask & 2 == 0 { 8 } else { 6 };
+        for offset in [0, 6, 10] {
+            let request = PageRequest {
+                window: Window {
+                    width: 20,
+                    height: 10,
+                    offset,
+                },
+                style_blocks: mask,
+                html: html.to_vec(),
+                resources: [("s".into(), Resource::Sheet(css.into()))].into(),
+            };
+            let frame = paint(&request).unwrap();
+            assert_eq!(frame.content_height, 20);
+            for (i, px) in frame.rgba.chunks_exact(4).enumerate() {
+                let (x, y) = (i % 20, i / 20 + offset as usize);
+                let (color, hit) = if (left..left + 12).contains(&x) && (top..top + 10).contains(&y)
+                {
+                    ([0, 0, 255, 255], Some("first"))
+                } else if y >= 10 {
+                    ([255, 0, 0, 255], Some("second"))
+                } else {
+                    ([255; 4], None)
+                };
+                assert_eq!(px, color);
+                assert_eq!(frame.hit_test(x as u16, (i / 20) as u16), hit);
+            }
+        }
+    }
+}

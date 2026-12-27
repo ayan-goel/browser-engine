@@ -18,6 +18,7 @@ pub(super) enum Visit<'a> {
     RestoreCounter(Option<marker::Counter>),
     RestoreWrap(usize, bool),
     End(InlineBox<'a>),
+    Relative(Box<relative::Scope>),
     Transform(transform::Scope<'a>),
     Group(group::Scope),
     Legend(Legend),

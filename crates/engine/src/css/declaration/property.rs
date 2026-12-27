@@ -54,7 +54,9 @@ pub(super) fn property(name: &str, values: &[Token<'_>]) -> Option<Property> {
         })?),
         "transform" => Property::Transform(Transform::parse(values)?),
         "box-sizing" => Property::Sizing(BoxSizing::parse(values)?),
-        "top" | "z-index" => Property::Sticky(sticky::Property::parse(name, values)?),
+        "top" | "right" | "bottom" | "left" | "inset" | "z-index" => {
+            Property::Sticky(sticky::Property::parse(name, values)?)
+        }
         "min-width" | "max-width" | "min-height" | "max-height" => {
             Property::Limit(limits::Property::parse(name, values)?)
         }
@@ -108,7 +110,7 @@ impl Property {
             Property::Border(ref value) => value.apply(&mut style.border),
             Property::Text(ref value) => value.apply(&mut style.text, element),
             Property::InlineSize(value) => style.inline_size = value,
-            Property::Sticky(value) => value.apply(style),
+            Property::Sticky(ref value) => value.apply(style),
             Property::Limit(value) => value.apply(style),
             Property::Flex(value) => value.apply(style),
             Property::Grid(ref value) => value.apply(style),

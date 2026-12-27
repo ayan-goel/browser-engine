@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.16.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.17 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -631,9 +631,10 @@ owner and the ordinary service builds separate.
   `justify-self`. Reject names, areas, dense packing, subgrid and lists
   above 1,000 tracks as a unit.
   In offline fixtures accept [position](docs/decisions/182-position-flow.md)
-  as static (initial), absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
-  Cascade top independently as auto, zero or a signed px, em or rem
-  length. For positioned siblings support auto or a nonnegative integral
+  as static (initial), relative, absolute, fixed or [sticky](docs/decisions/214-sticky-flow.md).
+  Cascade the four physical insets and `inset` as auto, zero, signed
+  lengths, percentages or additive calculations. Sticky top uses
+  only supported lengths. For positioned siblings support auto or a nonnegative integral
   z-index in the signed 32-bit range. Resolve position before display
   adjustment. Blockify absolute and fixed boxes before run-in adjustment and
   preserve box suppression, contents and independent inner roles.
@@ -1055,6 +1056,13 @@ owner and the ordinary service builds separate.
   limit before doing the work. Paint outer shadows beneath and outside
   their border box. Charge each visible layer to a fixed frame budget
   before painting it.
+  Support [relative placement](docs/decisions/265-relative-blocks.md) on
+  ordinary in-flow blocks. Preserve the original slot and move the
+  completed paint, text, clips, hit regions and owned fragment targets
+  together. Resolve horizontal percentages against the containing width
+  and vertical percentages against definite height only. Prefer left and
+  top on overconstrained axes in horizontal LTR flow. Place eligible
+  relative layers above static siblings in stack order.
   With automatic insets, place absolute and fixed boxes independently
   at the static origin. Exclude them from sibling and intrinsic flow.
   Fit auto widths between intrinsic bounds. Paint positioned subtrees
@@ -1066,7 +1074,7 @@ owner and the ordinary service builds separate.
   block's content bottom allows. With auto top, keep the flow position.
   Defer column element spans, caption-side, general
   table sizing, other collapsed border styles, general float placement,
-  other explicit insets, relative positioning, nested sticky contexts,
+  absolute and fixed insets, relative inline movement, nested sticky contexts,
   complex collapse, multi-line flex columns, named Grid lines and areas,
   dense packing, subgrid and vertical writing.
 - **R07** Parse TrueType/OpenType and rasterize glyph outlines here. Start with
@@ -1590,6 +1598,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.17 | 2026-12-26 | [Relative blocks](docs/progress.md#relative-blocks) offset in-flow paint and link targets without moving later siblings (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.16.1 | 2026-12-26 | [Item order paint observations](docs/progress.md#item-order-paint-observations) measure both stops inside the updated guest fill (M4, M6, R08–R09, S03, V01). |
 | 1.16 | 2026-12-26 | [Item order](docs/progress.md#item-order) places and paints flex and grid items independently of reading order (M6, R05–R06, R08–R09, B04–B05, X1, S03, V01–V04). |
 | 1.15.1 | 2026-12-26 | [Ratio paint observations](docs/progress.md#ratio-paint-observations) locate the two growing fills for the updated renderer (M4, M6, R08–R09, S03, V01). |

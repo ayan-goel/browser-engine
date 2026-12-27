@@ -1173,6 +1173,16 @@ checks stable style and pixel addresses, skipped hidden JPEG, changing
 link geometry and retained focus. Keep the pinned color fixture checks
 and ordinary plain page navigation in the same run.
 
+## Relative blocks
+
+Run the [sticky commands](#sticky-block-flow), adding
+`--test relative_blocks --test basic_transforms --test margin_joining`
+to the native engine tests. The [relative cases](../../crates/engine/tests/relative_blocks.rs)
+pin offsets, resets, precedence, document extent, nested clips, link
+indices, anchors and sibling positions. [Guest checks](../../crates/isolator/tests/sticky_flow.rs)
+compare complete replies and check every pixel and hit under four policy
+masks at three document offsets.
+
 ## Sticky block flow
 
 For [ADR 214](../decisions/214-sticky-flow.md) use a cached Linux

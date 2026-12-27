@@ -150,7 +150,7 @@ separate from the channel math limits.
 
 **Position.** In [styled fixtures](../decisions/182-position-flow.md),
 accept one ASCII case-insensitive identifier, including escapes.
-The supported schemes are static, absolute, fixed and sticky. Resolve inherit
+The supported schemes are static, relative, absolute, fixed and sticky. Resolve inherit
 explicitly. Initial, unset, revert and revert-layer select static in
 the single unlayered author cascade. Preserve the prior value on
 invalid input. Independent positioned boxes use automatic insets and
@@ -160,6 +160,14 @@ and clips only. Keep fixed ink out of scrollable height and call
 in CSS pixels. Use `Scene::link_scroll_target` for keyboard focus
 so a fixed link never scrolls unrelated document content. Document
 bands still slice one unscrolled painting.
+
+[Relative blocks](../decisions/265-relative-blocks.md) accept signed lengths,
+percentages, auto and additive calculations for top, right, bottom and left.
+The inset shorthand expands its one to four sides as for margins. Accept
+explicit inheritance, reset keywords and variable substitution. Left beats
+right and top beats bottom in horizontal LTR flow. An unresolved vertical
+percentage acts as auto. The offset affects paint and hits only after the
+box and its descendants have finished normal layout.
 
 In [sticky block flow](../decisions/214-sticky-flow.md), retain the
 normal size and following sibling position. Apply top to ordinary

@@ -145,6 +145,9 @@ and [ADR 178](../decisions/178-table-roles.md) for limits.
 For [positioned boxes](../decisions/182-position-flow.md), record
 static points in the parent scene. [Independent placement](../../crates/engine/src/styled/position.rs)
 consumes those points in stack level and source order after normal flow.
+[Relative blocks](../../crates/engine/src/styled/relative.rs) translate
+their finished items before an ancestor can clip them. Eligible layers
+join the page sort with no viewport displacement.
 [Sticky headers](../../crates/engine/src/styled/sticky.rs) join that
 order after their containing block closes. Only ranges with remaining
 travel need sticky metadata. See [ADR 214](../decisions/214-sticky-flow.md).
