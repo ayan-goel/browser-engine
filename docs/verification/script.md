@@ -1,5 +1,16 @@
 # Script execution and forms
 
+## Inline script handoff
+
+Run `cargo test --locked --offline -p script --test inline_handoff --test inline_document`
+in debug and release. The [exchange cases](../../crates/script/tests/inline_handoff.rs)
+change one byte at each header offset, truncate at every boundary
+and add surplus data. Require zero output on stale offers and
+mismatched readiness. Exercise conflicting response policies, rejected
+subresources, unexpected redirects, stale hops, changed lengths,
+invalid views, document bounds and all 256 style masks. These checks
+exercise the in-memory protocol only.
+
 ## Inline script documents
 
 Run `cargo test --locked --offline -p script --test inline_document`

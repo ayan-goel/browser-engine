@@ -30,6 +30,13 @@ agreement between normalized tokens and the parsed HTML tree. Retain
 the original source list and both inline style restrictions. These
 checks alone grant no script or transport authority.
 
+**[Inline opening](../decisions/274-script-handoff.md#protocol).**
+Check the 40-byte readiness record against a live single-use offer.
+Verify tab, document, operation 1, view, style mask and expected HTML
+length before transfer. Require the dedicated opening tag and an
+exact body followed by EOF. Retire unexpected redirects. Test the
+exchange only in memory until the signed endpoint checks pass.
+
 **Fixture DOM edits.** Keep detached nodes addressable only by the original
 document until teardown. Check cycles, subtree depth and arena budgets before
 changing either parent. Bound cumulative new names, attribute values and

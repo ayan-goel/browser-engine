@@ -5,8 +5,11 @@
 [Offline admission](../../crates/script/src/public/document.rs)
 combines the response check and style restrictions with a
 [bounded HTML source snapshot](../../crates/engine/src/html/token/inline.rs).
-Only the [document tests](../../crates/script/tests/inline_document.rs)
-use this input. See [ADR 273](../decisions/273-script-document.md).
+The [sender](../../crates/script/src/public/handoff.rs) takes the final
+HTML from the broker. The [receiver](../../crates/script/src/public/wire.rs)
+checks the opening against the expected binding before document
+admission. Both run only in tests. See [ADR 273](../decisions/273-script-document.md)
+and [ADR 274](../decisions/274-script-handoff.md).
 
 ## M5 worker
 

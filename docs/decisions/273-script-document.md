@@ -51,3 +51,5 @@ No new authority, file access, fetch, dependency or persistence.
 
 See [tests](../verification/script.md#inline-script-documents) and
 [results](../progress.md#inline-script-document-checks).
+
+[ADR 274](274-script-handoff.md) checks one opening in memory. Authentication of real process endpoints remains open.

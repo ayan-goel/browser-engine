@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.25.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.26 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1399,6 +1399,17 @@ total. Reject unsupported contexts, policy metadata or encoding claims
 for the whole document before exposing any source. Preserve both style
 restrictions through later restyles. No worker launch in this check.
 
+In the [offline script handoff](docs/decisions/274-script-handoff.md),
+bind the original request to a nonzero tab and document generation.
+Take only its accepted final public HTML directly from the broker.
+Keep the body private until the current document, style restrictions
+and independent readiness record agree. Carry the exact generation,
+operation, view and policy on a separate one-shot pipe. Refuse stale
+results, malformed headers, wrong versions, unsupported masks, short
+or surplus input. Recheck the whole document on receipt. A readiness
+message alone does not prove confinement. Keep this exchange out of
+the static broker and picked-file protocols.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1578,6 +1589,7 @@ scripts and malformed messages end in a killed or exited, reaped worker.
 | macOS broker child | 3 CPU seconds and 256 MiB resident memory per document, no file growth |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
 | Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 64 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
+| Inline script opening study | one readiness record and one opening header of 40 bytes each, 1–65,536 HTML bytes, 1–2,048 device px per axis and integral scale 1–3, one document per pipe |
 | Local file | one file of 1–262,144 UTF-8 bytes, 1–2,048 device px per axis and 16 MiB RGBA per frame, offset and content height up to 1,048,576 px, 64 bytes of typed text per event, 2 s wall per operation, 60 CPU s and 256 MiB peak resident memory per run, one run at a time, plus the script row |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
 
@@ -1658,6 +1670,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.26 | 2026-12-27 | [Inline script handoff](docs/progress.md#inline-script-handoff) binds the final response, generation and view in an offline one-shot exchange (M5, J01–J03, F02, S01–S04, V01–V04). |
 | 1.25.1 | 2026-12-27 | [Document check paint observations](docs/progress.md#document-check-paint-observations) remeasure the static module after the HTML changes (M4, M5, R01–R03, R08–R09, S03, V01). |
 | 1.25 | 2026-12-27 | [Inline script document checks](docs/progress.md#inline-script-document-checks) bind a bounded source snapshot to the parsed tree on offline inputs (M5, J01–J03, R01–R03, S01–S04, V01–V04). |
 | 1.24.1 | 2026-12-27 | [Legacy header check](docs/progress.md#legacy-header-check) verifies the static renderer guard and legacy CSP refusal together (M4, M5, F02, J01, S01, V01). |

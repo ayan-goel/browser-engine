@@ -70,3 +70,5 @@ in this step. See [checks](../verification/network.md#inline-script-response-pol
 and [results](../progress.md#inline-script-policy).
 
 [ADR 273](273-script-document.md) adds offline document checks. It leaves process binding and activation open.
+
+[ADR 274](274-script-handoff.md) checks one opening in memory. Authentication of real process endpoints remains open.

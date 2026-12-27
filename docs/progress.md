@@ -8,6 +8,29 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline script handoff
+
+**2026-12-27 · Revision 1.26 · M5 · J01–J03, F02, S01–S04, V01–V04**
+
+Absolute positioning, relative cards and logical sizing at `4573e65b`
+passed 1,812 Linux and 1,831 Mac Rust tests on the same tree with
+none ignored. The Mac disk guard interrupted verification. After
+checking the retained executable hashes, the composition step and
+remaining checks passed. All 38 stages completed without a new
+container. Document checks at `029b5f27` passed all 1,841 Linux Rust
+results, the 592 CSS vectors and 355 documents. Mac verification of
+that revision remains open.
+
+[ADR 274](decisions/274-script-handoff.md) moves the final response
+directly into a single-use offer. Passing a body and policy separately
+could mix responses. Two regressions caught an opening with a changed
+length and a rejected redirect that left work queued. Bind the expected
+length independently and cancel the unexpected hop. All 14 document
+and exchange tests and targeted Clippy passed in both Linux profiles.
+Full checks remain open. Tests use synthetic bytes only. Real endpoint
+ownership, worker confinement and replies remain unverified on this
+path. Public loading and execution stay disabled.
+
 ## Document check paint observations
 
 **2026-12-27 · Revision 1.25.1 · M4, M5 · R01–R03, R08–R09, S03, V01**
