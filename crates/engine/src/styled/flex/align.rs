@@ -86,8 +86,11 @@ impl Aside {
             || shared && items.iter().any(ItemBox::follows);
         // A reordered line also needs the run count of each item to
         // restore its logical text sequence after placement.
-        (depends || !items.iter().all(ItemBox::stretches) || order::reordered(items))
-            .then(Self::default)
+        // Even with zero offset a relative item must bind its own
+        // positioned descendants after stretch determines its height.
+        let separate =
+            |item: &ItemBox<'_>| !item.stretches() || item.edge.is_some_and(|e| e.style.relative());
+        (depends || items.iter().any(separate) || order::reordered(items)).then(Self::default)
     }
 
     pub fn begin(&mut self, flow: &mut Flow<'_>) {

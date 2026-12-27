@@ -7,7 +7,7 @@ use crate::layout::{Origin, Placement};
 
 mod containing;
 use containing::Containing;
-pub(super) use containing::{distance, stretch};
+pub(super) use containing::{clip, distance, stretch};
 
 pub(super) fn capture(scene: &mut Scene, block: &Block, id: NodeId, link: Option<usize>) {
     scene.placement.origins_mut().push(Origin {

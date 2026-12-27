@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Relative items
+
+**2026-12-26 · Revision 1.19 · M6 · R05–R06, R08–R09, X1, S03, V01–V04**
+
+Absolute insets at `f38f6d23` passed full Linux verification with 1,798
+Rust results, none ignored, all 592 CSS cases and 348 documents. Mac
+verification of the earlier integration remains open.
+
+[ADR 267](decisions/267-relative-items.md) binds a badge after the
+item's final stretch. Capturing the card before alignment would leave
+its bottom uncertain. The affected rows now retain individual scenes
+through placement. All six new native cases reproduced errors before
+the change. A badge on a 70 × 50 card landed at (215, 0) instead of
+(45, 37). All six passed after the change.
+
+Linux Chrome agreed on badge x, y, width and height within 1/64 CSS px
+in 1,260 original examples at 240 px. This tolerance allows fractional
+layout units. Seven flex and grid layouts crossed five offset choices,
+three box models, three alignments, two margins and two order values.
+Guest and full checks remain open. Public access remains disabled.
+
 ## Absolute inset paint checks
 
 **2026-12-26 · Revision 1.18.1 · M4, M6 · R08–R09, S03, V01**

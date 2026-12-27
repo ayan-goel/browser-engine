@@ -23,14 +23,20 @@ fn offset(near: Length, far: Length, basis: Option<f64>) -> f64 {
         .unwrap_or_default()
 }
 
+pub(super) fn offsets(style: &Computed, width: f64, height: Option<f64>) -> [f64; 2] {
+    let edges = style.insets();
+    [
+        offset(edges.left, edges.right, Some(width)),
+        offset(edges.top, edges.bottom, height),
+    ]
+}
+
 impl Scope {
     pub fn open(input: &Input<'_>, id: NodeId, flow: &mut Flow<'_>, rect: Rect) -> Self {
         let scene = &mut flow.scene;
         let style = &input.styles[&id];
-        let edges = style.insets();
         let border = style.border_width;
-        let x = offset(edges.left, edges.right, Some(flow.block.width));
-        let y = offset(edges.top, edges.bottom, flow.block.height);
+        let [x, y] = offsets(style, flow.block.width, flow.block.height);
         let first_origin = match &scene.placement {
             Placement::Pending(points) => points.len(),
             _ => 0,

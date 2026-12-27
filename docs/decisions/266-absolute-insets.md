@@ -54,3 +54,5 @@ No new capability, protocol field, dependency or persisted record.
 
 See [the measurements](../progress.md#absolute-insets) and
 [verification](../verification/rendering.md#absolute-insets).
+
+[ADR 267](267-relative-items.md) extends this subset to direct flex and grid items.

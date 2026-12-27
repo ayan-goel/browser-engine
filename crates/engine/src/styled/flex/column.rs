@@ -156,10 +156,13 @@ impl Cursor<'_> {
         for (item, layer) in self.items.iter().zip(aside.layers) {
             let height = item.main.used;
             baseline.get_or_insert(item.start + layer.baseline(item, height));
-            let first = flow.scene.items.len();
-            item.paint(&mut flow.scene, item.start, height);
-            atomic::append(&mut flow.scene, layer.scene, 0., item.start);
-            item.close(&mut flow.scene, first);
+            item.place_layer(
+                &mut flow.scene,
+                layer,
+                item.start,
+                height,
+                flow.block.height,
+            );
         }
         reading.restore(&mut flow.scene);
         flow.atomic.first_baseline = self.previous.or(baseline);

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.18.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.19 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1063,6 +1063,11 @@ owner and the ordinary service builds separate.
   and vertical percentages against definite height only. Prefer left and
   top on overconstrained axes in horizontal LTR flow. Place eligible
   relative layers above static siblings in stack order.
+  For [relative flex and grid items](docs/decisions/267-relative-items.md),
+  shift the completed item after ordering, wrapping and alignment.
+  Use the flex container or final grid area for percentage offsets.
+  Resolve absolute descendants from the shifted padding box without
+  changing sibling slots, line baselines or logical reading order.
   Resolve [absolute insets](docs/decisions/266-absolute-insets.md) from
   the nearest supported relative or positioned padding box. Resolve
   fixed offsets from the viewport. The renderer receives viewport width
@@ -1605,6 +1610,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.19 | 2026-12-26 | [Relative items](docs/progress.md#relative-items) keep badges and links on flex and grid cards after alignment (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.18.1 | 2026-12-26 | [Absolute inset paint checks](docs/progress.md#absolute-inset-paint-checks) measure both cancellation points for independent job placement (M4, M6, R08–R09, S03, V01). |
 | 1.18 | 2026-12-26 | [Absolute insets](docs/progress.md#absolute-insets) place badges, overlays and fixed links against their containing boxes (M6, R05–R06, R08–R09, X1, S03, V01–V04). |
 | 1.17.2 | 2026-12-26 | [Layout integration](docs/progress.md#layout-integration) records both image fitting suites and combines the layout series with the corrected browser guide (M4, M6, R05–R09, B04–B05, S03, V01–V04). |

@@ -126,10 +126,13 @@ impl Cursor<'_> {
             if leader == Some(index) {
                 baseline = Some(y + layer.baseline(item, height));
             }
-            let first = flow.scene.items.len();
-            item.paint(&mut flow.scene, y, height);
-            atomic::append(&mut flow.scene, layer.scene, 0., y);
-            item.close(&mut flow.scene, first);
+            item.place_layer(
+                &mut flow.scene,
+                layer,
+                y,
+                height,
+                Some(area.end - area.start),
+            );
         }
         reading.restore(&mut flow.scene);
         flow.block.y = top + used;

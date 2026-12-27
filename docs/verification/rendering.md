@@ -1225,6 +1225,18 @@ rebuilt guest. The [badge case](../../crates/isolator/tests/position.rs)
 requires full reply equality, exact pixels and matching link hits under
 all four style masks at three offsets.
 
+## Relative items
+
+Run `cargo test --offline --locked -p engine --test relative_items --test flex_layout --test grid_tracks --test item_order`.
+The [card cases](../../crates/engine/tests/relative_items.rs) exercise
+stretched and reversed placements, unchanged sibling slots, moved text
+and fragment targets, implicit and spanning grid areas, clipped links
+and the viewport basis of fixed links. Repeat the
+[position checks](#automatic-positioned-boxes) with a rebuilt module.
+The [guest test](../../crates/isolator/tests/position.rs) compares full
+replies under all four style masks, including the last visible column,
+first clipped column and the same badge in a later band.
+
 ## Automatic positioned boxes
 
 Run `cargo test --offline --locked -p browser --lib reader::` with

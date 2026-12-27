@@ -46,25 +46,7 @@ pub(super) struct Cursor<'a> {
     previous: Option<f64>,
 }
 
-/// Return the children in flow when implicit rows cannot express the grid.
-pub(super) fn explicit<'a>(parent: Entry<'a>, input: &'a Input<'a>) -> bool {
-    let style = parent.inherited;
-    let flex = style.flex();
-    let aligned = |v| !matches!(v, Align::Auto | Align::Normal | Align::Stretch);
-    style.grid().is_some()
-        || flex.justify != Content::Normal
-        || flex.lines != Content::Normal
-        || aligned(flex.items)
-        || parent.children(input).iter().any(|child| {
-            // Text reports its parent, whose own placement is not an item's.
-            input.styles.get(&child.id).is_some_and(|style| {
-                !style.positioned()
-                    && (style.flex().order != 0
-                        || aligned(style.flex().own)
-                        || style.grid().is_some_and(Grid::is_item))
-            })
-        })
-}
+pub(super) use items::explicit;
 
 pub(super) fn open<'a>(
     parent: Entry<'a>,

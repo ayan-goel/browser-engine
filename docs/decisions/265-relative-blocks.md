@@ -43,3 +43,5 @@ are outside the subset. Absolute and fixed jobs keep automatic insets.
 The change grants no script or network capability.
 
 Run [the offset checks](../verification/rendering.md#relative-blocks).
+
+[ADR 267](267-relative-items.md) extends this subset to direct flex and grid items.

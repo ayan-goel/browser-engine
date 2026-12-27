@@ -111,7 +111,7 @@ impl Cursor<'_> {
             } else {
                 start + offset
             };
-            let first = self.place(&self.items[range], &line, top, &mut layers, &mut flow.scene);
+            let first = self.place(&self.items[range], &line, top, &mut layers, flow);
             // Later lines never replace the container's first baseline.
             baseline = baseline.or(first);
             offset += line.height + gap + spacing.between;
@@ -128,7 +128,7 @@ impl Cursor<'_> {
         line: &Extent,
         top: f64,
         layers: &mut impl Iterator<Item = Layer>,
-        scene: &mut Scene,
+        flow: &mut Flow<'_>,
     ) -> Option<f64> {
         let flipped = self.parent.inherited.flex().wrap == Wrap::Reverse;
         // The baseline group sits against the cross start edge.
@@ -152,10 +152,7 @@ impl Cursor<'_> {
                 baseline = Some((y + ascent, item.on_baseline()));
             }
             // Reversal changes positions, not the order of overlapping layers.
-            let first = scene.items.len();
-            item.paint(scene, y, height);
-            atomic::append(scene, layer.scene, 0., y);
-            item.close(scene, first);
+            item.place_layer(&mut flow.scene, layer, y, height, flow.block.height);
         }
         baseline.map(|(y, _)| y)
     }

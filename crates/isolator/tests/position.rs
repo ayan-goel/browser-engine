@@ -187,3 +187,35 @@ fn clipped_corner_badges_follow_the_visible_band() {
         }
     }
 }
+
+#[test]
+fn shifted_item_badges_keep_pixels_and_hits_in_the_same_band() {
+    for display in ["flex", "grid"] {
+        let html = "<link rel=stylesheet href=base><style>section{left:8px}</style>\
+            <main><section style='top:10px'><a href=badge></a></section></main>";
+        for mask in 0..4 {
+            let mut req = request(html, mask);
+            req.resources.insert(
+                "base".into(),
+                Resource::Sheet(format!(
+                    "body{{margin:0}}main{{display:{display};height:36px}}\
+                 section{{position:relative;width:64px;overflow:hidden}}\
+                 a{{display:block;position:absolute;right:-4px;bottom:2px;\
+                 width:20px;height:12px;background:blue}}"
+                )),
+            );
+            let x = if mask & 1 == 0 { 56 } else { 48 };
+            let y = if mask & 2 == 0 { 32 } else { 22 };
+            let full = page(&req).unwrap();
+            assert_eq!(full.hit_test(x, y), Some("badge"));
+            assert_eq!(full.hit_test(x + 15, y + 11), Some("badge"));
+            assert_eq!(full.hit_test(x + 16, y + 11), None);
+            let at = (y * 96 + x) as usize * 4;
+            assert_eq!(&full.rgba[at..at + 4], &[0, 0, 255, 255]);
+            req.window.offset = 16;
+            let band = page(&req).unwrap();
+            assert_eq!(band.hit_test(x, y - 16), Some("badge"));
+            assert!(band.rgba[..48 * 96 * 4] == full.rgba[16 * 96 * 4..]);
+        }
+    }
+}

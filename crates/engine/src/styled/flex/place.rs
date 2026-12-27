@@ -93,15 +93,21 @@ impl ItemBox<'_> {
 
     // The caller supplies the used content height, already stretched where
     // alignment asks for it, and the item's outer top edge.
-    pub fn paint(&self, scene: &mut Scene, top: f64, height: f64) -> Option<f64> {
-        let edge = self.edge?;
-        let inset = edge.inset();
-        let rect = Rect {
+    pub(super) fn border_box(&self, top: f64, height: f64) -> Rect {
+        let inset = self.inset();
+        Rect {
             x: self.x - inset.left,
-            y: top + edge.margin().top,
+            y: top + self.margin().top,
             width: self.width + inset.left + inset.right,
             height: height + inset.top + inset.bottom,
-        };
+        }
+    }
+
+    pub(super) fn paint(&self, scene: &mut Scene, top: f64, height: f64, dx: f64) -> Option<f64> {
+        let edge = self.edge?;
+        let inset = edge.inset();
+        let mut rect = self.border_box(top, height);
+        rect.x += dx;
         // Transparent links own the entire stretched border box.
         boxes::paint_edges(
             scene,
@@ -117,7 +123,7 @@ impl ItemBox<'_> {
             && !edge.style.hidden()
         {
             let bounds = Rect {
-                x: self.x,
+                x: self.x + dx,
                 y: rect.y + inset.top,
                 width: self.width,
                 height,
@@ -149,7 +155,8 @@ impl Cursor<'_> {
             // A single layer needs no scratch copy at each nesting level.
             // Put decoration before its descendants, after prior siblings.
             let end = scene.items.len();
-            baseline = baseline.or(item.paint(scene, top, item.stretched(line)));
+            let height = item.stretched(line);
+            baseline = baseline.or(item.paint(scene, top, height, 0.));
             scene.items[item.first..].rotate_left(end - item.first);
             item.close(scene, item.first);
         } else if let Some(first) = self.items.first() {
@@ -159,7 +166,8 @@ impl Cursor<'_> {
             let mut content = scene.items.split_off(first.first).into_iter();
             for (i, item) in self.items.iter().enumerate() {
                 let start = scene.items.len();
-                let bottom = item.paint(scene, top, item.stretched(line));
+                let height = item.stretched(line);
+                let bottom = item.paint(scene, top, height, 0.);
                 if i == 0 {
                     baseline = baseline.or(bottom);
                 }

@@ -111,7 +111,7 @@ pub(in crate::styled) fn stretch(style: &Computed, parent: &Block) -> Option<f64
     )
 }
 
-pub(super) fn clip(scene: &mut Scene, first: usize, prior: f64, clip: Rect) {
+pub(in crate::styled) fn clip(scene: &mut Scene, first: usize, prior: f64, clip: Rect) {
     // Clipping affects pointer regions too. Hidden overflow from the
     // overlay must not increase the document's scroll range.
     scene.height = prior;
