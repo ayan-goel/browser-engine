@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline worker accounting
+
+**2026-12-27 · Revision 1.39 · M5 · J01–J03, S02–S03, V01–V04**
+
+At `8e23a72d` Linux passed 1,851 Rust checks, 592 CSS vectors, 368
+documents, 21 reserved worker cases and six portable controls under
+both Python modes. The new live identity check still needs a Mac run.
+
+The Rust owner now requires [per-child usage](decisions/287-inline-usage.md).
+It shares the broker wait code to keep the conversion from Linux KiB
+and Darwin bytes consistent. This adds a source dependency inside the
+test driver. Two [boundary tests](verification/script.md#inline-worker-accounting)
+failed with a status-only control. All three passed in the Linux
+test harness with the measured owner, along with one real child wait.
+Formatting and single-engine checks passed. Full suites and signed
+delivery remain open. Public execution stays off.
+
 ## Inline worker identity
 
 **2026-12-27 · Revision 1.38 · M5 · J01–J03, S01–S04, V01–V04**

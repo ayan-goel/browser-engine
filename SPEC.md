@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.38 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.39 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1479,6 +1479,12 @@ and exact readiness before any synthetic opening. Refuse a missing
 or late result. This observation after launch cannot establish system
 enforcement before entry or authorize a production launcher.
 
+The Rust [inline process owner](docs/decisions/287-inline-usage.md)
+must obtain terminal status, CPU time and peak resident bytes from
+the same wait for its child. Reject missing, late or excessive usage
+before releasing a frame. A consumed wait or lost wait rights must
+disarm the child number even on a rejected measurement.
+
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
 task and promise ordering, timers, dirty rendering, text inputs, URL-encoded
@@ -1744,6 +1750,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.39 | 2026-12-27 | [Inline worker accounting](docs/progress.md#inline-worker-accounting) requires measured terminal usage before a synthetic frame can leave the Rust owner (M5, J01–J03, S02–S03, V01–V04). |
 | 1.38 | 2026-12-27 | [Inline worker identity](docs/progress.md#inline-worker-identity) checks the live signed child before synthetic delivery in both Mac drivers (M5, J01–J03, S01–S04, V01–V04). |
 | 1.37.1 | 2026-12-27 | [Document dispatch results](docs/progress.md#document-dispatch-results) verify capture and bubble order, detached roots and nested events (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.37 | 2026-12-27 | [Document delegation](docs/progress.md#document-delegation) routes connected element events through the document on the original ancestor path (M5, J01–J03, R03, R05, S03, V01–V04). |

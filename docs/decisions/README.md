@@ -267,6 +267,7 @@
 | [284 · Element matching and closest](284-element-ancestors.md) | Offline workers | M5, J01–J03, R03, R05, S03, V01–V04, inclusive matching and live ancestor lookup |
 | [285 · Document event delegation](285-document-delegation.md) | Offline study | M5, J01–J03, R03, R05, S03, V01–V04, document capture, bubbling, cancellation and detached roots |
 | [286 · Live identity before inline delivery](286-inline-identity.md) | Offline study | M5, J01–J03, S01–S04, V01–V04, live role and code hash before synthetic delivery |
+| [287 · Account for the inline worker at exit](287-inline-usage.md) | Offline study | M5, J01–J03, S02–S03, V01–V04, per-child CPU and peak resident bytes before release |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -57,3 +57,5 @@ and [evidence](../progress.md#inline-script-pipeline).
 [ADR 281](281-inline-startup-timers.md) admits callbacks due at virtual time zero before painting. Later deadlines still retire.
 
 [ADR 286](286-inline-identity.md) checks the running worker before synthetic delivery. Production launch remains open.
+
+[ADR 287](287-inline-usage.md) requires a measured terminal wait in the integrated process owner.

@@ -43,6 +43,17 @@ deliveries, no opening after a canceled generation, no release after
 a late cancellation and a fresh final delivery. The separate
 [signed study](#signed-inline-worker-study) must pass first.
 
+## Inline worker accounting
+
+Run `sh tests/inline-script/run.sh`. The Rust [owner](../../crates/script/src/public/receipt.rs)
+must collect positive CPU time and peak resident bytes for the actual
+Linux confinement refusal and each signed Mac child. Require all
+[boundary checks](../../crates/script/src/public/receipt_tests.rs) to
+pass. Cover absent and zero measurements, the exact limits, one
+microsecond or byte beyond each, extreme counts, wire and sandbox
+refusals and termination by signal. The exit code remains a separate
+release condition. Only the Mac exercises successful signed delivery.
+
 ## Inline worker identity
 
 Run the [pipeline recipe](#inline-script-pipeline) on Apple Silicon.

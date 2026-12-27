@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 compile_error!("A Mac worker must prove its sandbox. Never build it unconfined.");
 
 const OPERATION: Duration = Duration::from_secs(2);
-const MEMORY: i64 = 256 << 20;
-const CPU_SECONDS: u64 = 60;
+pub(crate) const MEMORY: i64 = 256 << 20;
+pub(crate) const CPU_SECONDS: u64 = 60;
 // Fixed statuses outside the VM's own range.
 const OVER_MEMORY: i32 = 16;
 const OVER_TIME: i32 = 17;

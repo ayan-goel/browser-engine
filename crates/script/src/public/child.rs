@@ -4,7 +4,7 @@ use super::{Page, check_pixels};
 use crate::{handoff::PendingFrame, wire::HEADER};
 use std::{
     io::Read,
-    process::{Child, Command, ExitStatus, Stdio},
+    process::{Command, Stdio},
     sync::mpsc,
     thread,
     time::{Duration, Instant},
@@ -18,52 +18,9 @@ pub(super) enum Point {
     Success([u8; 4]),
 }
 
-struct Owner(Child);
-impl Drop for Owner {
-    fn drop(&mut self) {
-        // INVARIANT: never address a PID after wait. A timeout or failed
-        // assertion still kills and reaps only this unreaped process.
-        if !matches!(self.0.try_wait(), Ok(Some(_))) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
-}
-
-impl Owner {
-    // INVARIANT: keep exclusive wait rights on the worker until the
-    // verifier is gone. A refusal or timeout drops both owners without
-    // ever giving the exchange thread a writable request pipe.
-    fn confirm(&self, root: &std::path::Path, deadline: Instant) {
-        let mut verifier = Owner(
-            Command::new(root.join("IdentityCheck.app/Contents/MacOS/IdentityCheck"))
-                .arg(self.0.id().to_string())
-                .arg("match")
-                .env_clear()
-                .current_dir("/")
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-                .unwrap(),
-        );
-        assert!(verifier.status(deadline).success(), "live worker identity");
-    }
-
-    fn status(&mut self, deadline: Instant) -> ExitStatus {
-        loop {
-            if let Some(status) = self.0.try_wait().unwrap() {
-                assert!(Instant::now() < deadline, "late child status");
-                return status;
-            }
-            assert!(
-                Instant::now() < deadline,
-                "child did not exit before deadline"
-            );
-            thread::sleep(Duration::from_millis(5));
-        }
-    }
-}
+#[path = "receipt.rs"]
+mod receipt;
+use receipt::Owner;
 
 enum ResultFrame {
     NoReady,
@@ -114,7 +71,7 @@ pub(super) fn exercise(page: Page, point: Point) {
         root.join("target/release/inline-page")
     };
     let deadline = Instant::now() + Duration::from_secs(5);
-    let mut owner = Owner(
+    let mut owner = Owner::new(
         Command::new(worker)
             .args(args)
             .env_clear()
@@ -128,9 +85,9 @@ pub(super) fn exercise(page: Page, point: Point) {
     if cfg!(target_os = "macos") {
         owner.confirm(&root, deadline);
     }
-    let stdin = owner.0.stdin.take().unwrap();
-    let stdout = owner.0.stdout.take().unwrap();
-    let mut stderr = owner.0.stderr.take().unwrap();
+    let stdin = owner.child().stdin.take().unwrap();
+    let stdout = owner.child().stdout.take().unwrap();
+    let mut stderr = owner.child().stderr.take().unwrap();
     let (tx, rx) = mpsc::sync_channel(1);
     let io = thread::spawn(move || {
         let received = exchange(page, point, stdout, stdin);
@@ -141,7 +98,7 @@ pub(super) fn exercise(page: Page, point: Point) {
         .recv_timeout(deadline.saturating_duration_since(Instant::now()))
         .expect("handoff failed");
     io.join().unwrap();
-    let status = owner.status(deadline);
+    let status = owner.measured_status(deadline);
     match (point, result) {
         (Point::Refusal, ResultFrame::NoReady) => assert_eq!(status.code(), Some(20)),
         (Point::BeforeSend, ResultFrame::Withheld) => assert_eq!(status.code(), Some(18)),
