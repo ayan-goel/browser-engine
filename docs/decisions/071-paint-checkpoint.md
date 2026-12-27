@@ -205,6 +205,13 @@ at the second observations, 7,246,000 and 7,263,000, to begin at complete
 rows and leave room for the original 5,000-unit second slice. Keep the
 pixel checks, signed single attempt and ordinary limits unchanged.
 
+[Compact image destinations](../progress.md#compact-image-paint-checks)
+moved both pauses outside the growing fill on Linux. The first diagnostic
+pairs on the rebuilt guest were 22,400 and 55,040 pixels at 7,242,000
+for v2 and 22,080 and 54,720 at 7,259,000 for v4. Both leave over
+20,000 pixels on either side of the observation. Use these first pauses
+with the same 5,000-unit slice, single attempt and full surface checks.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

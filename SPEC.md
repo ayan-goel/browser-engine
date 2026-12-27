@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.14.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.14.2 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1576,6 +1576,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.14.2 | 2026-12-26 | [Compact image paint checks](docs/progress.md#compact-image-paint-checks) remeasure both cancellation observations after restoring the display item budget (M4, M6, R08–R09, S03, V01). |
 | 1.14.1 | 2026-12-26 | [Compact image destinations](docs/progress.md#compact-image-destinations) restore the display item budget and reject invalid image indices (M4, M6, R05–R09, S03, V01–V04). |
 | 1.14 | 2026-12-26 | [Image fitting](docs/progress.md#image-fitting) preserves proportions and positions decoded pictures inside their boxes, with updated paint observations (M4, M6, R05–R09, X1, S03, V01–V04). |
 | 1.13.1 | 2026-12-26 | [Automatic span verification](docs/progress.md#automatic-span-verification) records the matching Linux and Mac suites, including the signed host and both paint observations (M4, M6, S03, V01–V04). |

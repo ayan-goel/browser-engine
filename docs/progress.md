@@ -8,6 +8,21 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Compact image paint checks
+
+**2026-12-26 · Revision 1.14.2 · M4, M6 · R08–R09, S03, V01**
+
+At `c16dd5d` the rebuilt Linux guest passed the ten isolated image
+and box tests. The 598 engine unit tests, 72 targeted layout tests and
+Clippy passed. Twelve local image comparisons with nearest-neighbor
+sampling still matched Chrome on every pixel. Both old paint observations
+missed the required interval. [ADR 071](decisions/071-paint-checkpoint.md)
+moves the first pause in each protocol 4,000 units earlier. Each new
+sample has more than 20,000 pixels of margin at either end.
+
+All seven release isolator checks passed on Linux. The signed workers
+retain one attempt and the same deadline. Full verification remains open.
+
 ## Compact image destinations
 
 **2026-12-26 · Revision 1.14.1 · M4, M6 · R05–R09, S03, V01–V04**
