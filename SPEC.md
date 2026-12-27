@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.27 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.27.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1681,6 +1681,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.27.1 | 2026-12-27 | [Reserved worker checks](docs/progress.md#reserved-worker-checks) record first-frame comparisons and the Linux refusal before readiness (M5, J01–J03, S01–S04, V01–V04). |
 | 1.27 | 2026-12-27 | [One-shot script worker](docs/progress.md#one-shot-script-worker) tests bounded inline execution and frame replies offline (M5, J01–J03, R03, R08–R09, S01–S04, V01–V04). |
 | 1.26.1 | 2026-12-27 | [Recovery check diagnostics](docs/progress.md#recovery-check-diagnostics) distinguish signed recovery failures by source line without printing page data (B5, B13, N01–N02, S02, V01). |
 | 1.26 | 2026-12-27 | [Inline script handoff](docs/progress.md#inline-script-handoff) binds the final response, generation and view in an offline one-shot exchange (M5, J01–J03, F02, S01–S04, V01–V04). |

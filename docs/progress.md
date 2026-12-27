@@ -8,6 +8,23 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reserved worker checks
+
+**2026-12-27 · Revision 1.27.1 · M5 · J01–J03, S01–S04, V01–V04**
+
+The [reserved VM recipe](verification/script.md#one-shot-script-worker)
+passed on Linux with the exact worker and build inputs at `abfa6926`.
+The staged test tree differed only in documentation. Clippy, release
+build and all five compiled cases passed. Inline tasks and their
+microtasks produced the expected pixels at scales 1, 2 and 3. DOM
+edits respected all four style masks. Errors and exhausted budgets
+produced no frame. The executable exited with status 20 and empty
+output streams before readiness on Linux.
+
+This distinguishes portable script behavior from a verified worker
+launch. Mac confinement, authenticated transport and full suites
+remain open. No real page loaded.
+
 ## One-shot script worker
 
 **2026-12-27 · Revision 1.27 · M5 · J01–J03, R03, R08–R09, S01–S04, V01–V04**
