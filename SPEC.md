@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.23.1 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
+**Revision 1.24 · 2026-12-26 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -40,8 +40,8 @@ Verify CSS values before flow, decoded pixels before image placement and glyph
 bounds before rasterization. Exercise URL, HTTP and TLS against controlled
 transports before connecting the broker. Join the shell, broker and renderer
 in the order set by [ADR 092](docs/decisions/092-page-path.md). Verify sandbox restrictions before
-enabling remote content or isolated script execution. Public scripting requires
-separate approval. Distribution requires S04 and owner approval.
+enabling remote content or isolated script execution. The owner approved public scripting on 2026-12-26.
+[Activation checks](docs/decisions/272-inline-script-policy.md) remain open. Distribution requires S04 and owner approval.
 
 ## Design
 
@@ -1212,7 +1212,8 @@ owner and the ordinary service builds separate.
 sandboxed broker may receive outbound access. Limit use to DNS and deliberate
 user-initiated public HTTPS GET documents with same-origin CSS and images.
 Keep the shell, renderer and script worker offline. Exclude logins, form
-submissions, public scripts and downloads. [ADR 036](docs/decisions/036-broker-authority.md)
+submissions and downloads. No script fetches. The first static load
+still excludes script execution. [ADR 036](docs/decisions/036-broker-authority.md)
 requires verified isolation, including removal of cross-document storage,
 before public loading. This approval does not open the gate.
 
@@ -1370,6 +1371,24 @@ before public loading. This approval does not open the gate.
   byte order mark before releasing text to the UTF-8-only path.
 
 ## Scripting
+
+**Public script authority · 2026-12-26.** Public JavaScript may run
+only in an isolated, disposable script worker with no file or network
+access. Keep it disabled pending verified confinement, policy enforcement,
+document binding, resource limits and review of the exact launch path.
+This approval grants no public load, extra network destination, storage,
+submission or distribution. The first load remains static. Any change
+requires the reviewed script gates and explicit inclusion in the final
+request for approval of the exact page and build.
+
+For [classic inline scripts](docs/decisions/272-inline-script-policy.md),
+classify only the current, accepted public HTML response. Intersect
+enforced policies, applying script-src-elem, script-src and default-src
+in order. Reject unsupported restrictions and unverified exceptions.
+A candidate result only clears the response header check. Never infer
+script permission from style bits or supply script input to the static
+renderer. Exclude external scripts, handlers, modules and dynamic
+sources from the initial subset. Keep the static trial protocol unchanged.
 
 **J01–J03.** Embed QuickJS through rquickjs in an isolated offline process.
 Own DOM bindings, node lifetimes, event capture/target/bubble, preventDefault,
@@ -1630,6 +1649,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.24 | 2026-12-26 | [Inline script policy](docs/progress.md#inline-script-policy) records public script approval and tests response restrictions offline (M4, M5, F01–F04, J01–J03, S01–S04, V01–V04). |
 | 1.23.1 | 2026-12-26 | [Responsive limit paint checks](docs/progress.md#responsive-limit-paint-checks) verify both cancellation points after sharing the limit parser (M4, M6, R08–R09, S03, V01). |
 | 1.23 | 2026-12-26 | [Responsive box limits](docs/progress.md#responsive-box-limits) apply size comparisons to minimums and maximums (M6, X1, R05–R06, R08–R09, S03, V01–V04). |
 | 1.22.1 | 2026-12-26 | [Responsive size paint checks](docs/progress.md#responsive-size-paint-checks) place both test pauses inside their measured fills (M4, M6, R08–R09, S03, V01). |

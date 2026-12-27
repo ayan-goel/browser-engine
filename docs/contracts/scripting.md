@@ -1,5 +1,12 @@
 # Script experiments
 
+**Public pages.** The [owner approval](../decisions/272-inline-script-policy.md)
+covers JavaScript only in a separately verified, offline worker.
+The [broker decision](../../crates/resources/src/broker/mod.rs) is
+restricted to a current final HTML response. Treat errors and blocked
+results as terminal for script eligibility. A candidate alone cannot
+start a worker. No script mode exists in the public trial protocol.
+
 **M5 component experiment.** The [script worker](../decisions/023-script.md)
 accepts only compiled case names. The [MDN form](../decisions/080-offline-page.md)
 and [MDN tiles](../decisions/084-mdn-delegation.md) run with synthetic input.

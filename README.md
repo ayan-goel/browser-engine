@@ -17,7 +17,9 @@ rasterization, and PNG, JPEG, and GIF decoding.
   handles resource requests, and HTTP and TLS components can be exercised
   against controlled endpoints.
 - **Scripting.** An isolated QuickJS worker runs interactive fixtures with
-  DOM updates, events, forms, and in-memory fetch.
+  DOM updates, events, forms, and in-memory fetch. The broker checks
+  [inline script policy](docs/decisions/272-inline-script-policy.md)
+  in offline tests. Public pages still run no scripts.
 
 ## Run
 

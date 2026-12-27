@@ -20,3 +20,5 @@ cannot remove that channel. Require a working isolated renderer with negative
 cross-document tests, the signed [gate checks](../gates.md), and review of
 trust roots, resource budgets and static policy before any public load.
 A successful offline test or an outbound entitlement alone is insufficient.
+
+[ADR 272](272-inline-script-policy.md) records the later public script approval. The static path and existing process grants remain unchanged.

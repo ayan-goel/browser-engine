@@ -3,6 +3,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::{MediaType, RequestError, StaticError, Subresource, Url};
 
+/// A final response header decision only. The candidate still requires
+/// document checks, a verified worker and a separate active launch path.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum InlineScripts {
+    #[default]
+    Blocked,
+    Candidate,
+}
+
 /// Only the trusted offline driver can label synthetic input as controlled.
 /// Live means one navigation the user asked for in trusted chrome. A page,
 /// a timer and a form can never produce it.

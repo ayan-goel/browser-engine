@@ -1,7 +1,6 @@
-//! Content Security Policy for the three things a page can load here: a
-//! sheet, an image and an inline style. CSP Level 3, enforced policies only.
-//! Other directives govern scripts, frames, forms and connections, none of
-//! which exist in this browser, so there is nothing for them to allow.
+//! Enforced CSP for static resources and the separate header check for
+//! inline script candidates. The latter cannot authorize execution.
+mod script;
 mod source;
 
 use crate::{Origin, Subresource, Url};
@@ -18,18 +17,21 @@ pub struct Policies(Vec<Policy>);
 
 #[derive(Clone, Debug, Default)]
 struct Policy {
+    script_blocked: bool,
     directives: Vec<(String, Vec<String>)>,
 }
 
 impl Policy {
     fn parse(text: &str) -> Self {
         let mut policy = Self::default();
+        let mut scripts = script::Check::default();
         for token in text.split(';') {
             let mut words = token.split_ascii_whitespace();
             let Some(name) = words.next().filter(|_| token.is_ascii()) else {
                 continue;
             };
             let name = name.to_ascii_lowercase();
+            scripts.observe(&name, words.clone());
             // INVARIANT: The first occurrence wins, including over a later
             // and stricter one. Merging two would invent a third policy.
             if (STYLE.contains(&&*name)
@@ -43,6 +45,9 @@ impl Policy {
                     .push((name, words.map(Into::into).collect()));
             }
         }
+        // Static loads can ignore an unrecognized directive. A script
+        // decision cannot infer permission from a skipped non-ASCII token.
+        policy.script_blocked = !text.is_ascii() || scripts.blocked();
         policy
     }
 
@@ -84,6 +89,10 @@ impl Policies {
                 .effective(names)
                 .is_none_or(|list| source::matches(list, target, document, redirected))
         })
+    }
+
+    pub(crate) fn blocks_inline_script(&self) -> bool {
+        self.0.iter().any(|p| p.script_blocked)
     }
 
     /// A bit set by one policy stays set across every later policy.

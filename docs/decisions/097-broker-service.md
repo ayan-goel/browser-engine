@@ -154,3 +154,5 @@ The default build has no access checks or progress interface. Only the
 separate test option substitutes the denial companion and enables notices.
 See [the signed run](../verification/network.md#packaged-broker). No live
 authority, shell composition or distribution is part of this component.
+
+[ADR 272](272-inline-script-policy.md) records the later public script approval. The static path and existing process grants remain unchanged.

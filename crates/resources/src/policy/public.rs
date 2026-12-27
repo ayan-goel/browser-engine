@@ -8,6 +8,7 @@ use crate::{Get, Origin, ResponseDecoder, Subresource, Url};
 pub(crate) struct Demands {
     policies: Policies,
     integrity: bool,
+    legacy_csp: bool,
 }
 
 impl Demands {
@@ -15,6 +16,10 @@ impl Demands {
         // No linked sheet can prove its integrity in this engine yet.
         !(self.integrity && kind == Subresource::Style)
             && self.policies.permits(kind, target, page, moved)
+    }
+
+    pub fn blocks_inline_script(&self) -> bool {
+        self.integrity || self.legacy_csp || self.policies.blocks_inline_script()
     }
 
     pub fn style_blocks(&self) -> u8 {
@@ -53,6 +58,9 @@ impl ResponseDecoder {
                 "content-disposition" if first && value.eq_ignore_ascii_case("inline") => (),
                 "content-security-policy" => demands.policies.add_header(value),
                 "integrity-policy" => demands.integrity = true,
+                // A legacy policy cannot relax modern CSP. Keep the
+                // static response usable without interpreting its value.
+                "x-content-security-policy" | "x-webkit-csp" => demands.legacy_csp = true,
                 _ if inert(name) => (),
                 _ => return Err(StaticError::Policy),
             }

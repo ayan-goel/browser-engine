@@ -8,6 +8,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Inline script policy
+
+**2026-12-26 · Revision 1.24 · M4, M5 · F01–F04, J01–J03, S01–S04, V01–V04**
+
+Responsive limits at `4cd837bc` passed 1,829 Linux Rust checks, none
+ignored, all 592 CSS vectors and 353 documents. Mac verification of
+the earlier integration remains open.
+
+The owner approved public JavaScript. [ADR 272](decisions/272-inline-script-policy.md)
+records the separate gates for its execution. The broker classifies
+classic inline candidates on final public HTML responses. Reusing the
+style mask would incorrectly allow scripts on pages blocking only
+scripts. The conservative source list excludes some valid sites.
+Neither the static wire nor the worker receives a new command.
+
+A synthetic subresource case first requested a sheet under a policy
+allowing only inline styles. The broker correctly refused. The case now
+permits same-origin sheets, and a separate test preserves explicit
+denials for both resource types. All 109 resource tests and Clippy
+passed in debug and release on Linux. The audit scope matched six
+trees and 27 archives. Full verification, document admission, worker
+confinement on the intended path and activation review remain open.
+Public access and execution stay disabled. The first trial stays static.
+
 ## Responsive size paint checks
 
 **2026-12-26 · Revision 1.22.1 · M4, M6 · R08–R09, S03, V01**

@@ -1,5 +1,13 @@
 # Resource policy and transport
 
+## Inline script response policy
+
+The [broker](../../crates/resources/src/broker/mod.rs) checks the current
+document before consulting [public response restrictions](../../crates/resources/src/policy/public.rs).
+The [script classifier](../../crates/resources/src/csp/script.rs)
+reduces each policy to a veto independently of the existing style mask.
+The result remains inside the broker. See [ADR 272](../decisions/272-inline-script-policy.md).
+
 ## Offline M4 preparation
 
 The separate [resources crate](../../crates/resources/src/lib.rs) parses absolute URLs,

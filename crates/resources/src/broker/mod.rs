@@ -141,6 +141,20 @@ impl Broker {
         Ok(doc.demands.style_blocks())
     }
 
+    /// INVARIANT: only final public HTML installs a base and its demands.
+    /// A redirect, missing generation or controlled fixture cannot opt in.
+    pub fn inline_script_policy(&self, document: DocumentId) -> Result<InlineScripts, BrokerError> {
+        let doc = self.document(document)?;
+        doc.base.as_ref().ok_or(BrokerError::NotReady)?;
+        Ok(
+            if matches!(self.mode, Mode::Public) && !doc.demands.blocks_inline_script() {
+                InlineScripts::Candidate
+            } else {
+                InlineScripts::Blocked
+            },
+        )
+    }
+
     pub fn decoded_bytes(&self, document: DocumentId) -> Result<usize, BrokerError> {
         Ok(self.document(document)?.budget.used())
     }

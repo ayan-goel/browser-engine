@@ -113,3 +113,5 @@ menu item. Changing that default is a further step for Ayan. S1–S3 stay
 open for public pages. To revert, remove the package recipe, its
 entitlement file and the `reserved-vm` executable. No stored data,
 profile format or dependency changes.
+
+[ADR 272](272-inline-script-policy.md) records the later public script approval. The static path and existing process grants remain unchanged.

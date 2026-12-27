@@ -180,5 +180,5 @@ eligible for DNS and deliberate public HTTPS document GETs with same-origin
 CSS and images.
 Keep the shell, renderer and script worker offline. No credential transfer,
 submissions, downloads, public scripts, fallback or automatic retries.
-Preserve privacy defaults. Public scripting requires separate approval.
+Preserve privacy defaults. The [later script approval](decisions/272-inline-script-policy.md) leaves M4 static.
 Distribution requires S04 and owner approval.

@@ -12,6 +12,19 @@ Check truncated and malformed input, cancellation, status preservation, extra
 bytes and below/at/above the payload, framing and field count ceilings.
 These tests have no resolver, socket or browser privileges.
 
+## Inline script response policy
+
+Run `cargo test --offline --locked -p resources --test inline_script_policy --test public_policy --test static_policy`
+in both profiles. The [header cases](../../crates/resources/tests/inline_script_policy.rs)
+supply synthetic addresses and complete HTTP responses without I/O.
+Check directive precedence, repeated fields, comma-separated policies,
+unverified exceptions, unsupported policies and independent style
+restrictions. Check the result before and after a redirect, subresource,
+replacement, cancellation, rejected response and close. A candidate
+must create no work, allow no additional navigation intent and leave
+image and sheet refusals intact. These tests do not run scripts or
+prove worker isolation.
+
 ## Network child
 
 Run `cargo test --locked --offline -p broker --lib -- sockets live`,

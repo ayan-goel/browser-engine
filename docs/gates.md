@@ -350,8 +350,10 @@ use synthetic lists. The following still block a trial snapshot.
    unsupported required policies. Keep [S03 limits](../SPEC.md#security),
    cancellation and per-hop checks.
    No credentials, cookies, client certificates, frames, scripts, uploads,
-   downloads, persistent HTTP cache, automatic retries or fallback. Public
-   scripting needs separate approval. Distribution needs S04 and owner approval.
+   downloads, persistent HTTP cache, automatic retries or fallback.
+   The static path excludes scripts even after the
+   [separate approval](decisions/272-inline-script-policy.md).
+   Distribution needs S04 and owner approval.
 
 The [signed composition](decisions/096-signed-pages.md) exercises both
 controlled services and the Rust session in one profile-free client.
@@ -360,6 +362,14 @@ display check. Keep the app path, simultaneous pressure and launch
 integrity checks separate.
 
 ## M5 · Offline interaction
+
+The owner approved public JavaScript on 2026-12-26. The
+[response policy](decisions/272-inline-script-policy.md) is the first
+offline check only. The public script path remains closed pending
+document policy, a bound protocol, a reserved VM, signed confinement,
+S1–S3 on that path and review of the actual build. No local-file or
+fixture result substitutes for those checks. The first load remains
+static and still needs final approval of the page and build.
 
 Ayan approved a [read-only local file grant](decisions/235-local-file.md)
 on 2026-12-23. It covers one HTML file he picks and nothing else. It does
