@@ -1,5 +1,17 @@
 # Script execution and forms
 
+## Reflected ID and visibility
+
+Run `cargo test -p script --locked --offline --test dom_lists` and
+the [pipeline recipe](#inline-script-pipeline). Require no dirty
+render after clearing an already absent hidden attribute. At the
+edit ceiling both property writes must leave the old values.
+The [reserved cases](../../crates/script/src/public/reflected.rs)
+cover empty and duplicate IDs, live tree order, single conversion,
+hidden keyword normalization and visibility changed at document
+readiness. Compare every pixel to literal HTML under all four style
+policies and repeat the picked-file suite.
+
 ## Attribute presence
 
 Run `cargo test -p script --locked --offline --test dom_lists`.

@@ -3,6 +3,10 @@ use engine::css::SimpleSelector;
 use rquickjs::{Ctx, Exception, Function, Object, Result};
 
 fn by_id(dom: &mut Dom, key: &str) -> Option<usize> {
+    // An empty id attribute is still present, but assigns no identifier.
+    if key.is_empty() {
+        return None;
+    }
     let id = dom
         .walk(dom.document.root())
         .find(|id| dom.attr(*id, "id") == Some(key))?;

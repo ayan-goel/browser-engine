@@ -69,6 +69,9 @@ fn budget(page: &mut Page, id: NodeId) -> Result<(), Failure> {
         check(delete data.x && data.x === undefined);
         check(!first.toggleAttribute("data-x", false));
         rejects(() => first.toggleAttribute("data-x"), "TypeError");
+        rejects(() => { first.id = "other"; }, "TypeError");
+        rejects(() => { first.hidden = true; }, "TypeError");
+        check(first.id === "i-1" && first.hidden === false);
         rejects(() => { data.x = ""; }, "TypeError");
     "#,
     )?;

@@ -93,7 +93,20 @@ for (const method of ["removeAttribute", "toggleAttribute"]) {
 }
 rejects(() => first.toggleAttribute("bad name", false), "InvalidCharacterError");
 
+check(first.id === "i-1" && group.id === "" && first.hidden === false);
+first.hidden = false;
+
 function reflect() {
+    first.id = "revised";
+    check(document.getElementById("i-1") === null && main.querySelector("#revised") === first);
+    first.id = "";
+    check(document.getElementById("") === null && first.hasAttribute("id"));
+    first.setAttribute("ID", "i-1");
+    check(first.id === "i-1");
+    first.hidden = true;
+    check(first.hasAttribute("hidden") && first.hidden === true);
+    first.hidden = false;
+    check(!first.hasAttribute("hidden"));
     check(first.toggleAttribute("data-mark") && data.mark === "");
     check(!first.toggleAttribute("DATA-MARK") && !("mark" in data));
     check(first.toggleAttribute("data-mark", "false"));

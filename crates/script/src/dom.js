@@ -48,6 +48,12 @@
         return wrap(api.nearest(indexOfElement(node), String(selector), ancestors));
     }
 
+    // Reflect the keyword without adding a find or reveal operation.
+    // The painter continues to suppress all present hidden attributes.
+    function untilFound(value) {
+        return typeof value === "string" && value.toLowerCase() === "until-found";
+    }
+
     class Element extends Target {
         constructor() {
             super();
@@ -69,6 +75,17 @@
         get parentElement() { return wrap(api.parent(ids.get(this))); }
         get textContent() { return api.text(ids.get(this)); }
         set textContent(text) { checked(api.replace(ids.get(this), String(text))); }
+        get id() { return api.get(indexOfElement(this), "id") ?? ""; }
+        set id(value) { api.set(indexOfElement(this), "id", `${value}`); }
+        get hidden() {
+            const value = api.get(indexOfElement(this), "hidden");
+            return untilFound(value) ? "until-found" : value !== undefined;
+        }
+        set hidden(value) {
+            const id = indexOfElement(this);
+            if (!value) api.set(id, "hidden", undefined);
+            else api.set(id, "hidden", untilFound(value) ? "until-found" : "");
+        }
         get className() { return this.getAttribute("class") ?? ""; }
         set className(value) { this.setAttribute("class", value); }
         hasAttribute(key) { return this.getAttribute(key) !== null; }

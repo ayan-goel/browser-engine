@@ -39,3 +39,5 @@ sandbox or browser launch setting changes.
 
 See [checks](../verification/script.md#attribute-presence)
 and [results](../progress.md#attribute-presence).
+
+[ADR 298](298-reflected-attributes.md) exposes id and hidden through the same attribute store.

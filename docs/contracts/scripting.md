@@ -89,6 +89,13 @@ than undefined is given. Return the resulting Boolean. Preserve a
 present value on a forced match. Do not repaint or charge a no-op.
 Keep dataset, selectors and hidden content consistent with edits.
 
+**[Reflected attributes](../decisions/298-reflected-attributes.md).**
+Read id and hidden from the current element. Return an empty string
+for an absent ID and never resolve an empty ID through getElementById.
+Keep the until-found keyword distinct from true and false. The
+renderer hides both present states until an explicit edit removes
+the attribute. No automatic reveal or beforematch event.
+
 **[Element matching](../decisions/284-element-ancestors.md).**
 Use the same simple selector syntax for matches and closest. The first
 tests the receiver only. The second checks the receiver then its live

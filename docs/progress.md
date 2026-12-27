@@ -8,6 +8,22 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reflected ID and visibility
+
+**2026-12-27 · Revision 1.50 · M5 · J01–J03, R03, R05, S03, V01–V04**
+
+At `f0cc4c42` Linux passed 1,864 Rust checks, 592 CSS vectors,
+379 documents, 35 reserved cases and 25 picked-file tests.
+Mac verification of the combined notice fix remains open.
+
+[ADR 298](decisions/298-reflected-attributes.md) uses the live store
+instead of shadow properties. This keeps the existing lookup cost
+and fixes the empty ID match. The expanded compiled DOM list case
+failed on the earlier implementation. Formatting passed. The
+[paired VM checks](verification/script.md#reflected-id-and-visibility)
+and full suites remain open. The until-found value has no automatic
+reveal behavior. Public execution remains disabled.
+
 ## Recovery notice captures
 
 **2026-12-27 · Revision 1.49.1 · M2 · D01, B5, B13, N01–N02, S02, V01**
