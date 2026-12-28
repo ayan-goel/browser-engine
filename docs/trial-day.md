@@ -1,8 +1,8 @@
 # Trial runbook
 
-**2026-12-28 · Revision 1.59 · M4 · Batch 2 verified, retry spent, conditional preparation only**
+**2026-12-28 · Revision 1.60 · M4 · First app retired, one document per reviewed attempt**
 
-This is for two evidence batches and one page load, by hand, on Ayan's Mac.
+This is for the one approved page on Ayan’s Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
 
 **The default is to stop.** Each step has one expected result. On anything
@@ -13,8 +13,28 @@ The [one M01 retry](#one-m01-retry) is the sole exception for a
 specific earlier failure. It cannot itself be retried.
 
 [Ayan approved preparing and signing](decisions/301-trial-signing-consent.md)
-once the other prerequisites pass. This does not clear the stop below
-or approve any launch. Keep the app closed through step 11.
+once the other prerequisites pass. Keep the app closed through step 11.
+
+## Operator
+
+On December 28 at 10:59 Pacific, Ayan said:
+
+> Okay I just give you permission to run things yourself. I dont wanna run stuff. Just be careful obviously dont do anything stupid or dangerous
+
+> And stop immediately and text me the second something weird or suspicious happens
+
+The operator runs the commands and types the existing terminal
+confirmation. This changes who operates the trial. It gives no
+additional site, service, publisher or script access. For this page
+only, the operator can run one new attempt after diagnosing the last
+outcome, fixing it, reviewing the change, passing both complete suites
+on the same tree and merging. The private build and all its checks
+repeat. No unattended loop. See [ADR 309](decisions/309-trial-operator.md).
+
+On any unexpected behavior, connection, address, permission prompt,
+check mismatch or process that fails to exit, stop immediately,
+close the trial if open, and alert Ayan by text through the lead.
+Run nothing else until cleared. Never approve a prompt or press Retry.
 
 ## Stop here today
 
@@ -24,20 +44,21 @@ to this exact source, snapshot and machine. This review requires
 both complete suites to pass on the same tree, inspection of the
 signed offline record and merge **before** preparation.
 
-The first private source stopped at the [temporary workspace check](decisions/307-preparation-review.md#test-workspace-correction).
-Keep the original evidence private. After verification of the corrected
-base, compare the existing files and constant with the original receipt
-and staged record again. Do not rerun the folder creation command.
-All lifetime, signature, scope, source and approval checks still apply.
+The [first signed attempt](progress.md#trial-dns-and-single-submission)
+stopped at DNS. The app, network child and its private bundle copy were
+retired. The original evidence, receipt and spent record remain. Never
+reopen that build. For the corrected attempt recheck the same original
+record and receipt, then use step 9 to create a new private copy only
+after the reviewed correction passes. Keep each spent marker separately.
 
 | Preparation check | Evidence and remaining stop |
 | --- | --- |
 | Trial-day trust comparison | [Updated roots and exclusions](self-audit.md#december-28-offline-review), [saved path and CT](progress.md#ct-schema-identity-and-state-revisions). Recheck the same pins, receipt, signature dates and lifetime. |
-| Network recipe | [Source and refusal checks](self-audit.md#packaging-and-launch). The network-enabled package has never run. Stop after signing for inspection and exact approval. Never execute step 12 to test readiness. |
+| Network recipe | [Source and refusal checks](self-audit.md#packaging-and-launch). The first network-enabled package is retired. Stop after signing for inspection and exact comparison. Never execute step 12 to test readiness. |
 | Self-audit, versions and signed checks | [Preparation review](self-audit.md#static-trial-preparation-review), [release fix](decisions/305-confirmed-release.md) and [restart](decisions/306-signed-restart.md). Require the signed controls on this tree and again on the private source. |
 
 The first expiry is 2026-12-29 05:14:36 UTC. Do not use a different
-batch, machine, issuer, page or release. Keep the original stop on
+batch, machine, issuer, page or unreviewed release. Keep the original stop on
 any difference. Receipt and review times use UTC.
 
 Never let these happen, whatever a step says:
@@ -295,7 +316,7 @@ grep -E 'host|path|fetched|version' "$TRIAL_EVIDENCE_DIR.rs"; ls -l "$TRIAL_EVID
 Expect `exit 0`, this page's host and path, the fetch second of batch 2 and
 three files with mode `-rw-------`. Stop on `No bundle.` with any reason.
 
-A person then replaces the `None` line of
+The operator then replaces the `None` line of
 [material.rs](../crates/tls/src/certificate/trial/material.rs) with that text
 and changes the last check of [trial-evidence.sh](../tests/trial-evidence.sh)
 and both the Rust and Python checks that expect an empty bundle,
@@ -327,26 +348,26 @@ and ends with `App CodeDirectory SHA-256` and the
 [64-character signing digest](decisions/278-trial-identity.md), then `Packaged target/live-path/trial/Browser.app`.
 Stop on anything else. Items 25, 26 and 27 apply to this exact file.
 
-**11. Ask Ayan for the final go.** Send him this, filled in, after steps 1 to
-10 passed on the same day:
+**11. Verify the exact attempt.** Compare the full reviewed commit,
+signed CodeDirectory SHA-256, five-role inventory, evidence, time and
+page with the private record. Only
+`https://valid.rootca3.demo.amazontrust.com/` has standing permission
+for one load per reviewed attempt, with only its own styles and images.
+Keep scripts off. A different site needs Ayan's explicit decision.
+The December 28 attempt must finish before 20:45 Pacific and retain
+the evidence margin below. A rebuilt artifact requires its own full
+checks and decision under the [operator rule](#operator).
 
-> Final check. May I open https://valid.rootca3.demo.amazontrust.com/ once,
-> with build <commit> and app CodeDirectory SHA-256 <64 hex digits>, before <time>? It may load
-> only that page and its own CSS and images. I will retire the build after.
-
-Go on only after a clear yes to **that** page, build and time. No answer, a
-question or an earlier yes means stop. If anything is rebuilt, ask again.
-
-**12. Load once.** This is Ayan's hard stop. Without his clear yes to step 11,
-do not run it. Check `minutes left` again and stop below 15.
+**12. Load once.** Verify the Mac is accessible and the trial can
+be closed immediately. Check remaining minutes and stop below 15.
 
 ```sh
 sh $P/open.sh
 ```
 
 It repeats the lock and the permission check, then prints the page, commit and
-full app signing digest. Compare all three with the message Ayan answered.
-A person types `open once` and the first 12 characters of the digest.
+full app signing digest. Compare all three with the reviewed attempt.
+The authorized operator types `open once` and the first 12 characters of the digest.
 The signature and inspection must still match. Expect the lock to
 confirm the same page again. It [checks the dates](decisions/280-trial-lifetime.md)
 on the private bytes and stops below 15 minutes before spending the load. The app then opens
@@ -358,8 +379,11 @@ refuses with `an opened trial`. Never delete that mark to run it again.
 - Close the app after one result, whether the page, a blank view or an
   error. Do not reload. A refusal is a valid result.
 
-**13. Retire.** Delete the trial app, its child and its copy of the evidence
-whatever happened.
+**13. Retire.** After normal closure verify no trial process remains,
+compare the signed inventory again and preserve the spent marker in
+the private retirement record. Delete the trial app, its child and
+its copy of the evidence. The immediate stop instruction takes
+priority if anything is suspicious.
 
 ```sh
 rm -rf target/live-path/trial target/network-child "$TRIAL_EVIDENCE_DIR"

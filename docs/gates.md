@@ -324,7 +324,7 @@ The first batch produced no accepted snapshot.
   alone cannot authorize packaging or a page load.
   The [runbook stop](trial-day.md#stop-here-today), final signed
   [inventory](verification/shell.md#signed-network-build-inventory)
-  and exact page and build approval still apply.
+  and [operator confirmation of the exact build](trial-day.md#operator) still apply.
 
 ### Before adding network privilege
 

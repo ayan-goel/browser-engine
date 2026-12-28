@@ -823,6 +823,7 @@ builds three variants, inspects all five programs of each and then requires:
 | Release | [Withhold a positive shutdown receipt](../../tests/live-path/native/ReleaseChecks.swift) after the real child ends. Require one refused raster, unchanged page, title and history, a visible notice, no second request, a retired broker and no receipts left after close |
 | Control | One unplanned request ends the child and every later load |
 | Restart | [Four launches of one checked replies package](../decisions/306-signed-restart.md). Require the sibling, exit codes 73 and 74 with their phase markers, explicit recovery and the same signed identities throughout |
+| Single document | [Single-use control](../../tests/live-path/native/SingleChecks.swift) on a separate offline reply build. Require one opening after success, refusal or Stop, no trial Retry offer, and no new opening on reload, repeat, tab or window |
 | Real child | A reserved name fails at the lookup, twice, with a clean end and usage |
 | Probe | Six refusals in the child's place, with a listener that hears nothing |
 

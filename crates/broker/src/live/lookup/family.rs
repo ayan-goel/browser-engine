@@ -27,9 +27,18 @@ impl Family {
         if self.failure.is_some() {
             return;
         }
+        // Never merge a negative answer with a later address or accept
+        // a contradictory update during the quiet interval.
+        if self.settled && self.addresses.is_empty() {
+            return self.fail(ErrorKind::InvalidData);
+        }
         match (error, address) {
-            // An authoritative absence completes this family.
-            (NO_SUCH_NAME | NO_SUCH_RECORD, _) if self.addresses.is_empty() => {}
+            // dns_sd.h leaves flags and address undefined on errors.
+            // This dedicated request already identifies the family.
+            (NO_SUCH_NAME | NO_SUCH_RECORD, _) if self.addresses.is_empty() => {
+                self.settled = true;
+                return;
+            }
             (0, Some(address)) if flags & ADD != 0 && address.is_ipv6() == ipv6 => {
                 if self.addresses.len() == MAX_ANSWERS {
                     return self.fail(ErrorKind::InvalidData);
@@ -123,6 +132,15 @@ mod tests {
             for events in [events, later] {
                 assert_eq!(replay(false, &events), (true, Err(expected)));
             }
+        }
+    }
+
+    #[test]
+    fn absence_has_no_defined_flags_and_cannot_mix_with_an_address() {
+        for absent in [NO_SUCH_NAME, NO_SUCH_RECORD] {
+            assert_eq!(replay(true, &[(u32::MAX, absent, None)]), (true, set(&[])));
+            let mixed = [(0, absent, None), (ADD, 0, Some(V4))];
+            assert_eq!(replay(false, &mixed), (true, Err(ErrorKind::InvalidData)));
         }
     }
 

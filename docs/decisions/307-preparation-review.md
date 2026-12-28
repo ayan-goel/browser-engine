@@ -63,3 +63,5 @@ prepared artifact. A rebuild requires a new decision. Live network
 behavior, B6 and M4 remain unverified.
 
 See [progress](../progress.md#signed-restart-checks).
+
+[ADR 309](309-trial-operator.md) records the December 28 operator rule and retirement of the first attempt.

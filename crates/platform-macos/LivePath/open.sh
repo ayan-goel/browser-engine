@@ -1,9 +1,9 @@
 #!/bin/sh
-# NOT ENABLED. The single load of step 12 of docs/trial-day.md (ADR 244).
+# The single load of step 12 of docs/trial-day.md (ADRs 244 and 309).
 # usage: TRIAL_PAGE=… TRIAL_COMMIT=… TRIAL_EVIDENCE_DIR=… open.sh
 #
-# HARD STOP: Ayan's final go covers one page, one build and one time. A person
-# types it here, into a terminal. No option, file or variable replaces that.
+# The authorized operator must verify this page, reviewed build and time.
+# Keep confirmation interactive. No option, file or variable replaces it.
 set -eu
 src=crates/platform-macos/LivePath
 app=target/live-path/trial/Browser.app
@@ -15,7 +15,7 @@ inspect() {
 report=$(inspect)
 printf '%s\n' "$report"
 if ! test -t 0 || ! test -t 1; then
-    echo 'Only a person at a terminal can start the trial.' >&2
+    echo 'The operator must confirm in a terminal.' >&2
     exit 1
 fi
 digest=${report##* }
@@ -24,14 +24,14 @@ case "$digest" in *[!0-9a-f]*) exit 1 ;; esac
 echo "Page   $TRIAL_PAGE"
 echo "Commit $TRIAL_COMMIT"
 echo "App CodeDirectory SHA-256    $digest"
-echo 'Go on only if Ayan said yes today to this page, this app and this time.'
+echo 'Continue only for the approved page, reviewed app and authorized time.'
 printf 'Type "open once" and the first 12 characters of the app digest: '
 read -r typed
 if test "$typed" != "open once $(printf %.12s "$digest")"; then
     echo 'Not started.' >&2
     exit 1
 fi
-# INVARIANT: a user can take time to answer. Do not spend the load
+# INVARIANT: the operator can take time to answer. Do not spend the load
 # if the checked build, evidence or source changed while waiting.
 current=$(inspect)
 if test "$current" != "$report"; then

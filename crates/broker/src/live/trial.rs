@@ -4,6 +4,7 @@ use super::{PublicIo, drive_with, serve_with};
 use crate::{Error, ipc};
 use resources::broker::{BrokerError, Dispatch};
 use resources::{Subresource, Url};
+use std::cell::Cell;
 use std::io::{BufRead, Write};
 use std::time::SystemTime;
 use tls::Trust;
@@ -12,6 +13,7 @@ use tls::Trust;
 /// scheduler and the socket authority still apply their own rules.
 pub(super) struct Scope {
     page: Url,
+    attempted: Cell<bool>,
 }
 
 impl Scope {
@@ -24,13 +26,14 @@ impl Scope {
             && page.origin().host() == host
             && page.request_target() == path
             && !path.contains(['?', '#']);
-        exact.then_some(Self { page })
+        exact.then_some(Self {
+            page,
+            attempted: Cell::new(false),
+        })
     }
 
     fn permits(&self, kind: Option<Subresource>, url: &Url) -> bool {
         match kind {
-            // A redirect arrives here as a new document hop. Only the
-            // approved address itself may be the document.
             None => url.as_str() == self.page.as_str(),
             Some(Subresource::Style | Subresource::Image) => url.origin() == self.page.origin(),
         }
@@ -44,7 +47,11 @@ impl Scope {
         work: &Dispatch,
         evidence: impl FnOnce() -> Result<Trust<'a>, tls::Error>,
     ) -> Result<Trust<'a>, Error> {
-        if !self.permits(work.kind, &work.url) {
+        // Spend the only document before evidence or DNS. Even a redirect
+        // to the identical URL would otherwise start a second document GET.
+        if (work.kind.is_none() && self.attempted.replace(true))
+            || !self.permits(work.kind, &work.url)
+        {
             return Err(Error::Broker(BrokerError::Forbidden));
         }
         evidence().map_err(|error| Error::Exchange(transport::Error::Tls(error)))

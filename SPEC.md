@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.59 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.60 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -356,11 +356,17 @@ web address.
   [approved preparing and signing](docs/decisions/301-trial-signing-consent.md)
   the one-page trial after all other prerequisites pass. Only its broker
   service may receive the outbound grant. Require the exact page and
-  complete reviewed evidence. Keep the signed app unopened until Ayan
-  separately approves the exact page, commit, signed build and time.
-  Retain the personal terminal confirmation for that specific load.
+  complete reviewed evidence. [Ayan's December 28 instruction](docs/trial-day.md#operator)
+  permits the operator to confirm the same approved test page on his
+  behalf after diagnosis, correction, review and full verification.
+  Check the exact commit, signed build and time. Keep the terminal
+  confirmation. Spend the sole document opening before dispatch,
+  including on failure or cancellation. Refuse retries, reloads and
+  second submissions across windows. Retire each build after use.
+  On anything unexpected stop immediately, close the trial and alert
+  Ayan. A different site still requires his explicit approval.
   Use the [full SHA-256 of the app CodeDirectory](docs/decisions/278-trial-identity.md)
-  in the approval request and at the terminal. Match the short CDHash
+  in the reviewed record and at the terminal. Match the short CDHash
   to its prefix, retain every child pin, and recheck the signed bundle
   and the exact digest after manual confirmation before spending the load.
   Collect a [signed inventory](docs/decisions/279-trial-inventory.md)
@@ -1246,7 +1252,10 @@ before public loading. This approval does not open the gate.
   Check all answers and pin the connection to a checked address.
   Recheck every redirect and reject origin changes.
   In the [unshipped network child](docs/decisions/093-live-broker.md), resolve
-  names through the macOS system service for M4. After live static
+  names through the macOS system service for M4. Require an explicit
+  [address or negative response](docs/decisions/308-dns-completion.md)
+  for each family. Silence or timeout aborts the entire lookup.
+  After live static
   browsing works, add an [optional in-house resolver](docs/decisions/093-live-broker.md#resolver-roadmap)
   under M6. Keep system DNS available for VPN and encrypted DNS users.
   Refuse numeric hosts. Admit
@@ -1853,6 +1862,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.60 | 2026-12-28 | [Trial DNS and single submission](docs/progress.md#trial-dns-and-single-submission) requires explicit negative DNS answers and limits the reviewed trial to one document across all windows (M4, F02–F03, A03, S01–S04, V01–V04). |
 | 1.59 | 2026-12-28 | [Trust fixture layout](docs/progress.md#trust-fixture-layout) keeps the pinned historical root at its repository path in both temporary TLS workspaces (M4, F03, S04, V01–V04). |
 | 1.58 | 2026-12-28 | [Signed restart checks](docs/progress.md#signed-restart-checks) exercise manual recovery and unclean exit on the same offline app and service identities (M2, M4, B5, B13, A01–A03, S02–S03, V01). |
 | 1.57 | 2026-12-28 | [Confirmed broker release](docs/progress.md#confirmed-broker-release) requires a successful cleanup result for the same document before requesting its first or later pixels (M4, A03, S02–S03, N01–N02, V01). |

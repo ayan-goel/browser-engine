@@ -32,7 +32,7 @@ for script in build broker; do
     grep -qE '^ +python3 -IB "\$(src|host/LivePath)/ready\.py"$' "$src/$script.sh" ||
         fail "$script.sh can prepare a trial without the lock."
 done
-# No recipe, test or other script starts them. A person does, on the day.
+# Only the authorized operator starts these on the day. Keep them out of automated recipes.
 if git grep -nE '(activate|open)\.sh|LIVE_TRIAL_BUILD=' -- Makefile '*.mk' '*.sh' '*.py' |
     grep -vE "^($src/[a-z]+\.(sh|py)|tests/live-path/(guard\.sh|test_[a-z]+\.py)|tests/trial-evidence\.sh):"; then
     fail 'Something could start the trial recipe.'

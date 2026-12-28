@@ -99,6 +99,19 @@ fn same_origin_sheets_and_images_are_the_only_other_loads() {
 }
 
 #[test]
+fn one_document_attempt_even_if_the_first_evidence_check_fails() {
+    let scope = scope();
+    let work = Dispatch {
+        ticket: plan(&mut Broker::public()),
+        url: Url::parse("https://fixture.test/read").unwrap(),
+        kind: None,
+    };
+    assert!(scope.admit(&work, || Err(tls::Error::Certificate)).is_err());
+    let again = scope.admit(&work, || panic!("A second document reached evidence"));
+    assert!(matches!(again, Err(Error::Broker(BrokerError::Forbidden))));
+}
+
+#[test]
 fn the_page_loads_and_its_foreign_image_is_refused_without_a_lookup() {
     let listener = listen();
     let mut io = local(&listener, &|| false);

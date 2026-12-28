@@ -288,6 +288,8 @@
 | [305 · Require confirmed broker release](305-confirmed-release.md) | Offline correction | M4, A03, S02–S03, N01–N02, V01, refuse drawing until this document's broker exit is confirmed |
 | [306 · Restart the same signed app](306-signed-restart.md) | Offline checks | M2, M4, B5, B13, A01–A03, S02–S03, V01, worker loss and unclean exits with the same app and service pins |
 | [307 · Private preparation review](307-preparation-review.md) | Conditional, one snapshot | M4, A03, F03, S01–S04, V01–V04, distinguish offline readiness from the signed artifact and permission to open |
+| [308 · Require DNS completion](308-dns-completion.md) | M4 correction | F02–F03, A03, S02, V01–V04, explicit negative callbacks and refusal on silence |
+| [309 · One document per reviewed attempt](309-trial-operator.md) | Owner decision | M4, A03, F02–F03, S01–S04, V01–V04, operator confirmation and single-use admission |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

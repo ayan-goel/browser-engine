@@ -50,6 +50,9 @@ final class LiveHub {
     private var ends = [UInt64: BrokerEnd]()
     private var leases = [UInt64: (document: UInt64, lease: PageLease)]()
     private var tabs: UInt64 = 0
+    #if LIVE_TRIAL || SINGLE_PAGE_CHECKS
+    private var spent = false
+    #endif
 
     #if LIVE_PATH_CHECKS
     // Counted where each request leaves the app, so a retry cannot hide.
@@ -74,6 +77,17 @@ final class LiveHub {
     /// Open or fetch. The broker keeps its own 35 s limit for each of them.
     func request(_ effect: PageEffect, tab: UInt64, reply: @escaping @MainActor (BrokerReceipt) -> Void) {
         let step = effect.record
+        #if LIVE_TRIAL || SINGLE_PAGE_CHECKS
+        // Spend the one document before handing it to XPC. Cancellation,
+        // failure and a new tab cannot restore the process-wide allowance.
+        if step.kind == EffectOpen {
+            guard !spent else {
+                DispatchQueue.main.async { reply(.failure(step.document, step.operation, 1)) }
+                return
+            }
+            spent = true
+        }
+        #endif
         #if LIVE_PATH_CHECKS
         let text = String(decoding: effect.text, as: UTF8.self)
         if step.kind == EffectOpen { opened.append(text) } else { fetched.append(text) }

@@ -138,3 +138,5 @@ allows one named grant file instead of none.
 [ADR 293](293-static-script-guard.md) checks for accidental inclusion of the script bindings in the static trial.
 
 [ADR 301](301-trial-signing-consent.md) records conditional permission to prepare and sign before asking for the exact load.
+
+[ADR 309](309-trial-operator.md) restricts the live trial to one document across all windows.

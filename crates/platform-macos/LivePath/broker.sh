@@ -29,6 +29,7 @@ tool="$service/Contents/MacOS/Controlled"
 set -- -D LIVE_PATH
 case "$child" in
     replies)
+        if test -n "${SINGLE_PAGE_CHECKS:-}"; then set -- "$@" -D SINGLE_PAGE_CHECKS; fi
         cargo build --release --locked --offline -p broker --example trial-replies
         cp "$out/examples/trial-replies" "$tool" ;;
     access)

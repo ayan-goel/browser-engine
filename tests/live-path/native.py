@@ -119,6 +119,12 @@ if INVENTORY:
 for part in ("--pages", "--refusals", "--limits", "--stops", "--records", "--release", "--control"):
     run("replies", part, 120)
 restart()
+# Reuse the fixed offline identity only after the ordinary checks finish.
+# Always rebuild this control, even when testing existing ordinary packages.
+subprocess.run(["sh", "crates/platform-macos/LivePath/build.sh", "replies", "--checks", *SIGNED],
+               check=True, env={**os.environ, "SINGLE_PAGE_CHECKS": "1"})
+for part in ("--single-error", "--single-ok", "--single-stop"):
+    run("single", part, 60)
 run("sockets", "--sockets", 60)
 if INVENTORY:
     inventory.same(before, inventory.capture(tree))

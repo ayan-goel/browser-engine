@@ -41,6 +41,11 @@ final class BrokerService: NSObject, NSXPCListenerDelegate, BrokerChannel {
 
     private func admit(_ tab: UInt64, _ document: UInt64, _ operation: UInt64) -> BrokerOwner? {
         if operation == 1 {
+            #if LIVE_TRIAL || SINGLE_PAGE_CHECKS
+            // INVARIANT: keep the first document number spent even after
+            // its owner leaves. No later open may create a second child.
+            guard last == 0 else { return nil }
+            #endif
             // The host emits opens in global document order. A tab can
             // replace a retiring owner only behind its checked queue drain.
             let siblings = documents.values.filter { $0.tab == tab }

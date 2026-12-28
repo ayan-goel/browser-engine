@@ -9,6 +9,43 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Trial DNS and single submission
+
+**2026-12-28 · Revision 1.60 · M4 · F02–F03, A03, S01–S04, V01–V04**
+
+The corrected fixture base passed 1,872 Linux and 1,935 Mac Rust
+checks. The private candidate passed all 39 Mac stages. Cold and
+cross-directory builds reproduced both exact renderers. The difference
+came from embedded source paths. Two clean remapped builds agreed on all
+67 compiler records, with only the guest changed since the older layout
+snapshot. Signed role, grant, source and digest checks passed.
+
+The first window opened once. Ayan confirmed two submissions.
+The first reported a timeout with Retry available. No page was
+displayed. The broker left no application log. The Mac resolver
+showed three IPv4 addresses and no IPv6 callback before each
+ten-second deadline. Its first upstream IPv6 answer had no address.
+[The lookup](decisions/308-dns-completion.md) ended before TCP,
+TLS or HTTP. No renderer launched. The app and services exited.
+All five executables still matched the signed inventory. Retired the
+app, child and private copy, preserved the spent marker and original
+record, and restored the empty public guard.
+
+[The operator rule](decisions/309-trial-operator.md) requires one
+document across tabs and windows, even after failure or cancellation.
+The trial no longer offers Retry. The original negative-result and
+repeated-document Rust regressions failed before correction and
+passed after it. Linux passed 210 broker and resource tests in each
+profile, Clippy and all 21 readiness, inspection and inventory checks.
+
+On the Mac, the original resolver timed out on the LocalOnly missing
+name after two seconds. With explicit negative callbacks, all 14
+resolver and scope checks passed in each profile. The signed reply
+fixture kept exactly one opening after success, an HTTP error or Stop,
+including a repeat, another tab and another window. The failure did
+not offer Retry. These checks used no external addresses. Full suites
+and a fresh reviewed candidate remain required.
+
 ## Trust fixture layout
 
 **2026-12-28 · Revision 1.59 · M4 · F03, S04, V01–V04**

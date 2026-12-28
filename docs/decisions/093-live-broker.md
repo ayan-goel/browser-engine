@@ -148,3 +148,5 @@ Before enabling it, review endpoint selection, transport privacy and
 cancellation. Test VPN and encrypted DNS behavior and reapply all address
 exclusions and numeric peer checks. Keep network authority inside the
 broker. This roadmap adds no capabilities to M4.
+
+[ADR 308](308-dns-completion.md) requests explicit negative results for each family.

@@ -14,6 +14,10 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | Trial day | Must happen on the day, on the Mac, with the exact build |
 | Ayan | Needs a decision. The question is below. |
 
+The first signed app was retired after a [DNS timeout](decisions/308-dns-completion.md).
+The [December 28 instructions](trial-day.md#operator) supersede Q9 for
+this exact page. Each new attempt needs its own corrected and reviewed build.
+
 ## Already approved
 
 - [Broker-only DNS and public HTTPS GET](decisions/036-broker-authority.md),
@@ -84,7 +88,7 @@ Do these in order. Stop on any difference and stay offline.
 | 25 | [Three added denials](decisions/303-ccadb-december.md) passed both suites. [Offline comparisons](self-audit.md#december-28-offline-review) cover the roots, exclusions, advisories and address registries. Repeat for the final build. The compiled roots stop working on 2027-03-22, and [webpki's support](decisions/105-audit-scope.md#maintenance-and-advisory-gaps) needs review by 2027-02-24 | Trial day |
 | 26 | [Offline admission passed](progress.md#ct-schema-identity-and-state-revisions) on the saved leaf. Recheck coverage and freshness for the exact build before use | Trial day |
 | 27 | [Prepare and sign](decisions/301-trial-signing-consent.md) only after the other checks pass. Only the broker service receives outbound permission. Verify the signed inventory and required denials. Leave the app closed. | Conditional approval, technical checks open |
-| 28 | Give the final go for the exact page, commit, signed digest and time. Require personal terminal confirmation before launch. | Ayan, Q9 |
+| 28 | [Operator confirmation](trial-day.md#operator) of the exact page, commit, signed digest and time for a reviewed attempt. | Trial day |
 | 29 | Check the resolver, connection and any local network prompt on the Mac, as [ADR 093](decisions/093-live-broker.md#what-activation-still-needs) lists | Trial day |
 | 30 | Open the page once. Record address, pixels, connections, refusals and storage as [B6 static](gates.md#m4--static-browsing). Then retire the trial build | Trial day |
 

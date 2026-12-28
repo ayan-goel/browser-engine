@@ -36,3 +36,5 @@ See [current status](../progress.md#trial-signing-consent).
 [ADR 307](307-preparation-review.md) records the offline prerequisites for this one snapshot.
 
 [ADR 302](302-m01-scope.md) adds a narrow M01 issuing distribution point check and a single retry of the refused batch.
+
+[ADR 309](309-trial-operator.md) records the later delegation for this test page. Keep all technical checks.

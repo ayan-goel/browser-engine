@@ -74,6 +74,18 @@ the first column of [Fetch §2.9](https://fetch.spec.whatwg.org/#port-blocking).
 Review table changes independently of the planner's ranges. Verify no
 denied replacement can retire an earlier queued request.
 
+### Negative DNS answers
+
+For [ADR 308](../decisions/308-dns-completion.md), run
+`cargo test --offline --locked -p broker --lib live::lookup::` in
+both profiles. The Mac-only cases use the LocalOnly interface.
+Require a negative response for a missing reserved name and both
+address families for localhost. Stop must interrupt the lookup.
+Use synthetic events on both platforms for undefined flags on
+errors, both orders of contradictory results, withdrawal, unknown
+errors and excess answers. Keep the mixed-address denial and peer
+pin tests. Do not perform a public lookup for this check.
+
 ## Offline DNS messages
 
 Run `cargo test --locked --offline -p resources --lib --test requests`

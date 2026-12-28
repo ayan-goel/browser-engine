@@ -22,6 +22,12 @@ for option; do
     esac
 done
 flags="-D LIVE_PATH"
+# The one-use control runs only with compiled replies and no grant.
+if test -n "${SINGLE_PAGE_CHECKS:-}"; then
+    test "$child:$checks:$trial" = replies:yes:
+    name="single${name#replies}"
+    flags="$flags -D SINGLE_PAGE_CHECKS"
+fi
 if test -n "$trial"; then
     test "$child$checks$mode" = sockets--live-path
     python3 -IB "$src/ready.py"

@@ -12,7 +12,12 @@ struct LiveFailure {
         let reason = Int(effect.record.reason)
         message = Self.text(reason, status: effect.record.http_status)
         destination = effect.text.isEmpty ? nil : String(decoding: effect.text, as: UTF8.self)
+        #if LIVE_TRIAL || SINGLE_PAGE_CHECKS
+        // The one-document session cannot honor a retry offer.
+        retry = 0
+        #else
         retry = effect.record.retry
+        #endif
     }
 
     /// The session itself could not go on.
