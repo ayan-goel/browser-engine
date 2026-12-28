@@ -82,8 +82,8 @@ Do these in order. Stop on any difference and stay offline.
 | --- | --- | --- |
 | 25 | Repeat the [root, exclusion](decisions/054-broker-trust.md#maintenance-and-scope), advisory and address registry comparisons. The compiled roots stop working on 2027-03-22, and [webpki's support](decisions/105-audit-scope.md#maintenance-and-advisory-gaps) needs review by 2027-02-24 | Trial day |
 | 26 | Confirm the kept evidence is still fresh and covers this page's certificates | Trial day |
-| 27 | Give the final go for one named page and one build | Ayan, Q9 |
-| 28 | Sign the trial build with network permission on the broker only. Recheck permissions and denials on every program | Trial day |
+| 27 | [Prepare and sign](decisions/301-trial-signing-consent.md) only after the other checks pass. Only the broker service receives outbound permission. Verify the signed inventory and required denials. Leave the app closed. | Conditional approval, technical checks open |
+| 28 | Give the final go for the exact page, commit, signed digest and time. Require personal terminal confirmation before launch. | Ayan, Q9 |
 | 29 | Check the resolver, connection and any local network prompt on the Mac, as [ADR 093](decisions/093-live-broker.md#what-activation-still-needs) lists | Trial day |
 | 30 | Open the page once. Record address, pixels, connections, refusals and storage as [B6 static](gates.md#m4--static-browsing). Then retire the trial build | Trial day |
 
@@ -102,7 +102,7 @@ Recorded 2026-12-23, 7:37 PM ET, relayed by the lead's assigning session:
 | Q6 | Yes, look up a few candidate sites' certificates and headers from the Mac | Loading a page |
 | Q7 | Yes, skip the check between displays of different scale | Skipping any other M2 check |
 | Q8 | Rust may be updated inside the project only | Any macOS update or system install |
-| Q9 | Asked on the day | Everything until then |
+| Q9 | Conditional approval to prepare and sign on 2026-12-27. Ask separately after signing for the exact page, build and deadline | Opening the trial or loading the page |
 
 At 00:38 ET on 2026-12-24 he approved M04's revocation list in place of
 M03's and set a limit: checks before the trial read certificates and headers

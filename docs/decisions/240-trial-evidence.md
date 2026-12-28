@@ -148,3 +148,5 @@ was not measured with lists of real size.
 - **Caching the first result** is faster but could outlive its evidence.
 - **Accepting unknown fields** would survive schema changes but could miss
   one that disqualifies a log.
+
+[ADR 301](301-trial-signing-consent.md) records conditional permission to prepare and sign before asking for the exact load.

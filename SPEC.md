@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.52.1 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.53 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -349,10 +349,13 @@ web address.
   one frame cannot hold, and once for a page whose dense frame fails. Say so
   in the window. Never raise a ceiling for sharpness.
 - Never record, save, bookmark or reopen a web page, with or without consent.
-- Build it without a network permission. The one recipe that would grant it,
-  to the broker service alone, must refuse unless one exact page is named and
-  the reviewed evidence for that page is complete. Opening the page then
-  still needs Ayan's final go, typed by a person for that exact build.
+- Keep all ordinary and test builds offline. On 2026-12-27 Ayan
+  [approved preparing and signing](docs/decisions/301-trial-signing-consent.md)
+  the one-page trial after all other prerequisites pass. Only its broker
+  service may receive the outbound grant. Require the exact page and
+  complete reviewed evidence. Keep the signed app unopened until Ayan
+  separately approves the exact page, commit, signed build and time.
+  Retain the personal terminal confirmation for that specific load.
   Use the [full SHA-256 of the app CodeDirectory](docs/decisions/278-trial-identity.md)
   in the approval request and at the terminal. Match the short CDHash
   to its prefix, retain every child pin, and recheck the signed bundle
@@ -1286,7 +1289,8 @@ before public loading. This approval does not open the gate.
   construct that mark in an ordinary build. Ayan accepted this unaudited
   code for one live load as a refusal only. Webpki keeps the trust decision.
   The [trial evidence bundle](docs/decisions/240-trial-evidence.md) may add
-  one more mark behind a feature and a compiler flag that no recipe sets.
+  one more mark behind a feature and a compiler flag selected together
+  only by the locked trial recipe.
   Compile in the page, the exact digests, the fetch second and the lowest
   accepted versions and list numbers. Parse the CT list with a closed set
   of fields and refuse the whole list on any defect. Refuse to open a bundle
@@ -1298,8 +1302,8 @@ before public loading. This approval does not open the gate.
   again on each certificate, recheck every digest, version, signature,
   number, age and issuer against a new clock reading. Refuse a clock that
   moves back. Admit one exact page and its same-origin CSS and images and
-  refuse every other address before DNS. No refresh, storage, new permission
-  or real data. The reviewed bundle is absent, so even that build refuses.
+  refuse every other address before DNS. No runtime refresh or storage.
+  The reviewed bundle is absent, so even that build refuses.
   For the [isolated Mac test](docs/decisions/150-mac-crypto.md) only,
   use the installed Homebrew OpenSSL 3.6.2 libcrypto to verify historical
   embedded SCT signatures and signed synthetic CRL dates after mandatory
@@ -1351,7 +1355,8 @@ before public loading. This approval does not open the gate.
   for its host passes if its versions are not lower.
   Recheck every retained set against a unique local review of the list,
   schema and Apple's policy and against both issuer signatures. Use expired
-  history only to reject rollback. No reviewed fetch or reuse approval exists.
+  history only to reject rollback. The [first review](docs/decisions/258-first-load-answers.md)
+  covers private use of the pinned set. A fresh matching batch is required.
   This replaces the publication intervals of ADRs [162](docs/decisions/162-ct-age.md)
   and [170](docs/decisions/170-ct-window.md). The [statement search](docs/decisions/237-ct-statement.md)
   explains why. Read Apple's CT policy from its [policy repository](https://github.com/apple/apple-root-program/blob/main/ct/ct-policy.md).
@@ -1827,6 +1832,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.53 | 2026-12-27 | [Trial signing consent](docs/progress.md#trial-signing-consent) separates conditional permission to prepare and sign the one-page build from final permission to open it (M4, A03, F03, S01–S04, V01–V04). |
 | 1.52.1 | 2026-12-27 | [Class replacement results](docs/progress.md#class-replacement-results) verify replacement order, argument conversion and policy-dependent colors (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.52 | 2026-12-27 | [Live class replacement](docs/progress.md#live-class-replacement) adds ordered replacement, item access and raw reflection to classList (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.51.1 | 2026-12-27 | [Tree membership results](docs/progress.md#tree-membership-results) verify live parentage and stable event paths after removal (M5, J01–J03, R03, S03, V01–V04). |

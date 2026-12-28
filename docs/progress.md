@@ -8,6 +8,27 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Trial signing consent
+
+**2026-12-27 · Revision 1.53 · M4 · A03, F03, S01–S04, V01–V04**
+
+[ADR 301](decisions/301-trial-signing-consent.md) records the owner's
+separate decisions on signing and opening. The earlier material comment
+required a final build decision before its digest could exist. The
+runbook now agrees with the first-load checklist on the order. No
+executable logic, grants or locks changed. The evidence constant
+remains empty. On Linux both source guards, 74 maintenance tests,
+nine readiness tests in both Python modes, six inspection cases,
+six inventory cases and 383 document checks passed. The second
+batch and technical review are still open.
+
+At `de6e4375` Linux passed 1,864 Rust checks, 592 CSS vectors, 382
+documents, 44 reserved worker cases and 25 picked-file tests. The
+Mac's signed recovery and parent checks at `f0cc4c42` passed before
+the interrupted run. The offline timing case spanned more than nine
+hours of wall time and timed out. Its original failure record is
+retained separately. The remaining Mac checks are still open.
+
 ## Class replacement results
 
 **2026-12-27 · Revision 1.52.1 · M5 · J01–J03, R03, R05, S03, V01–V04**

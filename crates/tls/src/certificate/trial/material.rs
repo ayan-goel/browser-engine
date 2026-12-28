@@ -62,8 +62,8 @@ impl Material {
     }
 }
 
-/// INVARIANT: Stays `None` until Ayan gives the final go for one page and one
-/// build (item 27 of docs/first-load.md). Even a build with both switches
-/// refuses to start without it. Never commit the publishers' bytes: include
-/// them from the private directory and commit only the digests.
+/// INVARIANT: Keep this empty until the reviewed preparation gates pass.
+/// ADR 301 permits signing before the separate decision to open the app.
+/// Only the approved one-page build may include the owner's private files.
+/// Never commit publisher bytes or treat a signed build as launch consent.
 pub(super) const REVIEWED: Option<Material> = None;

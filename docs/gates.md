@@ -315,7 +315,9 @@ The first batch produced no accepted snapshot.
   including interception or changed reviewed bytes. Keep Norton unchanged.
 - Both revocation lists must pass their checks and remain inside their
   signed dates and the 24-hour fetch window. No extension at equality.
-- A successful refresh alone cannot authorize packaging or a page load.
+- [Conditional permission to sign](decisions/301-trial-signing-consent.md)
+  applies only after the other prerequisites pass. A successful refresh
+  alone cannot authorize packaging or a page load.
   The [runbook stop](trial-day.md#stop-here-today), final signed
   [inventory](verification/shell.md#signed-network-build-inventory)
   and exact page and build approval still apply.

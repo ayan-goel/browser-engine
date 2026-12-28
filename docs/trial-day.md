@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-27 · Revision 1.32 · M4 · Batch 1 done, batch 2 allowed**
+**2026-12-27 · Revision 1.53 · M4 · Batch 1 done, batch 2 allowed**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -9,6 +9,10 @@ It approves nothing. [First load](first-load.md) explains why each item exists.
 else, including a warning, a missing line or doubt, stop. Do not retry, edit
 a check, clear the record or try another address. Keep the output, change
 nothing and report it. A failed batch still uses up its 24 hours.
+
+[Ayan approved preparing and signing](decisions/301-trial-signing-consent.md)
+once the other prerequisites pass. This does not clear the stop below
+or approve any launch. Keep the app closed through step 11.
 
 ## Stop here today
 
@@ -255,7 +259,7 @@ sh $P/activate.sh
 Expect `checked`, then a line that starts `Checked five roles, exact grants`
 and ends with `App CodeDirectory SHA-256` and the
 [64-character signing digest](decisions/278-trial-identity.md), then `Packaged target/live-path/trial/Browser.app`.
-Stop on anything else. Items 25, 26 and 28 apply to this exact file.
+Stop on anything else. Items 25, 26 and 27 apply to this exact file.
 
 **11. Ask Ayan for the final go.** Send him this, filled in, after steps 1 to
 10 passed on the same day:
