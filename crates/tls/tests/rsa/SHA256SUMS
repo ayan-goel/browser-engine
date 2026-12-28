@@ -4,3 +4,9 @@
 72f4c020cb976d56920637242f7d444421b9896140213c49cb6db610657612db  crates/tls/tests/rsa/pkcs1-sha384.sig
 f9188bd2b4566a5e9f4dd800ea45eabc5650e1b044b357f99f37614efb37c4f0  crates/tls/tests/rsa/pss-sha256.sig
 89527da6d6309c73de3f140d0fd07c507cc673b1ba5d532e38104b87071563dc  crates/tls/tests/rsa/pss-sha384.sig
+04d8a4f66aa248dad205b62f42fb6c8fb4896805e1965e3b3646dc6d38b9342a  crates/tls/tests/rsa/issuer.der
+9b42c11a41fe63ee7a118104feddfa70d08c9d03f47f90b795784d2fcb0246db  crates/tls/tests/rsa/long-pss-sha256.crl
+9d8d7b7ba9f48287625f2fafbfa4749eb8a24e2ee4fa1bf1542be78b832bab71  crates/tls/tests/rsa/pkcs1-sha256.crl
+780645ba852ae008117baea255febd39fc63f1d0eddb0c803a1b2a8e0c46f4fe  crates/tls/tests/rsa/pkcs1-sha384.crl
+bc493f9791f4ce795258120b381202940aa2d315e98a282b975cdac235bda96a  crates/tls/tests/rsa/pss-sha256.crl
+dddbecf02d75d2489268b545a6109f5a1b973aca53a08ac8cb47c2efbac4109e  crates/tls/tests/rsa/pss-sha384.crl

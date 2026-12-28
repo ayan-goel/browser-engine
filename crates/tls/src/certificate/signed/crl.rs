@@ -2,17 +2,18 @@
 //! certificate is revoked but discards the issue time and the number.
 
 use super::super::transparency::{
-    Key,
     der::{BITS, Der, INTEGER, OCTETS, OID, SEQUENCE, only},
     time,
 };
 use super::{Refusal, scope};
 use webpki::{CertRevocationList, EndEntityCert, OwnedCertRevocationList};
 
+#[cfg(test)]
+mod tests;
+
 // The same bound as the maintenance tool that stages these lists.
 const MAX_BYTES: usize = 4 * 1024 * 1024;
-// 1.2.840.10045.4.3.2. Both approved issuers sign with a P-256 key.
-const ECDSA_SHA256: &[u8] = &[0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02];
+
 const IDP: &[u8] = &[0x55, 0x1d, 0x1c];
 const NUMBER: &[u8] = &[0x55, 0x1d, 0x14];
 const KEY_ID: &[u8] = &[0x55, 0x1d, 0x23];
@@ -47,21 +48,41 @@ struct Signed<'a> {
     number: [u8; 20],
 }
 
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 pub(in crate::certificate) fn read(
     der: &[u8],
     issuer: &EndEntityCert<'_>,
 ) -> Result<Status, Refusal> {
+    // The retired trial still accepts only its original signing profile.
+    verify(der, issuer, &[webpki::ring::ECDSA_P256_SHA256])
+}
+
+pub(in crate::certificate) fn browser(
+    der: &[u8],
+    issuer: &EndEntityCert<'_>,
+) -> Result<Status, Refusal> {
+    verify(der, issuer, crate::certificate::admission::PATH_ALGORITHMS)
+}
+
+fn verify(
+    der: &[u8],
+    issuer: &EndEntityCert<'_>,
+    allowed: &[&dyn rustls_pki_types::SignatureVerificationAlgorithm],
+) -> Result<Status, Refusal> {
     if der.len() > MAX_BYTES {
         return Err(Refusal::Status);
     }
-    let (signed, signature) = split(der).ok_or(Refusal::Status)?;
-    // INVARIANT: Believe no date, number or scope before the pinned issuer's
-    // own key has verified these exact bytes.
-    let key = Key::read(issuer.subject_public_key_info().as_ref()).ok_or(Refusal::Signature)?;
-    if !key.verify([4, 3], signed, signature) {
-        return Err(Refusal::Signature);
-    }
-    let fields = Signed::read(signed).ok_or(Refusal::Status)?;
+    let proof = Proof::parse(der).ok_or(Refusal::Status)?;
+    // Compare complete DER identifiers, including PSS parameters. Let
+    // webpki enforce the corresponding public key type and signature.
+    let algorithm = allowed
+        .iter()
+        .find(|alg| alg.signature_alg_id().as_ref() == proof.algorithm)
+        .ok_or(Refusal::Status)?;
+    issuer
+        .verify_signature(*algorithm, proof.signed, proof.signature)
+        .map_err(|_| Refusal::Signature)?;
+    let fields = Signed::read(proof.signed, proof.algorithm).ok_or(Refusal::Status)?;
     if fields.issuer != issuer.subject() {
         return Err(Refusal::Scope);
     }
@@ -82,27 +103,42 @@ pub(in crate::certificate) fn read(
     })
 }
 
-/// Returns the complete signed element and its signature. Certificates and
-/// revocation lists share this outer structure.
-pub(in crate::certificate) fn split(der: &[u8]) -> Option<(&[u8], &[u8])> {
-    let body = only(der, SEQUENCE)?;
-    let mut outer = Der(body);
-    outer.optional(SEQUENCE)?;
-    let signed = &body[..body.len() - outer.0.len()];
-    if outer.optional(SEQUENCE)? != ECDSA_SHA256 {
-        return None;
+struct Proof<'a> {
+    signed: &'a [u8],
+    algorithm: &'a [u8],
+    signature: &'a [u8],
+}
+
+impl<'a> Proof<'a> {
+    fn parse(der: &'a [u8]) -> Option<Self> {
+        let body = only(der, SEQUENCE)?;
+        let mut outer = Der(body);
+        outer.optional(SEQUENCE)?;
+        let signed = &body[..body.len() - outer.0.len()];
+        let algorithm = outer.optional(SEQUENCE)?;
+        let [0, signature @ ..] = only(outer.0, BITS)? else {
+            return None;
+        };
+        Some(Self {
+            signed,
+            algorithm,
+            signature,
+        })
     }
-    let [0, signature @ ..] = only(outer.0, BITS)? else {
-        return None;
-    };
-    Some((signed, signature))
+}
+
+#[cfg(test)]
+pub(in crate::certificate) fn split(der: &[u8]) -> Option<(&[u8], &[u8])> {
+    let proof = Proof::parse(der)?;
+    (proof.algorithm == webpki::ring::ECDSA_P256_SHA256.signature_alg_id().as_ref())
+        .then_some((proof.signed, proof.signature))
 }
 
 impl<'a> Signed<'a> {
-    fn read(signed: &'a [u8]) -> Option<Self> {
+    fn read(signed: &'a [u8], algorithm: &[u8]) -> Option<Self> {
         let mut fields = Der(only(signed, SEQUENCE)?);
         // Version 2, the only one with extensions.
-        if fields.optional(INTEGER)? != [1] || fields.optional(SEQUENCE)? != ECDSA_SHA256 {
+        if fields.optional(INTEGER)? != [1] || fields.optional(SEQUENCE)? != algorithm {
             return None;
         }
         let issuer = fields.optional(SEQUENCE)?;

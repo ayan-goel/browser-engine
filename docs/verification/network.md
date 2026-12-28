@@ -743,6 +743,13 @@ library build to fail with E0004.
 
 ### Reusable HTTPS
 
+The [CRL signature tests](../../crates/tls/src/certificate/signed/crl/tests.rs)
+exercise all four RSA path algorithms and P-384. The RSA fixtures are
+public DER outputs from a disposable 2,048-bit issuer with CRL signing
+usage, generated and checked with OpenSSL 3.0.13. The two accepted PSS
+lists use digest-length salts. A separately signed longer salt is refused.
+The synthetic issuer is never added to a trust store.
+
 Run `python3 -IB -m unittest discover -s maintenance/trial -p test_seed.py`
 and `python3 -B tests/live-path/test_inspect.py`. Check a malformed snapshot
 with `cargo test --offline --locked -p broker --lib failed_startup_data`.

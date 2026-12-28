@@ -11,6 +11,17 @@ use webpki::{
     ring as algorithms,
 };
 
+// Use one exact set of path algorithms for certificate and browser CRL
+// signatures. TLS CertificateVerify and CT have their own narrower sets.
+pub(super) const PATH_ALGORITHMS: &[&dyn rustls_pki_types::SignatureVerificationAlgorithm] = &[
+    algorithms::ECDSA_P256_SHA256,
+    algorithms::ECDSA_P384_SHA384,
+    algorithms::RSA_PSS_2048_8192_SHA256_LEGACY_KEY,
+    algorithms::RSA_PSS_2048_8192_SHA384_LEGACY_KEY,
+    algorithms::RSA_PKCS1_2048_8192_SHA256,
+    algorithms::RSA_PKCS1_2048_8192_SHA384,
+];
+
 #[derive(Debug, PartialEq)]
 pub(super) enum Refusal {
     Certificate(Error),
@@ -109,14 +120,7 @@ impl Identity {
     ) -> Result<SubjectPublicKeyInfoDer<'static>, Refusal> {
         let path = cert
             .verify_for_usage(
-                &[
-                    algorithms::ECDSA_P256_SHA256,
-                    algorithms::ECDSA_P384_SHA384,
-                    algorithms::RSA_PSS_2048_8192_SHA256_LEGACY_KEY,
-                    algorithms::RSA_PSS_2048_8192_SHA384_LEGACY_KEY,
-                    algorithms::RSA_PKCS1_2048_8192_SHA256,
-                    algorithms::RSA_PKCS1_2048_8192_SHA384,
-                ],
+                PATH_ALGORITHMS,
                 &self.roots,
                 intermediates,
                 now,

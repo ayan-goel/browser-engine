@@ -40,7 +40,7 @@ impl Issuer {
         }
         let der = CertificateDer::from(input.certificate);
         let cert = EndEntityCert::try_from(&der).map_err(|_| Refusal::Status)?;
-        let status = crl::read(input.list, &cert)?;
+        let status = crl::browser(input.list, &cert)?;
         if status.number < input.floor {
             return Err(Refusal::Number);
         }

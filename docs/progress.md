@@ -9,6 +9,16 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Issuer signature coverage
+
+**2026-12-28 · Revision 1.61.2 · M4 · F03, S03**
+
+The browser now uses webpki for P-256, P-384 and RSA revocation list
+signatures. Direct tests covered wrong keys, altered signatures and
+unsupported PSS parameters. All 167 TLS cases passed in each profile.
+The trial keeps its P-256 restriction.
+No new issuer was activated and no publisher was contacted.
+
 ## Broker startup data
 
 **2026-12-28 · Revision 1.61.1 · M4 · F03, A03, S01–S04**
@@ -20,7 +30,9 @@ security updates. Automatic renewal and broader issuer coverage remain open.
 A malformed input initially reached the protocol error handler. The worker
 now returns a certificate failure before DNS. Both profiles passed 218
 broker and TLS unit cases each. The release child returned that same
-refusal for invalid startup bytes. Mac packaging is next.
+refusal for invalid startup bytes. The signed Mac build passed 221 unit
+cases and checks of its five programs, four pins and broker-only grant.
+The screen was locked before a live test of this build.
 
 ## Reusable HTTPS
 

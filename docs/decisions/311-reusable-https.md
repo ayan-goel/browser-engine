@@ -24,7 +24,10 @@ without sharing a writable cache with the renderer or accepting a path
 from a page. The copy retains its original expiry. A future refresh must
 preserve the attempt time and rollback history even after a failed update.
 
-The first implementation accepts one pinned CT revision and bounded
-P-256 issuer lists. A missing issuer blocks its path. An expired entry
+The browser accepts one pinned CT revision and bounded issuer lists.
+Use the same webpki algorithm set for CRLs and certificate paths to
+avoid a separate signature policy drifting from the path verifier.
+Require both complete algorithm identifiers to match. The log receipts
+and TLS handshake retain their distinct signature policies. A missing issuer blocks its path. An expired entry
 invalidates the snapshot. The data source and wider issuer support are
 still needed before the reusable app can connect.

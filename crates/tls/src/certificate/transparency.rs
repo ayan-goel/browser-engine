@@ -14,12 +14,11 @@ mod precert;
 mod receipts;
 mod snapshot;
 
+pub(super) use precert::{leaf_extensions, time};
+#[cfg(test)]
+pub(super) use snapshot::Key;
 pub(super) use snapshot::Snapshot;
 pub(super) use snapshot::Verified;
-pub(super) use {
-    precert::{leaf_extensions, time},
-    snapshot::Key,
-};
 
 /// Every cause ends the public handshake with the same certificate failure.
 /// The distinctions exist so tests can prove which rule refused an input.

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.61.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.61.2 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1294,6 +1294,9 @@ before public loading. This approval does not open the gate.
   page address. Refuse invalid or stale data before DNS on every hop.
   Package the reusable app with a separate signed identity. Leave offline
   builds without network access. Limit the local bootstrap to private use.
+  The browser verifies signed CRLs with the same algorithm set as certificate
+  paths. Require identical inner and outer signature identifiers, including
+  parameters. Keep the retired trial restricted to P-256 with SHA-256.
   The following single-use rules describe only the retired trial.
   The [trial evidence bundle](docs/decisions/240-trial-evidence.md) may add
   one more mark behind a feature and a compiler flag selected together
@@ -1856,6 +1859,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.61.2 | 2026-12-28 | [Issuer signature coverage](docs/progress.md#issuer-signature-coverage) uses the existing path algorithms for browser revocation lists (M4, F03, S03). |
 | 1.61.1 | 2026-12-28 | [Broker startup data](docs/progress.md#broker-startup-data) binds the existing verified snapshot to the network child independently of navigation (M4, F03, A03, S01–S04). |
 | 1.61 | 2026-12-28 | [Reusable HTTPS](docs/progress.md#reusable-https) separates site identity from issuer status after the first live page (M4, A03, F03, S01–S04). |
 | 1.60.1 | 2026-12-28 | [Tab switch scroll stability](docs/progress.md#tab-switch-scroll-stability) preserves the reading position across an outgoing notice layout (M2, B01–B03, B5, B13, D01, V01). |
