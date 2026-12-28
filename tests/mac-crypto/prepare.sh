@@ -5,18 +5,8 @@ set -eu
 # historical clock must never become inputs to the browser's handshake.
 work=$1
 profile=$2
-mkdir "$work/crates"
-cp Cargo.toml Cargo.lock "$work/"
-for manifest in crates/*/Cargo.toml; do
-    dir=${manifest%/*}
-    if test "$dir" != crates/tls; then
-        ln -s "$PWD/$dir" "$work/$dir"
-    fi
-done
-cp -R crates/tls "$work/crates/"
+sh tests/offline-trust/workspace.sh "$work"
 base="$work/crates/tls/src/certificate"
-cp tests/offline-trust/fixture.rs tests/ct-reference/amazon-root-ca-3.der "$base/roots/"
-printf '\n#[path = "fixture.rs"]\nmod fixture;\n' >> "$base/roots/paths.rs"
 cp tests/mac-crypto/checked.rs "$base/status/crls/"
 cp -R tests/mac-crypto/fixtures "$base/status/crls/"
 printf '\nmod checked;\n' >> "$base/status/crls.rs"

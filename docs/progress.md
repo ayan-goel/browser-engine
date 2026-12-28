@@ -9,6 +9,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Trust fixture layout
+
+**2026-12-28 · Revision 1.59 · M4 · F03, S04, V01–V04**
+
+The restart review at `d82527bd` passed 1,872 Linux and 1,935 Mac
+Rust checks, all 39 Mac stages and both four-launch sequences.
+The signed inventory matched. The two new RustSec records at
+`9cf119a0` covered no locked package. The 60-package comparison
+had no outstanding match.
+
+Private preparation checked the original receipt, scope, three files
+and dates. The candidate passed its own workspace check, including
+the compiled evidence test. The debug offline trust study then failed
+to compile. It copied the pinned fixture beside its exporter but
+omitted the repository path used by the material constant.
+The signature study had the same omission. No network build followed.
+
+Both [temporary workspaces](verification/network.md#offline-apple-trust-study)
+now preserve the source path. The historical exporter always reads
+that location, so the public build covers the same dependency. This
+avoids a second copy in another directory or a private path override.
+Both studies reproduced the missing file on Linux before staging
+was corrected. Seven path controls, two status checks and Clippy
+then passed in each profile on Linux. The original hashes, issuer
+checks and test filters remain in place. Repeat all checks under the [preparation review](decisions/307-preparation-review.md#test-workspace-correction)
+using the same evidence. No new download or authority.
+
 ## Signed restart checks
 
 **2026-12-28 · Revision 1.58 · M2, M4 · B5, B13, A01–A03, S02–S03, V01**

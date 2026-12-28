@@ -833,6 +833,14 @@ locked dependencies, shasum and Python 3, run both profiles. Use the
 installed SDK and Swift compiler on arm64 macOS. Linux runs only the
 first stage. Neither path needs a signing identity.
 
+Both this study and the [Mac signature study](#offline-mac-signature-checks)
+use one [workspace constructor](../../tests/offline-trust/workspace.sh).
+Check the root against the manifest before staging it. Require the
+staged file to match and the exporter to compile the original relative
+path even when no trial material is present. This exercises the path
+that a private build must resolve. Keep the historical path and
+synthetic status fixtures separate from any private evidence.
+
 ```sh
 sh tests/offline-trust/run.sh debug
 sh tests/offline-trust/run.sh release

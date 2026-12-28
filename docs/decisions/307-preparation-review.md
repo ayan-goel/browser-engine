@@ -27,6 +27,17 @@ source to one private candidate. No other load or data refresh.
   including the added four launches, a matching five-role signed offline
   inventory and a clean merge. A pending run or different tree is a stop.
 
+## Test workspace correction
+
+The [private offline run](../progress.md#trust-fixture-layout) stopped
+during compilation because a temporary workspace lacked the historical
+root at its source path. Keep that failed result. The correction changes
+only the two test workspaces and their shared historical exporter.
+Require both complete suites on the corrected base and a new clean
+private revision with the same reviewed material. Repeat every
+offline stage on that revision before signing. Do not repeat the
+download or create another evidence set.
+
 ## Before signing and opening
 
 The production recipe cannot be used as a rehearsal. It selects the

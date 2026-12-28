@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-28 · Revision 1.58 · M4 · Batch 2 verified, retry spent, conditional preparation only**
+**2026-12-28 · Revision 1.59 · M4 · Batch 2 verified, retry spent, conditional preparation only**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -23,6 +23,12 @@ step 9 unless [ADR 307](decisions/307-preparation-review.md) applies
 to this exact source, snapshot and machine. This review requires
 both complete suites to pass on the same tree, inspection of the
 signed offline record and merge **before** preparation.
+
+The first private source stopped at the [temporary workspace check](decisions/307-preparation-review.md#test-workspace-correction).
+Keep the original evidence private. After verification of the corrected
+base, compare the existing files and constant with the original receipt
+and staged record again. Do not rerun the folder creation command.
+All lifetime, signature, scope, source and approval checks still apply.
 
 | Preparation check | Evidence and remaining stop |
 | --- | --- |

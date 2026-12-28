@@ -16,20 +16,7 @@ export CHECKED_FIXTURE="$work/Fixture.swift"
 shasum -a 256 -c crates/tls/tests/chains/SHA256SUMS
 shasum -a 256 -c tests/ct-reference/SHA256SUMS
 
-# Give the test access to the existing private path tests in a disposable
-# workspace. No test export, path override or clock hook enters the product.
-cp Cargo.toml Cargo.lock "$work/"
-mkdir "$work/crates"
-for crate in crates/*/Cargo.toml; do
-    dir=${crate%/*}
-    if test "$dir" != crates/tls; then
-        ln -s "$PWD/$dir" "$work/$dir"
-    fi
-done
-cp -R crates/tls "$work/crates/"
-roots="$work/crates/tls/src/certificate/roots"
-cp "$src/fixture.rs" tests/ct-reference/amazon-root-ca-3.der "$roots/"
-printf '\n#[path = "fixture.rs"]\nmod fixture;\n' >> "$roots/paths.rs"
+sh tests/offline-trust/workspace.sh "$work"
 (
     cd "$work"
     cargo test --frozen -p tls --lib $profile certificate::roots::paths::

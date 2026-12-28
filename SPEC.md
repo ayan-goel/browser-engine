@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.58 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.59 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1853,6 +1853,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.59 | 2026-12-28 | [Trust fixture layout](docs/progress.md#trust-fixture-layout) keeps the pinned historical root at its repository path in both temporary TLS workspaces (M4, F03, S04, V01–V04). |
 | 1.58 | 2026-12-28 | [Signed restart checks](docs/progress.md#signed-restart-checks) exercise manual recovery and unclean exit on the same offline app and service identities (M2, M4, B5, B13, A01–A03, S02–S03, V01). |
 | 1.57 | 2026-12-28 | [Confirmed broker release](docs/progress.md#confirmed-broker-release) requires a successful cleanup result for the same document before requesting its first or later pixels (M4, A03, S02–S03, N01–N02, V01). |
 | 1.56 | 2026-12-28 | [CT schema identity and state revisions](docs/progress.md#ct-schema-identity-and-state-revisions) bind the list to the reviewed schema and reject impossible transition versions (M4, F03, S04, V01–V04). |

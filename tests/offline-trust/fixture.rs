@@ -5,7 +5,11 @@ use rustls_pki_types::CertificateDer;
 fn export_verified_path() {
     let identity = AMAZON.identity();
     let selected = AMAZON.verify(&identity, AMAZON.at).unwrap();
-    let root = CertificateDer::from_slice(include_bytes!("amazon-root-ca-3.der"));
+    // Compile the same relative path as the reviewed material even on
+    // the empty public build, so an incomplete test workspace fails here.
+    let root = CertificateDer::from_slice(include_bytes!(
+        "../../../../../tests/ct-reference/amazon-root-ca-3.der"
+    ));
     assert_eq!(webpki::anchor_from_trusted_cert(&root).unwrap(), selected);
 
     // Refuse incomplete paths here. Passing them on could invite the system
