@@ -46,8 +46,9 @@ only. Trial preparation stopped at the CT reader.
   embedded renderer. The 13 refusal cases made one request each
   against compiled replies. Stop and recovery checks passed offline.
 
-The [saved list refusal](progress.md#offline-trial-review) leaves CT,
-the full path and the trust-to-GET boundary unresolved. The offline
+The [saved list refusal](progress.md#offline-trial-review) led to a
+[strict v5 replay](progress.md#ct-schema-identity-and-state-revisions).
+The saved path and CT passed offline. The final trust-to-GET check remains open. The offline
 host and diagnostic services cannot substitute for the unbuilt trial.
 Keep the signed inventory, denial, stop and recovery checks on the
 candidate open. No new network grant, public request or distribution.

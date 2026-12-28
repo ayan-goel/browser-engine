@@ -752,6 +752,16 @@ RUSTFLAGS='--cfg trial_evidence' cargo test --locked --offline -p tls -p broker 
     --features tls/trial-evidence,broker/trial-evidence --target-dir target/trial
 ```
 
+For [ADR 304](../decisions/304-ct-state-revisions.md), run the
+[revision tests](../../crates/tls/src/certificate/transparency/list/tests/revisions.rs).
+Require the exact reviewed schema identifier. Refuse the retrieval
+address in its place, altered or missing identifiers, duplicate keys
+after unescaping and missing second counters. Exercise all six states
+at versions one, equal to the list and one higher. Refuse a future
+transition even in a second, rejected log. The maintenance receipt test
+must show the schema key without printing its value. Never follow the
+identifier or refresh the evidence for these tests.
+
 Require a refusal for each [list defect](../../crates/tls/src/certificate/transparency/list/tests/entries.rs),
 [reader limit](../../crates/tls/src/certificate/transparency/list/tests/reader.rs),
 [digest or version](../../crates/tls/src/certificate/trial/tests/bundle.rs),

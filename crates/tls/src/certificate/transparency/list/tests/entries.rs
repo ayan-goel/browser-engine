@@ -43,7 +43,7 @@ fn each_documented_state_maps_to_one_rule() {
         (r#"{"usable":{}}"#.to_owned(), Refusal::Missing),
         // Only a read-only log has a final tree head.
         (
-            r#"{"usable":{"timestamp":"2025-06-01T00:00:00Z","final_tree_head":{}}}"#.to_owned(),
+            r#"{"usable":{"version":"42","timestamp":"2025-06-01T00:00:00Z","final_tree_head":{}}}"#.to_owned(),
             Refusal::Undocumented,
         ),
     ] {
@@ -54,14 +54,26 @@ fn each_documented_state_maps_to_one_rule() {
 #[test]
 fn a_state_may_begin_at_our_fetch_but_not_after_it() {
     // CHECKED is 2027-01-02 00:00:00 UTC.
-    let at = |time: &str| entry(&format!(r#"{{"retired":{{"timestamp":"{time}"}}}}"#), "").err();
+    let at = |time: &str| {
+        entry(
+            &format!(r#"{{"retired":{{"version":"42","timestamp":"{time}"}}}}"#),
+            "",
+        )
+        .err()
+    };
     assert_eq!(at("2027-01-02T00:00:00Z"), None);
     assert_eq!(at("2027-01-02T00:00:01Z"), Some(Refusal::Future));
 }
 
 #[test]
 fn only_one_date_spelling_is_accepted() {
-    let at = |time: &str| entry(&format!(r#"{{"usable":{{"timestamp":"{time}"}}}}"#), "").err();
+    let at = |time: &str| {
+        entry(
+            &format!(r#"{{"usable":{{"version":"42","timestamp":"{time}"}}}}"#),
+            "",
+        )
+        .err()
+    };
     assert_eq!(at("2024-02-29T23:59:59Z"), None);
     for bad in [
         "2025-02-29T00:00:00Z",
@@ -98,25 +110,6 @@ fn a_listed_id_must_be_the_hash_of_the_listed_key() {
     ] {
         let changed = good.replace(&first, &bad);
         assert_eq!(with(changed), Some(Refusal::Identity), "{bad}");
-    }
-}
-
-#[test]
-fn base64_has_one_spelling() {
-    let decode = super::super::base64::decode;
-    for (text, bytes) in [
-        ("", &b""[..]),
-        ("Zg==", b"f"),
-        ("Zm8=", b"fo"),
-        ("Zm9v", b"foo"),
-        ("+/+/", &[0xfb, 0xff, 0xbf]),
-    ] {
-        assert_eq!(decode(text).as_deref(), Some(bytes));
-    }
-    for bad in [
-        "Zg", "Zg=", "Zh==", "Zm9=", "Zg==Zg==", "=Zg=", "Z===", "====", "Zm 9", "-_-_", "Zm9v\n",
-    ] {
-        assert_eq!(decode(bad), None, "{bad}");
     }
 }
 
@@ -227,18 +220,6 @@ fn a_tiled_log_counts_like_any_other_under_the_same_rules() {
         bad(with_tiled("One", &[], &[mixed])),
         Some(Refusal::Undocumented)
     );
-}
-
-#[test]
-fn the_newer_counter_is_checked_and_decides_nothing() {
-    let with = |value: &str| {
-        let member = format!(r#""assetVersionV2":{value},"operators""#);
-        read(&good().replacen(r#""operators""#, &member, 1)).map(|list| list.revision)
-    };
-    assert_eq!(with("1033"), read(&good()).map(|list| list.revision));
-    for bad in ["0", r#""1033""#, "true", "[]"] {
-        assert_eq!(with(bad), Err(Refusal::Version), "{bad}");
-    }
 }
 
 #[test]

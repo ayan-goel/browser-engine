@@ -7,12 +7,13 @@ use crate::certificate::transparency::{self, Failure};
 pub(in crate::certificate) mod build;
 mod entries;
 mod reader;
+mod revisions;
 
 use build::{document, log, operator, usable};
 
 // Later than every date in the synthetic lists.
 const CHECKED: u64 = VECTOR.at;
-const SINCE: &str = r#"{"timestamp":"2025-06-01T00:00:00Z"}"#;
+const SINCE: &str = r#"{"version":"42","timestamp":"2025-06-01T00:00:00Z"}"#;
 
 fn read(text: &str) -> Result<List, Refusal> {
     List::read(text.as_bytes(), CHECKED)
@@ -158,7 +159,7 @@ fn an_unknown_field_is_refused_at_every_level() {
     let detailed = log(
         &keys[0],
         &format!(
-            r#"{{"readonly":{{"timestamp":"2025-06-01T00:00:00Z","final_tree_head":{{"sha256_root_hash":"{}","tree_size":7}}}}}}"#,
+            r#"{{"readonly":{{"version":"42","timestamp":"2025-06-01T00:00:00Z","final_tree_head":{{"sha256_root_hash":"{}","tree_size":7}}}}}}"#,
             build::base64(&[7; 32]),
         ),
         concat!(

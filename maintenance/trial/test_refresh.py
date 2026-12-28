@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from publishers import batch, digest
-from refresh import PublicText, layout, reason, refresh
+from refresh import PublicText, describe, layout, reason, refresh
 from state import DAY, Refused, Store
 from synthetic import inputs, policy
 
@@ -26,6 +26,15 @@ class Refresh(unittest.TestCase):
         parser = PublicText()
         parser.feed("x" * 300 + "\n\nCopyright Example. All rights reserved.\n")
         self.assertEqual(parser.parts, ["'Copyright Example. All rights reserved.'"])
+
+    def test_receipt_shows_the_schema_key_without_printing_its_value(self):
+        with redirect_stdout(StringIO()) as output:
+            describe("apple", b'{"$schema":"never-print","$other":{"inner":2},"logs":[{"version":"1"}]}')
+        report = output.getvalue()
+        self.assertIn("apple fields ['$schema', 'logs']", report)
+        self.assertIn("apple layout ['$schema', 'logs', 'logs.version']", report)
+        self.assertNotIn("never-print", report)
+        self.assertNotIn("$other", report)
 
     def test_a_layout_shows_places_and_no_values(self):
         names, dates = layout({"version": "525", "operators": [{"name": "Secret", "logs": [

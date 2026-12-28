@@ -104,7 +104,8 @@ the likely cause and not a proven one. A refusal now names the extensions it fou
 `tls_only` and `monitoring_only`. The first is required, so every real list would have failed
 on the day. A tiled log signs the same receipts and shares Apple's definition of a log, so it
 counts under the same rules. The receipt had hidden `assetVersionV2`, because it left out names
-with digits. The next receipt shows the whole layout.
+with digits. [ADR 304](304-ct-state-revisions.md) records two additional fields and
+the correction to the bounded receipt. Only the strict reader can verify the layout.
 
 **Policy.** Two receipts from two operators up to 180 days and three up to 398, one from a
 current log. This is what [our rules](113-ct-model.md) already require.

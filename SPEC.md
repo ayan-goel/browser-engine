@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.55.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.56 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1296,7 +1296,12 @@ before public loading. This approval does not open the gate.
   only by the locked trial recipe.
   Compile in the page, the exact digests, the fetch second and the lowest
   accepted versions and list numbers. Parse the CT list with a closed set
-  of fields and refuse the whole list on any defect. Refuse to open a bundle
+  of fields and refuse the whole list on any defect. Require the [exact
+  reviewed schema identifier](docs/decisions/304-ct-state-revisions.md)
+  without fetching it, a positive second asset counter and a canonical
+  positive decimal string for the list version at which each log entered
+  its state. Reject a state newer than the enclosing list, even for
+  ineligible logs. Refuse to open a bundle
   for any issuer pair except Root CA 3 and one pinned M01, M03 or M04
   under [ADR 258](docs/decisions/258-first-load-answers.md).
   For the [M01 trial scope](docs/decisions/302-m01-scope.md) only,
@@ -1845,6 +1850,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.56 | 2026-12-28 | [CT schema identity and state revisions](docs/progress.md#ct-schema-identity-and-state-revisions) bind the list to the reviewed schema and reject impossible transition versions (M4, F03, S04, V01–V04). |
 | 1.55.1 | 2026-12-28 | [Offline trial review](docs/progress.md#offline-trial-review) confirms the new exclusions on both platforms and records the CT reader refusal before preparation (M4, F03, S04, V01–V04). |
 | 1.55 | 2026-12-28 | [Certificate exclusion refresh](docs/progress.md#certificate-exclusion-refresh) adds three revoked intermediates and verifies every previous denial remains (M4, F03, S04, V01–V04). |
 | 1.54 | 2026-12-27 | [M01 list scope](docs/progress.md#m01-list-scope) checks the signed distribution point against the approved leaf and restricts one retry to the refused batch (M4, F03, S01–S04, V01–V04). |

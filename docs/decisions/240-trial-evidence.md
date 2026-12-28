@@ -35,16 +35,19 @@ accepted field uses them.
 
 | Object | Used | Checked, then ignored |
 | --- | --- | --- |
-| List | `version`, `assetVersion`, `operators` | `assetVersionV2` (optional) |
+| List | `$schema`, `version`, `assetVersion`, `operators` | `assetVersionV2` (required) |
 | Operator | `name`, `logs`, optional `tiled_logs` | `email` (optional) |
 | Log | `log_id`, `key`, `state`, optional `log_type`, `temporal_interval`, `previous_operators` | `url`, or `submission_url` and `monitoring_url` in a tiled log, `mmd`, optional `description`, `dns`, `tls_only` |
-| State | one of `pending`, `qualified`, `usable`, `readonly`, `retired`, `rejected`, with `timestamp` | `final_tree_head` on `readonly` only |
+| State | one of `pending`, `qualified`, `usable`, `readonly`, `retired`, `rejected`, with `timestamp` and `version` | `final_tree_head` on `readonly` only |
 | Interval | `start_inclusive`, `end_exclusive` | none |
 | Earlier operator | `name`, `end_time` | none |
 
 Every other field is refused at every level. The table was compared with
 [Apple's schema](258-first-load-answers.md#first-batch) on 2026-12-26, which added tiled logs,
 a second version counter, one flag and one kind of log.
+[ADR 304](304-ct-state-revisions.md) corrects that review. Require the pinned
+v5 identifier and both counters. The state version must be a positive
+canonical decimal string at most equal to the list version.
 
 - The ID must be the SHA-256 of the key. Base64 has one accepted spelling.
 - Only P-256 and RSA keys are accepted, as RFC 6962 requires.

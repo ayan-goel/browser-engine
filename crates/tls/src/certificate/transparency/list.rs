@@ -7,6 +7,11 @@ use super::snapshot::{Entry, Snapshot, Verified};
 use fields::{Fields, array, positive, text};
 use json::{Fault, Value};
 
+// The reviewed schema's exact id is metadata, never a fetch target.
+// Its retrieval address is different and must not stand in for this id.
+const SCHEMA_ID: &str =
+    "https://valid.apple.com/ct/log_list/schema_versions/log_list_schema_v5.json";
+
 mod base64;
 mod escape;
 mod fields;
@@ -21,6 +26,7 @@ pub(in super::super) enum Refusal {
     Missing,
     /// A field outside the documented set in ADR 240.
     Undocumented,
+    Schema,
     Type,
     Version,
     /// Two operators share a name, or a name is empty or unprintable.
@@ -60,6 +66,9 @@ pub(in super::super) struct List {
 impl List {
     pub fn read(bytes: &[u8], fetched: u64) -> Result<Self, Refusal> {
         let mut fields = Fields::of(json::parse(bytes).map_err(Refusal::Json)?)?;
+        if text(fields.required("$schema")?)? != SCHEMA_ID {
+            return Err(Refusal::Schema);
+        }
         let revision = Revision {
             version: version(fields.required("version")?)?,
             asset_version: positive(fields.required("assetVersion")?)
@@ -67,9 +76,7 @@ impl List {
         };
         // A second counter that Apple added for lists with tiled logs. The
         // two older numbers still decide which of two lists is newer.
-        if let Some(newer) = fields.optional("assetVersionV2") {
-            positive(newer).map_err(|_| Refusal::Version)?;
-        }
+        positive(fields.required("assetVersionV2")?).map_err(|_| Refusal::Version)?;
         let operators = array(fields.required("operators")?)?;
         fields.finish()?;
 
@@ -96,7 +103,7 @@ impl List {
             let entries = plain.chain(tiled.map(|entry| (entry, log::Kind::Tiled)));
             let operator = u16::try_from(index).map_err(|_| Refusal::Operator)?;
             for (entry, kind) in entries {
-                let record = log::read(entry, kind, fetched)?;
+                let record = log::read(entry, kind, fetched, revision.version)?;
                 logs.push((record.stable.then_some(operator), record));
             }
         }

@@ -284,6 +284,7 @@
 | [301 · Trial signing consent](301-trial-signing-consent.md) | Owner approved conditionally | M4, A03, F03, S01–S04, V01–V04, prepare after checks and obtain separate approval before opening |
 | [302 · M01 list scope and one retry](302-m01-scope.md) | Owner approved one conditional retry | M4, F03, S01–S04, V01–V04, direct URI and end-entity status, exact failed reservation |
 | [303 · Add three revoked intermediates](303-ccadb-december.md) | Offline review | M4, F03, S04, V01–V04, exact V5 comparison and preservation of all prior denials |
+| [304 · CT schema identity and state revisions](304-ct-state-revisions.md) | Offline review | M4, F03, S04, V01–V04, exact v5 identifier and bounded per-state revisions |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

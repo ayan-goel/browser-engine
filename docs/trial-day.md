@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-28 · Revision 1.55.1 · M4 · Batch 2 verified, retry spent, preparation still blocked**
+**2026-12-28 · Revision 1.56 · M4 · Batch 2 verified, retry spent, preparation still blocked**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -23,7 +23,7 @@ reviewed commit.
 
 | Open | Why it stops the trial |
 | --- | --- |
-| Trial-day trust comparison | The [new denials passed](self-audit.md#december-28-offline-review). The [Rust CT reader refused the saved list](progress.md#offline-trial-review). Items 9, 11 and 26 remain open |
+| Trial-day trust comparison | The [new denials passed](self-audit.md#december-28-offline-review). The [patched reader passed offline](progress.md#ct-schema-identity-and-state-revisions). Finish both suites and review before preparing a candidate |
 | The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
 | Self-audit, versions and signed checks | Items 4, 5 and 21 to 24 |
 
@@ -59,7 +59,7 @@ Expect exactly `same`. Stop if any file is listed.
 shasum -a 256 -c crates/tls/tests/issuers/SHA256SUMS tests/ct-reference/SHA256SUMS
 ```
 
-Expect `Ran 83 tests`, then `OK`, then four lines ending in `: OK`.
+Expect `Ran 84 tests`, then `OK`, then four lines ending in `: OK`.
 
 **3. Private record and daily limit.** This prints no evidence.
 
@@ -142,7 +142,7 @@ e2m01 SIZE SHA256
 e2m01 signature and dates accepted ISSUED EXPIRES
 e2m01 fetched at SECOND
 apple SIZE SHA256
-apple fields ['assetVersion', 'assetVersionV2', 'operators', 'version']
+apple fields ['$schema', 'assetVersion', 'assetVersionV2', 'operators', 'version']
 apple version VERSION
 apple assetVersion ASSET
 apple assetVersionV2 ASSET
@@ -158,8 +158,9 @@ No new snapshot accepted. unreviewed CT list or reuse terms
 exit 1
 ```
 
-`exit 1` is right here. Batch 1 must never keep a set. The schema may also
-print its own version lines.
+`exit 1` is right here. Batch 1 must never keep a set. The corrected
+receipt includes the `$schema` key. Keep the original receipts unchanged.
+The schema may also print its own version lines.
 
 | Line | Meaning | Do |
 | --- | --- | --- |

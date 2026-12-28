@@ -32,7 +32,7 @@ pub(in crate::certificate) fn log(spki: &[u8], state: &str, extra: &str) -> Stri
 pub(in crate::certificate) fn usable(spki: &[u8]) -> String {
     log(
         spki,
-        r#"{"usable":{"timestamp":"2025-06-01T00:00:00Z"}}"#,
+        r#"{"usable":{"version":"42","timestamp":"2025-06-01T00:00:00Z"}}"#,
         "",
     )
 }
@@ -46,7 +46,7 @@ pub(in crate::certificate) fn operator(name: &str, logs: &[String]) -> String {
 
 pub(in crate::certificate) fn document(operators: &[String]) -> String {
     format!(
-        r#"{{"version":"525","assetVersion":33,"operators":[{}]}}"#,
+        r#"{{"$schema":"https://valid.apple.com/ct/log_list/schema_versions/log_list_schema_v5.json","version":"525","assetVersion":33,"assetVersionV2":99,"operators":[{}]}}"#,
         operators.join(",")
     )
 }

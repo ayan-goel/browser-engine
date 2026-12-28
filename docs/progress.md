@@ -8,6 +8,30 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## CT schema identity and state revisions
+
+**2026-12-28 · Revision 1.56 · M4 · F03, S04, V01–V04**
+
+The pinned schema identifies itself with the same v5 address that
+the saved list names. [ADR 304](decisions/304-ct-state-revisions.md)
+records the exact comparison and the state revision rule. Keep both
+checks in the reader. The receipt now reports the schema key without
+its value. No previous receipt changed.
+
+Two Rust regressions and the receipt test failed before the change.
+Linux passed 157 TLS tests per profile and Clippy. All 84 maintenance
+and nine readiness tests passed in both Python modes. A disposable
+offline Mac test of the patched Rust sources received the same saved
+bytes over a pipe. It verified both signed lists, M01 scope, webpki
+path and name, and the embedded CT receipts. Wrong name, missing
+issuer, changed digest, raised rollback floors and the first expired
+second refused. The preceding second passed the age test. An
+ordinary build still refused to open a trial.
+
+Full suites and final candidate checks remain pending. Keep the
+[preparation stop](trial-day.md#stop-here-today) in force. No second
+publisher fetch, connection to the page, prepared bundle or trial app.
+
 ## Offline trial review
 
 **2026-12-28 · Revision 1.55.1 · M4 · F03, S04, V01–V04**

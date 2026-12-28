@@ -28,7 +28,12 @@ pub(super) enum Kind {
 
 /// `checked` is the second of our fetch. Nothing in the list may be later,
 /// except the certificate expiry dates that a log accepts.
-pub(super) fn read(value: Value, kind: Kind, checked: u64) -> Result<Record, Refusal> {
+pub(super) fn read(
+    value: Value,
+    kind: Kind,
+    checked: u64,
+    list_version: u64,
+) -> Result<Record, Refusal> {
     let mut fields = Fields::of(value)?;
     for ignored in ["description", "dns"] {
         fields.note(ignored)?;
@@ -54,7 +59,7 @@ pub(super) fn read(value: Value, kind: Kind, checked: u64) -> Result<Record, Ref
         return Err(Refusal::Identity);
     }
 
-    let mut state = state(fields.required("state")?, checked)?;
+    let mut state = state(fields.required("state")?, checked, list_version)?;
     if let Some(kind) = fields.optional("log_type") {
         match text(kind)?.as_str() {
             "prod" => {}
@@ -81,7 +86,7 @@ fn decoded(value: Value) -> Result<Vec<u8>, Refusal> {
     base64::decode(&text(value)?).ok_or(Refusal::Identity)
 }
 
-fn state(value: Value, checked: u64) -> Result<State, Refusal> {
+fn state(value: Value, checked: u64, list_version: u64) -> Result<State, Refusal> {
     let Value::Object(mut members) = value else {
         return Err(Refusal::Type);
     };
@@ -90,6 +95,12 @@ fn state(value: Value, checked: u64) -> Result<State, Refusal> {
         return Err(Refusal::State);
     };
     let mut fields = Fields::of(detail)?;
+    // A transition cannot belong to a later revision than the list
+    // reporting it. Check this even for logs that earn no credit.
+    let entered = text(fields.required("version")?)?;
+    if !matches!(super::json::integer(&entered), Some(v) if v > 0 && v <= list_version) {
+        return Err(Refusal::Version);
+    }
     let since = past(fields.required("timestamp")?, checked)?;
     let state = match name.as_str() {
         "pending" => State::Pending,

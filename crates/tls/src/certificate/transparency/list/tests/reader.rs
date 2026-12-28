@@ -124,3 +124,22 @@ fn no_truncated_list_is_accepted() {
         assert!(parse(&text.as_bytes()[..end]).is_err(), "{end}");
     }
 }
+
+#[test]
+fn base64_has_one_spelling() {
+    let decode = super::super::base64::decode;
+    for (text, bytes) in [
+        ("", &b""[..]),
+        ("Zg==", b"f"),
+        ("Zm8=", b"fo"),
+        ("Zm9v", b"foo"),
+        ("+/+/", &[0xfb, 0xff, 0xbf]),
+    ] {
+        assert_eq!(decode(text).as_deref(), Some(bytes));
+    }
+    for bad in [
+        "Zg", "Zg=", "Zh==", "Zm9=", "Zg==Zg==", "=Zg=", "Z===", "====", "Zm 9", "-_-_", "Zm9v\n",
+    ] {
+        assert_eq!(decode(bad), None, "{bad}");
+    }
+}

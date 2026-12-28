@@ -45,6 +45,12 @@ class PublicText(HTMLParser):
                     self.parts.append(ascii(excerpt[:220]))
 
 
+def visible(name):
+    # Report the exact schema key but never its address or arbitrary
+    # punctuation in a publisher-controlled field name.
+    return name == "$schema" or re.fullmatch(r"[A-Za-z0-9_]{1,40}", name) is not None
+
+
 def describe(key, data):
     # Report only bounded public metadata. The schema and policy are also kept,
     # as inert bytes for review. Never save another unreviewed response
@@ -54,13 +60,13 @@ def describe(key, data):
         document = json.loads(data, object_pairs_hook=unique)
         if not isinstance(document, dict):
             raise Refused("unexpected publisher document")
-        print(key, "fields", sorted(k for k in document if re.fullmatch(r"[A-Za-z0-9_]{1,40}", k))[:24])
+        print(key, "fields", sorted(k for k in document if visible(k))[:24])
         for name in ("version", "log_list_timestamp", "timestamp", "assetVersion", "assetVersionV2"):
             value = str(document.get(name, ""))
             if re.fullmatch(r"[0-9.TZ:+-]{1,40}", value):
                 print(key, name, value)
     if key == "apple":
-        # The reader refuses an unknown field, so show the whole layout.
+        # Keep the receipt bounded. Only the reader can accept a document.
         print(key, "layout", *layout(document))
     if key.endswith("_policy"):
         notices = PublicText()
@@ -75,9 +81,9 @@ def layout(document):
 
     def walk(value, place):
         for name, inner in value.items() if isinstance(value, dict) else ():
-            if re.fullmatch(r"[A-Za-z0-9_]{1,40}", name):
+            if visible(name):
                 names.add(f"{place}{name}")
-            walk(inner, f"{place}{name[:40]}.")
+                walk(inner, f"{place}{name}.")
         for inner in value if isinstance(value, list) else ():
             walk(inner, place)
         if isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9TZ:.+-]{4,30}", value):

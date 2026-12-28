@@ -312,7 +312,7 @@ Apple list, schema and policy. Amazon's policy page is no longer required.
 The first batch produced no accepted snapshot.
 
 - The [second batch](progress.md#certificate-exclusion-refresh) passed on the one approved retry.
-  The [browser reader refused the stored CT list](progress.md#offline-trial-review).
+  The [patched CT reader passed offline](progress.md#ct-schema-identity-and-state-revisions).
   Do not fetch again or prepare the trial. Keep Norton unchanged.
 - Both revocation lists must pass their checks and remain inside their
   signed dates and the 24-hour fetch window. No extension at equality.
