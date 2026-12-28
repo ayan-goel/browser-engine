@@ -63,7 +63,10 @@ impl Handshake {
 
     /// The transport chooses one source for the entire pinned exchange.
     pub fn begin(name: &str, trust: Trust<'_>) -> Result<(Self, Vec<u8>)> {
-        let identity = Identity::new(name, trust)?;
+        Self::with_identity(name, Identity::new(name, trust)?)
+    }
+
+    pub(crate) fn with_identity(name: &str, identity: Identity) -> Result<(Self, Vec<u8>)> {
         let (private, message) = hello::client(name)?;
         let mut transcript = digest::Context::new(&digest::SHA256);
         transcript.update(&message);

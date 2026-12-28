@@ -6,6 +6,7 @@ mod certificate;
 mod handshake;
 mod hello;
 mod keys;
+mod publisher;
 mod record;
 mod session;
 mod tickets;
@@ -15,6 +16,7 @@ mod wire;
 pub use certificate::Trial;
 pub use certificate::{BrowserTrust, Moment, SecurityFile, SecurityState, Trust};
 pub use handshake::{Authenticated, Handshake};
+pub use publisher::{Publisher, UpdateRecord};
 pub use session::Session;
 
 type Result<T> = std::result::Result<T, Error>;

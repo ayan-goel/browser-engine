@@ -2,6 +2,9 @@
 //! delivery schedule. This crate neither resolves hosts nor opens sockets.
 #![forbid(unsafe_code)]
 
+mod publisher;
+pub use publisher::Update;
+
 use resources::PinnedGet;
 use resources::broker::{Broker, BrokerError, Completion, Ticket};
 use std::net::{IpAddr, SocketAddr};

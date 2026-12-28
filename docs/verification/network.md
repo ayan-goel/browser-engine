@@ -743,6 +743,12 @@ library build to fail with E0004.
 
 ### Reusable HTTPS
 
+Run `cargo test --offline --locked -p tls -p resources -p transport`.
+The [publisher handshake](../../crates/tls/src/publisher/tests.rs)
+must send only its fixed request after authentication. Verify complete
+DNS answers, the pinned port, [exclusive HTTP framing](../../crates/resources/tests/security_file.rs)
+and the 4 MiB boundary without contacting a publisher.
+
 Run `cargo test --locked --offline -p broker --lib security::` for
 [private storage](../../crates/broker/src/security/tests.rs). Require a
 single writer through rename, intact prior data on failed publication and

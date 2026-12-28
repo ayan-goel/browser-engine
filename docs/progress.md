@@ -9,6 +9,17 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Publisher connections
+
+**2026-12-28 · Revision 1.64 · M4 · F02–F03, S03–S04**
+
+The maintenance client can request only a known issuer list, the CT list,
+its schema or its policy. Synthetic TLS peers checked the exact GET after
+authentication and no GET on failure. The file decoder refused redirects,
+compression, conflicting framing and oversized bodies. Both profiles passed
+298 TLS, HTTP and transport tests each. Broker integration
+remains open. No publisher request was made.
+
 ## Refresh persistence
 
 **2026-12-28 · Revision 1.63.1 · M4 · F03, S03–S04**

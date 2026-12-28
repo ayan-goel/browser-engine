@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.63.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.64 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1365,6 +1365,12 @@ before public loading. This approval does not open the gate.
   in the broker service's private directory. Lock through publication and
   sync replacements before use. Reject missing or damaged state on restart
   instead of resetting the attempt time.
+  For security files only, use a fixed publisher and path for each type.
+  Intersect the Mac's system anchors with the reviewed root set. Require
+  TLS 1.3, the publisher's name, the ordinary exclusions, an unambiguous
+  HTTP 200 body no larger than 4 MiB and the independent file checks.
+  Follow no redirect and decode no compression. This connection cannot
+  serve a document or return a session to the page driver.
   For the retired trial, the [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
   and [one pinned sister issuer](docs/decisions/258-first-load-answers.md#sister-issuers) of ECDSA 256 M01 to M04, and Apple's
@@ -1873,6 +1879,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.64 | 2026-12-28 | [Publisher connections](docs/progress.md#publisher-connections) restrict security updates to fixed HTTPS requests, shared system roots and bounded files (M4, F02–F03, S03–S04). |
 | 1.63.1 | 2026-12-28 | [Refresh persistence](docs/progress.md#refresh-persistence) keeps the refresh attempt and verified issuer data together across restarts (M4, F03, S03–S04). |
 | 1.63 | 2026-12-28 | [Issuer refresh](docs/progress.md#issuer-refresh) preserves the spacing and rollback history for a complete update (M4, F03, S03–S04). |
 | 1.62.1 | 2026-12-28 | [Wide-page paint observations](docs/progress.md#wide-page-paint-observations) remeasure both cancellation checkpoints for the changed guest (M4, R08–R09, S03, V01). |

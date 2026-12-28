@@ -85,3 +85,27 @@ pub(super) fn framing(response: &Response) -> Result<(Phase, Coding), HttpError>
     };
     Ok((phase, coding))
 }
+
+pub(super) fn security(
+    response: &Response,
+    phase: Phase,
+    coding: &Coding,
+) -> Result<(), HttpError> {
+    if response.status != 200 {
+        return Err(HttpError::InvalidStatus);
+    }
+    // A publisher must send one uncompressed representation. A redirect,
+    // even on the same host, is outside the fixed endpoint contract.
+    let mut declared = response
+        .headers
+        .iter()
+        .filter(|(name, _)| name == "content-encoding");
+    if !matches!(coding, Coding::Absent | Coding::Identity) || declared.nth(1).is_some() {
+        return Err(HttpError::UnsupportedEncoding);
+    }
+    match phase {
+        Phase::Done | Phase::Fixed(0) => Err(HttpError::InvalidFraming),
+        Phase::Fixed(n) if n > super::SECURITY_LIMIT => Err(HttpError::BodyLimit),
+        _ => Ok(()),
+    }
+}

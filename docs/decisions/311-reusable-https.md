@@ -35,6 +35,14 @@ the installed application fixes the issuer identities. The checksum
 cannot authenticate a publisher. Never recreate a missing record in an
 existing directory or serve a prior batch after a failed update.
 
+A normal page requires fresh issuer data. Fetching that data cannot
+depend on the very snapshot being renewed. The maintenance client accepts
+only fixed endpoints and intersects the reviewed Mozilla anchors with
+the system bundle. It verifies the TLS 1.3 handshake and exact DNS name,
+then sends one fixed GET. Its caller can neither write an arbitrary
+request nor acquire a session. Only bounded files reach the independent
+pin or signature checks. Never use this path for a page.
+
 The browser accepts one pinned CT revision and bounded issuer lists.
 Use the same webpki algorithm set for CRLs and certificate paths to
 avoid a separate signature policy drifting from the path verifier.

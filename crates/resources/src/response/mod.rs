@@ -8,6 +8,7 @@ use std::fmt;
 pub use budget::DocumentBudget;
 
 const BODY_LIMIT: usize = 8 * 1024 * 1024;
+const SECURITY_LIMIT: usize = 4 << 20;
 const METADATA_LIMIT: usize = 64 * 1024;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -63,6 +64,15 @@ impl ResponseDecoder {
         Self(Ok(Parser::default()))
     }
 
+    /// Security lists require exact publisher bytes. Refuse encodings,
+    /// redirects and excessive sizes before buffering a response body.
+    pub fn security_file() -> Self {
+        Self(Ok(Parser {
+            security: true,
+            ..Parser::default()
+        }))
+    }
+
     /// Returns true at the only legal message boundary. Surplus bytes are fatal,
     /// even if they arrive in a later call.
     pub fn push(&mut self, bytes: &[u8]) -> Result<bool, HttpError> {
@@ -101,12 +111,16 @@ impl ResponseDecoder {
         if !matches!(parser.phase, Phase::Done) {
             return Err(HttpError::Truncated);
         }
+        if parser.security && parser.response.body.is_empty() {
+            return Err(HttpError::InvalidFraming);
+        }
         Ok(parser.response)
     }
 }
 
 #[derive(Default)]
 struct Parser {
+    security: bool,
     phase: Phase,
     response: Response,
     payload: coding::Payload,
@@ -190,12 +204,22 @@ impl Parser {
             }
             Phase::Fields if line.is_empty() => {
                 let (phase, coding) = head::framing(&self.response)?;
+                if self.security {
+                    head::security(&self.response, phase, &coding)?;
+                }
                 self.payload = coding::Payload::new(coding);
                 Ok(phase)
             }
             Phase::Fields => {
                 head::field(line, &mut self.response.headers)?;
                 Ok(Phase::Fields)
+            }
+            Phase::Size if self.security => {
+                // Identity coding makes the received length the exact cost.
+                let remaining = SECURITY_LIMIT
+                    .checked_sub(self.response.body.len())
+                    .ok_or(HttpError::BodyLimit)?;
+                chunk::size(line, remaining)
             }
             Phase::Size => chunk::size(line, self.payload.remaining()),
             Phase::ChunkEnd if line.is_empty() => Ok(Phase::Size),

@@ -7,6 +7,7 @@ use webpki::{EndEntityCert, ring as algorithms};
 mod admission;
 mod browser;
 mod clock;
+mod publisher;
 mod roots;
 mod signed;
 mod status;
