@@ -4,12 +4,12 @@ use super::{BrowserTrust, IssuerRecord};
 use crate::{Error, Result, wire::Reader};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-struct Seed<'a> {
-    started: u64,
-    checked: u64,
-    fetched: u64,
-    logs: &'a [u8],
-    issuers: Vec<IssuerRecord<'a>>,
+pub(super) struct Seed<'a> {
+    pub(super) started: u64,
+    pub(super) checked: u64,
+    pub(super) fetched: u64,
+    pub(super) logs: &'a [u8],
+    pub(super) issuers: Vec<IssuerRecord<'a>>,
 }
 
 fn fixed<const N: usize>(input: &mut Reader<'_>) -> Result<[u8; N]> {
@@ -21,7 +21,7 @@ fn second(input: &mut Reader<'_>) -> Result<u64> {
 }
 
 impl<'a> Seed<'a> {
-    fn parse(bytes: &'a [u8]) -> Result<Self> {
+    pub(super) fn parse(bytes: &'a [u8]) -> Result<Self> {
         let mut input = Reader(bytes);
         if input.take(4)? != b"BET\x01" {
             return Err(Error::Unexpected);
@@ -56,7 +56,36 @@ impl<'a> Seed<'a> {
         })
     }
 
-    fn dates(&self, now: u64) -> Result<()> {
+    /// Emit the same bounded form as the offline importer. A new list
+    /// records its own authenticated number as the next rollback floor.
+    pub(super) fn encode(&self) -> Result<Vec<u8>> {
+        fn long(out: &mut Vec<u8>, body: &[u8]) -> Result<()> {
+            if body.is_empty() || body.len() > 4 << 20 {
+                return Err(Error::Limit);
+            }
+            out.extend(&(body.len() as u32).to_be_bytes()[1..]);
+            out.extend(body);
+            Ok(())
+        }
+        let mut out = b"BET\x01".to_vec();
+        for value in [self.started, self.checked, self.fetched] {
+            out.extend(value.to_be_bytes());
+        }
+        long(&mut out, self.logs)?;
+        let count = u16::try_from(self.issuers.len()).map_err(|_| Error::Limit)?;
+        out.extend(count.to_be_bytes());
+        for issuer in &self.issuers {
+            out.extend(issuer.fetched.to_be_bytes());
+            out.extend(issuer.floor);
+            out.extend(issuer.certificate_sha256);
+            out.extend(issuer.list_sha256);
+            out.extend(crate::wire::vector(issuer.certificate)?);
+            long(&mut out, issuer.list)?;
+        }
+        Ok(out)
+    }
+
+    pub(super) fn dates(&self, now: u64) -> Result<()> {
         // A later failed attempt, a future check or a date copied from
         // a different batch must never revive old security data.
         let batch = self.started..=self.checked;

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.62.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.63 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1355,6 +1355,12 @@ before public loading. This approval does not open the gate.
   The broker may refresh authenticated security data independently of
   page requests. Do not send browsing history or fetch peer-selected URLs.
   Preserve the publisher limits, rollback checks and signed expiry below.
+  Reserve each refresh durably before contacting a publisher. An interruption
+  consumes the interval. Keep issuer identities bound to the installed set.
+  A replacement must cover every issuer and pass the same checks as startup.
+  Reject earlier issue times, lower numbers, and different signed bytes under
+  a repeated number. Expired history can reject a replacement but cannot
+  authenticate a site. Never send the address being viewed to a publisher.
   For the retired trial, the [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
   and [one pinned sister issuer](docs/decisions/258-first-load-answers.md#sister-issuers) of ECDSA 256 M01 to M04, and Apple's
@@ -1364,8 +1370,8 @@ before public loading. This approval does not open the gate.
   At most one refresh in 24 hours, with [one owner-approved retry](docs/decisions/302-m01-scope.md)
   of the failed M01 attempt at 2026-12-28 04:04:18 UTC after review,
   verification and merge. Consume the exception before any download.
-  No background, OCSP, per-site requests,
-  browsing data or uploads. Check authenticity, reuse terms and rollback.
+  The manual tool has no background mode. For both paths exclude OCSP,
+  per-site status requests, browsing data and uploads. Check authenticity, reuse terms and rollback.
   Reject a list at its [signed expiry or 24 hours after our own fetch](docs/decisions/258-first-load-answers.md),
   whichever comes first. Accept a CT list only from our own verified fetch of the fixed
   Apple URL less than seven days ago. No publication statement is needed.
@@ -1863,6 +1869,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.63 | 2026-12-28 | [Issuer refresh](docs/progress.md#issuer-refresh) preserves the spacing and rollback history for a complete update (M4, F03, S03–S04). |
 | 1.62.1 | 2026-12-28 | [Wide-page paint observations](docs/progress.md#wide-page-paint-observations) remeasure both cancellation checkpoints for the changed guest (M4, R08–R09, S03, V01). |
 | 1.62 | 2026-12-28 | [Wide pages](docs/progress.md#wide-pages) add bounded horizontal painting and link coordinates (M4, R03–R05, B01, S02–S03). |
 | 1.61.2 | 2026-12-28 | [Issuer signature coverage](docs/progress.md#issuer-signature-coverage) uses the existing path algorithms for browser revocation lists (M4, F03, S03). |

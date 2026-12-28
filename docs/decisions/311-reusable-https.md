@@ -21,8 +21,11 @@ would make missing status indistinguishable from good status.
 
 Seal a verified startup copy inside the local worker. This lets it start
 without sharing a writable cache with the renderer or accepting a path
-from a page. The copy retains its original expiry. A future refresh must
-preserve the attempt time and rollback history even after a failed update.
+from a page. The copy retains its original expiry. A refresh reserves its start before the first lookup. Even a failed
+attempt consumes 24 hours. Compare signed list numbers and issue times
+with the last valid batch, including expired history. A repeated number
+must identify identical bytes. Publish all lists together so a partial
+download cannot mix different points in the issuer history.
 
 The browser accepts one pinned CT revision and bounded issuer lists.
 Use the same webpki algorithm set for CRLs and certificate paths to

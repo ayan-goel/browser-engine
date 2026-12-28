@@ -743,6 +743,11 @@ library build to fail with E0004.
 
 ### Reusable HTTPS
 
+The [refresh cases](../../crates/tls/src/certificate/browser/tests/refresh.rs)
+use no sockets. Check the 24-hour boundary, a failed reservation, rollback
+in either clock or issuer history, an incomplete batch and a newly revoked
+leaf under a correctly signed later list.
+
 The [CRL signature tests](../../crates/tls/src/certificate/signed/crl/tests.rs)
 exercise all four RSA path algorithms and P-384. The RSA fixtures are
 public DER outputs from a disposable 2,048-bit issuer with CRL signing

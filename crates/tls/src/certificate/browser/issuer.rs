@@ -1,5 +1,6 @@
 use super::{Refusal, fingerprint};
 use crate::certificate::signed::crl;
+use crate::{Error, Result};
 use rustls_pki_types::{CertificateDer, TrustAnchor};
 use webpki::EndEntityCert;
 
@@ -30,6 +31,27 @@ pub(super) struct Issuer {
 }
 
 impl Issuer {
+    pub(super) fn set(records: &[IssuerRecord<'_>]) -> Result<Vec<Self>> {
+        let mut issuers: Vec<Issuer> = Vec::new();
+        let mut remaining = super::MAX_LIST_BYTES;
+        for record in records {
+            remaining = remaining
+                .checked_sub(record.list.len())
+                .ok_or(Error::Limit)?;
+            let issuer = Issuer::read(record).map_err(|_| Error::Certificate)?;
+            // webpki uses the first matching list. Ambiguous names must never
+            // let input order determine whether a revocation takes effect.
+            if issuers
+                .iter()
+                .any(|other| other.status.list.issuer() == issuer.status.list.issuer())
+            {
+                return Err(Error::Certificate);
+            }
+            issuers.push(issuer);
+        }
+        Ok(issuers)
+    }
+
     pub(super) fn read(input: &IssuerRecord<'_>) -> std::result::Result<Self, Refusal> {
         if input.certificate.len() > u16::MAX as usize
             || input.list.len() > 4 << 20

@@ -12,6 +12,8 @@ use crate::wire::{message, vector};
 use std::cell::Cell;
 use std::time::{Duration, UNIX_EPOCH};
 
+mod refresh;
+
 thread_local! {
     static NOW: Cell<u64> = const { Cell::new(ISSUE) };
 }

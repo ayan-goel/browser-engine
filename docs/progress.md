@@ -3,11 +3,22 @@
 **Current stage** · M1, M2 and M3 passed for the controlled fixtures.
 M2 includes the owner's mixed-scale waiver.
 J1–J3 passed on the isolated worker. M5 still needs S1–S3.
-M4 components run on controlled input. Public access, public scripts and distribution
-remain disabled in the app.
+M4 reached a live HTTPS page. The reusable development app has limited
+issuer coverage. Public scripts and distribution remain disabled.
 
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
+
+## Issuer refresh
+
+**2026-12-28 · Revision 1.63 · M4 · F03, S03–S04**
+
+The updater charges a full day before its first request. A successful
+replacement retains the installed issuer identities and the new signed
+numbers. An expired snapshot can still expose a rollback. The tests use
+disposable authorities and memory-only responses. Four refresh cases and
+all ten browser trust tests passed, as did Clippy. Storage and transport
+are still separate work. The Mac suite resumed after disk cleanup.
 
 ## Wide-page paint observations
 

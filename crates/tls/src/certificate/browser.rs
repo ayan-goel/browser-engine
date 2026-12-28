@@ -18,6 +18,7 @@ pub(crate) mod tests;
 
 // Bound work even for a bundle with many tiny issuer records.
 const MAX_ISSUERS: usize = 128;
+const MAX_LIST_BYTES: usize = 16 << 20;
 
 // Match the independently reviewed CT release in maintenance/trial/review.py.
 // A digest in a downloaded record can never select a different set of log keys.
@@ -30,6 +31,8 @@ const REVISION: Revision = Revision {
     asset_version: 33,
 };
 mod issuer;
+mod refresh;
+pub use refresh::SecurityFile;
 mod seed;
 use issuer::Issuer;
 use issuer::IssuerRecord;
@@ -84,23 +87,7 @@ impl BrowserTrust {
         let logs = list
             .snapshot(Verified::Browser(Checked(())))
             .map_err(|_| Error::Certificate)?;
-        let mut issuers: Vec<Issuer> = Vec::new();
-        let mut remaining = 16usize << 20;
-        for record in records {
-            remaining = remaining
-                .checked_sub(record.list.len())
-                .ok_or(Error::Limit)?;
-            let issuer = Issuer::read(record).map_err(|_| Error::Certificate)?;
-            // webpki uses the first matching list. Ambiguous names must never
-            // let input order determine whether a revocation takes effect.
-            if issuers
-                .iter()
-                .any(|other| other.status.list.issuer() == issuer.status.list.issuer())
-            {
-                return Err(Error::Certificate);
-            }
-            issuers.push(issuer);
-        }
+        let issuers = Issuer::set(records)?;
         let trust = Self(Arc::new(Store {
             clock,
             logs,
