@@ -13,6 +13,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 use transport::Exchange;
 
+#[cfg(all(browser_seed, feature = "trial-evidence", trial_evidence))]
+compile_error!("Choose one security data source");
+
+#[cfg(any(test, browser_seed))]
+mod browser;
 mod lookup;
 #[cfg(test)]
 mod tests;
@@ -48,7 +53,10 @@ pub(crate) struct Clocks<'a> {
 
 /// Drive one public hop. Trust is fixed here and never a parameter. A trial
 /// build drops this path, so it cannot load a page outside its scope.
-#[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
+#[cfg(any(
+    test,
+    not(any(browser_seed, all(feature = "trial-evidence", trial_evidence)))
+))]
 pub(crate) fn drive(
     broker: &mut Broker,
     ticket: Ticket,
@@ -106,7 +114,10 @@ fn run(
     hop.transfer(stream, exchange, &hello)
 }
 
-#[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
+#[cfg(any(
+    test,
+    not(any(browser_seed, all(feature = "trial-evidence", trial_evidence)))
+))]
 fn serve(
     ids: [u64; 2],
     input: impl BufRead,
@@ -163,6 +174,12 @@ fn admit(args: &[String], limit: impl FnOnce() -> bool) -> Option<[u64; 2]> {
 pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     let args: Vec<_> = args.collect();
     let ids = admit(&args, ipc::guard::install);
+    let Some(ids) = ids else {
+        eprintln!("{MARK}: start this only from the broker service");
+        return ExitCode::FAILURE;
+    };
+    #[cfg(browser_seed)]
+    let data = browser::startup();
     // Open the bundle before claiming sockets. A trial child without fresh,
     // reviewed evidence ends here and can reach nothing.
     #[cfg(all(feature = "trial-evidence", trial_evidence))]
@@ -171,7 +188,7 @@ pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
         return ExitCode::FAILURE;
     };
     // Claim the authority only for a launch that names its document.
-    let Some((ids, authority)) = ids.and_then(|ids| Authority::claim().map(|a| (ids, a))) else {
+    let Some(authority) = Authority::claim() else {
         eprintln!("{MARK}: start this only from the broker service");
         return ExitCode::FAILURE;
     };
@@ -179,7 +196,17 @@ pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     let stopped = || poll::hung_up(&stdin);
     let mut sockets = Sockets::new(authority, &stopped);
     let (input, output) = (stdin.lock(), io::stdout().lock());
-    #[cfg(not(all(feature = "trial-evidence", trial_evidence)))]
+    #[cfg(browser_seed)]
+    let served = browser::serve(
+        ids,
+        input,
+        output,
+        &stopped,
+        SystemTime::now,
+        data,
+        &mut sockets,
+    );
+    #[cfg(not(any(browser_seed, all(feature = "trial-evidence", trial_evidence))))]
     let served = serve(ids, input, output, &stopped, SystemTime::now, &mut sockets);
     #[cfg(all(feature = "trial-evidence", trial_evidence))]
     let served = trial::serve(

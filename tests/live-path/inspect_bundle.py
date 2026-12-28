@@ -16,7 +16,7 @@ MARK = b"browser-engine network child"
 
 
 def roles(app, identifier, child, trial):
-    """The whole contract. Only a trial's broker service may hold the grant."""
+    """Only the broker of a signed online package may hold the grant."""
     broker = app / "Contents/XPCServices/Broker.xpc"
     launcher = app / "Contents/XPCServices/Launcher.xpc"
     tool = "Network" if child == "sockets" else "Controlled"
@@ -106,11 +106,17 @@ def inspect(app, identifier, child, trial):
     return digest
 
 
+def online(identifier, child, options):
+    if options not in ([], ["--trial"], ["--browser"]) or (options and child != "sockets"):
+        raise SystemExit(2)
+    if (options == ["--browser"]) != (identifier == "local.browser-engine.https"):
+        raise SystemExit(2)
+    return bool(options)
+
+
 def main():
     app, identifier, child = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-    if sys.argv[4:] not in ([], ["--trial"]) or (sys.argv[4:] and child != "sockets"):
-        raise SystemExit(2)
-    digest = inspect(app, identifier, child, bool(sys.argv[4:]))
+    digest = inspect(app, identifier, child, online(identifier, child, sys.argv[4:]))
     print(f"Checked five roles, exact grants, four pins and socket code ({child}). "
           f"App CodeDirectory SHA-256 {digest}")
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Stage and seal Broker.xpc for the trial app of ADR 244.
+# Stage and seal the only service that may own outbound sockets.
 # usage: broker.sh <app> <build UUID> <mode> <child>
 # child: replies | sockets | access
 set -eu
@@ -9,11 +9,15 @@ app=$1 build=$2 mode=$3 child=$4
 host=crates/platform-macos
 src="$host/Broker"
 grants="$host/Bundle/Browser.entitlements"
-# INVARIANT: The one place that selects the network grant. It repeats the
-# lock, so calling this script directly cannot go around the recipe.
+# INVARIANT: Only a signed network build may select this grant. Test
+# children and the page renderer always retain their offline sandbox.
 if test "$mode" = --live-trial; then
     test "$child" = sockets
     python3 -IB "$host/LivePath/ready.py"
+    grants="$host/LivePath/Broker.network.entitlements"
+elif test "$mode" = --https-browser; then
+    test "$child:${LIVE_TRIAL_BUILD:-}:${SINGLE_PAGE_CHECKS:-}" = sockets::
+    umask 077
     grants="$host/LivePath/Broker.network.entitlements"
 fi
 service="$app/Contents/XPCServices/Broker.xpc"
@@ -43,13 +47,27 @@ case "$child" in
         # The real child. Without a network grant on its parent it has none.
         tool="$service/Contents/MacOS/Network"
         set -- "$@" -D LIVE_SOCKETS
-        if test "$mode" = --live-trial; then sh "$host/LivePath/activate.sh" --child
-        else make network-child; fi
-        cp "$CARGO_TARGET_DIR/network-child/release/network-broker" "$tool" ;;
+        build_dir="$CARGO_TARGET_DIR/network-child"
+        if test "$mode" = --https-browser; then
+            # Isolate the private inputs and all objects that embed them.
+            # The temporary tree disappears after sealing the worker.
+            build_dir="$work/build"
+            python3 -IB maintenance/trial/seed.py "$work/seed"
+            cargo run --quiet --release --locked --offline -p tls --example verify-seed < "$work/seed"
+            BROWSER_SECURITY_DATA="$work/seed" RUSTFLAGS='--cfg network_child --cfg browser_seed' \
+                cargo build --locked --offline --release --target-dir "$build_dir" \
+                -p broker --bin network-broker --features network-child
+        elif test "$mode" = --live-trial; then
+            sh "$host/LivePath/activate.sh" --child
+        else
+            make network-child
+        fi
+        cp "$build_dir/release/network-broker" "$tool" ;;
     *) exit 2 ;;
 esac
 case "$mode" in
     --live-path) ;;
+    --https-browser) set -- "$@" -D LOCAL_DEVELOPMENT -D HTTPS_BROWSER ;;
     --signed-live-path) set -- "$@" -D LOCAL_DEVELOPMENT ;;
     --live-trial) set -- "$@" -D LOCAL_DEVELOPMENT -D LIVE_TRIAL ;;
     *) exit 2 ;;
@@ -71,6 +89,17 @@ plutil -replace CFBundleIdentifier -string "$identifier.broker" "$service/Conten
 plutil -replace ClientBuild -string "$build" "$service/Contents/Info.plist"
 # Seal from the inside out. Each parent pins the exact code it may start.
 seal "$tool" "$identifier.broker.child" "$host/Renderer/Launcher/Raster.entitlements"
+if test "$mode" = --https-browser; then
+    # Check the signed output before publishing it. An old cached worker
+    # must never silently replace one with a newer issuer snapshot.
+    python3 -IB - "$tool" "$work/seed" <<'PYTHON'
+from pathlib import Path
+import sys
+program, seed = (Path(name).read_bytes() for name in sys.argv[1:])
+if not seed or program.count(seed) != 1:
+    raise SystemExit("Signed worker security data mismatch")
+PYTHON
+fi
 pin_child "$service"
 seal "$service" "$identifier.broker" "$grants"
 plutil -replace BrokerCDHash -string "$hash" "$app/Contents/Info.plist"

@@ -34,6 +34,11 @@ The default build opens bundled pages offline. Press ⌘L, enter `color.html`,
 and press Return to compare the three image formats. Tab focuses a link and
 Return opens it. Esc cancels an edit or stops a pending load.
 
+On the development Mac, `make https-browser` builds the local signed
+[HTTPS app](docs/verification/network.md#reusable-https) from existing
+security data. Issuer coverage is limited and automatic refresh is pending.
+Keep this build private.
+
 Use `make local-browser` to build the separate package that can
 [open one local HTML file](docs/decisions/235-local-file.md). See the
 [specification](SPEC.md#milestones) for the public browsing and scripting gates.

@@ -27,6 +27,16 @@ class Inspect(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 bundle.check_code(role, "sockets", wrong)
 
+    def test_reusable_browser_has_its_own_identity_and_only_one_grant(self):
+        name = "local.browser-engine.https"
+        for other, child, options in [(NAME, "sockets", ["--browser"]), (name, "replies", ["--browser"]),
+                                      (name, "sockets", ["--trial"]), (name, "sockets", [])]:
+            with self.assertRaises(SystemExit):
+                bundle.online(other, child, options)
+        active = bundle.online(name, "sockets", ["--browser"])
+        roles = bundle.roles(Path("a"), name, "sockets", active)
+        self.assertEqual([role for role, row in roles.items() if bundle.CLIENT in row[3]], ["broker"])
+
     def test_only_a_trial_broker_may_hold_the_network_grant(self):
         for child in ("replies", "sockets", "access"):
             for role, (_, _, name, grants) in bundle.roles(Path("a"), NAME, child, False).items():

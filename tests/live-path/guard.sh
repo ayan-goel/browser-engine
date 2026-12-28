@@ -9,13 +9,17 @@ src=crates/platform-macos/LivePath
 fail() { echo "$1" >&2; exit 1; }
 
 # The ordinary recipes never select the trial app or its flags.
-if git grep -nE 'LIVE_(PATH|TRIAL|SOCKETS)|LivePath|live-path|live-trial' -- Makefile '*.mk' '*.sh' '*.py' |
+if git grep -nE 'LIVE_(PATH|TRIAL|SOCKETS)|LivePath|live-path|live-trial|https-browser|browser_seed|BROWSER_SECURITY_DATA' -- Makefile '*.mk' '*.sh' '*.py' |
     grep -vE "^($src/[a-z]+\.(sh|py)|tests/live-path/[a-z_/]+\.(sh|py)|tests/(network-child|trial-evidence)\.sh|tests/live-path\.mk):" |
     grep -vE '^crates/platform-macos/(Pages/signing|Renderer/build-pages)\.sh:' |
     grep -vE '^Makefile:[0-9]+:(include tests/live-path\.mk|	python3 -B tests/live-path/test_[a-z]+\.py)$'; then
     fail 'Another recipe selects the trial app.'
 fi
-# INVARIANT: The network grant has one reader, which runs the lock first.
+# Only the explicit HTTPS package may select the signed startup data.
+seeds=$(git grep -lE 'browser_seed|BROWSER_SECURITY_DATA' -- '*.sh' '*.mk' '*.py' Makefile |
+    grep -v '^tests/live-path/guard.sh$')
+[ "$seeds" = "$src/broker.sh" ] || fail "Unexpected startup data recipe: $seeds"
+# INVARIANT: The network grant has one reader.
 readers=$(git grep -lF 'Broker.network.entitlements' -- '*.sh' '*.mk' '*.py' '*.swift' Makefile |
     grep -vE '^tests/(network-child|live-path/guard)\.sh$')
 [ "$readers" = "$src/broker.sh" ] || fail "Unexpected readers of the network grant: $readers"

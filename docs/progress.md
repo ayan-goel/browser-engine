@@ -9,6 +9,19 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Broker startup data
+
+**2026-12-28 · Revision 1.61.1 · M4 · F03, A03, S01–S04**
+
+The local HTTPS build reads the saved batch without downloading anything
+or selecting a site. It verifies the receipt and seals the bounded inputs
+inside the signed network worker. This keeps page IPC separate from
+security updates. Automatic renewal and broader issuer coverage remain open.
+A malformed input initially reached the protocol error handler. The worker
+now returns a certificate failure before DNS. Both profiles passed 218
+broker and TLS unit cases each. The release child returned that same
+refusal for invalid startup bytes. Mac packaging is next.
+
 ## Reusable HTTPS
 
 **2026-12-28 · Revision 1.61 · M4 · A03, F03, S01–S04**

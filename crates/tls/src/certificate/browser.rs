@@ -16,6 +16,9 @@ use webpki::{EndEntityCert, VerifiedPath};
 #[cfg(test)]
 pub(crate) mod tests;
 
+// Bound work even for a bundle with many tiny issuer records.
+const MAX_ISSUERS: usize = 128;
+
 // Match the independently reviewed CT release in maintenance/trial/review.py.
 // A digest in a downloaded record can never select a different set of log keys.
 const LOGS: [u8; 32] = [
@@ -27,8 +30,9 @@ const REVISION: Revision = Revision {
     asset_version: 33,
 };
 mod issuer;
+mod seed;
 use issuer::Issuer;
-pub use issuer::IssuerRecord;
+use issuer::IssuerRecord;
 
 struct Store {
     clock: Clock,
@@ -52,7 +56,7 @@ impl BrowserTrust {
     /// Authenticate the private snapshot once, then check freshness on each use.
     /// The CT revision is fixed, so even a different valid JSON list cannot
     /// roll the browser back or substitute its own key for a known operator.
-    pub fn load(logs: &[u8], fetched: u64, records: &[IssuerRecord<'_>]) -> Result<Self> {
+    fn load(logs: &[u8], fetched: u64, records: &[IssuerRecord<'_>]) -> Result<Self> {
         Self::read(logs, fetched, records, LOGS, SystemTime::now)
     }
 
@@ -68,7 +72,7 @@ impl BrowserTrust {
         // Bound parsing and signature work independently of the storage layer.
         if logs.len() > 4 << 20
             || records.is_empty()
-            || records.len() > 128
+            || records.len() > MAX_ISSUERS
             || fingerprint(logs) != pin
         {
             return Err(Error::Certificate);

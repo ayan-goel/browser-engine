@@ -1,7 +1,8 @@
 #!/bin/sh
 # Package the browser with the page session, both services and one broker
-# child (ADR 244). No build here holds a network permission.
-# usage: build.sh replies|sockets|access [--checks] [--signed]
+# child. Only the explicit local HTTPS build and the historical trial
+# can give Broker.xpc a network grant. No build launches the app.
+# usage: build.sh replies|sockets|access [--checks] [--signed] | sockets --browser
 # Neither `make browser` nor `make local-browser` runs or needs this.
 set -eu
 test "$(uname -s -m)" = "Darwin arm64"
@@ -16,12 +17,24 @@ mode=--live-path checks= name=$child
 trial=${LIVE_TRIAL_BUILD:-}
 for option; do
     case "$option" in
+        --browser)
+            # Never mix test entry points, compiled replies or trial flags
+            # with a browser that can actually connect.
+            test "$#:$child:$trial:${SINGLE_PAGE_CHECKS:-}:${COMPOSITION_COUNTS:-}" = 1:sockets:::
+            umask 077
+            mode=--https-browser name=https
+            ;;
         --checks) checks=yes name="$name-checks" ;;
         --signed) mode=--signed-live-path name="$name-signed" ;;
         *) exit 2 ;;
     esac
 done
 flags="-D LIVE_PATH"
+inspect=
+if test "$mode" = --https-browser; then
+    flags="$flags -D HTTPS_BROWSER"
+    inspect=--browser
+fi
 # The one-use control runs only with compiled replies and no grant.
 if test -n "${SINGLE_PAGE_CHECKS:-}"; then
     test "$child:$checks:$trial" = replies:yes:
@@ -31,7 +44,7 @@ fi
 if test -n "$trial"; then
     test "$child$checks$mode" = sockets--live-path
     python3 -IB "$src/ready.py"
-    mode=--live-trial name=trial
+    mode=--live-trial name=trial inspect=--trial
     flags="$flags -D LIVE_TRIAL"
 fi
 test "$mode" = --live-path || flags="$flags -D LOCAL_DEVELOPMENT"
@@ -80,7 +93,7 @@ swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O $f
     "$work/liblive.a" -o "$app/Contents/MacOS/Browser"
 seal "$app" "$identifier" "$host/Bundle/Browser.entitlements"
 codesign --verify --deep --strict "$app"
-python3 -B tests/live-path/inspect_bundle.py "$app" "$identifier" "$child" ${trial:+--trial}
+python3 -B tests/live-path/inspect_bundle.py "$app" "$identifier" "$child" $inspect
 
 if test -e "$out/Browser.app"; then mv "$out/Browser.app" "$work/previous.app"; fi
 mv "$app" "$out/Browser.app"

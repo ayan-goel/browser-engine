@@ -19,6 +19,11 @@ name, selected path under the filtered roots, current status for every
 non-anchor and the leaf’s own valid log receipts. A path-only fallback
 would make missing status indistinguishable from good status.
 
+Seal a verified startup copy inside the local worker. This lets it start
+without sharing a writable cache with the renderer or accepting a path
+from a page. The copy retains its original expiry. A future refresh must
+preserve the attempt time and rollback history even after a failed update.
+
 The first implementation accepts one pinned CT revision and bounded
 P-256 issuer lists. A missing issuer blocks its path. An expired entry
 invalidates the snapshot. The data source and wider issuer support are

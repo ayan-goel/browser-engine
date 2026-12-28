@@ -743,6 +743,17 @@ library build to fail with E0004.
 
 ### Reusable HTTPS
 
+Run `python3 -IB -m unittest discover -s maintenance/trial -p test_seed.py`
+and `python3 -B tests/live-path/test_inspect.py`. Check a malformed snapshot
+with `cargo test --offline --locked -p broker --lib failed_startup_data`.
+It must return a certificate failure with zero resolutions and connections.
+
+On the development Mac, `make https-browser` uses only the saved batch
+and the local development identity. It checks the signed worker’s data
+and the five roles, permissions and child pins. The output is
+`target/live-path/https/Browser.app`. Only the broker service has the
+client grant. The build opens no page and never renews expired data.
+
 Run `cargo test --offline --locked -p tls` in both profiles. The
 [handshakes](../../crates/tls/src/handshake/admission.rs) must authenticate
 two names with separate keys against one snapshot and reject a wrong name.

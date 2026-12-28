@@ -45,6 +45,7 @@ case "${2:-}" in
     --signed-composition) set -- -D LOCAL_DEVELOPMENT -D PAGE_COMPOSITION ;;
     --live-path) set -- -D LIVE_PATH ;;
     --signed-live-path) set -- -D LIVE_PATH -D LOCAL_DEVELOPMENT ;;
+    --https-browser) set -- -D LIVE_PATH -D LOCAL_DEVELOPMENT -D HTTPS_BROWSER ;;
     --live-trial) set -- -D LIVE_PATH -D LOCAL_DEVELOPMENT -D LIVE_TRIAL ;;
     *) exit 2 ;;
 esac

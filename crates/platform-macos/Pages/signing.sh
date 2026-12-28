@@ -6,10 +6,11 @@ select_signer() {
     case "$1" in
         --composition) ;;
         --live-path) identifier=local.browser-engine.livepath ;;
-        --signed-composition|--signed-live-path|--live-trial)
+        --signed-composition|--signed-live-path|--live-trial|--https-browser)
             case "$1" in
                 --signed-composition) identifier=local.browser-engine.rust.signedpages ;;
                 --signed-live-path) identifier=local.browser-engine.livepath.signed ;;
+                --https-browser) identifier=local.browser-engine.https ;;
                 --live-trial) identifier=local.browser-engine.livepath.trial ;;
             esac
             identity=$(security find-identity -v -p codesigning |

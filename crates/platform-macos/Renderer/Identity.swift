@@ -2,7 +2,9 @@ import Foundation
 import Security
 
 enum Identity {
-    #if LIVE_TRIAL
+    #if HTTPS_BROWSER
+    static let client = "local.browser-engine.https"
+    #elseif LIVE_TRIAL
     static let client = "local.browser-engine.livepath.trial"
     #elseif LIVE_PATH && LOCAL_DEVELOPMENT
     static let client = "local.browser-engine.livepath.signed"

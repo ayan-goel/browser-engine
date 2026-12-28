@@ -123,3 +123,29 @@ fn a_name_without_addresses_is_reported_as_dns() {
     let (tag, lookups) = ask("https://absent.example.org/", &[], plausible);
     assert_eq!((tag, lookups.len()), (0x40 | 19, 1));
 }
+
+#[test]
+fn failed_startup_data_returns_a_certificate_error_without_dns() {
+    for host in ["one.test", "two.test"] {
+        let listener = listen();
+        let mut io = local(&listener, &|| false);
+        let input = frame(&format!("https://{host}/article"));
+        let mut output = Vec::new();
+        let stale = tls::BrowserTrust::from_seed(b"bad");
+        super::super::browser::serve(
+            [7, 3],
+            input.as_slice(),
+            &mut output,
+            &|| false,
+            plausible,
+            stale,
+            &mut io,
+        )
+        .unwrap();
+        assert!(io.lookups.is_empty() && io.pins.is_empty());
+        assert_eq!(output.len(), 32);
+        assert_eq!(output[3], CERTIFICATE);
+        assert_eq!(output[4..28], input[4..28]);
+        assert_eq!(output[28..], [0; 4]);
+    }
+}

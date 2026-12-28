@@ -16,10 +16,7 @@ fn source(trust: &Trust<'_>) -> &'static str {
 #[cfg(not(all(feature = "trial-evidence", trial_evidence)))]
 #[test]
 fn an_ordinary_build_has_no_compiled_bundle_or_default_snapshot() {
-    assert_eq!(
-        tls::BrowserTrust::load(b"{}", 0, &[]).err(),
-        Some(Error::Certificate)
-    );
+    assert_eq!(tls::BrowserTrust::from_seed(b"").err(), Some(Error::Length));
     assert_eq!(source(&Trust::Mozilla), "mozilla");
 }
 
