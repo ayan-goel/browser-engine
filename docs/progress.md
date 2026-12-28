@@ -8,6 +8,37 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Certificate exclusion refresh
+
+**2026-12-28 · Revision 1.55 · M4 · F03, S04, V01–V04**
+
+The M01 fix at `99d565a1` passed 1,868 Linux and 1,931 Mac Rust
+checks. All 39 Mac stages completed after resuming at the isolated
+tests following a disk stop. The Linux picked-file suite previously
+hit a task deadline. With the same binaries and unchanged limits,
+all 25 cases passed on a core selected by a separate allocation
+workload. The 83 maintenance tests passed in both Python modes on
+both systems. The signed inventory matched the source tree.
+
+After merge the owner-confirmed clock, certificate and exact point
+checks passed. The owner accepted a single final blank line on the
+otherwise exact certificate comparison for that attempt only.
+The one approved retry staged one verified offline set. The signed
+M01 point matched. The first expiry is December 29 at 05:14:36 UTC.
+The retry cannot be repeated. No trial build or public load followed.
+
+The December 28 comparison matched both IANA XML digests and all
+51 prefix and neighbor cases. NSS and upstream root source matched
+[ADR 102](decisions/102-trial-review.md). The CCADB roots export
+had SHA-256 `015cee931bd72dc2821f20ffc93af8db19f56df1c7227cd9575b230388e31295`.
+All 167 certificate fingerprints and 112 website root subjects,
+keys and constraints matched. The V5 report required [three new
+denials](decisions/303-ccadb-december.md). The regression failed on
+the old table. The updated table matched the report and reconstructed
+the entire previous snapshot. Linux passed 154 TLS tests in each
+profile and TLS Clippy. Full suites and the remaining audit are
+pending. Keep trial preparation blocked.
+
 ## M01 list scope
 
 **2026-12-27 · Revision 1.54 · M4 · F03, S01–S04, V01–V04**

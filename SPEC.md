@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.54 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.55 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1260,7 +1260,10 @@ before public loading. This approval does not open the gate.
   [reviewed Mozilla subset](docs/decisions/056-trust-filter.md)
   and reject a changed trust set before ClientHello.
   Reject a changed [offline exclusion list](docs/decisions/103-certificate-status.md)
-  before ClientHello. On each candidate path reject listed CCADB certificate
+  before ClientHello. The [December 28 comparison](docs/decisions/303-ccadb-december.md)
+  retains all 3,138 earlier certificate denials and adds three revoked
+  intermediates. Keep the five key exclusions unchanged.
+  On each candidate path reject listed CCADB certificate
   fingerprints and excluded public keys in the leaf or any intermediate.
   A match can only deny trust. A miss does not establish fresh revocation
   status or certificate transparency. Keep public loading blocked.
@@ -1842,6 +1845,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.55 | 2026-12-28 | [Certificate exclusion refresh](docs/progress.md#certificate-exclusion-refresh) adds three revoked intermediates and verifies every previous denial remains (M4, F03, S04, V01–V04). |
 | 1.54 | 2026-12-27 | [M01 list scope](docs/progress.md#m01-list-scope) checks the signed distribution point against the approved leaf and restricts one retry to the refused batch (M4, F03, S01–S04, V01–V04). |
 | 1.53 | 2026-12-27 | [Trial signing consent](docs/progress.md#trial-signing-consent) separates conditional permission to prepare and sign the one-page build from final permission to open it (M4, A03, F03, S01–S04, V01–V04). |
 | 1.52.1 | 2026-12-27 | [Class replacement results](docs/progress.md#class-replacement-results) verify replacement order, argument conversion and policy-dependent colors (M5, J01–J03, R03, R05, S03, V01–V04). |

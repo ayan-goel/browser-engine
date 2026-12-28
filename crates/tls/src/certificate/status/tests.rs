@@ -110,3 +110,38 @@ fn every_missing_der_fingerprint_is_blocked() {
         assert!(policy.certificates.binary_search(&pin).is_ok());
     }
 }
+
+#[test]
+fn december_update_adds_three_intermediates_and_preserves_every_old_denial() {
+    let policy = reviewed().unwrap();
+    let additions: Vec<[u8; 32]> = include_str!("../../../tests/status/december-28.sha256")
+        .lines()
+        .map(|line| {
+            assert_eq!(line.len(), 64);
+            std::array::from_fn(|i| u8::from_str_radix(&line[i * 2..i * 2 + 2], 16).unwrap())
+        })
+        .collect();
+    assert_eq!(additions.len(), 3);
+    assert!(additions.windows(2).all(|pair| pair[0] < pair[1]));
+    for pin in &additions {
+        assert!(policy.certificates.binary_search(pin).is_ok());
+    }
+
+    // Removing only these three from the sorted table must recover
+    // the entire ADR 103 snapshot, including denials on duplicate rows.
+    let mut previous = Vec::new();
+    for pin in policy.certificates {
+        if !additions.contains(pin) {
+            previous.extend_from_slice(pin);
+        }
+    }
+    assert_eq!(previous.len(), 3138 * 32);
+    assert_eq!(
+        fingerprint(&previous),
+        [
+            0x84, 0xdc, 0x19, 0x68, 0xda, 0x34, 0xf6, 0x0d, 0xe7, 0x9b, 0xd1, 0xc5, 0x82, 0x83,
+            0x76, 0x6f, 0x4b, 0xcc, 0x89, 0x5c, 0xe9, 0x38, 0xbf, 0x88, 0xde, 0xa9, 0xc3, 0xbf,
+            0xba, 0xad, 0xa7, 0xd4,
+        ]
+    );
+}

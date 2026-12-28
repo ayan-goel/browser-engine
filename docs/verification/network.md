@@ -516,7 +516,10 @@ only. They do not establish current status or log signatures.
 For a source review use separate local files from the
 [CCADB comparison](#independent-pre-trial-checks). Run
 `python3 crates/tls/tests/status/compare.py "$v5_csv"` on the reviewed
-V5 response. This read-only check compares all sorted binary pins.
+V5 response from [December 28](../decisions/303-ccadb-december.md).
+Require all 3,141 sorted binary pins to match. Both the comparison
+and the Rust test must recover the complete prior table after removing
+only the three additions. The five key checks remain independent.
 A changed source hash requires a fresh review. Compare status transitions
 and duplicate rows before updating anything. Never infer reinstatement
 from a missing row. Repeat the four decade joins, compare the sorted

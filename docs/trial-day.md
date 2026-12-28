@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-27 · Revision 1.54 · M4 · Batch 2 refused, one conditional M01 retry**
+**2026-12-28 · Revision 1.55 · M4 · Batch 2 verified, retry spent, preparation still blocked**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -18,11 +18,12 @@ or approve any launch. Keep the app closed through step 11.
 
 ## Stop here today
 
-Steps 1 to 8 may run. Do not start step 9 until every row is closed in a
+Steps 1 to 8 are complete. Do not repeat the download. Do not start step 9 until every row is closed in a
 reviewed commit.
 
 | Open | Why it stops the trial |
 | --- | --- |
+| Trial-day trust comparison | [Three new exclusions](decisions/303-ccadb-december.md) need verification and the remaining item 25 checks |
 | The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
 | Self-audit, versions and signed checks | Items 4, 5 and 21 to 24 |
 
@@ -212,6 +213,9 @@ Expect `snapshots 1` and at least `minutes left 120`. Stop if it is less.
 Waiting for a new batch takes another day.
 
 ## One M01 retry
+
+**Spent.** The December 28 05:14:36 UTC retry passed. These instructions
+record what was done. They do not authorize another connection.
 
 The December 28 04:04:18 UTC attempt refused a critical issuing
 distribution point. [ADR 302](decisions/302-m01-scope.md) records

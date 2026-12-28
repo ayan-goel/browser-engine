@@ -106,3 +106,5 @@ V5 changed again. Recomputing the two denial classes independently still
 gave the [same binary digest](103-certificate-status.md#inputs-and-scope).
 Keep the original comparison pinned. A OneCRL record match says nothing
 about client enforcement or current status.
+
+[ADR 303](303-ccadb-december.md) retains that snapshot as the baseline for three additional certificate denials.

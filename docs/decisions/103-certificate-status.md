@@ -158,3 +158,5 @@ failure. If these cannot be demonstrated, stay offline. Other
 
 [ADR 148](148-offline-trust.md) records subsequent approval for the
 offline experiment only. Production use and all public loads remain blocked.
+
+[ADR 303](303-ccadb-december.md) retains that snapshot as the baseline for three additional certificate denials.
