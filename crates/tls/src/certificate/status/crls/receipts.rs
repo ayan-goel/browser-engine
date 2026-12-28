@@ -59,7 +59,16 @@ pub(in crate::certificate) fn issue_with_points(
     logs: &[Log],
     points: Vec<rcgen::CrlDistributionPoint>,
 ) -> CertifiedKey {
-    let mut params = CertificateParams::new(vec!["fixture.test".into()]).unwrap();
+    issue_for(chain, logs, points, "fixture.test")
+}
+
+pub(in crate::certificate) fn issue_for(
+    chain: &Chain,
+    logs: &[Log],
+    points: Vec<rcgen::CrlDistributionPoint>,
+    name: &str,
+) -> CertifiedKey {
+    let mut params = CertificateParams::new(vec![name.into()]).unwrap();
     params.serial_number = Some(LEAF.into());
     params.crl_distribution_points = points;
     params.not_before = date_time_ymd(2027, 1, 1);

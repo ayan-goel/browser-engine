@@ -5,13 +5,16 @@ use std::borrow::Cow;
 use webpki::{EndEntityCert, ring as algorithms};
 
 mod admission;
+mod browser;
 mod clock;
 mod roots;
+mod signed;
 mod status;
 mod transparency;
 #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 mod trial;
 
+pub use browser::{BrowserTrust, IssuerRecord};
 pub use clock::Moment;
 #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 pub use trial::Trial;
@@ -39,6 +42,8 @@ pub enum Trust<'a> {
     /// Require fresh revocation and CT evidence at this checked moment.
     /// The reviewed roots alone cannot authorize a public session.
     Public(Moment),
+    /// Fresh issuer data is shared. Each handshake still authenticates its own host.
+    Browser(BrowserTrust),
     /// The compiled evidence for one page. INVARIANT: An ordinary build has
     /// no such variant, so nothing there can ask for it (ADR 240).
     #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
@@ -48,10 +53,18 @@ pub enum Trust<'a> {
 pub struct Identity {
     host: ServerName<'static>,
     roots: Cow<'static, [TrustAnchor<'static>]>,
-    public_at: Option<Moment>,
-    #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
-    trial: Option<Trial>,
+    policy: Policy,
     status: status::Policy<'static>,
+}
+
+// Requiring an explicit policy keeps a missing public snapshot from
+// accidentally selecting the controlled, path-only verifier.
+enum Policy {
+    Controlled,
+    Public(Moment),
+    Browser(BrowserTrust),
+    #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+    Trial(Trial),
 }
 
 impl Identity {
@@ -60,33 +73,33 @@ impl Identity {
         if name.ends_with('.') || name.contains('_') {
             return Err(Error::Name);
         }
-        #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
-        let trial = match &trust {
-            // The evidence covers one name. Refuse another before ClientHello.
-            Trust::Trial(trial) if trial.host() != name => return Err(Error::Name),
-            Trust::Trial(trial) => Some(trial.clone()),
-            _ => None,
-        };
         // INVARIANT: The caller selects one trust source. Peer certificates
         // can supply intermediates only, even when the selected path fails.
-        let (roots, public_at) = match trust {
+        let (roots, policy) = match trust {
             Trust::Explicit(bytes) => {
                 let der = CertificateDer::from(bytes);
                 let root =
                     webpki::anchor_from_trusted_cert(&der).map_err(|_| Error::Certificate)?;
-                (Cow::Owned(vec![root.to_owned()]), None)
+                (Cow::Owned(vec![root.to_owned()]), Policy::Controlled)
             }
-            Trust::Mozilla => (Cow::Borrowed(roots::mozilla()?), None),
-            Trust::Public(at) => (Cow::Borrowed(roots::mozilla()?), Some(at)),
+            Trust::Mozilla => (Cow::Borrowed(roots::mozilla()?), Policy::Controlled),
+            Trust::Public(at) => (Cow::Borrowed(roots::mozilla()?), Policy::Public(at)),
+            Trust::Browser(data) => {
+                data.check()?;
+                (Cow::Borrowed(roots::mozilla()?), Policy::Browser(data))
+            }
             #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
-            Trust::Trial(_) => (Cow::Borrowed(roots::mozilla()?), None),
+            Trust::Trial(trial) => {
+                if trial.host() != name {
+                    return Err(Error::Name);
+                }
+                (Cow::Borrowed(roots::mozilla()?), Policy::Trial(trial))
+            }
         };
         Ok(Self {
             host: ServerName::DnsName(dns.to_owned()),
             roots,
-            public_at,
-            #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
-            trial,
+            policy,
             status: status::reviewed()?,
         })
     }
@@ -162,6 +175,8 @@ fn invalid_proof_and_certificate_count_are_distinct_failures() {
     }
 }
 
+#[cfg(test)]
+pub(crate) use browser::tests::Site;
 #[cfg(test)]
 pub(crate) use trial::tests::Approved;
 

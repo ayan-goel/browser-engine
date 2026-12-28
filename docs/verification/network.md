@@ -741,6 +741,15 @@ and require no network calls. To test the production guard in a disposable
 copy, remove `cfg(test)` from the marker's variant and require an ordinary
 library build to fail with E0004.
 
+### Reusable HTTPS
+
+Run `cargo test --offline --locked -p tls` in both profiles. The
+[handshakes](../../crates/tls/src/handshake/admission.rs) must authenticate
+two names with separate keys against one snapshot and reject a wrong name.
+The [snapshot tests](../../crates/tls/src/certificate/browser/tests.rs)
+must refuse unreviewed logs, missing status, altered data, revocation,
+expiry and clock rollback. These tests use disposable certificates.
+
 ### CT list and trial evidence
 
 Run the [ADR 240](../decisions/240-trial-evidence.md) checks. All lists,

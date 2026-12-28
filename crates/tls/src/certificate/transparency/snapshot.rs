@@ -1,13 +1,4 @@
-//! The reviewed log set. Ordinary builds contain its rules but no way to
-//! construct one.
-#![cfg_attr(
-    not(any(test, all(feature = "trial-evidence", trial_evidence))),
-    expect(
-        dead_code,
-        reason = "No reviewed log source is approved for this build."
-    )
-)]
-
+//! Verified log keys and policy, independent of the site being loaded.
 use super::der::{BITS, SEQUENCE, only};
 use ring::{
     digest::{SHA256, digest},
@@ -23,21 +14,15 @@ pub(super) const MAX_LOGS: usize = 512;
 const MAX_KEY: usize = 1_100;
 
 /// Marks a log set whose source, freshness and rollback checks succeeded.
-/// INVARIANT: An ordinary build has no variants. Only the trial evidence of
-/// ADR 240 adds one, under a feature and a compiler flag no recipe sets.
 #[derive(Clone, Copy, Debug)]
 pub(in super::super) enum Verified {
     #[cfg(test)]
     Fixture,
+    Browser(super::super::browser::Checked),
     /// Carries a token that only the trial's complete recheck can produce.
     #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
     Trial(super::super::trial::Checked),
 }
-
-// An ordinary build stops compiling here if the marker ever gains a value,
-// since a match with no arms must cover every variant.
-#[cfg(not(any(test, all(feature = "trial-evidence", trial_evidence))))]
-const _: fn(Verified) -> std::convert::Infallible = |marker| match marker {};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in super::super) enum State {
@@ -99,7 +84,7 @@ impl Snapshot {
     }
 
     /// Expires at equality, matching the maintenance record and signed CRLs.
-    pub(super) fn fresh(&self, now: u64) -> bool {
+    pub(in crate::certificate) fn fresh(&self, now: u64) -> bool {
         now.checked_sub(self.fetched)
             .is_some_and(|age| age < MAX_AGE)
     }

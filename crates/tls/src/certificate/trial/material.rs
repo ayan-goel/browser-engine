@@ -60,6 +60,14 @@ impl Material {
         });
         root == ROOT && AUTHORITIES.contains(&authority.as_str())
     }
+
+    pub fn approved_scope(&self) -> bool {
+        let hash = self.issuers[1].certificate_sha256;
+        let pin: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+        pin == AUTHORITIES[0]
+            && self.host == "valid.rootca3.demo.amazontrust.com"
+            && self.path == "/"
+    }
 }
 
 /// INVARIANT: Keep this empty until the reviewed preparation gates pass.

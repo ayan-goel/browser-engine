@@ -163,7 +163,7 @@ candidate open. No new network grant, public request or distribution.
 The lead read the code that decides whether a page may load and starts its
 workers, as it stood on top of `e62c6e5`: [certificate admission](../crates/tls/src/certificate/admission.rs),
 the [trial evidence](../crates/tls/src/certificate/trial.rs), the
-[revocation fields](../crates/tls/src/certificate/trial/crl.rs), the
+[revocation fields](../crates/tls/src/certificate/signed/crl.rs), the
 [receipt checks](../crates/tls/src/certificate/transparency.rs) and their list
 reader, the [network child](../crates/broker/src/live.rs), its
 [lookup](../crates/broker/src/live/lookup/service.rs) and

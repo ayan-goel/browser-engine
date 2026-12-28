@@ -1,5 +1,7 @@
 # 301 · Prepare and sign before requesting the exact load
 
+The trial is complete. [ADR 311](311-reusable-https.md) replaces the single-page process for the browser.
+
 **Owner decision · 2026-12-27 · M4 · A03, F03, S01–S04, V01–V04**
 
 At 19:34 Pacific time Ayan approved preparing and signing the one-page

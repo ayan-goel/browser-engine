@@ -1,5 +1,7 @@
 # What stands between main and one live page
 
+**Historical.** The live page loaded on December 28. Use [reusable HTTPS](decisions/311-reusable-https.md) for current work.
+
 **Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 20 updated 2026-12-24, 4, 5, 22 and 23 on 2026-12-26.**
 **Follow the [trial runbook](trial-day.md) and the [December 28 review](decisions/307-preparation-review.md) before preparation.**
 

@@ -14,8 +14,8 @@ rasterization, and PNG, JPEG, and GIF decoding.
   browser handles navigation, zoom, bookmarks, and opt-in history and saved
   tabs. Private windows keep their records out of the Library.
 - **Networking.** The engine separates fetching from rendering. A broker
-  handles resource requests, and HTTP and TLS components can be exercised
-  against controlled endpoints.
+  handles resource requests. A signed Mac build loaded a public HTTPS page.
+  [Reusable browsing](docs/decisions/311-reusable-https.md) is in progress.
 - **Scripting.** An isolated QuickJS worker runs interactive fixtures with
   DOM updates, events, forms, and in-memory fetch. The broker checks
   [inline script policy](docs/decisions/272-inline-script-policy.md)

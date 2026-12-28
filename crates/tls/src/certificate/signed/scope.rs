@@ -4,26 +4,17 @@ use super::super::transparency::{
     der::{Der, OCTETS, OID, SEQUENCE, only},
     leaf_extensions,
 };
-use super::material::{AUTHORITIES, Material};
 
 const URI: &[u8] = b"http://crl.e2m01.amazontrust.com/e2m01.crl";
 const POINTS: &[u8] = &[0x55, 0x1d, 0x1f];
 const BASIC: &[u8] = &[0x55, 0x1d, 0x13];
-
-pub(super) fn approved(material: &Material) -> bool {
-    let hash = material.issuers[1].certificate_sha256;
-    let pin: String = hash.iter().map(|b| format!("{b:02x}")).collect();
-    pin == AUTHORITIES[0]
-        && material.host == "valid.rootca3.demo.amazontrust.com"
-        && material.path == "/"
-}
 
 fn name(fields: &mut Der<'_>) -> Option<()> {
     let full = only(fields.optional(0xa0)?, 0xa0)?;
     (only(full, 0x86)? == URI).then_some(())
 }
 
-pub(super) fn issuing(value: &[u8]) -> Option<()> {
+pub(in crate::certificate) fn issuing(value: &[u8]) -> Option<()> {
     let mut fields = Der(only(value, SEQUENCE)?);
     name(&mut fields)?;
     // The only optional suffix is onlyContainsUserCerts TRUE. No reason
@@ -31,7 +22,7 @@ pub(super) fn issuing(value: &[u8]) -> Option<()> {
     matches!(fields.0, [] | [0x81, 1, 0xff]).then_some(())
 }
 
-pub(super) fn covers(leaf: &[u8]) -> Option<()> {
+pub(in crate::certificate) fn covers(leaf: &[u8]) -> Option<()> {
     let mut extensions = Der(leaf_extensions(leaf)?);
     let (mut point, mut basic) = (false, false);
     while !extensions.finished() {

@@ -8,7 +8,6 @@ use ring::digest::{SHA256, digest};
 use rustls_pki_types::SubjectPublicKeyInfoDer;
 
 pub(super) mod der;
-#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 pub(super) mod list;
 mod policy;
 mod precert;
@@ -16,11 +15,7 @@ mod receipts;
 mod snapshot;
 
 pub(super) use snapshot::Snapshot;
-#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 pub(super) use snapshot::Verified;
-#[cfg(not(any(test, all(feature = "trial-evidence", trial_evidence))))]
-use snapshot::Verified;
-#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 pub(super) use {
     precert::{leaf_extensions, time},
     snapshot::Key,
@@ -45,11 +40,11 @@ pub(super) enum Failure {
 }
 
 /// Proof that one leaf and issuer met the embedded policy at one moment.
-/// INVARIANT: The snapshot's marker has no values in an ordinary build, so
-/// neither this proof nor a public session can exist there.
+/// INVARIANT: Only a verified log source can supply the marker.
 #[derive(Debug)]
-#[cfg_attr(test, expect(dead_code, reason = "Holding the marker is the proof."))]
-pub(super) struct Evidence(Verified);
+pub(super) struct Evidence {
+    _verified: Verified,
+}
 
 /// The caller passes the exact leaf and issuer key from the path that webpki
 /// selected at `at`. Substituting another issuer here would let a receipt for
@@ -61,7 +56,9 @@ pub(super) fn verify(
     at: Moment,
 ) -> Result<Evidence, Failure> {
     check(leaf, issuer, snapshot, at.unix().as_secs())?;
-    Ok(Evidence(snapshot.verified()))
+    Ok(Evidence {
+        _verified: snapshot.verified(),
+    })
 }
 
 fn check(

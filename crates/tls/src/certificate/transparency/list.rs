@@ -1,7 +1,7 @@
 //! Reads a reviewed CT log list into a log set (ADR 240).
 //!
 //! Every defect refuses the whole list. Dropping one entry could hide the
-//! record that disqualifies a log. Compiled for tests and the trial only.
+//! record that disqualifies a log.
 
 use super::snapshot::{Entry, Snapshot, Verified};
 use fields::{Fields, array, positive, text};
@@ -50,6 +50,7 @@ pub(in super::super) struct Revision {
     pub asset_version: u64,
 }
 
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 impl Revision {
     /// Neither number may fall, even when the other one rises.
     pub fn reaches(self, floor: Self) -> bool {

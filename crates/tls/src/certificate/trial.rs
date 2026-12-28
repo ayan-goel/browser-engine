@@ -3,50 +3,26 @@
 //! Exists only in unit tests and in a build with both the feature and the
 //! compiler flag. It can refuse a path that webpki accepted, never the reverse.
 
-use super::{Identity, Moment, admission, transparency::list};
+use super::{
+    Identity, Moment, admission,
+    signed::{Clock, Refusal, crl, scope},
+};
 use crate::{Error, Result};
 use ring::digest::{SHA256, digest};
 use rustls_pki_types::CertificateDer;
-use std::sync::{
-    Arc,
-    atomic::{AtomicU64, Ordering},
-};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::Arc;
+use std::time::SystemTime;
+#[cfg(test)]
+use std::time::UNIX_EPOCH;
 use webpki::{EndEntityCert, VerifiedPath};
 
-mod crl;
 mod evidence;
 mod material;
-mod scope;
 #[cfg(test)]
 pub(super) mod tests;
 
 use evidence::Evidence;
 use material::Material;
-
-/// Every cause ends the hop. The names let tests prove which rule refused.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Refusal {
-    Clock,
-    /// The clock moved back since an earlier reading.
-    Regressed,
-    /// Some bytes do not match their reviewed digest.
-    Changed,
-    List(list::Refusal),
-    /// The log list is older than one held before.
-    Version,
-    /// The log list was fetched in the future or at least seven days ago.
-    Stale,
-    /// A revocation list is malformed or outside the supported profile.
-    Status,
-    Signature,
-    Number,
-    /// A revocation list is from the future or expired, or we fetched it at
-    /// least a day ago.
-    Issued,
-    /// A revocation list belongs to another issuer.
-    Scope,
-}
 
 /// Proof that the whole bundle passed. INVARIANT: Only `Evidence::read`
 /// makes one, so no other code can mark a log set as verified.
@@ -60,8 +36,7 @@ pub struct Trial(Arc<Bundle>);
 
 struct Bundle {
     material: Material,
-    clock: fn() -> SystemTime,
-    latest: AtomicU64,
+    clock: Clock,
 }
 
 impl Trial {
@@ -82,7 +57,7 @@ impl Trial {
             .list
             .issuing_distribution_point()
             .is_some()
-            && !scope::approved(&material)
+            && !material.approved_scope()
         {
             return Err(Error::Certificate);
         }
@@ -92,8 +67,7 @@ impl Trial {
     fn with(material: Material, clock: fn() -> SystemTime) -> Self {
         Self(Arc::new(Bundle {
             material,
-            clock,
-            latest: AtomicU64::new(0),
+            clock: Clock::new(clock),
         }))
     }
 
@@ -118,17 +92,7 @@ impl Trial {
     }
 
     fn now(&self) -> std::result::Result<Moment, Refusal> {
-        let now = (self.0.clock)();
-        let second = now
-            .duration_since(UNIX_EPOCH)
-            .map_err(|_| Refusal::Clock)?
-            .as_secs();
-        // Remember even a reading that is refused below. Otherwise moving
-        // the clock back could revive evidence that was seen to expire.
-        if self.0.latest.fetch_max(second, Ordering::SeqCst) > second {
-            return Err(Refusal::Regressed);
-        }
-        Moment::check(now).map_err(|_| Refusal::Clock)
+        self.0.clock.now()
     }
 
     /// Judge one certificate with evidence that is checked again here, not
@@ -185,11 +149,5 @@ fn map_refusal(reason: Refusal) -> Error {
     match reason {
         Refusal::Clock | Refusal::Regressed => Error::Clock,
         _ => Error::Certificate,
-    }
-}
-
-impl From<Refusal> for admission::Refusal {
-    fn from(reason: Refusal) -> Self {
-        Self::Evidence(reason)
     }
 }

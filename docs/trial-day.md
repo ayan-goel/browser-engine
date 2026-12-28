@@ -1,5 +1,7 @@
 # Trial runbook
 
+**Historical.** The live page loaded on December 28. Use [reusable HTTPS](decisions/311-reusable-https.md) for current work.
+
 **2026-12-28 · Revision 1.60 · M4 · First app retired, one document per reviewed attempt**
 
 This is for the one approved page on Ayan’s Mac.

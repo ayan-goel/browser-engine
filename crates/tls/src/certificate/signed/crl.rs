@@ -17,12 +17,26 @@ const IDP: &[u8] = &[0x55, 0x1d, 0x1c];
 const NUMBER: &[u8] = &[0x55, 0x1d, 0x14];
 const KEY_ID: &[u8] = &[0x55, 0x1d, 0x23];
 
-pub(super) struct Status {
+pub(in crate::certificate) struct Status {
     pub issued: u64,
     pub expires: u64,
     /// Padded on the left, so an ordinary comparison orders two numbers.
     pub number: [u8; 20],
     pub list: CertRevocationList<'static>,
+}
+
+impl Status {
+    pub fn fresh(&self, fetched: u64, now: u64) -> Result<(), Refusal> {
+        // A recent fetch cannot extend the issuer's signed lifetime, and
+        // neither deadline includes its final second.
+        if now < self.issued
+            || now >= self.expires
+            || now.checked_sub(fetched).is_none_or(|age| age >= 86_400)
+        {
+            return Err(Refusal::Issued);
+        }
+        Ok(())
+    }
 }
 
 struct Signed<'a> {
@@ -33,7 +47,10 @@ struct Signed<'a> {
     number: [u8; 20],
 }
 
-pub(super) fn read(der: &[u8], issuer: &EndEntityCert<'_>) -> Result<Status, Refusal> {
+pub(in crate::certificate) fn read(
+    der: &[u8],
+    issuer: &EndEntityCert<'_>,
+) -> Result<Status, Refusal> {
     if der.len() > MAX_BYTES {
         return Err(Refusal::Status);
     }
@@ -67,7 +84,7 @@ pub(super) fn read(der: &[u8], issuer: &EndEntityCert<'_>) -> Result<Status, Ref
 
 /// Returns the complete signed element and its signature. Certificates and
 /// revocation lists share this outer structure.
-pub(super) fn split(der: &[u8]) -> Option<(&[u8], &[u8])> {
+pub(in crate::certificate) fn split(der: &[u8]) -> Option<(&[u8], &[u8])> {
     let body = only(der, SEQUENCE)?;
     let mut outer = Der(body);
     outer.optional(SEQUENCE)?;

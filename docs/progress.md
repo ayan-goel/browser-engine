@@ -9,6 +9,20 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Reusable HTTPS
+
+**2026-12-28 · Revision 1.61 · M4 · A03, F03, S01–S04**
+
+The DNS fix let the signed app load Amazon’s Root CA 3 page on the first
+submission. Its logo, styles and links appeared. The right edge clipped.
+The app closed and the last single-use build was retired.
+
+[ADR 311](decisions/311-reusable-https.md) separates site names from signed
+issuer data. The debug and release runs passed 170 TLS and transport tests each,
+including independent hosts, name mismatch, missing
+or revoked issuers, substituted logs, expiry and rollback. The reusable
+broker still needs the private data source and more issuer coverage.
+
 ## Tab switch scroll stability
 
 **2026-12-28 · Revision 1.60.1 · M2 · B01–B03, B5, B13, D01, V01**

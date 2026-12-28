@@ -40,7 +40,7 @@ The one-time command also checks the preflight leaf's reviewed digest
 and signed point before reserving an attempt. It never stores the leaf.
 A normal refresh without that preflight cannot stage a scoped list.
 
-The [browser](../../crates/tls/src/certificate/trial/scope.rs) independently
+The [browser](../../crates/tls/src/certificate/signed/scope.rs) independently
 requires that same exact point. Require webpki to retain the same IDP
 bytes and enforce its normal chain, name, revocation and unknown-status
 policy. Require a positive match on the actual TLS leaf even when a

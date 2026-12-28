@@ -1,0 +1,25 @@
+# 311 · Reusable HTTPS
+
+**2026-12-28 · M4 · A03, F03, S01–S04**
+
+The signed test app reached Amazon’s Root CA 3 page. Ayan wants to open
+the browser and type an ordinary public HTTPS address. This replaces the
+single-use process in [301](301-trial-signing-consent.md) and
+[309](309-trial-operator.md) and the page binding in
+[240](240-trial-evidence.md) for the product. Keep the old build offline.
+
+The sandboxed broker owns security data. Refresh from fixed publisher
+locations independently of navigation, respecting the 24-hour interval,
+signed lifetimes and rollback history. A page cannot choose the publisher,
+supply a list or cause a lookup to reveal the visit to an issuer.
+
+Reuse verified log keys and signed issuer lists. Never reuse a decision
+that a particular page passed. On each connection require the requested
+name, selected path under the filtered roots, current status for every
+non-anchor and the leaf’s own valid log receipts. A path-only fallback
+would make missing status indistinguishable from good status.
+
+The first implementation accepts one pinned CT revision and bounded
+P-256 issuer lists. A missing issuer blocks its path. An expired entry
+invalidates the snapshot. The data source and wider issuer support are
+still needed before the reusable app can connect.

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.60.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.61 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -335,10 +335,10 @@ any page data. Ayan accepted this for both roles. Public loading and
 every permission stay as they were. The unshipped network child installs the
 same limits before it opens evidence, claims sockets or reads a request.
 
-Join the address bar to the page session only in the separate
-[trial app](docs/decisions/244-live-path-app.md). The ordinary browser and the
-Open File package contain neither the session nor a service and refuse every
-web address.
+The [reusable Mac browser](docs/decisions/311-reusable-https.md) accepts
+ordinary public HTTPS addresses in the address bar. Test public sites without
+per-site approval. The one-page trial is complete. Until the reusable path is
+connected, the bundled reader and Open File package stay offline.
 
 - Send only a public HTTPS address to the session. Leave all other text to
   the bundled reader. Keep the committed page, address, title and history
@@ -352,28 +352,12 @@ web address.
   one frame cannot hold, and once for a page whose dense frame fails. Say so
   in the window. Never raise a ceiling for sharpness.
 - Never record, save, bookmark or reopen a web page, with or without consent.
-- Keep all ordinary and test builds offline. On 2026-12-27 Ayan
-  [approved preparing and signing](docs/decisions/301-trial-signing-consent.md)
-  the one-page trial after all other prerequisites pass. Only its broker
-  service may receive the outbound grant. Require the exact page and
-  complete reviewed evidence. [Ayan's December 28 instruction](docs/trial-day.md#operator)
-  permits the operator to confirm the same approved test page on his
-  behalf after diagnosis, correction, review and full verification.
-  Check the exact commit, signed build and time. Keep the terminal
-  confirmation. Spend the sole document opening before dispatch,
-  including on failure or cancellation. Refuse retries, reloads and
-  second submissions across windows. Retire each build after use.
-  On anything unexpected stop immediately, close the trial and alert
-  Ayan. A different site still requires his explicit approval.
-  Use the [full SHA-256 of the app CodeDirectory](docs/decisions/278-trial-identity.md)
-  in the reviewed record and at the terminal. Match the short CDHash
-  to its prefix, retain every child pin, and recheck the signed bundle
-  and the exact digest after manual confirmation before spending the load.
-  Collect a [signed inventory](docs/decisions/279-trial-inventory.md)
-  for the network variant. Distinguish the offline check build from the
-  final one-page build. Bind the five signed arm64 files, direct system
-  imports and exact renderer module to the source tree, lock digest and
-  tool versions. Keep the record free of personal and publisher data.
+- Only the signed sandboxed broker may have the outbound grant. Retain
+  signature, child identity, permission and resource checks. Use a reusable
+  signed app without a terminal confirmation or single-load limit. Stop
+  and alert Ayan immediately on suspicious behavior. Resolve ordinary test
+  failures without weakening protections. Run focused checks as work proceeds
+  and the full suites before merging to main.
 
 For the separate [offline launch study](docs/contracts/isolation.md#renderer-isolation-and-ipc),
 require both XPC directions to enforce the local build's signing identities
@@ -1300,9 +1284,12 @@ before public loading. This approval does not open the gate.
   65,535 bytes, the list to 16 entries and the log set to 512 logs. Refuse
   malformed structures. Give no credit to repeated, future, unknown or
   ineligible entries. It may only veto. Require a log set marked as
-  verified and less than seven days from its fetch. Only unit tests can
-  construct that mark in an ordinary build. Ayan accepted this unaudited
-  code for one live load as a refusal only. Webpki keeps the trust decision.
+  verified and less than seven days from its fetch. Webpki keeps the trust
+  decision. The browser may share immutable issuer status and a pinned log
+  snapshot across addresses. Check the requested DNS name, verified path,
+  status of every non-anchor, log receipts and clock on every handshake.
+  Missing coverage refuses the connection. A page cannot supply the snapshot.
+  The following single-use rules describe only the retired trial.
   The [trial evidence bundle](docs/decisions/240-trial-evidence.md) may add
   one more mark behind a feature and a compiler flag selected together
   only by the locked trial recipe.
@@ -1353,13 +1340,15 @@ before public loading. This approval does not open the gate.
   as an additional status and CT veto on synthetic or historical public
   certificates. Disable fetching before evaluation. No keychain changes,
   public connections or production integration.
-  Only the separate [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
+  The broker may refresh authenticated security data independently of
+  page requests. Do not send browsing history or fetch peer-selected URLs.
+  Preserve the publisher limits, rollback checks and signed expiry below.
+  For the retired trial, the [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
   and [one pinned sister issuer](docs/decisions/258-first-load-answers.md#sister-issuers) of ECDSA 256 M01 to M04, and Apple's
   CT log list and verification materials. M02 has no pin yet and stays refused. Before a trial read only certificates and
   headers of the candidate site, and only from the Mac. Fetch no page
-  contents from anywhere without asking him. Follow the [trial runbook](docs/trial-day.md),
-  which stops unless every step matches.
+  contents in the maintenance tool. The [trial runbook](docs/trial-day.md) is historical.
   At most one refresh in 24 hours, with [one owner-approved retry](docs/decisions/302-m01-scope.md)
   of the failed M01 attempt at 2026-12-28 04:04:18 UTC after review,
   verification and merge. Consume the exception before any download.
@@ -1399,7 +1388,7 @@ before public loading. This approval does not open the gate.
   redirects, require fresh authenticated revocation status for every
   non-anchor and authenticated CT for the same verified path at that
   checked moment. Missing evidence must end the handshake without a
-  session or GET. Neither source is available in an ordinary build. Preserve
+  session or GET. Keep the broker offline until it receives verified data. Preserve
   the separate controlled Mozilla and explicit fixture policies.
   Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
@@ -1862,6 +1851,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.61 | 2026-12-28 | [Reusable HTTPS](docs/progress.md#reusable-https) separates site identity from issuer status after the first live page (M4, A03, F03, S01–S04). |
 | 1.60.1 | 2026-12-28 | [Tab switch scroll stability](docs/progress.md#tab-switch-scroll-stability) preserves the reading position across an outgoing notice layout (M2, B01–B03, B5, B13, D01, V01). |
 | 1.60 | 2026-12-28 | [Trial DNS and single submission](docs/progress.md#trial-dns-and-single-submission) requires explicit negative DNS answers and limits the reviewed trial to one document across all windows (M4, F02–F03, A03, S01–S04, V01–V04). |
 | 1.59 | 2026-12-28 | [Trust fixture layout](docs/progress.md#trust-fixture-layout) keeps the pinned historical root at its repository path in both temporary TLS workspaces (M4, F03, S04, V01–V04). |

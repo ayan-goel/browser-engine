@@ -1,5 +1,5 @@
 use super::{
-    Identity, Moment,
+    Identity, Moment, Policy,
     transparency::{self, Evidence, Failure, Snapshot},
 };
 use crate::Error as TlsError;
@@ -16,12 +16,11 @@ pub(super) enum Refusal {
     Certificate(Error),
     Clock,
     Name,
-    /// No reviewed log set was supplied. Ordinary builds always stop here.
+    /// No reviewed log set was supplied.
     MissingTransparency,
     Transparency(Failure),
-    /// The compiled bundle failed its own checks at the point of use.
-    #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
-    Evidence(super::trial::Refusal),
+    /// The issuer or log data failed its checks at the point of use.
+    Evidence(super::signed::Refusal),
 }
 
 impl From<Refusal> for TlsError {
@@ -32,18 +31,18 @@ impl From<Refusal> for TlsError {
             | Refusal::Certificate(_)
             | Refusal::MissingTransparency
             | Refusal::Transparency(_) => Self::Certificate,
-            #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
             Refusal::Evidence(_) => Self::Certificate,
         }
     }
 }
 
 /// Both strict revocation status and embedded transparency held for one path.
-/// INVARIANT: The evidence needs a reviewed log set, which has no constructor
-/// in an ordinary build. No peer data or test observation can stand in for it.
+/// INVARIANT: Only the independent security data source may supply logs.
+/// No peer data or test observation can stand in for it.
 #[derive(Debug)]
-#[cfg_attr(test, expect(dead_code, reason = "Holding the evidence is the proof."))]
-pub(super) struct PublicAdmission(Evidence);
+pub(super) struct PublicAdmission {
+    _evidence: Evidence,
+}
 
 impl Identity {
     pub(super) fn admit(
@@ -51,19 +50,20 @@ impl Identity {
         cert: &EndEntityCert<'_>,
         intermediates: &[CertificateDer<'_>],
     ) -> Result<(), Refusal> {
-        #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
-        if let Some(trial) = &self.trial {
-            return trial.admit(self, cert, intermediates);
-        }
-        if let Some(at) = self.public_at {
-            // No authenticated issuer corpus or log set ships. Never substitute
-            // a list from Certificate, the OS or the synthetic review.
-            self.public_admission(cert, intermediates, at, &[], None)?;
-        } else {
-            let now = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_err(|_| Refusal::Clock)?;
-            self.verify_server(cert, intermediates, UnixTime::since_unix_epoch(now), None)?;
+        match &self.policy {
+            #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+            Policy::Trial(trial) => return trial.admit(self, cert, intermediates),
+            Policy::Browser(data) => return data.admit(self, cert, intermediates),
+            Policy::Public(at) => {
+                // No snapshot. Never substitute a list from the peer or the OS.
+                self.public_admission(cert, intermediates, *at, &[], None)?;
+            }
+            Policy::Controlled => {
+                let now = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_err(|_| Refusal::Clock)?;
+                self.verify_server(cert, intermediates, UnixTime::since_unix_epoch(now), None)?;
+            }
         }
         Ok(())
     }
@@ -93,7 +93,9 @@ impl Identity {
         // the path that already passed every other rule at the same moment.
         let logs = logs.ok_or(Refusal::MissingTransparency)?;
         transparency::verify(cert.der().as_ref(), &issuer, logs, at)
-            .map(PublicAdmission)
+            .map(|evidence| PublicAdmission {
+                _evidence: evidence,
+            })
             .map_err(Refusal::Transparency)
     }
 
@@ -131,8 +133,11 @@ impl Identity {
     /// Each rule here may only refuse a path that webpki already built.
     fn veto(&self, path: &VerifiedPath<'_>) -> Result<(), Error> {
         #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
-        if let Some(trial) = &self.trial {
+        if let Policy::Trial(trial) = &self.policy {
             trial.covers(path)?;
+        }
+        if let Policy::Browser(browser) = &self.policy {
+            browser.covers(path)?;
         }
         self.status.check(path)
     }

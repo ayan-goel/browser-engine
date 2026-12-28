@@ -61,15 +61,15 @@ fn scoped_material_requires_m01_and_the_reviewed_origin_and_path() {
     let mut material = Approved::new().material();
     material.host = "valid.rootca3.demo.amazontrust.com";
     material.path = "/";
-    assert!(!super::super::scope::approved(&material));
+    assert!(!material.approved_scope());
     material.issuers[1].certificate_sha256 =
         pin(include_bytes!("../../../../tests/issuers/e2m01.der"));
-    assert!(super::super::scope::approved(&material));
+    assert!(material.approved_scope());
     material.host = "other.test";
-    assert!(!super::super::scope::approved(&material));
+    assert!(!material.approved_scope());
     material.host = "valid.rootca3.demo.amazontrust.com";
     material.path = "/other";
-    assert!(!super::super::scope::approved(&material));
+    assert!(!material.approved_scope());
 }
 
 #[test]

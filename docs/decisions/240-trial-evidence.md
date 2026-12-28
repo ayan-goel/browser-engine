@@ -1,5 +1,7 @@
 # 240 · Read the CT list and carry one day's evidence for one page
 
+The trial is complete. [ADR 311](311-reusable-https.md) replaces the single-page process for the browser.
+
 **2026-12-24 · M4 · F03, S03–S04 · Offline component, empty bundle, no recipe**
 
 Since 2026-12-26 [ADR 258](258-first-load-answers.md) counts a revocation list until its
@@ -79,7 +81,7 @@ again when the server's certificate arrives.
 
 1. Compare all five digests before parsing anything.
 2. Read the list. Refuse a version below either floor.
-3. Verify each [CRL's signature](../../crates/tls/src/certificate/trial/crl.rs)
+3. Verify each [CRL's signature](../../crates/tls/src/certificate/signed/crl.rs)
    with the pinned issuer's key, then its issuer name, number and dates. webpki
    discards the issue time and the number, so our code reads them. Accept
    only version 2 lists signed with P-256 and SHA-256 that carry exactly a

@@ -1,5 +1,7 @@
 # 309 · One document per reviewed attempt
 
+The trial is complete. [ADR 311](311-reusable-https.md) replaces the single-page process for the browser.
+
 **2026-12-28 · M4 · A03, F02–F03, S01–S04, V01–V04**
 
 The [operator instruction](../trial-day.md#operator) replaces personal

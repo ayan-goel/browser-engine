@@ -99,3 +99,23 @@ fn public_hops_never_release_a_session_for_path_and_name_alone() {
         );
     }
 }
+
+#[test]
+fn one_snapshot_authenticates_independent_tls_sessions() {
+    let site = crate::certificate::Site::new();
+    let data = site.trust();
+    for host in ["one.test", "two.test"] {
+        let (leaf, issuer, root) = site.peer(host);
+        let connect = |name| {
+            exchange_chain(
+                name,
+                vec![leaf.cert.der().clone(), issuer.clone()],
+                &leaf.key_pair,
+                root,
+                Trust::Browser(data.clone()),
+            )
+        };
+        connect(host).unwrap();
+        assert_eq!(connect("wrong.test").err(), Some(Error::Name));
+    }
+}

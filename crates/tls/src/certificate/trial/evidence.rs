@@ -66,11 +66,7 @@ impl Evidence {
             return Err(Refusal::Stale);
         }
         for (status, fetched) in self.status.iter().zip(self.listed) {
-            // ADR 258: an issuer's list counts until its own signed expiry,
-            // but only as a copy that we fetched within the last day.
-            if now < status.issued || now >= status.expires || !within(fetched, DAY) {
-                return Err(Refusal::Issued);
-            }
+            status.fresh(fetched, now)?;
         }
         Ok(())
     }

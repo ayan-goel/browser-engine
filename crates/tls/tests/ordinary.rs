@@ -1,20 +1,25 @@
 //! Links the library as the broker does, without its unit-test code.
 use tls::{Error, Handshake, Moment, Trust};
 
-/// Without both switches this match must be complete. If an ordinary build
-/// ever gains a way to supply evidence, this file stops compiling.
+/// Keep the one-page variant out of normal builds. Require explicit review
+/// of any new trust source by keeping this match exhaustive.
 #[cfg(not(all(feature = "trial-evidence", trial_evidence)))]
 fn source(trust: &Trust<'_>) -> &'static str {
     match trust {
         Trust::Explicit(_) => "explicit",
         Trust::Mozilla => "mozilla",
         Trust::Public(_) => "public",
+        Trust::Browser(_) => "verified snapshot",
     }
 }
 
 #[cfg(not(all(feature = "trial-evidence", trial_evidence)))]
 #[test]
-fn an_ordinary_build_offers_no_evidence() {
+fn an_ordinary_build_has_no_compiled_bundle_or_default_snapshot() {
+    assert_eq!(
+        tls::BrowserTrust::load(b"{}", 0, &[]).err(),
+        Some(Error::Certificate)
+    );
     assert_eq!(source(&Trust::Mozilla), "mozilla");
 }
 

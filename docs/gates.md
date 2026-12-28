@@ -191,6 +191,10 @@ host denials and production launch verification open.
 
 ## M4 · Static browsing
 
+The [first signed live page](progress.md#reusable-https) passed after the
+DNS fix. General browsing still needs the reusable broker and navigation
+checks across sites.
+
 The [signed offline broker](verification/network.md#signed-offline-broker)
 checks a separate sandboxed service, identity mismatches and fixed HTML,
 CSS and image receipts. [Service access checks](progress/2026-12-22-services.md#signed-image-receipts-and-access-checks)
