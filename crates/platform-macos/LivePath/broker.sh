@@ -52,9 +52,10 @@ case "$child" in
             # Isolate the private inputs and all objects that embed them.
             # The temporary tree disappears after sealing the worker.
             build_dir="$work/build"
-            python3 -IB maintenance/trial/seed.py "$work/seed"
+            python3 -IB maintenance/trial/seed.py "$work/seed" "$work/roots"
             cargo run --quiet --release --locked --offline -p tls --example verify-seed < "$work/seed"
-            BROWSER_SECURITY_DATA="$work/seed" RUSTFLAGS='--cfg network_child --cfg browser_seed' \
+            BROWSER_SECURITY_DATA="$work/seed" BROWSER_PUBLISHER_ROOTS="$work/roots" \
+                RUSTFLAGS='--cfg network_child --cfg browser_seed' \
                 cargo build --locked --offline --release --target-dir "$build_dir" \
                 -p broker --bin network-broker --features network-child
         elif test "$mode" = --live-trial; then

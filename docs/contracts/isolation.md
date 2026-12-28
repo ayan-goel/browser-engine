@@ -400,3 +400,15 @@ and deadline independently. Any status except PageAccepted clears the slot.
 An empty list has count zero and a null pointer. Free a result using its
 original pointer exactly once, after the last use of any field. Null frees
 are harmless.
+
+## Publisher files
+
+The signed broker service starts the pinned worker suspended in a separate
+maintenance mode. Only after confirming its identity may the service send
+`SU`, version 1, a file kind (1 logs, 2 schema, 3 policy, 4 revocations)
+and 32 bytes of issuer fingerprint (zero outside kind 4). Unknown fields
+and unsupported issuers fail. The reply echoes the exact 36 bytes, followed
+by a big-endian u32 size, up to 4 MiB of file data and EOF. Zero means
+failure. Require the same running image, a successful terminal wait and
+ordinary CPU and memory limits before checking the file independently.
+There is no URL, document ID or user-provided HTTP data in the request.

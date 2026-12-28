@@ -28,6 +28,19 @@ pub(super) struct Child {
 /// A held child is suspended before its first instruction. It gets only its
 /// two pipes, null stderr and the numbers of its document until confirmed.
 pub(super) fn spawn(executable: &Path, id: Id, held: bool) -> io::Result<Child> {
+    launch(executable, id, held, c"--child")
+}
+
+pub(super) fn maintenance(executable: &Path, id: Id) -> io::Result<Child> {
+    launch(executable, id, true, c"--security")
+}
+
+fn launch(
+    executable: &Path,
+    id: Id,
+    held: bool,
+    mode: &'static std::ffi::CStr,
+) -> io::Result<Child> {
     #[cfg(test)]
     let _guard = PIPE_OBSERVATION.lock().unwrap();
     if held && !process::owns_wait() {
@@ -38,7 +51,7 @@ pub(super) fn spawn(executable: &Path, id: Id, held: bool) -> io::Result<Child> 
     let document = CString::new(id.document.to_string())?;
     let argv = [
         path.as_ptr().cast_mut(),
-        c"--child".as_ptr().cast_mut(),
+        mode.as_ptr().cast_mut(),
         tab.as_ptr().cast_mut(),
         document.as_ptr().cast_mut(),
         null_mut(),

@@ -23,6 +23,8 @@ mod lookup;
 mod tests;
 #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 mod trial;
+#[cfg(any(test, browser_seed))]
+mod update;
 
 /// Printed on a refused launch. The build guard searches finished artifacts
 /// for these bytes, so keep them reachable from `main`.
@@ -173,13 +175,21 @@ fn admit(args: &[String], limit: impl FnOnce() -> bool) -> Option<[u64; 2]> {
 /// on the command line and everything else over the private pipes.
 pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     let args: Vec<_> = args.collect();
-    let ids = admit(&args, ipc::guard::install);
+    #[cfg(browser_seed)]
+    let maintenance = args == ["--security", "1", "1"];
+    #[cfg(not(browser_seed))]
+    let maintenance = false;
+    // A maintenance worker has a separate, fixed launch shape. It still
+    // installs every ordinary limit before it can claim a socket.
+    let ids = if maintenance {
+        ipc::guard::install().then_some([1, 1])
+    } else {
+        admit(&args, ipc::guard::install)
+    };
     let Some(ids) = ids else {
         eprintln!("{MARK}: start this only from the broker service");
         return ExitCode::FAILURE;
     };
-    #[cfg(browser_seed)]
-    let data = browser::startup();
     // Open the bundle before claiming sockets. A trial child without fresh,
     // reviewed evidence ends here and can reach nothing.
     #[cfg(all(feature = "trial-evidence", trial_evidence))]
@@ -197,15 +207,23 @@ pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     let mut sockets = Sockets::new(authority, &stopped);
     let (input, output) = (stdin.lock(), io::stdout().lock());
     #[cfg(browser_seed)]
-    let served = browser::serve(
-        ids,
-        input,
-        output,
-        &stopped,
-        SystemTime::now,
-        data,
-        &mut sockets,
-    );
+    let served = if maintenance {
+        let roots = include_bytes!(env!("BROWSER_PUBLISHER_ROOTS"));
+        ipc::respond(input, output, |file| {
+            update::fetch(file, roots, &stopped, &mut sockets)
+        })
+    } else {
+        let data = browser::startup();
+        browser::serve(
+            ids,
+            input,
+            output,
+            &stopped,
+            SystemTime::now,
+            data,
+            &mut sockets,
+        )
+    };
     #[cfg(not(any(browser_seed, all(feature = "trial-evidence", trial_evidence))))]
     let served = serve(ids, input, output, &stopped, SystemTime::now, &mut sockets);
     #[cfg(all(feature = "trial-evidence", trial_evidence))]

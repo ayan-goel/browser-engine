@@ -25,10 +25,12 @@ impl Update {
     pub fn start(
         file: SecurityFile,
         roots: &[u8],
-        answers: &[IpAddr],
+        resolve: impl FnOnce(&str) -> Result<Vec<IpAddr>, Error>,
     ) -> Result<(Self, Vec<u8>), Error> {
-        let peer = select(file, answers)?;
+        // A missing system bundle, invalid clock or unknown file must
+        // stop before a DNS request or any socket operation.
         let (tls, hello) = Publisher::start(file, roots)?;
+        let peer = select(file, &resolve(Self::host(file)?)?)?;
         Ok((
             Self {
                 peer,

@@ -43,6 +43,11 @@ then sends one fixed GET. Its caller can neither write an arbitrary
 request nor acquire a session. Only bounded files reach the independent
 pin or signature checks. Never use this path for a page.
 
+[Dedicated file workers](../contracts/isolation.md#publisher-files) use the
+same verified launch as page workers. Keeping the protocols separate costs
+a fresh process per file but makes a page instruction invalid on an update
+pipe. The worker has no file-write allowance. Only the service publishes.
+
 The browser accepts one pinned CT revision and bounded issuer lists.
 Use the same webpki algorithm set for CRLs and certificate paths to
 avoid a separate signature policy drifting from the path verifier.

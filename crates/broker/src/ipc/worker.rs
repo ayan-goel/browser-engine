@@ -1,3 +1,4 @@
+pub(super) mod update;
 use super::launch::{self, Child, Confirm};
 use super::wire::Id;
 use super::{Contract, Delivery, Error, Subresource};

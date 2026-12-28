@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from bundle import agrees
 from issuers import _PINS, check_crl
-from publishers import digest
+from publishers import ROOTS, digest, system_roots
 from review import APPROVED, held
 from snapshots import restore
 from state import Refused, Store
@@ -45,8 +45,8 @@ def encode(state, receipt, clock, policies, verify):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.platform != "darwin":
-        raise SystemExit("Expected a private output file on macOS")
+    if len(sys.argv) != 3 or sys.platform != "darwin":
+        raise SystemExit("Expected two private output files on macOS")
     os.umask(0o077)
     library = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library"
     folder = library / "BrowserEngineTrialEvidence"
@@ -58,6 +58,11 @@ def main():
         raw = encode(state, receipt.read_text(), lambda: int(time.time()), APPROVED, check_crl)
     # The build creates a fresh private directory. Never follow a symlink
     # or overwrite the last successful input when a new import fails.
+    # Seal a copy of the OS trust bundle so the network worker never
+    # needs permission to open an arbitrary file outside its sandbox.
+    roots = system_roots(ROOTS)
+    with open(sys.argv[2], "xb") as output:
+        output.write(roots)
     with open(sys.argv[1], "xb") as output:
         output.write(raw)
 

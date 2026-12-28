@@ -59,7 +59,10 @@ def system_roots(path):
         meta = os.fstat(fd)
         if meta.st_uid != 0 or not stat.S_ISREG(meta.st_mode) or meta.st_mode & 0o022:
             raise Refused("root bundle is not system owned")
-        return file.read(LIMIT)
+        roots = file.read(LIMIT + 1)
+        if not 0 < len(roots) <= LIMIT or len(roots) != meta.st_size:
+            raise Refused("incomplete or oversized root bundle")
+        return roots
 
 
 def verified_context(bundle):

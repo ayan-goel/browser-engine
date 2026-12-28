@@ -9,6 +9,18 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Maintenance workers
+
+**2026-12-28 · Revision 1.64.1 · M4 · F02–F03, S01–S04**
+
+Each fixed security file travels through a separate confirmed worker.
+The service compares the echoed identity and checks the worker's exit
+and resource use before accepting any bytes. Synthetic tests rejected
+a changed address, cancellation and a message for another role. Each of
+four malformed launch cases returned no data and made no network calls.
+Both worker profiles and 87 maintenance tests passed. No live
+update has run. The service still needs to schedule the transaction.
+
 ## Publisher connections
 
 **2026-12-28 · Revision 1.64 · M4 · F02–F03, S03–S04**
