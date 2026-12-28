@@ -73,7 +73,7 @@ signed deadlines or 24 hours from each fetch, whichever comes first.
 | --- | --- | --- |
 | 22 | Settle the macOS and Rust versions. We [stay on Rust 1.88.0](decisions/251-rust.md), since newer ones build some safe code wrongly. The Mac's 27.2.1 was [behind 27.3.1](decisions/105-audit-scope.md#signed-build-and-closure), and updating it is Ayan's choice | Done |
 | 23 | Finish the [self-audit](self-audit.md) on that source, toolchain and signed build. The second pass closed four boundaries offline. The rest needs the final build | Offline, then trial day |
-| 24 | Repeat the signed denial, stop and recovery checks on that build | Offline |
+| 24 | Repeat the signed denial, stop, [broker release](decisions/305-confirmed-release.md) and recovery checks on that build | Offline |
 
 ## 5. Trial day
 

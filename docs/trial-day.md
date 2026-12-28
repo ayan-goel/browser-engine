@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-28 · Revision 1.56 · M4 · Batch 2 verified, retry spent, preparation still blocked**
+**2026-12-28 · Revision 1.57 · M4 · Batch 2 verified, retry spent, preparation still blocked**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -23,9 +23,9 @@ reviewed commit.
 
 | Open | Why it stops the trial |
 | --- | --- |
-| Trial-day trust comparison | The [new denials passed](self-audit.md#december-28-offline-review). The [patched reader passed offline](progress.md#ct-schema-identity-and-state-revisions). Finish both suites and review before preparing a candidate |
+| Trial-day trust comparison | The [new denials passed](self-audit.md#december-28-offline-review). The [patched reader passed offline](progress.md#ct-schema-identity-and-state-revisions). Repeat the comparison on the final candidate |
 | The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
-| Self-audit, versions and signed checks | Items 4, 5 and 21 to 24 |
+| Self-audit, versions and signed checks | Items 4, 5 and 21 to 24, including the [broker release correction](self-audit.md#broker-release-review) |
 
 Never let these happen, whatever a step says:
 

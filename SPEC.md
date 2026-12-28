@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.56 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.57 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -344,6 +344,8 @@ web address.
   until the replacement commits.
 - Stop, Close and a new address retire a load at once. No later answer may
   change the tab. Require the broker child's confirmed end before any pixel.
+  Bind that result to the tab and document through repaint. A negative
+  or missing result must not send a raster request or replace the page.
 - Draw pages at the window's [real density](docs/decisions/249-crisp-pages.md),
   counted in frame pixels under the same ceilings. Lower it for a window that
   one frame cannot hold, and once for a page whose dense frame fails. Say so
@@ -1850,6 +1852,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.57 | 2026-12-28 | [Confirmed broker release](docs/progress.md#confirmed-broker-release) requires a successful cleanup result for the same document before requesting its first or later pixels (M4, A03, S02–S03, N01–N02, V01). |
 | 1.56 | 2026-12-28 | [CT schema identity and state revisions](docs/progress.md#ct-schema-identity-and-state-revisions) bind the list to the reviewed schema and reject impossible transition versions (M4, F03, S04, V01–V04). |
 | 1.55.1 | 2026-12-28 | [Offline trial review](docs/progress.md#offline-trial-review) confirms the new exclusions on both platforms and records the CT reader refusal before preparation (M4, F03, S04, V01–V04). |
 | 1.55 | 2026-12-28 | [Certificate exclusion refresh](docs/progress.md#certificate-exclusion-refresh) adds three revoked intermediates and verifies every previous denial remains (M4, F03, S04, V01–V04). |

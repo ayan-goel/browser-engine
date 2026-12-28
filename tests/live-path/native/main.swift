@@ -1,6 +1,6 @@
 import AppKit
 
-// Usage: Browser --pages | --refusals | --limits | --stops | --records | --control
+// Usage: Browser --pages | --refusals | --limits | --stops | --records | --release | --control
 //        Browser --sockets | --access
 // Windows stay unordered, so nothing appears or takes focus.
 final class ReaderApp: NSObject, NSApplicationDelegate {
@@ -18,6 +18,7 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 Task { @MainActor in
     do {
         switch arguments {
+        case ["--release"]: try await ReleaseChecks().run()
         case ["--pages"]: try await PageChecks().run()
         case ["--refusals"]: try await RefusalChecks().run()
         case ["--limits"]: try await LimitChecks().run()

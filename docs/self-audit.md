@@ -10,6 +10,22 @@ last committed frame and availability. The [acceptance criteria](gates.md#person
 apply to a specific build. This first pass covers source and offline
 controls, with earlier target evidence identified separately.
 
+## Broker release review
+
+At `23dae68b`, the [reference driver](../crates/platform-macos/Pages/Driver.swift)
+checked both the wait and the result. The [trial app](../crates/platform-macos/LivePath/LiveHub.swift)
+waited only for completion. A negative answer retired the broker but
+still allowed a queued raster to run. In an offline signed window,
+withholding confirmation changed the title and address. That violates
+A03 and blocks preparation.
+
+[The correction](decisions/305-confirmed-release.md) preserves the
+result through every band of the same document. Review the client’s
+single completion, the session's globally unique document numbers,
+the off-main wait and the cancellation of old tickets together.
+Require the [release regression](verification/shell.md#trial-app-checks)
+and the complete signed checks before relying on this path.
+
 ## December 28 offline review
 
 Reviewed `64df42b5` after [the exclusion update](decisions/303-ccadb-december.md).

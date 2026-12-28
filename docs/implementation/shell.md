@@ -223,7 +223,7 @@ defines `LIVE_PATH`. Without it the shared host files compile as before.
 | Part | Job |
 | --- | --- |
 | [LiveTab](../../crates/platform-macos/LivePath/LiveTab.swift) | One tab's session, on the main thread. Joins its state with the bundled reader's frame |
-| [LiveHub](../../crates/platform-macos/LivePath/LiveHub.swift) | The one broker client and renderer client, call order, leases and confirmed releases |
+| [LiveHub](../../crates/platform-macos/LivePath/LiveHub.swift) | The one broker client and renderer client, call order, leases and [document-specific release results](../decisions/305-confirmed-release.md) |
 | [LivePage](../../crates/platform-macos/LivePath/LivePage.swift) | Checked frames of the committed page, scroll and clicks |
 | [LiveFailure](../../crates/platform-macos/LivePath/LiveFailure.swift) | The browser's words for each reason |
 | [Bridge](../../crates/platform-macos/LivePath/bridge.rs) | One Rust archive and the address decision |

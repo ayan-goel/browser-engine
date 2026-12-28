@@ -820,6 +820,7 @@ builds three variants, inspects all five programs of each and then requires:
 | Limits | 64 KiB of HTML and of CSS and 64 parts load. A picture past 1 MiB, or past what the page has left, is omitted and the next one still loads. A 65th picture is left out and never asked for. The services survive |
 | Stop and close | At the document, at an image and at 40 moments of a short load. The child is gone within 2 s and no late page appears |
 | Records | With consent on, only the bundled page is recorded. No live address or title in the records or container |
+| Release | [Withhold a positive shutdown receipt](../../tests/live-path/native/ReleaseChecks.swift) after the real child ends. Require one refused raster, unchanged page, title and history, a visible notice, no second request, a retired broker and no receipts left after close |
 | Control | One unplanned request ends the child and every later load |
 | Real child | A reserved name fails at the lookup, twice, with a clean end and usage |
 | Probe | Six refusals in the child's place, with a listener that hears nothing |

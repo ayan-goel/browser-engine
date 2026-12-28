@@ -37,6 +37,8 @@ services** for all windows, because the renderer needs rising numbers across
 tabs and the broker needs its global limits. It releases the broker child
 before asking for the first pixels, as [ADR 096](096-signed-pages.md) requires.
 An unconfirmed release closes the broker until the app is reopened.
+[ADR 305](305-confirmed-release.md) also requires a positive result
+for that document before the painting queue may ask for any pixels.
 
 **Crossing between the halves starts a new history.** Back from the first web
 page does not return to a bundled page, and a bundled page opened from a web

@@ -87,7 +87,7 @@ for variant in ("replies", "sockets"):
 if INVENTORY:
     before = inventory.capture(tree)
 # Each part starts its own app, so none inherits another's services.
-for part in ("--pages", "--refusals", "--limits", "--stops", "--records", "--control"):
+for part in ("--pages", "--refusals", "--limits", "--stops", "--records", "--release", "--control"):
     run("replies", part, 120)
 run("sockets", "--sockets", 60)
 if INVENTORY:

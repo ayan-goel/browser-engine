@@ -8,6 +8,31 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Confirmed broker release
+
+**2026-12-28 · Revision 1.57 · M4 · A03, S02–S03, N01–N02, V01**
+
+The CT changes at `23dae68b` passed 1,872 Linux and 1,935 Mac Rust
+checks, none ignored. Linux also passed 44 reserved worker and 25
+local-file cases. The two single-switch tests passed separately.
+With both CT switches, 256 tests passed with no evidence compiled in.
+The release broker passed 99 checks. All 39 Mac stages passed.
+The five-role signed offline inventory matched the tree, lock and
+renderer. Both Python modes passed 84 maintenance tests. The saved
+snapshot, receipt, signatures and M01 point still matched after merge.
+
+The next [source review](self-audit.md#broker-release-review) found
+that the painting queue waited for broker shutdown but never checked
+its result. A signed offline test on the same source withheld the
+positive reply after the real child ended. The replacement page
+appeared. [ADR 305](decisions/305-confirmed-release.md) retains a
+per-document result so later redraws must meet the same rule.
+
+The focused signed test then kept the earlier page, reported failure
+without changing history, refused a later load and released the last
+receipt on close. Full verification of this correction is pending.
+No publisher refresh, network grant or public load.
+
 ## CT schema identity and state revisions
 
 **2026-12-28 · Revision 1.56 · M4 · F03, S04, V01–V04**
