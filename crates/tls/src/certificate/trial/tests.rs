@@ -20,6 +20,7 @@ mod bundle;
 mod clock;
 mod coverage;
 mod lists;
+mod scope;
 
 thread_local! {
     // Each test runs on its own thread, so these never mix.

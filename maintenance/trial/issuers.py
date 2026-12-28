@@ -8,8 +8,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 if __package__:
+    from . import scope
     from .crl_time import SignedRefusal, checked_dates
 else:
+    import scope
     from crl_time import SignedRefusal, checked_dates
 
 
@@ -157,8 +159,8 @@ def _shape(report):
     return dict(sorted(counts.items())[:12])
 
 
-def _metadata(report, now, subject, key, start):
-    lines = [line.strip() for line in report.splitlines()]
+def _metadata(report, now, subject, key, start, users=None):
+    lines = scope.check_display([line.strip() for line in report.splitlines()], users)
     number = re.fullmatch(r"crlNumber=0x([0-9A-F]{1,40})", lines[0])
     if not number or lines[1:5] != [
         "Certificate Revocation List (CRL):", "Version 2 (0x1)", _ALGORITHM, "Issuer: " + subject,
@@ -172,8 +174,8 @@ def _metadata(report, now, subject, key, start):
     if not start <= issued <= now < expires:
         raise ValueError("CRL outside freshness window")
 
-    # INVARIANT: only a direct list with exactly these two noncritical
-    # extensions may pass. A partition or delta cannot establish coverage.
+    # After matching any reviewed IDP, exactly these two noncritical
+    # extensions must remain. No delta or other scope is supported.
     extensions = dict(zip(lines[8:12:2], lines[9:12:2]))
     if lines[7] != "CRL extensions:" or extensions != {
         "X509v3 Authority Key Identifier:": key, "X509v3 CRL Number:": str(number),
@@ -206,7 +208,10 @@ def check_crl(role: str, raw: bytes, now: int) -> dict:
         issued, expires = checked_dates(concise, subject, start, now)
         report = _report(raw)
         try:
-            metadata = _metadata(report, now, subject, key, start)
+            users = scope.check_list(raw, role)
+            metadata = _metadata(report, now, subject, key, start, users)
+            if users is not None:
+                metadata["requires_leaf"] = True
         except (ValueError, LookupError, OverflowError) as error:
             # A refused list is discarded, so say now what it was made of.
             raise SignedRefusal(f"profile {_shape(report)}", issued, expires) from error

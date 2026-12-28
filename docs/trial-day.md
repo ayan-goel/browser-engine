@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-27 · Revision 1.53 · M4 · Batch 1 done, batch 2 allowed**
+**2026-12-27 · Revision 1.54 · M4 · Batch 2 refused, one conditional M01 retry**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -9,6 +9,8 @@ It approves nothing. [First load](first-load.md) explains why each item exists.
 else, including a warning, a missing line or doubt, stop. Do not retry, edit
 a check, clear the record or try another address. Keep the output, change
 nothing and report it. A failed batch still uses up its 24 hours.
+The [one M01 retry](#one-m01-retry) is the sole exception for a
+specific earlier failure. It cannot itself be retried.
 
 [Ayan approved preparing and signing](decisions/301-trial-signing-consent.md)
 once the other prerequisites pass. This does not clear the stop below
@@ -56,7 +58,7 @@ Expect exactly `same`. Stop if any file is listed.
 shasum -a 256 -c crates/tls/tests/issuers/SHA256SUMS tests/ct-reference/SHA256SUMS
 ```
 
-Expect `Ran 74 tests`, then `OK`, then four lines ending in `: OK`.
+Expect `Ran 83 tests`, then `OK`, then four lines ending in `: OK`.
 
 **3. Private record and daily limit.** This prints no evidence.
 
@@ -68,7 +70,7 @@ print("snapshots",len(r["snapshots"]),"due",time.time()-r["attempt"]>=86400)'
 ```
 
 Expect `record.json`, a line starting `drwx------`, the line `-rw------- 1`
-and `snapshots 0 due True`. From the second batch on, `apple_policy.md` and
+and `snapshots 0 due True`. For the one authorized retry use the exact alternative in the retry section below. From the second batch on, `apple_policy.md` and
 `schema.json` are listed too. Stop on any other file, permission or count.
 
 **4. Clock.** Run `date -u` and compare it with a phone. Stop if they differ
@@ -87,7 +89,8 @@ awk -v d="$D" '/BEGIN CERT/{n++; p=1} p{print > (d "/" n ".pem")} /END CERT/{p=0
 grep -E '^(Verif|ALPN|New,)' "$D/out"
 for n in 1 2; do "$O" x509 -in "$D/$n.pem" -outform DER | shasum -a 256; done
 "$O" x509 -in "$D/1.pem" -noout -dates -ext crlDistributionPoints | sed 's/ *$//'
-rm -rf "$D"
+# For ordinary batches only, remove the temporary directory here.
+# Keep it for the one M01 retry until its scope check and receipt.
 ```
 
 Expect, in order:
@@ -207,6 +210,48 @@ print("snapshots",len(s)); print("minutes left",int(min(ends)-time.time())//60)'
 
 Expect `snapshots 1` and at least `minutes left 120`. Stop if it is less.
 Waiting for a new batch takes another day.
+
+## One M01 retry
+
+The December 28 04:04:18 UTC attempt refused a critical issuing
+distribution point. [ADR 302](decisions/302-m01-scope.md) records
+permission for one retry after review, both suites and merge. Start
+from that clean reviewed commit. Repeat steps 1–5 in the same shell,
+including a current phone comparison. Only the spacing check in step 3
+changes. Require `snapshots 0 due False`, then run this additional check.
+
+```sh
+/opt/homebrew/bin/python3 -IB -c 'import json,pathlib,time
+r=json.loads((pathlib.Path.home()/"Library/BrowserEngineTrialEvidence/record.json").read_text())
+print("one retry", r["snapshots"]==[] and r["attempt"]==1798430658 and 0<int(time.time())-r["attempt"]<86400)'
+```
+
+Expect `one retry True`. Do not change the record. Check the certificate
+against every step 5 field and retain that connection's leaf in the
+private temporary directory. Do not reconnect. Convert it to DER,
+check the reviewed digest, direct URI and end-entity role, then run
+the one-time command instead of step 6.
+
+```sh
+"$O" x509 -in "$D/1.pem" -outform DER -out "$D/leaf.der"
+/opt/homebrew/bin/python3 -IB -c 'import sys; sys.path.insert(0,"maintenance/trial"); import scope; scope.check_leaf(sys.stdin.buffer.read(65536)); print("scope matched")' <"$D/leaf.der"
+```
+
+Expect only `scope matched`. If all preflight checks passed within
+the hour, run once. Reserve the next day before any publisher request.
+
+```sh
+R=~/Library/BrowserEngineTrialReceipts
+F="$R/$(date -u +%Y%m%dT%H%M%SZ).txt"
+(umask 077; set -C; env -i PATH=/usr/bin:/bin LC_ALL=C /opt/homebrew/bin/python3 -IB -c \
+  'import sys; sys.path.insert(0,"maintenance/trial"); import refresh; refresh.main()' \
+  --retry-m01 e2m01 <"$D/leaf.der" >"$F" 2>&1; echo "exit $?" >>"$F")
+```
+
+Keep the receipt private. Apply every step 8 check including the
+deadline. Remove only the temporary step 5 directory on success.
+Any other result stops the run. Leave the bundle empty until the
+[other gates](#stop-here-today) are closed in a reviewed commit.
 
 ## The single load
 

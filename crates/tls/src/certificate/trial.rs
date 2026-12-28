@@ -17,6 +17,7 @@ use webpki::{EndEntityCert, VerifiedPath};
 mod crl;
 mod evidence;
 mod material;
+mod scope;
 #[cfg(test)]
 pub(super) mod tests;
 
@@ -74,7 +75,17 @@ impl Trial {
             return Err(Error::Certificate);
         }
         let trial = Self::with(material, clock);
-        trial.check()?;
+        let evidence = trial.examine().map_err(map_refusal)?;
+        // Only this immutable bundle can reach a real handshake. No
+        // other pinned issuer or page inherits M01's scope exception.
+        if evidence.status[1]
+            .list
+            .issuing_distribution_point()
+            .is_some()
+            && !scope::approved(&material)
+        {
+            return Err(Error::Certificate);
+        }
         Ok(trial)
     }
 
@@ -97,10 +108,7 @@ impl Trial {
     /// Repeat every check now. Call this before each lookup, because stale
     /// evidence must not even cause a DNS question.
     pub fn check(&self) -> Result<()> {
-        self.examine().map(|_| ()).map_err(|reason| match reason {
-            Refusal::Clock | Refusal::Regressed => Error::Clock,
-            _ => Error::Certificate,
-        })
+        self.examine().map(|_| ()).map_err(map_refusal)
     }
 
     /// Nothing is cached between calls, so no earlier answer can be reused
@@ -141,6 +149,11 @@ impl Trial {
             &lists,
             Some(&evidence.logs),
         )?;
+        // webpki can apply a named list on issuer alone if the leaf
+        // lacks a point. Require an explicit exact match on this leaf.
+        if authority.list.issuing_distribution_point().is_some() {
+            scope::covers(cert.der().as_ref()).ok_or(Refusal::Scope)?;
+        }
         evidence.fresh(self.now()?)?;
         Ok(())
     }
@@ -165,6 +178,13 @@ impl Trial {
             return Err(refused);
         }
         Ok(())
+    }
+}
+
+fn map_refusal(reason: Refusal) -> Error {
+    match reason {
+        Refusal::Clock | Refusal::Regressed => Error::Clock,
+        _ => Error::Certificate,
     }
 }
 

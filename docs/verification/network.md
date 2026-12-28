@@ -912,7 +912,7 @@ reopen synthetic records and check both retained sets. A repeated fetch of
 the same list renews its time. An expired set must still refuse an older
 list. The [signature test](../../maintenance/trial/test_freshness.py)
 rechecks both pinned synthetic CRLs at use and rejects a wrong-key
-replacement. No real review is configured.
+replacement. The first review is pinned separately from the synthetic controls.
 
 On Linux, use `strace -f -qq -e trace=%network -e signal=none` with
 a fresh output file around the ordinary unittest invocation. Check exit
@@ -924,12 +924,31 @@ run the following once. This consumes the daily allowance even on refusal.
 
 ```sh
 env -i PATH=/usr/bin:/bin LC_ALL=C /opt/homebrew/bin/python3 -IB -c \
-  'import sys; sys.path.insert(0,"maintenance/trial"); import refresh; refresh.main()' --before-offline-trial
+  'import sys; sys.path.insert(0,"maintenance/trial"); import refresh; refresh.main()' --before-offline-trial e2m01
 ```
 
-No fetch has been reviewed in this revision. Expect refusal.
+This ordinary command cannot use the one-time exception. Follow the
+[runbook](../trial-day.md#one-m01-retry) for that specific attempt.
 Inspect the receipt and protect the private rollback record. Do not
 repeat, reset the record or follow redirects. No periodic job is set up.
+
+### M01 scope and retry
+
+Run the [manual evidence tests](#manual-trial-evidence) in both
+Python modes. The [OpenSSL cases](../../maintenance/trial/test_scope.py)
+generate signed lists with the reviewed name, with and without the
+user-only flag. Reject mismatched names, role, issuer, criticality,
+indirect and partial status. The [retry cases](../../maintenance/trial/test_retry.py)
+check leaf binding, the exact failed timestamp, clock rollback,
+ordinary daily spacing, preexisting snapshots and restart after
+both failure and success. These use temporary records only.
+
+Run `cargo test --offline --locked -p tls --lib certificate::trial::`
+in debug and release. The [signed chain cases](../../crates/tls/src/certificate/trial/tests/scope.rs)
+require acceptance only through the reviewed point, rejection of a
+revoked leaf even with matching scope, refusal of missing or multiple
+points, the wrong role or page, and malformed scope fields. Keep the
+existing unknown-status, signature and time cases. No network required.
 
 ### Offline CRL staging
 

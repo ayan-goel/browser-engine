@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.53 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
+**Revision 1.54 · 2026-12-27 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1296,6 +1296,13 @@ before public loading. This approval does not open the gate.
   of fields and refuse the whole list on any defect. Refuse to open a bundle
   for any issuer pair except Root CA 3 and one pinned M01, M03 or M04
   under [ADR 258](docs/decisions/258-first-load-answers.md).
+  For the [M01 trial scope](docs/decisions/302-m01-scope.md) only,
+  admit a critical issuing distribution point only on the direct M01
+  list with one exact reviewed full-name URI. Require all reasons and
+  end-entity coverage. Check the pinned preflight leaf and the actual
+  TLS leaf for a matching direct distribution point with no issuer or
+  reason override. Reject ambiguous, unsupported or incomplete scope.
+  Keep webpki path, role and revocation checks mandatory.
   [Recheck the private evidence lifetime](docs/decisions/280-trial-lifetime.md)
   at build and before the manual launch. Apply the runbook's 15-minute
   minimum again after confirmation. Before each lookup and
@@ -1333,7 +1340,10 @@ before public loading. This approval does not open the gate.
   headers of the candidate site, and only from the Mac. Fetch no page
   contents from anywhere without asking him. Follow the [trial runbook](docs/trial-day.md),
   which stops unless every step matches.
-  At most one refresh in 24 hours. No background, OCSP, per-site requests,
+  At most one refresh in 24 hours, with [one owner-approved retry](docs/decisions/302-m01-scope.md)
+  of the failed M01 attempt at 2026-12-28 04:04:18 UTC after review,
+  verification and merge. Consume the exception before any download.
+  No background, OCSP, per-site requests,
   browsing data or uploads. Check authenticity, reuse terms and rollback.
   Reject a list at its [signed expiry or 24 hours after our own fetch](docs/decisions/258-first-load-answers.md),
   whichever comes first. Accept a CT list only from our own verified fetch of the fixed
@@ -1832,6 +1842,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.54 | 2026-12-27 | [M01 list scope](docs/progress.md#m01-list-scope) checks the signed distribution point against the approved leaf and restricts one retry to the refused batch (M4, F03, S01–S04, V01–V04). |
 | 1.53 | 2026-12-27 | [Trial signing consent](docs/progress.md#trial-signing-consent) separates conditional permission to prepare and sign the one-page build from final permission to open it (M4, A03, F03, S01–S04, V01–V04). |
 | 1.52.1 | 2026-12-27 | [Class replacement results](docs/progress.md#class-replacement-results) verify replacement order, argument conversion and policy-dependent colors (M5, J01–J03, R03, R05, S03, V01–V04). |
 | 1.52 | 2026-12-27 | [Live class replacement](docs/progress.md#live-class-replacement) adds ordered replacement, item access and raw reflection to classList (M5, J01–J03, R03, R05, S03, V01–V04). |

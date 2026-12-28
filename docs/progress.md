@@ -8,6 +8,33 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## M01 list scope
+
+**2026-12-27 · Revision 1.54 · M4 · F03, S01–S04, V01–V04**
+
+The owner accepted one trailing empty certificate output line for the
+evening preflight. All expected fields matched. The second batch
+downloaded all five sources and matched the three reviewed Apple
+digests. The signed M01 list had a critical scope field. The old
+profile refused it and retained zero snapshots. No trial was signed
+or opened. The free-form value of that field is unknown.
+
+[ADR 302](decisions/302-m01-scope.md) limits the new path to a direct
+named list covering end entities for all reasons. Both readers verify
+the exact encoding. The saved certificate passed the pinned leaf
+and distribution point check locally. No new request was made for
+that comparison. The owner approved one retry after both suites,
+review and merge. That reservation is still unspent.
+
+The previous readers refused matching signed synthetic lists. With
+the change, [34 Rust trial tests](verification/network.md#m01-scope-and-retry)
+passed in debug and release, including revoked and uncovered leaves.
+Clippy and 83 maintenance tests in each Python mode passed on Linux.
+Full verification and Mac testing remain open. An earlier picked-file
+test at `49ad218c` ended before returning a frame. The diagnostic
+rebuild stopped on changed sources before testing, so the exit cause
+is unconfirmed. Recheck that suite on the exact combined tree.
+
 ## Trial signing consent
 
 **2026-12-27 · Revision 1.53 · M4 · A03, F03, S01–S04, V01–V04**

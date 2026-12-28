@@ -11,6 +11,7 @@ import sys
 import time
 
 from crl_time import SignedRefusal
+from scope import check_leaf
 from publishers import AUTHORITIES, batch, digest, fetch
 from review import APPROVED, compare, dates, evaluate, issuers, saved
 from snapshots import check_history
@@ -101,13 +102,21 @@ def reason(error):
     return type(error).__name__
 
 
-def refresh(folder, authority, get, verify, clock):
+def refresh(folder, authority, get, verify, clock, *, retry_leaf=None):
     # Refuse an unapproved issuer before the day is charged.
     sources, signers, dated = batch(authority), issuers(authority), saved(authority)
     with Store(folder) as state:
         if state.snapshots:
             check_history(state.snapshots, APPROVED, verify)
-        state.reserve(clock())
+        if retry_leaf is None:
+            state.reserve(clock())
+        else:
+            # INVARIANT: no general force switch. Only a fresh certificate
+            # from the reviewed M01 preflight can use this one reservation.
+            if authority != "e2m01":
+                raise Refused("unexpected retry issuer")
+            check_leaf(retry_leaf)
+            state.reserve_m01_retry(clock())
         files, fetched = {}, {}
         for key in sources:
             try:
@@ -118,6 +127,8 @@ def refresh(folder, authority, get, verify, clock):
                 describe(key, raw)
                 if key in signers:
                     record = verify(key, raw, clock())
+                    if record.get("requires_leaf") and retry_leaf is None:
+                        raise Refused("missing scoped leaf preflight")
                     print(key, "signature and dates accepted", record["issued"], record["expires"])
                 if key in KEPT:
                     # Before any verdict, so a refused batch can be reviewed.
@@ -148,8 +159,9 @@ def refresh(folder, authority, get, verify, clock):
 
 
 def main():
-    if (sys.platform != "darwin" or len(sys.argv) != 3 or sys.argv[1] != "--before-offline-trial"
-            or sys.argv[2] not in AUTHORITIES):
+    retry = sys.argv[1:] == ["--retry-m01", "e2m01"]
+    ordinary = len(sys.argv) == 3 and sys.argv[1] == "--before-offline-trial" and sys.argv[2] in AUTHORITIES
+    if sys.platform != "darwin" or not (retry or ordinary):
         raise SystemExit("Expected a manual pre-trial run on the development Mac for one approved issuer")
     from issuers import check_crl
 
@@ -162,7 +174,9 @@ def main():
     # consumes more than a socket timeout. An interruption costs the day.
     signal.alarm(120)
     try:
-        refresh(parent / "BrowserEngineTrialEvidence", sys.argv[2], fetch, check_crl, lambda: int(time.time()))
+        leaf = sys.stdin.buffer.read(65536) if retry else None
+        refresh(parent / "BrowserEngineTrialEvidence", sys.argv[2], fetch, check_crl,
+                lambda: int(time.time()), retry_leaf=leaf)
     except (OSError, ValueError, KeyError, TypeError, RecursionError) as error:
         reason = str(error) if isinstance(error, Refused) else type(error).__name__
         raise SystemExit("No new snapshot accepted. " + reason) from None

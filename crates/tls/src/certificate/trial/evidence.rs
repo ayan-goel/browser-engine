@@ -41,7 +41,9 @@ impl Evidence {
         let status = [status(root)?, status(authority)?];
         // webpki consults only the first list that applies. Two lists from
         // one name would leave the other issuer without any status.
-        if status[0].list.issuer() == status[1].list.issuer() {
+        if status[0].list.issuing_distribution_point().is_some()
+            || status[0].list.issuer() == status[1].list.issuer()
+        {
             return Err(Refusal::Scope);
         }
         let evidence = Self {

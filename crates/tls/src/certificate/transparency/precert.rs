@@ -45,6 +45,12 @@ pub(super) fn rebuild(leaf: &[u8]) -> Result<Precert<'_>, Failure> {
     })
 }
 
+#[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
+pub(in super::super) fn leaf_extensions(leaf: &[u8]) -> Option<&[u8]> {
+    (leaf.len() <= MAX_LEAF).then_some(())?;
+    Some(Split::read(leaf)?.extensions)
+}
+
 struct Split<'a> {
     prefix: &'a [u8],
     lifetime: Lifetime,

@@ -21,7 +21,10 @@ pub(super) use snapshot::Verified;
 #[cfg(not(any(test, all(feature = "trial-evidence", trial_evidence))))]
 use snapshot::Verified;
 #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
-pub(super) use {precert::time, snapshot::Key};
+pub(super) use {
+    precert::{leaf_extensions, time},
+    snapshot::Key,
+};
 
 /// Every cause ends the public handshake with the same certificate failure.
 /// The distinctions exist so tests can prove which rule refused an input.

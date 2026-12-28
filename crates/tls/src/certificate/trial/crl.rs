@@ -6,13 +6,14 @@ use super::super::transparency::{
     der::{BITS, Der, INTEGER, OCTETS, OID, SEQUENCE, only},
     time,
 };
-use super::Refusal;
+use super::{Refusal, scope};
 use webpki::{CertRevocationList, EndEntityCert, OwnedCertRevocationList};
 
 // The same bound as the maintenance tool that stages these lists.
 const MAX_BYTES: usize = 4 * 1024 * 1024;
 // 1.2.840.10045.4.3.2. Both approved issuers sign with a P-256 key.
 const ECDSA_SHA256: &[u8] = &[0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02];
+const IDP: &[u8] = &[0x55, 0x1d, 0x1c];
 const NUMBER: &[u8] = &[0x55, 0x1d, 0x14];
 const KEY_ID: &[u8] = &[0x55, 0x1d, 0x23];
 
@@ -25,6 +26,7 @@ pub(super) struct Status {
 }
 
 struct Signed<'a> {
+    point: Option<&'a [u8]>,
     issuer: &'a [u8],
     issued: u64,
     expires: u64,
@@ -47,12 +49,19 @@ pub(super) fn read(der: &[u8], issuer: &EndEntityCert<'_>) -> Result<Status, Ref
         return Err(Refusal::Scope);
     }
     // Reading every entry now refuses a malformed one before it is needed.
-    let list = OwnedCertRevocationList::from_der(der).map_err(|_| Refusal::Status)?;
+    let list: CertRevocationList<'static> = OwnedCertRevocationList::from_der(der)
+        .map_err(|_| Refusal::Status)?
+        .into();
+    // Both readers must retain exactly the same signed scope. A future
+    // dependency change must not silently turn it into issuer-wide status.
+    if list.issuing_distribution_point() != fields.point {
+        return Err(Refusal::Scope);
+    }
     Ok(Status {
         issued: fields.issued,
         expires: fields.expires,
         number: fields.number,
-        list: list.into(),
+        list,
     })
 }
 
@@ -84,8 +93,9 @@ impl<'a> Signed<'a> {
         let expires = time(&mut fields)?;
         // webpki reads the entries. This only steps over them.
         fields.optional(SEQUENCE);
-        let number = extensions(only(only(fields.0, 0xa0)?, SEQUENCE)?)?;
+        let (number, point) = extensions(only(only(fields.0, 0xa0)?, SEQUENCE)?)?;
         Some(Self {
+            point,
             issuer,
             issued,
             expires,
@@ -94,16 +104,24 @@ impl<'a> Signed<'a> {
     }
 }
 
-/// INVARIANT: Exactly a number and a key identifier, both noncritical. Any
-/// other extension could mark a partial, indirect or delta list, which must
-/// never stand for all of an issuer's certificates.
-fn extensions(body: &[u8]) -> Option<[u8; 20]> {
+/// INVARIANT: A scoped list is never blanket issuer evidence. Require
+/// the one reviewed critical IDP shape and retain it for webpki and
+/// the separate leaf check. No delta or other extension is accepted.
+fn extensions(body: &[u8]) -> Option<([u8; 20], Option<&[u8]>)> {
     let mut entries = Der(body);
-    let (mut number, mut key_id) = (None, false);
+    let (mut number, mut key_id, mut point) = (None, false, None);
     while !entries.finished() {
         let mut fields = Der(entries.optional(SEQUENCE)?);
         let kind = fields.optional(OID)?;
-        // A criticality flag before the value is refused here.
+        if kind == IDP {
+            if point.is_some() || fields.optional(1)? != [0xff] {
+                return None;
+            }
+            let encoded = only(fields.0, OCTETS)?;
+            scope::issuing(encoded)?;
+            point = Some(encoded);
+            continue;
+        }
         let value = only(fields.0, OCTETS)?;
         match kind {
             NUMBER if number.is_none() => number = Some(padded(only(value, INTEGER)?)?),
@@ -112,7 +130,7 @@ fn extensions(body: &[u8]) -> Option<[u8; 20]> {
             _ => return None,
         }
     }
-    number.filter(|_| key_id)
+    Some((number.filter(|_| key_id)?, point))
 }
 
 fn padded(digits: &[u8]) -> Option<[u8; 20]> {

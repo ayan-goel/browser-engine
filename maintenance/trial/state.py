@@ -149,6 +149,16 @@ class Store:
         self._commit(now, self.snapshots)
         self.reserved = True
 
+    def reserve_m01_retry(self, now):
+        # ADR 302: the only spacing waiver is tied to the rejected record
+        # at 2026-12-28 04:04:18 UTC. Replace it under the same directory
+        # lock before DNS, so any failure or restart consumes the waiver.
+        if (self.last != 1798430658 or self.snapshots or self.reserved
+                or type(now) is not int or not self.last < now < self.last + DAY):
+            raise Refused("not the approved failed attempt")
+        self._commit(now, [])
+        self.reserved = True
+
     def replace(self, verified, before_replace):
         if not self.reserved or not callable(before_replace):
             raise Refused("no reservation")

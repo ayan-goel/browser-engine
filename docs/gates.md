@@ -297,7 +297,8 @@ Use synthetic or historical public certificates, disable fetching before
 evaluation and leave the keychain unchanged. No production use, public
 loads or browser update feed. Only the separate [manual trial tool](decisions/160-trial-maintenance.md)
 may retrieve the CRLs of Root CA 3 and one [approved sister issuer](decisions/258-first-load-answers.md#sister-issuers) and Apple CT data with publisher review
-materials. No more than one pre-trial batch per 24 hours. Keep the private
+materials. One pre-trial batch per 24 hours except for the
+[single M01 retry](decisions/302-m01-scope.md) of the exact failed reservation. Keep the private
 record outside browser profiles and require verified provenance, freshness,
 reuse terms and rollback checks. No evidence enters the browser.
 The CT list's age counts from [our own verified fetch](decisions/238-ct-freshness.md)
@@ -311,7 +312,7 @@ Apple list, schema and policy. Amazon's policy page is no longer required.
 The first batch produced no accepted snapshot.
 
 - The second batch still requires the [entire preflight](trial-day.md#before-each-batch)
-  and a full day since the first attempt. Stop on any difference,
+  and the ordinary daily limit or that exact retry reservation. Stop on any difference,
   including interception or changed reviewed bytes. Keep Norton unchanged.
 - Both revocation lists must pass their checks and remain inside their
   signed dates and the 24-hour fetch window. No extension at equality.

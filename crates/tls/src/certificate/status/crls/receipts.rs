@@ -51,9 +51,17 @@ impl Log {
 /// Issues the same leaf twice, first without receipts to obtain the bytes
 /// that the logs sign and then with their receipts embedded.
 pub(in crate::certificate) fn issue(chain: &Chain, logs: &[Log]) -> CertifiedKey {
+    issue_with_points(chain, logs, vec![distribution()])
+}
+
+pub(in crate::certificate) fn issue_with_points(
+    chain: &Chain,
+    logs: &[Log],
+    points: Vec<rcgen::CrlDistributionPoint>,
+) -> CertifiedKey {
     let mut params = CertificateParams::new(vec!["fixture.test".into()]).unwrap();
     params.serial_number = Some(LEAF.into());
-    params.crl_distribution_points.push(distribution());
+    params.crl_distribution_points = points;
     params.not_before = date_time_ymd(2027, 1, 1);
     params.not_after = date_time_ymd(2027, 3, 1);
     let key = KeyPair::generate().unwrap();
@@ -62,11 +70,16 @@ pub(in crate::certificate) fn issue(chain: &Chain, logs: &[Log]) -> CertifiedKey
         params.signed_by(&key, &issuer.cert, &issuer.key).unwrap()
     };
     let plain = sign(params.clone());
-    // The certificate and its body both use the four-byte length header.
+    // Omitting a distribution point can shorten the synthetic TBS
+    // header. Sign the original full element in either length encoding.
     let der = plain.der().as_ref();
-    assert_eq!((der[1], der[5]), (0x82, 0x82));
-    let len = usize::from(u16::from_be_bytes([der[6], der[7]]));
-    let tbs = &der[4..8 + len];
+    assert_eq!(der[1], 0x82);
+    let end = match der[5] {
+        0x81 => 7 + usize::from(der[6]),
+        0x82 => 8 + usize::from(u16::from_be_bytes([der[6], der[7]])),
+        _ => panic!("unexpected synthetic TBS length"),
+    };
+    let tbs = &der[4..end];
     let issuer = digest(&SHA256, fixture::spki(chain.issuer.cert.der()).as_ref());
     let entries: Vec<u8> = logs
         .iter()

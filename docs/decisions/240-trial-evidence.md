@@ -150,3 +150,5 @@ was not measured with lists of real size.
   one that disqualifies a log.
 
 [ADR 301](301-trial-signing-consent.md) records conditional permission to prepare and sign before asking for the exact load.
+
+[ADR 302](302-m01-scope.md) adds a narrow M01 issuing distribution point check and a single retry of the refused batch.

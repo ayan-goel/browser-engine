@@ -32,3 +32,5 @@ The unfilled bundle, source guard, offline builds and opening lock
 are unchanged by this record.
 
 See [current status](../progress.md#trial-signing-consent).
+
+[ADR 302](302-m01-scope.md) adds a narrow M01 issuing distribution point check and a single retry of the refused batch.

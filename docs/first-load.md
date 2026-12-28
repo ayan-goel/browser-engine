@@ -49,7 +49,9 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | 12 | Record whether we may keep and use the Apple and Amazon data. Ayan said yes to private copies (Q4) | Done |
 | 13 | Get one complete refresh. [Batch 1](decisions/258-first-load-answers.md#first-batch) fetched every source on 2026-12-26 and its review is recorded. Left: batch 2, at least a day later | Trial day |
 
-The refresh takes two batches at least 24 hours apart. The first is only
+The refresh takes two batches at least 24 hours apart.
+The first attempt at batch 2 refused M01 scope. Only the [specific
+retry](decisions/302-m01-scope.md) can run before the next daily slot. The first is only
 for review. The second must return the same bytes to be kept. Revocation
 lists then last at most 24 hours from our fetch, so the load must follow within that day.
 

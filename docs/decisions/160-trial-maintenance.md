@@ -75,3 +75,5 @@ intact private directory and trusted local clock and code. It cannot
 detect wholesale deletion, restoration of a full older directory or a
 privileged change to the machine clock. No automatic recovery or reset.
 No part supplies a production trust decision.
+
+[ADR 302](302-m01-scope.md) adds a narrow M01 issuing distribution point check and a single retry of the refused batch.
