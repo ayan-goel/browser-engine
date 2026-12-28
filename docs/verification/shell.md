@@ -609,6 +609,12 @@ minimum width. Never run this manual check against a personal profile.
 
 ## Signed tab recovery
 
+[ADR 310](../decisions/310-tab-resize-order.md) requires the guide
+tab's loading notice to take space before its delivery. Return to
+the retained tab on sibling closure. Keep the exact scroll and
+visible pixel comparisons through both failure and recovery. Avoid
+a delay between delivery and selection.
+
 For B5 also run `make page-test` on the same kind of isolated Apple Silicon
 test account as the [combined page](network.md#combined-page). In addition
 to all earlier controls, require the [five tab operations](../../tests/page-study/TabRecovery.swift)

@@ -37,3 +37,6 @@ See [reproduction](../verification/shell.md#signed-fixture-loss-and-recovery)
 and [results](../progress.md#selected-tab-notice).
 
 [Compact captures](../progress.md#recovery-notice-captures) show both signed recovery cases after selection.
+
+[ADR 310](310-tab-resize-order.md) settles the previous notice layout
+before the returning page can receive an autoresize event.

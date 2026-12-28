@@ -125,11 +125,14 @@ final class ReaderWindow: NSObject, NSWindowDelegate {
         for item in tabs { item.button.state = item === tab ? .on : .off }
         updateTabs()
         rail.reveal(tab.button)
+        // Finish the outgoing tab's layout before attaching the next page.
+        // Otherwise AppKit can add the old notice height to its retained
+        // frame and clamp its scroll position before we set the final size.
+        adaptChrome()
+        viewport.superview?.layoutSubtreeIfNeeded()
         viewport.addSubview(page)
         page.autoresizingMask = [.width, .height]
         text.attach(to: page)
-        adaptChrome()
-        viewport.superview?.layoutSubtreeIfNeeded()
         page.frame = viewport.bounds
         tab.resume()
         miniatures.refresh(tab)

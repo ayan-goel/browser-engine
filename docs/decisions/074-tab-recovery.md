@@ -66,3 +66,6 @@ no production crash handling, authority expansion or public isolation.
 
 [ADR 306](306-signed-restart.md) exercises a fresh launch of the same
 offline app and services after child loss and two unclean host exits.
+
+[ADR 310](310-tab-resize-order.md) settles the previous notice layout
+before the returning page can receive an autoresize event.

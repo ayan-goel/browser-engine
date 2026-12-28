@@ -9,6 +9,28 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Tab switch scroll stability
+
+**2026-12-28 · Revision 1.60.1 · M2 · B01–B03, B5, B13, D01, V01**
+
+Verification of the DNS changes stopped on low Mac disk space.
+The resumed signed page test reported a changed scroll after
+operation 37. A disposable build with the loading state laid out
+reproduced the exact 28-point loss. The viewport briefly reached
+624 points instead of 596. [ADR 310](decisions/310-tab-resize-order.md)
+moves the existing layout pass before page attachment. Keep every
+scroll, history and signed pixel assertion. In the focused signed
+run all five operations passed. Each comparison retained the exact
+618.6314734375001 pt scroll through the 552 and 596 pt heights.
+The 624 pt intermediate resize no longer occurred. The source
+includes the forced loading layout and no diagnostic output.
+
+The Linux local-file run previously lost its reply in set-clear.
+A diagnostic run of the same worker reproduced exit 10 at the
+100 ms elapsed deadline. Under contention one exit consumed only
+87 ms of CPU. CPU time alone cannot establish that the elapsed
+budget held. Keep the original worker and assertions unchanged.
+
 ## Trial DNS and single submission
 
 **2026-12-28 · Revision 1.60 · M4 · F02–F03, A03, S01–S04, V01–V04**

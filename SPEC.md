@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.60 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.60.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1862,6 +1862,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.60.1 | 2026-12-28 | [Tab switch scroll stability](docs/progress.md#tab-switch-scroll-stability) preserves the reading position across an outgoing notice layout (M2, B01–B03, B5, B13, D01, V01). |
 | 1.60 | 2026-12-28 | [Trial DNS and single submission](docs/progress.md#trial-dns-and-single-submission) requires explicit negative DNS answers and limits the reviewed trial to one document across all windows (M4, F02–F03, A03, S01–S04, V01–V04). |
 | 1.59 | 2026-12-28 | [Trust fixture layout](docs/progress.md#trust-fixture-layout) keeps the pinned historical root at its repository path in both temporary TLS workspaces (M4, F03, S04, V01–V04). |
 | 1.58 | 2026-12-28 | [Signed restart checks](docs/progress.md#signed-restart-checks) exercise manual recovery and unclean exit on the same offline app and service identities (M2, M4, B5, B13, A01–A03, S02–S03, V01). |

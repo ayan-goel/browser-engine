@@ -51,7 +51,12 @@ enum TabRecovery {
         try DispatchQueue.main.sync {
             require(try reload.interrupted(idle, page: page), "idle owner lost its tab")
         }
-        try visit(sibling, guide) { sibling.open("guide.html") }
+        try visit(sibling, guide) {
+            // Realize the shorter loading viewport even when delivery is
+            // fast. Its pending expansion must never move the returning tab.
+            sibling.open("guide.html")
+            host.window.contentView?.layoutSubtreeIfNeeded()
+        }
         try DispatchQueue.main.sync {
             try checkSibling(host, sibling)
             try second.verify(host, page, reload, error: "Page rendering stopped. Reload to try again.")
