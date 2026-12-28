@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-28 · Revision 1.55 · M4 · Batch 2 verified, retry spent, preparation still blocked**
+**2026-12-28 · Revision 1.55.1 · M4 · Batch 2 verified, retry spent, preparation still blocked**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -23,7 +23,7 @@ reviewed commit.
 
 | Open | Why it stops the trial |
 | --- | --- |
-| Trial-day trust comparison | [Three new exclusions](decisions/303-ccadb-december.md) need verification and the remaining item 25 checks |
+| Trial-day trust comparison | The [new denials passed](self-audit.md#december-28-offline-review). The [Rust CT reader refused the saved list](progress.md#offline-trial-review). Items 9, 11 and 26 remain open |
 | The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
 | Self-audit, versions and signed checks | Items 4, 5 and 21 to 24 |
 

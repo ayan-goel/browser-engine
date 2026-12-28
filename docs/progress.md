@@ -8,6 +8,39 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline trial review
+
+**2026-12-28 · Revision 1.55.1 · M4 · F03, S04, V01–V04**
+
+At `64df42b5` both full suites passed on tree
+`e3bb433f3cd460a7d0f1eb52cde39df4d7312a1c`. Linux passed 1,869 Rust
+checks, 592 CSS vectors, 44 reserved worker cases and 25 local-file
+cases. All 39 Mac stages passed with 1,932 Rust checks. Neither
+platform ignored a Rust test. The signed offline inventory matched.
+The [trial review](self-audit.md#december-28-offline-review) records
+the source comparisons, coverage and outstanding checks.
+
+The private Mac record and receipt agreed. Both list signatures,
+the M01 point on the previously checked leaf, review pins and dates
+passed the maintenance checks. First expiry remains 05:14:36 UTC
+on December 29. No new batch or connection to the page.
+
+A disposable TLS unit test on the Mac passed the restored bytes
+through a pipe to the Rust reader. This kept the build constant empty
+and the publisher data out of build products. The first harness build
+needed a qualified module name to distinguish the scope code from
+its tests. The reader then refused the list with `List(Undocumented)`
+before completing certificate admission. The receipt omits the
+top-level `$schema` key because its filter excludes dollar signs.
+The saved schema also requires a string `version` for each log state.
+All 172 states have one. Both shapes fall outside the current reader.
+
+Keep the [stop before step 9](trial-day.md#stop-here-today). Do not
+strip fields or follow the embedded address. The pinned schema and
+the reference in the list have different addresses. Review the
+reference and version semantics before changing the reader. No app
+was prepared, signed for networking or opened.
+
 ## Certificate exclusion refresh
 
 **2026-12-28 · Revision 1.55 · M4 · F03, S04, V01–V04**

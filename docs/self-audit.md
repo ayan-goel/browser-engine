@@ -10,6 +10,48 @@ last committed frame and availability. The [acceptance criteria](gates.md#person
 apply to a specific build. This first pass covers source and offline
 controls, with earlier target evidence identified separately.
 
+## December 28 offline review
+
+Reviewed `64df42b5` after [the exclusion update](decisions/303-ccadb-december.md).
+The [full results](progress.md#offline-trial-review) cover offline builds
+only. Trial preparation stopped at the CT reader.
+
+- Both IANA tables, all 51 prefixes and representable neighbors matched.
+  The 113 NSS server-auth delegators, four cutoffs, 112 website roots,
+  applied constraint and digest of 109 retained anchors matched
+  [ADR 102](decisions/102-trial-review.md#trust-inputs).
+- The four CCADB decade exports contained 10,475 distinct certificates.
+  Every recomputed DER hash matched. The 1990 and 2000 digests matched
+  ADR 102. The 2010 export now hashes to
+  `a05f43742c0b540e096b07f44c41d18ae7a9bc9858602d81b10d33bbbf540268`
+  and 2020 to `7c085aab238258f53ddd85b66553b7b45b8da5a9e7a4dfb985918c0babe94ea3`.
+  All three added denials had DER. The same 15 V5 gaps remain denied.
+  No exact issuer-name path from the 11 dated-key certificates reached
+  a retained anchor. That screen cannot establish coverage of unlisted
+  issuers. Both historic leaf paths and both Bayerische sibling paths
+  passed at their recorded times. All four upstream chain fixtures matched.
+- RustSec `a2b2d223778c83426a56eee2f20ae3eb3127c50e` found 27 fixed
+  entries and none open for 60 locked packages. For the 20 static target
+  packages, all registry checksums matched and none was yanked.
+  GitHub's global records and the ring, webpki and Wasmi project notices
+  showed no outstanding affected range. Newer stable versions exist
+  for cc, getrandom, spin and wasmparser. Keep the reviewed lock for
+  this comparison. The [support limits](decisions/105-audit-scope.md#maintenance-and-advisory-gaps)
+  and [Rust 1.88 decision](decisions/251-rust.md) still apply.
+  The ring manifest and eleven regenerated arm64 assembly files matched.
+- Linux passed 187 targeted TLS, DNS, broker and driver checks per
+  profile. The ten release test executables made no network calls
+  under strace. Clippy passed. The Mac ran macOS 27.2.1 with Rust
+  1.88.0. The signed offline run checked the five arm64 roles and the
+  embedded renderer. The 13 refusal cases made one request each
+  against compiled replies. Stop and recovery checks passed offline.
+
+The [saved list refusal](progress.md#offline-trial-review) leaves CT,
+the full path and the trust-to-GET boundary unresolved. The offline
+host and diagnostic services cannot substitute for the unbuilt trial.
+Keep the signed inventory, denial, stop and recovery checks on the
+candidate open. No new network grant, public request or distribution.
+
 ## Second pass, 2026-12-26
 
 The lead read the code that decides whether a page may load and starts its

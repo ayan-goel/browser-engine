@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.55 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.55.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1845,6 +1845,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.55.1 | 2026-12-28 | [Offline trial review](docs/progress.md#offline-trial-review) confirms the new exclusions on both platforms and records the CT reader refusal before preparation (M4, F03, S04, V01–V04). |
 | 1.55 | 2026-12-28 | [Certificate exclusion refresh](docs/progress.md#certificate-exclusion-refresh) adds three revoked intermediates and verifies every previous denial remains (M4, F03, S04, V01–V04). |
 | 1.54 | 2026-12-27 | [M01 list scope](docs/progress.md#m01-list-scope) checks the signed distribution point against the approved leaf and restricts one retry to the refused batch (M4, F03, S01–S04, V01–V04). |
 | 1.53 | 2026-12-27 | [Trial signing consent](docs/progress.md#trial-signing-consent) separates conditional permission to prepare and sign the one-page build from final permission to open it (M4, A03, F03, S01–S04, V01–V04). |

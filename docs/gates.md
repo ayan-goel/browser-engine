@@ -311,9 +311,9 @@ copies. The [review entry](../maintenance/trial/review.py) pins the
 Apple list, schema and policy. Amazon's policy page is no longer required.
 The first batch produced no accepted snapshot.
 
-- The second batch still requires the [entire preflight](trial-day.md#before-each-batch)
-  and the ordinary daily limit or that exact retry reservation. Stop on any difference,
-  including interception or changed reviewed bytes. Keep Norton unchanged.
+- The [second batch](progress.md#certificate-exclusion-refresh) passed on the one approved retry.
+  The [browser reader refused the stored CT list](progress.md#offline-trial-review).
+  Do not fetch again or prepare the trial. Keep Norton unchanged.
 - Both revocation lists must pass their checks and remain inside their
   signed dates and the 24-hour fetch window. No extension at equality.
 - [Conditional permission to sign](decisions/301-trial-signing-consent.md)

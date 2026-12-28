@@ -43,7 +43,7 @@ nothing on. The [gate checklist](gates.md) stays the authority for each case.
 | 6 | TLS 1.3, path, name, time and [exclusion checks](decisions/103-certificate-status.md) | Done |
 | 7 | [Signature checks on embedded CT timestamps](decisions/239-sct-verifier.md), tested offline | Done |
 | 8 | Accept our own CT code for a live load, as a refusal only. Ayan said yes (Q2) | Done |
-| 9 | Turn a reviewed Apple list into the verifier's log set. The [strict reader](decisions/240-trial-evidence.md#reading-the-list) now matches [Apple's schema](decisions/258-first-load-answers.md#first-batch). Batch 2 is stored privately. Check the exact bytes with the browser reader before use | Trial day |
+| 9 | Turn a reviewed Apple list into the verifier's log set. The [strict reader](decisions/240-trial-evidence.md#reading-the-list) still lacks two fields after the [first schema review](decisions/258-first-load-answers.md#first-batch). It [refused the saved list](progress.md#offline-trial-review) before signing | Blocked |
 | 10 | Let the day's verified data reach the broker. Ayan approved it for the one load (Q3), and [the route](decisions/240-trial-evidence.md#the-bundle) exists with an empty bundle. Left: fill it from the reviewed fetch | Trial day |
 | 11 | Repeat the age, rollback and signature checks at the point of use, including the issue time that webpki [ignores](decisions/103-certificate-status.md#fresh-status-remains-open). Done for synthetic data. With 252 logs and a 3.7 KB revocation list one complete check takes about 1.4 ms and an admission 1.9 ms on Linux. Left: the real files | Trial day |
 | 12 | Record whether we may keep and use the Apple and Amazon data. Ayan said yes to private copies (Q4) | Done |
@@ -81,8 +81,8 @@ Do these in order. Stop on any difference and stay offline.
 
 | # | Item | Mark |
 | --- | --- | --- |
-| 25 | [Three added denials](decisions/303-ccadb-december.md) required a new build. Repeat the [root, exclusion](decisions/054-broker-trust.md#maintenance-and-scope), advisory and address registry comparisons. The compiled roots stop working on 2027-03-22, and [webpki's support](decisions/105-audit-scope.md#maintenance-and-advisory-gaps) needs review by 2027-02-24 | Trial day |
-| 26 | Confirm the kept evidence is still fresh and covers this page's certificates | Trial day |
+| 25 | [Three added denials](decisions/303-ccadb-december.md) passed both suites. [Offline comparisons](self-audit.md#december-28-offline-review) cover the roots, exclusions, advisories and address registries. Repeat for the final build. The compiled roots stop working on 2027-03-22, and [webpki's support](decisions/105-audit-scope.md#maintenance-and-advisory-gaps) needs review by 2027-02-24 | Trial day |
+| 26 | Maintenance checks passed. [Browser admission stopped](progress.md#offline-trial-review) at the CT list. Recheck coverage and freshness before use | Blocked |
 | 27 | [Prepare and sign](decisions/301-trial-signing-consent.md) only after the other checks pass. Only the broker service receives outbound permission. Verify the signed inventory and required denials. Leave the app closed. | Conditional approval, technical checks open |
 | 28 | Give the final go for the exact page, commit, signed digest and time. Require personal terminal confirmation before launch. | Ayan, Q9 |
 | 29 | Check the resolver, connection and any local network prompt on the Mac, as [ADR 093](decisions/093-live-broker.md#what-activation-still-needs) lists | Trial day |
