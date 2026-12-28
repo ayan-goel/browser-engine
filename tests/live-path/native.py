@@ -7,11 +7,14 @@ No build here holds a network permission, and none names a real host.
 import base64
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
 import sys
 import tempfile
+
+import inspect_bundle
 
 OPTIONS = sys.argv[1:]
 INVENTORY = OPTIONS == ["--signed", "--inventory"]
@@ -44,15 +47,41 @@ def run(child, option, seconds):
             (pictures / (name + ".png")).write_bytes(base64.b64decode(data))
         else:
             print(line)
-    if done.returncode or "Live path checks passed." not in done.stdout:
+    # Only the two controlled exits may leave without the normal success
+    # message. Require both the exact phase marker and process status.
+    exits = {"--leave-idle": (73, "Leaving with an idle page\n"),
+             "--leave-held": (74, "Leaving during a held load\n")}
+    if option in exits:
+        if (done.returncode, done.stdout) != exits[option]:
+            raise SystemExit(f"Unexpected exit for {option}: {done.returncode}")
+    elif done.returncode or "Live path checks passed." not in done.stdout:
         raise SystemExit(f"{child} {option} ended with {done.returncode}\n{done.stderr[-2000:]}")
     # Only this app's own programs count. Services leave with their caller.
     for _ in range(50):
-        left = subprocess.run(["pgrep", "-f", str(app)], capture_output=True, text=True).stdout
-        if not left:
+        left = subprocess.run(["pgrep", "-f", re.escape(str(app)) + "/"], capture_output=True)
+        if left.returncode == 1 and not left.stdout and not left.stderr:
             return
+        if left.returncode != 0:
+            raise SystemExit("Could not check service retirement")
         subprocess.run(["sleep", "0.1"], check=True)
     raise SystemExit("a service or worker outlived the app")
+
+
+def restart():
+    app = place("replies").resolve()
+    identifier = "local.browser-engine.livepath" + (".signed" if SIGNED else "")
+
+    def checked():
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
+        return inspect_bundle.inspect(app, identifier, "replies", False)
+
+    # A rebuilt or spare launcher would not prove recovery on this identity.
+    original = checked()
+    for option in ("--lose", "--leave-idle", "--leave-held", "--recover"):
+        run("replies", option, 60)
+        if checked() != original:
+            raise SystemExit("Signed app changed during restart")
+    print("Same app and service pins through all four launches")
 
 
 def access():
@@ -89,6 +118,7 @@ if INVENTORY:
 # Each part starts its own app, so none inherits another's services.
 for part in ("--pages", "--refusals", "--limits", "--stops", "--records", "--release", "--control"):
     run("replies", part, 120)
+restart()
 run("sockets", "--sockets", 60)
 if INVENTORY:
     inventory.same(before, inventory.capture(tree))

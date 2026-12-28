@@ -1,6 +1,6 @@
 # Trial runbook
 
-**2026-12-28 · Revision 1.57 · M4 · Batch 2 verified, retry spent, preparation still blocked**
+**2026-12-28 · Revision 1.58 · M4 · Batch 2 verified, retry spent, conditional preparation only**
 
 This is for two evidence batches and one page load, by hand, on Ayan's Mac.
 It approves nothing. [First load](first-load.md) explains why each item exists.
@@ -18,14 +18,21 @@ or approve any launch. Keep the app closed through step 11.
 
 ## Stop here today
 
-Steps 1 to 8 are complete. Do not repeat the download. Do not start step 9 until every row is closed in a
-reviewed commit.
+Steps 1 to 8 are complete. Do not repeat the download. Stop before
+step 9 unless [ADR 307](decisions/307-preparation-review.md) applies
+to this exact source, snapshot and machine. This review requires
+both complete suites to pass on the same tree, inspection of the
+signed offline record and merge **before** preparation.
 
-| Open | Why it stops the trial |
+| Preparation check | Evidence and remaining stop |
 | --- | --- |
-| Trial-day trust comparison | The [new denials passed](self-audit.md#december-28-offline-review). The [patched reader passed offline](progress.md#ct-schema-identity-and-state-revisions). Repeat the comparison on the final candidate |
-| The network recipe has never been run | Steps 10 and 12 have commands that refuse today. They were read and tested on synthetic bundles only |
-| Self-audit, versions and signed checks | Items 4, 5 and 21 to 24, including the [broker release correction](self-audit.md#broker-release-review) |
+| Trial-day trust comparison | [Updated roots and exclusions](self-audit.md#december-28-offline-review), [saved path and CT](progress.md#ct-schema-identity-and-state-revisions). Recheck the same pins, receipt, signature dates and lifetime. |
+| Network recipe | [Source and refusal checks](self-audit.md#packaging-and-launch). The network-enabled package has never run. Stop after signing for inspection and exact approval. Never execute step 12 to test readiness. |
+| Self-audit, versions and signed checks | [Preparation review](self-audit.md#static-trial-preparation-review), [release fix](decisions/305-confirmed-release.md) and [restart](decisions/306-signed-restart.md). Require the signed controls on this tree and again on the private source. |
+
+The first expiry is 2026-12-29 05:14:36 UTC. Do not use a different
+batch, machine, issuer, page or release. Keep the original stop on
+any difference. Receipt and review times use UTC.
 
 Never let these happen, whatever a step says:
 
@@ -285,7 +292,9 @@ three files with mode `-rw-------`. Stop on `No bundle.` with any reason.
 A person then replaces the `None` line of
 [material.rs](../crates/tls/src/certificate/trial/material.rs) with that text
 and changes the last check of [trial-evidence.sh](../tests/trial-evidence.sh)
-and the test that expects an empty bundle, in one reviewed commit. It holds
+and both the Rust and Python checks that expect an empty bundle,
+in one reviewed local commit. Keep explicit empty-bundle refusals
+and add exact positive checks for the reviewed material. It holds
 digests, dates and the page, never a publisher's file. Set
 `export TRIAL_COMMIT="$(git rev-parse HEAD)"` and confirm it is the reviewed
 commit. Then ask the [lock](decisions/244-live-path-app.md#the-locked-recipe).
@@ -294,8 +303,9 @@ commit. Then ask the [lock](decisions/244-live-path-app.md#the-locked-recipe).
 rm "$TRIAL_EVIDENCE_DIR.rs"; python3 -IB $P/ready.py
 ```
 
-Expect `One page, one commit and matching evidence:` and the page. **Today it
-prints `Trial build refused. the evidence bundle is empty`. Stop.**
+Expect `One page, one commit and matching evidence:` and the page. The public
+source still prints `Trial build refused. the evidence bundle is empty`.
+That result on a private candidate means stop.
 
 **10. Build and sign.** First repeat every offline check on this commit, with
 no network permission. Then build the one trial app. Only its broker service

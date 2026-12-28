@@ -1,7 +1,7 @@
 # What stands between main and one live page
 
 **Traced at `2e51dec` with [ADR 239](decisions/239-sct-verifier.md), 2026-12-23. Items 8 to 20 updated 2026-12-24, 4, 5, 22 and 23 on 2026-12-26.**
-**The exact steps are in the [trial runbook](trial-day.md), which stops first.**
+**Follow the [trial runbook](trial-day.md) and the [December 28 review](decisions/307-preparation-review.md) before preparation.**
 
 The goal is one public HTTPS page, opened once by hand on the development
 Mac. This is the order to do the work in. It approves nothing and turns
@@ -65,14 +65,14 @@ signed deadlines or 24 hours from each fetch, whichever comes first.
 | 18 | Give the network child the worker limits, verified launch and accounting of the compiled-reply child, and [package it](decisions/244-live-path-app.md#three-broker-children) without a network permission, where a lookup fails | Done |
 | 19 | Write the separate trial build that would give the broker network permission. The [recipe](decisions/244-live-path-app.md#the-locked-recipe) exists unsigned and unrun, and refuses while the bundle is empty | Done |
 | 20 | Pass N2 and N3 through that app with compiled replies, including redirects, bad peers and no second request. [Shown](progress.md#address-bar-to-page-session) on an offline build. Item 24 repeats it on the final one | Done |
-| 21 | Close or waive the rest of [M2](gates.md#m2--shell-and-privacy), which must be accepted before M4. Ayan waived the move between displays of different scale (Q7). Recovery of the packaged services is shown by item 3 and repeats in item 24 | Item 24 |
+| 21 | Close or waive the rest of [M2](gates.md#m2--shell-and-privacy), which must be accepted before M4. Ayan waived the move between displays of different scale (Q7). [Signed restart checks](decisions/306-signed-restart.md) complete the fixture cases. Repeat in item 24 | Done on fixtures |
 
 ## 4. The exact build
 
 | # | Item | Mark |
 | --- | --- | --- |
 | 22 | Settle the macOS and Rust versions. We [stay on Rust 1.88.0](decisions/251-rust.md), since newer ones build some safe code wrongly. The Mac's 27.2.1 was [behind 27.3.1](decisions/105-audit-scope.md#signed-build-and-closure), and updating it is Ayan's choice | Done |
-| 23 | Finish the [self-audit](self-audit.md) on that source, toolchain and signed build. The second pass closed four boundaries offline. The rest needs the final build | Offline, then trial day |
+| 23 | Finish the [self-audit](self-audit.md) on that source, toolchain and signed build. The [third pass](self-audit.md#static-trial-preparation-review) covers preparation. Repeat on the candidate source and inspect the final signed build | Offline, then trial day |
 | 24 | Repeat the signed denial, stop, [broker release](decisions/305-confirmed-release.md) and recovery checks on that build | Offline |
 
 ## 5. Trial day

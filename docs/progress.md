@@ -1,12 +1,44 @@
 # Project progress
 
-**Current stage** · M1 and M3 passed for the controlled fixtures. M2 remains open.
+**Current stage** · M1, M2 and M3 passed for the controlled fixtures.
+M2 includes the owner's mixed-scale waiver.
 J1–J3 passed on the isolated worker. M5 still needs S1–S3.
 M4 components run on controlled input. Public access, public scripts and distribution
 remain disabled in the app.
 
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
+
+## Signed restart checks
+
+**2026-12-28 · Revision 1.58 · M2, M4 · B5, B13, A01–A03, S02–S03, V01**
+
+At `5a683eb7`, 1,872 Linux and 1,935 Mac Rust tests passed with
+none ignored. All 39 Mac stages passed. Both live-path builds
+refused the replacement when confirmation was withheld. They kept
+the earlier page, denied further loads and cleared the receipt on
+close. All 40 stop attempts overlapped a running load in each build.
+The [source and inventory review](self-audit.md#static-trial-preparation-review)
+matched all five offline roles, the lock and the renderer.
+
+[ADR 306](decisions/306-signed-restart.md) adds a four-launch check
+to the compiled-reply host. The signed Mac run kept its sibling
+usable after worker loss. The same package exited 73 while idle
+and 74 with a pending image, then opened to an empty start page.
+Every launch accepted only the explicitly submitted requests. All
+five roles, four pins and the full signing digest matched across
+launches. No service was left running at the path checks.
+
+Together with the existing [loading and idle loss checks](verification/shell.md#signed-tab-recovery),
+[profile checks](verification/shell.md#signed-native-host), desktop
+evidence and the owner's waiver, this meets the M2 fixture cases.
+No claim about restarting a production service in place. Reopening
+the application remains a manual action.
+
+The [review](decisions/307-preparation-review.md) keeps the private
+preparation step blocked until this exact change passes both full
+suites, signed inventory review and merge. No publisher or candidate
+request, network permission or trial bundle.
 
 ## Confirmed broker release
 

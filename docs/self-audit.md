@@ -1,5 +1,7 @@
 # Personal browsing self-audit
 
+**2026-12-28 · Third pass for one static trial. Final identity and launch remain open.**
+
 **2026-12-26 · Second pass over the code that changed since f03f752 · M4 remains blocked**
 **2026-12-22 · First pass · Source f03f752**
 
@@ -9,6 +11,93 @@ service replies. Protect local resources, origin identity, privacy, the
 last committed frame and availability. The [acceptance criteria](gates.md#personal-self-audit)
 apply to a specific build. This first pass covers source and offline
 controls, with earlier target evidence identified separately.
+
+## Static trial preparation review
+
+**December 28 · Offline, personal Mac only.** See [ADR 307](decisions/307-preparation-review.md)
+for the required build and review sequence. The latest product code
+reviewed here is `5a683eb7`, tree `232e273b95fb504499e8ac84f4d3d79e12d8ad75`.
+The additional restart cases change only the offline test entry and
+driver. This review covers preparing one static candidate under
+[ADR 301](decisions/301-trial-signing-consent.md). It does not accept
+M4 or authorize an outbound request.
+
+### Target and identity
+
+Compared both signed offline records at `23dae68b` and `5a683eb7`.
+The host changed to enforce [confirmed release](decisions/305-confirmed-release.md).
+Both records had the same direct imports per role, tool versions, guest
+and lock. Keep the individual executable hashes and CodeDirectory values
+local. Each build seals new identifiers for pairing. Compare against
+the matching build's own signed pins, never a different build's hashes.
+
+| Input | Observation |
+| --- | --- |
+| Target | arm64 macOS 27.2.1, SDK 27.2, minimum 14.0, release |
+| Compiler | Rust 1.88.0, Swift 6.4.2, Apple Clang 21.0.0 |
+| Cargo.lock SHA-256 | `98737647067f0cdf1a868ad75494a489b33af6e716973fcbef6ccc624b56e3bc` |
+| Raster guest | 4,489,038 bytes, SHA-256 `e3c01726c508d189691e9ef47eed94934315e003e5b6b0f5f70e9b4080d6f89d` |
+| Direct system imports | Browser 25, Broker 11, Network 2, Launcher 11, Raster 2 |
+
+The [dependency comparison](#december-28-offline-review) covers the
+same lock and native inputs. Retain the [toolchain decision](decisions/251-rust.md),
+the known OS update gap, the [accepted parent check](decisions/236-worker-contract.md)
+and its early-wake limitation. These observations apply only here.
+The guest has no host imports. The native wrappers are trusted code
+and can share their container. The signed guest and test workers
+cannot establish isolation of arbitrary native code.
+
+### Reviewed paths
+
+- **Address to peer.** The [trial scope](../crates/broker/src/live/trial.rs)
+  admits only the exact document, and same-origin style and image roles.
+  It checks every dispatch before [resolution](../crates/broker/src/live.rs).
+  The Mac resolver uses absolute names and both address families.
+  The [driver](../crates/broker/src/driver.rs) requires the checked numeric
+  peer before any write and on each read. Private and mixed answers,
+  changed peers and redirects outside policy refused offline. The
+  resolver quiet interval cannot prove that a later answer will never
+  arrive. The actual network and any local permission prompt remain
+  unobserved until an approved attempt.
+- **Trust to GET.** List and path digests, issuer scope, rollback floors,
+  signed dates, name, CT and status passed on the previously checked
+  certificate in the [saved replay](progress.md#ct-schema-identity-and-state-revisions).
+  The [transport](../crates/transport/src/lib.rs) serializes the request
+  only after the authenticated handshake. The page can change before
+  use. Recheck at every hop. No GET response, remote content or live
+  resolver result is assumed.
+- **Response to display.** Keep the [header and metadata review](decisions/070-static-response-review.md)
+  and [decoder limits](decisions/065-image-costs.md). The offline runs
+  exercised 13 refusals with one request each, exact page limits and
+  recovery, a late replacement, 40 overlapping stops, and the failed
+  release. No replacement may draw after a negative cleanup result.
+  The retained display can repaint only with its own receipt.
+- **Authority and records.** Both XPC peers use the sealed identity and
+  build. Review the [worker controls](progress.md#verified-worker-launch)
+  separately from the instrumented six-denial probes. The real child
+  without a grant could not resolve the reserved name. Both privacy modes
+  left no live page in fixture records. The test host has separate
+  entry code. Opening the final app to check this would itself spend
+  the trial and requires the owner's separate approval.
+
+### Packaging and launch
+
+Read the [lock](../crates/platform-macos/LivePath/ready.py), activation,
+broker, signing, inventory and opening scripts together. An empty
+bundle fails the lock. With all flags and empty evidence, the Linux
+child exited 1 before any network system call under strace.
+Synthetic lock, inventory and inspection tests passed in both Python
+modes. The real terminal confirmation was never attempted.
+
+The separate build changes the signed namespace, toolbar label,
+evidence in Network and the broker's client grant. Keep the host
+and launcher sandbox-only and both children sandboxed with inheritance.
+The broker's child inherits outbound authority. Require exact pins,
+hardening, the guest and direct imports, a matching private record
+and enough remaining time on the actual build. Repeat the offline
+suite on that exact source first. Runtime denial tests on offline
+siblings cannot establish runtime results on an unopened artifact.
+Any discrepancy stops preparation. No distribution or script execution.
 
 ## Broker release review
 

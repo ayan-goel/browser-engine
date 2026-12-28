@@ -63,3 +63,6 @@ and bounded reply pipes. Require a new PID each time.
 The harness trusts the immutable local signed build. These operations
 do not count toward [page accounting](069-page-resources.md) and establish
 no production crash handling, authority expansion or public isolation.
+
+[ADR 306](306-signed-restart.md) exercises a fresh launch of the same
+offline app and services after child loss and two unclean host exits.

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.57 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.58 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -20,7 +20,8 @@ of scope. [ADR 013](docs/decisions/013-one-engine.md) records the ownership boun
 ## Milestones
 
 M1 and the [M3 controlled subset](docs/progress/2026-12-21-acceptance.md#styled-document-acceptance)
-passed on the development Mac. M2 remains open. M2 and M3 are independent after M1.
+passed on the development Mac. [M2 passed on fixtures](docs/gates.md#m2--shell-and-privacy)
+with the owner's mixed-scale waiver. M2 and M3 are independent after M1.
 Later components may be tested offline in isolation. A gate passes only with
 recorded [acceptance evidence](docs/verification.md) and its prerequisites.
 
@@ -1852,6 +1853,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.58 | 2026-12-28 | [Signed restart checks](docs/progress.md#signed-restart-checks) exercise manual recovery and unclean exit on the same offline app and service identities (M2, M4, B5, B13, A01–A03, S02–S03, V01). |
 | 1.57 | 2026-12-28 | [Confirmed broker release](docs/progress.md#confirmed-broker-release) requires a successful cleanup result for the same document before requesting its first or later pixels (M4, A03, S02–S03, N01–N02, V01). |
 | 1.56 | 2026-12-28 | [CT schema identity and state revisions](docs/progress.md#ct-schema-identity-and-state-revisions) bind the list to the reviewed schema and reject impossible transition versions (M4, F03, S04, V01–V04). |
 | 1.55.1 | 2026-12-28 | [Offline trial review](docs/progress.md#offline-trial-review) confirms the new exclusions on both platforms and records the CT reader refusal before preparation (M4, F03, S04, V01–V04). |

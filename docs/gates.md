@@ -2,7 +2,7 @@
 
 At `b50d887`, M1 has [Mac evidence](progress/2026-12-21-baseline.md#offline-reader).
 M2 and M3 can advance independently. M4 needs both. M5 needs M3.
-M3 subsequently passed the controlled checks. M2, M4 and M5 remain open.
+M2 and M3 passed the controlled checks. M4 and M5 remain open.
 J1–J3 are closed, and M5 waits on S1–S3. Use [the spec](../SPEC.md#milestones) for requirements
 and the [verification guide](verification.md#recording-results) to record each
 result on the revision tested. **Mac** means a logged-in Apple Silicon target.
@@ -23,7 +23,9 @@ A source scan cannot establish runtime isolation. Retired host results do not co
 
 ## M2 · Shell and privacy
 
-**Open.** See the [scope comparison and destination audit](m2-readiness.md)
+**Passed on fixtures, 2026-12-28.** The [restart review](progress.md#signed-restart-checks)
+completes the offline cases with the owner's [mixed-scale waiver](first-load.md#answers-from-ayan).
+See the [scope comparison and destination audit](m2-readiness.md)
 and [focused runs](m2-readiness.md#focused-m2-runs). The [fixture contract](contracts/shell.md)
 keeps action simulations separate. [A01–A03](../SPEC.md#architecture)
 allow trusted pages in process.
@@ -32,11 +34,11 @@ authority to turn on disabled capabilities.
 
 | Case | Recorded evidence | Remaining check |
 | --- | --- | --- |
-| B1 | [Window, shortcut and text tests](verification/shell.md#native-shell) use an offscreen key window, explicit accessibility actions and a separate pasteboard. [Frame tests](progress/2026-12-21-acceptance.md#styled-document-acceptance) cover 1× and 2×. [Focus and accessibility checks](verification/shell.md#focus-and-accessibility) now cover background commits, private reopen refusal, find wrapping, zoomed link focus and Return, reading order and wrapped links. | [Visible focus, clipboard and Sidecar](progress.md#attended-desktop-checks) passed. Both displays reported 2×. Verify a real backing-scale transition on **Mac**. |
+| B1 | [Window, shortcut and text tests](verification/shell.md#native-shell) use an offscreen key window, explicit accessibility actions and a separate pasteboard. [Frame tests](progress/2026-12-21-acceptance.md#styled-document-acceptance) cover 1× and 2×. [Focus and accessibility checks](verification/shell.md#focus-and-accessibility) now cover background commits, private reopen refusal, find wrapping, zoomed link focus and Return, reading order and wrapped links. | [Visible focus, clipboard and Sidecar](progress.md#attended-desktop-checks) passed. Both displays reported 2×. The owner waived a real backing-scale transition for this gate. It remains unmeasured. |
 | B2 | [Native jobs](verification/shell.md#m2-provisional-navigation), [fixed replies](verification/shell.md#native-fixture-replies) and [entry policy](verification/shell.md#offline-address-classification) cover stale delivery, stop, redirects, drafts, counts, history, failures and local denial. | [Native chrome](progress.md#provisional-addresses) now shows pending destinations on both hops. [Typed failures and retry](progress.md#trusted-retry-controls) preserve the old page and forward history. Provider controls, live reads and broker certificate failures need separate integration and gate review. |
 | B3 | [Library](verification/shell.md#native-library) covers bookmark confirmation, rename, search and removal, plus [individual history deletion](progress.md#remove-one-history-entry). [In-memory transfers](verification/shell.md#m2-synthetic-transfers) and [AppKit](verification/shell.md#offscreen-action-workflows) cover sample choice, cancellation, retry, collision and reveal. [Reader controls](verification/shell.md#reader-action-controls) route synthetic clicks and clear the private shelf on close. | **Passed on fixtures.** [Visible Library, chooser and transfer controls](progress.md#attended-desktop-checks) ran on the Mac. OS quarantine and crash cleanup remain untested. Keep auto-open disabled. Real file authority requires owner direction and isolation. |
 | B4 | [Decision tests](verification/shell.md#m2-foreground-decisions) and [AppKit](verification/shell.md#offscreen-action-workflows) cover attributed prompts, single use, refusal, stale clicks and mock handoff. [Reader controls](verification/shell.md#reader-action-controls) exercise tab selection, navigation, closure and simulated private focus changes. | **Passed on fixtures.** [Visible decisions and focus transitions](progress.md#attended-desktop-checks) ran on the Mac. Physical input provenance stays open, since the fixture button accepts only a test click. Keep pop-ups and external launches blocked. |
-| B5 | [Four helper exits](verification/shell.md#signed-fixture-loss-and-recovery) exercise loading and idle loss, sibling input, explicit recovery and unclean relaunch. [Signed tab recovery](verification/shell.md#signed-tab-recovery) binds a premature renderer exit and idle launcher interruption to the reader displaying isolated pixels. | The fixture uses a second pinned launcher for manual recovery. Keep production interruption, same-identity restart and unclean-exit review open. |
+| B5 | [Four helper exits](verification/shell.md#signed-fixture-loss-and-recovery) exercise loading and idle loss, sibling input, explicit recovery and unclean relaunch. [Signed tab recovery](verification/shell.md#signed-tab-recovery) binds a premature renderer exit and idle launcher interruption to the reader displaying isolated pixels. | [Four launches](decisions/306-signed-restart.md) now exercise the same signed app and service pins, a sibling after loss and two unclean exits. A fresh process requires an explicit request. No in-place service reconnection or automatic restoration. |
 | P1 | [Three signed launches](progress/2026-12-21-shell-integration.md#signed-profile-relaunch) plus [source review](m2-readiness.md#p1-application-destinations) account for the fixture profile, staging, saved tabs and captured streams. | No additional app-owned browsing log found. Repeat on changes to storage, restoration or diagnostics. No OS-wide claim. |
 | P2 | [Signed clear and restart](verification/shell.md#signed-native-host), [Rust interruption](verification/shell.md#m2-fixture-records) and [uncertain writes](verification/shell.md#uncertain-library-writes) cover v1 replacement, stale refusal and unchanged newer or damaged records. [Single visits](decisions/076-history-removal.md) prune matching saved and closed tabs. | [Shared window clears](progress.md#clear-recently-closed-tabs) now revoke reopen entries. The [recorded-history case](progress.md#reopen-shortcuts-after-clear) exercises ⇧⌘T in both windows. Migration interruption is untested. [No migration exists](decisions/024-offline-profile.md#atomic-local-storage). Require interruption tests before introducing one. Never silently import old data. |
 | S1 host | [Bundle checks](../Makefile) inspect signatures and direct frameworks. [Signed app review](progress.md#host-and-display-review) covers entitlements and dependencies. The [app access check](verification/shell.md#denials-in-the-shipped-app) loads the probe into the unchanged Browser.app. All six file, profile and loopback operations are refused at launch and after the full self-test, and all six succeed without the sandbox. | **Closed** for the offline app. Repeat on changes to entitlements, signing or launch. The probe stays outside the app. |
@@ -313,7 +315,8 @@ The first batch produced no accepted snapshot.
 
 - The [second batch](progress.md#certificate-exclusion-refresh) passed on the one approved retry.
   The [patched CT reader passed offline](progress.md#ct-schema-identity-and-state-revisions).
-  Do not fetch again or prepare the trial. Keep Norton unchanged.
+  Do not fetch again. Keep Norton unchanged. Only the [reviewed preparation
+  conditions](decisions/307-preparation-review.md) can clear the stop for this one snapshot.
 - Both revocation lists must pass their checks and remain inside their
   signed dates and the 24-hour fetch window. No extension at equality.
 - [Conditional permission to sign](decisions/301-trial-signing-consent.md)

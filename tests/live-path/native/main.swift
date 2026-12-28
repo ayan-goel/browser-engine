@@ -2,6 +2,7 @@ import AppKit
 
 // Usage: Browser --pages | --refusals | --limits | --stops | --records | --release | --control
 //        Browser --sockets | --access
+//        Browser --lose | --leave-idle | --leave-held | --recover
 // Windows stay unordered, so nothing appears or takes focus.
 final class ReaderApp: NSObject, NSApplicationDelegate {
     @MainActor @objc func newWindow() {}
@@ -18,6 +19,10 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 Task { @MainActor in
     do {
         switch arguments {
+        case ["--lose"]: try await RestartChecks().lose()
+        case ["--leave-idle"]: try await RestartChecks().leave(holding: false)
+        case ["--leave-held"]: try await RestartChecks().leave(holding: true)
+        case ["--recover"]: try await RestartChecks().recover()
         case ["--release"]: try await ReleaseChecks().run()
         case ["--pages"]: try await PageChecks().run()
         case ["--refusals"]: try await RefusalChecks().run()

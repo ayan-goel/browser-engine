@@ -286,6 +286,8 @@
 | [303 · Add three revoked intermediates](303-ccadb-december.md) | Offline review | M4, F03, S04, V01–V04, exact V5 comparison and preservation of all prior denials |
 | [304 · CT schema identity and state revisions](304-ct-state-revisions.md) | Offline review | M4, F03, S04, V01–V04, exact v5 identifier and bounded per-state revisions |
 | [305 · Require confirmed broker release](305-confirmed-release.md) | Offline correction | M4, A03, S02–S03, N01–N02, V01, refuse drawing until this document's broker exit is confirmed |
+| [306 · Restart the same signed app](306-signed-restart.md) | Offline checks | M2, M4, B5, B13, A01–A03, S02–S03, V01, worker loss and unclean exits with the same app and service pins |
+| [307 · Private preparation review](307-preparation-review.md) | Conditional, one snapshot | M4, A03, F03, S01–S04, V01–V04, distinguish offline readiness from the signed artifact and permission to open |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for
