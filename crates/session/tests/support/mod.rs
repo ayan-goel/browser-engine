@@ -192,6 +192,7 @@ pub fn painted(band: Band) -> Painted {
         target: target.map(str::to_owned),
     };
     Painted {
+        pan: None,
         window: Window {
             width,
             height,

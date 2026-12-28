@@ -59,6 +59,7 @@ fn c_and_rust_agree_on_both_records() {
         mode = 63,
         can_go_back = 64,
         can_go_forward = 65,
+        left = 68,
     );
     let source = std::env::temp_dir().join(format!("session-abi-{}.c", std::process::id()));
     std::fs::write(

@@ -43,6 +43,12 @@ pub enum Event {
         offset: u32,
     },
     /// Operation one answers the document. Later ones answer a fetch.
+    /// A trusted two-axis wheel event, in the requested view's pixels.
+    Pan {
+        document: u64,
+        delta: i32,
+        offset: u32,
+    },
     Broker {
         ticket: Ticket,
         result: Result<Received, BrokerFailure>,

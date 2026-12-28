@@ -19,6 +19,22 @@ impl Surface {
         }
     }
 
+    /// Fold a burst of motion into the next raster. A requested column
+    /// past the right edge must never accumulate invisible scroll debt.
+    pub fn pan(&mut self, delta: i32) {
+        let max = self.right.unwrap_or(MAX_EXTENT);
+        let old = self.viewport.left.unwrap_or(0).min(max);
+        let amount = rows(delta.unsigned_abs(), self.asked, self.viewport.scale());
+        let next = if delta < 0 {
+            old.saturating_sub(amount)
+        } else {
+            old.saturating_add(amount).min(max)
+        };
+        if next != old {
+            self.viewport.left = Some(next);
+        }
+    }
+
     /// Frames at the old size stay on screen until one at the new size is
     /// ready. Blanking the page on every step of a resize would flash.
     pub fn resize(&mut self, viewport: Viewport) {
@@ -27,7 +43,15 @@ impl Surface {
         self.set_viewport(lower.unwrap_or(viewport));
     }
 
-    fn set_viewport(&mut self, viewport: Viewport) {
+    fn set_viewport(&mut self, mut viewport: Viewport) {
+        // Repeated layout notifications keep the current column. A real
+        // resize reflows at the new width, starting from the left edge.
+        if self.viewport.width() == viewport.width()
+            && self.viewport.height() == viewport.height()
+            && self.viewport.scale() == viewport.scale()
+        {
+            viewport.left = self.viewport.left;
+        }
         self.scroll = rows(self.scroll, self.viewport.scale(), viewport.scale());
         if viewport != self.viewport {
             self.viewport = viewport;
@@ -35,6 +59,7 @@ impl Surface {
             // Their extent must come back too, or the rest is never painted.
             let known = self.held.iter().find(|h| h.band.viewport == viewport);
             self.height = known.map(|held| held.frame.content_height);
+            self.right = known.and_then(|held| held.frame.pan.map(|pan| pan.limit));
             self.clamp();
         }
     }

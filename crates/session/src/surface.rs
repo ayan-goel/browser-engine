@@ -21,6 +21,7 @@ pub(crate) struct Surface {
     viewport: Viewport,
     /// Known only after a frame at this viewport. Later frames must agree.
     height: Option<u32>,
+    right: Option<u32>,
     title: Option<String>,
     scroll: u32,
     held: Vec<Held>,
@@ -57,6 +58,7 @@ impl Surface {
             packet,
             viewport,
             height: None,
+            right: None,
             title: None,
             scroll,
             held: vec![],
@@ -174,6 +176,11 @@ impl Surface {
         // changing it could move the view and demand rasters without end.
         // A static document's title must agree even across different sizes.
         if page.window != window
+            || page.pan.map(|position| position.requested) != band.viewport.left()
+            || page.pan.is_some_and(|position| {
+                position.limit > MAX_EXTENT
+                    || self.right.is_some_and(|limit| limit != position.limit)
+            })
             || page.rgba.len() != pixels
             || page.content_height > MAX_EXTENT
             || self
@@ -186,6 +193,7 @@ impl Surface {
         {
             return self.halt(Reason::Renderer);
         }
+        self.right = page.pan.map(|position| position.limit);
         self.height = Some(page.content_height);
         self.clamp();
         if !self.wants(band) {

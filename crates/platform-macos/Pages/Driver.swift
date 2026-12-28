@@ -88,7 +88,7 @@ final class PageDriver {
                                                           operation: step.operation),
                                         mode: UInt32(step.mode),
                                         window: PageWindow(width: step.width, height: step.height,
-                                                           offset: step.offset))
+                                                           offset: step.offset), left: step.left)
                     let result = renderer.render(call, packet: effect.bytes)
                     pending = try session.render(step, result)
                 case EffectCommit, EffectShow, EffectDiscard, EffectMove, EffectOmit, EffectFail: break

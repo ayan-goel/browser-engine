@@ -23,6 +23,17 @@ struct LivePage {
     /// The last color at the page's left edge, for space no frame covers yet.
     private(set) var backdrop = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
     private var bands = [UInt64: Band]()
+    private var fraction = 0.0
+
+    /// Keep a fraction across precise wheel events. The session owns the
+    /// actual horizontal position and clamps it to the renderer's extent.
+    mutating func horizontal(_ distance: Double) -> Int32 {
+        guard distance.isFinite else { return 0 }
+        let total = min(1_048_576, max(-1_048_576, fraction + distance))
+        let whole = Int32(total)
+        fraction = total - Double(whole)
+        return whole
+    }
 
     init?(_ effect: PageEffect, in view: LiveView) {
         document = effect.record.document

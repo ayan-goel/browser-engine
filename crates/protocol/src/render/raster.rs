@@ -26,7 +26,7 @@ pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> 
     let reply = render(
         &request.html,
         &request.resources,
-        (window, Scale::ONE),
+        (window, Scale::ONE, None),
         Default::default(),
     )
     .and_then(|drawn| {
@@ -57,22 +57,26 @@ pub(super) fn page(
     id: Operation,
     input: impl Read,
     mut output: impl Write,
-    scaled: bool,
+    mode: super::Mode,
 ) -> Result<(), Error> {
-    let (packet, scale) = if scaled {
-        PageRequest::read_scaled(input, id)?
-    } else {
-        (PageRequest::read(input, id)?, Scale::ONE)
+    use super::Mode;
+    let (packet, scale, left) = match mode {
+        Mode::Page => (PageRequest::read(input, id)?, Scale::ONE, None),
+        Mode::PageScaled | Mode::PagePanned => {
+            PageRequest::read_position(input, id, matches!(mode, Mode::PagePanned))?
+        }
+        _ => return Err(Error::Unauthorized),
     };
     let window = packet.window;
     let reply = render(
         &packet.html,
         &packet.resources,
-        (window, scale),
+        (window, scale, left),
         packet.inline_policy(),
     )
     .and_then(|drawn| {
         Ok(PageFrame {
+            pan: drawn.pan,
             window,
             content_height: (drawn.scene.height * scale.factor()).ceil() as u32,
             hits: regions::blocking(&drawn.scene, window, scale)?,
@@ -95,6 +99,7 @@ pub(super) fn page(
 }
 
 struct Drawn {
+    pan: Option<crate::Pan>,
     title: String,
     scene: Scene,
     rgba: Vec<u8>,
@@ -103,7 +108,7 @@ struct Drawn {
 fn render(
     html: &[u8],
     resources: &BTreeMap<String, Resource>,
-    (window, scale): (Window, Scale),
+    (window, scale, left): (Window, Scale, Option<u32>),
     policy: css::InlinePolicy,
 ) -> Result<Drawn, Failure> {
     let doc = super::static_document(html)?;
@@ -153,11 +158,17 @@ fn render(
             })
         })
     });
-    let scene = styled::with_images(&doc, &styles, width, &painter.line_measure(), &|id| {
+    let mut scene = styled::with_images(&doc, &styles, width, &painter.line_measure(), &|id| {
         let NodeKind::Element { attributes, .. } = &doc.get(id)?.kind else {
             return None;
         };
         lookup.borrow_mut()(attributes.get("src")?)
+    });
+    // Transform only after layout so media queries and image selection
+    // agree with both discovery passes, even past the original right edge.
+    let pan = left.map(|requested| crate::Pan {
+        requested,
+        limit: scene.pan_horizontal(window.width, scale.factor(), requested),
     });
     let view = View {
         width: window.width.into(),
@@ -170,6 +181,7 @@ fn render(
         .render_window(&scene, &images, view, window.offset as usize)
         .map_err(|_| Failure::Layout)?;
     Ok(Drawn {
+        pan,
         title: title(&doc),
         scene,
         rgba,

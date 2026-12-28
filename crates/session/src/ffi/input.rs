@@ -126,6 +126,26 @@ pub unsafe extern "C" fn session_scroll(session: *mut Session, document: u64, of
     }
 }
 
+/// # Safety
+/// The session is null or live and exclusively borrowed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn session_pan(
+    session: *mut Session,
+    document: u64,
+    delta: i32,
+    offset: u32,
+) -> i32 {
+    // SAFETY: The shell owns the session exclusively during dispatch.
+    match unsafe { session.as_mut() } {
+        Some(session) => session.apply(Event::Pan {
+            document,
+            delta,
+            offset,
+        }),
+        None => INVALID,
+    }
+}
+
 /// Deliver a broker receipt. An unreadable one fails the operation it names.
 /// Rejecting only the call would leave the tab waiting for good.
 ///

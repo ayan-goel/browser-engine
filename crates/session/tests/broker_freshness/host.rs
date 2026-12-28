@@ -147,6 +147,7 @@ impl Host {
                 PageScan::write_names(&References { names }, &mut reply, id, phase).unwrap();
             }
             3 => PageFrame {
+                pan: None,
                 window: Window {
                     width: 1,
                     height: 1,

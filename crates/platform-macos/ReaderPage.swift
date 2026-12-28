@@ -255,10 +255,23 @@ final class ReaderPage: NSView {
 
     override func scrollWheel(with event: NSEvent) {
         let pointsPerUnit: CGFloat = event.hasPreciseScrollingDeltas ? 1 : 24
+        #if LIVE_PATH
+        if live.shown != nil {
+            send("scroll", -event.scrollingDeltaY * pointsPerUnit, -event.scrollingDeltaX * pointsPerUnit)
+            return
+        }
+        #endif
         send("scroll", -event.scrollingDeltaY * pointsPerUnit)
     }
 
     override func keyDown(with event: NSEvent) {
+        #if LIVE_PATH
+        if live.shown != nil, (event.keyCode == 123 || event.keyCode == 124),
+           event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty {
+            send("scroll", 0, event.keyCode == 123 ? -40 : 40)
+            return
+        }
+        #endif
         let page = max(1, bounds.height - 40)
         switch event.keyCode {
         case 53: stopLoading()

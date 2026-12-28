@@ -42,6 +42,7 @@ int32_t session_resize(void *session, uint16_t width, uint16_t height);
 // because the page did not fit the renderer's limits.
 int32_t session_view(void *session, uint16_t width, uint16_t height, uint8_t tenths);
 int32_t session_scroll(void *session, uint64_t document, uint32_t offset);
+int32_t session_pan(void *session, uint64_t document, int32_t delta, uint32_t offset);
 // The frame's document and operation, and a point in that frame.
 int32_t session_activate(void *session, uint64_t document, uint64_t operation,
                          uint16_t x, uint16_t y);
@@ -121,6 +122,7 @@ typedef struct {
     uint16_t width, height, http_status;
     uint8_t role, mode;
     bool can_go_back, can_go_forward;
+    uint32_t left;
 } SessionEffect;
 bool session_next(void *session, SessionEffect *effect);
 

@@ -9,6 +9,17 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Wide pages
+
+**2026-12-28 · Revision 1.62 · M4 · R03–R05, B01, S02–S03**
+
+[ADR 312](decisions/312-wide-pages.md) adds sideways movement for web
+pages. Horizontal wheel events and arrow keys request a fresh view of
+the same document. Five tested scales revealed the rightmost link
+without widening media queries. The nested clip and fixed control stayed
+in place. The embedded renderer matched native pixels and links. Session,
+frame, C interface and stale reply tests passed. Signed Mac checks are pending.
+
 ## Issuer signature coverage
 
 **2026-12-28 · Revision 1.61.2 · M4 · F03, S03**

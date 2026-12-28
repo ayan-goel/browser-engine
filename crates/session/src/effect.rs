@@ -18,6 +18,7 @@ pub struct Viewport {
     width: u16,
     height: u16,
     scale: Scale,
+    pub(crate) left: Option<u32>,
 }
 
 /// Frame pixels, with the density they are drawn at.
@@ -37,7 +38,13 @@ impl Viewport {
             width,
             height,
             scale,
+            left: None,
         })
+    }
+
+    /// None selects the original raster format until the first pan.
+    pub fn left(self) -> Option<u32> {
+        self.left
     }
 
     pub fn scale(self) -> Scale {
@@ -52,6 +59,7 @@ impl Viewport {
             width: less(self.width),
             height: less(self.height),
             scale: Scale::ONE,
+            left: None,
         })
     }
 

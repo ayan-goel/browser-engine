@@ -50,6 +50,7 @@ impl Source {
             canvas: Some(Canvas {
                 color: style.background,
                 gradient: style.gradient(),
+                left: 0.,
                 width: 0.,
                 height: 0.,
             }),

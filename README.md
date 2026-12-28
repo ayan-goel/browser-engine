@@ -49,6 +49,7 @@ Use `make local-browser` to build the separate package that can
 | New, close, or reopen a tab | ⌘T, ⌘W, or ⇧⌘T |
 | Switch tabs | ⇧⌘[ or ⇧⌘] |
 | Back, forward, or reload | ⌘[, ⌘], or ⌘R |
+| Scroll a wide web page sideways | Horizontal wheel or ← / → |
 | Find, next, or previous match | ⌘F, ⌘G, or ⇧⌘G |
 | Zoom in, out, or reset | ⌘+, ⌘−, or ⌘0 |
 | Bookmark or open Library | ⌘D or ⇧⌘L |

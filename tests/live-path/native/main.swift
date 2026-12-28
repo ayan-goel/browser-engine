@@ -1,6 +1,6 @@
 import AppKit
 
-// Usage: Browser --pages | --refusals | --limits | --stops | --records | --release | --control
+// Usage: Browser --pages | --pan | --refusals | --limits | --stops | --records | --release | --control
 //        Browser --sockets | --access
 //        Browser --lose | --leave-idle | --leave-held | --recover
 //        Browser --single-ok | --single-error | --single-stop
@@ -28,6 +28,7 @@ Task { @MainActor in
         case ["--leave-held"]: try await RestartChecks().leave(holding: true)
         case ["--recover"]: try await RestartChecks().recover()
         case ["--release"]: try await ReleaseChecks().run()
+        case ["--pan"]: try await PanChecks().run()
         case ["--pages"]: try await PageChecks().run()
         case ["--refusals"]: try await RefusalChecks().run()
         case ["--limits"]: try await LimitChecks().run()

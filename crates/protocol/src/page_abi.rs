@@ -28,12 +28,12 @@ fn phase(mode: u32) -> Result<Phase, Error> {
     }
 }
 
-// SAFETY: Pages.h reserves these five symbols and specifies the C layouts.
+// SAFETY: Pages.h reserves these symbols and specifies the C layouts.
 #[unsafe(no_mangle)]
 extern "C" fn page_reply_limit(mode: u32, window: Window) -> usize {
     match mode {
         // Drawing densely changes no size. The window already counts pixels.
-        3 | 9 => PageFrame::max_reply(window).unwrap_or(0),
+        3 | 9 | 10 => PageFrame::max_reply(window).unwrap_or(0),
         _ if phase(mode).is_ok() && window.pixel_bytes().is_ok() => SCAN_LIMIT,
         _ => 0,
     }
@@ -95,6 +95,29 @@ unsafe extern "C" fn page_frame_read(
         read(id, bytes, count, limit, out, |input, op| {
             Owned::frame(PageFrame::read(input, op, window)?)
         })
+    }
+}
+
+// SAFETY: The caller follows Pages.h and supplies its own requested column.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn page_panned_read(
+    id: PageOperation,
+    window: Window,
+    left: u32,
+    bytes: *const u8,
+    count: usize,
+    out: *mut *const Frame,
+) -> i32 {
+    // SAFETY: The same input and output lifetimes apply as for page_frame_read.
+    unsafe {
+        read(
+            id,
+            bytes,
+            count,
+            page_reply_limit(10, window),
+            out,
+            |input, op| Owned::frame(PageFrame::read_panned(input, op, window, left)?),
+        )
     }
 }
 

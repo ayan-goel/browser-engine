@@ -70,8 +70,9 @@ final class PageSession {
         try take(session_command(handle, UInt32(command), value))
     }
 
-    func scroll(_ document: UInt64, _ offset: UInt32) throws -> [PageEffect] {
-        try take(session_scroll(handle, document, offset))
+    func scroll(_ document: UInt64, _ offset: UInt32, across: Int32 = 0) throws -> [PageEffect] {
+        if across == 0 { return try take(session_scroll(handle, document, offset)) }
+        return try take(session_pan(handle, document, across, offset))
     }
 
     // Frame pixels and their density in tenths per CSS pixel.

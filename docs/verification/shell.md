@@ -818,6 +818,7 @@ builds three variants, inspects all five programs of each and then requires:
 
 | Part | Requires |
 | --- | --- |
+| Wide page | [Two horizontal edges](../../tests/live-path/native/PanChecks.swift), no extra fetch, only the visible link opens |
 | Page | Start page until the commit, pending apart from committed, one request per part, colors from all three parts, redirect, Back, reload, scroll, zoom, a link |
 | Density | One frame pixel per device pixel and no notice. A costly page and a 1,500 pt window open with less detail, say so and stay inside 2,048 px. The background reaches all four corners below a short page. Colors are compared exactly in sRGB |
 | Bundled pages | Six refused addresses stay refused over a web page and never reach the broker. Crossing both ways |

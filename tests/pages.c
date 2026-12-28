@@ -32,6 +32,24 @@ static void reject_names(const uint8_t *bytes, size_t count) {
     assert(!out);
 }
 
+static void horizontal(void) {
+    uint8_t shifted[sizeof frame + 8] = {0};
+    memcpy(shifted, frame, 40);
+    shifted[3] = 11;
+    shifted[28] += 8;
+    shifted[40] = 20;
+    shifted[44] = 15;
+    memcpy(shifted + 48, frame + 40, sizeof frame - 40);
+    const PageFrame *out = NULL;
+    assert(page_reply_limit(PageRasterPanned, window) == page_reply_limit(PageRaster, window));
+    assert(page_panned_read(id, window, 20, shifted, sizeof shifted, &out) == PageAccepted);
+    assert(out && out->hit_count == 2 && out->content_height == 128);
+    page_frame_free(out);
+    assert(page_panned_read(id, window, 19, shifted, sizeof shifted, &out) == PageInvalid && !out);
+    assert(page_panned_read(id, window, 0, frame, sizeof frame, &out) == PageInvalid && !out);
+    reject_frame(shifted, sizeof shifted);
+}
+
 static void ownership(void) {
     const PageFrame *f = NULL;
     assert(page_frame_read(id, window, frame, sizeof frame, &f) == PageAccepted);
@@ -144,5 +162,6 @@ int main(void) {
     bounds();
     failures();
     malformed();
+    horizontal();
     ownership();
 }

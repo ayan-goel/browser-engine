@@ -33,6 +33,7 @@ fn request() -> PageRequest {
 
 fn frame() -> PageFrame {
     PageFrame {
+        pan: None,
         window: WINDOW,
         content_height: 70_000,
         title: "Tab é".into(),

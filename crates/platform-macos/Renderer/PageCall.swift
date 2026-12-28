@@ -27,6 +27,7 @@ struct PageCall {
     let id: PageOperation
     let mode: UInt32
     let window: PageWindow
+    var left: UInt32 = 0
 
     var limit: Int { page_reply_limit(mode, window) }
 
@@ -36,9 +37,12 @@ struct PageCall {
         // including typed failures that the session maps to trusted labels.
         let status: Int32 = data.withUnsafeBytes { raw in
             let bytes = raw.bindMemory(to: UInt8.self).baseAddress
-            if mode == PageRaster || mode == PageRasterScaled {
+            if mode == PageRaster || mode == PageRasterScaled || mode == PageRasterPanned {
                 var frame: UnsafePointer<PageFrame>?
                 defer { page_frame_free(frame) }
+                if mode == PageRasterPanned {
+                    return page_panned_read(id, window, left, bytes, raw.count, &frame)
+                }
                 return page_frame_read(id, window, bytes, raw.count, &frame)
             }
             var names: UnsafePointer<PageNames>?

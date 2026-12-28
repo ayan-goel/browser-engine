@@ -40,23 +40,64 @@ impl PageRequest {
         id: Operation,
         scale: Scale,
     ) -> Result<(), Error> {
+        self.write_position(&mut output, id, scale, None)
+    }
+
+    pub fn write_panned(
+        &self,
+        output: impl Write,
+        id: Operation,
+        scale: Scale,
+        left: u32,
+    ) -> Result<(), Error> {
+        if left > super::MAX_EXTENT {
+            return Err(Error::Limit);
+        }
+        self.write_position(output, id, scale, Some(left))
+    }
+
+    fn write_position(
+        &self,
+        mut output: impl Write,
+        id: Operation,
+        scale: Scale,
+        left: Option<u32>,
+    ) -> Result<(), Error> {
         let mut plain = Vec::new();
         self.write(&mut plain, id)?;
         let payload = &plain[super::HEADER..];
-        let size = payload.len() + 1;
+        let size = payload.len() + 1 + if left.is_some() { 4 } else { 0 };
         // The byte counts against the same ceiling as the rest.
         if size > crate::raster::records::MAX_REQUEST {
             return Err(Error::Limit);
         }
-        output.write_all(&id.header(super::VERSION, Tag::Scaled as u8, size))?;
+        let tag = if left.is_some() {
+            Tag::Panned
+        } else {
+            Tag::Scaled
+        };
+        output.write_all(&id.header(super::VERSION, tag as u8, size))?;
         output.write_all(&[scale.0])?;
+        if let Some(x) = left {
+            output.write_all(&x.to_le_bytes())?;
+        }
         output.write_all(payload)?;
         Ok(())
     }
 
     pub fn read_scaled(mut input: impl Read, id: Operation) -> Result<(Self, Scale), Error> {
+        let (page, scale, _) = Self::read_position(&mut input, id, false)?;
+        Ok((page, scale))
+    }
+
+    pub(crate) fn read_position(
+        mut input: impl Read,
+        id: Operation,
+        panned: bool,
+    ) -> Result<(Self, Scale, Option<u32>), Error> {
         let (tag, size) = id.check(super::VERSION, &mut input)?;
-        if tag != Tag::Scaled as u8 {
+        let expected = if panned { Tag::Panned } else { Tag::Scaled };
+        if tag != expected as u8 {
             return Err(Error::Unauthorized);
         }
         if size == 0 {
@@ -68,6 +109,17 @@ impl PageRequest {
         let mut packet = vec![0; size];
         read_exact_message(input, &mut packet)?;
         let scale = Scale::new(packet[0]).ok_or(Error::Limit)?;
-        Ok((Self::decode(&packet[1..])?, scale))
+        let mut body = &packet[1..];
+        let mut left = None;
+        if panned {
+            let mut position = [0; 4];
+            body.read_exact(&mut position)?;
+            let x = u32::from_le_bytes(position);
+            if x > super::MAX_EXTENT {
+                return Err(Error::Limit);
+            }
+            left = Some(x);
+        }
+        Ok((Self::decode(body)?, scale, left))
     }
 }

@@ -15,6 +15,7 @@ impl Frame {
             return Ok(());
         };
         let tile = self.view.project(Rect {
+            x: canvas.left,
             width: canvas.width,
             height: canvas.height,
             ..Rect::default()

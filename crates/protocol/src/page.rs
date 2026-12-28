@@ -7,7 +7,7 @@ mod request;
 mod scale;
 mod scan;
 pub(crate) mod title;
-pub use frame::PageFrame;
+pub use frame::{PageFrame, Pan};
 pub use request::PageRequest;
 pub use scale::Scale;
 pub use scan::PageScan;
@@ -66,4 +66,6 @@ enum Tag {
     Layout = 8,
     /// A raster request with an explicit scale.
     Scaled = 9,
+    Panned = 10,
+    PannedFrame = 11,
 }

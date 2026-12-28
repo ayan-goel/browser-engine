@@ -18,7 +18,9 @@ pub(crate) fn scan_mode(phase: Phase) -> u8 {
 
 /// The launcher's name for this raster. It matches the request's own tag.
 pub(crate) fn raster_mode(band: Band) -> u8 {
-    if band.viewport.scale() == Scale::ONE {
+    if band.viewport.left().is_some() {
+        10
+    } else if band.viewport.scale() == Scale::ONE {
         3
     } else {
         9
@@ -54,9 +56,10 @@ pub(crate) fn encode(tab: u64, effect: &Effect) -> Option<Result<Vec<u8>, Reason
             ticket,
             band,
             packet,
-        } => operation(ticket).and_then(|id| match band.viewport.scale() {
-            Scale::ONE => packet.request().write(&mut bytes, id),
-            scale => packet.request().write_scaled(&mut bytes, id, scale),
+        } => operation(ticket).and_then(|id| match (band.viewport.scale(), band.viewport.left()) {
+            (scale, Some(left)) => packet.request().write_panned(&mut bytes, id, scale, left),
+            (Scale::ONE, None) => packet.request().write(&mut bytes, id),
+            (scale, None) => packet.request().write_scaled(&mut bytes, id, scale),
         }),
         _ => return None,
     };
@@ -79,8 +82,12 @@ pub(crate) fn decode(
         },
         Awaiting::Pixels(band) => Event::Painted {
             ticket,
-            result: reply
-                .and_then(|bytes| PageFrame::read(bytes, id()?, band.window()).map_err(refused)),
+            result: reply.and_then(|bytes| match band.viewport.left() {
+                Some(left) => {
+                    PageFrame::read_panned(bytes, id()?, band.window(), left).map_err(refused)
+                }
+                None => PageFrame::read(bytes, id()?, band.window()).map_err(refused),
+            }),
         },
     }
 }

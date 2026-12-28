@@ -123,6 +123,17 @@ impl Tab {
                 self.closed = true;
             }
             Event::Resize(viewport) => self.resize(viewport, &mut out),
+            Event::Pan {
+                document,
+                delta,
+                offset,
+            } => {
+                if let Some(page) = self.page.as_mut().filter(|p| p.document() == document) {
+                    page.pan(delta);
+                    out.extend(page.scroll_to(offset));
+                    self.paint(&mut out);
+                }
+            }
             Event::Scroll { document, offset } => {
                 let page = self.page.as_mut().filter(|p| p.document() == document);
                 if let Some(page) = page {

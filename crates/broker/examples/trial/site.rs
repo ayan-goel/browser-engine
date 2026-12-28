@@ -97,6 +97,12 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
             page("/held", Html(HELD)),
             part("/held.png", Image, Hold),
         ]),
+        "/wide" => alone(
+            "/wide",
+            Html(include_bytes!(
+                "../../../../tests/live-path/fixture/wide.html"
+            )),
+        ),
         "/costly" => alone("/costly", Html(COSTLY)),
         // Each redirect here is its own request. The sixth is refused.
         "/loop" => {

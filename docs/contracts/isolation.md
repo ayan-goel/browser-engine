@@ -236,6 +236,13 @@ frame pixels. Layout uses `floor(width × 10 / scale)` CSS pixels, and both
 scans must carry that width in their own window. The answer is an ordinary
 tag 6 frame. A plain mode refuses tag 9, and the dense mode refuses tag 3.
 
+[Horizontal movement](../decisions/312-wide-pages.md) uses tag 10 with
+a scale byte and requested left column u32 before the tag 3 payload.
+Only this mode accepts tag 11, a tag 6 payload with the requested left
+column and its limit (two u32s) directly after the window. Each is at most
+1,048,576 frame pixels. Draw at the smaller of the two. Check the echoed
+column against the operation. Both prefixes count toward existing caps.
+
 A title is plain text of at most 512 bytes with no control or bidirectional
 formatting characters. It is a label and grants nothing. An empty title means
 the page supplied none.
@@ -264,7 +271,9 @@ impl PageScan {
     pub fn read(input: impl Read, id: Operation, phase: Phase) -> Result<Self, Error>;
     pub fn read_names(input: impl Read, id: Operation, phase: Phase) -> Result<References, Error>;
 }
+pub struct Pan { pub requested: u32, pub limit: u32 }
 pub struct PageFrame {
+    pub pan: Option<Pan>,
     pub window: Window,
     pub content_height: u32,
     pub title: String,
@@ -372,6 +381,8 @@ enum { PageAccepted, PageInvalid, PageDocumentFailed, PageLayoutFailed };
 size_t page_reply_limit(uint32_t mode, PageWindow window);
 int32_t page_frame_read(PageOperation id, PageWindow window, const uint8_t *bytes,
                         size_t count, const PageFrame **frame);
+int32_t page_panned_read(PageOperation id, PageWindow window, uint32_t left,
+                         const uint8_t *bytes, size_t count, const PageFrame **frame);
 int32_t page_names_read(PageOperation id, uint32_t mode, const uint8_t *bytes,
                         size_t count, const PageNames **names);
 void page_frame_free(const PageFrame *frame);

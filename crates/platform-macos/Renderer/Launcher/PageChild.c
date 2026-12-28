@@ -31,7 +31,7 @@ PageRun page_exchange(RenderJob job, const uint8_t *bytes, size_t count,
         return result;
     }
     char *mode = job.mode == 1 ? "--page-sheets" : job.mode == 2 ? "--page-images" :
-        job.mode == 3 ? "--page" : "--page-scaled";
+        job.mode == 3 ? "--page" : job.mode == Panned ? "--page-panned" : "--page-scaled";
     pid_t pid = active(&transfer) ? launch(&transfer, (PageEnds){input[0], output[1], output[0]}, mode) : 0;
     close(input[0]);
     close(output[1]);

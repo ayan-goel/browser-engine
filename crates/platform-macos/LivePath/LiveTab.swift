@@ -78,7 +78,8 @@ final class LiveTab {
         case "reload": run { try $0.command(SessionReload) }
         case "scroll":
             let offset = self.shown?.scroll(by: a / scale) ?? 0
-            run { try $0.scroll(shown.document, offset) }
+            let across = self.shown?.horizontal(b / scale) ?? 0
+            run { try $0.scroll(shown.document, offset, across: across) }
         case "click":
             guard let point = shown.hit(a / scale, b / scale) else { break }
             run { try $0.activate(shown.document, point.operation, point.x, point.y) }

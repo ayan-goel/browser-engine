@@ -73,6 +73,7 @@ pub struct Scene {
 /// The background of the root or body element, spread over the canvas.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Canvas {
+    pub(crate) left: f64,
     pub color: u32,
     /// Repeats every `width` and `height` CSS pixels from the page's origin.
     pub gradient: Option<crate::css::Linear>,
@@ -150,6 +151,7 @@ impl Placement {
 }
 
 mod origin;
+mod pan;
 pub(crate) use origin::Origin;
 
 impl std::fmt::Debug for Run {

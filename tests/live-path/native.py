@@ -116,7 +116,7 @@ for variant in ("replies", "sockets"):
 if INVENTORY:
     before = inventory.capture(tree)
 # Each part starts its own app, so none inherits another's services.
-for part in ("--pages", "--refusals", "--limits", "--stops", "--records", "--release", "--control"):
+for part in ("--pages", "--pan", "--refusals", "--limits", "--stops", "--records", "--release", "--control"):
     run("replies", part, 120)
 restart()
 # Reuse the fixed offline identity only after the ordinary checks finish.

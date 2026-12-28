@@ -119,7 +119,7 @@ final class LiveHub {
         if raster { release(step.document) }
         let call = PageCall(id: PageOperation(tab: tab, document: step.document, operation: step.operation),
                             mode: UInt32(step.mode),
-                            window: PageWindow(width: step.width, height: step.height, offset: step.offset))
+                            window: PageWindow(width: step.width, height: step.height, offset: step.offset), left: step.left)
         painting.async { [renderer] in
             // Scans discover resources while the broker still owns the load.
             // INVARIANT: no raster can inherit a missing or failed receipt.

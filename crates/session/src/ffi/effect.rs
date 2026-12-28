@@ -26,6 +26,7 @@ pub struct Record {
     pub mode: u8,
     pub can_go_back: bool,
     pub can_go_forward: bool,
+    pub left: u32,
 }
 
 #[derive(Default)]
@@ -108,6 +109,7 @@ fn describe(effect: Effect, packet: Vec<u8>) -> (Record, Current) {
             record.kind = 4;
             (record.document, record.operation) = (ticket.document, ticket.operation);
             record.mode = wire::raster_mode(band);
+            record.left = band.viewport.left().unwrap_or(0);
             record.window(band.window());
         }
         Effect::Commit {

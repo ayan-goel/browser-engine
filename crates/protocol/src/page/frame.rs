@@ -9,8 +9,16 @@ use std::io::{Read, Write};
 
 const FIXED: usize = Window::BYTES + 4 + 2;
 
+/// The first column shown is requested.min(limit). Both are frame pixels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pan {
+    pub requested: u32,
+    pub limit: u32,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct PageFrame {
+    pub pan: Option<Pan>,
     pub window: Window,
     /// Whole rows of the document, independent of this window.
     pub content_height: u32,
@@ -54,8 +62,24 @@ impl PageFrame {
         title::check(&self.title)?;
         let hits = hits::encode(&self.hits, self.window.width, self.window.height)?;
         let size = FIXED + self.title.len() + self.rgba.len() + hits.len();
-        output.write_all(&id.header(VERSION, Tag::Frame as u8, size))?;
+        let (tag, size) = if let Some(pan) = self.pan {
+            // Charge the two extra integers to the existing reply budget.
+            if pan.requested > MAX_EXTENT
+                || pan.limit > MAX_EXTENT
+                || size + 8 + super::HEADER > Self::max_reply(self.window)?
+            {
+                return Err(Error::Limit);
+            }
+            (Tag::PannedFrame, size + 8)
+        } else {
+            (Tag::Frame, size)
+        };
+        output.write_all(&id.header(VERSION, tag as u8, size))?;
         output.write_all(&self.window.encode())?;
+        if let Some(pan) = self.pan {
+            output.write_all(&pan.requested.to_le_bytes())?;
+            output.write_all(&pan.limit.to_le_bytes())?;
+        }
         output.write_all(&self.content_height.to_le_bytes())?;
         output.write_all(&(self.title.len() as u16).to_le_bytes())?;
         output.write_all(self.title.as_bytes())?;
@@ -78,9 +102,32 @@ impl PageFrame {
     }
 
     pub fn read(mut input: impl Read, id: Operation, window: Window) -> Result<Self, Error> {
+        Self::read_position(&mut input, id, window, None)
+    }
+
+    pub fn read_panned(
+        input: impl Read,
+        id: Operation,
+        window: Window,
+        left: u32,
+    ) -> Result<Self, Error> {
+        Self::read_position(input, id, window, Some(left))
+    }
+
+    fn read_position(
+        mut input: impl Read,
+        id: Operation,
+        window: Window,
+        left: Option<u32>,
+    ) -> Result<Self, Error> {
         let (tag, size) = id.check(VERSION, &mut input)?;
         failure(tag, size, &mut input)?;
-        if tag != Tag::Frame as u8 {
+        let expected = if left.is_some() {
+            Tag::PannedFrame
+        } else {
+            Tag::Frame
+        };
+        if tag != expected as u8 {
             return Err(Error::Unauthorized);
         }
         // INVARIANT: Only the driver's window determines the pixel allocation.
@@ -99,6 +146,21 @@ impl PageFrame {
         }
         let mut word = [0; 4];
         input.read_exact(&mut word)?;
+        let mut pan = None;
+        let mut extra = extra;
+        if let Some(requested) = left {
+            extra = extra.checked_sub(8).ok_or(Error::Malformed)?;
+            if requested > MAX_EXTENT || u32::from_le_bytes(word) != requested {
+                return Err(Error::Malformed);
+            }
+            input.read_exact(&mut word)?;
+            let limit = u32::from_le_bytes(word);
+            if limit > MAX_EXTENT {
+                return Err(Error::Limit);
+            }
+            pan = Some(Pan { requested, limit });
+            input.read_exact(&mut word)?;
+        }
         let content_height = u32::from_le_bytes(word);
         if content_height > MAX_EXTENT {
             return Err(Error::Limit);
@@ -121,6 +183,7 @@ impl PageFrame {
         read_exact_message(input, &mut metadata)?;
         opaque(&rgba)?;
         Ok(Self {
+            pan,
             window,
             content_height,
             title,
