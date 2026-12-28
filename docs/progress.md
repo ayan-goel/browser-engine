@@ -9,6 +9,17 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Refresh persistence
+
+**2026-12-28 · Revision 1.63.1 · M4 · F03, S03–S04**
+
+The broker store keeps the most recent attempt and the last complete
+issuer snapshot together. It locks the directory across replacement and
+rechecks expiry after syncing. A failed attempt blocks reuse of the old
+snapshot. Three private store tests and twelve browser trust cases passed
+in both profiles. The store has no access to browsing history. Live publisher
+requests and integration into the service are still pending.
+
 ## Issuer refresh
 
 **2026-12-28 · Revision 1.63 · M4 · F03, S03–S04**

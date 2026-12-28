@@ -3,6 +3,8 @@ use super::*;
 use crate::certificate::browser::refresh::{Pins, SecurityFile, renew};
 use crate::certificate::browser::seed::Seed;
 
+mod restart;
+
 const DUE: u64 = ISSUE + DAY;
 const SCHEMA: &[u8] = b"test schema";
 const POLICY: &[u8] = b"test policy";

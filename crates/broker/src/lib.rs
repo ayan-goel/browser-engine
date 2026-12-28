@@ -5,6 +5,7 @@
 mod channel;
 mod driver;
 pub mod ipc;
+pub mod security;
 
 pub use channel::{Channel, ControlledIo};
 use driver::Hop;

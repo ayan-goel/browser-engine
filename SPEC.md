@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.63 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.63.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1361,6 +1361,10 @@ before public loading. This approval does not open the gate.
   Reject earlier issue times, lower numbers, and different signed bytes under
   a repeated number. Expired history can reject a replacement but cannot
   authenticate a site. Never send the address being viewed to a publisher.
+  Keep the attempt time and latest verified data together outside profiles,
+  in the broker service's private directory. Lock through publication and
+  sync replacements before use. Reject missing or damaged state on restart
+  instead of resetting the attempt time.
   For the retired trial, the [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
   and [one pinned sister issuer](docs/decisions/258-first-load-answers.md#sister-issuers) of ECDSA 256 M01 to M04, and Apple's
@@ -1869,6 +1873,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.63.1 | 2026-12-28 | [Refresh persistence](docs/progress.md#refresh-persistence) keeps the refresh attempt and verified issuer data together across restarts (M4, F03, S03–S04). |
 | 1.63 | 2026-12-28 | [Issuer refresh](docs/progress.md#issuer-refresh) preserves the spacing and rollback history for a complete update (M4, F03, S03–S04). |
 | 1.62.1 | 2026-12-28 | [Wide-page paint observations](docs/progress.md#wide-page-paint-observations) remeasure both cancellation checkpoints for the changed guest (M4, R08–R09, S03, V01). |
 | 1.62 | 2026-12-28 | [Wide pages](docs/progress.md#wide-pages) add bounded horizontal painting and link coordinates (M4, R03–R05, B01, S02–S03). |

@@ -138,15 +138,10 @@ pub(super) fn renew(
         .zip(&next.0.issuers)
         .enumerate()
     {
-        let (before, after) = (previous.status, &installed.status);
-        if after.number < before.number
-            || after.issued < before.issued
-            || (after.number == before.number
-                && input.list_sha256 != old.issuers[index].list_sha256)
-        {
+        if !installed.succeeds(&previous, old.issuers[index].list_sha256, input.list_sha256) {
             return Err(Error::Certificate);
         }
-        input.floor = after.number;
+        input.floor = installed.status.number;
     }
     let new = Seed {
         started,

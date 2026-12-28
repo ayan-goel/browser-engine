@@ -14,7 +14,7 @@ mod transparency;
 #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 mod trial;
 
-pub use browser::{BrowserTrust, SecurityFile};
+pub use browser::{BrowserTrust, SecurityFile, SecurityState};
 pub use clock::Moment;
 #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 pub use trial::Trial;

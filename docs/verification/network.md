@@ -743,6 +743,13 @@ library build to fail with E0004.
 
 ### Reusable HTTPS
 
+Run `cargo test --locked --offline -p broker --lib security::` for
+[private storage](../../crates/broker/src/security/tests.rs). Require a
+single writer through rename, intact prior data on failed publication and
+refusal of missing, shared, linked and oversized records. The
+[restart cases](../../crates/tls/src/certificate/browser/tests/refresh/restart.rs)
+also check stored identities, rollback history and a failed reservation.
+
 The [refresh cases](../../crates/tls/src/certificate/browser/tests/refresh.rs)
 use no sockets. Check the 24-hour boundary, a failed reservation, rollback
 in either clock or issuer history, an incomplete batch and a newly revoked

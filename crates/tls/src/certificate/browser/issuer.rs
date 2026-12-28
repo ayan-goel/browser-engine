@@ -82,6 +82,14 @@ impl Issuer {
         })
     }
 
+    /// RFC 5280 list numbers and signed issue dates cannot go backward.
+    /// Equal numbers must mean the very same signed list.
+    pub(super) fn succeeds(&self, previous: &Self, old: [u8; 32], next: [u8; 32]) -> bool {
+        self.status.issued >= previous.status.issued
+            && self.status.number >= previous.status.number
+            && (self.status.number != previous.status.number || old == next)
+    }
+
     pub(super) fn scoped(&self) -> bool {
         self.status.list.issuing_distribution_point().is_some()
     }

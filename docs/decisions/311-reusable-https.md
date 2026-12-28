@@ -27,6 +27,14 @@ with the last valid batch, including expired history. A repeated number
 must identify identical bytes. Publish all lists together so a partial
 download cannot mix different points in the issuer history.
 
+The service owns a private directory separate from profiles. Lock the
+directory because renaming a file replaces its inode. Sync the staged
+file, recheck freshness, rename and sync the directory before use.
+A checksum detects torn writes. The sandbox protects timestamps and
+the installed application fixes the issuer identities. The checksum
+cannot authenticate a publisher. Never recreate a missing record in an
+existing directory or serve a prior batch after a failed update.
+
 The browser accepts one pinned CT revision and bounded issuer lists.
 Use the same webpki algorithm set for CRLs and certificate paths to
 avoid a separate signature policy drifting from the path verifier.

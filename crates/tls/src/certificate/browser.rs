@@ -34,8 +34,10 @@ mod issuer;
 mod refresh;
 pub use refresh::SecurityFile;
 mod seed;
+mod state;
 use issuer::Issuer;
 use issuer::IssuerRecord;
+pub use state::SecurityState;
 
 struct Store {
     clock: Clock,
