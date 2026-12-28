@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.62 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.62.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1863,6 +1863,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.62.1 | 2026-12-28 | [Wide-page paint observations](docs/progress.md#wide-page-paint-observations) remeasure both cancellation checkpoints for the changed guest (M4, R08–R09, S03, V01). |
 | 1.62 | 2026-12-28 | [Wide pages](docs/progress.md#wide-pages) add bounded horizontal painting and link coordinates (M4, R03–R05, B01, S02–S03). |
 | 1.61.2 | 2026-12-28 | [Issuer signature coverage](docs/progress.md#issuer-signature-coverage) uses the existing path algorithms for browser revocation lists (M4, F03, S03). |
 | 1.61.1 | 2026-12-28 | [Broker startup data](docs/progress.md#broker-startup-data) binds the existing verified snapshot to the network child independently of navigation (M4, F03, A03, S01–S04). |

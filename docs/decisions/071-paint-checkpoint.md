@@ -285,6 +285,13 @@ around each pair and maximize the smaller of the first colored prefix
 and last white suffix. V2 at 7,518,000 and v4 at 7,535,000 keep
 over 21,000 pixels on either side with the original second slice.
 
+After [horizontal scrolling](312-wide-pages.md), the old v4 pause
+missed the fill and v2 reached just 312 pixels. Across 1,000-unit
+steps from 7,514,000 to 7,525,000, the largest smaller margin between
+the two samples and the ends of the fill was 19,200 pixels for v2 and
+20,160 for v4. Use 7,521,000 and 7,519,000 respectively. Keep the
+second slice, single attempt, full surface checks and production budgets.
+
 Calibrate offline on any change. Revision 0.81 applies the same
 diagnostic independently to each protocol. A change to the page packet
 parser can move just one fill. Keep the original bytes and entry point

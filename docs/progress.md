@@ -9,6 +9,17 @@ remain disabled in the app.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Wide-page paint observations
+
+**2026-12-28 · Revision 1.62.1 · M4 · R08–R09, S03, V01**
+
+The signed Mac app revealed and activated the clipped link once. Moving
+to either horizontal edge fetched nothing. In the full suite the old
+v4 pause missed the partial fill. The [recalibration](decisions/071-paint-checkpoint.md)
+measured 19,200 then 51,840 colored pixels for v2 and 20,160 then 52,800
+for v4 on Linux. The second slice remains 5,000. Add the isolated pan case
+to regular verification.
+
 ## Wide pages
 
 **2026-12-28 · Revision 1.62 · M4 · R03–R05, B01, S02–S03**
