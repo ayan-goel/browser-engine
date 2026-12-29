@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 mod canonical;
 mod fields;
+mod response;
 use fields::{decode_hash, field, number, text};
 #[cfg(test)]
 mod tests;

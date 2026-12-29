@@ -2,7 +2,7 @@ use super::*;
 
 const NOW: u64 = 1_798_761_600_000;
 
-fn item(id: &str, parent: Option<&str>, at: u64) -> String {
+pub(super) fn item(id: &str, parent: Option<&str>, at: u64) -> String {
     let kind = parent
         .map(|id| format!(r#""parent":"{id}","incremental":true"#))
         .unwrap_or_else(|| r#""incremental":false"#.to_owned());

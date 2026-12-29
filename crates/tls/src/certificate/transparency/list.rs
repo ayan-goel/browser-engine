@@ -12,7 +12,7 @@ use json::{Fault, Value};
 const SCHEMA_ID: &str =
     "https://valid.apple.com/ct/log_list/schema_versions/log_list_schema_v5.json";
 
-mod base64;
+pub(in crate::certificate) mod base64;
 mod escape;
 mod fields;
 pub(in crate::certificate) mod json;

@@ -4,7 +4,11 @@ use super::{Error, Result, Value, field, number, text};
 use crate::certificate::transparency::list::json::{self, MAX_BYTES};
 
 pub(super) fn collection(bytes: &[u8], version: u64) -> Result<(Vec<Value>, Vec<u8>)> {
-    let Value::Array(mut records) = json::parse(bytes).map_err(|_| Error::Unexpected)? else {
+    payload(json::parse(bytes).map_err(|_| Error::Unexpected)?, version)
+}
+
+pub(super) fn payload(value: Value, version: u64) -> Result<(Vec<Value>, Vec<u8>)> {
+    let Value::Array(mut records) = value else {
         return Err(Error::Unexpected);
     };
     if records.is_empty() || version == 0 || version > (1 << 53) - 1 {

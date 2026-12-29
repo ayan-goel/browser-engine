@@ -1,6 +1,6 @@
 //! Canonical base64 with padding, RFC 4648 section 4.
 
-pub(super) fn decode(text: &str) -> Option<Vec<u8>> {
+pub(in crate::certificate) fn decode(text: &str) -> Option<Vec<u8>> {
     let (groups, []) = text.as_bytes().as_chunks::<4>() else {
         return None;
     };

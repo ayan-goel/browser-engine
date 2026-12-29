@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.66.2 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.66.3 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1297,6 +1297,9 @@ before public loading. This approval does not open the gate.
   signer under the pinned Mozilla content root, independently of TLS.
   Use webpki for the signing chain and ring for P-384 content signatures.
   A signature alone never proves complete coverage or admits a page.
+  Read a complete security-state/cert-revocations response. Require a
+  supported signature with an independently supplied signer chain.
+  Metadata alone cannot direct a network request or choose a trust root.
   Signatures cover the complete canonical security collection. Require
   one default full filter with an unbroken, chronological chain of updates.
   Refuse duplicate record IDs, missing parents, rollback, conflicting
@@ -1901,6 +1904,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.66.3 | 2026-12-28 | [Signed responses](docs/progress.md#signed-responses) bind the complete response to its specific collection and signer (M4, F03, S03–S04). |
 | 1.66.2 | 2026-12-28 | [Verified timestamps](docs/progress.md#verified-timestamps) bind filter input to the verified certificate path (M4, F03, S03–S04). |
 | 1.66.1 | 2026-12-28 | [Complete filter sets](docs/progress.md#complete-filter-sets) check signed metadata, attachment identities and update order (M4, F03, S03–S04). |
 | 1.66 | 2026-12-28 | [Compact revocation data](docs/progress.md#compact-revocation-data) checks publisher signatures independently of the page trust store (M4, F03, S03–S04). |

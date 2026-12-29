@@ -749,6 +749,9 @@ Use `cargo test --offline --locked -p tls --lib certificate::content`
 for the [Mozilla signature controls](../../crates/tls/src/certificate/content/tests.rs).
 Verify the pinned public test files with `shasum -a 256 -c crates/tls/tests/content/SHA256SUMS`.
 The non-production signer must fail under the production root and name.
+The [response tests](../../crates/tls/src/certificate/content/manifest/response/tests.rs)
+also require a valid second signature during rotation, the exact collection
+and a complete three-certificate PEM chain.
 
 Run `cargo test --offline --locked -p tls -p resources -p transport`.
 The [publisher handshake](../../crates/tls/src/publisher/tests.rs)

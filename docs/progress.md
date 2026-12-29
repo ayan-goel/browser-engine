@@ -9,6 +9,17 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Signed responses
+
+**2026-12-28 · Revision 1.66.3 · M4 · F03, S03–S04**
+
+The reader consumes one complete response plus a separate PEM chain.
+Four offline cases passed, including a synthetic signer rotation and
+a changed file reference. The synthetic intermediate initially lacked
+code-signing usage. Correcting its fixture preserved webpki’s strict
+check. Both profiles passed 193 TLS tests. No production collection
+has been fetched.
+
 ## Verified timestamps
 
 **2026-12-28 · Revision 1.66.2 · M4 · F03, S03–S04**

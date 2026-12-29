@@ -41,6 +41,15 @@ status limit. Check every length and SHA-256 before using the set.
 The manifest supplies no network capability. Actual feed size, transport
 and production signatures have not been tested.
 
+## Signed responses
+
+Read the [full changeset](https://github.com/mozilla/remote-settings/blob/1ff84eedceaab5c086808a8927129c92a3f0e1a5/docs/client-specifications.rst)
+without a local delta merge. Follow the current application-services
+client’s collection-bound signature input. Accept a maximum of four
+signature entries for rotation. Require one valid P-384 signature with
+the independently supplied chain. The unsigned metadata cannot choose
+a destination, and an older signature format cannot act as a fallback.
+
 ## Fixture results
 
 The [Firefox fixture generator](https://github.com/mozilla-firefox/firefox/blob/d74d44d2161103853a99e893de6c21bce3e287a3/security/manager/ssl/tests/unit/test_crlite_filters/make_filters.sh)
