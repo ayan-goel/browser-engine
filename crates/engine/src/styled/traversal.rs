@@ -132,8 +132,14 @@ pub(super) fn walk<'a>(
                 {
                     continue;
                 }
-                let (owner, id_attr) =
-                    links::bind(id, name, attributes, plan.as_ref(), &mut flow.scene);
+                let (owner, id_attr) = links::bind(
+                    input.doc,
+                    id,
+                    name,
+                    attributes,
+                    plan.as_ref(),
+                    &mut flow.scene,
+                );
                 link = owner.or(link);
                 let ordinal = if let Some(plan) = plan {
                     plan.numbers.get(&id).copied()

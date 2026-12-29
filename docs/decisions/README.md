@@ -297,7 +297,7 @@
 | [314 · Early Hints](314-early-hints.md) | Public pages | M4, F02–F04, inert HTTP 103 blocks before final headers |
 | [315 · macOS trust](315-macos-trust.md) | Private HTTPS app | M4, F03, S01–S04, same-path validation in the network worker |
 | [316 · Public page typography](316-public-type.md) | Implemented | R05, R07–R09, P03, pinned sans-serif type and private link styling |
-| [317 · Deliberate site search](317-site-search.md) | Offline policy | M4, B06–B09, F01–F02, P01, single-field GET |
+| [317 · Deliberate site search](317-site-search.md) | Page field proposals | M4, B06–B09, F01–F02, P01, single-field GET |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -97,7 +97,7 @@ impl<'a> Plan<'a> {
                         text_style: None,
                         link,
                     };
-                    if let Some(index) = links::register(name, attributes, scene) {
+                    if let Some(index) = links::register(doc, id, name, attributes, scene) {
                         plan.links.insert(id, index);
                         link = Some(index);
                     }

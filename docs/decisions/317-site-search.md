@@ -1,6 +1,6 @@
 # 317 · Deliberate site search
 
-**2026-12-29 · M4, B06–B09, F01–F02, P01 · Offline policy**
+**2026-12-29 · M4, B06–B09, F01–F02, P01 · Page field proposals**
 
 The owner approved user-initiated searches and simple forms on public
 HTTPS sites. Start with a single text or search input using GET. Keep
@@ -23,5 +23,20 @@ does not control form submission. Keep the public broker's peer checks
 on every hop. Never offer to retry or replay a submission through
 reload or history.
 
-The first implementation checks policy and constructs URLs in memory.
-It adds no event, permission on the wire or sending path.
+## Isolated form discovery
+
+The renderer associates at most one plain submitter with one search or
+text input inside a GET form. Other controls, explicit external ownership,
+disabled inputs, named submitters and button overrides suppress the offer.
+Page hits use the existing 256-byte limit. An ASCII unit separator followed
+by `get:`, the field key, a colon and the action distinguishes a proposal
+from a URL. A separate node map keeps it out of CSS. Authored hyperlinks
+cannot supply the prefix. No input value is part of this record.
+
+For public HTML with a form marker and no policy restriction, broker tags
+32–35 carry the usual two low style bits with a positive site search grant.
+The receipt exports the grant as bit 6. Old tags 21–24, controlled replies,
+errors and resources carry no grant. The session strips the grant before
+discovery and holds it until the matching page commits. This costs a bounded
+HTML marker scan but keeps the usual response wire unchanged on other pages.
+The shell still has to check every proposal on a visible click.

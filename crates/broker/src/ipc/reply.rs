@@ -37,6 +37,7 @@ impl Id {
                     MediaType::Html if self.contract == Contract::Public => {
                         match content.style_blocks {
                             bits @ 0..=3 => 21 + bits,
+                            bits if bits & !3 == resources::page::SEARCH => 32 + (bits & 3),
                             _ => return Err(Error::Malformed),
                         }
                     }
@@ -116,6 +117,10 @@ impl Id {
             (4, None) if self.contract == Contract::Fixture => MediaType::Html,
             (code @ 21..=24, None) if self.contract == Contract::Public => {
                 blocks = code - 21;
+                MediaType::Html
+            }
+            (code @ 32..=35, None) if self.contract == Contract::Public => {
+                blocks = resources::page::SEARCH | (code - 32);
                 MediaType::Html
             }
             (5, Some(Subresource::Style)) => MediaType::Css,

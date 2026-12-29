@@ -90,7 +90,7 @@ impl Client<'_> {
         result
     }
 
-    /// A public HTML receipt is incomplete without these two CSP bits.
+    /// The document receipt contains inline style blocks and an optional search grant.
     /// Only the live document that supplied them can read them back.
     pub fn style_blocks(&self, document: u64) -> Result<u8, Error> {
         self.current

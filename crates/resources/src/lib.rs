@@ -22,6 +22,10 @@ pub use url::{Url, UrlError};
 /// What one page may weigh between the services. The broker's pipe and the
 /// renderer's packet must agree, or a page passes one only to fail the other.
 pub mod page {
+    /// INVARIANT: Only a final public HTML receipt can grant the shell
+    /// permission to offer search. The renderer sees only bits zero and one.
+    pub const SEARCH: u8 = 0x40;
+
     /// The document alone.
     pub const HTML: usize = 64 * 1024;
     /// One stylesheet. The renderer charges all sheets of a page together

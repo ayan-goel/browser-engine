@@ -28,6 +28,7 @@ pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> 
         &request.resources,
         (window, Scale::ONE, None),
         Default::default(),
+        false,
     )
     .and_then(|drawn| {
         Ok(RasterFrame {
@@ -73,6 +74,7 @@ pub(super) fn page(
         &packet.resources,
         (window, scale, left),
         packet.inline_policy(),
+        true,
     )
     .and_then(|drawn| {
         Ok(PageFrame {
@@ -110,6 +112,7 @@ fn render(
     resources: &BTreeMap<String, Resource>,
     (window, scale, left): (Window, Scale, Option<u32>),
     policy: css::InlinePolicy,
+    page: bool,
 ) -> Result<Drawn, Failure> {
     let doc = super::static_document(html)?;
     let width = f64::from(scale.columns(window.width));
@@ -158,12 +161,24 @@ fn render(
             })
         })
     });
-    let mut scene = styled::with_images(&doc, &styles, width, &painter.line_measure(), &|id| {
-        let NodeKind::Element { attributes, .. } = &doc.get(id)?.kind else {
-            return None;
-        };
-        lookup.borrow_mut()(attributes.get("src")?)
-    });
+    let targets = if page && html.windows(5).any(|s| s.eq_ignore_ascii_case(b"<form")) {
+        crate::search::controls(&doc)
+    } else {
+        HashMap::new()
+    };
+    let mut scene = styled::with_targets(
+        &doc,
+        &styles,
+        width,
+        &painter.line_measure(),
+        &|id| {
+            let NodeKind::Element { attributes, .. } = &doc.get(id)?.kind else {
+                return None;
+            };
+            lookup.borrow_mut()(attributes.get("src")?)
+        },
+        &targets,
+    );
     // Transform only after layout so media queries and image selection
     // agree with both discovery passes, even past the original right edge.
     let pan = left.map(|requested| crate::Pan {

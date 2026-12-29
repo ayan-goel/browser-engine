@@ -13,6 +13,7 @@ use resources::Url;
 pub(crate) struct Load {
     pub document: u64,
     pub plan: Plan,
+    pub search_allowed: bool,
     stage: Stage,
 }
 
@@ -59,6 +60,7 @@ impl Load {
             Self {
                 document,
                 plan,
+                search_allowed: false,
                 stage,
             },
             effect,
@@ -111,7 +113,11 @@ impl Load {
         }
         match &mut self.stage {
             Stage::Opening => {
-                let page = result.map_err(BrokerFailure::reason)?;
+                let mut page = result.map_err(BrokerFailure::reason)?;
+                // INVARIANT: No renderer reply or obsolete scan can grant
+                // access. Keep the permission on the provisional load.
+                self.search_allowed = page.style_blocks & resources::page::SEARCH != 0;
+                page.style_blocks &= !resources::page::SEARCH;
                 let (gather, scan) = Gather::start(
                     context.tab,
                     self.document,

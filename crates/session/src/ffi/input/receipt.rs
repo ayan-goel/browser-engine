@@ -59,7 +59,7 @@ pub(super) unsafe fn decode(
     // INVARIANT: Only the current HTML open can set policy. Reject a
     // mismatched role or impossible length before touching either range.
     if receipt.http_status != 0
-        || receipt.style_blocks > 3
+        || receipt.style_blocks & !page::SEARCH > 3
         || (receipt.style_blocks != 0 && !matches!(role, BrokerRole::Document))
     {
         return Err(BrokerFailure::Lost);

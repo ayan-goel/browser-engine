@@ -17,6 +17,7 @@ pub struct Tab {
     documents: Counter,
     history: History,
     page: Option<Surface>,
+    search_allowed: bool,
     load: Option<Load>,
     /// A failed movement kept for one explicit repeat.
     offer: Option<(u64, Plan)>,
@@ -42,6 +43,7 @@ impl Tab {
             documents,
             history: History::default(),
             page: None,
+            search_allowed: false,
             load: None,
             offer: None,
             closed: false,

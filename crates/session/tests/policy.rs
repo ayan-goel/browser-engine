@@ -141,3 +141,15 @@ fn discovery_keeps_its_window_but_paint_uses_the_new_view_and_launcher_number() 
     let window = packet.request().window;
     assert_eq!((window.width, window.height), LARGE);
 }
+
+#[test]
+fn search_permission_never_enters_the_render_packet() {
+    for bits in 0..=3 {
+        let mut host = Host::new();
+        let effects = open(&mut host, 0x40 | bits, 8);
+        let [Effect::Scan { packet, .. }] = effects.as_slice() else {
+            panic!()
+        };
+        assert_eq!(packet.request().style_blocks, bits);
+    }
+}

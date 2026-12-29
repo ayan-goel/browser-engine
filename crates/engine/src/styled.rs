@@ -35,7 +35,7 @@ mod tracks;
 mod transform;
 mod trim;
 use input::{Flow, Input, Measure};
-pub use input::{ScrollOffset, layout, with_images, with_scroll_offsets};
+pub use input::{ScrollOffset, layout, with_images, with_scroll_offsets, with_targets};
 use picture::Graphic;
 pub use picture::Picture;
 #[cfg(test)]

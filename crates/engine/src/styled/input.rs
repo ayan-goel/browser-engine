@@ -77,7 +77,7 @@ pub fn with_images(
     measure: Measure<'_>,
     picture: &dyn Fn(NodeId) -> Option<Picture>,
 ) -> Scene {
-    compose(doc, styles, width, measure, picture, None)
+    compose(doc, styles, width, measure, picture, None, None)
 }
 
 /// Requested positive displacement of the content origin in CSS pixels.
@@ -98,7 +98,20 @@ pub fn with_scroll_offsets(
     picture: &dyn Fn(NodeId) -> Option<Picture>,
     offsets: &HashMap<NodeId, ScrollOffset>,
 ) -> Scene {
-    compose(doc, styles, width, measure, picture, Some(offsets))
+    compose(doc, styles, width, measure, picture, Some(offsets), None)
+}
+
+/// Page-only control targets follow the same clipping, wrapping and
+/// occlusion rules as ordinary links. The caller interprets the metadata.
+pub fn with_targets(
+    doc: &Document,
+    styles: &HashMap<NodeId, Computed>,
+    width: f64,
+    measure: Measure<'_>,
+    picture: &dyn Fn(NodeId) -> Option<Picture>,
+    targets: &HashMap<NodeId, String>,
+) -> Scene {
+    compose(doc, styles, width, measure, picture, None, Some(targets))
 }
 
 fn compose(
@@ -108,6 +121,7 @@ fn compose(
     measure: Measure<'_>,
     picture: &dyn Fn(NodeId) -> Option<Picture>,
     offsets: Option<&HashMap<NodeId, ScrollOffset>>,
+    targets: Option<&HashMap<NodeId, String>>,
 ) -> Scene {
     let mut flow = Flow::new(Block::viewport(width), measure);
     let root = Computed::default();
@@ -126,7 +140,9 @@ fn compose(
         }));
     }
     let canvas = canvas::Source::find(doc, styles);
-    let doc = &Overlay::new(doc, &mut boxes);
+    let mut overlay = Overlay::new(doc, &mut boxes);
+    overlay.targets = targets;
+    let doc = &overlay;
     let trimmed = if setup.trim {
         trim::TextRanges::collect(doc, styles)
     } else {

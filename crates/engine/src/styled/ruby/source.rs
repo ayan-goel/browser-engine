@@ -80,7 +80,7 @@ impl<'a> Source<'a> {
                         unreachable!("only confirmed elements have open events")
                     };
                     let (owner, anchor) =
-                        links::bind(id, name, attributes, ctx.plan, &mut flow.scene);
+                        links::bind(ctx.doc, id, name, attributes, ctx.plan, &mut flow.scene);
                     let edge = (style.display != Display::Contents)
                         .then(|| InlineBox::new(flow, style, owner.or(link), anchor))
                         .filter(|edge| edge.needed());

@@ -67,7 +67,10 @@ impl Tab {
         };
         let (load, outcome) = load.painted(result, out);
         match outcome {
-            Ok(Some(ready)) => self.commit(load.document, ready, out),
+            Ok(Some(ready)) => {
+                self.search_allowed = load.search_allowed;
+                self.commit(load.document, ready, out);
+            }
             Ok(None) => self.load = Some(load),
             Err(reason) => {
                 self.load = Some(load);

@@ -11,6 +11,8 @@ mod page;
 mod page_abi;
 mod raster;
 pub mod render;
+mod search;
+pub use search::search_target;
 mod supervisor;
 mod wire;
 

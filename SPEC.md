@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.73 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.73.1 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1253,7 +1253,10 @@ and a GET. Keep input in the trusted shell, show the destination before typing
 and require an explicit submission. Never send default or hidden values, logins,
 passwords, payment fields or saved credentials. No page-triggered submission,
 history, retry or reload of a submitted value. Keep address classification
-separate. The first slice only checks response policy and builds URLs offline.
+separate. A v4 page may report an inert GET field suggestion on a visible
+text or search control or its submit button. Only the public HTML broker
+receipt conveys permission, separately from renderer geometry. Neither
+a suggestion nor permission alone starts a navigation.
 
 - **F01** Implement URL parsing, canonical origins, reference resolution, request
   identity, policy and cancellation here. Strip fragments on the wire.
@@ -1958,6 +1961,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.73.1 | 2026-12-29 | [Search fields](docs/progress.md#search-fields) bind one proposal to clipped page hits and keep policy with the trusted session (M4, R09, B06–B09, F02). |
 | 1.73 | 2026-12-29 | [Search policy](docs/progress.md#search-policy) checks document restrictions and single-field GET encoding offline (M4, F01–F02, P01, B06–B09). |
 | 1.72.2 | 2026-12-29 | [Offline refusal reasons](docs/progress.md#offline-refusal-reasons) admit two observed diagnostic combinations for the same three Mac refusals (M4, F03, S04, V01). |
 | 1.72.1 | 2026-12-29 | [Font checksums](docs/progress.md#font-checksums) preserve the historical benchmark inputs and check all four new files (R07, V01–V03). |

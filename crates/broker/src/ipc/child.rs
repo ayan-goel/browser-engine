@@ -147,7 +147,19 @@ fn load(
             {
                 return Ok(Content {
                     style_blocks: if role.is_none() {
-                        broker.style_blocks(request.document())?
+                        let mut flags = broker.style_blocks(request.document())?;
+                        // The cheap marker only rules out missing forms. Parse
+                        // actual controls exclusively in the isolated renderer.
+                        if rules == Contract::Public
+                            && broker.permits_search(request.document())?
+                            && resource
+                                .body
+                                .windows(5)
+                                .any(|b| b.eq_ignore_ascii_case(b"<form"))
+                        {
+                            flags |= resources::page::SEARCH;
+                        }
+                        flags
                     } else {
                         0
                     },

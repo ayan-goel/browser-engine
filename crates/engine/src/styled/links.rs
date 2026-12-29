@@ -1,6 +1,7 @@
 use super::{NodeId, Scene, run_in};
 
 pub(super) fn bind<'a>(
+    doc: &super::Overlay<'_>,
     id: NodeId,
     name: &str,
     attributes: &'a std::collections::BTreeMap<String, String>,
@@ -14,20 +15,29 @@ pub(super) fn bind<'a>(
         let first = anchor.filter(|key| plan.anchors.get(key.as_str()) == Some(&id));
         (plan.links.get(&id).copied(), first)
     } else {
-        (register(name, attributes, scene), anchor)
+        (register(doc, id, name, attributes, scene), anchor)
     }
 }
 
 pub(super) fn register(
+    doc: &super::Overlay<'_>,
+    id: NodeId,
     name: &str,
     attributes: &std::collections::BTreeMap<String, String>,
     scene: &mut Scene,
 ) -> Option<usize> {
-    if name != "a" {
-        return None;
-    }
+    let target = if name == "a" {
+        let href = attributes.get("href")?;
+        // Reserve the control namespace for the separate page table.
+        if href.starts_with('\u{1f}') {
+            return None;
+        }
+        href
+    } else {
+        doc.targets?.get(&id)?
+    };
     let index = scene.links.len();
-    scene.links.push(attributes.get("href")?.clone());
+    scene.links.push(target.clone());
     Some(index)
 }
 

@@ -14,6 +14,9 @@ pub(crate) struct Insertion<'a> {
 
 pub(crate) struct Overlay<'a> {
     base: &'a Document,
+    // Actions belong to real nodes only. Generated content and CSS
+    // selectors never see or construct this side table.
+    pub targets: Option<&'a HashMap<NodeId, String>>,
     // Owners with a longer child list, then the added nodes in handle order.
     owners: HashMap<usize, Node>,
     added: Vec<Node>,
@@ -33,6 +36,7 @@ impl<'a> Overlay<'a> {
     pub fn new(base: &'a Document, insertions: &mut [Insertion<'_>]) -> Self {
         let mut overlay = Self {
             base,
+            targets: None,
             owners: HashMap::new(),
             added: Vec::new(),
         };

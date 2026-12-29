@@ -188,3 +188,37 @@ fn expired_and_stopped_operations_discard_buffered_success() {
         assert_eq!(budget.accept(Ok(reply)).err(), Some(expected));
     }
 }
+
+#[test]
+fn search_permission_is_explicit_and_only_for_public_html() {
+    let id = Id {
+        contract: Contract::Public,
+        ..DOC
+    };
+    for bits in [0, 1, 2, 3, 64, 65, 66, 67, 4, 68, 255] {
+        let mut bytes = vec![];
+        let result = id.write_reply(
+            &mut bytes,
+            None,
+            Ok(Content {
+                style_blocks: bits,
+                url: initial(),
+                media: MediaType::Html,
+                body: b"<form>".to_vec(),
+            }),
+        );
+        if bits & !0x43 != 0 {
+            assert!(result.is_err());
+            continue;
+        }
+        result.unwrap();
+        let (_, decoded) = id
+            .read_receipt(&bytes[..], None, TOTAL, initial().origin())
+            .unwrap();
+        assert_eq!(bits, decoded);
+        assert!(
+            DOC.read_receipt(&bytes[..], None, TOTAL, initial().origin())
+                .is_err()
+        );
+    }
+}

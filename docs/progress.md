@@ -9,6 +9,21 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Search fields
+
+**2026-12-29 · Revision 1.73.1 · M4, R09, B06–B09, F02**
+
+Bind a [field and its submitter](decisions/317-site-search.md) through
+the existing clipped hits. A separate grant stays with the committed
+document so a forged renderer reply cannot grant permission. The ordinary
+link path ignores these hits. No native editing or submission yet.
+
+The prior resource slice passed 121 tests in each profile. Three new
+tests reproduced the missing behavior on the old tree. All seven page
+pan tests, the broker permission test, four session policy tests and
+strict Clippy on the five affected crates passed with the change.
+The signed Mac path and isolated paint checkpoints await integration.
+
 ## Search policy
 
 **2026-12-29 · Revision 1.73 · M4, F01–F02, P01, B06–B09**

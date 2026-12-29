@@ -9,7 +9,7 @@ pub struct Received {
     pub final_url: Url,
     pub media: MediaType,
     pub body: Vec<u8>,
-    /// Only HTML may carry the broker's inline style restrictions.
+    /// Only HTML may carry inline style restrictions and a search grant.
     pub style_blocks: u8,
 }
 

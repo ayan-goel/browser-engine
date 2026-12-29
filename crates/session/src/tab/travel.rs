@@ -27,6 +27,10 @@ impl Tab {
         let page = self.page.as_ref().filter(|p| p.document() == document);
         let link = page.and_then(|page| page.link(frame, at.0, at.1));
         if let (Some(link), Some(base)) = (link, self.address()) {
+            // A control hit is never a URL, even when permission is absent.
+            if protocol::search_target(link).is_some() {
+                return;
+            }
             let url = base.join(link).map_err(|_| None);
             self.submit(url, out);
         }

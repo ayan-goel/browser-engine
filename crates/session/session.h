@@ -70,7 +70,7 @@ typedef struct {
     const uint8_t *body;
     size_t body_length;
     // Required on HTML success. Bits 0 and 1 block style elements and
-    // attributes respectively. Set zero on every other receipt.
+    // attributes respectively. Bit 6 permits site search. Other receipts require zero.
     uint8_t style_blocks;
 } SessionReceipt;
 // Keep every nonnull buffer readable for its full length through the call.

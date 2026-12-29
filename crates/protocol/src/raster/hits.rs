@@ -19,6 +19,9 @@ impl Targets {
         if matches!(self, Self::Fixture) || value.len() > MAX_NAME {
             return false;
         }
+        if crate::search_target(value).is_some() {
+            return true;
+        }
         // INVARIANT: This filters wire syntax only. Never call a resolver
         // here. The session parses the selected link on a real click and
         // the broker independently applies all public destination checks.

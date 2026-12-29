@@ -152,3 +152,39 @@ fn checked_page_links_can_name_https_stories_and_local_discussion_pages() {
         assert_eq!(end.hit_test(181, 10), eligible.then_some(link), "{link}");
     }
 }
+
+#[test]
+fn a_visible_field_and_submit_button_offer_the_same_empty_search() {
+    let html = b"<form action='//index.example.org/' method=GET><input name=q type=search size=8><button>Search</button></form>";
+    for density in [10, 20] {
+        let width = u16::from(density) * 28;
+        let page = frame(&request(html, width, 0), density, 0);
+        let field = page.hit_test(width / 10, u16::from(density) * 2).unwrap();
+        assert_eq!(field, "\u{1f}get:q://index.example.org/");
+        assert!(
+            page.hits
+                .iter()
+                .any(|h| h.left > width / 4 && h.target.as_deref() == Some(field))
+        );
+    }
+}
+
+#[test]
+fn other_controls_cannot_make_search_targets() {
+    for html in [
+        "<input name=q>",
+        "<form method=post><input name=q></form>",
+        "<form><input name=q disabled></form>",
+        "<form><input name=q style='display:none'></form>",
+        "<form><input type=password name=q></form>",
+        "<form><input name=q><input type=hidden name=next></form>",
+        "<form><input name=q><button formaction='else'>Go</button></form>",
+        "<form><input name=q autocomplete=cc-number></form>",
+        "<form><input name=q><input name=q></form>",
+        "<form><input name=q form=other></form>",
+        "<a href='&#31;get:q:/find'>Link</a>",
+    ] {
+        let page = frame(&request(html.as_bytes(), 300, 0), 10, 0);
+        assert!(page.hits.iter().all(|h| h.target.is_none()), "{html}");
+    }
+}
