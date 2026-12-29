@@ -743,6 +743,11 @@ library build to fail with E0004.
 
 ### Reusable HTTPS
 
+Use `cargo test --offline --locked -p tls --lib certificate::content`
+for the [Mozilla signature controls](../../crates/tls/src/certificate/content/tests.rs).
+Verify the pinned public test files with `shasum -a 256 -c crates/tls/tests/content/SHA256SUMS`.
+The non-production signer must fail under the production root and name.
+
 Run `cargo test --offline --locked -p tls -p resources -p transport`.
 The [publisher handshake](../../crates/tls/src/publisher/tests.rs)
 must send only its fixed request after authentication. Verify complete

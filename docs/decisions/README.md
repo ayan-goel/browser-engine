@@ -293,6 +293,7 @@
 | [310 · Finish outgoing layout before attaching a retained tab](310-tab-resize-order.md) | M2 recovery | B01–B03, B5, B13, D01, V01, preserve exact scroll on a foreground tab's close |
 | [311 · Reusable HTTPS](311-reusable-https.md) | Product direction | M4, A03, F03, S01–S04, shared issuer data and independent site verification |
 | [312 · Wide pages](312-wide-pages.md) | M4 | R03–R05, B01, S02–S03, horizontal movement with unchanged zoom and frame limits |
+| [313 · Compact revocation data](313-compact-revocations.md) | Offline evaluation | M4, F03, S03–S04, Mozilla content signatures and complete filter sets |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

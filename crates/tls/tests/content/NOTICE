@@ -1,0 +1,12 @@
+Historical test data from Mozilla application-services, revision
+fccfde14ea2d9ff1e5281ac21644a48f9bad9f14, components/support/rc_crypto/src/contentsignature.rs
+https://github.com/mozilla/application-services/blob/fccfde14ea2d9ff1e5281ac21644a48f9bad9f14/components/support/rc_crypto/src/contentsignature.rs
+
+The files signer0.der through signer2.der are the three public certificates
+in VALID_CERT_CHAIN, decoded from PEM in original order. signer.sig is the
+base64url-decoded VALID_SIGNATURE. The test uses the corresponding input
+bytes and historical time. These are test-only data.
+
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.

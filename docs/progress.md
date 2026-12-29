@@ -9,6 +9,18 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Compact revocation data
+
+**2026-12-28 · Revision 1.66 · M4 · F03, S03–S04**
+
+[ADR 313](decisions/313-compact-revocations.md) records why individual
+list downloads cannot cover the wider web. Both complete Firefox fixture
+sets produced the expected four outcomes. The in-tree verifier authenticated
+Mozilla’s historical test message and rejected the wrong signer, wrong
+root, expired chain, changed payload and altered signature. All 180 TLS
+tests passed in each profile. No new page
+or network authority is enabled.
+
 ## Rebuilding after expiry
 
 **2026-12-28 · Revision 1.65.1 · M4 · F03, S03–S04**

@@ -7,6 +7,8 @@ use webpki::{EndEntityCert, ring as algorithms};
 mod admission;
 mod browser;
 mod clock;
+mod content;
+pub use content::verify_security_content;
 mod publisher;
 mod roots;
 mod signed;
