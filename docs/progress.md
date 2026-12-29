@@ -9,6 +9,18 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Cache diagnostics
+
+**2026-12-29 · Revision 1.69.1 · M4 · F02–F04**
+
+The signed system-trust build rendered Hacker News and two Rust Book
+pages. Back and Forward worked between the two Rust pages. Example.com and IANA
+returned policy errors. The broker reproduced that failure with a
+synthetic CF-Ray field. Ignore five inert fields by name and keep
+unknown policy, framing, origin and CSP checks. The reader has no
+shared cache. All 128 resource and transport tests passed in both
+profiles. Live confirmation of the cause is pending.
+
 ## System trust
 
 **2026-12-28 · Revision 1.69 · M4 · F03, S01–S04**

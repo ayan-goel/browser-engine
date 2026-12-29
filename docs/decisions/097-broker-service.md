@@ -72,6 +72,7 @@ field that could change the meaning or framing of an accepted body.
 | Alt-Svc, Link | Never use [alternative services](https://www.rfc-editor.org/rfc/rfc7838) or follow [links](https://www.rfc-editor.org/rfc/rfc8288) from fields. Preload creates no work. |
 | NEL, Report-To, Reporting-Endpoints, report-only policies, Server-Timing | No [reporting](https://www.w3.org/TR/reporting-1/), [network error logging](https://www.w3.org/TR/network-error-logging/) or [script timing interface](https://www.w3.org/TR/server-timing/). |
 | Vary, Age, validators, dates, cache controls, Via, Server, Accept-Ranges, Content-Language | No [cache](https://www.rfc-editor.org/rfc/rfc9111), proxy, ranges, conditional requests, language negotiation or forwarding. |
+| Cache-Status, CDN-Cache-Control, Cloudflare-CDN-Cache-Control, CF-Ray, CF-Cache-Status | The reader has no shared cache, forwarding or request tracing. Discard [cache diagnostics](https://www.rfc-editor.org/rfc/rfc9211), [CDN directives](https://www.rfc-editor.org/rfc/rfc9213) and [Cloudflare fields](https://developers.cloudflare.com/fundamentals/reference/http-headers/#response-headers). No prefix exception. |
 | Unknown X- fields | [HTTP §5.1](https://www.rfc-editor.org/rfc/rfc9110#section-5.1) tells recipients to ignore unrecognized fields. The prefix conveys no authority. Handle X-Content-Type-Options before this rule and require nosniff if present. Retain a closed list elsewhere to flag missing policies for review. |
 
 Revisit these exclusions before introducing a new request mode, opener,

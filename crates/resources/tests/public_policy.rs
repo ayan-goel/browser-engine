@@ -2,6 +2,9 @@ use resources::Subresource::{Image, Style};
 use resources::broker::{Broker, BrokerError, Completion, DocumentId, Intent};
 use resources::{StaticError, Url};
 
+#[path = "public_policy/cache.rs"]
+mod cache;
+
 fn answer(broker: &mut Broker, status: u16, fields: &str) -> Result<Completion, BrokerError> {
     let work = broker.dispatch().unwrap();
     let pin = broker.pin(work.ticket, &["93.184.216.34".parse().unwrap()])?;

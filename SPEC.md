@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.69 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.69.1 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1482,7 +1482,9 @@ before public loading. This approval does not open the gate.
   restrictions in every v4 scan and raster. Reject unknown bits. Block
   unverified nonce and hash exceptions. Refuse opaque sandbox documents
   and meta http-equiv. Discard cookies, preload hints and reporting fields
-  without side effects.
+  without side effects. Discard CF-Ray, CF-Cache-Status, Cache-Status,
+  CDN-Cache-Control and Cloudflare-CDN-Cache-Control in public responses
+  only. Do not use their values to route, store or initiate requests.
   In [controlled responses](docs/contracts/transport.md), validate any redirect
   media declaration before the next hop. Reject HTML and CSS with a UTF-16
   byte order mark before releasing text to the UTF-8-only path.
@@ -1927,6 +1929,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.69.1 | 2026-12-29 | [Cache diagnostics](docs/progress.md#cache-diagnostics) let public pages carry inert CDN fields without creating requests or storage (M4, F02–F04). |
 | 1.69 | 2026-12-28 | [System trust](docs/progress.md#system-trust) checks public paths in the Mac broker without per-issuer downloads (M4, F03, S01–S04). |
 | 1.68.1 | 2026-12-28 | [Fourth Amazon issuer](docs/progress.md#fourth-amazon-issuer) completes the M01–M04 renewal set (M4, F03, S03–S04). |
 | 1.68 | 2026-12-28 | [Early Hints](docs/progress.md#early-hints) skip inert Link hints without speculative loads or deadline changes (M4, F02–F04). |

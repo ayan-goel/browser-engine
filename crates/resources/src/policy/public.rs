@@ -117,6 +117,13 @@ fn inert(name: &str) -> bool {
             | "server"
             | "etag"
             | "cache-control"
+            // The reader neither operates a shared cache nor forwards
+            // diagnostics. Only these exact field names are inert.
+            | "cache-status"
+            | "cdn-cache-control"
+            | "cloudflare-cdn-cache-control"
+            | "cf-cache-status"
+            | "cf-ray"
             | "accept-ranges"
             | "content-language"
             | "access-control-allow-origin"

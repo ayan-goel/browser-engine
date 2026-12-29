@@ -765,6 +765,11 @@ in the signed Mac app separately. On the Mac also run
 `sh tests/offline-trust/run.sh release` for the adapter’s exact chain,
 changed issuer, short buffer and expired certificate controls. See [ADR 315](../decisions/315-macos-trust.md).
 
+Run `cargo test -p resources --locked --offline --test public_policy`.
+The [cache cases](../../crates/resources/tests/public_policy/cache.rs) require
+each recognized field to produce no requests. Check lookalike names, final
+policy, downloads, conflicting lengths and redirect fields separately.
+
 ### Legacy list and snapshot controls
 
 Check [named lists](../../crates/tls/src/certificate/browser/tests/scope.rs)
