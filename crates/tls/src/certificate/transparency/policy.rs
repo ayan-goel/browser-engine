@@ -26,7 +26,11 @@ pub(super) fn eligible(state: State, issued_ms: u64, now: u64) -> bool {
 }
 
 /// `counted` holds distinct logs whose receipts are eligible and verified.
-pub(super) fn admit(logs: &[Log], counted: &[usize], lifetime: Lifetime) -> Result<(), Failure> {
+pub(super) fn admit(
+    logs: &[Log],
+    counted: impl Iterator<Item = usize>,
+    lifetime: Lifetime,
+) -> Result<(), Failure> {
     let required = match lifetime.days() {
         Some(1..=180) => 2,
         Some(181..=398) => 3,
@@ -34,8 +38,7 @@ pub(super) fn admit(logs: &[Log], counted: &[usize], lifetime: Lifetime) -> Resu
     };
     // A log without a known stable operator earns nothing (ADR 113).
     let known: Vec<_> = counted
-        .iter()
-        .filter_map(|&index| {
+        .filter_map(|index| {
             logs[index]
                 .operator
                 .map(|operator| (operator, &logs[index]))

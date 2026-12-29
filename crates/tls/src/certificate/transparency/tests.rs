@@ -10,6 +10,7 @@ mod framing;
 mod logs;
 mod mutations;
 mod policy;
+mod query;
 mod vector;
 
 /// One leaf with the issuer, receipts and clock the OpenSSL reference uses.
@@ -69,7 +70,8 @@ impl Pinned {
 
     pub fn count(&self, leaf: &[u8], snapshot: &Snapshot, now: u64) -> Result<usize, Failure> {
         let precert = precert::rebuild(leaf)?;
-        authenticate(&precert, &spki(self.issuer), snapshot, now).map(|logs| logs.len())
+        let issuer = digest(&SHA256, spki(self.issuer).as_ref());
+        authenticate(&precert, issuer.as_ref(), snapshot, now).map(|logs| logs.len())
     }
 }
 

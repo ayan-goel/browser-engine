@@ -9,6 +9,16 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Verified timestamps
+
+**2026-12-28 · Revision 1.66.2 · M4 · F03, S03–S04**
+
+Use the authenticated receipts directly so a rejected extra log cannot
+expand coverage. Keep up to 16 log IDs and timestamps for this handshake.
+The pinned Amazon vector passed the issuer, serial, duplicate and altered
+receipt checks. Both profiles passed 189 TLS tests and the OpenSSL
+reference passed offline. Compact status cannot authorize a connection.
+
 ## Complete filter sets
 
 **2026-12-28 · Revision 1.66.1 · M4 · F03, S03–S04**

@@ -51,8 +51,8 @@ impl From<Refusal> for TlsError {
 /// INVARIANT: Only the independent security data source may supply logs.
 /// No peer data or test observation can stand in for it.
 #[derive(Debug)]
-pub(super) struct PublicAdmission {
-    _evidence: Evidence,
+pub(super) struct PublicAdmission<'a> {
+    _evidence: Evidence<'a>,
 }
 
 impl Identity {
@@ -79,14 +79,14 @@ impl Identity {
         Ok(())
     }
 
-    pub(super) fn public_admission(
+    pub(super) fn public_admission<'a>(
         &self,
-        cert: &EndEntityCert<'_>,
+        cert: &'a EndEntityCert<'_>,
         intermediates: &[CertificateDer<'_>],
         at: Moment,
         lists: &[&CertRevocationList<'_>],
         logs: Option<&Snapshot>,
-    ) -> Result<PublicAdmission, Refusal> {
+    ) -> Result<PublicAdmission<'a>, Refusal> {
         // INVARIANT: Judge the path and any signed lists in one webpki
         // check at the exact pre-lookup moment. Even when lists are missing,
         // preserve path and name failures before reporting missing evidence.
@@ -103,7 +103,7 @@ impl Identity {
         // cannot admit a path. Check receipts last, against the issuer key of
         // the path that already passed every other rule at the same moment.
         let logs = logs.ok_or(Refusal::MissingTransparency)?;
-        transparency::verify(cert.der().as_ref(), &issuer, logs, at)
+        transparency::verify(cert, &issuer, logs, at)
             .map(|evidence| PublicAdmission {
                 _evidence: evidence,
             })

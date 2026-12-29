@@ -98,7 +98,7 @@ fn every_combination_of_logs_agrees_with_the_model() {
                     .collect();
                 let actual = outcome(super::super::policy::admit(
                     snapshot.logs(),
-                    &counted,
+                    counted.into_iter(),
                     lifetime,
                 ));
                 assert_eq!(

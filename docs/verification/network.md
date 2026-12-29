@@ -734,7 +734,9 @@ sh tests/ct-reference/run.sh
 Require three valid Amazon timestamps and two synthetic ones, and no full
 credit after any [changed byte](../../crates/tls/src/certificate/transparency/tests/mutations.rs)
 of a signed body. Require the [counts](../../crates/tls/src/certificate/transparency/tests/policy.rs)
-to match the separate model. In the [joined control](../../crates/tls/src/certificate/status/crls/receipts.rs)
+to match the separate model. In the [coverage cases](../../crates/tls/src/certificate/transparency/tests/query.rs)
+require the exact issuer, serial and milliseconds. A third receipt can be
+excluded even when two remaining signatures suffice. In the [joined control](../../crates/tls/src/certificate/status/crls/receipts.rs)
 require admission with both CRLs and timestamps, refusal without either and
 refusal of the same leaf in the handshake. On Linux trace the unit binary
 and require no network calls. To test the production guard in a disposable

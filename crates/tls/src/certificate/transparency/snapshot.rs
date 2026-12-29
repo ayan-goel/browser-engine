@@ -48,7 +48,7 @@ pub(in super::super) struct Entry<'a> {
 }
 
 pub(super) struct Log {
-    id: [u8; 32],
+    pub(super) id: [u8; 32],
     pub key: Key,
     pub operator: Option<u16>,
     pub state: State,
