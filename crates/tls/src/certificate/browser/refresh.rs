@@ -16,7 +16,17 @@ pub enum SecurityFile {
     Revocations([u8; 32]),
 }
 
-pub(super) struct Pins {
+// These public issuer certificates identify list signers only. They
+// confer no trust on a path and cannot extend webpki's root store.
+pub(super) const INSTALLED: &[&[u8]] = &[
+    include_bytes!("../../../../../tests/ct-reference/amazon-root-ca-3.der"),
+    include_bytes!("../../../tests/issuers/e2m01.der"),
+    include_bytes!("../../../tests/chains/amazon/e2m03.cer"),
+    include_bytes!("../../../tests/issuers/e2m04.der"),
+];
+
+pub(super) struct Pins<'a> {
+    pub catalog: &'a [&'a [u8]],
     pub logs: [u8; 32],
     pub schema: [u8; 32],
     pub policy: [u8; 32],
@@ -24,7 +34,8 @@ pub(super) struct Pins {
 
 // These three independent pins identify the same reviewed release as
 // maintenance/trial/review.py. A publisher change requires a policy update.
-const REVIEW: Pins = Pins {
+pub(super) const REVIEW: Pins<'static> = Pins {
+    catalog: INSTALLED,
     logs: LOGS,
     schema: [
         0xec, 0x6b, 0xec, 0x17, 0xb6, 0xfe, 0x6b, 0x20, 0x88, 0xfd, 0x44, 0xfc, 0x07, 0x8b, 0x09,
@@ -37,6 +48,22 @@ const REVIEW: Pins = Pins {
         0xf3, 0x1e,
     ],
 };
+
+impl Pins<'_> {
+    pub(super) fn additions(&self, old: &Seed<'_>) -> &[&[u8]] {
+        // Extend only the exact installer pair. Never add an authority
+        // twice or let an alternative seed trigger extra publisher I/O.
+        if old.issuers.len() == 2
+            && self
+                .catalog
+                .starts_with(&[old.issuers[0].certificate, old.issuers[1].certificate])
+        {
+            &self.catalog[2..]
+        } else {
+            &[]
+        }
+    }
+}
 
 impl BrowserTrust {
     /// The broker must hold its exclusive store lock throughout. Reserve
@@ -62,7 +89,7 @@ impl BrowserTrust {
 pub(super) fn renew(
     current: &[u8],
     last_attempt: u64,
-    pins: Pins,
+    pins: Pins<'_>,
     wall: fn() -> SystemTime,
     reserve: impl FnOnce(u64) -> Result<()>,
     mut fetch: impl FnMut(SecurityFile) -> Result<Vec<u8>>,
@@ -113,34 +140,41 @@ pub(super) fn renew(
         return Err(Error::Certificate);
     }
     let mut budget = super::MAX_LIST_BYTES;
-    let mut lists = Vec::with_capacity(prior.len());
-    for issuer in &prior {
-        let copy = download(SecurityFile::Revocations(issuer.fingerprint))?;
-        budget = budget.checked_sub(copy.1.len()).ok_or(Error::Limit)?;
-        lists.push(copy);
-    }
-    let mut issuers: Vec<_> = old
+    let certificates = old
         .issuers
         .iter()
-        .zip(&lists)
-        .map(|(issuer, (stamp, bytes))| IssuerRecord {
-            list: bytes,
-            list_sha256: fingerprint(bytes),
-            fetched: *stamp,
-            ..*issuer
-        })
+        .map(|entry| entry.certificate)
+        .chain(pins.additions(&old).iter().copied());
+    let mut lists = Vec::new();
+    for cert in certificates {
+        let pin = fingerprint(cert);
+        let (at, bytes) = download(SecurityFile::Revocations(pin))?;
+        budget = budget.checked_sub(bytes.len()).ok_or(Error::Limit)?;
+        lists.push((cert, pin, at, bytes));
+    }
+    let mut issuers: Vec<_> = lists
+        .iter()
+        .enumerate()
+        .map(
+            |(i, &(certificate, certificate_sha256, fetched, ref bytes))| IssuerRecord {
+                certificate,
+                certificate_sha256,
+                list: bytes,
+                list_sha256: fingerprint(bytes),
+                fetched,
+                floor: old.issuers.get(i).map_or([0; 20], |issuer| issuer.floor),
+            },
+        )
         .collect();
     let checked = second()?;
     let next = BrowserTrust::read(&logs, fetched, &issuers, pins.logs, wall)?;
-    for (index, ((input, previous), installed)) in issuers
-        .iter_mut()
-        .zip(prior)
-        .zip(&next.0.issuers)
-        .enumerate()
-    {
-        if !installed.succeeds(&previous, old.issuers[index].list_sha256, input.list_sha256) {
-            return Err(Error::Certificate);
+    for (index, (input, installed)) in issuers.iter_mut().zip(&next.0.issuers).enumerate() {
+        if let Some(previous) = prior.get(index) {
+            if !installed.succeeds(previous, old.issuers[index].list_sha256, input.list_sha256) {
+                return Err(Error::Certificate);
+            }
         }
+        // A newly installed issuer starts at its first verified number.
         input.floor = installed.status.number;
     }
     let new = Seed {

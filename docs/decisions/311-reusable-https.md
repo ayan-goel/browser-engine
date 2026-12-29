@@ -76,3 +76,11 @@ distribution point with the corresponding HTTP name and require that same
 name on the leaf. A sibling’s signed list cannot stand in for missing
 coverage. M02 still lacks an installed certificate. Keep the original
 trial limited to M01 for this extension.
+
+At the next due refresh, append the two pinned M03 and M04 issuers
+to the original Root CA 3 and M01 pair. The sealed inputs are public
+certificates for checking lists. They cannot add a trust anchor.
+One batch costs two additional fixed requests but keeps the visit
+private. Either failure prevents publication. Reopen an older build’s
+intact pair under its original lifetime, or the exact expanded set.
+Require a matching list number on every record, including both additions.

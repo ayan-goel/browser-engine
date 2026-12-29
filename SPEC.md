@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.67 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.67.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1376,6 +1376,10 @@ before public loading. This approval does not open the gate.
   Reserve each refresh durably before contacting a publisher. An interruption
   consumes the interval. Keep issuer identities bound to the installed set.
   A replacement must cover every issuer and pass the same checks as startup.
+  At the next due renewal the signed browser expands the original Amazon
+  Root CA 3 and M01 pair with the installed M03 and M04 certificates.
+  Accept both additions together, preserve existing rollback floors and
+  record both new floors before use. Never refresh early to add coverage.
   Reject earlier issue times, lower numbers, and different signed bytes under
   a repeated number. Expired history can reject a replacement but cannot
   authenticate a site. Never send the address being viewed to a publisher.
@@ -1908,6 +1912,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.67.1 | 2026-12-28 | [Issuer renewal](docs/progress.md#issuer-renewal) grows coverage at the next regular update (M4, F03, S03–S04). |
 | 1.67 | 2026-12-28 | [Issuer scope](docs/progress.md#issuer-scope) binds the browser’s three named lists to their own issuer and leaf (M4, F03, S03–S04). |
 | 1.66.3 | 2026-12-28 | [Signed responses](docs/progress.md#signed-responses) bind the complete response to its specific collection and signer (M4, F03, S03–S04). |
 | 1.66.2 | 2026-12-28 | [Verified timestamps](docs/progress.md#verified-timestamps) bind filter input to the verified certificate path (M4, F03, S03–S04). |

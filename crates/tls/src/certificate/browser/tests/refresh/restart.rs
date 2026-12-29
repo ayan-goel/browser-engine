@@ -6,7 +6,7 @@ fn failed_attempt_survives_a_restart_without_reviving_the_previous_batch() {
     let site = Site::new();
     let old = original(&site);
     let reserved = record(DUE, &old);
-    let restore = |data: &[u8]| SecurityState::restore_at(&old, data, DUE, pins(&site).logs);
+    let restore = |data: &[u8]| SecurityState::restore_at(&old, data, DUE, pins(&site));
     let state = restore(&reserved).unwrap();
     assert_eq!(state.record(), reserved);
     assert!(state.trust().is_err());
@@ -37,7 +37,7 @@ fn restart_checks_installed_authorities_and_rejects_corrupt_watermarks() {
     )
     .unwrap();
     let restore =
-        |value: &[u8]| SecurityState::restore_at(&old, &record(DUE, value), DUE, pins(&site).logs);
+        |value: &[u8]| SecurityState::restore_at(&old, &record(DUE, value), DUE, pins(&site));
     assert!(restore(&fresh).is_ok());
     let mut changed = Seed::parse(&fresh).unwrap();
     changed.issuers[0].floor[19] = 1;

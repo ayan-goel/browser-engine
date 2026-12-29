@@ -748,6 +748,9 @@ library build to fail with E0004.
 Check [named lists](../../crates/tls/src/certificate/browser/tests/scope.rs)
 against all three issuer identities and leaf names. Only the diagonal
 pairs may match. The retired trial still refuses scoped M03 and M04.
+The [renewal test](../../crates/tls/src/certificate/browser/tests/refresh/expansion.rs)
+checks an interruption at each added issuer, restart, the next renewal’s
+rollback floor and the same certificate path before and after enrollment.
 
 Use `cargo test --offline --locked -p tls --lib certificate::content`
 for the [Mozilla signature controls](../../crates/tls/src/certificate/content/tests.rs).

@@ -9,6 +9,17 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Issuer renewal
+
+**2026-12-28 · Revision 1.67.1 · M4 · F03, S03–S04**
+
+The next regular update adds M03 and M04 together. The offline test
+compared equally fresh sets after the original control correctly expired
+at 24 hours. The new path passed only with the added issuer and matching
+name. Interrupted updates, partial records and a later rollback failed.
+Both profiles passed 309 broker and TLS tests. The actual downloads
+and signed app still need a Mac run.
+
 ## Issuer scope
 
 **2026-12-28 · Revision 1.67 · M4 · F03, S03–S04**

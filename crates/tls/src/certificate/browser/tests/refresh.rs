@@ -3,6 +3,7 @@ use super::*;
 use crate::certificate::browser::refresh::{Pins, SecurityFile, renew};
 use crate::certificate::browser::seed::Seed;
 
+mod expansion;
 mod restart;
 
 const DUE: u64 = ISSUE + DAY;
@@ -20,8 +21,9 @@ fn original(site: &Site) -> Vec<u8> {
     seed.encode().unwrap()
 }
 
-fn pins(site: &Site) -> Pins {
+fn pins(site: &Site) -> Pins<'static> {
     Pins {
+        catalog: &[],
         logs: fingerprint(site.text.as_bytes()),
         schema: fingerprint(SCHEMA),
         policy: fingerprint(POLICY),

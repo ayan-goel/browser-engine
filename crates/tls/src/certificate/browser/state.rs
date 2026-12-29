@@ -1,5 +1,6 @@
 //! The broker keeps the most recent attempt with the last complete batch.
 //! Nothing in this record identifies a visited site.
+use super::refresh::{Pins, REVIEW};
 use super::{BrowserTrust, Issuer, LOGS, SecurityFile, fingerprint, seed::Seed};
 use crate::{Error, Result};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -38,14 +39,14 @@ impl SecurityState {
     /// records. Only the verified issuer signatures and pinned logs establish
     /// status, and later sets must still match the installed authorities.
     pub fn restore(original: &[u8], bytes: &[u8]) -> Result<Self> {
-        Self::restore_at(original, bytes, now()?, LOGS)
+        Self::restore_at(original, bytes, now()?, REVIEW)
     }
 
     pub(super) fn restore_at(
         original: &[u8],
         bytes: &[u8],
         current_date: u64,
-        logs: [u8; 32],
+        pins: Pins<'_>,
     ) -> Result<Self> {
         let (record, checksum) = bytes
             .split_at_checked(bytes.len().checked_sub(32).ok_or(Error::Length)?)
@@ -63,7 +64,7 @@ impl SecurityState {
             return Err(Error::Clock);
         }
         if current != original {
-            verify_replacement(&seed, &data, logs)?;
+            verify_replacement(&seed, &data, pins)?;
         }
         Ok(Self {
             last,
@@ -107,31 +108,48 @@ pub(super) fn record(last: u64, snapshot: &[u8]) -> Vec<u8> {
     bytes
 }
 
-fn verify_replacement(old: &Seed<'_>, new: &Seed<'_>, logs: [u8; 32]) -> Result<()> {
+fn verify_replacement(old: &Seed<'_>, new: &Seed<'_>, pins: Pins<'_>) -> Result<()> {
     if new
         .started
         .checked_sub(old.started)
         .is_none_or(|age| age < 86_400)
         || new.started < old.checked
-        || old.issuers.len() != new.issuers.len()
-        || fingerprint(old.logs) != logs
-        || fingerprint(new.logs) != logs
+        || fingerprint(old.logs) != pins.logs
+        || fingerprint(new.logs) != pins.logs
+    {
+        return Err(Error::Certificate);
+    }
+    // Older installations may already have renewed the original pair.
+    // A larger record must append every compiled addition in order.
+    let extra = new
+        .issuers
+        .get(old.issuers.len()..)
+        .ok_or(Error::Certificate)?;
+    if !extra.is_empty()
+        && !extra
+            .iter()
+            .map(|r| r.certificate)
+            .eq(pins.additions(old).iter().copied())
     {
         return Err(Error::Certificate);
     }
     let before = Issuer::set(&old.issuers)?;
     let after = Issuer::set(&new.issuers)?;
-    for (index, (a, b)) in before.iter().zip(after.iter()).enumerate() {
-        let earlier = &old.issuers[index];
+    for (index, issuer) in after.iter().enumerate() {
         let later = &new.issuers[index];
-        b.status
+        issuer
+            .status
             .fresh(later.fetched, new.checked)
             .map_err(|_| Error::Certificate)?;
-        if a.fingerprint != b.fingerprint
-            || later.floor != b.status.number
-            || !b.succeeds(a, earlier.list_sha256, later.list_sha256)
-        {
+        if later.floor != issuer.status.number {
             return Err(Error::Certificate);
+        }
+        if let Some(previous) = before.get(index) {
+            if previous.fingerprint != issuer.fingerprint
+                || !issuer.succeeds(previous, old.issuers[index].list_sha256, later.list_sha256)
+            {
+                return Err(Error::Certificate);
+            }
         }
     }
     Ok(())
