@@ -29,6 +29,14 @@ pub enum Event {
         x: u16,
         y: u16,
     },
+    /// Explicit confirmation in trusted UI. The document supplies neither
+    /// the text nor an arbitrary URL to submit it to.
+    Search {
+        ticket: Ticket,
+        x: u16,
+        y: u16,
+        text: String,
+    },
     Back,
     Forward,
     Reload,

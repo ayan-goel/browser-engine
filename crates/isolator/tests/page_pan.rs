@@ -33,3 +33,26 @@ fn panned_guest_matches_native_pixels_and_links() {
         assert_eq!(frame.hit_test(780, 3), (left >= 400).then_some("next"));
     }
 }
+
+#[test]
+fn isolated_search_hits_preserve_only_the_key_and_action() {
+    let id = Operation::new(6, 8, 10).unwrap();
+    let page = PageRequest {
+        window: Window {width: 640, height: 128, offset: 0},
+        style_blocks: 3,
+        html: br#"<table><tr><td><form action="//find.example.org/"><input name=q size=17></form></td></tr></table>"#.to_vec(),
+        resources: Default::default(),
+    };
+    let (mut packet, mut native) = (vec![], vec![]);
+    page.write_panned(&mut packet, id, Scale::new(20).unwrap(), 0)
+        .unwrap();
+    render::serve(Mode::PagePanned, id, packet.as_slice(), &mut native).unwrap();
+    let reply = isolator::serve(10, id.ids(), &packet).unwrap();
+    assert!(reply == native);
+    let frame = PageFrame::read_panned(reply.as_slice(), id, page.window, 0).unwrap();
+    let hit = frame.hit_test(48, 42).unwrap();
+    assert_eq!(
+        protocol::search_target(hit),
+        Some(("q", "//find.example.org/"))
+    );
+}

@@ -40,3 +40,12 @@ errors and resources carry no grant. The session strips the grant before
 discovery and holds it until the matching page commits. This costs a bounded
 HTML marker scan but keeps the usual response wire unchanged on other pages.
 The shell still has to check every proposal on a visible click.
+
+## Session
+
+The trusted caller first asks for the recipient of a point on a specific
+document and frame. A pending navigation, missing permission, stale or
+out-of-view hit yields no recipient. Resolve the same point again on
+explicit submission. Keep the resulting URL only for active navigation.
+A failed submission has no retry, and committing it records that it
+cannot be reloaded or returned to, even across a same-document move.

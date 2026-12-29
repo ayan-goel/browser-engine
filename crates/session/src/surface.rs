@@ -225,6 +225,20 @@ impl Surface {
     }
 
     /// An untrusted reference under a point the person actually saw.
+    /// A retained band can outlive its visibility while its successor
+    /// paints. Recheck the selected row before accepting typed text.
+    pub fn visible_target(&self, operation: u64, x: u16, y: u16) -> Option<&str> {
+        let held = self.held.iter().find(|h| h.operation == operation)?;
+        let row = held.band.offset + u32::from(y);
+        if self.halted
+            || held.band.viewport != self.viewport
+            || !(self.scroll..self.scroll + u32::from(self.viewport.height())).contains(&row)
+        {
+            return None;
+        }
+        held.frame.hit_test(x, y)
+    }
+
     pub fn link(&self, operation: u64, x: u16, y: u16) -> Option<&str> {
         let held = self.held.iter().find(|h| h.operation == operation)?;
         held.frame.hit_test(x, y)

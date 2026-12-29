@@ -11,6 +11,7 @@ const MAX_ENTRIES: usize = 256;
 pub(crate) struct Entry {
     pub url: Url,
     pub scroll: u32,
+    pub submitted: bool,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -39,7 +40,11 @@ pub(crate) struct History {
 impl History {
     pub fn append(url: Url) -> Plan {
         Plan {
-            entry: Entry { url, scroll: 0 },
+            entry: Entry {
+                url,
+                scroll: 0,
+                submitted: false,
+            },
             movement: Movement::Append,
         }
     }
@@ -53,7 +58,10 @@ impl History {
     }
 
     pub fn reload(&self) -> Option<Plan> {
-        Self::plan(self.current.as_ref(), Movement::Reload)
+        Self::plan(
+            self.current.as_ref().filter(|e| !e.submitted),
+            Movement::Reload,
+        )
     }
 
     fn plan(entry: Option<&Entry>, movement: Movement) -> Option<Plan> {
@@ -80,7 +88,7 @@ impl History {
         if plan.movement == Movement::Append {
             self.future.clear();
         }
-        if previous.url.request_target().contains('?') {
+        if previous.submitted || previous.url.request_target().contains('?') {
             return;
         }
         match plan.movement {
@@ -131,6 +139,7 @@ fn a_redirected_reload_cannot_restore_a_query_from_either_stack() {
             entry: Entry {
                 url: url("b?q=1"),
                 scroll: 0,
+                submitted: false,
             },
             movement: Movement::Reload,
         });

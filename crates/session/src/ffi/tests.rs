@@ -211,3 +211,32 @@ fn invalid_arguments_are_refused_without_effects() {
         assert_eq!((effect.kind, effect.reason, effect.text_length), (11, 1, 0));
     }
 }
+
+#[test]
+fn an_unbound_editor_never_receives_an_origin_or_opens_a_request() {
+    let tab = open();
+    let mut recipient = [0x55; 300];
+    let mut record = Record::default();
+    let value = b"sample";
+    // SAFETY: One owned session, fixed buffers and null sentinel inputs.
+    unsafe {
+        assert_eq!(
+            session_recipient(tab.0, 1, 1, 0, 0, recipient.as_mut_ptr(), recipient.len()),
+            0
+        );
+        assert_eq!(recipient, [0x55; 300]);
+        assert_eq!(
+            session_search(tab.0, 1, 1, 0, 0, std::ptr::null(), 1),
+            INVALID
+        );
+        assert_eq!(
+            session_search(tab.0, 1, 1, 0, 0, std::ptr::null(), 513),
+            INVALID
+        );
+        assert_eq!(
+            session_search(tab.0, 1, 1, 0, 0, value.as_ptr(), value.len()),
+            ACCEPTED
+        );
+        assert!(!session_next(tab.0, &mut record));
+    }
+}

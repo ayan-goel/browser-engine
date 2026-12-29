@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod replies;
+mod search;
 mod travel;
 
 use crate::effect::label;
@@ -105,6 +106,7 @@ impl Tab {
                 x,
                 y,
             } => self.activate(document, operation, (x, y), &mut out),
+            Event::Search { ticket, x, y, text } => self.search(ticket, x, y, &text, &mut out),
             Event::Back => self.travel(self.history.back(), &mut out),
             Event::Forward => self.travel(self.history.forward(), &mut out),
             Event::Reload => self.travel(self.reload(), &mut out),

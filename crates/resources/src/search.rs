@@ -8,6 +8,8 @@ pub struct Search {
 }
 
 impl Search {
+    pub const MAX_BYTES: usize = 512;
+
     /// Keep the name set small enough that credential and payment keys
     /// cannot turn into successful controls, even in a forged frame.
     pub fn new(base: &Url, action: &str, field: &str) -> Option<Self> {
@@ -43,7 +45,10 @@ impl Search {
     pub fn destination(&self, text: &str) -> Option<Url> {
         // Bound encoded growth to three bytes per UTF-8 byte before
         // applying the ordinary URL limit to the complete destination.
-        if text.len() > 512 || text.trim().is_empty() || text.chars().any(char::is_control) {
+        if text.len() > Self::MAX_BYTES
+            || text.trim().is_empty()
+            || text.chars().any(char::is_control)
+        {
             return None;
         }
         let mut query = format!("?{}=", self.field);

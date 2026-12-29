@@ -1,5 +1,7 @@
 mod receipt;
+mod search;
 pub use receipt::Receipt;
+pub use search::{session_recipient, session_search};
 
 use super::{INVALID, Session};
 use crate::{Event, Reason, Scale, Ticket, Viewport, wire};

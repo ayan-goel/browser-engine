@@ -9,6 +9,26 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Search intent
+
+**2026-12-29 · Revision 1.73.2 · M4, F02, P01, B06–B09, S03**
+
+The session resolves a [proposed field](decisions/317-site-search.md)
+twice, before editing and on submission. Checking visibility again costs
+a hit lookup but prevents a retained offscreen band from supplying an
+action. Keep a submission flag across redirects and fragment changes so a
+query-free result cannot reappear through history. Four new session tests
+passed for stale and forged hits, clicks without text, failure privacy,
+and replay. All 59 session tests passed in debug and release, including
+the C bridge, as did strict Clippy. No native editor or public submission yet.
+
+The new hit map shifted the start of paint in both renderer modes. The
+old observations reached a finished frame. Measured two interior pauses
+at 10,397,000 and 10,410,000, retaining 5,000 between samples. The fills
+advanced from 23,040 to 55,680 and 22,400 to 55,040 pixels. All seven
+release checkpoint tests, five style tests and two pan tests passed,
+including the new sandboxed table search hit. Runtime budgets stayed fixed.
+
 ## Search fields
 
 **2026-12-29 · Revision 1.73.1 · M4, R09, B06–B09, F02**

@@ -107,6 +107,9 @@ impl Tab {
         // A renderer reply has no anchor positions yet, so a new fragment
         // keeps the current scroll. Back and Forward know where they were.
         if plan.movement == Movement::Append {
+            // An in-document anchor must not turn a form result into a
+            // reloadable navigation.
+            plan.entry.submitted = self.history.current.as_ref().is_some_and(|e| e.submitted);
             plan.entry.scroll = page.view().scroll;
         }
         let discarded = page.scroll_to(plan.entry.scroll);

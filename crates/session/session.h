@@ -47,6 +47,14 @@ int32_t session_pan(void *session, uint64_t document, int32_t delta, uint32_t of
 int32_t session_activate(void *session, uint64_t document, uint64_t operation,
                          uint16_t x, uint16_t y);
 
+// A fresh click may reveal one complete UTF-8 origin, without a terminator.
+// The caller owns the buffer. Zero leaves it untouched. The submit call
+// checks the same hit again and reads at most 512 UTF-8 bytes.
+size_t session_recipient(const void *session, uint64_t document, uint64_t operation,
+                         uint16_t x, uint16_t y, uint8_t *out, size_t capacity);
+int32_t session_search(void *session, uint64_t document, uint64_t operation,
+                       uint16_t x, uint16_t y, const uint8_t *text, size_t length);
+
 enum {
     BrokerLoaded = 0,
     BrokerDenied = 1,

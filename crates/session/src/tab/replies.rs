@@ -121,17 +121,20 @@ impl Tab {
 
     fn load_failed(&mut self, reason: Reason, out: &mut Vec<Effect>) {
         let Some(load) = self.load.take() else { return };
+        // Discard failed submissions immediately, even after a transient
+        // transport failure. Only a fresh edit may submit the text again.
+        let retryable = reason.retryable() && !load.plan.entry.submitted;
         let document = load.document;
         out.push(Effect::Cancel { document });
         out.push(Effect::Fail {
             document: Some(document),
             reason,
             destination: Some(label(&load.plan.entry.url)),
-            retry: reason.retryable().then_some(document),
+            retry: retryable.then_some(document),
         });
         // Keep the movement, not just the URL. Repeating a failed Back as a
         // new visit would erase the forward entries.
-        self.offer = reason.retryable().then_some((document, load.plan));
+        self.offer = retryable.then_some((document, load.plan));
     }
 
     /// The page stays up with the frames it has. Reload is the way out, so
