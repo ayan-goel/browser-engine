@@ -9,6 +9,19 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Live link clicks
+
+**2026-12-29 · Revision 1.69.2 · M4 · B01, R09**
+
+The text overlay discarded mouse releases on public pages because the
+renderer exposes no text spans. Track the pressed document, operation
+and pixel separately from bundled text selection. The panning test now
+uses native press and release events and checks drag, double-click and
+invalidation. Mac verification is pending.
+
+The preceding metadata change alone did not fix the Example.com and
+IANA refusals. Their exact cause remains open.
+
 ## Cache diagnostics
 
 **2026-12-29 · Revision 1.69.1 · M4 · F02–F04**

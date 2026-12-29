@@ -770,6 +770,11 @@ The [cache cases](../../crates/resources/tests/public_policy/cache.rs) require
 each recognized field to produce no requests. Check lookalike names, final
 policy, downloads, conflicting lengths and redirect fields separately.
 
+In the [Mac panning test](../../tests/live-path/native/PanChecks.swift),
+hit test the top view, deliver the press and release to its text overlay
+and require exactly one navigation. Dragging, double-clicking and
+invalidating the document must not navigate.
+
 ### Legacy list and snapshot controls
 
 Check [named lists](../../crates/tls/src/certificate/browser/tests/scope.rs)

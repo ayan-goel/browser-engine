@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.69.1 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.69.2 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1209,6 +1209,10 @@ owner and the ordinary service builds separate.
   reverse hits. Exempt fixed ranges and hold a sticky header at its top
   inset until the containing block pushes it offscreen. Keep document raster
   windows as slices of one unscrolled painting.
+  On a live page, route a single click through the text overlay even
+  when the isolated renderer did not supply selectable text. Require the
+  same document, frame and pixel at press and release. Cancel on drag,
+  double-click, replacement or detachment. Keep bundled selection separate.
   Reader zoom is 50–300% in 10 point steps. Store scroll in CSS pixels, reflow
   at logical width divided by zoom and transform pointer input once. macOS owns
   backing scale. Scroll without parsing. Compare recolor, text edit, resize and
@@ -1929,6 +1933,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.69.2 | 2026-12-29 | [Live link clicks](docs/progress.md#live-link-clicks) route native pointer events to the displayed frame (M4, B01, R09). |
 | 1.69.1 | 2026-12-29 | [Cache diagnostics](docs/progress.md#cache-diagnostics) let public pages carry inert CDN fields without creating requests or storage (M4, F02–F04). |
 | 1.69 | 2026-12-28 | [System trust](docs/progress.md#system-trust) checks public paths in the Mac broker without per-issuer downloads (M4, F03, S01–S04). |
 | 1.68.1 | 2026-12-28 | [Fourth Amazon issuer](docs/progress.md#fourth-amazon-issuer) completes the M01–M04 renewal set (M4, F03, S03–S04). |

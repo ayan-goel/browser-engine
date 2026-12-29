@@ -7,6 +7,9 @@ final class ReaderText: NSView {
     private var width: CGFloat?
     private var map: TextMap?
     private var anchor: Int?
+    #if LIVE_PATH
+    private var press: LivePress?
+    #endif
     /// Every find result, in document rectangles, for the page and its tab.
     private(set) var hits: [NSRect] = []
     var hitsChanged: ([CGFloat]) -> Void = { _ in }
@@ -46,6 +49,9 @@ final class ReaderText: NSView {
     func clear() {
         selection = nil
         anchor = nil
+        #if LIVE_PATH
+        press = nil
+        #endif
         search = nil
     }
 
@@ -141,6 +147,12 @@ final class ReaderText: NSView {
         window?.makeFirstResponder(page)
         clear()
         dragged = event.clickCount > 1
+        #if LIVE_PATH
+        if page?.live.shown != nil {
+            if !dragged { press = LivePress(page, event) }
+            return
+        }
+        #endif
         if dragged, let point = location(event) {
             selection = map?.word(at: point)
             return
@@ -160,6 +172,13 @@ final class ReaderText: NSView {
     override func mouseUp(with event: NSEvent) {
         // A commit can clear the anchor between press and release. Never
         // retarget the end of an old click onto a replacement link.
+        #if LIVE_PATH
+        if let down = press {
+            press = nil
+            if !dragged, down == LivePress(page, event) { page?.mouseDown(with: event) }
+            return
+        }
+        #endif
         if !dragged, anchor != nil { page?.mouseDown(with: event) }
         anchor = nil
     }
