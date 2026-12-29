@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.65 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.65.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1379,6 +1379,9 @@ before public loading. This approval does not open the gate.
   address out of it. Send the resulting record to a confirmed page worker
   before sending the URL. Verify again against the signed bootstrap and
   within the original request deadline. No fallback to stale or test data.
+  The private build may retain the original verified issuer history after
+  expiry for rollback checks. Preserve every recorded timestamp. An expired
+  installation must complete renewal before resolving any page.
   For the retired trial, the [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
   and [one pinned sister issuer](docs/decisions/258-first-load-answers.md#sister-issuers) of ECDSA 256 M01 to M04, and Apple's
@@ -1887,6 +1890,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.65.1 | 2026-12-28 | [Rebuilding after expiry](docs/progress.md#rebuilding-after-expiry) preserves signed history without extending its lifetime (M4, F03, S03–S04). |
 | 1.65 | 2026-12-28 | [Automatic security data](docs/progress.md#automatic-security-data) checks and renews issuer status before the signed broker admits a new document (M4, F02–F03, S01–S04). |
 | 1.64.1 | 2026-12-28 | [Maintenance workers](docs/progress.md#maintenance-workers) isolate fixed-file retrieval from page requests (M4, F02–F03, S01–S04). |
 | 1.64 | 2026-12-28 | [Publisher connections](docs/progress.md#publisher-connections) restrict security updates to fixed HTTPS requests, shared system roots and bounded files (M4, F02–F03, S03–S04). |

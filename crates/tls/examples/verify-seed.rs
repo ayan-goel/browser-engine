@@ -10,11 +10,14 @@ fn main() -> ExitCode {
     let mut bytes = Vec::new();
     if io::stdin().take(MAX + 1).read_to_end(&mut bytes).is_err()
         || bytes.len() as u64 > MAX
-        || tls::BrowserTrust::from_seed(&bytes).is_err()
+        || tls::SecurityState::install(&bytes).is_err()
     {
-        eprintln!("Missing, invalid or stale browser security data");
+        eprintln!("Missing or invalid browser issuer history");
         return ExitCode::FAILURE;
     }
     println!("Verified initial issuer lists and transparency logs");
+    if tls::BrowserTrust::from_seed(&bytes).is_err() {
+        println!("Page access requires a successful update before DNS");
+    }
     ExitCode::SUCCESS
 }

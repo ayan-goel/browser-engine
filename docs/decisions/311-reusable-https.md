@@ -27,6 +27,11 @@ with the last valid batch, including expired history. A repeated number
 must identify identical bytes. Publish all lists together so a partial
 download cannot mix different points in the issuer history.
 
+A build after expiry can carry authenticated history. Verify the original
+receipt, signed status, list numbers and CT release as of the recorded
+check. Keep every timestamp. The result has no session capability. Only
+the current clock and fresh evidence can authorize a connection to a page.
+
 The service owns a private directory separate from profiles. Lock the
 directory because renaming a file replaces its inode. Sync the staged
 file, recheck freshness, rename and sync the directory before use.

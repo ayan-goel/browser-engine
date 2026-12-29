@@ -52,3 +52,31 @@ fn restart_checks_installed_authorities_and_rejects_corrupt_watermarks() {
     changed.started -= 1;
     assert!(restore(&changed.encode().unwrap()).is_err());
 }
+
+#[test]
+fn expired_installation_retains_only_its_rollback_history() {
+    use crate::certificate::browser::state::history;
+    let site = Site::new();
+    let bytes = original(&site);
+    let mut seed = Seed::parse(&bytes).unwrap();
+    for issuer in &mut seed.issuers {
+        issuer.floor[19] = 2;
+    }
+    NOW.set(DUE);
+    history(&seed, pins(&site).logs).unwrap();
+    assert!(
+        BrowserTrust::read(
+            seed.logs,
+            seed.fetched,
+            &seed.issuers,
+            pins(&site).logs,
+            now
+        )
+        .is_err()
+    );
+    seed.checked = DUE;
+    assert!(history(&seed, pins(&site).logs).is_err());
+    seed.checked = ISSUE;
+    seed.issuers[0].floor[19] = 1;
+    assert!(history(&seed, pins(&site).logs).is_err());
+}

@@ -9,6 +9,17 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Rebuilding after expiry
+
+**2026-12-28 · Revision 1.65.1 · M4 · F03, S03–S04**
+
+A local rebuild keeps the exact bytes and times from a previously
+verified installation. The installer verifies issuer signatures, log pins
+and list numbers at the recorded check. The page worker still requires
+fresh data at the actual time. This lets the broker renew an old installation
+without treating a rebuild as a new download. Both profiles passed 242
+broker and TLS unit tests. Both Python modes passed 88 maintenance tests.
+
 ## Automatic security data
 
 **2026-12-28 · Revision 1.65 · M4 · F02–F03, S01–S04**

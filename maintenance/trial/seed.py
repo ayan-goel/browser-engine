@@ -12,7 +12,7 @@ from bundle import agrees
 from issuers import _PINS, check_crl
 from publishers import ROOTS, digest, system_roots
 from review import APPROVED, held
-from snapshots import restore
+from snapshots import restore, verified_history
 from state import Refused, Store
 
 
@@ -23,7 +23,16 @@ def field(data, width):
 def encode(state, receipt, clock, policies, verify):
     # Only the current verified batch may bootstrap a browser. Rebuild
     # its history and signed dates without resetting any fetch timestamp.
-    files = restore(state.snapshots, clock, policies, verify)
+    return pack(state, receipt, restore(state.snapshots, clock, policies, verify))
+
+
+def installation(state, receipt, clock, policies, verify):
+    # History is sufficient to build. The runtime independently checks the
+    # real clock before every page and renews expired data before lookup.
+    return pack(state, receipt, verified_history(state.snapshots, clock, policies, verify))
+
+
+def pack(state, receipt, files):
     item = state.snapshots[0]
     roles = held(item)
     fetched = {"apple": item["ct"]["fetched"], **{role: item[role]["fetched"] for role in roles}}
@@ -55,7 +64,7 @@ def main():
     with Store(folder) as state:
         name = datetime.fromtimestamp(state.last, timezone.utc).strftime("%Y%m%dT%H%M%SZ.txt")
         receipt = library / "BrowserEngineTrialReceipts" / name
-        raw = encode(state, receipt.read_text(), lambda: int(time.time()), APPROVED, check_crl)
+        raw = installation(state, receipt.read_text(), lambda: int(time.time()), APPROVED, check_crl)
     # The build creates a fresh private directory. Never follow a symlink
     # or overwrite the last successful input when a new import fails.
     # Seal a copy of the OS trust bundle so the network worker never

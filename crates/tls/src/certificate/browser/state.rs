@@ -24,6 +24,10 @@ impl SecurityState {
     pub fn install(original: &[u8]) -> Result<Self> {
         let initial = Seed::parse(original)?;
         initial.dates(now()?)?;
+        history(&initial, LOGS)?;
+        for record in &initial.issuers {
+            SecurityFile::Revocations(record.certificate_sha256).endpoint()?;
+        }
         Ok(Self {
             last: initial.started,
             snapshot: original.to_vec(),
@@ -129,6 +133,26 @@ fn verify_replacement(old: &Seed<'_>, new: &Seed<'_>, logs: [u8; 32]) -> Result<
         {
             return Err(Error::Certificate);
         }
+    }
+    Ok(())
+}
+
+/// This validation deliberately returns no handshake capability. A past
+/// signature establishes the floor for renewal, never present permission.
+pub(super) fn history(seed: &Seed<'_>, pin: [u8; 32]) -> Result<()> {
+    let verified = super::reviewed_logs(seed.logs, seed.fetched, pin)?;
+    if !verified.fresh(seed.checked) {
+        return Err(Error::Certificate);
+    }
+    let issuers = Issuer::set(&seed.issuers)?;
+    for (record, issuer) in seed.issuers.iter().zip(issuers) {
+        if record.floor != issuer.status.number {
+            return Err(Error::Certificate);
+        }
+        issuer
+            .status
+            .fresh(record.fetched, seed.checked)
+            .map_err(|_| Error::Certificate)?;
     }
     Ok(())
 }

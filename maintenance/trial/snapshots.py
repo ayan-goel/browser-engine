@@ -60,6 +60,21 @@ def check_history(snapshots, policies, verify):
         compare(snapshots[1], snapshots[0])
 
 
+def verified_history(snapshots, clock, policies, verify):
+    """Only for the signed installer's rollback floor. Never update dates."""
+    now = clock()
+    check_history(snapshots, policies, verify)
+    first = snapshots[0]
+    if not second(now) or now < first["checked"]:
+        raise Refused("clock rollback")
+    current = policies[0]
+    files = _recheck(first, first["checked"], {key(current.pins): current}, verify)
+    end = clock()
+    if not second(end) or end < now:
+        raise Refused("clock rollback")
+    return files
+
+
 def restore(snapshots, clock, policies, verify):
     now = clock()
     if not second(now):

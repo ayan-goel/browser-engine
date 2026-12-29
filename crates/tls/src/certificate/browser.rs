@@ -74,21 +74,10 @@ impl BrowserTrust {
     ) -> Result<Self> {
         let clock = Clock::new(now);
         clock.now().map_err(|_| Error::Clock)?;
-        // Bound parsing and signature work independently of the storage layer.
-        if logs.len() > 4 << 20
-            || records.is_empty()
-            || records.len() > MAX_ISSUERS
-            || fingerprint(logs) != pin
-        {
+        let logs = reviewed_logs(logs, fetched, pin)?;
+        if records.is_empty() || records.len() > MAX_ISSUERS {
             return Err(Error::Certificate);
         }
-        let list = List::read(logs, fetched).map_err(|_| Error::Certificate)?;
-        if list.revision != REVISION {
-            return Err(Error::Certificate);
-        }
-        let logs = list
-            .snapshot(Verified::Browser(Checked(())))
-            .map_err(|_| Error::Certificate)?;
         let issuers = Issuer::set(records)?;
         let trust = Self(Arc::new(Store {
             clock,
@@ -168,4 +157,17 @@ impl BrowserTrust {
         }
         Ok(())
     }
+}
+
+fn reviewed_logs(logs: &[u8], fetched: u64, pin: [u8; 32]) -> Result<Snapshot> {
+    // Bound parsing and signature work independently of the storage layer.
+    if logs.len() > 4 << 20 || fingerprint(logs) != pin {
+        return Err(Error::Certificate);
+    }
+    let list = List::read(logs, fetched).map_err(|_| Error::Certificate)?;
+    if list.revision != REVISION {
+        return Err(Error::Certificate);
+    }
+    list.snapshot(Verified::Browser(Checked(())))
+        .map_err(|_| Error::Certificate)
 }

@@ -773,6 +773,10 @@ and `python3 -B tests/live-path/test_inspect.py`. Check a malformed snapshot
 with `cargo test --offline --locked -p broker --lib failed_startup_data`.
 It must return a certificate failure with zero resolutions and connections.
 
+The installation test must preserve the exact previous bytes across expiry,
+reject an altered receipt and refuse ordinary use at expiry. A build can
+carry history after expiry, but no page may use it until renewal succeeds.
+
 On the development Mac, `make https-browser` uses only the saved batch
 and the local development identity. It checks the signed worker’s data
 and the five roles, permissions and child pins. The output is
