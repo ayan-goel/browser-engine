@@ -775,6 +775,11 @@ hit test the top view, deliver the press and release to its text overlay
 and require exactly one navigation. Dragging, double-clicking and
 invalidating the document must not navigate.
 
+Run `cargo test --offline --locked -p protocol --test page_policy` and
+`cargo test --offline --locked -p session --test failures`. Verify that
+query variants stay distinct through discovery and raster, and that an
+omission does not echo the query.
+
 ### Legacy list and snapshot controls
 
 Check [named lists](../../crates/tls/src/certificate/browser/tests/scope.rs)

@@ -32,6 +32,15 @@ pub(crate) fn path(name: &str) -> bool {
             .all(|part| !part.is_empty() && part != ".." && part.bytes().all(segment))
 }
 
+/// A version suffix belongs to the resource key. Check the path alone
+/// first so a query cannot introduce another authority or traversal.
+pub(crate) fn resource_name(name: &str) -> bool {
+    let Some((base, query)) = name.split_once('?') else {
+        return path(name);
+    };
+    path(base) && !query.is_empty() && query.bytes().all(|b| segment(b) || b"=&+".contains(&b))
+}
+
 /// Strictly local syntax only. A reference remains untrusted even after
 /// filtering. Only the driver can resolve it or authorize a navigation.
 pub fn local_target(name: &str) -> bool {

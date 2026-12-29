@@ -189,3 +189,45 @@ fn tabs_share_both_counters_and_exhaustion_refuses_work() {
     let effects = last.handle(Event::Navigate { address });
     assert_eq!(kinds(&effects), ["fail"]);
 }
+
+#[test]
+fn a_sheet_query_reaches_the_broker_but_never_the_omission_notice() {
+    let mut tab = Tab::new(1, size(SMALL), Counter::default(), Counter::default()).unwrap();
+    let address = "https://fixture.test/a";
+    let actions = tab.handle(Event::Navigate {
+        address: address.into(),
+    });
+    let Effect::Open { ticket, .. } = actions[0] else {
+        panic!("expected open")
+    };
+    let page = received(
+        address,
+        MediaType::Html,
+        b"<link rel=stylesheet href='a.css?v=abc'>",
+    );
+    let actions = tab.handle(Event::Broker {
+        ticket,
+        result: Ok(page),
+    });
+    let Effect::Scan { ticket, .. } = actions[0] else {
+        panic!("expected scan")
+    };
+    let effects = tab.handle(Event::Scanned {
+        ticket,
+        result: Ok(References {
+            names: vec!["a.css?v=abc".into()],
+        }),
+    });
+    let Effect::Fetch {
+        ticket, ref name, ..
+    } = effects[0]
+    else {
+        panic!("expected sheet")
+    };
+    assert_eq!(name, "a.css?v=abc");
+    let effects = tab.handle(Event::Broker {
+        ticket,
+        result: Err(BrokerFailure::Status(404)),
+    });
+    assert!(matches!(&effects[0], Effect::Omit{name,..} if name=="a.css"));
+}

@@ -1,5 +1,6 @@
 use crate::{
-    Error, Operation, RasterRequest, exchange::Exchange, raster::path, wire::read_exact_message,
+    Error, Operation, RasterRequest, exchange::Exchange, raster::resource_name,
+    wire::read_exact_message,
 };
 use std::io::{Read, Write};
 use std::process::{ChildStdin, ChildStdout};
@@ -72,7 +73,7 @@ impl References {
     pub(crate) const MAX_BYTES: usize = (2 + MAX_NAME) * MAX_NAMES;
 
     pub fn eligible(name: &str) -> bool {
-        name.len() <= MAX_NAME && path(name)
+        name.len() <= MAX_NAME && resource_name(name)
     }
 
     /// Whether another name would exceed what one document may ask for.

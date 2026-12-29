@@ -120,3 +120,61 @@ fn unknown_policy_is_refused_and_meta_is_never_enabled() {
         }
     }
 }
+
+#[test]
+fn versioned_names_survive_both_scans_and_select_exact_sheet_bytes() {
+    let html = br#"<link rel=stylesheet href='theme.css?abc123'>
+        <link rel=stylesheet href='theme.css?v=2&amp;theme=red'>
+        <link rel=stylesheet href='//elsewhere.test/leak.css?q'>
+        <link rel=stylesheet href='theme.css?other' integrity='sha256-invalid'>
+        <body><img id=hidden src='hide.png?123'><img src='/pic.png?v=3'>"#;
+    let mut page = PageAssembly::with_style_blocks(1, 2, WINDOW, html.to_vec(), 0).unwrap();
+    let sheets = page.begin(Phase::Sheets, id(1)).unwrap();
+    let response = run(&sheets.request, Mode::PageSheets, id(1));
+    let names = PageScan::read_names(&response[..], id(1), Phase::Sheets).unwrap();
+    assert_eq!(names.names, ["theme.css?abc123", "theme.css?v=2&theme=red"]);
+    page.accept(id(1), names).unwrap();
+    assert!(page.attach("theme.css", MediaType::Css, vec![]).is_err());
+    page.attach(
+        "theme.css?abc123",
+        MediaType::Css,
+        b"#hidden{display:none}body{background:red}".to_vec(),
+    )
+    .unwrap();
+    page.attach(
+        "theme.css?v=2&theme=red",
+        MediaType::Css,
+        b"body{background:lime}".to_vec(),
+    )
+    .unwrap();
+    let pictures = page.begin(Phase::Images, id(2)).unwrap();
+    let response = run(&pictures.request, Mode::PageImages, id(2));
+    let names = PageScan::read_names(&response[..], id(2), Phase::Images).unwrap();
+    assert_eq!(names.names, ["/pic.png?v=3"]);
+    page.accept(id(2), names).unwrap();
+    page.omit("/pic.png?v=3").unwrap();
+    let reply = run(&page.finish().unwrap(), Mode::Page, id(3));
+    let frame = PageFrame::read(&reply[..], id(3), WINDOW).unwrap();
+    assert_eq!(&frame.rgba[..3], &[0, 255, 0]);
+}
+
+#[test]
+fn a_resource_query_never_adds_authority_or_bytes_to_the_limit() {
+    use protocol::References;
+    for bad in [
+        "?v",
+        "//site/x?a",
+        "../x?a",
+        "a?",
+        "a?b#c",
+        "a?foo/bar",
+        "a?x\n",
+        "a?b?c",
+        "a?%00",
+        "a?\\x",
+    ] {
+        assert!(!References::eligible(bad), "{bad:?}");
+    }
+    assert!(References::eligible(&format!("a?{}", "a".repeat(254))));
+    assert!(!References::eligible(&format!("a?{}", "a".repeat(255))));
+}

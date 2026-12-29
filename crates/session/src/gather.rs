@@ -150,8 +150,13 @@ impl Gather {
         self.omit(name, reason).map(Some)
     }
 
-    fn omit(&mut self, name: String, reason: Reason) -> Result<Effect, Reason> {
+    fn omit(&mut self, mut name: String, reason: Reason) -> Result<Effect, Reason> {
         self.assembly.omit(&name).map_err(|_| Reason::Unavailable)?;
+        // Queries can identify a visit. They belong to the exact request
+        // and manifest only, never to the diagnostic shown by the shell.
+        if let Some(mark) = name.find('?') {
+            name.truncate(mark);
+        }
         Ok(Effect::Omit {
             document: self.document,
             name,

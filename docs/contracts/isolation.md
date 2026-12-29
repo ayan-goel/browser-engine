@@ -86,7 +86,11 @@ Omit links with nonempty integrity metadata from lookup and application
 until the loader can verify the exact bytes. Accept at most 64 distinct local names of up to 256 bytes per reply. Reject
 base changes, unsupported document policy directives, version mismatches
 and cross-role replies. Use the v2 request budget and expansion checks.
-The broker alone authorizes a subsequent request.
+The broker alone authorizes a subsequent request. In resource records
+and scan results the path can carry one nonempty query of ASCII letters,
+digits, unreserved characters, `&`, `=` and `+`. Count it inside 256 bytes.
+Keep the whole key for byte lookup. The shell omits the query from errors.
+This does not expand file access or change allowed origins.
 
 **Signed host checks.** Build a test-only host with the production sandbox
 entitlements, identical reader and a distinct profile identity. Require a

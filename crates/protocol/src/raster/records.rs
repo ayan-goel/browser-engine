@@ -1,5 +1,5 @@
 //! Named resource records shared by every packet version.
-use super::{MAX_NAME, Resource, path, take, text, word};
+use super::{MAX_NAME, Resource, resource_name, take, text, word};
 use crate::Error;
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -27,7 +27,7 @@ fn check_name(name: &str) -> Result<(), Error> {
     if name.len() > MAX_NAME {
         return Err(Error::Limit);
     }
-    if !path(name) {
+    if !resource_name(name) {
         return Err(Error::Malformed);
     }
     Ok(())

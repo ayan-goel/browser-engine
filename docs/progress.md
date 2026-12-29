@@ -9,6 +9,17 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Versioned resources
+
+**2026-12-29 · Revision 1.70 · M4 · F01–F04**
+
+The Chrome comparison exposed a missing versioned stylesheet. Both
+synthetic query names disappeared before the first fetch. Preserve
+their exact identity through discovery, deduplication and raster.
+The two-scan test now matches the intended pixels. An omission test
+checks the shell receives the name without the query. Both profiles
+passed 131 protocol and session tests.
+
 ## Live link clicks
 
 **2026-12-29 · Revision 1.69.2 · M4 · B01, R09**
@@ -17,7 +28,7 @@ The text overlay discarded mouse releases on public pages because the
 renderer exposes no text spans. Track the pressed document, operation
 and pixel separately from bundled text selection. The panning test now
 uses native press and release events and checks drag, double-click and
-invalidation. Mac verification is pending.
+invalidation. The signed Mac panning and navigation tests passed.
 
 The preceding metadata change alone did not fix the Example.com and
 IANA refusals. Their exact cause remains open.

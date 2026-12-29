@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.69.2 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.70 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1481,6 +1481,10 @@ before public loading. This approval does not open the gate.
   mixed-content restrictions before loads. Reject Fetch bad ports before DNS.
   Block unsupported required policies. Omit linked sheets whose integrity
   metadata cannot be verified.
+  Preserve bounded cache-busting queries on path-relative and root-relative
+  stylesheets and images from discovery through the final raster. Keep the
+  original 256-byte combined limit, require a nonempty local path and never
+  resolve a query as a filename. Strip queries from omission messages.
   On wire 3, enforce [document CSP](docs/decisions/097-broker-service.md#static-response-policy)
   before scheduling each resource. Carry the document's two inline style
   restrictions in every v4 scan and raster. Reject unknown bits. Block
@@ -1933,6 +1937,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.70 | 2026-12-29 | [Versioned resources](docs/progress.md#versioned-resources) preserve local CSS and image queries (M4, F01–F04). |
 | 1.69.2 | 2026-12-29 | [Live link clicks](docs/progress.md#live-link-clicks) route native pointer events to the displayed frame (M4, B01, R09). |
 | 1.69.1 | 2026-12-29 | [Cache diagnostics](docs/progress.md#cache-diagnostics) let public pages carry inert CDN fields without creating requests or storage (M4, F02–F04). |
 | 1.69 | 2026-12-28 | [System trust](docs/progress.md#system-trust) checks public paths in the Mac broker without per-issuer downloads (M4, F03, S01–S04). |
