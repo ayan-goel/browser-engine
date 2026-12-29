@@ -124,8 +124,9 @@ fn observe(value: &str) -> (Metrics, bool) {
         size,
         bold,
         italic,
-        mono,
+        face,
     } = x.font;
+    let mono = face == engine::layout::Typeface::Mono;
     let height = x.computed_line_height();
     let inherited = y.font
         == Font {

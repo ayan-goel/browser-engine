@@ -2,7 +2,7 @@ use super::super::{keyword, weight};
 use super::{
     Face,
     Token::{self, *},
-    alias, slot, trim,
+    Typeface, alias, slot, trim,
 };
 use crate::css::token::tokenize;
 
@@ -70,9 +70,9 @@ fn source(tokens: &[Token<'_>]) -> Option<Face> {
         .unwrap_or(raw);
     let file = path.strip_prefix("bundled/fonts/")?;
     let (family, suffix) = file.split_once('-')?;
-    let mono = match family {
-        "LiberationMono" => true,
-        "LiberationSerif" => false,
+    let kind = match family {
+        "LiberationMono" => Typeface::Mono,
+        "LiberationSerif" => Typeface::Serif,
         _ => return None,
     };
     let (bold, italic) = match suffix {
@@ -82,5 +82,5 @@ fn source(tokens: &[Token<'_>]) -> Option<Face> {
         "BoldItalic.ttf" => (true, true),
         _ => return None,
     };
-    Some(Face { mono, bold, italic })
+    Some(Face { kind, bold, italic })
 }

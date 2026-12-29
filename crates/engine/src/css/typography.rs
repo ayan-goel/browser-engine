@@ -13,6 +13,8 @@ use super::{
 
 mod defaults;
 mod faces;
+#[cfg(test)]
+mod family_tests;
 use faces::Family;
 pub(super) use faces::{Faces, Request};
 mod font_shorthand;

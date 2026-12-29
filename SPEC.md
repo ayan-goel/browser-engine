@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.70 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.71 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -509,6 +509,9 @@ owner and the ordinary service builds separate.
   importance, inline style, specificity, order, inheritance, initial values and
   relative units. Recover at declaration boundaries. Invalid selectors cannot
   broaden a match. Follow the [cascade](https://www.w3.org/TR/css-cascade-5/).
+  Match `:link` and `:any-link` on anchors and areas with href. Parse
+  `:visited` without consulting history and never match it. Each carries
+  class specificity. No selector grants permission to follow a link.
   In horizontal LTR offline documents, [width-aware styling](docs/decisions/201-media-width.md)
   accepts a finite nonnegative viewport width in CSS pixels. Evaluate
   sheet-level `@media` blocks in place, including up to four nested
@@ -675,6 +678,10 @@ owner and the ordinary service builds separate.
   family list using the existing faces. Reset omitted fields to normal.
   Support standalone inherit, unset, initial, revert and revert-layer.
   Reject unsupported combinations or unavailable query widths as a unit.
+  Resolve sans-serif, ui-sans-serif, system-ui, Arial, Helvetica,
+  Verdana, Geneva and Liberation Sans to a pinned Liberation Sans face.
+  Use the same four genuine weight and slant variants for measuring
+  and painting. Preserve the serif default and monospace sizing.
   In eligible offline sheets, [bundled faces](docs/decisions/221-bundled-faces.md)
   bind a family alias to one pinned Liberation Serif or Mono face per
   weight and style slot. Require an exact `url(bundled/fonts/FILE.ttf)`
@@ -1937,6 +1944,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.71 | 2026-12-29 | [Link styles and sans-serif text](docs/progress.md#link-styles-and-sans-serif-text) add private link matching and pinned sans-serif faces (R05, R07–R09). |
 | 1.70 | 2026-12-29 | [Versioned resources](docs/progress.md#versioned-resources) preserve local CSS and image queries (M4, F01–F04). |
 | 1.69.2 | 2026-12-29 | [Live link clicks](docs/progress.md#live-link-clicks) route native pointer events to the displayed frame (M4, B01, R09). |
 | 1.69.1 | 2026-12-29 | [Cache diagnostics](docs/progress.md#cache-diagnostics) let public pages carry inert CDN fields without creating requests or storage (M4, F02–F04). |

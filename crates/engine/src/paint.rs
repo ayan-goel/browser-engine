@@ -69,7 +69,7 @@ impl std::error::Error for PaintError {}
 
 /// Retains run text in memory. Drop with its owning document.
 pub struct Painter {
-    faces: [Face<'static>; 8],
+    faces: [Face<'static>; 12],
     masks: Masks,
     shapes: Shapes,
 }

@@ -53,13 +53,13 @@ nonnegative px, em, rem, percent or unitless zero. Weight accepts
 normal, bold or 1 through 1000. Style accepts normal or italic. Use
 the first supported family with ASCII case-insensitive matching.
 Recognize [bundled aliases](#bundled-faces), serif or Georgia for
-serif and monospace or Menlo for mono. Validate every
+serif, monospace or Menlo for mono and the [sans-serif families](../decisions/316-public-type.md) for sans. Validate every
 fallback. Require a recognized face and reject unquoted global keywords
 or `default` in the list. Preserve [height calculations](#calculated-line-height)
 and typed inheritance. For example, `font: italic 700 20px/1.5 Georgia`
 gives a 30 px line, then a 15 px line on a 10 px child. Omitting the
 slash and height resets the parent to normal and gives 24 and 12 px.
-Use the existing eight bundled faces only.
+Use only pinned faces. Link style uses href presence and never inspects history.
 
 **HTML attributes.** For the [offline subset](../decisions/187-attributes.md),
 match presence and the operators `=`, `~=`, `|=`, `^=` and `$=` inside
@@ -792,7 +792,7 @@ characters. Ignore one that is a plain word outside the supported names.
 ## Fixture rendering
 
 **Fixture compositor.** [ADR 021](../decisions/021-cpu-paint.md) defines the
-CPU frame. Pin eight Liberation Serif and Mono faces. Center ascent and descent
+CPU frame. Pin twelve Liberation Serif, Sans and Mono faces. Center ascent and descent
 in each line. Replay items against their own document images, clipping at pixel
 centers. Composite onto white. Return opaque top-down RGBA8. The painter's
 text masks and [glyph geometry](../../crates/engine/src/font/shapes.rs)

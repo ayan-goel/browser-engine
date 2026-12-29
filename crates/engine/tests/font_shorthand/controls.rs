@@ -18,7 +18,7 @@ fn shorthand_and_longhands_compete_at_their_own_priority() {
             size: 16.,
             bold: true,
             italic: true,
-            mono: false
+            face: engine::layout::Typeface::Serif
         }
     );
     assert_eq!(x.computed_line_height(), Px(20.));
@@ -29,7 +29,7 @@ fn shorthand_and_longhands_compete_at_their_own_priority() {
             size: 24.,
             bold: true,
             italic: true,
-            mono: false
+            face: engine::layout::Typeface::Serif
         }
     );
     assert_eq!(y.line_height, 48.);
@@ -59,7 +59,11 @@ fn rollback_recovers_element_defaults_without_resetting_unrelated_styles() {
             Font {
                 size,
                 bold,
-                mono,
+                face: if mono {
+                    engine::layout::Typeface::Mono
+                } else {
+                    engine::layout::Typeface::Serif
+                },
                 italic: false
             }
         );
@@ -81,7 +85,7 @@ fn unavailable_query_width_drops_the_whole_shorthand() {
             size: 20.,
             bold: true,
             italic: true,
-            mono: false
+            face: engine::layout::Typeface::Serif
         }
     );
     assert_eq!(x.computed_line_height(), Px(30.));
@@ -90,7 +94,7 @@ fn unavailable_query_width_drops_the_whole_shorthand() {
         y.font,
         Font {
             size: 12.,
-            mono: true,
+            face: engine::layout::Typeface::Mono,
             ..Font::default()
         }
     );
@@ -120,7 +124,7 @@ fn heading_and_code_reflow_with_link_targets() {
     assert_eq!(narrow.hit_test(41., 48.), Some(1));
     assert_eq!(narrow.hit_test(42., 48.), None);
     assert_eq!(narrow.hit_test(0., 66.), None);
-    assert!(narrow.runs.last().unwrap().font.mono);
+    assert!(narrow.runs.last().unwrap().font.is_monospace());
 }
 
 #[test]
@@ -132,6 +136,9 @@ fn reserved_family_names_only_work_as_quoted_fallbacks() {
         );
         assert_eq!(by_id(&source, "x").font.size, 14., "{bad}");
         let face = by_id(&source, "y").font;
-        assert_eq!((face.size, face.mono, face.bold), (18., true, false));
+        assert_eq!(
+            (face.size, face.is_monospace(), face.bold),
+            (18., true, false)
+        );
     }
 }

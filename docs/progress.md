@@ -9,6 +9,19 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Link styles and sans-serif text
+
+**2026-12-29 · Revision 1.71 · R05, R07–R09, P03**
+
+The same 880 px Chrome reference exposed two missing features after
+the sheet loaded. [Link rules and a sans-serif fallback](decisions/316-public-type.md)
+replace default blue underlining and serif letters when the author requests
+other styling. The unvisited selector case failed before implementation
+and now passes. The page receives no history information. The 606
+engine unit tests and 29 font and default style tests passed. On the
+captured HTML and CSS the first 19 stories fit as in Chrome. The SVG
+icons remain absent, and the isolated live build still needs comparison.
+
 ## Versioned resources
 
 **2026-12-29 · Revision 1.70 · M4 · F01–F04**

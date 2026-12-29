@@ -29,21 +29,22 @@ fn text_scene(text: &str, font: Font, width: f64) -> Scene {
 }
 
 #[test]
-fn all_eight_styles_have_real_ink_and_consistent_measurement() {
+fn all_twelve_styles_have_real_ink_and_consistent_measurement() {
     let mut painter = Painter::new().unwrap();
     let mut frames = Vec::new();
-    for mono in [false, true] {
+    use crate::layout::Typeface;
+    for face in [Typeface::Serif, Typeface::Mono, Typeface::Sans] {
         for bold in [false, true] {
             for italic in [false, true] {
                 let font = Font {
-                    mono,
+                    face,
                     bold,
                     italic,
                     size: 24.,
                 };
                 assert_eq!(
                     painter.measure("i", font) == painter.measure("W", font),
-                    mono
+                    face == Typeface::Mono
                 );
                 let text = "Wié";
                 let width = painter.measure(text, font);

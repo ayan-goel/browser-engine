@@ -8,7 +8,7 @@ impl Style {
             "em" | "i" => self.font.italic = true,
             "pre" | "code" => {
                 self.pre |= tag == "pre";
-                self.font.mono = true;
+                self.font.face = super::Typeface::Mono;
                 self.font.size = 16.;
             }
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {

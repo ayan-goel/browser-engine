@@ -3,7 +3,7 @@ use super::{
     font_shorthand::reserved_family_name,
     trim,
 };
-use crate::layout::Font;
+use crate::layout::{Font, Typeface};
 use std::{borrow::Cow, collections::BTreeMap};
 
 mod descriptors;
@@ -13,7 +13,7 @@ const MAX_NAME: usize = 128;
 
 #[derive(Clone, Copy)]
 pub(in crate::css) struct Face {
-    mono: bool,
+    kind: Typeface,
     bold: bool,
     italic: bool,
 }
@@ -24,6 +24,7 @@ type Slots = [Option<Face>; 4];
 pub(in crate::css) enum Family {
     #[default]
     Serif,
+    Sans,
     Mono,
     /// The one word `monospace`, whose default size is smaller.
     Monospace,
@@ -61,6 +62,8 @@ impl Family {
     fn named(name: &str) -> Option<Self> {
         match name {
             "serif" | "georgia" => Some(Self::Serif),
+            "sans-serif" | "ui-sans-serif" | "system-ui" | "arial" | "helvetica" | "verdana"
+            | "geneva" | "liberation sans" => Some(Self::Sans),
             "monospace" | "menlo" => Some(Self::Mono),
             _ => None,
         }
@@ -76,8 +79,18 @@ impl Request {
             ..
         } = self;
         let face = match family {
-            Family::Serif | Family::Mono | Family::Monospace => Face {
-                mono: !matches!(family, Family::Serif),
+            Family::Serif => Face {
+                kind: Typeface::Serif,
+                bold,
+                italic,
+            },
+            Family::Sans => Face {
+                kind: Typeface::Sans,
+                bold,
+                italic,
+            },
+            Family::Mono | Family::Monospace => Face {
+                kind: Typeface::Mono,
                 bold,
                 italic,
             },
@@ -91,7 +104,7 @@ impl Request {
         };
         Font {
             size,
-            mono: face.mono,
+            face: face.kind,
             bold: face.bold,
             italic: face.italic,
         }

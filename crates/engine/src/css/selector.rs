@@ -1,6 +1,10 @@
 mod attribute;
+mod simple;
+pub use simple::SimpleSelector;
 pub(super) mod child;
 mod compound;
+#[cfg(test)]
+mod links;
 mod pseudo;
 pub(super) use pseudo::Side;
 #[cfg(test)]
@@ -42,6 +46,8 @@ pub(super) enum Key<'a> {
 enum Predicate<'a> {
     Attribute(Attribute<'a>),
     Child(Child),
+    Hyperlink,
+    Visited,
     List {
         arms: Vec<Compound<'a>>,
         negate: bool,
@@ -76,7 +82,7 @@ impl Compound<'_> {
         self.predicates.iter().any(|test| match test {
             Predicate::Child(_) => true,
             Predicate::List { arms, .. } => arms.iter().any(Self::needs_positions),
-            Predicate::Attribute(_) => false,
+            Predicate::Attribute(_) | Predicate::Hyperlink | Predicate::Visited => false,
         })
     }
 
@@ -100,6 +106,11 @@ impl Compound<'_> {
             && self.names_match(doc, attributes)
             && self.predicates.iter().all(|test| match test {
                 Predicate::Attribute(test) => test.matches(attributes),
+                Predicate::Hyperlink => {
+                    matches!(name.as_str(), "a" | "area") && attributes.contains_key("href")
+                }
+                // Parse the full selector list without exposing history to style or layout.
+                Predicate::Visited => false,
                 Predicate::Child(test) => positions.is_some_and(|path| test.matches(path, up)),
                 // Alternatives test the same element and position. Keeping the
                 // tree intact avoids multiplying chained lists into selectors.
@@ -179,7 +190,10 @@ impl<'a> Selector<'a> {
                     .find_map(|test| match test {
                         Predicate::Attribute(test) => Some(Key::Attribute(test.name.clone())),
                         // Inner keys can be optional or negated.
-                        Predicate::Child(_) | Predicate::List { .. } => None,
+                        Predicate::Child(_)
+                        | Predicate::List { .. }
+                        | Predicate::Hyperlink
+                        | Predicate::Visited => None,
                     })
                     .unwrap_or(Key::Any),
             }
@@ -214,32 +228,5 @@ impl<'a> Selector<'a> {
             }
         }
         Some(self.specificity)
-    }
-}
-
-/// A single fixture DOM test, with the same matching rules as the cascade.
-pub struct SimpleSelector<'a>(Compound<'a>);
-
-impl<'a> SimpleSelector<'a> {
-    pub fn parse(source: &'a str) -> Option<Self> {
-        // Allow the full attribute body plus its brackets. The stylesheet
-        // scanner discards even an unterminated comment, so exclude comment
-        // openers here before a malformed suffix can disappear.
-        if source.len() > 514 || source.contains("/*") {
-            return None;
-        }
-        let tokens = super::token::tokenize(source);
-        let mut rest = trim(&tokens);
-        match rest {
-            [Name(name) | Hash(name)] | [Delim('.'), Name(name)] if name.is_ascii() => {}
-            [Brackets(_)] => {}
-            _ => return None,
-        }
-        let part = Compound::parse(&mut rest, &mut Specificity::default(), &mut Budget::new())?;
-        rest.is_empty().then_some(Self(part))
-    }
-
-    pub fn matches(&self, doc: &Document, id: NodeId) -> bool {
-        self.0.matches(doc, id, None, 0)
     }
 }

@@ -72,6 +72,22 @@ impl<'a> Compound<'a> {
                     *tokens = tail;
                     score.1 += 1;
                 }
+                [Delim(':'), Name(word), tail @ ..]
+                    if ["link", "any-link", "visited"]
+                        .iter()
+                        .any(|name| word.eq_ignore_ascii_case(name)) =>
+                {
+                    remaining.attributes =
+                        remaining.attributes.checked_sub(1).ok_or(Reject::Limit)?;
+                    part.predicates
+                        .push(if word.eq_ignore_ascii_case("visited") {
+                            Predicate::Visited
+                        } else {
+                            Predicate::Hyperlink
+                        });
+                    *tokens = tail;
+                    score.1 += 1;
+                }
                 [Delim(':'), token, tail @ ..] => {
                     let predicate = if let Some(test) = Child::parse(*token) {
                         remaining.children =

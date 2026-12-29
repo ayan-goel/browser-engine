@@ -20,11 +20,18 @@ pub use shadow::Shadow;
 pub(crate) use shadow::Silhouette;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Typeface {
+    Serif,
+    Mono,
+    Sans,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Font {
     pub size: f64,
     pub bold: bool,
     pub italic: bool,
-    pub mono: bool,
+    pub face: Typeface,
 }
 
 impl Default for Font {
@@ -33,8 +40,14 @@ impl Default for Font {
             size: 18.,
             bold: false,
             italic: false,
-            mono: false,
+            face: Typeface::Serif,
         }
+    }
+}
+
+impl Font {
+    pub fn is_monospace(self) -> bool {
+        self.face == Typeface::Mono
     }
 }
 

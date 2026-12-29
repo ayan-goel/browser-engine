@@ -1,5 +1,9 @@
 # Rendering and compatibility
 
+## Public text and links
+
+Run `cargo test --offline --locked -p engine --lib` and check the [link selectors](../../crates/engine/src/css/selector/links.rs), sans-serif fallback, advances, masks and mixed inline joins. Verify every font against the [manifest](../../tests/fixtures/SHA256SUMS). Compare the same public page at equal viewport widths.
+
 ## M3 image decoding
 
 Run `shasum -a 256 -c tests/fixtures/SHA256SUMS` and
@@ -816,7 +820,7 @@ separately. A guest fuel stop has no bytes to compare.
 Run the [line tests](../../crates/engine/src/paint/line_tests.rs) with
 `cargo test --locked --offline -p engine --lib -- font:: paint:: styled::`
 and repeat with `--release`. Require identical advances against full
-positioning across all eight faces, mixed text, invalid sizes, scalar
+positioning across all twelve faces, mixed text, invalid sizes, scalar
 boundaries, failed joins, cancellation and cold replay. Require the exact
 stress-case work count. Then repeat the [two-build procedure](../../benchmarks/line-speed.md#reproduction)
 and `python3 -B benchmarks/test_paint_work.py` for the retained reports.
@@ -908,7 +912,7 @@ git diff --cached --check
 
 Check that ineligible spans never initialize the saved key. Compare
 late marks, controls and non-ASCII characters with full shaping at
-the scalar limit, and verify joining after fallback on all eight faces.
+the scalar limit, and verify joining after fallback on all twelve faces.
 Keep the exact [stress counts](#joined-text-measurement), typed refusal
 and both unchanged [paint observations](../decisions/071-paint-checkpoint.md)
 separate from complete frame parity.
@@ -924,7 +928,7 @@ The [replay suite](../../crates/engine/src/paint/replay_tests.rs) checks synthet
 styled content and the bundled reader. For R5, compare the scene and every
 output byte with fresh layout and paint after viewport or content changes.
 Check the expected border, padding and image colors independently. Other
-paint cases exercise masks for all eight faces, fractional clips, negative
+paint cases exercise masks for all twelve faces, fractional clips, negative
 bearings, scroll across zero, focus, alpha, cancellation and resource limits.
 Before distribution, verify the [license](../../crates/engine/src/font/fixture/OFL.txt)
 is present in the built bundle. These tests do not exercise presentation.

@@ -2,6 +2,9 @@
 
 **Adopted 2026-12-21 · M3 · R07, S03–S04 · Extends [013](013-one-engine.md)**
 
+[ADR 316](316-public-type.md) later adds four sans-serif faces to the painter.
+The original alias set is unchanged.
+
 Host font versions and system fallback can change line breaks and pixels. Embed
 one unmodified [Liberation Serif Regular](../../crates/engine/src/font/fixture)
 for repeatable offline Latin tests and reader use. This costs 393,692 bytes and

@@ -1,5 +1,8 @@
 use super::{tests::viewport, *};
-use crate::{css, html, styled};
+use crate::{css, html, layout::Typeface, styled};
+fn family(index: usize) -> Typeface {
+    [Typeface::Serif, Typeface::Mono, Typeface::Sans][index / 4]
+}
 
 #[test]
 fn exact_joins_match_positioning_on_all_faces() {
@@ -10,12 +13,12 @@ fn exact_joins_match_positioning_on_all_faces() {
     assert!(std::mem::size_of_val(&measure) <= 4096 + 128);
     let prefix = "Wi A To. ".repeat(5);
     for size in [13.7, 0.125, 512.] {
-        for face in 0..8 {
+        for face in 0..12 {
             let font = Font {
                 size,
                 bold: face & 1 != 0,
                 italic: face & 2 != 0,
-                mono: face & 4 != 0,
+                face: family(face),
             };
             // Repeat the same key across faces and scales. Include both sides of
             // a kern pair, a split composed letter and a fallback in an extension.
@@ -149,12 +152,12 @@ fn every_scalar_split_matches_full_shaping_even_after_an_in_place_edit() {
     let painter = Painter::new().unwrap();
     let measure = painter.line_measure();
     let sample = "e\u{301}😀 AVA\u{308}\u{301}To q\u{300}\u{304} 😀\u{36f}AV";
-    for face in 0..8 {
+    for face in 0..12 {
         let font = Font {
             size: 17.3,
             bold: face & 1 != 0,
             italic: face & 2 != 0,
-            mono: face & 4 != 0,
+            face: family(face),
         };
         let check = |text: &str| {
             let expected = painter.faces[face].shape(text, font.size).unwrap().advance;
@@ -181,7 +184,7 @@ fn short_words_and_printable_joins_keep_boundary_kerning() {
             size: 13.7,
             bold: index & 1 != 0,
             italic: index & 2 != 0,
-            mono: index & 4 != 0,
+            face: family(index),
         };
         // Repeat a short join immediately after a positioned mark, a fallback,
         // and a non-ASCII base. None guarantees a printable left slot.

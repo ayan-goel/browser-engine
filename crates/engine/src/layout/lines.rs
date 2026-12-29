@@ -1,5 +1,5 @@
 //! Lines drawn along a run, and the font measures that place them.
-use super::Font;
+use super::{Font, Typeface};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Stroke {
@@ -45,10 +45,10 @@ impl Font {
     /// Ascent and descent in pixels, from the pinned faces' hhea tables.
     /// Every weight and slant of a family shares them.
     pub(crate) fn extents(self) -> (f64, f64) {
-        let (ascent, descent) = if self.mono {
-            (1705., 615.)
-        } else {
-            (1825., 443.)
+        let (ascent, descent) = match self.face {
+            Typeface::Serif => (1825., 443.),
+            Typeface::Sans => (1854., 434.),
+            Typeface::Mono => (1705., 615.),
         };
         (self.size * (ascent / 2048.), self.size * (descent / 2048.))
     }
@@ -56,7 +56,11 @@ impl Font {
     /// Height of a line that sets none. Browsers round each part of it.
     pub(crate) fn line(self) -> f64 {
         let (ascent, descent) = self.extents();
-        let gap = if self.mono { 0. } else { 87. / 2048. };
+        let gap = match self.face {
+            Typeface::Serif => 87.,
+            Typeface::Sans => 67.,
+            Typeface::Mono => 0.,
+        } / 2048.;
         // Every element asks, and `round` is a slow function in the sandbox.
         let round = |n: f64| (n + 0.5).floor();
         round(ascent) + round(descent) + round(self.size * gap)
@@ -64,6 +68,11 @@ impl Font {
 
     /// Height of a lowercase x in the pinned regular faces.
     pub(crate) fn x_height(self) -> f64 {
-        self.size * (if self.mono { 1082. } else { 940. } / 2048.)
+        self.size
+            * (if self.face == Typeface::Serif {
+                940.
+            } else {
+                1082.
+            } / 2048.)
     }
 }

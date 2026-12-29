@@ -2,6 +2,9 @@
 
 **Offline fixtures · 2026-12-23 · M6 · X1, R05–R09, F04, S03, V01–V02**
 
+[ADR 316](316-public-type.md) later adds four sans-serif faces to the painter.
+The original alias set is unchanged.
+
 ## Closed sources
 
 The [Latin painter](021-cpu-paint.md) already contains eight reviewed

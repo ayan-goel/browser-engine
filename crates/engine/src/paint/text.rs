@@ -4,7 +4,7 @@ use crate::{
     layout::{Lines, Run, Stroke},
 };
 
-pub(super) fn faces() -> Result<[Face<'static>; 8], FontError> {
+pub(super) fn faces() -> Result<[Face<'static>; 12], FontError> {
     Ok([
         Face::bundled()?,
         Face::parse(include_bytes!("../font/fixture/LiberationSerif-Bold.ttf"))?,
@@ -18,11 +18,23 @@ pub(super) fn faces() -> Result<[Face<'static>; 8], FontError> {
         Face::parse(include_bytes!(
             "../font/fixture/LiberationMono-BoldItalic.ttf"
         ))?,
+        Face::parse(include_bytes!("../font/fixture/LiberationSans-Regular.ttf"))?,
+        Face::parse(include_bytes!("../font/fixture/LiberationSans-Bold.ttf"))?,
+        Face::parse(include_bytes!("../font/fixture/LiberationSans-Italic.ttf"))?,
+        Face::parse(include_bytes!(
+            "../font/fixture/LiberationSans-BoldItalic.ttf"
+        ))?,
     ])
 }
 
 pub(super) fn index(font: Font) -> usize {
-    usize::from(font.mono) * 4 + usize::from(font.italic) * 2 + usize::from(font.bold)
+    use crate::layout::Typeface;
+    let base = match font.face {
+        Typeface::Serif => 0,
+        Typeface::Mono => 4,
+        Typeface::Sans => 8,
+    };
+    base + usize::from(font.italic) * 2 + usize::from(font.bold)
 }
 
 pub(super) struct Style {

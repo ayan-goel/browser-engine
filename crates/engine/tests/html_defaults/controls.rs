@@ -142,7 +142,7 @@ fn citations_and_insertions_have_their_styles() {
     let html =
         "<cite id=a>A</cite><dfn id=b>B</dfn><var id=c>C</var><tt id=d>D</tt><ins id=e>E</ins>";
     assert!(["a", "b", "c"].iter().all(|id| style(html, id).font.italic));
-    assert!(style(html, "d").font.mono && style(html, "e").underline);
+    assert!(style(html, "d").font.is_monospace() && style(html, "e").underline);
 }
 
 #[test]

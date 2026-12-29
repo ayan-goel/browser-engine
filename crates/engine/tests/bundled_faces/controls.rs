@@ -29,7 +29,7 @@ fn requested_traits_survive_fallback_and_reselect_on_descendants() {
     assert_eq!(
         style(&source, "a").font,
         Font {
-            mono: true,
+            face: engine::layout::Typeface::Mono,
             ..emphasis
         }
     );
@@ -87,7 +87,7 @@ fn only_active_author_sheets_contribute_and_nothing_survives_resize() {
         assert_eq!(calls.into_inner(), ["theme", "gone"]);
         assert_eq!(depends, !blocked);
         let scene = styled::layout(&doc, &styles, width, &|_, _| 10.);
-        assert_eq!(scene.runs[0].font.mono, mono);
+        assert_eq!(scene.runs[0].font.is_monospace(), mono);
     }
 }
 
@@ -98,14 +98,14 @@ fn exact_face_budgets_preserve_earlier_bindings() {
         let page = format!(
             "<style>@font-face{{font-family:{alias};src:{MONO}}}p{{font-family:{alias},serif}}</style><p id=x>"
         );
-        assert_eq!(style(&page, "x").font.mono, bytes <= 128);
+        assert_eq!(style(&page, "x").font.is_monospace(), bytes <= 128);
     }
     for bytes in [1023, 1024, 1025] {
         let body = format!("font-family:Book;src:{MONO}");
         let page = format!(
             "<style>@font-face{{{body:bytes$}}}p{{font-family:Book,serif}}</style><p id=x>"
         );
-        assert_eq!(style(&page, "x").font.mono, bytes <= 1024);
+        assert_eq!(style(&page, "x").font.is_monospace(), bytes <= 1024);
     }
     let mut page = String::from("<style>");
     for i in 1..=65 {
@@ -114,7 +114,10 @@ fn exact_face_budgets_preserve_earlier_bindings() {
     page.push_str(&format!("@font-face{{font-family:f1;src:{SERIF}}}</style>"));
     for i in [1, 63, 64, 65] {
         let source = format!("{page}<p id=x style='font-family:f{i},serif'>");
-        assert_eq!(style(&source, "x").font.mono, matches!(i, 63 | 64));
+        assert_eq!(
+            style(&source, "x").font.is_monospace(),
+            matches!(i, 63 | 64)
+        );
     }
 }
 
@@ -159,13 +162,13 @@ fn builtins_and_non_sheet_contexts_cannot_be_rebound() {
             "<style>@font-face{{font-family:{name};src:{MONO}}}</style>\
             <p id=x style='font-family:{name},serif'>"
         );
-        assert!(!style(&source, "x").font.mono, "{name}");
+        assert!(!style(&source, "x").font.is_monospace(), "{name}");
     }
     for prefix in ["@font-face invalid", "@/**/font-face", "@unknown"] {
         let page = format!(
             "<style>{prefix}{{font-family:Book;src:{MONO}}}</style>\
             <p id=x style='@font-face{{font-family:Book;src:{MONO}}}font-family:Book,serif'>"
         );
-        assert!(!style(&page, "x").font.mono);
+        assert!(!style(&page, "x").font.is_monospace());
     }
 }

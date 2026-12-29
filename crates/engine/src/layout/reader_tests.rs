@@ -41,7 +41,7 @@ fn heading_and_inline_styles_do_not_affect_siblings() {
     assert!(fonts[0].size > fonts[2].size);
     assert!(fonts[1].bold && fonts[1].italic);
     assert_eq!(fonts[2], Font::default());
-    assert!(fonts[3].mono);
+    assert!(fonts[3].is_monospace());
     assert_eq!(scene.runs[3].text, "  hello");
 }
 

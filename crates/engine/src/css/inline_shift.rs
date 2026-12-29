@@ -61,7 +61,7 @@ pub(super) fn resolve(
     }
     let raised = extra.map_or(Length::Px(0.), |e| raise(e.raise, parent, output, rem));
     let align = output.vertical_align();
-    let same = parent.font.size == output.font.size && parent.font.mono == output.font.mono;
+    let same = parent.font.size == output.font.size && parent.font.face == output.font.face;
     if align == VerticalAlign::Baseline && raised == Length::Px(0.) && same {
         return parent.shift();
     }

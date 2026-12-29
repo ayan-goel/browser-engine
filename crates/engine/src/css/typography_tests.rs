@@ -40,9 +40,9 @@ fn defaults_and_overrides_for_links_and_text() {
     assert!(!style(page, "z").underline);
     assert_eq!(style(page, "z").color, 0x008000ff);
     let pre = style(page, "p");
-    assert!(pre.white_space() == Pre && pre.font.mono);
+    assert!(pre.white_space() == Pre && pre.font.is_monospace());
     let i = style(page, "i");
-    assert!(i.font.italic && i.white_space() == Normal && !i.font.mono);
+    assert!(i.font.italic && i.white_space() == Normal && !i.font.is_monospace());
     let h = style(page, "h");
     assert_eq!(h.display, Display::Block);
     assert!(h.font.bold);
@@ -59,10 +59,16 @@ fn invalid_values_cannot_erase_valid_text_declarations() {
         line-height:normal; font-size:initial; white-space:unset"></span></div>"#;
     let x = style(page, "x");
     assert_eq!(x.font.size, 12.);
-    assert!(x.font.bold && x.font.mono && x.font.italic && x.underline && x.white_space() == Pre);
+    assert!(
+        x.font.bold
+            && x.font.is_monospace()
+            && x.font.italic
+            && x.underline
+            && x.white_space() == Pre
+    );
     assert_eq!(x.line_height, 18.);
     let y = style(page, "y");
-    assert!(!y.font.bold && !y.font.mono && !y.font.italic && y.white_space() == Pre);
+    assert!(!y.font.bold && !y.font.is_monospace() && !y.font.italic && y.white_space() == Pre);
     assert_eq!(y.line_height, 18.);
 }
 

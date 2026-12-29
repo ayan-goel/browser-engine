@@ -25,7 +25,11 @@ fn style(source: &str, target: &str) -> Computed {
 fn regular(mono: bool) -> Font {
     Font {
         size: 20.,
-        mono,
+        face: if mono {
+            engine::layout::Typeface::Mono
+        } else {
+            engine::layout::Typeface::Serif
+        },
         ..Font::default()
     }
 }
@@ -37,7 +41,7 @@ fn authored_bundled_faces() {
     let mut check = |body: String, face: Option<Font>| {
         assert!(seen.insert(body.clone()));
         let expected = face.unwrap_or_else(|| regular(false));
-        let fallback = if face.is_none() || expected.mono {
+        let fallback = if face.is_none() || expected.is_monospace() {
             "serif"
         } else {
             "monospace"
