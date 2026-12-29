@@ -60,7 +60,12 @@ impl PageFrame {
         }
         opaque(&self.rgba)?;
         title::check(&self.title)?;
-        let hits = hits::encode(&self.hits, self.window.width, self.window.height)?;
+        let hits = hits::encode(
+            hits::Targets::Page,
+            &self.hits,
+            self.window.width,
+            self.window.height,
+        )?;
         let size = FIXED + self.title.len() + self.rgba.len() + hits.len();
         let (tag, size) = if let Some(pan) = self.pan {
             // Charge the two extra integers to the existing reply budget.
@@ -188,7 +193,7 @@ impl PageFrame {
             content_height,
             title,
             rgba,
-            hits: hits::decode(&metadata, window.width, window.height)?,
+            hits: hits::decode(hits::Targets::Page, &metadata, window.width, window.height)?,
         })
     }
 }

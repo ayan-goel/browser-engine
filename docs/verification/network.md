@@ -780,6 +780,11 @@ Run `cargo test --offline --locked -p protocol --test page_policy` and
 query variants stay distinct through discovery and raster, and that an
 omission does not echo the query.
 
+Check `cargo test --locked --offline -p protocol --test page_pan --test page_wire --test raster_wire`
+and `cargo test --locked --offline -p session --test navigation`. Verify that
+a visible HTTPS link activates once, with no fetch at paint time. Require
+the same rejection for stale frames, blocked ports and local hosts.
+
 ### Legacy list and snapshot controls
 
 Check [named lists](../../crates/tls/src/certificate/browser/tests/scope.rs)

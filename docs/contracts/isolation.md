@@ -405,6 +405,15 @@ An empty list has count zero and a null pointer. Free a result using its
 original pointer exactly once, after the last use of any field. Null frees
 are harmless.
 
+## Public link regions
+
+In v4 only, a hit can carry an explicit HTTPS reference or a local path
+with named query parameters. The reference limit stays 256 bytes. A v2
+fixture cannot use this syntax. Neither decoder authorizes a request.
+A click must still match a retained, visible frame. Resolve only the
+chosen link and apply the full browser and broker URL policies before DNS.
+Keep queries out of the history stacks.
+
 ## Mac certificate verification
 
 The HTTPS package sends only the normal page request after worker

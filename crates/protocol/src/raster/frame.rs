@@ -29,7 +29,7 @@ impl RasterFrame {
             return Err(Error::Limit);
         }
         opaque(&self.rgba)?;
-        let hits = hits::encode(&self.hits, self.width, self.height)?;
+        let hits = hits::encode(hits::Targets::Fixture, &self.hits, self.width, self.height)?;
         output.write_all(&id.header(VERSION, FRAME, 4 + self.rgba.len() + hits.len()))?;
         output.write_all(&self.width.to_le_bytes())?;
         output.write_all(&self.height.to_le_bytes())?;
@@ -89,7 +89,7 @@ impl RasterFrame {
         input.read_exact(&mut rgba)?;
         read_exact_message(input, bytes)?;
         opaque(&rgba)?;
-        let hits = hits::decode(bytes, width, height)?;
+        let hits = hits::decode(hits::Targets::Fixture, bytes, width, height)?;
         Ok(Self {
             width,
             height,

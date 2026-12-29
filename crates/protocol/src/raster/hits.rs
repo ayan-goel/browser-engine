@@ -1,9 +1,48 @@
 //! Clickable and blocking regions shared by every frame version.
-use super::{MAX_NAME, local_target, take, text, word};
+use super::{MAX_NAME, local_target, resource_name, take, text, word};
 use crate::Error;
 
 pub(crate) const MAX_HITS: usize = 1024;
 pub(crate) const MAX_HIT_BYTES: usize = 64 * 1024;
+
+#[derive(Clone, Copy)]
+pub(crate) enum Targets {
+    Fixture,
+    Page,
+}
+
+impl Targets {
+    pub(crate) fn accepts(self, value: &str) -> bool {
+        if local_target(value) {
+            return true;
+        }
+        if matches!(self, Self::Fixture) || value.len() > MAX_NAME {
+            return false;
+        }
+        // INVARIANT: This filters wire syntax only. Never call a resolver
+        // here. The session parses the selected link on a real click and
+        // the broker independently applies all public destination checks.
+        let (before, fragment) = value.split_once('#').unwrap_or((value, ""));
+        if !fragment.bytes().all(super::segment) {
+            return false;
+        }
+        if let Some((scheme, rest)) = before.split_once("://") {
+            let authority = rest.split(['/', '?']).next().unwrap_or("");
+            return scheme.eq_ignore_ascii_case("https")
+                && !authority.is_empty()
+                && authority
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b".-:".contains(&b))
+                && rest.bytes().all(|b| b.is_ascii_graphic() && b != b'\\');
+        }
+        // Accept named parameters while leaving relative paths, network
+        // paths and fragments subject to the existing local grammar.
+        before
+            .split_once('?')
+            .is_some_and(|(_, query)| query.contains('='))
+            && resource_name(before)
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HitRegion {
@@ -16,7 +55,7 @@ pub struct HitRegion {
 }
 
 impl HitRegion {
-    fn validate(&self, width: u16, height: u16) -> Result<(), Error> {
+    fn validate(&self, width: u16, height: u16, targets: Targets) -> Result<(), Error> {
         if self.left >= self.right
             || self.right > width
             || self.top >= self.bottom
@@ -27,7 +66,7 @@ impl HitRegion {
         if self
             .target
             .as_deref()
-            .is_some_and(|value| !local_target(value))
+            .is_some_and(|value| !targets.accepts(value))
         {
             return Err(Error::Malformed);
         }
@@ -42,13 +81,18 @@ pub(crate) fn test(hits: &[HitRegion], x: u16, y: u16) -> Option<&str> {
         .and_then(|r| r.target.as_deref())
 }
 
-pub(crate) fn encode(hits: &[HitRegion], width: u16, height: u16) -> Result<Vec<u8>, Error> {
+pub(crate) fn encode(
+    targets: Targets,
+    hits: &[HitRegion],
+    width: u16,
+    height: u16,
+) -> Result<Vec<u8>, Error> {
     if hits.len() > MAX_HITS {
         return Err(Error::Limit);
     }
     let mut bytes = Vec::new();
     for hit in hits {
-        hit.validate(width, height)?;
+        hit.validate(width, height, targets)?;
         let name = hit.target.as_deref().unwrap_or("");
         if bytes.len() + 10 + name.len() > MAX_HIT_BYTES {
             return Err(Error::Limit);
@@ -61,7 +105,12 @@ pub(crate) fn encode(hits: &[HitRegion], width: u16, height: u16) -> Result<Vec<
     Ok(bytes)
 }
 
-pub(crate) fn decode(mut data: &[u8], width: u16, height: u16) -> Result<Vec<HitRegion>, Error> {
+pub(crate) fn decode(
+    targets: Targets,
+    mut data: &[u8],
+    width: u16,
+    height: u16,
+) -> Result<Vec<HitRegion>, Error> {
     let mut hits = Vec::new();
     while !data.is_empty() {
         if hits.len() == MAX_HITS {
@@ -83,7 +132,7 @@ pub(crate) fn decode(mut data: &[u8], width: u16, height: u16) -> Result<Vec<Hit
             bottom,
             target: (!name.is_empty()).then(|| name.to_owned()),
         };
-        hit.validate(width, height)?;
+        hit.validate(width, height, targets)?;
         hits.push(hit);
     }
     Ok(hits)

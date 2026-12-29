@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.71 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.72 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1216,6 +1216,10 @@ owner and the ordinary service builds separate.
   reverse hits. Exempt fixed ranges and hold a sticky header at its top
   inset until the containing block pushes it offscreen. Keep document raster
   windows as slices of one unscrolled painting.
+  A v4 page may carry a bounded HTTPS or local query hyperlink in
+  a hit region. These targets are inert until a deliberate activation.
+  Reparse against the displayed document and apply normal public URL,
+  port and DNS checks. Do not broaden subresource or redirect origins.
   On a live page, route a single click through the text overlay even
   when the isolated renderer did not supply selectable text. Require the
   same document, frame and pixel at press and release. Cancel on drag,
@@ -1944,6 +1948,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.72 | 2026-12-29 | [Page hyperlinks](docs/progress.md#page-hyperlinks) support explicit HTTPS and local query links (M4, B01, F01–F02, R09). |
 | 1.71 | 2026-12-29 | [Link styles and sans-serif text](docs/progress.md#link-styles-and-sans-serif-text) add private link matching and pinned sans-serif faces (R05, R07–R09). |
 | 1.70 | 2026-12-29 | [Versioned resources](docs/progress.md#versioned-resources) preserve local CSS and image queries (M4, F01–F04). |
 | 1.69.2 | 2026-12-29 | [Live link clicks](docs/progress.md#live-link-clicks) route native pointer events to the displayed frame (M4, B01, R09). |

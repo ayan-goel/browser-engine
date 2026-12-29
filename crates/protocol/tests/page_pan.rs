@@ -125,3 +125,30 @@ fn vertical_bands_keep_the_same_shifted_background_and_clip() {
     assert!(shifted.rgba == lower.rgba);
     assert_eq!(&shifted.rgba[..400], &start.rgba[400..800]);
 }
+
+#[test]
+fn checked_page_links_can_name_https_stories_and_local_discussion_pages() {
+    for (link, eligible) in [
+        ("https://www.example.org/read/post.html", true),
+        ("https://example.org/", true),
+        ("item?id=42", true),
+        ("item?id=3&part=2", true),
+        ("user?id=reader#bio", true),
+        ("next", true),
+        ("//other.example/post", false),
+        ("javascript:void(0)", false),
+        ("http://example.org", false),
+        ("https://user@example.org/", false),
+        ("https://example.org\\x", false),
+        ("file:///etc/hosts", false),
+    ] {
+        let html = std::str::from_utf8(WIDE)
+            .unwrap()
+            .replace("href=\"next\"", &format!("href=\"{link}\""));
+        let page = request(html.as_bytes(), 200, 0);
+        let start = frame(&page, 10, 0);
+        assert_eq!(start.hit_test(181, 10), None);
+        let end = frame(&page, 10, 2000);
+        assert_eq!(end.hit_test(181, 10), eligible.then_some(link), "{link}");
+    }
+}

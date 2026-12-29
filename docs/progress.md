@@ -9,6 +9,26 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Page hyperlinks
+
+**2026-12-29 · Revision 1.72 · M4 · B01, F01–F02, R09**
+
+The signed Mac build rendered the live front page with the new stylesheet
+and fonts. A click on the New link opened the latest stories. Page Down
+reached item 14. Back encountered a connection failure. The logo and arrows
+remain missing. At equal width the replay returned only eight clickable
+regions. Allow explicit HTTPS addresses and named local queries in v4
+only. The same capture then yielded 110 regions. Public destination checks
+still run on every click, and blocked ports and local hosts were refused.
+Both profiles passed 133 protocol and session tests. All seven checkpoint
+tests and nine isolated renderer checks passed.
+
+Four new font faces moved setup past both partial paint samples. Measure
+the midpoint of the same 320 × 240 fill, then choose the adjacent pair
+farthest from the edges. At 10,425,000 and 10,423,000 fuel the samples
+were 23,680 to 56,320 pixels and 24,640 to 57,280. The second slice,
+pixel assertions and production budgets are unchanged.
+
 ## Link styles and sans-serif text
 
 **2026-12-29 · Revision 1.71 · R05, R07–R09, P03**

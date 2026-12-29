@@ -182,3 +182,48 @@ fn branching_from_a_sensitive_page_forgets_both_it_and_the_old_future() {
     assert!(host.tab.address().is_none());
     assert!(!host.tab.can_go_back() && !host.tab.can_go_forward());
 }
+
+#[test]
+fn outbound_links_need_a_current_click_and_a_permitted_destination() {
+    for (reference, expected) in [
+        ("item?id=42", Some("https://fixture.test/dir/item?id=42")),
+        (
+            "https://docs.example.org/article",
+            Some("https://docs.example.org/article"),
+        ),
+        ("https://localhost/private", None),
+        ("https://example.org:25/mail", None),
+    ] {
+        let mut host = Host::new();
+        host.go("/dir/start");
+        for _ in 0..5 {
+            host.answer(true, 0, true);
+        }
+        let (ticket, support::Work::Raster(band)) = host.waiting.remove(0) else {
+            panic!("expected raster")
+        };
+        let mut page = support::painted(band);
+        page.hits[0].target = Some(reference.to_owned());
+        let received = host.send(Event::Painted {
+            ticket,
+            result: Ok(page),
+        });
+        assert_eq!(kinds(&received), ["commit"]);
+        let press = |operation| Event::Activate {
+            document: ticket.document,
+            operation,
+            x: 15,
+            y: 0,
+        };
+        assert!(host.send(press(ticket.operation + 1)).is_empty());
+        let result = host.send(press(ticket.operation));
+        if let Some(address) = expected {
+            let [Effect::Open { url, .. }] = result.as_slice() else {
+                panic!("expected a single open")
+            };
+            assert_eq!(url.as_str(), address);
+        } else {
+            assert!(matches!(result.as_slice(), [Effect::Fail { .. }]));
+        }
+    }
+}

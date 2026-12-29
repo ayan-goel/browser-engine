@@ -1,9 +1,9 @@
-use crate::{Failure, HitRegion, RasterFrame, Scale, Window, local_target};
+use crate::{Failure, HitRegion, RasterFrame, Scale, Window, raster::hits::Targets};
 use engine::layout::Scene;
 
 /// Every visible item, as v2 has always reported them.
 pub(super) fn all(scene: &Scene, window: Window) -> Result<Vec<HitRegion>, Failure> {
-    collect(scene, window, Scale::ONE, |_, _| true)
+    collect(scene, window, Scale::ONE, Targets::Fixture, |_, _| true)
 }
 
 /// Keep an inert region only where it covers an earlier link. Elsewhere a
@@ -13,7 +13,7 @@ pub(super) fn blocking(
     window: Window,
     scale: Scale,
 ) -> Result<Vec<HitRegion>, Failure> {
-    collect(scene, window, scale, |earlier, hit| {
+    collect(scene, window, scale, Targets::Page, |earlier, hit| {
         hit.target.is_some()
             || earlier.iter().any(|link| {
                 link.target.is_some()
@@ -29,6 +29,7 @@ fn collect(
     scene: &Scene,
     window: Window,
     scale: Scale,
+    targets: Targets,
     keep: impl Fn(&[HitRegion], &HitRegion) -> bool,
 ) -> Result<Vec<HitRegion>, Failure> {
     // Intersect the item clip first. Rounding each half-open edge this way
@@ -57,7 +58,7 @@ fn collect(
         let target = item
             .link
             .and_then(|index| scene.links.get(index))
-            .filter(|value| local_target(value))
+            .filter(|value| targets.accepts(value))
             .cloned();
         if !item.paint.curved() {
             let hit = HitRegion {
