@@ -9,6 +9,17 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Issuer scope
+
+**2026-12-28 · Revision 1.67 · M4 · F03, S03–S04**
+
+All nine pairings of pinned issuers and named lists passed the offline
+comparison, as did the leaf checks. Each profile passed 195 TLS tests.
+Keep a separate name per issuer so
+a valid signature cannot extend a partition’s coverage. This does not
+add lists to the current installation. Mozilla’s client guidance asks
+for consultation before launch, so the compact reader remains offline.
+
 ## Signed responses
 
 **2026-12-28 · Revision 1.66.3 · M4 · F03, S03–S04**

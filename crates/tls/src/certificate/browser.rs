@@ -1,7 +1,7 @@
 //! Reusable security data for the sandboxed broker (ADR 311).
 use super::{
     Identity, Moment, admission,
-    signed::{Clock, Refusal, scope},
+    signed::{Clock, Refusal},
     transparency::{
         Snapshot, Verified,
         list::{List, Revision},
@@ -140,7 +140,7 @@ impl BrowserTrust {
                     && r.identity.subject_public_key_info == anchor.subject_public_key_info
             })
             .ok_or(missing.clone())?;
-        if root.scoped() {
+        if root.status.list.issuing_distribution_point().is_some() {
             return Err(missing);
         }
         for (depth, ca) in path.intermediate_certificates().enumerate() {
@@ -149,9 +149,7 @@ impl BrowserTrust {
                 .iter()
                 .find(|r| r.fingerprint == pin)
                 .ok_or(missing.clone())?;
-            if record.scoped()
-                && (depth != 0 || scope::covers(path.end_entity().der().as_ref()).is_none())
-            {
+            if !record.covers(depth, path.end_entity().der().as_ref()) {
                 return Err(missing);
             }
         }

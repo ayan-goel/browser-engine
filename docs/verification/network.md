@@ -745,6 +745,10 @@ library build to fail with E0004.
 
 ### Reusable HTTPS
 
+Check [named lists](../../crates/tls/src/certificate/browser/tests/scope.rs)
+against all three issuer identities and leaf names. Only the diagonal
+pairs may match. The retired trial still refuses scoped M03 and M04.
+
 Use `cargo test --offline --locked -p tls --lib certificate::content`
 for the [Mozilla signature controls](../../crates/tls/src/certificate/content/tests.rs).
 Verify the pinned public test files with `shasum -a 256 -c crates/tls/tests/content/SHA256SUMS`.

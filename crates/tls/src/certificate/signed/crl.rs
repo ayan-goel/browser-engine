@@ -54,7 +54,13 @@ pub(in crate::certificate) fn read(
     issuer: &EndEntityCert<'_>,
 ) -> Result<Status, Refusal> {
     // The retired trial still accepts only its original signing profile.
-    verify(der, issuer, &[webpki::ring::ECDSA_P256_SHA256])
+    let status = verify(der, issuer, &[webpki::ring::ECDSA_P256_SHA256])?;
+    if let Some(point) = status.list.issuing_distribution_point() {
+        if scope::issuing(point) != Some(scope::M01) {
+            return Err(Refusal::Scope);
+        }
+    }
+    Ok(status)
 }
 
 pub(in crate::certificate) fn browser(

@@ -66,3 +66,13 @@ avoid a separate signature policy drifting from the path verifier.
 Require both complete algorithm identifiers to match. The log receipts
 and TLS handshake retain their distinct signature policies. A missing issuer blocks its path. An expired entry
 invalidates the snapshot. More issuers and on-device renewal tests are still needed for general browsing.
+
+## Named issuer lists
+
+The reusable browser applies the [direct point check](302-m01-scope.md)
+separately to the three pinned Amazon issuers M01, M03 and M04. The
+certificate fingerprint selects a fixed publisher. Compare its signed
+distribution point with the corresponding HTTP name and require that same
+name on the leaf. A sibling’s signed list cannot stand in for missing
+coverage. M02 still lacks an installed certificate. Keep the original
+trial limited to M01 for this extension.

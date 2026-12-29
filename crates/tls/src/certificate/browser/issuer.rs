@@ -1,14 +1,8 @@
 use super::{Refusal, fingerprint};
-use crate::certificate::signed::crl;
+use crate::certificate::signed::{crl, scope};
 use crate::{Error, Result};
 use rustls_pki_types::{CertificateDer, TrustAnchor};
 use webpki::EndEntityCert;
-
-// The named list parser currently recognizes only this direct issuer.
-const M01: [u8; 32] = [
-    0x33, 0x2b, 0x10, 0x15, 0x39, 0xfa, 0x89, 0xca, 0x4e, 0x22, 0x87, 0x19, 0xfe, 0x52, 0x87, 0xab,
-    0x68, 0x69, 0xaf, 0x31, 0xab, 0x21, 0xcb, 0xf1, 0x10, 0xf5, 0xdd, 0x3c, 0x59, 0x94, 0xc1, 0xc7,
-];
 
 /// An entry from the broker's private maintenance store. The timestamps,
 /// digests and highest retained list numbers come from the trusted receipt.
@@ -66,7 +60,11 @@ impl Issuer {
         if status.number < input.floor {
             return Err(Refusal::Number);
         }
-        if status.list.issuing_distribution_point().is_some() && input.certificate_sha256 != M01 {
+        if status
+            .list
+            .issuing_distribution_point()
+            .is_some_and(|point| !scope::matches_issuer(input.certificate_sha256, point))
+        {
             return Err(Refusal::Scope);
         }
         // This identity is compared with the selected path only. The root
@@ -90,7 +88,16 @@ impl Issuer {
             && (self.status.number != previous.status.number || old == next)
     }
 
-    pub(super) fn scoped(&self) -> bool {
-        self.status.list.issuing_distribution_point().is_some()
+    pub(super) fn covers(&self, depth: usize, leaf: &[u8]) -> bool {
+        // A named list can cover only the direct issuer's end entities.
+        match self.status.list.issuing_distribution_point() {
+            None => true,
+            Some(encoded) => {
+                depth == 0
+                    && scope::issuing(encoded)
+                        .and_then(|uri| scope::covers(leaf, uri))
+                        .is_some()
+            }
+        }
     }
 }

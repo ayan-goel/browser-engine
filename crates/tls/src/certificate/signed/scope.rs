@@ -5,24 +5,39 @@ use super::super::transparency::{
     leaf_extensions,
 };
 
-const URI: &[u8] = b"http://crl.e2m01.amazontrust.com/e2m01.crl";
+pub(in crate::certificate) const M01: &[u8] = b"http://crl.e2m01.amazontrust.com/e2m01.crl";
 const POINTS: &[u8] = &[0x55, 0x1d, 0x1f];
 const BASIC: &[u8] = &[0x55, 0x1d, 0x13];
 
-fn name(fields: &mut Der<'_>) -> Option<()> {
+fn name<'a>(fields: &mut Der<'a>) -> Option<&'a [u8]> {
     let full = only(fields.optional(0xa0)?, 0xa0)?;
-    (only(full, 0x86)? == URI).then_some(())
+    let uri = only(full, 0x86)?;
+    match uri {
+        M01
+        | b"http://crl.e2m03.amazontrust.com/e2m03.crl"
+        | b"http://crl.e2m04.amazontrust.com/e2m04.crl" => Some(uri),
+        _ => None,
+    }
 }
 
-pub(in crate::certificate) fn issuing(value: &[u8]) -> Option<()> {
+pub(in crate::certificate) fn issuing(value: &[u8]) -> Option<&[u8]> {
     let mut fields = Der(only(value, SEQUENCE)?);
-    name(&mut fields)?;
+    let uri = name(&mut fields)?;
     // The only optional suffix is onlyContainsUserCerts TRUE. No reason
     // mask, indirect issuer, additional name or explicit default can fit.
-    matches!(fields.0, [] | [0x81, 1, 0xff]).then_some(())
+    matches!(fields.0, [] | [0x81, 1, 0xff]).then_some(uri)
 }
 
-pub(in crate::certificate) fn covers(leaf: &[u8]) -> Option<()> {
+pub(in crate::certificate) fn matches_issuer(pin: [u8; 32], encoded: &[u8]) -> bool {
+    // Only the installed certificate pin selects a publisher. The HTTP
+    // name in the signed list is compared as bytes and never fetched.
+    let Ok((host, path)) = crate::SecurityFile::Revocations(pin).endpoint() else {
+        return false;
+    };
+    issuing(encoded) == Some(format!("http://{host}{path}").as_bytes())
+}
+
+pub(in crate::certificate) fn covers(leaf: &[u8], expected: &[u8]) -> Option<()> {
     let mut extensions = Der(leaf_extensions(leaf)?);
     let (mut point, mut basic) = (false, false);
     while !extensions.finished() {
@@ -38,8 +53,7 @@ pub(in crate::certificate) fn covers(leaf: &[u8]) -> Option<()> {
                 // One exact fullName. A second DP, cRLIssuer or reasons
                 // field could describe a different or incomplete scope.
                 let mut dp = Der(only(only(value, SEQUENCE)?, SEQUENCE)?);
-                name(&mut dp)?;
-                if !dp.finished() {
+                if name(&mut dp)? != expected || !dp.finished() {
                     return None;
                 }
                 point = true;

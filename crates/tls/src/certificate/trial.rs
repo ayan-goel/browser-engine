@@ -116,7 +116,7 @@ impl Trial {
         // webpki can apply a named list on issuer alone if the leaf
         // lacks a point. Require an explicit exact match on this leaf.
         if authority.list.issuing_distribution_point().is_some() {
-            scope::covers(cert.der().as_ref()).ok_or(Refusal::Scope)?;
+            scope::covers(cert.der().as_ref(), scope::M01).ok_or(Refusal::Scope)?;
         }
         evidence.fresh(self.now()?)?;
         Ok(())
