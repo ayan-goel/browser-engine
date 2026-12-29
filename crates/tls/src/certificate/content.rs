@@ -13,6 +13,9 @@ use rustls_pki_types::{CertificateDer, DnsName, ServerName, UnixTime, alg_id};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use webpki::{EndEntityCert, KeyUsage};
 
+mod manifest;
+pub use manifest::{Attachment, Manifest};
+
 #[cfg(test)]
 mod tests;
 

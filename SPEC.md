@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.66 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.66.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1297,6 +1297,10 @@ before public loading. This approval does not open the gate.
   signer under the pinned Mozilla content root, independently of TLS.
   Use webpki for the signing chain and ring for P-384 content signatures.
   A signature alone never proves complete coverage or admits a page.
+  Signatures cover the complete canonical security collection. Require
+  one default full filter with an unbroken, chronological chain of updates.
+  Refuse duplicate record IDs, missing parents, rollback, conflicting
+  versions and any missing or changed attachment before querying status.
   Bootstrap from an owner-private, verified snapshot sealed with the broker
   child. Include the original fetch times, list numbers and digests, never a
   page address. Refuse invalid or stale data before DNS on every hop.
@@ -1894,6 +1898,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.66.1 | 2026-12-28 | [Complete filter sets](docs/progress.md#complete-filter-sets) check signed metadata, attachment identities and update order (M4, F03, S03–S04). |
 | 1.66 | 2026-12-28 | [Compact revocation data](docs/progress.md#compact-revocation-data) checks publisher signatures independently of the page trust store (M4, F03, S03–S04). |
 | 1.65.1 | 2026-12-28 | [Rebuilding after expiry](docs/progress.md#rebuilding-after-expiry) preserves signed history without extending its lifetime (M4, F03, S03–S04). |
 | 1.65 | 2026-12-28 | [Automatic security data](docs/progress.md#automatic-security-data) checks and renews issuer status before the signed broker admits a new document (M4, F02–F03, S01–S04). |

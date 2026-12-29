@@ -15,7 +15,7 @@ const SCHEMA_ID: &str =
 mod base64;
 mod escape;
 mod fields;
-mod json;
+pub(in crate::certificate) mod json;
 mod log;
 #[cfg(test)]
 pub(in super::super) mod tests;

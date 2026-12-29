@@ -12,7 +12,7 @@ pub(super) const MAX_TEXT: usize = 4096;
 
 /// The documented fields need no nulls, signs or fractions.
 #[derive(Debug, PartialEq)]
-pub(super) enum Value {
+pub(in crate::certificate) enum Value {
     Flag(bool),
     Number(u64),
     Text(String),
@@ -34,7 +34,7 @@ pub enum Fault {
     Trailing,
 }
 
-pub(super) fn parse(bytes: &[u8]) -> Result<Value, Fault> {
+pub(in crate::certificate) fn parse(bytes: &[u8]) -> Result<Value, Fault> {
     if bytes.is_empty() || bytes.len() > MAX_BYTES {
         return Err(Fault::Size);
     }

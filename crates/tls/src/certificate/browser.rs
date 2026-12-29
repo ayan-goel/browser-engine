@@ -18,7 +18,7 @@ pub(crate) mod tests;
 
 // Bound work even for a bundle with many tiny issuer records.
 const MAX_ISSUERS: usize = 128;
-const MAX_LIST_BYTES: usize = 16 << 20;
+pub(super) const MAX_LIST_BYTES: usize = 16 << 20;
 
 // Match the independently reviewed CT release in maintenance/trial/review.py.
 // A digest in a downloaded record can never select a different set of log keys.

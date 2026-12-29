@@ -25,6 +25,22 @@ Only tests use Mozilla's historical test root. This verifier cannot
 authorize a page or choose a download location. Completeness, freshness,
 attachment hashes and rollback checks still belong to the consumer.
 
+## Manifest
+
+Sort all records by ID before checking the collection signature. Accept
+only printable ASCII metadata, unsigned integers representable exactly by
+JavaScript, and the existing bounded JSON subset. Refuse deletions in a
+full snapshot. Preserve signed fields from all channels. The default
+channel must have one full file and a single chronological line of
+updates, matching the [publisher](https://github.com/mozilla/crlite/blob/main/moz_kinto_publisher/main.py).
+An update may extend that line or replace it with a newer base.
+
+Require a base younger than the publisher’s 45-day limit and a latest
+effective time less than one day old. Use the existing 16 MiB total
+status limit. Check every length and SHA-256 before using the set.
+The manifest supplies no network capability. Actual feed size, transport
+and production signatures have not been tested.
+
 ## Fixture results
 
 The [Firefox fixture generator](https://github.com/mozilla-firefox/firefox/blob/d74d44d2161103853a99e893de6c21bce3e287a3/security/manager/ssl/tests/unit/test_crlite_filters/make_filters.sh)

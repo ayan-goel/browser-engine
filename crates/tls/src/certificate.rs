@@ -8,7 +8,9 @@ mod admission;
 mod browser;
 mod clock;
 mod content;
-pub use content::verify_security_content;
+pub use content::{
+    Attachment as RevocationFile, Manifest as RevocationManifest, verify_security_content,
+};
 mod publisher;
 mod roots;
 mod signed;

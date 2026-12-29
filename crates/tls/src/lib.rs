@@ -14,8 +14,8 @@ mod wire;
 
 #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 pub use certificate::Trial;
-pub use certificate::verify_security_content;
 pub use certificate::{BrowserTrust, Moment, SecurityFile, SecurityState, Trust};
+pub use certificate::{RevocationFile, RevocationManifest, verify_security_content};
 pub use handshake::{Authenticated, Handshake};
 pub use publisher::{Publisher, UpdateRecord};
 pub use session::Session;

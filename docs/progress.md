@@ -9,6 +9,16 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Complete filter sets
+
+**2026-12-28 · Revision 1.66.1 · M4 · F03, S03–S04**
+
+Canonicalization covers every channel before selecting the default one.
+Six offline tests covered ordering, missing or changed attachments,
+duplicate IDs, stale or conflicting records, a broken update chain and
+a changed channel. All 186 TLS tests passed in each profile. Live data
+and page admission remain separate.
+
 ## Compact revocation data
 
 **2026-12-28 · Revision 1.66 · M4 · F03, S03–S04**
