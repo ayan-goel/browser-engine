@@ -9,6 +9,8 @@ mod origin;
 mod policy;
 mod request;
 mod response;
+mod search;
+pub use search::Search;
 mod url;
 
 pub use origin::Origin;

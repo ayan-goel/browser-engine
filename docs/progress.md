@@ -9,6 +9,18 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Search policy
+
+**2026-12-29 · Revision 1.73 · M4, F01–F02, P01, B06–B09**
+
+[Site search](decisions/317-site-search.md) starts with an offline
+destination and document check. Encode only one typed field. Discard
+supplied query pairs so they cannot ride along. Conservatively decline
+restricted forms until redirects can honor their policies. Nine public
+policy and two encoding tests passed, including stale documents, mixed
+policies, sensitive names, invalid hosts and UTF-8. No UI, service
+permission or live submission yet.
+
 ## Offline refusal reasons
 
 **2026-12-29 · Revision 1.72.2 · M4, F03, S04, V01**

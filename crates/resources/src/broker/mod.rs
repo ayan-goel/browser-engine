@@ -134,6 +134,14 @@ impl Broker {
         Ok(id)
     }
 
+    /// The permission belongs only to the committed public response.
+    /// A pending or retired document cannot authorize a search.
+    pub fn permits_search(&self, document: DocumentId) -> Result<bool, BrokerError> {
+        let doc = self.document(document)?;
+        doc.base.as_ref().ok_or(BrokerError::NotReady)?;
+        Ok(matches!(self.mode, Mode::Public) && doc.demands.permits_search())
+    }
+
     /// What the renderer may do with styles written in the page itself.
     pub fn style_blocks(&self, document: DocumentId) -> Result<u8, BrokerError> {
         let doc = self.document(document)?;

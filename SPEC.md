@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.72.2 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.73 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1241,11 +1241,19 @@ owner and the ordinary service builds separate.
 **Owner authorization · 2026-12-21, 20:50 ET.** Only a separately
 sandboxed broker may receive outbound access. Limit use to DNS and deliberate
 user-initiated public HTTPS GET documents with same-origin CSS and images.
-Keep the shell, renderer and script worker offline. Exclude logins, form
-submissions and downloads. No script fetches. The first static load
+Keep the shell, renderer and script worker offline. Exclude logins,
+downloads and submissions outside the limited site search below. No script fetches. The first static load
 still excludes script execution. [ADR 036](docs/decisions/036-broker-authority.md)
 requires verified isolation, including removal of cross-document storage,
 before public loading. This approval does not open the gate.
+
+**Owner authorization · 2026-12-29.** Allow deliberate site searches and simple
+forms on public HTTPS pages. Start with [one search field](docs/decisions/317-site-search.md)
+and a GET. Keep input in the trusted shell, show the destination before typing
+and require an explicit submission. Never send default or hidden values, logins,
+passwords, payment fields or saved credentials. No page-triggered submission,
+history, retry or reload of a submitted value. Keep address classification
+separate. The first slice only checks response policy and builds URLs offline.
 
 - **F01** Implement URL parsing, canonical origins, reference resolution, request
   identity, policy and cancellation here. Strip fragments on the wire.
@@ -1950,6 +1958,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.73 | 2026-12-29 | [Search policy](docs/progress.md#search-policy) checks document restrictions and single-field GET encoding offline (M4, F01–F02, P01, B06–B09). |
 | 1.72.2 | 2026-12-29 | [Offline refusal reasons](docs/progress.md#offline-refusal-reasons) admit two observed diagnostic combinations for the same three Mac refusals (M4, F03, S04, V01). |
 | 1.72.1 | 2026-12-29 | [Font checksums](docs/progress.md#font-checksums) preserve the historical benchmark inputs and check all four new files (R07, V01–V03). |
 | 1.72 | 2026-12-29 | [Page hyperlinks](docs/progress.md#page-hyperlinks) support explicit HTTPS and local query links (M4, B01, F01–F02, R09). |

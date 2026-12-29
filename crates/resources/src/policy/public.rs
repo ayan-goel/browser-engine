@@ -18,6 +18,10 @@ impl Demands {
             && self.policies.permits(kind, target, page, moved)
     }
 
+    pub fn permits_search(&self) -> bool {
+        !self.legacy_csp && self.policies.permits_search()
+    }
+
     pub fn blocks_inline_script(&self) -> bool {
         self.integrity || self.legacy_csp || self.policies.blocks_inline_script()
     }

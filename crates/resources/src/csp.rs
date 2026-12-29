@@ -17,6 +17,7 @@ pub struct Policies(Vec<Policy>);
 
 #[derive(Clone, Debug, Default)]
 struct Policy {
+    search_blocked: bool,
     script_blocked: bool,
     directives: Vec<(String, Vec<String>)>,
 }
@@ -31,6 +32,9 @@ impl Policy {
                 continue;
             };
             let name = name.to_ascii_lowercase();
+            // A restricted form may require a specific recipient even
+            // after a redirect. Decline it until that check spans every hop.
+            policy.search_blocked |= name == "form-action" || name == SANDBOX;
             scripts.observe(&name, words.clone());
             // INVARIANT: The first occurrence wins, including over a later
             // and stricter one. Merging two would invent a third policy.
@@ -47,6 +51,7 @@ impl Policy {
         }
         // Static loads can ignore an unrecognized directive. A script
         // decision cannot infer permission from a skipped non-ASCII token.
+        policy.search_blocked |= !text.is_ascii();
         policy.script_blocked = !text.is_ascii() || scripts.blocked();
         policy
     }
@@ -89,6 +94,10 @@ impl Policies {
                 .effective(names)
                 .is_none_or(|list| source::matches(list, target, document, redirected))
         })
+    }
+
+    pub(crate) fn permits_search(&self) -> bool {
+        !self.0.iter().any(|p| p.search_blocked)
     }
 
     pub(crate) fn blocks_inline_script(&self) -> bool {

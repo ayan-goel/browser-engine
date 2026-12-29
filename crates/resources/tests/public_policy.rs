@@ -213,3 +213,21 @@ fn rejected_and_cancelled_hops_never_replace_the_document_policy() {
     ));
     assert_eq!(broker.decoded_bytes(doc), Ok(8));
 }
+
+#[test]
+fn only_an_unrestricted_current_document_can_offer_a_search() {
+    let (mut broker, id) = open("Content-Security-Policy: default-src 'none'").unwrap();
+    assert_eq!(broker.permits_search(id), Ok(true));
+    broker.close(id).unwrap();
+    assert!(broker.permits_search(id).is_err());
+    for field in [
+        "Content-Security-Policy: form-action 'none'",
+        "Content-Security-Policy: img-src *, FoRm-AcTiOn 'self'",
+        "Content-Security-Policy: default-src *\r\nContent-Security-Policy: form-action https:",
+        "Content-Security-Policy: sandbox allow-same-origin",
+        "X-Webkit-CSP: default-src 'none'",
+    ] {
+        let (broker, id) = open(field).unwrap();
+        assert_eq!(broker.permits_search(id), Ok(false), "{field}");
+    }
+}
