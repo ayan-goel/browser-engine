@@ -42,8 +42,8 @@ pub(super) struct Issuer {
 pub(super) const ROOT: &str = "18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4";
 
 /// SHA-256 of its sister issuers M01, M03 and M04, one of which is the second.
-/// INVARIANT: ADR 258 approves the revocation lists of these alone, and a
-/// filled bundle cannot name another. M02 is approved but was never seen.
+/// INVARIANT: Keep the retired trial on its original three pins. The
+/// reusable browser's later M02 review cannot change a sealed trial.
 pub(super) const AUTHORITIES: [&str; 3] = [
     "332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7",
     "493e78eee8cca1f26e6494ed924985af3fa9e6110eaa61c3214e8d73b4047316",

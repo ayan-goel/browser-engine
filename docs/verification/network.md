@@ -751,8 +751,8 @@ library build to fail with E0004.
 ### Reusable HTTPS
 
 Check [named lists](../../crates/tls/src/certificate/browser/tests/scope.rs)
-against all three issuer identities and leaf names. Only the diagonal
-pairs may match. The retired trial still refuses scoped M03 and M04.
+against all four issuer identities and leaf names. Only the diagonal
+pairs may match. The retired trial still refuses scoped M02, M03 and M04.
 The [renewal test](../../crates/tls/src/certificate/browser/tests/refresh/expansion.rs)
 checks an interruption at each added issuer, restart, the next renewal’s
 rollback floor and the same certificate path before and after enrollment.

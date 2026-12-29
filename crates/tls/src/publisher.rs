@@ -25,6 +25,9 @@ impl SecurityFile {
                     "332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7" => {
                         ("crl.e2m01.amazontrust.com", "/e2m01.crl")
                     }
+                    "f9693255933b68159d168aa9a247da1dc66e23c0620338ef7149e48f83b1ae79" => {
+                        ("crl.e2m02.amazontrust.com", "/e2m02.crl")
+                    }
                     "493e78eee8cca1f26e6494ed924985af3fa9e6110eaa61c3214e8d73b4047316" => {
                         ("crl.e2m03.amazontrust.com", "/e2m03.crl")
                     }
@@ -127,11 +130,13 @@ mod endpoints {
     fn only_fixed_issuer_identities_select_endpoints() {
         let root = include_bytes!("../../../tests/ct-reference/amazon-root-ca-3.der");
         let m01 = include_bytes!("../tests/issuers/e2m01.der");
+        let m02 = include_bytes!("../tests/issuers/e2m02.der");
         let m03 = include_bytes!("../tests/chains/amazon/e2m03.cer");
         let m04 = include_bytes!("../tests/issuers/e2m04.der");
         for (cert, role) in [
             (root.as_slice(), "rootca3"),
             (m01.as_slice(), "e2m01"),
+            (m02.as_slice(), "e2m02"),
             (m03.as_slice(), "e2m03"),
             (m04.as_slice(), "e2m04"),
         ] {

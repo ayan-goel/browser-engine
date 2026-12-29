@@ -12,6 +12,7 @@ use super::super::{
 use super::*;
 
 const M01: &[u8] = include_bytes!("../../../../tests/issuers/e2m01.der");
+const M02: &[u8] = include_bytes!("../../../../tests/issuers/e2m02.der");
 const M04: &[u8] = include_bytes!("../../../../tests/issuers/e2m04.der");
 const M03: &[u8] = include_bytes!("../../../../tests/chains/amazon/e2m03.cer");
 
@@ -37,13 +38,14 @@ fn only_the_root_and_one_sister_issuer_are_approved() {
     }
     // Any other certificate stays refused, even one the same root signed.
     assert!(!approved(root, pin(b"Amazon ECDSA 256 M02")));
+    assert!(!approved(root, pin(M02)));
     assert!(!approved(pin(M04), root));
     assert!(!approved(root, root));
 }
 
 #[test]
 fn a_reviewed_mozilla_root_signed_each_pinned_authority() {
-    for authority in [M01, M03, M04] {
+    for authority in [M01, M02, M03, M04] {
         signed_by_one_root(authority);
     }
 }

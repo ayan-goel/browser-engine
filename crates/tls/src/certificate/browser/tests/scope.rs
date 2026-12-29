@@ -3,10 +3,14 @@ use crate::certificate::signed::{crl, scope};
 use crate::certificate::status::crls::fixtures::list;
 use rcgen::{CrlDistributionPoint, CrlIssuingDistributionPoint, CrlScope};
 
-const ROLES: [(&[u8], &str); 3] = [
+const ROLES: [(&[u8], &str); 4] = [
     (
         include_bytes!("../../../../tests/issuers/e2m01.der"),
         "e2m01",
+    ),
+    (
+        include_bytes!("../../../../tests/issuers/e2m02.der"),
+        "e2m02",
     ),
     (
         include_bytes!("../../../../tests/chains/amazon/e2m03.cer"),

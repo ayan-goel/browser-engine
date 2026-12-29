@@ -14,6 +14,7 @@ fn name<'a>(fields: &mut Der<'a>) -> Option<&'a [u8]> {
     let uri = only(full, 0x86)?;
     match uri {
         M01
+        | b"http://crl.e2m02.amazontrust.com/e2m02.crl"
         | b"http://crl.e2m03.amazontrust.com/e2m03.crl"
         | b"http://crl.e2m04.amazontrust.com/e2m04.crl" => Some(uri),
         _ => None,

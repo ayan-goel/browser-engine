@@ -9,6 +9,18 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Fourth Amazon issuer
+
+**2026-12-28 · Revision 1.68.1 · M4 · F03, S03–S04**
+
+The existing CCADB export contained [M02](decisions/311-reusable-https.md#fourth-issuer).
+OpenSSL verified the intermediate against Amazon Root CA 3. The browser
+adds it to the same renewal batch so issuer rotation cannot trigger a
+site-specific request. Both builds passed 309 broker and TLS tests, and
+both Python modes passed 88 maintenance tests. The retired trial still
+refuses M02. No lists
+were downloaded and broader issuer coverage remains open.
+
 ## Early Hints
 
 **2026-12-28 · Revision 1.68 · M4 · F02–F04**

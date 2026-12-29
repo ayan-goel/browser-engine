@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.68 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.68.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1316,7 +1316,7 @@ before public loading. This approval does not open the gate.
   paths. Require identical inner and outer signature identifiers, including
   parameters. Keep the retired trial restricted to P-256 with SHA-256.
   In the reusable browser, bind a named Amazon ECDSA 256 list to the
-  exact M01, M03 or M04 issuer certificate and its own signed point.
+  exact M01, M02, M03 or M04 issuer certificate and its own signed point.
   Require the same single point on the leaf. No root or indirect issuer
   can use a named list. No URL from the peer selects a download.
   The following single-use rules describe only the retired trial.
@@ -1377,9 +1377,9 @@ before public loading. This approval does not open the gate.
   consumes the interval. Keep issuer identities bound to the installed set.
   A replacement must cover every issuer and pass the same checks as startup.
   At the next due renewal the signed browser expands the original Amazon
-  Root CA 3 and M01 pair with the installed M03 and M04 certificates.
-  Accept both additions together, preserve existing rollback floors and
-  record both new floors before use. Never refresh early to add coverage.
+  Root CA 3 and M01 pair with the installed M02, M03 and M04 certificates.
+  Accept all additions together, preserve existing rollback floors and
+  record all new floors before use. Never refresh early to add coverage.
   Reject earlier issue times, lower numbers, and different signed bytes under
   a repeated number. Expired history can reject a replacement but cannot
   authenticate a site. Never send the address being viewed to a publisher.
@@ -1407,7 +1407,7 @@ before public loading. This approval does not open the gate.
   For the retired trial, the [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
   and [one pinned sister issuer](docs/decisions/258-first-load-answers.md#sister-issuers) of ECDSA 256 M01 to M04, and Apple's
-  CT log list and verification materials. M02 has no pin yet and stays refused. Before a trial read only certificates and
+  CT log list and verification materials. The retired tool still refuses M02. Before a trial read only certificates and
   headers of the candidate site, and only from the Mac. Fetch no page
   contents in the maintenance tool. The [trial runbook](docs/trial-day.md) is historical.
   At most one refresh in 24 hours, with [one owner-approved retry](docs/decisions/302-m01-scope.md)
@@ -1917,6 +1917,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.68.1 | 2026-12-28 | [Fourth Amazon issuer](docs/progress.md#fourth-amazon-issuer) completes the M01–M04 renewal set (M4, F03, S03–S04). |
 | 1.68 | 2026-12-28 | [Early Hints](docs/progress.md#early-hints) skip inert Link hints without speculative loads or deadline changes (M4, F02–F04). |
 | 1.67.1 | 2026-12-28 | [Issuer renewal](docs/progress.md#issuer-renewal) grows coverage at the next regular update (M4, F03, S03–S04). |
 | 1.67 | 2026-12-28 | [Issuer scope](docs/progress.md#issuer-scope) binds the browser’s three named lists to their own issuer and leaf (M4, F03, S03–S04). |

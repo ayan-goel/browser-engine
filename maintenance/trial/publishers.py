@@ -26,8 +26,8 @@ TARGETS = MappingProxyType({
     "apple_policy": ("raw.githubusercontent.com",
                      "/apple/apple-root-program/main/ct/ct-policy.md"),
 })
-# Sister issuers under Amazon Root CA 3. Ayan approved M01 to M04. M02 has no
-# pin because its certificate was never seen, so it stays refused.
+# Keep the retired tool on its original three pins. The reusable
+# browser's M02 certificate belongs only to the signed broker updater.
 AUTHORITIES = ("e2m01", "e2m03", "e2m04")
 
 

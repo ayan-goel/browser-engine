@@ -19,15 +19,18 @@ fn sibling(site: &Site, label: &str, serial: u64) -> Authority {
 }
 
 #[test]
-fn installed_order_matches_the_four_reviewed_publishers() {
-    for (bytes, role) in INSTALLED.iter().zip(["rootca3", "e2m01", "e2m03", "e2m04"]) {
+fn installed_order_matches_the_five_reviewed_publishers() {
+    for (bytes, role) in INSTALLED
+        .iter()
+        .zip(["rootca3", "e2m01", "e2m02", "e2m03", "e2m04"])
+    {
         let (host, path) = SecurityFile::Revocations(fingerprint(bytes))
             .endpoint()
             .unwrap();
         assert_eq!(host, format!("crl.{role}.amazontrust.com"));
         assert_eq!(path, format!("/{role}.crl"));
     }
-    assert_eq!(INSTALLED.len(), 4);
+    assert_eq!(INSTALLED.len(), 5);
 }
 
 #[test]

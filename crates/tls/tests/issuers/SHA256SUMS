@@ -1,2 +1,3 @@
 332b101539fa89ca4e228719fe5287ab6869af31ab21cbf110f5dd3c5994c1c7  crates/tls/tests/issuers/e2m01.der
+f9693255933b68159d168aa9a247da1dc66e23c0620338ef7149e48f83b1ae79  crates/tls/tests/issuers/e2m02.der
 d241192cce57d438986723972dd6f18b5a3a3456a708e8f273d147223ab6fa5d  crates/tls/tests/issuers/e2m04.der

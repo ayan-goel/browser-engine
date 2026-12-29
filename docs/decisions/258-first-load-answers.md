@@ -47,8 +47,8 @@ the revocation lists of all four sister issuers under Amazon Root CA 3, M01 to M
 A batch asks for the root's list and for the one issuer that the page uses that day,
 named on the command line. M01, M03 and M04 are pinned by digest in the
 [tool](../../maintenance/trial/issuers.py) and the [browser](../../crates/tls/src/certificate/trial/material.rs).
-**M02 stays refused.** Nobody here has seen its certificate, and it needs its own reviewed
-pin if the page ever moves to it. Any other issuer is refused before the day is charged.
+**M02 stays refused in the retired tool.** The [later M02 review](311-reusable-https.md#fourth-issuer)
+applies to the reusable browser alone. Any other issuer is refused before the day is charged.
 
 | Field | M01 |
 | --- | --- |

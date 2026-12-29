@@ -21,6 +21,7 @@ pub enum SecurityFile {
 pub(super) const INSTALLED: &[&[u8]] = &[
     include_bytes!("../../../../../tests/ct-reference/amazon-root-ca-3.der"),
     include_bytes!("../../../tests/issuers/e2m01.der"),
+    include_bytes!("../../../tests/issuers/e2m02.der"),
     include_bytes!("../../../tests/chains/amazon/e2m03.cer"),
     include_bytes!("../../../tests/issuers/e2m04.der"),
 ];

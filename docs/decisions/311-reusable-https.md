@@ -70,17 +70,29 @@ invalidates the snapshot. More issuers and on-device renewal tests are still nee
 ## Named issuer lists
 
 The reusable browser applies the [direct point check](302-m01-scope.md)
-separately to the three pinned Amazon issuers M01, M03 and M04. The
+separately to all four pinned Amazon issuers M01 through M04. The
 certificate fingerprint selects a fixed publisher. Compare its signed
 distribution point with the corresponding HTTP name and require that same
 name on the leaf. A sibling’s signed list cannot stand in for missing
-coverage. M02 still lacks an installed certificate. Keep the original
+coverage. Keep the original
 trial limited to M01 for this extension.
 
-At the next due refresh, append the two pinned M03 and M04 issuers
+At the next due refresh, append M02, M03 and M04
 to the original Root CA 3 and M01 pair. The sealed inputs are public
 certificates for checking lists. They cannot add a trust anchor.
-One batch costs two additional fixed requests but keeps the visit
-private. Either failure prevents publication. Reopen an older build’s
+One batch costs three additional fixed requests but keeps the visit
+private. Any failure prevents publication. Reopen an older build’s
 intact pair under its original lifetime, or the exact expanded set.
-Require a matching list number on every record, including both additions.
+Require a matching list number on every record, including all three additions.
+
+## Fourth issuer
+
+The [CCADB PEM export](https://ccadb.my.salesforce-sites.com/ccadb/AllCertificatePEMsCSVFormat?NotBeforeDecade=2020)
+from December 28 has SHA-256
+`7c085aab238258f53ddd85b66553b7b45b8da5a9e7a4dfb985918c0babe94ea3`.
+The 728-byte [intermediate](../../crates/tls/tests/issuers/e2m02.der)
+matches the [V5 fingerprint and parent](303-ccadb-december.md#inputs).
+Both OpenSSL and the Rust test verify the signature under Amazon Root
+CA 3. The CA permits CRL signing and has path length zero. The earlier
+[approval](258-first-load-answers.md#sister-issuers) covers this issuer.
+The data license is [CDLA-Permissive-2.0](../../crates/tls/CDLA-Permissive-2.0.txt).
