@@ -971,7 +971,10 @@ sh tests/offline-trust/run.sh release
    and reordered certificates and distinguish true, false, absent and
    numeric values. Kill the caller after 15 seconds on a stall.
 3. Require the [three recorded refusals](../progress.md#offline-apple-trust-study)
-   with exact chains and dates. No CT, revocation or next-change field
+   with exact chains and dates. The first two OSStatus codes must
+   [agree](../progress.md#offline-refusal-reasons) on verify action failed
+   or incomplete revocation. Expiry still requires incomplete revocation.
+   No CT, revocation or next-change field
    may be present on this replay. Stop and review any difference.
    Exit zero means the refusals reproduced. It grants no trust. See
    [ADR 148](../decisions/148-offline-trust.md) for system service limits.

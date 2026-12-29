@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.72.1 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.72.2 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1950,6 +1950,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.72.2 | 2026-12-29 | [Offline refusal reasons](docs/progress.md#offline-refusal-reasons) admit two observed diagnostic combinations for the same three Mac refusals (M4, F03, S04, V01). |
 | 1.72.1 | 2026-12-29 | [Font checksums](docs/progress.md#font-checksums) preserve the historical benchmark inputs and check all four new files (R07, V01–V03). |
 | 1.72 | 2026-12-29 | [Page hyperlinks](docs/progress.md#page-hyperlinks) support explicit HTTPS and local query links (M4, B01, F01–F02, R09). |
 | 1.71 | 2026-12-29 | [Link styles and sans-serif text](docs/progress.md#link-styles-and-sans-serif-text) add private link matching and pinned sans-serif faces (R05, R07–R09). |

@@ -9,6 +9,25 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Offline refusal reasons
+
+**2026-12-29 · Revision 1.72.2 · M4, F03, S04, V01**
+
+Compared the signed Mac replay at `704d5e0d` with both profiles of
+`fcee0c69`. Six file hashes, seven path controls, linkage, three paths,
+dates, result 5 and absent CT, revocation and expiry evidence agreed.
+The first two OSStatus values moved together from −67825 to −67635.
+Expiry stayed at −67635. The old assertion rejected the new pair.
+
+A separate sandboxed diagnostic copy still reported incomplete revocation
+on all three inputs, wrong name and expiry where expected. The extra CT
+error in the [original diagnostics](#offline-apple-trust-study) was absent.
+The SDK reports the most serious error. The public result does not say
+why the OS changed its diagnostics. Match only the two observed triples
+and test all 64 combinations with success and an unrelated error included.
+Keep the remaining assertions, production CT requirement and network
+restrictions intact. Both profiles still need a run with this change.
+
 ## Font checksums
 
 **2026-12-29 · Revision 1.72.1 · R07, V01–V03**

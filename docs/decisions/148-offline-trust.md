@@ -50,7 +50,9 @@ Check only the installed SDK's public Security.framework headers.
   verification time and the entire evaluated DER sequence including
   the anchor, even on refusal.
 - Read only documented results. The reproduction requires refusal.
-  Any success, explicit trust or result change stops the test.
+  Any success, explicit trust or result outside the
+  [two recorded refusal patterns](../progress.md#offline-refusal-reasons)
+  stops the test.
   [CT qualification](https://developer.apple.com/documentation/security/ksectrustcertificatetransparency)
   needs the actual Boolean true. A success code, SCT count, missing
   value or numeric one cannot establish it. Keep
