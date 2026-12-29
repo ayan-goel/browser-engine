@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.73.3 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.74 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -54,6 +54,9 @@ multiple options before building and compare the result with screenshots.
 The owner chose [Galley](docs/decisions/246-galley.md) on 2026-12-24 from
 [three directions](docs/design/directions/README.md). It replaces
 [Field Notes](docs/decisions/234-field-notes-app.md).
+For a [site search](docs/decisions/317-site-search.md), use a window sheet
+with the full destination origin, a blank field, Cancel and Search.
+Keep the page still while typing. Return confirms and Escape discards.
 Each tab shows its own page in miniature, painted from the layout already on
 screen and never from another load. Shorten the pictures, then fall back to
 titles as tabs crowd the column, and keep the selected tab's picture and a
@@ -1967,6 +1970,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.74 | 2026-12-29 | [Site search sheet](docs/progress.md#site-search-sheet) presents the destination in trusted chrome before input (M4, D01, B06–B09, P01, F02). |
 | 1.73.3 | 2026-12-29 | [Font setup cost](docs/progress.md#font-setup-cost) defers unused face tables under the same renderer ceiling (R07–R09, S03). |
 | 1.73.2 | 2026-12-29 | [Search intent](docs/progress.md#search-intent) checks visible gestures and prevents replay in the session (M4, F02, P01, B06–B09). |
 | 1.73.1 | 2026-12-29 | [Search fields](docs/progress.md#search-fields) bind one proposal to clipped page hits and keep policy with the trusted session (M4, R09, B06–B09, F02). |

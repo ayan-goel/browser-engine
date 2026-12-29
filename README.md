@@ -40,6 +40,12 @@ worker requires both webpki and macOS server trust. It uses local
 revocation information and makes no per-site status requests.
 Keep this build private.
 
+Click a supported [site search](docs/decisions/317-site-search.md)
+field or its button. Check the destination shown in the window sheet,
+type a query, then press Return or choose Search. Escape cancels.
+Only simple one-field GET forms are supported. Results that need
+JavaScript may be blank. Never enter credentials or payment details.
+
 Use `make local-browser` to build the separate package that can
 [open one local HTML file](docs/decisions/235-local-file.md). See the
 [specification](SPEC.md#milestones) for the public browsing and scripting gates.

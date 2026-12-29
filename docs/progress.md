@@ -9,6 +9,20 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Site search sheet
+
+**2026-12-29 · Revision 1.74 · M4, D01, B06–B09, P01, F02**
+
+The [editor](decisions/317-site-search.md#d01--editing-on-the-mac)
+shows the destination before typing. It leaves the original site in
+place and drops drafts on cancellation. A sheet costs an extra interaction
+compared with editing inside content but keeps typed text out of the page.
+The loading notice omits query text. Added native light and narrow dark
+captures and checks for empty, oversized and usable input. Native build,
+capture comparison and live search still need the Mac. The previous
+cloud run passed 607 engine unit tests, 29 focused engine integrations,
+seven page hit tests and strict Clippy.
+
 ## Font setup cost
 
 **2026-12-29 · Revision 1.73.3 · R07–R09, S03**

@@ -85,6 +85,33 @@ final class PageSession {
         try take(session_activate(handle, document, operation, x, y))
     }
 
+    struct Field {
+        let document, operation: UInt64
+        let x, y: UInt16
+        let origin: String
+    }
+
+    func field(_ document: UInt64, _ point: (operation: UInt64, x: UInt16, y: UInt16)) -> Field? {
+        // A complete ASCII origin includes scheme, DNS name and optional port.
+        // Refuse overflow rather than clipping the destination in the editor.
+        var output = Data(count: 280)
+        let count = output.withUnsafeMutableBytes {
+            session_recipient(handle, document, point.operation, point.x, point.y,
+                              $0.bindMemory(to: UInt8.self).baseAddress, $0.count)
+        }
+        guard count > 0, count <= output.count else { return nil }
+        return Field(document: document, operation: point.operation, x: point.x, y: point.y,
+                     origin: String(decoding: output.prefix(count), as: UTF8.self))
+    }
+
+    func submit(_ field: Field, _ text: String) throws -> [PageEffect] {
+        let status = Data(text.utf8).withUnsafeBytes {
+            session_search(handle, field.document, field.operation, field.x, field.y,
+                           $0.bindMemory(to: UInt8.self).baseAddress, $0.count)
+        }
+        return try take(status)
+    }
+
     func broker(_ input: BrokerReceipt) throws -> [PageEffect] {
         let status = input.url.withUnsafeBytes { address in
             input.body.withUnsafeBytes { body in

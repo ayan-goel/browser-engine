@@ -1,6 +1,6 @@
 # 317 · Deliberate site search
 
-**2026-12-29 · M4, B06–B09, F01–F02, P01 · Page field proposals**
+**2026-12-29 · M4, B06–B09, F01–F02, P01 · Site search sheet**
 
 The owner approved user-initiated searches and simple forms on public
 HTTPS sites. Start with a single text or search input using GET. Keep
@@ -49,3 +49,15 @@ out-of-view hit yields no recipient. Resolve the same point again on
 explicit submission. Keep the resulting URL only for active navigation.
 A failed submission has no retry, and committing it records that it
 cannot be reloaded or returned to, even across a same-document move.
+
+## D01 · Editing on the Mac
+
+Compared a row under the address with an attached sheet, using the
+[Galley design study](../design/directions/README.md), the existing
+Find row and the [Mac sheet pattern](https://developer.apple.com/design/human-interface-guidelines/sheets).
+The row displaced the page and shortened the available origin label.
+The sheet keeps the clicked frame still, allows the recipient to wrap,
+and temporarily blocks other controls in that window. Use Galley's
+signal color for the recipient, a heavy line on focus and a filled
+Search button. Opening or dismissing the sheet never submits a request.
+The caller checks that the tab, session and window still agree on submit.

@@ -82,6 +82,17 @@ final class LiveTab {
             run { try $0.scroll(shown.document, offset, across: across) }
         case "click":
             guard let point = shown.hit(a / scale, b / scale) else { break }
+            #if HTTPS_BROWSER || LIVE_PATH_CHECKS
+            if let window = page.window, let session, let field = session.field(shown.document, point) {
+                let editor = LiveSearch(origin: field.origin, width: window.frame.width)
+                editor.present(on: window) { [weak self, weak session, weak page, weak window] text in
+                    guard let self, let session, let window, self.session === session,
+                          page?.window === window, self.shown?.document == field.document else { return }
+                    self.run { try $0.submit(field, text) }
+                }
+                break
+            }
+            #endif
             run { try $0.activate(shown.document, point.operation, point.x, point.y) }
         case "zoom-in": zoom(tenths + 1)
         case "zoom-out": zoom(tenths - 1)
@@ -133,7 +144,8 @@ final class LiveTab {
         switch Int(step.kind) {
         case EffectOpen:
             settleBundled()
-            pending = String(decoding: effect.text, as: UTF8.self)
+            // The broker needs the full query, the loading notice only its path.
+            pending = String(decoding: effect.text.prefix { $0 != UInt8(ascii: "?") }, as: UTF8.self)
             fallthrough
         case EffectFetch:
             hub.request(effect, tab: session.tab) { [weak self] receipt in
@@ -204,15 +216,7 @@ final class LiveTab {
 
     private func visible(replaced: Bool) -> ReaderSnapshot? {
         guard let shown else { return local?.overlaid(pending: pending, failure: failure) }
-        let bundled = local
-        return ReaderSnapshot(
-            generation: bundled?.generation ?? 0, replacedDocument: replaced, url: shown.address,
-            title: shown.title, canBack: history.back, canForward: history.forward,
-            scroll: shown.view.css(shown.scroll), zoom: Double(page?.bounds.width ?? 0) / shown.view.columns, focus: nil,
-            error: failure?.message ?? bundled?.error, pending: pending ?? bundled?.pending,
-            failedAddress: failure == nil ? bundled?.failedAddress : failure?.destination,
-            retry: failure?.retry ?? bundled?.retry ?? 0,
-            scene: .init(height: shown.view.css(shown.height), links: [], items: [], runs: []))
+        return .remote(shown, local, history, Double(page?.bounds.width ?? 0), pending, failure, replaced)
     }
 
     /// Every frame of the bundled reader passes here before it is shown.
