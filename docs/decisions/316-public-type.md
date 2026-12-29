@@ -22,3 +22,13 @@ about 1.6 MiB of font data to the isolated renderer and avoids host font
 queries. Liberation Sans approximates common sans-serif families. The
 [offline alias rules](221-bundled-faces.md) still name only the eight
 previously supported files. No font URL acquires a fetch path.
+
+## First use
+
+Parse the same font directories, mapping tables, outlines and metrics
+at setup. Initialize each printable advance and kerning cache once on
+first measurement of that face. The first line pays for the faces it
+uses, and every lookup now checks an initialization flag. Eager setup
+also charged a page for every unused style, enough to matter near the
+interpreter's fixed limit. No input bytes or glyph positions are cached
+in the face. The [prefix](165-line-speed.md) remains local to a layout.

@@ -70,7 +70,7 @@ impl<'a> Prefix<'a> {
                 (0, Pen::default())
             };
         let suffix = &text[start..];
-        let pen = if let Some(pen) = font.ascii.extend(font, suffix, initial) {
+        let pen = if let Some(pen) = font.ascii().extend(font, suffix, initial) {
             pen
         } else if start != 0 && suffix.starts_with(is_mark) {
             // A mark may replace or attach to the previous base. Restart

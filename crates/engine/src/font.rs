@@ -54,7 +54,7 @@ pub struct Font<'a> {
     long_metrics: u16,
     pairs: &'a [u8],
     header: &'a [u8],
-    ascii: ascii::Ascii,
+    ascii: std::sync::OnceLock<ascii::Ascii>,
 }
 
 #[derive(Debug)]
@@ -110,7 +110,7 @@ impl<'a> Font<'a> {
             signed(head, 50)?,
             count,
         )?;
-        let mut font = Self {
+        Ok(Self {
             outlines,
             cmap,
             units: units.into(),
@@ -120,9 +120,14 @@ impl<'a> Font<'a> {
             pairs,
             header,
             ascii: Default::default(),
-        };
-        font.ascii = ascii::Ascii::new(&font);
-        Ok(font)
+        })
+    }
+
+    // Every sandbox call starts fresh. Defer the printable kerning grid
+    // so one plain paragraph does not pay for every weight of every family.
+    // The face and its validated source tables are immutable.
+    fn ascii(&self) -> &ascii::Ascii {
+        self.ascii.get_or_init(|| ascii::Ascii::new(self))
     }
 
     /// Return unhinted contours in design units, with positive y pointing up.

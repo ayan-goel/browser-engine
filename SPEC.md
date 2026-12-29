@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.73.2 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.73.3 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1147,6 +1147,9 @@ owner and the ordinary service builds separate.
   Keep fractional placement, outline decoding, sample union and cancellation
   in Rust. Leave Latin shaping, page layout, worker input and dependencies
   unchanged.
+  Delay the printable ASCII advance and kerning table for each face
+  until that face is measured. Keep font file validation eager and
+  share only the derived glyph data within that face.
   For repeated normal-flow measurements, allow a [layout callback](docs/decisions/165-line-speed.md)
   from `Painter::line_measure()` to initialize on demand and retain one
   exact prefix of at most 4,096 bytes for that operation. Match the same
@@ -1964,6 +1967,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.73.3 | 2026-12-29 | [Font setup cost](docs/progress.md#font-setup-cost) defers unused face tables under the same renderer ceiling (R07–R09, S03). |
 | 1.73.2 | 2026-12-29 | [Search intent](docs/progress.md#search-intent) checks visible gestures and prevents replay in the session (M4, F02, P01, B06–B09). |
 | 1.73.1 | 2026-12-29 | [Search fields](docs/progress.md#search-fields) bind one proposal to clipped page hits and keep policy with the trusted session (M4, R09, B06–B09, F02). |
 | 1.73 | 2026-12-29 | [Search policy](docs/progress.md#search-policy) checks document restrictions and single-field GET encoding offline (M4, F01–F02, P01, B06–B09). |

@@ -9,6 +9,25 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Font setup cost
+
+**2026-12-29 · Revision 1.73.3 · R07–R09, S03**
+
+The 3,200-cell test exhausted the interpreter at `4b8b1a8c`. With
+the control map it used 496,739,695 of 500 million fuel. Building each
+[ASCII advance and kerning cache](decisions/316-public-type.md#first-use)
+on first measurement brought the same workload to 482,424,506 and
+12,517,376 bytes. A one-table render before and after used 68,158,300
+both times. The first use pays the setup cost. Every face still passes
+the same validation at load.
+
+All 34 font tests, seven checkpoint tests and ten isolated table,
+pan and style checks passed. Remeasured the first pauses at 6,303,000
+and 6,316,000 fuel. With the same 5,000 step the counts advanced from
+23,680 to 56,320 and 23,040 to 55,680. A captured public page's second
+band matched native bytes including the visible search hit. No change
+to the runtime limits. The signed build still needs verification.
+
 ## Search intent
 
 **2026-12-29 · Revision 1.73.2 · M4, F02, P01, B06–B09, S03**

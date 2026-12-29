@@ -153,3 +153,16 @@ fn standalone_table_misses_preserve_the_boundary_kern_and_full_fallback() {
         }
     }
 }
+
+#[test]
+fn only_measured_faces_build_the_ascii_table() {
+    let font = Font::bundled().unwrap();
+    let idle = Font::bundled().unwrap();
+    let expected = font.shape("AV To", 14.).unwrap().advance;
+    assert!(font.ascii.get().is_none());
+    assert_eq!(font.measure("AV To", 14.), Ok(expected));
+    let original = font.ascii.get().unwrap();
+    assert_eq!(font.measure("AV To", 14.), Ok(expected));
+    assert!(std::ptr::eq(original, font.ascii.get().unwrap()));
+    assert!(idle.ascii.get().is_none());
+}

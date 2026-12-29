@@ -12,7 +12,7 @@ impl Font<'_> {
         // Repeated wrap candidates share many glyphs. Sum cached design
         // units exactly and scale once, just like the shaping path.
         if text.len() <= MAX_SCALARS
-            && let Some(units) = self.ascii.measure(self, text)
+            && let Some(units) = self.ascii().measure(self, text)
         {
             return Ok(units as f64 * self.scale(px)?);
         }
