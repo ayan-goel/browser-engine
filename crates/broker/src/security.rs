@@ -5,7 +5,15 @@ use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use tls::{BrowserTrust, SecurityFile, SecurityState};
+mod source;
+pub(crate) use source::Source;
+
+struct Current {
+    trust: BrowserTrust,
+    record: Arc<[u8]>,
+}
 
 #[cfg(test)]
 mod tests;
@@ -121,15 +129,18 @@ impl Store {
 
 /// Refresh under a single service-owned lock. The worker receives only
 /// authenticated data after the record and its directory have been synced.
-pub fn refresh(
+fn refresh(
     parent: &Path,
     installed: &[u8],
     fetch: impl FnMut(SecurityFile) -> Result<Vec<u8>, tls::Error>,
-) -> Result<BrowserTrust, tls::Error> {
+) -> Result<Current, tls::Error> {
     let store = Store::open(parent).map_err(|_| tls::Error::Certificate)?;
     let state = store.state(installed)?;
     if let Ok(valid) = state.trust() {
-        return Ok(valid);
+        return Ok(Current {
+            trust: valid,
+            record: state.record().into(),
+        });
     }
     let next = state.renew(
         |record| {
@@ -148,5 +159,8 @@ pub fn refresh(
         })
         .map_err(|_| tls::Error::Certificate)?;
     trust.check()?;
-    Ok(trust)
+    Ok(Current {
+        trust,
+        record: next.record().into(),
+    })
 }

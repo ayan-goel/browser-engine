@@ -412,3 +412,9 @@ by a big-endian u32 size, up to 4 MiB of file data and EOF. Zero means
 failure. Require the same running image, a successful terminal wait and
 ordinary CPU and memory limits before checking the file independently.
 There is no URL, document ID or user-provided HTTP data in the request.
+
+In the HTTPS build the service sends each confirmed page worker one
+`BSD` version 1 prefix, big-endian u32 length and private security record,
+at most 29 MiB, before wire 3. This is a separate security-data bound.
+All page limits remain unchanged. The worker checks the record against
+its signed bootstrap. No address, response or renderer chooses this prefix.

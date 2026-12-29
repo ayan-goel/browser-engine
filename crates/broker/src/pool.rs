@@ -1,10 +1,11 @@
 //! Host-side admission for single-document children. One pool is shared by
 //! all windows. Each child issues at most one exchange at a time.
 use crate::ipc::{Budget, Confirm, Contract, Error, Process, Tab};
+use crate::security::Source;
 use resources::Origin;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 mod client;
@@ -15,6 +16,7 @@ pub struct Pool {
     contract: Contract,
     path: PathBuf,
     confirm: Option<Confirm>,
+    security: Option<Arc<Source>>,
     closed: AtomicBool,
     next: AtomicU64,
     active: Mutex<Vec<Reservation>>,
@@ -53,6 +55,19 @@ impl Pool {
         })
     }
 
+    /// The signed HTTPS service supplies both paths from its own bundle
+    /// and sandbox. Neither the client nor a web document selects them.
+    pub fn browser(
+        path: &Path,
+        confirm: Confirm,
+        parent: &Path,
+        installed: &'static [u8],
+    ) -> Result<Self, Error> {
+        let mut pool = Self::confirmed(path, confirm)?;
+        pool.security = Some(Arc::new(Source::new(parent, installed)?));
+        Ok(pool)
+    }
+
     fn under(contract: Contract, path: &Path) -> Result<Self, Error> {
         if !path.is_absolute() {
             return Err(Error::Denied);
@@ -61,6 +76,7 @@ impl Pool {
             contract,
             path: path.into(),
             confirm: None,
+            security: None,
             closed: AtomicBool::new(false),
             next: AtomicU64::new(1),
             active: Mutex::new(Vec::new()),
@@ -82,7 +98,9 @@ impl Pool {
         Ok(Client {
             id,
             pool: self,
-            channel: Tab::under(self.contract, id, &self.path)?.confirming(self.confirm),
+            channel: Tab::under(self.contract, id, &self.path)?
+                .confirming(self.confirm)
+                .security(self.security.clone()),
             current: None,
             last: 0,
         })

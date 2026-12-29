@@ -3,7 +3,6 @@
 use super::{Budget, Confirm, Contract, Error, Id, Pipe, Worker, launch};
 use std::io::{Read, Write};
 use std::path::Path;
-use std::sync::atomic::AtomicBool;
 use tls::SecurityFile;
 
 const MAX: usize = 4 << 20;
@@ -81,13 +80,17 @@ fn receive(mut input: impl Read, expected: [u8; HEADER]) -> Result<Vec<u8>, Erro
 
 /// Called only by the broker service while holding its refresh lock.
 /// This path has no unconfirmed or unsigned launch mode.
-pub fn retrieve(tool: &Path, confirm: Confirm, file: SecurityFile) -> Result<Vec<u8>, Error> {
+pub(crate) fn retrieve(
+    tool: &Path,
+    confirm: Confirm,
+    file: SecurityFile,
+    budget: &mut Budget<'_>,
+) -> Result<Vec<u8>, Error> {
     let header = request(file)?;
     if !tool.is_absolute() {
         return Err(Error::Denied);
     }
-    let stop = AtomicBool::new(false);
-    let mut budget = Budget::within(&stop, Contract::Public);
+    budget.check()?;
     let id = Id::first(Contract::Public, 1, 1)?;
     let child = launch::maintenance(tool, id)?;
     let mut worker = Worker {
@@ -95,21 +98,21 @@ pub fn retrieve(tool: &Path, confirm: Confirm, file: SecurityFile) -> Result<Vec
         child,
         remaining: MAX,
     };
-    let result = worker.admit(confirm, &budget).and_then(|_| {
+    let result = worker.admit(confirm, budget).and_then(|_| {
         if !worker.child.process.intact() {
             return Err(Error::Untrusted);
         }
         Pipe {
             end: &mut worker.child.input,
             received: false,
-            budget: &mut budget,
+            budget,
         }
         .write_all(&header)?;
         let bytes = receive(
             Pipe {
                 end: &mut worker.child.output,
                 received: false,
-                budget: &mut budget,
+                budget,
             },
             header,
         )?;
@@ -126,6 +129,11 @@ pub fn retrieve(tool: &Path, confirm: Confirm, file: SecurityFile) -> Result<Vec
             operation: result.err().map(Box::new),
             failure,
         });
+    }
+    // A simultaneous cancellation cannot turn a lost identity into an
+    // ordinary Stop. The service must close the pool on that outcome.
+    if matches!(result, Err(Error::Untrusted)) {
+        return result;
     }
     let data = budget.accept(result)?;
     if !process.terminal().is_some_and(|t| t.status.success()) {

@@ -94,3 +94,56 @@ fn private_directory_and_size_limits_are_mandatory() {
     symlink(&temp.0, linked.0.join(DIRECTORY)).unwrap();
     assert!(linked.store().is_err());
 }
+
+#[test]
+fn an_invalid_installation_never_starts_a_worker_or_saves_a_page() {
+    use crate::{ipc::Error, pool::Pool};
+    use std::sync::atomic::AtomicBool;
+    extern "C" fn refuse(_: i32) -> bool {
+        false
+    }
+    let temp = Temp::new();
+    let tool = temp.0.join("no executable");
+    let pool = Pool::browser(&tool, refuse, &temp.0, b"malformed").unwrap();
+    let mut tab = pool.tab().unwrap();
+    let stop = AtomicBool::new(false);
+    let address = "https://fixture.test/somewhere?q=private";
+    for document in 1..=2 {
+        assert_eq!(
+            tab.navigate(document, address, &stop).err(),
+            Some(Error::Certificate)
+        );
+        assert!(!tab.occupied());
+        assert!(tab.terminal(document).is_none());
+    }
+    assert!(!temp.record().exists());
+    assert!(
+        fs::read_dir(temp.0.join(DIRECTORY))
+            .unwrap()
+            .next()
+            .is_none()
+    );
+}
+
+#[test]
+fn stop_and_forbidden_addresses_do_not_even_open_the_store() {
+    use crate::{ipc::Error, pool::Pool};
+    use std::sync::atomic::AtomicBool;
+    extern "C" fn refuse(_: i32) -> bool {
+        false
+    }
+    let temp = Temp::new();
+    let pool = Pool::browser(&temp.0.join("not used"), refuse, &temp.0, b"malformed").unwrap();
+    let mut tab = pool.tab().unwrap();
+    assert_eq!(
+        tab.navigate(1, "https://fixture.test/", &AtomicBool::new(true))
+            .err(),
+        Some(Error::Cancelled)
+    );
+    assert_eq!(
+        tab.navigate(2, "https://127.0.0.1/", &AtomicBool::new(false))
+            .err(),
+        Some(Error::Denied)
+    );
+    assert!(!temp.0.join(DIRECTORY).exists());
+}

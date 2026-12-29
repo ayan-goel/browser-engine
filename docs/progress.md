@@ -9,6 +9,18 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Automatic security data
+
+**2026-12-28 · Revision 1.65 · M4 · F02–F03, S01–S04**
+
+The signed service checks issuer data after accepting the address but
+before the page worker starts. A due refresh shares the same timeout,
+Stop signal and worker slot. The service sends its verified record on
+the private pipe before the URL. The page worker independently checks it.
+Both Rust service variants compiled and five malformed inputs made zero
+network calls. Storage tests covered Stop and refusal before launch.
+New live downloads and successful on-device renewal remain unverified.
+
 ## Maintenance workers
 
 **2026-12-28 · Revision 1.64.1 · M4 · F02–F03, S01–S04**

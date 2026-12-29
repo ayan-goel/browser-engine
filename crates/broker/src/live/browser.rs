@@ -1,15 +1,19 @@
-//! A fresh worker owns one document. Trust comes only from the signed
-//! executable and never from its arguments, pipe messages or the origin.
+//! A fresh worker owns one document. The service's private record must
+//! match the worker's embedded authorities before any page request.
 use super::{Error, PublicIo, drive_with, ipc, serve_with};
 use std::io::{BufRead, Write};
 use std::time::SystemTime;
 use tls::{BrowserTrust, Moment, Trust};
 
 #[cfg(browser_seed)]
-pub(super) fn startup() -> Result<BrowserTrust, tls::Error> {
-    // The initial data and receipt times are covered by the child's code
-    // signature. This is a build-time path, never a runtime file override.
-    BrowserTrust::from_seed(include_bytes!(env!("BROWSER_SECURITY_DATA")))
+pub(super) fn startup(input: &mut impl BufRead) -> Result<BrowserTrust, ipc::Error> {
+    // Never accept a new set of authorities from the service. Even an
+    // updated record must match the child’s own signed installation.
+    let installed = include_bytes!(env!("BROWSER_SECURITY_DATA"));
+    let bytes = ipc::read(input)?;
+    tls::SecurityState::restore(installed, &bytes)
+        .and_then(|state| state.trust())
+        .map_err(|_| ipc::Error::Certificate)
 }
 
 pub(super) fn serve(

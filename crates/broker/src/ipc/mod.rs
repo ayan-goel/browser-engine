@@ -36,8 +36,10 @@ pub use host::Tab;
 pub use launch::Confirm;
 pub(crate) use launch::Process;
 #[cfg(browser_seed)]
+pub(crate) use worker::record::read;
+#[cfg(browser_seed)]
 pub(crate) use worker::update::respond;
-pub use worker::update::retrieve;
+pub(crate) use worker::update::retrieve;
 pub use worker::{Budget, LeaseState};
 
 use resources::{MediaType, Subresource, Url};

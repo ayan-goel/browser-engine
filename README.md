@@ -36,7 +36,7 @@ Return opens it. Esc cancels an edit or stops a pending load.
 
 On the development Mac, `make https-browser` builds the local signed
 [HTTPS app](docs/verification/network.md#reusable-https) from existing
-security data. Issuer coverage is limited and automatic refresh is pending.
+security data. Issuer coverage is limited. Automatic renewal needs live verification.
 Keep this build private.
 
 Use `make local-browser` to build the separate package that can

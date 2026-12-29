@@ -213,14 +213,17 @@ pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
             update::fetch(file, roots, &stopped, &mut sockets)
         })
     } else {
-        let data = browser::startup();
+        let mut input = input;
+        let Ok(data) = browser::startup(&mut input) else {
+            return ExitCode::FAILURE;
+        };
         browser::serve(
             ids,
             input,
             output,
             &stopped,
             SystemTime::now,
-            data,
+            Ok(data),
             &mut sockets,
         )
     };

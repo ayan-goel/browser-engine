@@ -117,6 +117,29 @@ impl Document {
     }
 }
 
+#[cfg(browser_seed)]
+#[unsafe(no_mangle)]
+unsafe extern "C" fn broker_configure_https(
+    path: *const c_char,
+    parent: *const c_char,
+    confirm: Option<Confirm>,
+) -> bool {
+    let (false, false, Some(confirm)) = (path.is_null(), parent.is_null(), confirm) else {
+        return false;
+    };
+    // SAFETY: The two NUL-terminated paths belong to this service. The
+    // Swift caller keeps both alive until the pool copies them.
+    let (tool, library) = unsafe { (CStr::from_ptr(path), CStr::from_ptr(parent)) };
+    Pool::browser(
+        Path::new(OsStr::from_bytes(tool.to_bytes())),
+        confirm,
+        Path::new(OsStr::from_bytes(library.to_bytes())),
+        include_bytes!(env!("BROWSER_SECURITY_DATA")),
+    )
+    .is_ok_and(|pool| POOL.set(pool).is_ok())
+}
+
+#[cfg(not(browser_seed))]
 #[unsafe(no_mangle)]
 unsafe extern "C" fn broker_configure(path: *const c_char, confirm: Option<Confirm>) -> bool {
     // No check means no pool. Nothing here can start an unconfirmed child.

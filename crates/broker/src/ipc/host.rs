@@ -11,6 +11,7 @@ pub struct Tab {
     contract: Contract,
     path: PathBuf,
     confirm: Option<Confirm>,
+    security: Option<std::sync::Arc<crate::security::Source>>,
     tab: u64,
     last: u64,
     worker: Option<Worker>,
@@ -35,6 +36,7 @@ impl Tab {
             contract,
             path: executable.into(),
             confirm: None,
+            security: None,
             tab,
             last: 0,
             worker: None,
@@ -54,6 +56,14 @@ impl Tab {
         self
     }
 
+    pub(crate) fn security(
+        mut self,
+        source: Option<std::sync::Arc<crate::security::Source>>,
+    ) -> Self {
+        self.security = source;
+        self
+    }
+
     pub fn navigate(
         &mut self,
         document: u64,
@@ -67,7 +77,7 @@ impl Tab {
         &mut self,
         document: u64,
         url: &str,
-        budget: Budget<'_>,
+        mut budget: Budget<'_>,
     ) -> Result<Delivery, Error> {
         if document <= self.last {
             return Err(Error::Stale);
@@ -86,6 +96,15 @@ impl Tab {
         self.contract.admit(&url)?;
         let id = Id::first(self.contract, self.tab, document)?;
         budget.check()?;
+        // A maintenance operation uses this slot and deadline. Only its
+        // fixed file identity reaches the worker, never this requested URL.
+        let record = if let Some(source) = &self.security {
+            let confirm = self.confirm.ok_or(Error::Untrusted)?;
+            Some(source.current(&self.path, confirm, &mut budget)?)
+        } else {
+            None
+        };
+        budget.check()?;
         let child = super::launch::spawn(&self.path, id, self.confirm.is_some())?;
         self.terminal = None;
         let worker = self.worker.insert(Worker {
@@ -96,6 +115,11 @@ impl Tab {
         self.attempts = 0;
         if let Some(confirm) = self.confirm
             && let Err(error) = worker.admit(confirm, &budget)
+        {
+            return Err(self.retire(error));
+        }
+        if let Some(bytes) = record
+            && let Err(error) = worker.install(&bytes, &mut budget)
         {
             return Err(self.retire(error));
         }

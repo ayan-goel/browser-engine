@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.64.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.65 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1374,6 +1374,11 @@ before public loading. This approval does not open the gate.
   a separate verified worker with a 10-second transfer deadline and the
   existing worker limits. Permit one file identifier and a bounded reply
   on private pipes only. Require confirmed exit before accepting bytes.
+  Before admitting a document, the signed broker checks its current data.
+  If renewal is due, use the fixed publisher batch only. Keep the document
+  address out of it. Send the resulting record to a confirmed page worker
+  before sending the URL. Verify again against the signed bootstrap and
+  within the original request deadline. No fallback to stale or test data.
   For the retired trial, the [manual pre-trial tool](docs/decisions/160-trial-maintenance.md)
   may refresh issuer-signed Amazon Trust Services CRLs for Root CA 3
   and [one pinned sister issuer](docs/decisions/258-first-load-answers.md#sister-issuers) of ECDSA 256 M01 to M04, and Apple's
@@ -1882,6 +1887,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.65 | 2026-12-28 | [Automatic security data](docs/progress.md#automatic-security-data) checks and renews issuer status before the signed broker admits a new document (M4, F02–F03, S01–S04). |
 | 1.64.1 | 2026-12-28 | [Maintenance workers](docs/progress.md#maintenance-workers) isolate fixed-file retrieval from page requests (M4, F02–F03, S01–S04). |
 | 1.64 | 2026-12-28 | [Publisher connections](docs/progress.md#publisher-connections) restrict security updates to fixed HTTPS requests, shared system roots and bounded files (M4, F02–F03, S03–S04). |
 | 1.63.1 | 2026-12-28 | [Refresh persistence](docs/progress.md#refresh-persistence) keeps the refresh attempt and verified issuer data together across restarts (M4, F03, S03–S04). |

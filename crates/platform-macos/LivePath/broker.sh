@@ -76,7 +76,14 @@ esac
 
 # The service library never contains socket code. Only the child above does.
 cargo build --release --locked --offline -p broker -p resources --lib
-rustc --edition 2024 -O -D warnings "$src/Service/bridge.rs" --crate-type staticlib \
+# Seal the same bootstrap into the service and the child. Neither gets a
+# runtime switch for a different trust source.
+service_flags=
+if test "$mode" = --https-browser; then
+    service_flags=--cfg=browser_seed
+    export BROWSER_SECURITY_DATA="$work/seed"
+fi
+rustc --edition 2024 -O -D warnings $service_flags "$src/Service/bridge.rs" --crate-type staticlib \
     -L "dependency=$out/deps" --extern "broker=$out/libbroker.rlib" \
     --extern "resources=$out/libresources.rlib" -o "$work/libservice.a"
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
@@ -93,12 +100,14 @@ seal "$tool" "$identifier.broker.child" "$host/Renderer/Launcher/Raster.entitlem
 if test "$mode" = --https-browser; then
     # Check the signed output before publishing it. An old cached worker
     # must never silently replace one with a newer issuer snapshot.
-    python3 -IB - "$tool" "$work/seed" <<'PYTHON'
+    python3 -IB - "$tool" "$service/Contents/MacOS/Broker" "$work/seed" "$work/roots" <<'PYTHON'
 from pathlib import Path
 import sys
-program, seed = (Path(name).read_bytes() for name in sys.argv[1:])
-if not seed or program.count(seed) != 1:
-    raise SystemExit("Signed worker security data mismatch")
+program, service, seed, roots = (Path(name).read_bytes() for name in sys.argv[1:])
+if not seed or not roots or any(image.count(seed) != 1 for image in (program, service)):
+    raise SystemExit("Broker startup data mismatch")
+if program.count(roots) != 1 or roots in service:
+    raise SystemExit("Publisher roots not isolated to the worker")
 PYTHON
 fi
 pin_child "$service"

@@ -19,9 +19,9 @@ name, selected path under the filtered roots, current status for every
 non-anchor and the leaf’s own valid log receipts. A path-only fallback
 would make missing status indistinguishable from good status.
 
-Seal a verified startup copy inside the local worker. This lets it start
-without sharing a writable cache with the renderer or accepting a path
-from a page. The copy retains its original expiry. A refresh reserves its start before the first lookup. Even a failed
+Seal the same verified startup copy inside the service and worker.
+Neither accepts a storage path from a page. The copy retains its original
+expiry. A refresh reserves its start before the first lookup. Even a failed
 attempt consumes 24 hours. Compare signed list numbers and issue times
 with the last valid batch, including expired history. A repeated number
 must identify identical bytes. Publish all lists together so a partial
@@ -48,10 +48,16 @@ same verified launch as page workers. Keeping the protocols separate costs
 a fresh process per file but makes a page instruction invalid on an update
 pipe. The worker has no file-write allowance. Only the service publishes.
 
+On an admitted document, the service first checks its private snapshot.
+Coalesce concurrent checks under one service lock. Use the same worker
+slot and deadline for any due refresh, then send the record on the page
+worker's confirmed pipe. This adds some startup cost but needs no file
+grant in the page worker. A stale record or incomplete handoff cannot
+reach the page resolver.
+
 The browser accepts one pinned CT revision and bounded issuer lists.
 Use the same webpki algorithm set for CRLs and certificate paths to
 avoid a separate signature policy drifting from the path verifier.
 Require both complete algorithm identifiers to match. The log receipts
 and TLS handshake retain their distinct signature policies. A missing issuer blocks its path. An expired entry
-invalidates the snapshot. The data source and wider issuer support are
-still needed before the reusable app can connect.
+invalidates the snapshot. More issuers and on-device renewal tests are still needed for general browsing.
