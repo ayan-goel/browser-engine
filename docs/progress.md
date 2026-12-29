@@ -9,6 +9,16 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Font checksums
+
+**2026-12-29 · Revision 1.72.1 · R07, V01–V03**
+
+Appending four font hashes changed the manifest pinned by the archived
+native report. Restore the exact earlier file and check the new four
+independently in the same build. The two manifests concatenate to the
+exact prior combined file. Both checks passed, as did all five benchmark
+checks in each Python mode. No reports or validation rules changed.
+
 ## Page hyperlinks
 
 **2026-12-29 · Revision 1.72 · M4 · B01, F01–F02, R09**

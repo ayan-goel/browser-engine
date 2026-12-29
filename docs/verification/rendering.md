@@ -2,7 +2,7 @@
 
 ## Public text and links
 
-Run `cargo test --offline --locked -p engine --lib` and check the [link selectors](../../crates/engine/src/css/selector/links.rs), sans-serif fallback, advances, masks and mixed inline joins. Verify every font against the [manifest](../../tests/fixtures/SHA256SUMS). Compare the same public page at equal viewport widths.
+Run `cargo test --offline --locked -p engine --lib` and check the [link selectors](../../crates/engine/src/css/selector/links.rs), sans-serif fallback, advances, masks and mixed inline joins. Verify the [original assets](../../tests/fixtures/SHA256SUMS) and [four sans-serif faces](../../tests/fixtures/SANS-SHA256SUMS) separately. Compare the same public page at equal viewport widths.
 
 ## M3 image decoding
 

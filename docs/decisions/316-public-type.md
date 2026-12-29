@@ -13,7 +13,9 @@ Keep visited selectors valid so a selector list survives, without any
 access to browsing history. Matching cannot authorize a click.
 
 Use four unmodified Liberation Sans faces from the same distribution as
-the [original fonts](014-fonts.md). Pin each file in the fixture manifest.
+the [original fonts](014-fonts.md). Pin all four in a [separate manifest](../../tests/fixtures/SANS-SHA256SUMS).
+The benchmark reports authenticate the original manifest as a whole.
+Extending that file would invalidate comparisons with the older reports.
 Keep the SIL Open Font License with the browser. Declare the physical face
 once on each run and use it for measurement, ink and fallback. This adds
 about 1.6 MiB of font data to the isolated renderer and avoids host font

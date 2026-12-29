@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.72 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.72.1 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -680,6 +680,8 @@ owner and the ordinary service builds separate.
   Reject unsupported combinations or unavailable query widths as a unit.
   Resolve sans-serif, ui-sans-serif, system-ui, Arial, Helvetica,
   Verdana, Geneva and Liberation Sans to a pinned Liberation Sans face.
+  Verify the four [sans-serif files](tests/fixtures/SANS-SHA256SUMS)
+  independently. Preserve the original benchmark manifest byte for byte.
   Use the same four genuine weight and slant variants for measuring
   and painting. Preserve the serif default and monospace sizing.
   In eligible offline sheets, [bundled faces](docs/decisions/221-bundled-faces.md)
@@ -1948,6 +1950,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.72.1 | 2026-12-29 | [Font checksums](docs/progress.md#font-checksums) preserve the historical benchmark inputs and check all four new files (R07, V01–V03). |
 | 1.72 | 2026-12-29 | [Page hyperlinks](docs/progress.md#page-hyperlinks) support explicit HTTPS and local query links (M4, B01, F01–F02, R09). |
 | 1.71 | 2026-12-29 | [Link styles and sans-serif text](docs/progress.md#link-styles-and-sans-serif-text) add private link matching and pinned sans-serif faces (R05, R07–R09). |
 | 1.70 | 2026-12-29 | [Versioned resources](docs/progress.md#versioned-resources) preserve local CSS and image queries (M4, F01–F04). |
