@@ -38,7 +38,7 @@ fn write(mut output: impl Write, bytes: &[u8]) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(any(test, browser_seed))]
+#[cfg(test)]
 pub(crate) fn read(mut input: impl std::io::Read) -> Result<Vec<u8>, Error> {
     let mut header = [0; 8];
     input.read_exact(&mut header)?;

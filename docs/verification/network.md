@@ -750,6 +750,23 @@ library build to fail with E0004.
 
 ### Reusable HTTPS
 
+On the development Mac, `make https-browser` creates
+`target/live-path/https/Browser.app` with the local signing identity.
+The build opens no page. Verify the five role signatures, exact grants,
+four child pins and the [system imports](../../tests/live-path/inspect_bundle.py).
+Only the network worker can call the website trust API. Only the broker
+service holds the client grant.
+
+Run `cargo test --locked --offline -p tls --lib system_policy` and
+`python3 -B tests/live-path/test_inspect.py`. Require failure on a missing
+intermediate, wrong hostname, expired or future certificate, system refusal,
+substituted root or missing worker import. Verify ordinary public addresses
+in the signed Mac app separately. On the Mac also run
+`sh tests/offline-trust/run.sh release` for the adapter’s exact chain,
+changed issuer, short buffer and expired certificate controls. See [ADR 315](../decisions/315-macos-trust.md).
+
+### Legacy list and snapshot controls
+
 Check [named lists](../../crates/tls/src/certificate/browser/tests/scope.rs)
 against all four issuer identities and leaf names. Only the diagonal
 pairs may match. The retired trial still refuses scoped M02, M03 and M04.
@@ -798,12 +815,6 @@ It must return a certificate failure with zero resolutions and connections.
 The installation test must preserve the exact previous bytes across expiry,
 reject an altered receipt and refuse ordinary use at expiry. A build can
 carry history after expiry, but no page may use it until renewal succeeds.
-
-On the development Mac, `make https-browser` uses only the saved batch
-and the local development identity. It checks the signed worker’s data
-and the five roles, permissions and child pins. The output is
-`target/live-path/https/Browser.app`. Only the broker service has the
-client grant. The build opens no page and never renews expired data.
 
 Run `cargo test --offline --locked -p tls` in both profiles. The
 [handshakes](../../crates/tls/src/handshake/admission.rs) must authenticate

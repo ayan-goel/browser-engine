@@ -49,15 +49,15 @@ case "$child" in
         set -- "$@" -D LIVE_SOCKETS
         build_dir="$CARGO_TARGET_DIR/network-child"
         if test "$mode" = --https-browser; then
-            # Isolate the private inputs and all objects that embed them.
-            # The temporary tree disappears after sealing the worker.
+            # Link Security.framework only into the pinned network child.
+            # Neither external roots nor publisher files enter the package.
             build_dir="$work/build"
-            python3 -IB maintenance/trial/seed.py "$work/seed" "$work/roots"
-            cargo run --quiet --release --locked --offline -p tls --example verify-seed < "$work/seed"
-            BROWSER_SECURITY_DATA="$work/seed" BROWSER_PUBLISHER_ROOTS="$work/roots" \
-                RUSTFLAGS='--cfg network_child --cfg browser_seed' \
-                cargo build --locked --offline --release --target-dir "$build_dir" \
-                -p broker --bin network-broker --features network-child
+            xcrun clang -std=c11 -Wall -Wextra -Werror -O2 -arch arm64 -mmacosx-version-min=14.0 \
+                -c "$src/SystemTrust.c" -o "$work/SystemTrust.o"
+            RUSTFLAGS='--cfg network_child --cfg browser_system' \
+                cargo rustc --locked --offline --release --target-dir "$build_dir" \
+                -p broker --bin network-broker --features network-child -- \
+                -C "link-arg=$work/SystemTrust.o" -l framework=Security -l framework=CoreFoundation
         elif test "$mode" = --live-trial; then
             sh "$host/LivePath/activate.sh" --child
         else
@@ -76,14 +76,7 @@ esac
 
 # The service library never contains socket code. Only the child above does.
 cargo build --release --locked --offline -p broker -p resources --lib
-# Seal the same bootstrap into the service and the child. Neither gets a
-# runtime switch for a different trust source.
-service_flags=
-if test "$mode" = --https-browser; then
-    service_flags=--cfg=browser_seed
-    export BROWSER_SECURITY_DATA="$work/seed"
-fi
-rustc --edition 2024 -O -D warnings $service_flags "$src/Service/bridge.rs" --crate-type staticlib \
+rustc --edition 2024 -O -D warnings "$src/Service/bridge.rs" --crate-type staticlib \
     -L "dependency=$out/deps" --extern "broker=$out/libbroker.rlib" \
     --extern "resources=$out/libresources.rlib" -o "$work/libservice.a"
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx14.0 -O \
@@ -97,19 +90,6 @@ plutil -replace CFBundleIdentifier -string "$identifier.broker" "$service/Conten
 plutil -replace ClientBuild -string "$build" "$service/Contents/Info.plist"
 # Seal from the inside out. Each parent pins the exact code it may start.
 seal "$tool" "$identifier.broker.child" "$host/Renderer/Launcher/Raster.entitlements"
-if test "$mode" = --https-browser; then
-    # Check the signed output before publishing it. An old cached worker
-    # must never silently replace one with a newer issuer snapshot.
-    python3 -IB - "$tool" "$service/Contents/MacOS/Broker" "$work/seed" "$work/roots" <<'PYTHON'
-from pathlib import Path
-import sys
-program, service, seed, roots = (Path(name).read_bytes() for name in sys.argv[1:])
-if not seed or not roots or any(image.count(seed) != 1 for image in (program, service)):
-    raise SystemExit("Broker startup data mismatch")
-if program.count(roots) != 1 or roots in service:
-    raise SystemExit("Publisher roots not isolated to the worker")
-PYTHON
-fi
 pin_child "$service"
 seal "$service" "$identifier.broker" "$grants"
 plutil -replace BrokerCDHash -string "$hash" "$app/Contents/Info.plist"

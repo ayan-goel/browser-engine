@@ -17,6 +17,17 @@ func controls() throws {
         }
     }
 
+    guard chain.count == 3 else { throw Failure.control }
+    let verified = chain[0].withUnsafeBufferPointer { leaf in
+        chain[1].withUnsafeBufferPointer { issuer in
+            chain[2].withUnsafeBufferPointer { root in
+                adapter_controls(leaf.baseAddress, leaf.count, issuer.baseAddress, issuer.count,
+                                 root.baseAddress, root.count)
+            }
+        }
+    }
+    guard verified else { throw Failure.control }
+
     let expected = chain.map { Data($0) }
     for changed in [
         Array(expected.dropLast()), Array(expected.dropFirst()),

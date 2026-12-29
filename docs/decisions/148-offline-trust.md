@@ -2,6 +2,9 @@
 
 **2026-12-22 · M4 · F03, S04 · Test only, public use blocked**
 
+[ADR 315](315-macos-trust.md) defines the current signed browser policy.
+This record describes the earlier path.
+
 At 20:38 ET Ayan approved the [offline experiment](103-certificate-status.md#proposed-owner-decision)
 only. Keep [public certificate admission](135-status-veto.md) unchanged.
 No system trust evaluation enters the TLS library, browser or broker. No live

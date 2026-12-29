@@ -1,20 +1,8 @@
-//! A fresh worker owns one document. The service's private record must
-//! match the worker's embedded authorities before any page request.
+//! Legacy list checks with supplied fixtures only.
 use super::{Error, PublicIo, drive_with, ipc, serve_with};
 use std::io::{BufRead, Write};
 use std::time::SystemTime;
 use tls::{BrowserTrust, Moment, Trust};
-
-#[cfg(browser_seed)]
-pub(super) fn startup(input: &mut impl BufRead) -> Result<BrowserTrust, ipc::Error> {
-    // Never accept a new set of authorities from the service. Even an
-    // updated record must match the child’s own signed installation.
-    let installed = include_bytes!(env!("BROWSER_SECURITY_DATA"));
-    let bytes = ipc::read(input)?;
-    tls::SecurityState::restore(installed, &bytes)
-        .and_then(|state| state.trust())
-        .map_err(|_| ipc::Error::Certificate)
-}
 
 pub(super) fn serve(
     ids: [u64; 2],

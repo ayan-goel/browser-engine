@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.68.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.69 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1266,7 +1266,19 @@ before public loading. This approval does not open the gate.
   On each candidate path reject listed CCADB certificate
   fingerprints and excluded public keys in the leaf or any intermediate.
   A match can only deny trust. A miss does not establish fresh revocation
-  status or certificate transparency. Keep public loading blocked.
+  status or certificate transparency.
+  For the [signed HTTPS app](docs/decisions/315-macos-trust.md), require
+  both webpki and macOS server trust on every hop, including the exact
+  DNS name and the same chain to a reviewed public root. Check webpki
+  first. Require a successful system evaluation, no explicit exception
+  and positive Apple Certificate Transparency qualification. Disable
+  issuer downloads and revocation network access before evaluation.
+  macOS applies its local revocation policy and cached responses. A
+  fresh positive CRL for every issuer is no longer required in this app.
+  Never fall back to path validation alone. Only the verified broker
+  worker may evaluate public connections. No publisher requests, new
+  network entitlements, account access or changes to system trust.
+  The following evidence profiles remain separate offline checks.
   In the [synthetic issuer check](docs/decisions/112-issuer-status.md)
   only, require one reviewed, signed full CRL for each of two distinct
   issuers. Reject substitutions, clock rollback, unknown or revoked status
@@ -1289,7 +1301,7 @@ before public loading. This approval does not open the gate.
   malformed structures. Give no credit to repeated, future, unknown or
   ineligible entries. It may only veto. Require a log set marked as
   verified and less than seven days from its fetch. Webpki keeps the trust
-  decision. The browser may share immutable issuer status and a pinned log
+  decision. The offline list profile may share immutable issuer status and a pinned log
   snapshot across addresses. Check the requested DNS name, verified path,
   status of every non-anchor, log receipts and clock on every handshake.
   Missing coverage refuses the connection. A page cannot supply the snapshot.
@@ -1315,7 +1327,7 @@ before public loading. This approval does not open the gate.
   The browser verifies signed CRLs with the same algorithm set as certificate
   paths. Require identical inner and outer signature identifiers, including
   parameters. Keep the retired trial restricted to P-256 with SHA-256.
-  In the reusable browser, bind a named Amazon ECDSA 256 list to the
+  In the legacy list profile, bind a named Amazon ECDSA 256 list to the
   exact M01, M02, M03 or M04 issuer certificate and its own signed point.
   Require the same single point on the leaf. No root or indirect issuer
   can use a named list. No URL from the peer selects a download.
@@ -1366,17 +1378,17 @@ before public loading. This approval does not open the gate.
   unsupported structures. Return staging metadata
   only. No fetching, persistence, system trust, browser linkage or change
   to mandatory per-path webpki, revocation and CT checks.
-  The owner permits an offline, test-only Security.framework evaluation
+  Keep the earlier offline, test-only Security.framework evaluation
   as an additional status and CT veto on synthetic or historical public
   certificates. Disable fetching before evaluation. No keychain changes,
-  public connections or production integration.
-  The broker may refresh authenticated security data independently of
+  public connections or integration of that study.
+  In the legacy list profile only, the broker can refresh security data independently of
   page requests. Do not send browsing history or fetch peer-selected URLs.
   Preserve the publisher limits, rollback checks and signed expiry below.
   Reserve each refresh durably before contacting a publisher. An interruption
   consumes the interval. Keep issuer identities bound to the installed set.
   A replacement must cover every issuer and pass the same checks as startup.
-  At the next due renewal the signed browser expands the original Amazon
+  At the next due renewal this profile expands the original Amazon
   Root CA 3 and M01 pair with the installed M02, M03 and M04 certificates.
   Accept all additions together, preserve existing rollback floors and
   record all new floors before use. Never refresh early to add coverage.
@@ -1445,11 +1457,9 @@ before public loading. This approval does not open the gate.
   clock regression or expiry during verification without falling back.
   For a public load, require a wall clock within 90 days after the recorded
   root review. Refuse before any lookup outside that window.
-  On every [public TLS hop](docs/decisions/135-status-veto.md), including
-  redirects, require fresh authenticated revocation status for every
-  non-anchor and authenticated CT for the same verified path at that
-  checked moment. Missing evidence must end the handshake without a
-  session or GET. Keep the broker offline until it receives verified data. Preserve
+  Keep the [positive status requirement](docs/decisions/135-status-veto.md)
+  on the separate signed-list and trial paths. Missing evidence on those
+  paths must end the handshake without a session or GET. Preserve
   the separate controlled Mozilla and explicit fixture policies.
   The public page broker may discard up to four HTTP 103 Early Hints
   blocks containing only Link fields. They never cause a lookup or fetch.
@@ -1917,6 +1927,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.69 | 2026-12-28 | [System trust](docs/progress.md#system-trust) checks public paths in the Mac broker without per-issuer downloads (M4, F03, S01–S04). |
 | 1.68.1 | 2026-12-28 | [Fourth Amazon issuer](docs/progress.md#fourth-amazon-issuer) completes the M01–M04 renewal set (M4, F03, S03–S04). |
 | 1.68 | 2026-12-28 | [Early Hints](docs/progress.md#early-hints) skip inert Link hints without speculative loads or deadline changes (M4, F02–F04). |
 | 1.67.1 | 2026-12-28 | [Issuer renewal](docs/progress.md#issuer-renewal) grows coverage at the next regular update (M4, F03, S03–S04). |

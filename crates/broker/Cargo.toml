@@ -22,7 +22,7 @@ required-features = ["network-child"]
 test = false
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(network_child)", "cfg(browser_seed)", "cfg(trial_evidence)"] }
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(browser_system)", "cfg(network_child)", "cfg(browser_seed)", "cfg(trial_evidence)"] }
 
 [dependencies]
 libc = "0.2.192"

@@ -64,6 +64,14 @@ impl Identity {
         match &self.policy {
             #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
             Policy::Trial(trial) => return trial.admit(self, cert, intermediates),
+            #[cfg(any(test, browser_system))]
+            Policy::System(at, evaluate) => {
+                let path = self.server_path(cert, intermediates, at.unix(), None)?;
+                let rustls_pki_types::ServerName::DnsName(name) = &self.host else {
+                    return Err(Refusal::Name);
+                };
+                return system_path(name.as_ref(), &path, *evaluate);
+            }
             Policy::Browser(data) => return data.admit(self, cert, intermediates),
             Policy::Public(at) => {
                 // No snapshot. Never substitute a list from the peer or the OS.
@@ -118,6 +126,17 @@ impl Identity {
         now: UnixTime,
         revocation: Option<RevocationOptions<'_>>,
     ) -> Result<SubjectPublicKeyInfoDer<'static>, Refusal> {
+        let path = self.server_path(cert, intermediates, now, revocation)?;
+        Ok(path.issuer_spki().into_owned())
+    }
+
+    fn server_path<'p>(
+        &'p self,
+        cert: &'p EndEntityCert<'p>,
+        intermediates: &'p [CertificateDer<'p>],
+        now: UnixTime,
+        revocation: Option<RevocationOptions<'_>>,
+    ) -> Result<VerifiedPath<'p>, Refusal> {
         let path = cert
             .verify_for_usage(
                 PATH_ALGORITHMS,
@@ -131,7 +150,7 @@ impl Identity {
             .map_err(Refusal::Certificate)?;
         cert.verify_is_valid_for_subject_name(&self.host)
             .map_err(|_| Refusal::Name)?;
-        Ok(path.issuer_spki().into_owned())
+        Ok(path)
     }
 
     /// Each rule here may only refuse a path that webpki already built.
@@ -158,4 +177,30 @@ pub(super) fn strict<'a>(
         .with_status_policy(UnknownStatusPolicy::Deny)
         .with_expiration_policy(ExpirationPolicy::Enforce)
         .build())
+}
+
+#[cfg(any(test, browser_system))]
+fn system_path(
+    name: &str,
+    path: &VerifiedPath<'_>,
+    evaluate: super::SystemCheck,
+) -> Result<(), Refusal> {
+    // INVARIANT: Extra peer certificates never select an OS trust root.
+    // Send only the leaf and the intermediates that webpki actually used.
+    let chain: Vec<_> = std::iter::once(path.end_entity().der())
+        .chain(path.intermediate_certificates().map(|cert| cert.der()))
+        .collect();
+    let bytes: Vec<&[u8]> = chain.iter().map(AsRef::as_ref).collect();
+    let denied = || Refusal::Certificate(Error::UnknownIssuer);
+    let root = CertificateDer::from(evaluate(name, &bytes).ok_or_else(denied)?);
+    let chosen = webpki::anchor_from_trusted_cert(&root).map_err(Refusal::Certificate)?;
+    // Both validators enforce their own constraints. A different key or
+    // subject, even in a locally trusted root, cannot authorize this path.
+    let expected = path.anchor();
+    if chosen.subject != expected.subject
+        || chosen.subject_public_key_info != expected.subject_public_key_info
+    {
+        return Err(denied());
+    }
+    Ok(())
 }

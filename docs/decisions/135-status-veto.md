@@ -2,6 +2,9 @@
 
 **2026-12-22 · M4 · F03, S04 · Public use blocked**
 
+[ADR 315](315-macos-trust.md) defines the current signed browser policy.
+This record describes the earlier path.
+
 [ADR 093](093-live-broker.md) selects `Trust::Public(Moment)` on every
 [public hop](../../crates/broker/src/live.rs). Before this change the
 TLS client applied the reviewed roots, path exclusions and checked time

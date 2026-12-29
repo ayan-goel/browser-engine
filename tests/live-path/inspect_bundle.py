@@ -81,6 +81,24 @@ def check_code(role, child, data):
         raise SystemExit(f"{role} socket code")
 
 
+# Only the signed HTTPS worker may evaluate a website. Require the
+# entire API subset, including both the fetch switch and its readback.
+TRUST = {
+    "_SecTrustCreateWithCertificates", "_SecTrustEvaluateWithError",
+    "_SecTrustGetTrustResult", "_SecTrustCopyResult", "_SecTrustCopyCertificateChain",
+    "_SecTrustSetNetworkFetchAllowed", "_SecTrustGetNetworkFetchAllowed",
+    "_SecPolicyCreateSSL", "_SecPolicyCreateRevocation", "_kSecTrustCertificateTransparency",
+}
+
+
+def check_trust(role, identifier, imports):
+    worker = role == "child" and identifier == "local.browser-engine.https"
+    used = {s for s in imports if s.startswith(("_SecTrust", "_SecPolicyCreateRevocation",
+                                                 "_SecPolicyCreateSSL", "_kSecTrust"))}
+    if not imports or used != (TRUST if worker else set()):
+        raise SystemExit(f"{role} unexpected trust imports")
+
+
 def inspect(app, identifier, child, trial):
     table = roles(app, identifier, child, trial)
     programs = {path for path in app.rglob("MacOS/*")}
@@ -98,6 +116,8 @@ def inspect(app, identifier, child, trial):
             infos[role] = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
         # Socket code belongs to one program of one variant and nowhere else.
         check_code(role, child, binary.read_bytes())
+        imports = subprocess.check_output(["nm", "-ju", binary], text=True).splitlines()
+        check_trust(role, identifier, imports)
         linked = subprocess.run(["otool", "-L", binary], check=True, capture_output=True, text=True).stdout
         for line in linked.splitlines()[1:]:
             if not line.strip().startswith(("/usr/lib/", "/System/Library/")) or "WebKit" in line:

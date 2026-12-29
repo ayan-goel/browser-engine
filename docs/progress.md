@@ -3,11 +3,23 @@
 **Current stage** · M1, M2 and M3 passed for the controlled fixtures.
 M2 includes the owner's mixed-scale waiver.
 J1–J3 passed on the isolated worker. M5 still needs S1–S3.
-M4 reached a live HTTPS page. The reusable development app has limited
-issuer coverage. Public scripts and distribution remain disabled.
+M4 reached a live HTTPS page. The development browser checks public
+chains with webpki and macOS. Public scripts and distribution remain disabled.
 
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
+
+## System trust
+
+**2026-12-28 · Revision 1.69 · M4 · F03, S01–S04**
+
+[The network worker](decisions/315-macos-trust.md) checks public sites
+without a per-issuer download. The synthetic TLS exchange accepted the
+matching chain and refused a wrong name, time, issuer, system rejection,
+malformed anchor and substituted anchor. The packaging checks require all
+system verification imports exclusively in the signed network worker.
+Both Linux profiles passed 320 TLS, transport and broker tests. Native
+and public compatibility still need verification.
 
 ## Fourth Amazon issuer
 

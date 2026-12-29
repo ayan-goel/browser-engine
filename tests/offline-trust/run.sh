@@ -39,7 +39,10 @@ plutil -create xml1 "$info"
 plutil -insert CFBundleIdentifier -string "$id" "$info"
 plutil -insert CFBundleExecutable -string Offline "$info"
 plutil -insert CFBundlePackageType -string APPL "$info"
-swiftc -j 1 -warnings-as-errors "$opt" "$CHECKED_FIXTURE" "$src"/*.swift -o "$mac/Offline"
+xcrun clang -std=c11 -Wall -Wextra -Werror -arch arm64 -mmacosx-version-min=14.0 \
+    -c "$src/Adapter.c" -o "$work/adapter.o"
+swiftc -j 1 -warnings-as-errors "$opt" -import-objc-header "$src/Adapter.h" \
+    "$CHECKED_FIXTURE" "$src"/*.swift "$work/adapter.o" -o "$mac/Offline"
 codesign --force --sign - --timestamp=none --options runtime -i "$id" \
     --entitlements crates/platform-macos/Bundle/Browser.entitlements "$app"
 codesign --verify --strict "$app"

@@ -8,6 +8,24 @@ NAME = "local.browser-engine.livepath"
 
 
 class Inspect(unittest.TestCase):
+    def test_system_certificate_checks_are_exclusive_and_complete(self):
+        name = "local.browser-engine.https"
+        ordinary = {"_malloc"}
+        imports = ordinary | bundle.TRUST
+        bundle.check_trust("child", name, imports)
+        for entry in bundle.TRUST:
+            with self.assertRaises(SystemExit):
+                bundle.check_trust("child", name, imports - {entry})
+        for role in ["app", "launcher", "broker", "raster"]:
+            bundle.check_trust(role, name, ordinary)
+            with self.assertRaises(SystemExit):
+                bundle.check_trust(role, name, imports)
+        for bad in ["_SecTrustSetAnchorCertificates", "_SecTrustSetExceptions"]:
+            with self.assertRaises(SystemExit):
+                bundle.check_trust("child", name, imports | {bad})
+        with self.assertRaises(SystemExit):
+            bundle.check_trust("child", NAME, imports)
+
     def test_static_roles_refuse_either_worker_binding(self):
         markers = bundle.inline_payload.MARKERS
         bundle.inline_payload.require_worker(b"".join(markers))

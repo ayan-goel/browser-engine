@@ -2,6 +2,9 @@
 
 **2026-12-28 · M4 · A03, F03, S01–S04**
 
+[ADR 315](315-macos-trust.md) defines the current signed browser policy.
+This record describes the earlier path.
+
 The signed test app reached Amazon’s Root CA 3 page. Ayan wants to open
 the browser and type an ordinary public HTTPS address. This replaces the
 single-use process in [301](301-trial-signing-consent.md) and

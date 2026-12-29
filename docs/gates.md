@@ -298,10 +298,11 @@ are partial. All of the following must hold for the exact candidate.
    Unknown coverage or a material unresolved risk blocks that path. Repeat
    after relevant changes and before activation. Retain F03 and S04.
 
-The Security.framework approval covers an offline experiment only.
-Use synthetic or historical public certificates, disable fetching before
-evaluation and leave the keychain unchanged. No production use, public
-loads or browser update feed. Only the separate [manual trial tool](decisions/160-trial-maintenance.md)
+The [private HTTPS browser](decisions/315-macos-trust.md) requires
+webpki and system SSL server trust with positive CT and local revocation
+checking. Disable both network fetch modes before calling Security.framework.
+Keep the old offline study independent. The following publisher restrictions
+apply to the [manual trial tool](decisions/160-trial-maintenance.md), which
 may retrieve the CRLs of Root CA 3 and one [approved sister issuer](decisions/258-first-load-answers.md#sister-issuers) and Apple CT data with publisher review
 materials. One pre-trial batch per 24 hours except for the
 [single M01 retry](decisions/302-m01-scope.md) of the exact failed reservation. Keep the private

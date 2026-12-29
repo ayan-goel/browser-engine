@@ -16,17 +16,9 @@ private func confirmWorker(_ pid: Int32) -> Bool {
 }
 
 let configured = executable.withUnsafeFileSystemRepresentation { path in
-    #if HTTPS_BROWSER
-    // Only the signed service chooses this sandbox location. No page
-    // address or file-system path travels over the client connection.
-    guard let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
-    else { return false }
-    return library.resolvingSymlinksInPath().withUnsafeFileSystemRepresentation { parent in
-        broker_configure_https(path, parent, confirmWorker)
-    }
-    #else
-    return broker_configure(path, confirmWorker)
-    #endif
+    // The confirmed worker owns the trust decision. The service has
+    // no certificate store to open and no URL-selected maintenance mode.
+    broker_configure(path, confirmWorker)
 }
 guard configured else { exit(1) }
 let service = BrokerService()

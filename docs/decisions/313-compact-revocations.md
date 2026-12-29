@@ -2,6 +2,9 @@
 
 **2026-12-28 · M4 · F03, S03–S04 · Offline evaluation**
 
+[ADR 315](315-macos-trust.md) defines the current signed browser policy.
+This record describes the earlier path.
+
 The December 28 CCADB export listed 2,000 CRL partitions for Google
 WE1 and 128 each for several Let’s Encrypt issuers. Fetching every
 partition daily does not fit the update budget. Fetching just the

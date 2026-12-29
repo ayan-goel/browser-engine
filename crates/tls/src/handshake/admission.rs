@@ -119,3 +119,56 @@ fn one_snapshot_authenticates_independent_tls_sessions() {
         assert_eq!(connect("wrong.test").err(), Some(Error::Name));
     }
 }
+
+#[test]
+fn system_policy_requires_both_checks_for_each_handshake() {
+    use std::sync::OnceLock;
+    static EXPECTED: OnceLock<[Vec<u8>; 3]> = OnceLock::new();
+    let site = crate::certificate::Site::new();
+    let (leaf, issuer, root) = site.peer(NAME);
+    let leaf_der = leaf.cert.der();
+    EXPECTED
+        .set([leaf_der.to_vec(), issuer.to_vec(), root.to_vec()])
+        .unwrap();
+    let moment = |seconds| Moment::check(UNIX_EPOCH + Duration::from_secs(seconds)).unwrap();
+    let at = moment(1_798_848_000);
+    let connect = |name, when, evaluate: crate::certificate::SystemCheck| {
+        exchange_chain(
+            name,
+            vec![leaf_der.clone(), issuer.clone()],
+            &leaf.key_pair,
+            root,
+            Trust::System(when, evaluate),
+        )
+    };
+    let accept = |dns: &str, chain: &[&[u8]]| {
+        let [a, b, anchor] = EXPECTED.get().unwrap();
+        assert_eq!(dns, NAME);
+        assert_eq!(chain, [a.as_slice(), b.as_slice()]);
+        Some(anchor.clone())
+    };
+    connect(NAME, at, accept).unwrap();
+    assert_eq!(
+        connect(NAME, at, |_, _| None).err(),
+        Some(Error::Certificate)
+    );
+    assert_eq!(
+        connect(NAME, at, |_, _| Some(vec![0])).err(),
+        Some(Error::Certificate)
+    );
+    assert_eq!(
+        connect(NAME, at, |_, _| Some(EXPECTED.get().unwrap()[1].clone())).err(),
+        Some(Error::Certificate)
+    );
+    // A bad name or date must stop at webpki even with a willing platform.
+    let never = |_: &str, _: &[&[u8]]| panic!("unverified path reached the system");
+    assert_eq!(connect("wrong.test", at, never).err(), Some(Error::Name));
+    assert_eq!(
+        connect(NAME, moment(1_798_000_000), never).err(),
+        Some(Error::Certificate)
+    );
+    assert_eq!(
+        exchange(NAME, &leaf, root, Trust::System(at, never)).err(),
+        Some(Error::Certificate)
+    );
+}

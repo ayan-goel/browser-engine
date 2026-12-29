@@ -40,6 +40,11 @@ pub const SCHEMES: [u16; 6] = [
     0x0501,
 ];
 
+/// The signed worker supplies this function at build time. It must
+/// evaluate the exact path and return the system-selected anchor DER.
+#[cfg(any(test, browser_system))]
+pub type SystemCheck = fn(&str, &[&[u8]]) -> Option<Vec<u8>>;
+
 /// Select exactly one trust source before any peer bytes arrive.
 pub enum Trust<'a> {
     Explicit(&'a [u8]),
@@ -49,6 +54,8 @@ pub enum Trust<'a> {
     Public(Moment),
     /// Fresh issuer data is shared. Each handshake still authenticates its own host.
     Browser(BrowserTrust),
+    #[cfg(any(test, browser_system))]
+    System(Moment, SystemCheck),
     /// The compiled evidence for one page. INVARIANT: An ordinary build has
     /// no such variant, so nothing there can ask for it (ADR 240).
     #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
@@ -68,6 +75,8 @@ enum Policy {
     Controlled,
     Public(Moment),
     Browser(BrowserTrust),
+    #[cfg(any(test, browser_system))]
+    System(Moment, SystemCheck),
     #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
     Trial(Trial),
 }
@@ -89,6 +98,10 @@ impl Identity {
             }
             Trust::Mozilla => (Cow::Borrowed(roots::mozilla()?), Policy::Controlled),
             Trust::Public(at) => (Cow::Borrowed(roots::mozilla()?), Policy::Public(at)),
+            #[cfg(any(test, browser_system))]
+            Trust::System(at, check) => {
+                (Cow::Borrowed(roots::mozilla()?), Policy::System(at, check))
+            }
             Trust::Browser(data) => {
                 data.check()?;
                 (Cow::Borrowed(roots::mozilla()?), Policy::Browser(data))

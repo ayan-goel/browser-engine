@@ -13,17 +13,22 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 use transport::Exchange;
 
-#[cfg(all(browser_seed, feature = "trial-evidence", trial_evidence))]
-compile_error!("Choose one security data source");
+#[cfg(browser_seed)]
+compile_error!("Legacy startup data is no longer a worker mode");
 
-#[cfg(any(test, browser_seed))]
+#[cfg(all(browser_system, any(trial_evidence, not(network_child))))]
+compile_error!("The system evaluator belongs only to the standalone network worker");
+
+#[cfg(test)]
 mod browser;
 mod lookup;
+#[cfg(browser_system)]
+mod system;
 #[cfg(test)]
 mod tests;
 #[cfg(any(test, all(feature = "trial-evidence", trial_evidence)))]
 mod trial;
-#[cfg(any(test, browser_seed))]
+#[cfg(test)]
 mod update;
 
 /// Printed on a refused launch. The build guard searches finished artifacts
@@ -55,10 +60,7 @@ pub(crate) struct Clocks<'a> {
 
 /// Drive one public hop. Trust is fixed here and never a parameter. A trial
 /// build drops this path, so it cannot load a page outside its scope.
-#[cfg(any(
-    test,
-    not(any(browser_seed, all(feature = "trial-evidence", trial_evidence)))
-))]
+#[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
 pub(crate) fn drive(
     broker: &mut Broker,
     ticket: Ticket,
@@ -67,7 +69,18 @@ pub(crate) fn drive(
 ) -> Outcome {
     // Judge the clock first. A wrong clock must not even cause a lookup.
     let trust = tls::Moment::check(clocks.wall)
-        .map(tls::Trust::Public)
+        .map(|at| {
+            // No runtime selector: only the independently linked Mac worker
+            // can use the system evaluator. Offline builds still fail closed.
+            #[cfg(browser_system)]
+            {
+                tls::Trust::System(at, system::evaluate)
+            }
+            #[cfg(not(browser_system))]
+            {
+                tls::Trust::Public(at)
+            }
+        })
         .map_err(|error| Error::Exchange(transport::Error::Tls(error)));
     drive_with(broker, ticket, clocks, io, trust)
 }
@@ -116,10 +129,7 @@ fn run(
     hop.transfer(stream, exchange, &hello)
 }
 
-#[cfg(any(
-    test,
-    not(any(browser_seed, all(feature = "trial-evidence", trial_evidence)))
-))]
+#[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
 fn serve(
     ids: [u64; 2],
     input: impl BufRead,
@@ -175,17 +185,7 @@ fn admit(args: &[String], limit: impl FnOnce() -> bool) -> Option<[u64; 2]> {
 /// on the command line and everything else over the private pipes.
 pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     let args: Vec<_> = args.collect();
-    #[cfg(browser_seed)]
-    let maintenance = args == ["--security", "1", "1"];
-    #[cfg(not(browser_seed))]
-    let maintenance = false;
-    // A maintenance worker has a separate, fixed launch shape. It still
-    // installs every ordinary limit before it can claim a socket.
-    let ids = if maintenance {
-        ipc::guard::install().then_some([1, 1])
-    } else {
-        admit(&args, ipc::guard::install)
-    };
+    let ids = admit(&args, ipc::guard::install);
     let Some(ids) = ids else {
         eprintln!("{MARK}: start this only from the broker service");
         return ExitCode::FAILURE;
@@ -206,28 +206,7 @@ pub fn main(args: impl Iterator<Item = String>) -> ExitCode {
     let stopped = || poll::hung_up(&stdin);
     let mut sockets = Sockets::new(authority, &stopped);
     let (input, output) = (stdin.lock(), io::stdout().lock());
-    #[cfg(browser_seed)]
-    let served = if maintenance {
-        let roots = include_bytes!(env!("BROWSER_PUBLISHER_ROOTS"));
-        ipc::respond(input, output, |file| {
-            update::fetch(file, roots, &stopped, &mut sockets)
-        })
-    } else {
-        let mut input = input;
-        let Ok(data) = browser::startup(&mut input) else {
-            return ExitCode::FAILURE;
-        };
-        browser::serve(
-            ids,
-            input,
-            output,
-            &stopped,
-            SystemTime::now,
-            Ok(data),
-            &mut sockets,
-        )
-    };
-    #[cfg(not(any(browser_seed, all(feature = "trial-evidence", trial_evidence))))]
+    #[cfg(not(all(feature = "trial-evidence", trial_evidence)))]
     let served = serve(ids, input, output, &stopped, SystemTime::now, &mut sockets);
     #[cfg(all(feature = "trial-evidence", trial_evidence))]
     let served = trial::serve(

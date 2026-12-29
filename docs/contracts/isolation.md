@@ -401,7 +401,17 @@ An empty list has count zero and a null pointer. Free a result using its
 original pointer exactly once, after the last use of any field. Null frees
 are harmless.
 
+## Mac certificate verification
+
+The HTTPS package sends only the normal page request after worker
+confirmation. Its network worker checks each public certificate under
+[ADR 315](../decisions/315-macos-trust.md). It has no maintenance launch
+or security record prefix. The app, service and renderer cannot select
+the trust source or pass a verifier result.
+
 ## Publisher files
+
+The following protocol describes the earlier signed-list build.
 
 The signed broker service starts the pinned worker suspended in a separate
 maintenance mode. Only after confirming its identity may the service send

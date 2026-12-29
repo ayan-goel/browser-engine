@@ -104,8 +104,10 @@ constraints regardless of list order. Exclude the Izenpe.com, emSign Root
 CA - G1 and Firmaprofesional CIF A62634068 keys for all issuance dates.
 Pass the other 109 anchors unchanged to webpki. Refuse any mismatch before
 ClientHello. Keep the in-memory fixture driver on one explicit DER anchor.
-IPC and per-hop controls cannot change the source. Never combine trust
-sources, consult system trust or fall back.
+IPC and per-hop controls cannot change the source. The offline driver
+never consults the system store. The [signed Mac worker](../decisions/315-macos-trust.md)
+requires the selected path to pass both verifiers. Neither may substitute
+for the other.
 
 [ADR 102](../decisions/102-trial-review.md) checks the same retained
 membership on the dormant public path. For all trust sources, require the
@@ -131,7 +133,7 @@ The [Linux reference](../decisions/121-ct-reference.md) checks historical
 SCT signatures in isolation. Keep its library, root file, keys and
 results outside the product.
 
-For [public admission](../decisions/135-status-veto.md), require fresh
+For the [legacy public path](../decisions/135-status-veto.md), require fresh
 authenticated revocation and CT on the selected path at the checked
 moment for every hop. Reject missing evidence at Certificate, after
 path exclusions and name validation. Return the existing certificate

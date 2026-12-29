@@ -24,7 +24,7 @@ fn request(file: SecurityFile) -> Result<[u8; HEADER], Error> {
     Ok(bytes)
 }
 
-#[cfg(any(test, browser_seed))]
+#[cfg(test)]
 pub(crate) fn respond(
     mut input: impl Read,
     mut output: impl Write,
