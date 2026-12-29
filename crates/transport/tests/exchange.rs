@@ -152,3 +152,44 @@ fn cancellation_ends_the_hop_before_delivery() {
         Err(Error::Broker(BrokerError::Stale))
     ));
 }
+
+#[test]
+fn encrypted_hints_never_request_a_preload_or_replace_the_final_message() {
+    let mut peer = Peer::new(false, true);
+    let mut broker = Broker::public();
+    let url = Url::parse(&format!("https://{NAME}/page")).unwrap();
+    let id = broker.navigate(None, Intent::Live, url).unwrap();
+    let ticket = broker.dispatch().unwrap().ticket;
+    let (mut channel, hello) = Exchange::start(
+        &mut broker,
+        ticket,
+        &["93.184.216.34".parse().unwrap()],
+        &peer.root,
+    )
+    .unwrap();
+    peer.deliver(&hello);
+    assert!(request(&mut broker, &mut channel, &mut peer).starts_with("GET /page HTTP/1.1\r\n"));
+    // A hint can straddle records, and its terminating line can share
+    // a record with the next status line. Neither is a response boundary.
+    for bytes in [
+        b"HTTP/1.1 103 Early Hints\r\nLink: </style".as_slice(),
+        b".css>; rel=preload\r\n\r\nHTTP/1.1 200 OK\r\n",
+        b"Content-Type: text/html\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\n\r\n",
+    ] {
+        peer.server.writer().write_all(bytes).unwrap();
+        for record in peer.outgoing() {
+            assert!(channel.feed(&mut broker, &record).unwrap().is_empty());
+        }
+        assert!(broker.dispatch().is_none());
+    }
+    assert_eq!(broker.decoded_bytes(id.document()), Ok(2));
+    peer.server.send_close_notify();
+    for record in peer.outgoing() {
+        peer.deliver(&channel.feed(&mut broker, &record).unwrap());
+    }
+    let Completion::Loaded(result) = channel.eof(&mut broker).unwrap() else {
+        panic!("expected final page");
+    };
+    assert_eq!(result.body, b"ok");
+    assert!(broker.dispatch().is_none());
+}

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.67.1 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
+**Revision 1.68 · 2026-12-28 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1451,6 +1451,11 @@ before public loading. This approval does not open the gate.
   checked moment. Missing evidence must end the handshake without a
   session or GET. Keep the broker offline until it receives verified data. Preserve
   the separate controlled Mozilla and explicit fixture policies.
+  The public page broker may discard up to four HTTP 103 Early Hints
+  blocks containing only Link fields. They never cause a lookup or fetch.
+  Charge all blocks and the final response against the same field, byte
+  and time limits. Require a complete final response before delivery.
+  Keep informational responses disabled for security files and fixtures.
   Prioritize documents, critical CSS then visible images. Bound
   concurrency, deadlines and bodies. Localize subresource failures.
   In controlled broker IPC, distinguish an exhausted HTTP budget from
@@ -1912,6 +1917,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.68 | 2026-12-28 | [Early Hints](docs/progress.md#early-hints) skip inert Link hints without speculative loads or deadline changes (M4, F02–F04). |
 | 1.67.1 | 2026-12-28 | [Issuer renewal](docs/progress.md#issuer-renewal) grows coverage at the next regular update (M4, F03, S03–S04). |
 | 1.67 | 2026-12-28 | [Issuer scope](docs/progress.md#issuer-scope) binds the browser’s three named lists to their own issuer and leaf (M4, F03, S03–S04). |
 | 1.66.3 | 2026-12-28 | [Signed responses](docs/progress.md#signed-responses) bind the complete response to its specific collection and signer (M4, F03, S03–S04). |

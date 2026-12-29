@@ -15,6 +15,10 @@ identity. Accept definite length, chunked or bodyless framing. Cap status, heade
 chunk syntax at 64 KiB combined and 100 header fields. Reject conflicting
 framing, nonempty trailers, truncation and surplus bytes. No socket authority.
 
+**Public responses.** Discard up to four [103 Early Hints](../decisions/314-early-hints.md)
+blocks with only Link fields. The original field count, metadata budget and
+header deadline include all hints. Only final headers can end that deadline.
+
 **Controlled static responses.** After complete framing, admit only status
 200 with a single explicit media type matching the request. Accept HTML
 and CSS with one optional UTF-8 charset, quoted or bare, and PNG, GIF

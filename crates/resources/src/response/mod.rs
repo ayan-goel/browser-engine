@@ -64,6 +64,13 @@ impl ResponseDecoder {
         Self(Ok(Parser::default()))
     }
 
+    pub(crate) fn public_page() -> Self {
+        Self(Ok(Parser {
+            limits: head::Limits::public(),
+            ..Parser::default()
+        }))
+    }
+
     /// Security lists require exact publisher bytes. Refuse encodings,
     /// redirects and excessive sizes before buffering a response body.
     pub fn security_file() -> Self {
@@ -121,6 +128,7 @@ impl ResponseDecoder {
 #[derive(Default)]
 struct Parser {
     security: bool,
+    limits: head::Limits,
     phase: Phase,
     response: Response,
     payload: coding::Payload,
@@ -199,9 +207,12 @@ impl Parser {
         let line = std::str::from_utf8(&self.line).map_err(|_| HttpError::InvalidLine)?;
         match self.phase {
             Phase::Status => {
-                self.response.status = head::status(line)?;
+                self.response.status = self.limits.status(line)?;
                 Ok(Phase::Fields)
             }
+            // Hints are bodyless. Keep waiting for final headers under
+            // the same deadline, metadata budget and request identity.
+            Phase::Fields if line.is_empty() && self.response.status == 103 => Ok(Phase::Status),
             Phase::Fields if line.is_empty() => {
                 let (phase, coding) = head::framing(&self.response)?;
                 if self.security {
@@ -211,7 +222,7 @@ impl Parser {
                 Ok(phase)
             }
             Phase::Fields => {
-                head::field(line, &mut self.response.headers)?;
+                self.limits.field(line, &mut self.response)?;
                 Ok(Phase::Fields)
             }
             Phase::Size if self.security => {

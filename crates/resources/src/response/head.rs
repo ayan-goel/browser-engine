@@ -1,34 +1,63 @@
 use super::{BODY_LIMIT, HttpError, Phase, Response, coding::Coding};
 
-pub(super) fn status(line: &str) -> Result<u16, HttpError> {
-    let (code, reason) = line
-        .strip_prefix("HTTP/1.1 ")
-        .and_then(|rest| rest.split_once(' '))
-        .ok_or(HttpError::InvalidStatus)?;
-    // Informational messages and protocol switches need a different lifecycle.
-    if code.len() != 3 || !code.bytes().all(|b| b.is_ascii_digit()) || !valid_text(reason) {
-        return Err(HttpError::InvalidStatus);
-    }
-    code.parse()
-        .ok()
-        .filter(|code| (200..=599).contains(code))
-        .ok_or(HttpError::InvalidStatus)
+#[derive(Default)]
+pub(super) struct Limits {
+    hints_left: u8,
+    fields: usize,
 }
 
-pub(super) fn field(line: &str, fields: &mut Vec<(String, String)>) -> Result<(), HttpError> {
-    // The byte ceiling alone would still permit thousands of tiny allocations.
-    if fields.len() == 100 {
-        return Err(HttpError::FieldLimit);
+impl Limits {
+    pub(super) fn public() -> Self {
+        // Bound even empty hint blocks independently of the byte ceiling.
+        Self {
+            hints_left: 4,
+            fields: 0,
+        }
     }
-    let (name, value) = line.split_once(':').ok_or(HttpError::InvalidHeader)?;
-    if name.is_empty() || !name.bytes().all(token) || !valid_text(value) {
-        return Err(HttpError::InvalidHeader);
+
+    pub(super) fn status(&mut self, line: &str) -> Result<u16, HttpError> {
+        let (code, reason) = line
+            .strip_prefix("HTTP/1.1 ")
+            .and_then(|rest| rest.split_once(' '))
+            .ok_or(HttpError::InvalidStatus)?;
+        if code.len() != 3 || !code.bytes().all(|b| b.is_ascii_digit()) || !valid_text(reason) {
+            return Err(HttpError::InvalidStatus);
+        }
+        match code.parse() {
+            Ok(103) if self.hints_left > 0 => {
+                self.hints_left -= 1;
+                Ok(103)
+            }
+            Ok(status @ 200..=599) => Ok(status),
+            _ => Err(HttpError::InvalidStatus),
+        }
     }
-    fields.push((
-        name.to_ascii_lowercase(),
-        value.trim_matches([' ', '\t']).into(),
-    ));
-    Ok(())
+
+    pub(super) fn field(&mut self, line: &str, response: &mut Response) -> Result<(), HttpError> {
+        // Count discarded hint fields too. Fragmentation and informational
+        // blocks must never buy another hundred fields.
+        if self.fields == 100 {
+            return Err(HttpError::FieldLimit);
+        }
+        self.fields += 1;
+        let (name, value) = line.split_once(':').ok_or(HttpError::InvalidHeader)?;
+        if name.is_empty() || !name.bytes().all(token) || !valid_text(value) {
+            return Err(HttpError::InvalidHeader);
+        }
+        if response.status == 103 {
+            // No hint can set framing, policy, state or a fetch destination.
+            // Drop Link here so even a final redirect cannot inherit it.
+            return name
+                .eq_ignore_ascii_case("link")
+                .then_some(())
+                .ok_or(HttpError::InvalidHeader);
+        }
+        response.headers.push((
+            name.to_ascii_lowercase(),
+            value.trim_matches([' ', '\t']).into(),
+        ));
+        Ok(())
+    }
 }
 
 pub(super) fn token(byte: u8) -> bool {

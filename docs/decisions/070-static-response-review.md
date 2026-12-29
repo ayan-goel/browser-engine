@@ -6,6 +6,9 @@ Keep public loading blocked. This review covers the [classifier](../../crates/re
 and traces its inputs and consumers. The [broker tests](../../crates/resources/tests/broker/response_policy.rs)
 use supplied bytes. The standards linked below were consulted on the review date.
 
+[ADR 314](314-early-hints.md) later permits inert Link-only 103 blocks
+for public page requests. This controlled review remains unchanged.
+
 ## Response decisions
 
 - [Fetch statuses](https://fetch.spec.whatwg.org/#ok-status) include more

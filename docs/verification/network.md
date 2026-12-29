@@ -125,6 +125,11 @@ bytes stay charged and the next UTF-8 sheet succeeds. See the
 [review limits](../decisions/070-static-response-review.md#remaining-blockers).
 Repeat the package tests in release mode as described below.
 
+Run `cargo test --offline --locked -p resources --test early_hints` and
+`cargo test --offline --locked -p transport --test exchange`. Require
+[every split](../../crates/resources/tests/early_hints.rs) and an encrypted
+chunked reply to deliver only the final body. No preload may be dispatched.
+
 ### Decoded body budgets
 
 Run `cargo test --locked --offline -p resources --lib --test decoded`.

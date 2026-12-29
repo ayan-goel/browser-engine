@@ -294,6 +294,7 @@
 | [311 · Reusable HTTPS](311-reusable-https.md) | Product direction | M4, A03, F03, S01–S04, shared issuer data and independent site verification |
 | [312 · Wide pages](312-wide-pages.md) | M4 | R03–R05, B01, S02–S03, horizontal movement with unchanged zoom and frame limits |
 | [313 · Compact revocation data](313-compact-revocations.md) | Offline evaluation | M4, F03, S03–S04, Mozilla content signatures and complete filter sets |
+| [314 · Early Hints](314-early-hints.md) | Public pages | M4, F02–F04, inert HTTP 103 blocks before final headers |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

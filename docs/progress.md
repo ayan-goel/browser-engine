@@ -9,6 +9,18 @@ issuer coverage. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Early Hints
+
+**2026-12-28 · Revision 1.68 · M4 · F02–F04**
+
+A 103 before a valid page produced an invalid-status error. The public
+broker now discards [Link hints](decisions/314-early-hints.md) without
+speculative requests. Five offline cases passed across every split,
+including final policy enforcement, cancellation and cumulative limits.
+The encrypted test split hints across TLS records and delivered only
+the final chunked body. Both profiles passed 127 resource and transport
+tests. Live server behavior remains untested.
+
 ## Issuer renewal
 
 **2026-12-28 · Revision 1.67.1 · M4 · F03, S03–S04**

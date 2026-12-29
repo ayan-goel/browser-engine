@@ -105,7 +105,10 @@ impl Broker {
         // same ticket with only a subset of the original answer set.
         match result {
             Ok(pinned) => {
-                self.active[index].decoder = Some(ResponseDecoder::new());
+                self.active[index].decoder = Some(match self.mode {
+                    Mode::Controlled => ResponseDecoder::new(),
+                    Mode::Public => ResponseDecoder::public_page(),
+                });
                 Ok(pinned)
             }
             Err(error) => {
