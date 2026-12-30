@@ -1,9 +1,10 @@
 //! Darwin limits apply to the disposable process, never the trusted driver.
 
-pub(super) fn install() -> bool {
+/// The hard ceiling on CPU seconds comes from the caller's own contract.
+pub(super) fn install(seconds: libc::rlim_t) -> bool {
     // Pipes carry all legitimate output. Forbid growing even a new file
     // in the shared sandbox container. Empty names can still persist.
-    restrict(libc::RLIMIT_FSIZE, 0) && restrict(libc::RLIMIT_CPU, 3)
+    restrict(libc::RLIMIT_FSIZE, 0) && restrict(libc::RLIMIT_CPU, seconds)
 }
 
 #[allow(unsafe_code)]

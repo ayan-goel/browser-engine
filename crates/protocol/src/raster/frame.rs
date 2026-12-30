@@ -1,9 +1,10 @@
-use super::hits::{self, HitRegion, MAX_HIT_BYTES};
+use super::hits::{self, HitRegion};
 use super::{VERSION, opaque, pixel_bytes, word};
 use crate::wire::read_exact_message;
-use crate::{Error, Failure, Operation};
+use crate::{Error, Failure, Grammar, Operation};
 use std::io::{Read, Write};
 
+const MAX_HIT_BYTES: usize = Grammar::Fixture.hit_bytes();
 const FRAME: u8 = 2;
 const DOCUMENT_ERROR: u8 = 3;
 const LAYOUT_ERROR: u8 = 4;
@@ -17,7 +18,7 @@ pub struct RasterFrame {
 }
 
 impl RasterFrame {
-    pub const MAX_HITS: usize = hits::MAX_HITS;
+    pub const MAX_HITS: usize = Grammar::Fixture.hits();
 
     /// Return an untrusted reference at a viewport pixel, never a grant.
     pub fn hit_test(&self, x: u16, y: u16) -> Option<&str> {
@@ -29,7 +30,7 @@ impl RasterFrame {
             return Err(Error::Limit);
         }
         opaque(&self.rgba)?;
-        let hits = hits::encode(hits::Targets::Fixture, &self.hits, self.width, self.height)?;
+        let hits = hits::encode(Grammar::Fixture, &self.hits, self.width, self.height)?;
         output.write_all(&id.header(VERSION, FRAME, 4 + self.rgba.len() + hits.len()))?;
         output.write_all(&self.width.to_le_bytes())?;
         output.write_all(&self.height.to_le_bytes())?;
@@ -89,7 +90,7 @@ impl RasterFrame {
         input.read_exact(&mut rgba)?;
         read_exact_message(input, bytes)?;
         opaque(&rgba)?;
-        let hits = hits::decode(hits::Targets::Fixture, bytes, width, height)?;
+        let hits = hits::decode(Grammar::Fixture, bytes, width, height)?;
         Ok(Self {
             width,
             height,

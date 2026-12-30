@@ -4,6 +4,7 @@
 mod address;
 pub mod broker;
 mod csp;
+pub use csp::Policies;
 pub mod dns;
 mod origin;
 mod policy;
@@ -26,14 +27,15 @@ pub mod page {
     /// permission to offer search. The renderer sees only bits zero and one.
     pub const SEARCH: u8 = 0x40;
 
-    /// The document alone.
-    pub const HTML: usize = 64 * 1024;
-    /// One stylesheet. The renderer charges all sheets of a page together
-    /// against the same number.
-    pub const SHEET: usize = 64 * 1024;
+    /// The document alone, as UTF-8.
+    pub const HTML: usize = 2 << 20;
+    /// All stylesheets of a page together, so also any one of them.
+    pub const SHEET: usize = 2 << 20;
     /// Every delivered body. The renderer's packet also holds names and
     /// headers, so it can still refuse the last part of a full page.
-    pub const PACKET: usize = 1024 * 1024;
+    pub const PACKET: usize = 12 << 20;
+    /// One reference, in the document's own spelling.
+    pub const NAME: usize = 2048;
 }
 
 /// The same address policy as literals and answers, for a connector that

@@ -185,10 +185,11 @@ fn deliver(
 
 fn verify_get(memory: &Memory, authority: &str, path: &str) {
     assert_eq!(memory.server_name.as_deref(), Some("fixture.test"));
-    let expected = format!(
-        "GET {path} HTTP/1.1\r\nHost: {authority}\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
-    );
-    assert!(memory.request == expected.as_bytes());
+    // The public rules add the same few fields to every request.
+    let request = std::str::from_utf8(&memory.request).unwrap();
+    assert!(request.starts_with(&format!("GET {path} HTTP/1.1\r\nHost: {authority}\r\n")));
+    assert!(request.ends_with("Connection: close\r\n\r\n"));
+    assert!(!request.contains("Cookie") && !request.contains("Referer"));
     // Invalid framing can retire the exchange before the TLS close.
     if path != "/protocol" {
         assert!(memory.closed);

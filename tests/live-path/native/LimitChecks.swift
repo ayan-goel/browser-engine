@@ -14,12 +14,12 @@ final class LimitChecks: LiveCase {
         // One picture past 1 MiB, then one past what the page has left.
         try await parts("/broad", "Broad", ["broad.png", "logo.png"])
         try require(try shows([0xee, 0xb2, 0x8b]), "the picture after an oversized one is missing")
-        try await parts("/brim", "Brim", ["brim.png", "logo.png"])
+        try await parts("/brim", "Brim", ["half.png", "brim.png", "logo.png"])
         try require(try !shows([0xee, 0xb2, 0x8b]), "a picture past the page total")
         // 64 parts, the most that one page may ask for.
-        try await parts("/crowd", "Crowd", (0..<64).map { "\($0).png" })
+        try await parts("/crowd", "Crowd", (0..<128).map { "\($0).png" })
         // The page shows a 65th picture's place and asks for nothing more.
-        try await parts("/crush", "Crowd", (0..<64).map { "\($0).png" })
+        try await parts("/crush", "Crowd", (0..<128).map { "\($0).png" })
         try await load("/")
         try require(hub.unclean == 0, "a child ended badly")
         host.window.close()

@@ -13,6 +13,8 @@ use std::sync::atomic::AtomicBool;
 mod tests;
 
 const LOST: u32 = 10;
+/// As many parts as `Channel.swift` admits.
+const PARTS: u64 = 128;
 const MAX_OUTPUT: usize = 8192 + page::PACKET;
 static POOL: OnceLock<Pool> = OnceLock::new();
 
@@ -68,7 +70,7 @@ impl Document {
         budget: Budget<'_>,
         output: &mut [u8],
     ) -> Result<ResultFields, Error> {
-        if self.failed_cleanup || op != self.next || op > 65 || name.is_empty() {
+        if self.failed_cleanup || op != self.next || op > PARTS + 1 || name.is_empty() {
             return Err(Error::Stale);
         }
         let kind = match (op, role) {
@@ -100,6 +102,7 @@ impl Document {
                 MediaType::Png => 3,
                 MediaType::Jpeg => 4,
                 MediaType::Gif => 5,
+                MediaType::Svg => 6,
             },
             style_blocks: if kind.is_none() {
                 self.client.style_blocks(self.id)?
@@ -159,7 +162,7 @@ unsafe extern "C" fn broker_exchange(
     context: *mut c_void,
 ) -> ResultFields {
     let lost = ResultFields::failure(&Error::Malformed);
-    let cap = if role == 0 { 8192 } else { 256 };
+    let cap = if role == 0 { 8192 } else { page::NAME };
     if owner.is_null() || name.is_null() || output.is_null() || !(1..=cap).contains(&length) {
         return lost;
     }

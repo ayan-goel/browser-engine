@@ -29,14 +29,7 @@ fn public_cache_diagnostics_are_inert_and_cannot_extend_policy() {
         Err(BrokerError::Forbidden)
     );
     assert!(broker.dispatch().is_none());
-    for field in [
-        "CF-Unknown: value",
-        "Cache-Status-Policy: allow",
-        "Content-Disposition: attachment",
-        "Content-Length: 1",
-        "Location: /redirect",
-        "Required-Policy: feature",
-    ] {
+    for field in ["Content-Disposition: attachment", "Content-Length: 2"] {
         assert!(open(&format!("{all}\r\n{field}")).is_err());
     }
 }

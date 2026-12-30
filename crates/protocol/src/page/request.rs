@@ -1,10 +1,7 @@
 use super::{Tag, VERSION, Window};
-use crate::raster::{
-    records::{self, MAX_REQUEST},
-    take,
-};
+use crate::raster::{records, take};
 use crate::wire::read_exact_message;
-use crate::{Error, Operation, Resource};
+use crate::{Error, Grammar, Operation, Resource};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
 
@@ -37,7 +34,7 @@ impl PageRequest {
         }
     }
 
-    pub const MAX_HTML: usize = 64 * 1024;
+    pub const MAX_HTML: usize = resources::page::HTML;
 
     pub(crate) fn payload_len(&self) -> Result<usize, Error> {
         self.window.pixel_bytes()?;
@@ -45,7 +42,7 @@ impl PageRequest {
         if self.html.len() > Self::MAX_HTML {
             return Err(Error::Limit);
         }
-        records::size(PREFIX + self.html.len(), &self.resources)
+        records::size(Grammar::Page, PREFIX + self.html.len(), &self.resources)
     }
 
     pub fn write(&self, output: impl Write, id: Operation) -> Result<(), Error> {
@@ -75,7 +72,7 @@ impl PageRequest {
         if tag != role {
             return Err(Error::Unauthorized);
         }
-        if size > MAX_REQUEST {
+        if size > Grammar::Page.packet() {
             return Err(Error::Limit);
         }
         let mut packet = vec![0; size];
@@ -95,7 +92,7 @@ impl PageRequest {
             return Err(Error::Limit);
         }
         let html = take(&mut data, length as usize)?;
-        let resources = records::read(data)?;
+        let resources = records::read(Grammar::Page, data)?;
         Ok(Self {
             window,
             style_blocks,

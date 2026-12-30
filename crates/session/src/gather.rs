@@ -35,14 +35,15 @@ impl Gather {
     pub fn start(
         tab: u64,
         document: u64,
-        requested: &Url,
         viewport: Viewport,
         page: Received,
         renders: Counter,
     ) -> Result<(Self, Effect), Reason> {
-        // The broker decides this first. Checking again here means a broken
-        // broker cannot place one site's bytes under another's address.
-        if page.final_url.origin() != requested.origin() || page.final_url.fragment().is_some() {
+        // The broker service follows moves between origins with a fresh child
+        // for each, so the last address names the peer that sent these bytes.
+        if Get::public_document(page.final_url.clone()).is_err()
+            || page.final_url.fragment().is_some()
+        {
             return Err(Reason::Unavailable);
         }
         if page.media != MediaType::Html {
@@ -134,7 +135,7 @@ impl Gather {
         let reason = match result {
             Ok(part)
                 if part.style_blocks != 0
-                    || part.final_url.origin() != self.base.origin()
+                    || Get::public_document(part.final_url.clone()).is_err()
                     || part.final_url.fragment().is_some() =>
             {
                 return Err(Reason::Unavailable);
@@ -170,7 +171,7 @@ impl Gather {
             let role = self.role();
             // Refuse a bad join here. The broker would refuse it before
             // sending and its sequence would no longer match this one.
-            let allowed = Get::document(self.base.clone())
+            let allowed = Get::public_document(self.base.clone())
                 .and_then(|page| page.subresource(role, &name))
                 .is_ok();
             if !allowed {

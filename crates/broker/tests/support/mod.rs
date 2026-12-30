@@ -34,7 +34,7 @@ pub enum Fault {
     CancelConnect,
     CancelRead,
     CancelWrite,
-    CancelEof,
+    CancelAnswer,
     Delay(Duration),
     NoProgress,
     Truncate,
@@ -59,7 +59,8 @@ pub struct Memory {
     pub request: Vec<u8>,
     pub server_name: Option<String>,
     pub closed: bool,
-    pub eof_delay: Duration,
+    /// Passes while the first bytes after the request are on their way.
+    pub answer_delay: Duration,
     pub response: Vec<u8>,
     pub stream_dropped: bool,
 }

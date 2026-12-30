@@ -168,7 +168,7 @@ fn no_result_survives_a_replacement_or_precedes_final_html() {
         .navigate(None, Intent::Live, url())
         .unwrap()
         .document();
-    assert!(answer(&mut broker, 200, "Content-Type: text/plain").is_err());
+    assert!(answer(&mut broker, 200, "Content-Type: application/zip").is_err());
     assert_eq!(broker.inline_script_policy(fourth), Err(BrokerError::Stale));
 }
 

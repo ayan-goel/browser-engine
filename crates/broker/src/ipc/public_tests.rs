@@ -12,6 +12,7 @@ use std::time::Duration;
 
 const PAGE: &str = "https://docs.example.org/read?v=3";
 const HTML: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 2\r\n\r\nok";
+const GIF: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: image/gif\r\nContent-Length: 6\r\n\r\nGIF89a";
 const CSS: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: text/css\r\nContent-Length: 1\r\n\r\nx";
 
 fn doc() -> Id {
@@ -54,11 +55,22 @@ fn any_named_origin_loads_with_its_query_and_binds_later_references() {
     let mut seen = vec![];
     serve_public(7, 11, &input[..], &mut output, |broker, work, _| {
         seen.push(work.url.as_str().to_owned());
-        let response = if work.kind.is_none() { HTML } else { CSS };
+        let response = match work.kind {
+            None => HTML,
+            Some(Style) => CSS,
+            Some(Image) => GIF,
+        };
         answer(broker, &work, response)
     })
     .unwrap();
-    assert_eq!(seen, [PAGE, "https://docs.example.org/a.css?v=9"]);
+    assert_eq!(
+        seen,
+        [
+            PAGE,
+            "https://docs.example.org/a.css?v=9",
+            "https://example.org/x.png"
+        ]
+    );
     let origin = Url::parse(PAGE).unwrap();
     let mut replies = &output[..];
     let page = doc()
@@ -72,13 +84,12 @@ fn any_named_origin_loads_with_its_query_and_binds_later_references() {
         .read_reply(&mut replies, Some(Style), TOTAL, origin.origin())
         .unwrap();
     assert_eq!(part.final_url.request_target(), "/a.css?v=9");
-    assert_eq!(
-        foreign
-            .read_reply(&mut replies, Some(Image), TOTAL, origin.origin())
-            .err(),
-        Some(Error::Policy)
-    );
-    // The host rejects the same bytes for any other expected origin.
+    // A part names no base, so it may come from another public host.
+    let picture = foreign
+        .read_reply(&mut replies, Some(Image), TOTAL, origin.origin())
+        .unwrap();
+    assert_eq!(picture.final_url.origin().host(), "example.org");
+    // The host rejects a document from any other expected origin.
     let other = Url::parse("https://example.org/").unwrap();
     assert_eq!(
         doc()
@@ -86,6 +97,43 @@ fn any_named_origin_loads_with_its_query_and_binds_later_references() {
             .err(),
         Some(Error::Malformed)
     );
+}
+
+#[test]
+fn a_move_names_one_other_public_origin_and_nothing_else() {
+    let origin = Url::parse(PAGE).unwrap();
+    let mut input = vec![];
+    doc().write_request(&mut input, None, PAGE).unwrap();
+    let mut output = vec![];
+    serve_public(7, 11, &input[..], &mut output, |broker, work, _| {
+        let away = b"HTTP/1.1 302 Found\r\nLocation: http://other.test/a?b\r\n\r\n";
+        answer(broker, &work, away)
+    })
+    .unwrap();
+    let expected = Url::parse("https://other.test/a?b").unwrap();
+    assert_eq!(
+        doc()
+            .read_reply(&output[..], None, TOTAL, origin.origin())
+            .err(),
+        Some(Error::Moved(expected))
+    );
+    // A broken child cannot name its own origin, a private host or a part.
+    for name in [
+        PAGE,
+        "https://10.0.0.1/",
+        "https://93.184.216.34/",
+        "http://a.test/",
+    ] {
+        let mut forged = doc().header(0x40 | 26, name.len()).to_vec();
+        forged.extend(name.as_bytes());
+        let result = doc().read_reply(&forged[..], None, TOTAL, origin.origin());
+        assert_eq!(result.err(), Some(Error::Malformed), "{name}");
+    }
+    let sheet = doc().next().unwrap();
+    let mut forged = sheet.header(0x80 | 26, 20).to_vec();
+    forged.extend(b"https://other.test/a");
+    let result = sheet.read_reply(&forged[..], Some(Style), TOTAL, origin.origin());
+    assert_eq!(result.err(), Some(Error::Malformed));
 }
 
 #[test]

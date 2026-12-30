@@ -93,6 +93,7 @@ pub(super) unsafe fn receipt(
         MediaType::Png => 3,
         MediaType::Jpeg => 4,
         MediaType::Gif => 5,
+        MediaType::Svg => 6,
     });
     if let Some(delivery) = &delivery {
         let ids = [delivery.tab, delivery.document, delivery.sequence];

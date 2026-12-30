@@ -1,9 +1,9 @@
-use crate::{Failure, HitRegion, RasterFrame, Scale, Window, raster::hits::Targets};
+use crate::{Failure, Grammar, HitRegion, Scale, Window};
 use engine::layout::Scene;
 
 /// Every visible item, as v2 has always reported them.
 pub(super) fn all(scene: &Scene, window: Window) -> Result<Vec<HitRegion>, Failure> {
-    collect(scene, window, Scale::ONE, Targets::Fixture, |_, _| true)
+    collect(scene, window, Scale::ONE, Grammar::Fixture, |_, _| true)
 }
 
 /// Keep an inert region only where it covers an earlier link. Elsewhere a
@@ -13,7 +13,7 @@ pub(super) fn blocking(
     window: Window,
     scale: Scale,
 ) -> Result<Vec<HitRegion>, Failure> {
-    collect(scene, window, scale, Targets::Page, |earlier, hit| {
+    collect(scene, window, scale, Grammar::Page, |earlier, hit| {
         hit.target.is_some()
             || earlier.iter().any(|link| {
                 link.target.is_some()
@@ -29,7 +29,7 @@ fn collect(
     scene: &Scene,
     window: Window,
     scale: Scale,
-    targets: Targets,
+    targets: Grammar,
     keep: impl Fn(&[HitRegion], &HitRegion) -> bool,
 ) -> Result<Vec<HitRegion>, Failure> {
     // Intersect the item clip first. Rounding each half-open edge this way
@@ -41,7 +41,11 @@ fn collect(
     let start = f64::from(window.offset);
     let row =
         |v: f64| ((v * scale - 0.5).ceil() - start).clamp(0., f64::from(window.height)) as u16;
-    let mut hits: Vec<HitRegion> = Vec::new();
+    let mut hits = Hits {
+        targets,
+        list: vec![],
+        bytes: 0,
+    };
     for item in &scene.items {
         // A shadow sits behind its box and outside it, but takes no hit.
         if item.paint.inert() {
@@ -58,7 +62,7 @@ fn collect(
         let target = item
             .link
             .and_then(|index| scene.links.get(index))
-            .filter(|value| targets.accepts(value))
+            .filter(|value| targets.names_target(value))
             .cloned();
         if !item.paint.curved() {
             let hit = HitRegion {
@@ -68,8 +72,8 @@ fn collect(
                 bottom,
                 target,
             };
-            if keep(&hits, &hit) {
-                push(&mut hits, hit)?;
+            if keep(&hits.list, &hit) && !hits.push(hit)? {
+                return Ok(hits.list);
             }
             continue;
         }
@@ -88,11 +92,10 @@ fn collect(
                     continue;
                 }
                 if let Some(i) = *slot
-                    && hits[i].bottom == y
-                    && hits[i].left == a
-                    && hits[i].right == b
+                    && let hit = &mut hits.list[i]
+                    && (hit.bottom, hit.left, hit.right) == (y, a, b)
                 {
-                    hits[i].bottom += 1;
+                    hit.bottom += 1;
                     continue;
                 }
                 let hit = HitRegion {
@@ -102,22 +105,42 @@ fn collect(
                     bottom: y + 1,
                     target: target.clone(),
                 };
-                if keep(&hits, &hit) {
-                    *slot = Some(hits.len());
-                    push(&mut hits, hit)?;
+                if keep(&hits.list, &hit) {
+                    *slot = Some(hits.list.len());
+                    if !hits.push(hit)? {
+                        return Ok(hits.list);
+                    }
                 }
             }
         }
     }
-    Ok(hits)
+    Ok(hits.list)
 }
 
-fn push(hits: &mut Vec<HitRegion>, hit: HitRegion) -> Result<(), Failure> {
-    // A curved item can require multiple records. Refuse the entire
-    // frame on overflow rather than dropping a link or its blocker.
-    if hits.len() == RasterFrame::MAX_HITS {
-        return Err(Failure::Layout);
+/// Collected regions and what they cost on the wire, names included.
+struct Hits {
+    targets: Grammar,
+    list: Vec<HitRegion>,
+    bytes: usize,
+}
+
+impl Hits {
+    /// False once the frame can hold no more.
+    fn push(&mut self, hit: HitRegion) -> Result<bool, Failure> {
+        let bytes = self.bytes + 10 + hit.target.as_ref().map_or(0, String::len);
+        let fits = self.list.len() < self.targets.hits()
+            && (self.targets == Grammar::Fixture || bytes <= self.targets.hit_bytes());
+        if fits {
+            self.bytes = bytes;
+            self.list.push(hit);
+            return Ok(true);
+        }
+        match self.targets {
+            // A curved item can require multiple records. Refuse the entire
+            // fixture on overflow rather than dropping a link or its blocker.
+            Grammar::Fixture => Err(Failure::Layout),
+            // Drawing a crowded page with fewer links beats drawing nothing.
+            Grammar::Page => Ok(false),
+        }
     }
-    hits.push(hit);
-    Ok(())
 }

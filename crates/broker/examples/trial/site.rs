@@ -11,8 +11,8 @@ pub const LOGO: &[u8] = include_bytes!("../../../../tests/live-path/fixture/logo
 const HEAVY: usize = resources::page::HTML + 1;
 
 const FOREIGN: &[u8] = b"<title>Foreign parts</title>\
-    <link rel=stylesheet href=https://other.test/a.css><link rel=stylesheet href=moved.css>\
-    <p>Only the logo belongs here<img src=//other.test/b.png><img src=http://fixture.test/c.png>\
+    <link rel=stylesheet href=https://10.0.0.1/a.css><link rel=stylesheet href=moved.css>\
+    <p>Only the logo belongs here<img src=//printer.local/b.png><img src=ftp://fixture.test/c.png>\
     <img src=logo.png>";
 /// One wide translucent gradient. Its pixels are mixed one by one, which a
 /// plain frame can afford and a dense one cannot.
@@ -90,7 +90,7 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
         ]),
         "/foreign" => Some(vec![
             page("/foreign", Html(FOREIGN)),
-            part("/moved.css", Style, Redirect("https://other.test/a.css")),
+            part("/moved.css", Style, Redirect("https://10.0.0.1/a.css")),
             logo,
         ]),
         "/held" => Some(vec![
@@ -116,16 +116,15 @@ pub fn plan(first: &str) -> Option<Vec<Step>> {
             ];
             Some(steps.map(|(from, to)| page(from, Redirect(to))).to_vec())
         }
-        "/away" => alone("/away", Redirect("https://other.test/")),
-        "/plain" => alone("/plain", Redirect("http://fixture.test/")),
+        "/away" => alone("/away", Redirect("https://10.0.0.1/")),
+        "/plain" => alone("/plain", Redirect("ftp://fixture.test/")),
         "/private" => alone("/private", PrivateAnswer),
         "/peer" => alone("/peer", OtherPeer),
         "/certificate" => alone("/certificate", Certificate),
         "/expired" => alone("/expired", Expired),
         "/large" => alone("/large", Padded("text/html", b"", HEAVY)),
-        "/refresh" => alone("/refresh", Fields("Refresh: 0; url=/")),
-        "/unknown" => alone("/unknown", Fields("Fixture-Policy: none")),
-        "/partial" => alone("/partial", Fields("Content-Range: bytes 0-0/9")),
+        "/download" => alone("/download", Fields("Content-Disposition: attachment")),
+        "/archive" => alone("/archive", Padded("application/zip", b"PK", 9)),
         "/status" => alone("/status", Status(503)),
         "/trickle" => alone("/trickle", Trickle),
         "/hold" => alone("/hold", Hold),

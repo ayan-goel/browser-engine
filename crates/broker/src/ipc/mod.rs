@@ -103,6 +103,9 @@ pub enum Error {
     /// HTTP 404, retained for callers that omit missing images.
     Missing,
     HttpStatus(u16),
+    /// The document redirects to another origin. This child is finished and
+    /// has not contacted it.
+    Moved(Url),
     Certificate,
     /// The name has no usable address.
     Dns,

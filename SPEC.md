@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.74 · 2026-12-29 · One Rust engine on Apple Silicon macOS**
+**Revision 1.75 · 2026-12-30 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1498,8 +1498,15 @@ even if a redirect removes its query.
   on the separate signed-list and trial paths. Missing evidence on those
   paths must end the handshake without a session or GET. Preserve
   the separate controlled Mozilla and explicit fixture policies.
+  Each document stays on one origin in its own network worker. Open a
+  redirect to another origin as a fresh worker, at most six times. Sheets and
+  images may name other public HTTPS hosts under the page's policy and the
+  same checks on every hop. Upgrade `http` references and never send in the
+  clear. Accept a message at its own HTTP boundary inside authenticated
+  records. Convert declared UTF-16 and Windows-1252 text to UTF-8 in the
+  worker. See [ordinary sites](docs/decisions/318-ordinary-sites.md).
   The public page broker may discard up to four HTTP 103 Early Hints
-  blocks containing only Link fields. They never cause a lookup or fetch.
+  blocks. They never cause a lookup or fetch.
   Charge all blocks and the final response against the same field, byte
   and time limits. Require a complete final response before delivery.
   Keep informational responses disabled for security files and fixtures.
@@ -1515,17 +1522,18 @@ even if a redirect removes its query.
   Block unsupported required policies. Omit linked sheets whose integrity
   metadata cannot be verified.
   Preserve bounded cache-busting queries on path-relative and root-relative
-  stylesheets and images from discovery through the final raster. Keep the
-  original 256-byte combined limit, require a nonempty local path and never
-  resolve a query as a filename. Strip queries from omission messages.
+  stylesheets and images from discovery through the final raster. Limit a public
+  reference to 2,048 bytes and a fixture's to 256. Never resolve a query as a
+  filename. Strip queries from omission messages.
   On wire 3, enforce [document CSP](docs/decisions/097-broker-service.md#static-response-policy)
   before scheduling each resource. Carry the document's two inline style
   restrictions in every v4 scan and raster. Reject unknown bits. Block
-  unverified nonce and hash exceptions. Refuse opaque sandbox documents
-  and meta http-equiv. Discard cookies, preload hints and reporting fields
-  without side effects. Discard CF-Ray, CF-Cache-Status, Cache-Status,
-  CDN-Cache-Control and Cloudflare-CDN-Cache-Control in public responses
-  only. Do not use their values to route, store or initiate requests.
+  unverified nonce and hash exceptions. Apply a policy in a meta tag in the
+  renderer, where it can only remove loads and styles. No other pragma has an
+  effect. Keep script input rules separate. Discard cookies, preload hints,
+  reporting and [unknown fields](docs/decisions/318-ordinary-sites.md) in
+  public responses without side effects. Do not use their values to route,
+  store or initiate requests. Refuse attachments.
   In [controlled responses](docs/contracts/transport.md), validate any redirect
   media declaration before the next hop. Reject HTML and CSS with a UTF-16
   byte order mark before releasing text to the UTF-8-only path.
@@ -1883,12 +1891,12 @@ scripts and malformed messages end in a killed or exited, reaped worker.
 | Font raster | 4,194,304 pixels, 262,144 segments, 1,048,576 crossings (65,536 per glyph) and 67,108,864 sample writes per run |
 | Fixture IPC v1 | 32-byte header, 16 KiB HTML plus 1–4,096 CSS px width, 64 KiB reply payload, absolute geometry up to 1,048,576 CSS px, 5 s worker runtime |
 | Fixture IPC v2 | 32-byte header, 1 MiB request payload including 16 KiB HTML and up to 64 named resources, 256-byte names and link targets, 1–2,048 px per axis, 16 MiB RGBA plus dimensions and 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
-| Page IPC v4 | 32-byte header, 1 MiB request payload including 64 KiB HTML and the v2 resource records, the first 64 parts of a page with surplus pictures left out, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 64 KiB for up to 1,024 hit regions, 5 s worker runtime |
+| Page IPC v4 | 32-byte header, 14 MiB request payload including 2 MiB HTML and 2 MiB CSS, the first 128 parts of a page with 2,048-byte names, 1–2,048 px per axis, offset and content height up to 1,048,576 px, 512-byte title, 16 MiB RGBA plus 512 KiB for up to 4,096 hit regions, with surplus regions left out, 6 billion fuel units |
 | Offline DNS | 4,096 bytes and 64 answers per message, 8 CNAME links per chain, 16 compression jumps and 255 expanded wire bytes per name, 63 bytes per label |
 | macOS fixture worker (v1–v4) | 3 CPU seconds per process, 256 MiB sampled resident memory, 5 s wall deadline |
 | macOS broker child | 3 CPU seconds and 256 MiB resident memory per document, no file growth |
 | Controlled broker IPC v2 | 32-byte header, 8 KiB each for initial and final URLs, 256-byte references, one active exchange and 64 subresource attempts per child, 16 KiB HTML, 64 KiB CSS per reply, 1 MiB total delivered bodies, 5 s per exchange |
-| Public broker IPC v3 | As v2, with 35 s per exchange, any named HTTPS origin and queries. 64 KiB HTML, 64 KiB CSS per reply and 1 MiB total delivered bodies. Omit one sheet or image above its ceiling |
+| Public broker IPC v3 | As v2, with 35 s per navigation, any named HTTPS origin and queries, 2,048-byte references and 128 attempts. 2 MiB HTML, 2 MiB CSS per reply and 12 MiB total delivered bodies. Omit one part above its ceiling |
 | Inline script opening study | readiness, opening and frame headers of 40 bytes each, 1–65,536 HTML bytes, 1–2,048 device px per axis and integral scale 1–3, 16 MiB RGBA, 2 s wall, 60 CPU s and 256 MiB peak resident memory per run, one document per pipe |
 | Local file | one file of 1–262,144 UTF-8 bytes, 1–2,048 device px per axis and 16 MiB RGBA per frame, offset and content height up to 1,048,576 px, 64 bytes of typed text per event, 2 s wall per operation, 60 CPU s and 256 MiB peak resident memory per run, one run at a time, plus the script row |
 | Script | 64 MiB heap, 512 KiB stack, 100 ms per task including microtasks, 1,000 pending timers or jobs |
@@ -1970,6 +1978,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.75 | 2026-12-30 | [Ordinary sites](docs/progress.md#ordinary-sites) load across hosts, encodings and unknown metadata under larger page limits (M4, F01–F04, R01, S03). |
 | 1.74 | 2026-12-29 | [Site search sheet](docs/progress.md#site-search-sheet) presents the destination in trusted chrome before input (M4, D01, B06–B09, P01, F02). |
 | 1.73.3 | 2026-12-29 | [Font setup cost](docs/progress.md#font-setup-cost) defers unused face tables under the same renderer ceiling (R07–R09, S03). |
 | 1.73.2 | 2026-12-29 | [Search intent](docs/progress.md#search-intent) checks visible gestures and prevents replay in the session (M4, F02, P01, B06–B09). |

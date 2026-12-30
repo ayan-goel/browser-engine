@@ -122,7 +122,7 @@ fn cancellation(tab: &mut Tab) {
         Err(Error::Stale)
     ));
     tab.navigate(13, url, &stop).unwrap();
-    for _ in 0..64 {
+    for _ in 0..128 {
         assert!(matches!(
             tab.fetch(13, Subresource::Image, "https://other.test/x", &stop),
             Err(Error::Denied)

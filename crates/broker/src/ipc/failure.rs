@@ -1,4 +1,4 @@
-use super::Error;
+use super::{Contract, Error};
 use crate::Error as Driver;
 use resources::broker::BrokerError;
 use resources::{HttpError, StaticError, dns};
@@ -9,6 +9,14 @@ impl Error {
         // Only complete, recoverable refusals keep a subresource pipe in
         // sync. A timeout always invalidates the entire generation.
         matches!(self, Self::Denied) || self.can_omit_resource()
+    }
+
+    /// Real sites lose single files in every possible way. Only the public
+    /// contract continues, because its hop is retired and its pipe in sync.
+    /// A child that is gone, or a page over its total, still ends the page.
+    pub(super) fn local_to(&self, contract: Contract) -> bool {
+        self.local()
+            || (contract == Contract::Public && matches!(self, Self::Timeout | Self::Protocol))
     }
 
     /// Use only after a sequence-checked subresource fetch. Denied may
@@ -78,6 +86,8 @@ impl From<BrokerError> for Error {
                     Self::Limit
                 }
                 HttpError::Cancelled => Self::Cancelled,
+                // The peer said goodbye in the middle of its own message.
+                HttpError::Truncated => Self::Transport,
                 _ => Self::Protocol,
             },
             BrokerError::Response(_)

@@ -31,7 +31,7 @@ impl Tab {
             if protocol::search_target(link).is_some() {
                 return;
             }
-            let url = base.join(link).map_err(|_| None);
+            let url = base.join_web(link).map_err(|_| None);
             self.submit(url, out);
         }
     }
@@ -39,7 +39,7 @@ impl Tab {
     /// Even a refused address replaces the pending load. Otherwise a late
     /// success could open a page the person had already moved on from.
     pub(super) fn submit(&mut self, url: Result<Url, Option<String>>, out: &mut Vec<Effect>) {
-        let checked = url.and_then(|url| match Get::document(url.clone()) {
+        let checked = url.and_then(|url| match Get::public_document(url.clone()) {
             Ok(_) => Ok(url),
             Err(_) => Err(Some(label(&url))),
         });

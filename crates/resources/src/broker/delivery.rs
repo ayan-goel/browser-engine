@@ -163,6 +163,13 @@ impl Broker {
             }
             Ok((StaticResponse::Redirect(next), _)) => {
                 let url = next.url().clone();
+                // INVARIANT: One document stays on one origin. Following a
+                // move here would let one site's reply choose which address
+                // the next site's bytes are shown under.
+                if fetch.get.kind().is_none() && url.origin() != fetch.get.url().origin() {
+                    self.retire_unready(fetch.id);
+                    return Ok(Completion::Moved(url));
+                }
                 fetch.get = next;
                 self.pending.push(fetch);
                 Ok(Completion::Redirect(url))
@@ -199,11 +206,13 @@ impl Broker {
         let Some(kind) = fetch.get.kind() else {
             return Ok(decoder.finish_public(&fetch.get)?);
         };
-        let demands = &self.document(fetch.id.document())?.demands;
+        let document = self.document(fetch.id.document())?;
+        let page = document.base.as_ref().ok_or(BrokerError::NotReady)?;
         let (response, next) = decoder.finish_public(&fetch.get)?;
-        // A redirect stays on one origin, so the hop it left names the page.
         if let StaticResponse::Redirect(get) = &response
-            && !demands.permits(kind, get.url(), fetch.get.url().origin(), true)
+            && !document
+                .demands
+                .permits(kind, get.url(), page.url().origin(), true)
         {
             return Err(BrokerError::Forbidden);
         }

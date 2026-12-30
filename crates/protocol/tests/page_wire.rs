@@ -101,7 +101,7 @@ fn a_reply_must_match_the_requested_window_and_stay_opaque() {
 }
 
 #[test]
-fn regions_cannot_leave_the_frame_or_name_a_remote_target() {
+fn regions_cannot_leave_the_frame_or_name_a_broken_target() {
     let start = PIXELS + 24;
     // Move each edge past the frame, invert a rectangle, then corrupt text.
     for (at, value) in [(start + 4, 3), (start + 6, 4), (start, 2), (start + 2, 3)] {
@@ -109,7 +109,7 @@ fn regions_cannot_leave_the_frame_or_name_a_remote_target() {
         bytes[at] = value;
         assert_eq!(read(&bytes), Err(Error::Limit), "{at}");
     }
-    for value in [b':', b'?', 0, 255] {
+    for value in [0, b'\n', 255] {
         let mut bytes = encoded();
         bytes[start + 11] = value;
         assert_eq!(read(&bytes), Err(Error::Malformed), "{value}");
@@ -175,9 +175,9 @@ fn names_cannot_change_phase_or_exceed_their_bounds() {
     assert_eq!(read(&bytes, Phase::Sheets), Ok(names));
     assert_eq!(read(&bytes, Phase::Images), Err(Error::Unauthorized));
     let mut remote = bytes.clone();
-    remote[34] = b':';
+    remote[34] = b'\t';
     assert_eq!(read(&remote, Phase::Sheets), Err(Error::Malformed));
-    bytes[28..32].copy_from_slice(&(64 * 258 + 1u32).to_le_bytes());
+    bytes[28..32].copy_from_slice(&(128 * 2050 + 1u32).to_le_bytes());
     assert_eq!(read(&bytes[..32], Phase::Sheets), Err(Error::Limit));
 }
 

@@ -32,6 +32,19 @@ impl Contract {
         allowed.then_some(()).ok_or(Error::Denied)
     }
 
+    /// Where a part of the page at `base` would come from. The child joins
+    /// the same reference again and applies the page's own policy.
+    pub fn resolve(self, base: &Url, reference: &str) -> Result<Url, Error> {
+        let url = match self {
+            Self::Fixture => base.join(reference).ok(),
+            Self::Public => base.join_web(reference).ok(),
+        };
+        url.filter(|url| {
+            self.admit(url).is_ok() && (self == Self::Public || url.origin() == base.origin())
+        })
+        .ok_or(Error::Denied)
+    }
+
     /// Characters that keep a name off the pipe before it is parsed. A
     /// fragment belongs to the caller. A query could carry an action, so
     /// only the public contract, which cannot submit one, admits it.
@@ -39,6 +52,14 @@ impl Contract {
         match self {
             Self::Fixture => &['?', '#'],
             Self::Public => &['#'],
+        }
+    }
+
+    /// The longest name of a sheet or image, as the document spells it.
+    pub fn reference(self) -> usize {
+        match self {
+            Self::Fixture => 256,
+            Self::Public => page::NAME,
         }
     }
 

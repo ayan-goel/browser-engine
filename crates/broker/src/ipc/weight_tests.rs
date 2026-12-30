@@ -15,7 +15,12 @@ fn response(media: &str, size: usize) -> Vec<u8> {
     let mut bytes =
         format!("HTTP/1.1 200 OK\r\nContent-Type: {media}\r\nContent-Length: {size}\r\n\r\n")
             .into_bytes();
-    bytes.resize(bytes.len() + size, b'x');
+    let start = bytes.len();
+    bytes.resize(start + size, b'x');
+    // The signature alone makes a picture. Its decoder never runs here.
+    if media == "image/png" {
+        bytes[start..start + 8].copy_from_slice(b"\x89PNG\r\n\x1a\n");
+    }
     bytes
 }
 
@@ -81,7 +86,7 @@ fn an_oversized_part_is_left_out_and_the_page_goes_on() {
             response("text/html", 1),
             &[
                 (Style, response("text/css", size)),
-                (Image, response("image/png", 1)),
+                (Image, response("image/png", 8)),
             ],
         );
         assert_eq!(results[1].is_ok(), size <= page::SHEET);
@@ -94,19 +99,22 @@ fn an_oversized_part_is_left_out_and_the_page_goes_on() {
 
 #[test]
 fn the_page_total_counts_only_what_was_delivered() {
-    let left = page::PACKET - page::HTML;
+    // One response holds at most 8 MiB, less than a full page.
+    let full = 8 << 20;
+    let left = page::PACKET - page::HTML - full;
     let results = load(
         response("text/html", page::HTML),
         &[
+            (Image, response("image/png", full)),
             (Image, response("image/png", left + 1)),
             (Image, response("image/png", left)),
-            (Image, response("image/png", 1)),
+            (Image, response("image/png", 8)),
         ],
     );
-    assert!(results[0].is_ok());
-    assert_eq!(results[1].as_ref().err(), Some(&Error::Oversize));
-    assert_eq!(results[2].as_ref().unwrap().body.len(), left);
-    assert_eq!(results[3].as_ref().err(), Some(&Error::Oversize));
+    assert!(results[0].is_ok() && results[1].is_ok());
+    assert_eq!(results[2].as_ref().err(), Some(&Error::Oversize));
+    assert_eq!(results[3].as_ref().unwrap().body.len(), left);
+    assert_eq!(results[4].as_ref().err(), Some(&Error::Oversize));
 }
 
 #[test]
@@ -122,7 +130,7 @@ fn a_part_past_the_http_ceiling_is_also_left_out() {
     heavy.extend(payload);
     let results = load(
         response("text/html", 1),
-        &[(Image, heavy), (Image, response("image/png", 1))],
+        &[(Image, heavy), (Image, response("image/png", 8))],
     );
     assert_eq!(results[1].as_ref().err(), Some(&Error::Oversize));
     assert!(results[2].is_ok());

@@ -135,11 +135,14 @@ fn checked_page_links_can_name_https_stories_and_local_discussion_pages() {
         ("item?id=3&part=2", true),
         ("user?id=reader#bio", true),
         ("next", true),
-        ("//other.example/post", false),
+        ("//other.example/post", true),
+        ("http://example.org", true),
+        ("/a,b/c%20d e", true),
+        // Only the click decides that no such destination is allowed.
+        ("https://user@example.org/", true),
         ("javascript:void(0)", false),
-        ("http://example.org", false),
-        ("https://user@example.org/", false),
-        ("https://example.org\\x", false),
+        ("mailto:a@example.org", false),
+        ("data:text/html,x", false),
         ("file:///etc/hosts", false),
     ] {
         let html = std::str::from_utf8(WIDE)

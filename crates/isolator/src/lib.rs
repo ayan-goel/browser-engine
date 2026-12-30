@@ -11,11 +11,12 @@ use wasmi::{
 #[cfg(test)]
 mod tests;
 
-pub const MAX_REQUEST: usize = (1 << 20) + 32;
-const MAX_REPLY: usize = (16 << 20) + (64 << 10) + 558;
+/// The largest public page packet and frame, each with its header.
+pub const MAX_REQUEST: usize = (14 << 20) + 32;
+const MAX_REPLY: usize = (16 << 20) + (512 << 10) + 558;
 const MEMORY: usize = 192 << 20;
 #[cfg(feature = "embedded")]
-const FUEL: u64 = 500_000_000;
+const FUEL: u64 = 6_000_000_000;
 #[cfg(feature = "embedded")]
 const MODULE: &[u8] = include_bytes!(env!("BROWSER_RENDER_MODULE"));
 

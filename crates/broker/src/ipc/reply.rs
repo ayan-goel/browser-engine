@@ -46,6 +46,7 @@ impl Id {
                     MediaType::Png => 6,
                     MediaType::Jpeg => 7,
                     MediaType::Gif => 8,
+                    MediaType::Svg => 25,
                 };
                 let url = content.url.document_key().as_bytes();
                 let length = 2 + url.len() + content.body.len();
@@ -53,6 +54,11 @@ impl Id {
                 out.write_all(&(url.len() as u16).to_le_bytes())?;
                 out.write_all(url)?;
                 out.write_all(&content.body)?;
+            }
+            Err(Error::Moved(url)) if self.contract == Contract::Public => {
+                let url = url.as_str().as_bytes();
+                out.write_all(&self.header(tag | 26, url.len()))?;
+                out.write_all(url)?;
             }
             Err(error) => {
                 let code = match error {
@@ -72,7 +78,9 @@ impl Id {
                     // INVARIANT: The child reduces failures to its contract
                     // first. Never write a code the other end must refuse.
                     Error::Dns | Error::Oversize => return Err(error),
-                    Error::Io(_) | Error::Untrusted | Error::Cleanup { .. } => return Err(error),
+                    Error::Moved(_) | Error::Io(_) | Error::Untrusted | Error::Cleanup { .. } => {
+                        return Err(error);
+                    }
                 };
                 let status = match error {
                     Error::Missing => Some(404),
@@ -127,6 +135,10 @@ impl Id {
             (6, Some(Subresource::Image)) => MediaType::Png,
             (7, Some(Subresource::Image)) => MediaType::Jpeg,
             (8, Some(Subresource::Image)) => MediaType::Gif,
+            (25, Some(Subresource::Image)) if self.contract == Contract::Public => MediaType::Svg,
+            (26, None) if self.contract == Contract::Public => {
+                return Err(Error::Moved(self.read_move(input, length, initial)?));
+            }
             (10, _) if length == 2 => return Err(Error::status(read_u16(&mut input)?)),
             (9..=20, _) if length != 0 => return Err(Error::Malformed),
             (9, _) => return Err(Error::Denied),
@@ -161,8 +173,10 @@ impl Id {
         let final_url = Url::parse(name).map_err(|_| Error::Malformed)?;
         // A redirect may change the path. A forged base must never install
         // a new authority or change the interpretation of subsequent names.
+        // A part names no base, so a public one may end on another host.
+        let bound = self.contract == Contract::Fixture || role.is_none();
         if final_url.document_key() != name
-            || final_url.origin() != initial
+            || (bound && final_url.origin() != initial)
             || self.contract.admit(&final_url).is_err()
         {
             return Err(Error::Malformed);
@@ -181,6 +195,24 @@ impl Id {
             },
             blocks,
         ))
+    }
+}
+
+impl Id {
+    /// Only a suggestion. The owner opens it like an address the person
+    /// typed, with a new child that has seen nothing of this one.
+    fn read_move(self, mut input: impl Read, length: usize, from: &Origin) -> Result<Url, Error> {
+        if !(1..=URL_LIMIT).contains(&length) {
+            return Err(Error::Malformed);
+        }
+        let mut bytes = vec![0; length];
+        input.read_exact(&mut bytes)?;
+        let name = std::str::from_utf8(&bytes).map_err(|_| Error::Malformed)?;
+        let url = Url::parse(name).map_err(|_| Error::Malformed)?;
+        if url.origin() == from || self.contract.admit(&url).is_err() {
+            return Err(Error::Malformed);
+        }
+        Ok(url)
     }
 }
 

@@ -65,13 +65,19 @@ impl BrokerFailure {
         }
     }
 
-    /// INVARIANT: matches the refusals after which the controlled broker
-    /// keeps its document. Any other one has already retired the child, so
+    /// INVARIANT: matches the refusals after which the public broker keeps
+    /// its document. Any other one has already retired the child, so
     /// omitting the resource would send the next fetch to a dead pipe.
     pub(crate) fn local(self) -> bool {
         matches!(
             self,
-            Self::Denied | Self::Transport | Self::Certificate | Self::Status(_) | Self::Policy
+            Self::Denied
+                | Self::Transport
+                | Self::Protocol
+                | Self::Timeout
+                | Self::Certificate
+                | Self::Status(_)
+                | Self::Policy
         )
     }
 }

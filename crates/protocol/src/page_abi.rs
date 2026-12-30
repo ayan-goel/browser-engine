@@ -1,6 +1,6 @@
 //! Native Pages.h boundary. The caller supplies its own pending operation,
 //! role and window. No reply chooses its allocation budget or authority.
-use crate::{Error, Failure, Operation, PageFrame, PageScan, Phase, References, Window};
+use crate::{Error, Failure, Grammar, Operation, PageFrame, PageScan, Phase, Window};
 use std::ptr;
 
 mod owned;
@@ -18,7 +18,7 @@ const INVALID: i32 = 1;
 const DOCUMENT_FAILED: i32 = 2;
 const LAYOUT_FAILED: i32 = 3;
 const HEADER: usize = 32;
-const SCAN_LIMIT: usize = HEADER + References::MAX_BYTES;
+const SCAN_LIMIT: usize = HEADER + Grammar::Page.name_bytes();
 
 fn phase(mode: u32) -> Result<Phase, Error> {
     match mode {

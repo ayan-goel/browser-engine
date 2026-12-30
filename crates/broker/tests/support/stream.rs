@@ -80,13 +80,12 @@ impl Channel for Stream<'_> {
         }
         let n = bytes.len().min(self.memory.stride);
         let count = self.pending.read(&mut bytes[..n])?;
-        if count == 0 {
-            self.memory
-                .now
-                .set(self.memory.now.get() + self.memory.eof_delay);
+        if !self.memory.request.is_empty() {
+            let delay = std::mem::take(&mut self.memory.answer_delay);
+            self.memory.now.set(self.memory.now.get() + delay);
         }
         if self.memory.fault == Fault::CancelRead
-            || (self.memory.fault == Fault::CancelEof && count == 0)
+            || (self.memory.fault == Fault::CancelAnswer && !self.memory.request.is_empty())
         {
             self.memory.stop.store(true, Ordering::Relaxed);
         }

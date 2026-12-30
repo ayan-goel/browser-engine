@@ -130,9 +130,13 @@ fn default_driver_never_accepts_fixture_trust_or_retries() {
 }
 
 #[test]
-fn complete_http_without_authenticated_eof_never_commits() {
+fn a_cut_message_never_commits_and_a_whole_one_needs_no_goodbye() {
     let mut run = Run::new();
     run.io.fault = Fault::Truncate;
+    assert!(run.drive().result.is_ok());
+    let mut run = Run::new();
+    run.io.fault = Fault::Truncate;
+    run.io.response.pop();
     assert_eq!(
         run.drive().result.unwrap_err(),
         Error::Exchange(transport::Error::Tls(tls::Error::Truncated))

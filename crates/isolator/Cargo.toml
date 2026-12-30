@@ -15,7 +15,7 @@ denial-probe = ["embedded"]
 
 [dependencies]
 wasmi = { version = "=2.0.6", default-features = false, features = [
-    "stable", "std", "validate", "extra-checks", "prefer-btree-collections", "portable-dispatch"
+    "stable", "std", "validate", "extra-checks", "prefer-btree-collections", "auto-dispatch"
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

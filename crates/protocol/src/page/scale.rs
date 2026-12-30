@@ -68,7 +68,7 @@ impl PageRequest {
         let payload = &plain[super::HEADER..];
         let size = payload.len() + 1 + if left.is_some() { 4 } else { 0 };
         // The byte counts against the same ceiling as the rest.
-        if size > crate::raster::records::MAX_REQUEST {
+        if size > crate::Grammar::Page.packet() {
             return Err(Error::Limit);
         }
         let tag = if left.is_some() {
@@ -103,7 +103,7 @@ impl PageRequest {
         if size == 0 {
             return Err(Error::Malformed);
         }
-        if size > crate::raster::records::MAX_REQUEST {
+        if size > crate::Grammar::Page.packet() {
             return Err(Error::Limit);
         }
         let mut packet = vec![0; size];

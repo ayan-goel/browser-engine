@@ -11,7 +11,7 @@ mod limits;
 pub fn install() -> bool {
     // Linux runs unsigned test children only and keeps the shared default.
     #[cfg(target_os = "macos")]
-    if !limits::install() || !peak_allowed() {
+    if !limits::install(3) || !peak_allowed() {
         return false;
     }
     std::thread::Builder::new().spawn(watch).is_ok()

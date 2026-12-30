@@ -4,6 +4,7 @@
 mod discovery;
 mod exchange;
 mod frame;
+mod grammar;
 mod harness;
 mod page;
 #[cfg(all(feature = "page-abi", not(target_family = "wasm")))]
@@ -18,6 +19,7 @@ mod wire;
 
 pub use discovery::{Discovery, Phase, References};
 pub use frame::{Frame, TextRun};
+pub use grammar::Grammar;
 pub use harness::DiscoveryTab;
 pub use harness::{FixtureTab, PageTab, RasterTab};
 pub use page::{PageFrame, PageRequest, PageScan, Pan, Scale, Window};

@@ -10,6 +10,8 @@ pub use budget::DocumentBudget;
 const BODY_LIMIT: usize = 8 * 1024 * 1024;
 const SECURITY_LIMIT: usize = 4 << 20;
 const METADATA_LIMIT: usize = 64 * 1024;
+/// Chunk framing counts as metadata, and streaming servers send small chunks.
+const PUBLIC_METADATA: usize = 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HttpError {
@@ -114,9 +116,13 @@ impl ResponseDecoder {
     }
 
     pub fn finish(self) -> Result<Response, HttpError> {
-        let parser = self.0?;
-        if !matches!(parser.phase, Phase::Done) {
-            return Err(HttpError::Truncated);
+        let mut parser = self.0?;
+        match parser.phase {
+            Phase::Done => {}
+            // INVARIANT: The transport calls this only after the message or
+            // an authenticated close. A cut connection never gets here.
+            Phase::UntilClose => parser.payload.finish()?,
+            _ => return Err(HttpError::Truncated),
         }
         if parser.security && parser.response.body.is_empty() {
             return Err(HttpError::InvalidFraming);
@@ -146,6 +152,8 @@ enum Phase {
     Chunk(usize),
     ChunkEnd,
     Trailer,
+    /// Only a public body can end with the connection itself.
+    UntilClose,
     Done,
 }
 
@@ -154,6 +162,13 @@ impl Parser {
         while !bytes.is_empty() {
             match self.phase {
                 Phase::Done => return Err(HttpError::Surplus),
+                Phase::UntilClose => {
+                    if bytes.len() > self.payload.remaining() {
+                        return Err(HttpError::BodyLimit);
+                    }
+                    self.payload.push(bytes, &mut self.response.body, budget)?;
+                    bytes = &[];
+                }
                 Phase::Fixed(remaining) | Phase::Chunk(remaining) => {
                     let count = remaining.min(bytes.len());
                     self.payload
@@ -184,7 +199,12 @@ impl Parser {
     fn line_byte(&mut self, byte: u8) -> Result<(), HttpError> {
         // Charge delimiters and chunk extensions too. Otherwise arbitrarily
         // many framing bytes could be processed for a tiny payload.
-        if self.metadata == METADATA_LIMIT {
+        let limit = if self.limits.public {
+            PUBLIC_METADATA
+        } else {
+            METADATA_LIMIT
+        };
+        if self.metadata == limit {
             return Err(HttpError::MetadataLimit);
         }
         self.metadata += 1;
@@ -204,7 +224,11 @@ impl Parser {
     }
 
     fn next_phase(&mut self) -> Result<Phase, HttpError> {
-        let line = std::str::from_utf8(&self.line).map_err(|_| HttpError::InvalidLine)?;
+        let line = String::from_utf8_lossy(&self.line);
+        if !self.limits.public && matches!(line, std::borrow::Cow::Owned(_)) {
+            return Err(HttpError::InvalidLine);
+        }
+        let line = &*line;
         match self.phase {
             Phase::Status => {
                 self.response.status = self.limits.status(line)?;
@@ -214,7 +238,7 @@ impl Parser {
             // the same deadline, metadata budget and request identity.
             Phase::Fields if line.is_empty() && self.response.status == 103 => Ok(Phase::Status),
             Phase::Fields if line.is_empty() => {
-                let (phase, coding) = head::framing(&self.response)?;
+                let (phase, coding) = head::framing(&self.response, self.limits.public)?;
                 if self.security {
                     head::security(&self.response, phase, &coding)?;
                 }
@@ -236,6 +260,8 @@ impl Parser {
             Phase::ChunkEnd if line.is_empty() => Ok(Phase::Size),
             Phase::ChunkEnd => Err(HttpError::InvalidChunk),
             Phase::Trailer if line.is_empty() => Ok(Phase::Done),
+            // Late fields cannot change a response that is already decided.
+            Phase::Trailer if self.limits.public => Ok(Phase::Trailer),
             Phase::Trailer => Err(HttpError::UnsupportedTrailer),
             _ => unreachable!("only line phases dispatch a completed line"),
         }

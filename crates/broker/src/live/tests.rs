@@ -18,7 +18,10 @@ mod tls_peer;
 use tls_peer::Peer;
 
 const PUBLIC_PIN: &str = "93.184.216.34";
-const GET: &[u8] = b"GET /read?q=3 HTTP/1.1\r\nHost: fixture.test\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n";
+const GET: &[u8] = b"GET /read?q=3 HTTP/1.1\r\nHost: fixture.test\r\n\
+    User-Agent: Mozilla/5.0 (Macintosh; arm64) BrowserEngine/0.1\r\n\
+    Accept: text/html,application/xhtml+xml,text/plain;q=0.8,*/*;q=0.5\r\n\
+    Accept-Language: en-US,en;q=0.9\r\nAccept-Encoding: gzip, deflate\r\nConnection: close\r\n\r\n";
 
 // Inside the reviewed trust window whenever these tests run.
 fn plausible() -> SystemTime {

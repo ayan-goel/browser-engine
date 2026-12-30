@@ -115,17 +115,4 @@ impl Policies {
             blocks | u8::from(blocked(&STYLE)) | (u8::from(blocked(&ATTRIBUTE)) << 1)
         })
     }
-
-    /// A sandbox without `allow-same-origin` gives the document an origin
-    /// that equals no other, not even its own server's.
-    pub(crate) fn opaque(&self) -> bool {
-        self.0
-            .iter()
-            .filter_map(|policy| policy.get(SANDBOX))
-            .any(|flags| {
-                !flags
-                    .iter()
-                    .any(|flag| flag.eq_ignore_ascii_case("allow-same-origin"))
-            })
-    }
 }

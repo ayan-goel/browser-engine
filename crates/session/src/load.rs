@@ -121,7 +121,6 @@ impl Load {
                 let (gather, scan) = Gather::start(
                     context.tab,
                     self.document,
-                    &self.plan.entry.url,
                     context.viewport,
                     page,
                     context.renders.clone(),

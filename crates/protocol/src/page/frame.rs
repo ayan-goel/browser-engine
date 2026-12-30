@@ -1,12 +1,13 @@
 use super::{MAX_EXTENT, Tag, VERSION, Window, title};
 use crate::raster::{
-    hits::{self, HitRegion, MAX_HIT_BYTES},
+    hits::{self, HitRegion},
     opaque,
 };
 use crate::wire::read_exact_message;
-use crate::{Error, Failure, Operation};
+use crate::{Error, Failure, Grammar, Operation};
 use std::io::{Read, Write};
 
+const MAX_HIT_BYTES: usize = Grammar::Page.hit_bytes();
 const FIXED: usize = Window::BYTES + 4 + 2;
 
 /// The first column shown is requested.min(limit). Both are frame pixels.
@@ -61,7 +62,7 @@ impl PageFrame {
         opaque(&self.rgba)?;
         title::check(&self.title)?;
         let hits = hits::encode(
-            hits::Targets::Page,
+            Grammar::Page,
             &self.hits,
             self.window.width,
             self.window.height,
@@ -193,7 +194,7 @@ impl PageFrame {
             content_height,
             title,
             rgba,
-            hits: hits::decode(hits::Targets::Page, &metadata, window.width, window.height)?,
+            hits: hits::decode(Grammar::Page, &metadata, window.width, window.height)?,
         })
     }
 }

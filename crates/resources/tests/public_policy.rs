@@ -10,7 +10,15 @@ fn answer(broker: &mut Broker, status: u16, fields: &str) -> Result<Completion, 
     let pin = broker.pin(work.ticket, &["93.184.216.34".parse().unwrap()])?;
     let bytes = String::from_utf8(pin.serialize()).unwrap();
     assert!(!bytes.contains("Cookie") && !bytes.contains("Referer") && !bytes.contains("secret"));
-    let head = format!("HTTP/1.1 {status} Test\r\n{fields}\r\nContent-Length: 1\r\n\r\nx");
+    // A picture is recognized by its first bytes, not by its label.
+    let body = if fields.contains("image/") {
+        "GIF89a"
+    } else {
+        "x"
+    };
+    let size = body.len();
+    let head =
+        format!("HTTP/1.1 {status} Test\r\n{fields}\r\nContent-Length: {size}\r\n\r\n{body}");
     broker.push(work.ticket, head.as_bytes())?;
     broker.finish(work.ticket)
 }
@@ -58,37 +66,88 @@ fn inert_values_generate_no_state_or_requests() {
 }
 
 #[test]
-fn unsupported_requirements_or_ambiguous_metadata_refuse_content() {
+fn fields_without_a_feature_here_ask_for_nothing() {
     for field in [
         "Content-Security-Policy: sandbox allow-scripts",
-        "Content-Disposition: attachment",
-        "Content-Type: text/html",
+        "Content-Disposition: inline; filename=a.html",
         "Content-Range: bytes 0-1/10",
-        "Refresh: 0",
+        "Refresh: 0;url=/other",
         "Location: /other",
         "X-Content-Type-Options: unknown",
         "Required-Policy: something",
+        "Set-Cookie: name=caf\u{e9}",
     ] {
-        assert!(open(field).is_err(), "{field}");
+        let (mut broker, _) = open(field).unwrap();
+        assert!(broker.dispatch().is_none(), "{field}");
     }
+    assert_eq!(
+        open("Content-Disposition: ATTACHMENT; filename=a.html").err(),
+        Some(BrokerError::Response(StaticError::Policy))
+    );
+}
+
+fn page(status: u16, head: &str, body: &[u8]) -> Result<Vec<u8>, BrokerError> {
     let mut broker = Broker::public();
-    broker
-        .navigate(
-            None,
-            Intent::Live,
-            Url::parse("https://docs.example.org/").unwrap(),
-        )
-        .unwrap();
-    let redirect = answer(
-        &mut broker,
-        302,
-        "Content-Type: text/plain\r\nLocation: /next",
+    let url = Url::parse("https://docs.example.org/").unwrap();
+    broker.navigate(None, Intent::Live, url).unwrap();
+    let work = broker.dispatch().unwrap();
+    broker.pin(work.ticket, &["93.184.216.34".parse().unwrap()])?;
+    let head = format!("HTTP/1.1 {status}\r\n{head}\r\n");
+    broker.push(work.ticket, &[head.as_bytes(), body].concat())?;
+    match broker.finish(work.ticket)? {
+        Completion::Loaded(page) => Ok(page.body),
+        _ => panic!("expected a page"),
+    }
+}
+
+#[test]
+fn text_and_error_pages_are_shown_and_other_files_are_not() {
+    let html = "Content-Type: text/html\r\n";
+    assert_eq!(page(404, html, b"<p>gone").unwrap(), b"<p>gone");
+    assert_eq!(
+        page(503, html, b""),
+        Err(BrokerError::Response(StaticError::Status(503)))
+    );
+    let text = page(
+        200,
+        "Content-Type: text/plain; charset=latin1\r\n",
+        b"a<b>&\xe9",
+    )
+    .unwrap();
+    assert!(
+        String::from_utf8(text)
+            .unwrap()
+            .ends_with("a&lt;b>&amp;\u{e9}")
     );
     assert_eq!(
-        redirect.unwrap_err(),
-        BrokerError::Response(StaticError::MediaType)
+        page(200, "", b" <!DOCTYPE html>x").unwrap(),
+        b" <!DOCTYPE html>x"
     );
-    assert!(broker.dispatch().is_none());
+    for head in [
+        "Content-Type: application/pdf\r\n",
+        "Content-Type: image/png\r\n",
+        "",
+    ] {
+        assert_eq!(
+            page(200, head, b"\x89PNG"),
+            Err(BrokerError::Response(StaticError::MediaType)),
+            "{head}"
+        );
+    }
+}
+
+#[test]
+fn a_body_without_a_length_runs_to_the_authenticated_close() {
+    assert_eq!(
+        page(200, "Content-Type: text/html\r\n", b"open").unwrap(),
+        b"open"
+    );
+    let chunked = "Content-Type: text/html\r\nContent-Length: 9\r\nTransfer-Encoding: chunked\r\n";
+    let body = b"2\r\nok\r\n0\r\nX-Late: 1\r\n\r\n";
+    assert_eq!(page(200, chunked, body).unwrap(), b"ok");
+    // A cut chunk is still a cut chunk.
+    assert!(page(200, chunked, b"5\r\nok").is_err());
+    assert!(page(200, "Content-Length: 1\r\nContent-Length: 2\r\n", b"ok").is_err());
 }
 
 #[test]
@@ -99,9 +158,12 @@ fn policies_intersect_before_lookup_and_while_following_redirects() {
         assert!(broker.dispatch().is_none());
     }
     broker.enqueue(id, Style, "/assets/a.css").unwrap();
-    // CSP ignores path on a redirect. The broker still checks the origin.
+    // CSP ignores path on a redirect but still names the page's own origin.
     answer(&mut broker, 302, "Location: /moved").unwrap();
-    assert!(answer(&mut broker, 302, "Location: https://other.test/x").is_err());
+    assert_eq!(
+        answer(&mut broker, 302, "Location: https://other.test/x").unwrap_err(),
+        BrokerError::Forbidden
+    );
     assert!(broker.dispatch().is_none());
 }
 
@@ -161,25 +223,13 @@ fn sources_are_specific_to_scheme_host_port_and_path() {
 fn rejected_and_cancelled_hops_never_replace_the_document_policy() {
     let (mut broker, doc) =
         open("Content-Security-Policy: img-src 'none'; style-src 'self'").unwrap();
-    for field in [
-        "Required-Policy: unknown",
-        "Refresh: 0",
-        "Location: /extra",
-        "X-Content-Type-Options: nosniff\r\nX-Content-Type-Options: nosniff",
-    ] {
-        broker.enqueue(doc, Style, "sheet").unwrap();
-        let fields = format!("Location: /next\r\n{field}");
-        let expected = if field.starts_with("Location") {
-            StaticError::Location
-        } else {
-            StaticError::Policy
-        };
-        assert_eq!(
-            answer(&mut broker, 302, &fields).unwrap_err(),
-            BrokerError::Response(expected)
-        );
-        assert!(broker.dispatch().is_none());
-    }
+    broker.enqueue(doc, Style, "sheet").unwrap();
+    let two = "Location: /next\r\nLocation: /extra";
+    assert_eq!(
+        answer(&mut broker, 302, two).unwrap_err(),
+        BrokerError::Response(StaticError::Location)
+    );
+    assert!(broker.dispatch().is_none());
     let id = broker.enqueue(doc, Style, "again").unwrap();
     answer(
         &mut broker,
@@ -197,9 +247,9 @@ fn rejected_and_cancelled_hops_never_replace_the_document_policy() {
     broker.cancel(id).unwrap();
     assert_eq!(broker.push(hop, b"b"), Err(BrokerError::Stale));
     assert_eq!(broker.finish(hop).unwrap_err(), BrokerError::Stale);
-    // One HTML byte, four rejected explanations, one redirect and one
+    // One HTML byte, one rejected explanation, one redirect and one
     // partial body remain charged, even though no sheet reached the page.
-    assert_eq!(broker.decoded_bytes(doc), Ok(7));
+    assert_eq!(broker.decoded_bytes(doc), Ok(4));
     assert_eq!(broker.style_blocks(doc), Ok(3));
     assert_eq!(
         broker.enqueue(doc, Image, "blocked"),
@@ -211,7 +261,7 @@ fn rejected_and_cancelled_hops_never_replace_the_document_policy() {
         answer(&mut broker, 200, "Content-Type: text/css"),
         Ok(Completion::Loaded(_))
     ));
-    assert_eq!(broker.decoded_bytes(doc), Ok(8));
+    assert_eq!(broker.decoded_bytes(doc), Ok(5));
 }
 
 #[test]

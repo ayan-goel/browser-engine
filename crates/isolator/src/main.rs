@@ -81,8 +81,8 @@ fn execute() -> Option<()> {
 
 fn main() -> ExitCode {
     #[cfg(target_os = "macos")]
-    if !limits::install()
-        || !resident::start(std::time::Instant::now() + std::time::Duration::from_secs(5))
+    if !limits::install(10)
+        || !resident::start(std::time::Instant::now() + std::time::Duration::from_secs(12))
     {
         return ExitCode::FAILURE;
     }

@@ -6,7 +6,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-enum { Header = 32, MaxRequest = Header + (1 << 20), MinRequest = Header + 13, Scaled = 9, Panned = 10 };
+enum { Header = 32, MaxRequest = Header + (14 << 20), MinRequest = Header + 13, Scaled = 9, Panned = 10 };
 
 static bool raster(RenderJob job) { return job.mode == 3 || job.mode == Scaled || job.mode == Panned; }
 
@@ -23,7 +23,7 @@ static bool valid_call(RenderJob job, size_t count, uint64_t deadline) {
     size_t prefix = job.mode == Panned ? 5 : job.mode == Scaled ? 1 : 0;
     return job.tab && job.document && job.request && (job.mode == 1 || job.mode == 2 || raster(job)) &&
            count >= MinRequest + prefix && count <= MaxRequest &&
-           begin < deadline && deadline - begin <= 5000000000ULL;
+           begin < deadline && deadline - begin <= 12000000000ULL;
 }
 
 // The supported arm64 Darwin host is little-endian. Fields on the wire
@@ -61,7 +61,7 @@ static uint8_t *receive_reply(RenderJob job, int fd, Transfer *transfer) {
         !matches(job, header)) return NULL;
     // The launcher does not parse a window from the request. Bound by
     // role here, then Rust checks against the client's exact window.
-    size_t limit = raster(job) ? 14 + 512 + (16 << 20) + (64 << 10) : 64 * (2 + 256);
+    size_t limit = raster(job) ? 14 + 512 + (16 << 20) + (512 << 10) : 128 * (2 + 2048);
     unsigned tag = job.mode == Panned ? 11 : raster(job) ? 6 : job.mode + 3;
     if (header[3] == 7 || header[3] == 8) {
         if (payload(header) != 0) return NULL;

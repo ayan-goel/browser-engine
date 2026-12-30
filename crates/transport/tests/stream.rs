@@ -68,15 +68,7 @@ fn bad_header_ends_the_ticket_without_waiting_for_a_body() {
 }
 
 #[test]
-fn reject_unsolicited_bytes_and_partial_eof() {
-    let mut peer = Peer::new(false, true);
-    let (mut broker, mut exchange) = setup(&mut peer);
-    let mut data = peer.outgoing().concat();
-    data.push(23);
-    assert_eq!(
-        exchange.feed(&mut broker, &data),
-        Err(Error::Tls(tls::Error::Unexpected))
-    );
+fn a_partial_flight_never_becomes_a_message() {
     let mut peer = Peer::new(false, true);
     let (mut broker, mut exchange) = setup(&mut peer);
     let data = peer.outgoing().concat();

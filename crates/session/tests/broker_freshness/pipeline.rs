@@ -20,10 +20,24 @@ fn response(broker: &mut Broker, path: &str, status: u16, fields: &str, body: &[
     let pin = broker
         .pin(work.ticket, &["93.184.216.34".parse().unwrap()])
         .unwrap();
-    let request = format!(
-        "GET {path} HTTP/1.1\r\nHost: fixture.test\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
+    let request = String::from_utf8(pin.serialize()).unwrap();
+    assert!(request.starts_with(&format!("GET {path} HTTP/1.1\r\nHost: fixture.test\r\n")));
+    let names: Vec<_> = request
+        .lines()
+        .skip(1)
+        .filter_map(|line| Some(line.split_once(": ")?.0))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Host",
+            "User-Agent",
+            "Accept",
+            "Accept-Language",
+            "Accept-Encoding",
+            "Connection"
+        ]
     );
-    assert_eq!(pin.serialize(), request.as_bytes());
     let head = format!(
         "HTTP/1.1 {status} Test\r\n{fields}\r\nContent-Length: {}\r\n\r\n",
         body.len()
@@ -42,6 +56,7 @@ fn deliver(tab: &mut Host, work: Record, resource: Resource, mask: u8) {
         MediaType::Png => 3,
         MediaType::Gif => 5,
         MediaType::Jpeg => 4,
+        MediaType::Svg => 6,
     };
     let key = (work.document, work.operation);
     let url = resource.url.document_key().as_bytes();
@@ -120,27 +135,34 @@ fn final_policy_governs_both_scans_fetches_and_pixels() {
     assert_eq!(tab.answer(key, (7, 0), (0, 0), b"", b"").0, ACCEPTED);
     assert_eq!(tab.take(9).reason, 6);
     let gif = include_bytes!("../../../../tests/fixtures/pattern.gif");
-    for (name, media) in [("bad", "image/png"), ("ok", "image/gif")] {
-        let image = tab.take(3);
-        assert_eq!((image.role, tab.text().as_str()), (2, name));
-        broker
-            .enqueue(doc, Subresource::Image, &tab.text())
-            .unwrap();
-        let fields = format!("Content-Type: {media}");
-        let Completion::Loaded(part) =
-            response(&mut broker, &format!("/v/{name}"), 200, &fields, gif)
-        else {
-            panic!("missing image")
-        };
-        deliver(&mut tab, image, part, 0);
-        if name == "bad" {
-            assert_eq!(tab.take(9).reason, 6);
-            assert_eq!(tab.text(), name);
-        }
-    }
+    // A lost connection costs one picture, not the page.
+    let lost = tab.take(3);
+    assert_eq!((lost.role, tab.text().as_str()), (2, "bad"));
+    broker
+        .enqueue(doc, Subresource::Image, &tab.text())
+        .unwrap();
+    let work = broker.dispatch().unwrap();
+    broker.transport_failed(work.ticket).unwrap();
+    let key = (lost.document, lost.operation);
+    assert_eq!(tab.answer(key, (4, 0), (0, 0), b"", b"").0, ACCEPTED);
+    assert_eq!(tab.take(9).reason, 3);
+    assert_eq!(tab.text(), "bad");
+
+    let image = tab.take(3);
+    assert_eq!((image.role, tab.text().as_str()), (2, "ok"));
+    broker
+        .enqueue(doc, Subresource::Image, &tab.text())
+        .unwrap();
+    // The bytes choose the decoder even when the label names another one.
+    let Completion::Loaded(part) =
+        response(&mut broker, "/v/ok", 200, "Content-Type: image/png", gif)
+    else {
+        panic!("missing image")
+    };
+    deliver(&mut tab, image, part, 0);
     assert_eq!(
         broker.decoded_bytes(doc),
-        Ok(3 + PAGE.len() + css.len() + 2 * gif.len())
+        Ok(3 + PAGE.len() + css.len() + gif.len())
     );
     assert!(broker.dispatch().is_none());
     broker.close(doc).unwrap();
@@ -163,34 +185,34 @@ fn final_policy_governs_both_scans_fetches_and_pixels() {
 }
 
 #[test]
-fn late_metadata_stops_before_any_fetch_and_a_fresh_read_recovers() {
+fn late_metadata_changes_names_or_nothing_and_never_adds_a_load() {
     let mut tab = Host::new(1);
-    for tag in [
-        "<meta hidden charset=utf-16>",
-        "<meta http-equiv=refresh>",
-        "<base href=x>",
+    for (tag, names) in [
+        ("<meta hidden charset=utf-16>", ["x", "y"]),
+        ("<meta http-equiv=refresh content='0;url=/z'>", ["x", "y"]),
+        ("<base href=/d/>", ["/d/x", "/d/y"]),
     ] {
         tab.navigate();
         let open = tab.take(1);
-        let html = format!("<link rel=stylesheet href=x><img src=y>{tag}");
+        let html = format!("<link rel=stylesheet href=x>{tag}<img src=y>");
         let key = (open.document, open.operation);
         assert_eq!(
             tab.answer(key, (0, 0), (1, 0), tab.text().as_bytes(), html.as_bytes())
                 .0,
             ACCEPTED
         );
-        render_next(&mut tab, 1, 0);
+        for (mode, name) in (1..).zip(names) {
+            render_next(&mut tab, mode, 0);
+            let part = tab.take(3);
+            assert_eq!(tab.text(), name, "{tag}");
+            let key = (part.document, part.operation);
+            assert_eq!(tab.answer(key, (6, 404), (0, 0), b"", b"").0, ACCEPTED);
+            tab.take(9);
+        }
+        // Stop before the raster. The next address starts from nothing.
+        tab.take(4);
+        tab.command(5);
         assert_eq!(tab.take(10).document, open.document);
-        let failure = tab.take(11);
-        assert_eq!((failure.reason, failure.retry), (6, 0));
         tab.empty();
     }
-    tab.navigate();
-    let fresh = tab.take(1);
-    tab.current(fresh);
-    for mode in 1..=3 {
-        render_next(&mut tab, mode, 0);
-    }
-    assert_eq!(tab.take(5).document, fresh.document);
-    tab.empty();
 }

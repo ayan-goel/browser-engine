@@ -63,10 +63,27 @@ fn reply_authority_is_bound_to_identity_phase_and_complete_packet() {
     use protocol::References;
     let id = Operation::new(1, 2, 3).unwrap();
     let mut names = References::default();
-    names.add("./sheet.css").unwrap();
-    assert!(names.add("./sheet.css").is_err());
-    assert!(names.add("https://elsewhere.test/style.css").is_err());
-    assert!(names.add(&"a".repeat(257)).is_err());
+    names
+        .add(protocol::Grammar::Fixture, "./sheet.css")
+        .unwrap();
+    assert!(
+        names
+            .add(protocol::Grammar::Fixture, "./sheet.css")
+            .is_err()
+    );
+    assert!(
+        names
+            .add(
+                protocol::Grammar::Fixture,
+                "https://elsewhere.test/style.css"
+            )
+            .is_err()
+    );
+    assert!(
+        names
+            .add(protocol::Grammar::Fixture, &"a".repeat(257))
+            .is_err()
+    );
     let mut bytes = Vec::new();
     names.write(&mut bytes, id, Phase::Sheets).unwrap();
     let read = |raw: &[u8]| References::read(raw, id, Phase::Sheets);

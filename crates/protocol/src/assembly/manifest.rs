@@ -1,9 +1,10 @@
-use crate::{Error, Operation, Phase, References, Resource};
+use crate::{Error, Grammar, Operation, Phase, References, Resource};
 use resources::MediaType;
 use std::collections::{BTreeSet, VecDeque};
 
 /// The ordered phases and names of one document, shared by both formats.
 pub(super) struct Manifest {
+    grammar: Grammar,
     tab: u64,
     document: u64,
     complete: u8,
@@ -14,9 +15,10 @@ pub(super) struct Manifest {
 }
 
 impl Manifest {
-    pub fn new(tab: u64, document: u64) -> Result<Self, Error> {
+    pub fn new(grammar: Grammar, tab: u64, document: u64) -> Result<Self, Error> {
         Operation::new(tab, document, 1)?;
         Ok(Self {
+            grammar,
             tab,
             document,
             complete: 0,
@@ -50,15 +52,15 @@ impl Manifest {
         if self.pending != Some(id) {
             return Err(Error::Unauthorized);
         }
-        let room = 64 - self.seen.len();
-        // Sheets already used some of the 64 places. The scan cannot know
+        let room = self.grammar.names() - self.seen.len();
+        // Sheets already used some of the places. The scan cannot know
         // about one that was left out, so drop surplus pictures here.
         if self.complete == 0 && names.names.len() > room {
             return Err(Error::Limit);
         }
         let mut additions = BTreeSet::new();
         for name in &names.names {
-            if !References::eligible(name)
+            if !self.grammar.names_resource(name)
                 || self.seen.contains(name)
                 || !additions.insert(name.clone())
             {
@@ -93,7 +95,7 @@ impl Manifest {
         // Check declared subtype while still available. The raster format
         // intentionally distinguishes just image bytes from stylesheet text.
         Ok(match (self.complete, media) {
-            (1, MediaType::Css) if bytes.len() <= 65536 => {
+            (1, MediaType::Css) if bytes.len() <= self.grammar.sheet() => {
                 Resource::Sheet(String::from_utf8(bytes).map_err(|_| Error::Malformed)?)
             }
             (2, MediaType::Png) if bytes.starts_with(b"\x89PNG\r\n\x1a\n") => {
@@ -103,6 +105,8 @@ impl Manifest {
             (2, MediaType::Gif) if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") => {
                 Resource::Image(bytes)
             }
+            // The decoder inside the sealed renderer judges the markup.
+            (2, MediaType::Svg) if self.grammar == Grammar::Page => Resource::Image(bytes),
             _ => return Err(Error::Malformed),
         })
     }

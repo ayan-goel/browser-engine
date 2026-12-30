@@ -1,8 +1,8 @@
-//! Wire 3. Discard reviewed inert fields inside the child, before any
-//! metadata can become a request, a log entry or part of a receipt.
-use super::{Fields, StaticError, StaticResponse};
+//! What a public response may become. Fields this engine has no feature for
+//! cannot ask anything of it, so only the ones named here have an effect.
+use super::{Fields, MediaType, StaticError, StaticResponse, charset, media};
 use crate::csp::Policies;
-use crate::{Get, Origin, ResponseDecoder, Subresource, Url};
+use crate::{Get, Origin, Response, ResponseDecoder, Subresource, Url};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Demands {
@@ -37,100 +37,81 @@ impl ResponseDecoder {
         request: &Get,
     ) -> Result<(StaticResponse, Demands), StaticError> {
         let response = self.finish().map_err(StaticError::Framing)?;
-        let redirect = match response.status {
-            200 => false,
-            301 | 302 | 303 | 307 | 308 => true,
-            code => return Err(StaticError::Status(code)),
-        };
         let fields = Fields(&response.headers);
-        let mut demands = Demands::default();
-        let mut declared = None;
-        let mut seen = std::collections::HashSet::new();
-        for (name, value) in &response.headers {
-            let first = seen.insert(name);
-            match name.as_str() {
-                "content-type" if first => {
-                    declared = Some(super::media_type(value).ok_or(StaticError::MediaType)?);
-                }
-                "content-type" => return Err(StaticError::MediaType),
-                "location" if redirect => (),
-                "location" => return Err(StaticError::Location),
-                "connection" if first && value.eq_ignore_ascii_case("close") => (),
-                "content-length" | "transfer-encoding" | "content-encoding" if first => (),
-                "x-content-type-options" if first && value.eq_ignore_ascii_case("nosniff") => (),
-                "x-content-type-options" => return Err(StaticError::Policy),
-                "content-disposition" if first && value.eq_ignore_ascii_case("inline") => (),
-                "content-security-policy" => demands.policies.add_header(value),
-                "integrity-policy" => demands.integrity = true,
-                // A legacy policy cannot relax modern CSP. Keep the
-                // static response usable without interpreting its value.
-                "x-content-security-policy" | "x-webkit-csp" => demands.legacy_csp = true,
-                _ if inert(name) => (),
-                _ => return Err(StaticError::Policy),
-            }
-        }
-        if redirect {
+        if matches!(response.status, 301 | 302 | 303 | 307 | 308) {
+            // INVARIANT: Nothing else in a redirect counts. The next hop is
+            // planned, resolved and authenticated from the beginning.
             return Ok((
                 StaticResponse::Redirect(fields.redirect(request)?),
                 Demands::default(),
             ));
         }
-        // INVARIANT: The same-origin-only broker cannot represent an opaque
-        // origin. Fail the document before accepting its base or any child.
-        if request.kind().is_none() && demands.policies.opaque() {
-            return Err(StaticError::Policy);
+        let mut demands = Demands::default();
+        for (name, value) in &response.headers {
+            match name.as_str() {
+                // A download needs a destination the person chose. Never
+                // draw one as a page instead.
+                "content-disposition" if attachment(value) => return Err(StaticError::Policy),
+                "content-security-policy" => demands.policies.add_header(value),
+                "integrity-policy" => demands.integrity = true,
+                // A legacy policy cannot relax modern CSP. Keep the
+                // static response usable without interpreting its value.
+                "x-content-security-policy" | "x-webkit-csp" => demands.legacy_csp = true,
+                _ => {}
+            }
         }
-        let media = declared.ok_or(StaticError::MediaType)?;
-        super::check_content(media, request, &response.body)?;
-        let content = StaticResponse::Content {
-            media,
-            body: response.body,
-        };
-        Ok((content, demands))
+        let (media, body) = content(request, response)?;
+        Ok((StaticResponse::Content { media, body }, demands))
     }
 }
 
-// ADR 097 records the feature exclusions behind each group. A new
-// capability requires revisiting this list before it can observe fields.
-fn inert(name: &str) -> bool {
-    matches!(
-        name,
-        "strict-transport-security"
-            | "set-cookie"
-            | "referrer-policy"
-            | "permissions-policy"
-            | "content-security-policy-report-only"
-            | "integrity-policy-report-only"
-            | "cross-origin-resource-policy"
-            | "cross-origin-opener-policy"
-            | "cross-origin-embedder-policy"
-            | "cross-origin-opener-policy-report-only"
-            | "cross-origin-embedder-policy-report-only"
-            | "alt-svc"
-            | "nel"
-            | "report-to"
-            | "reporting-endpoints"
-            | "server-timing"
-            | "vary"
-            | "age"
-            | "via"
-            | "link"
-            | "date"
-            | "last-modified"
-            | "expires"
-            | "server"
-            | "etag"
-            | "cache-control"
-            // The reader neither operates a shared cache nor forwards
-            // diagnostics. Only these exact field names are inert.
-            | "cache-status"
-            | "cdn-cache-control"
-            | "cloudflare-cdn-cache-control"
-            | "cf-cache-status"
-            | "cf-ray"
-            | "accept-ranges"
-            | "content-language"
-            | "access-control-allow-origin"
-            | "access-control-allow-credentials"
-    ) || name.starts_with("x-")
+fn attachment(value: &str) -> bool {
+    let kind = value.split(';').next().unwrap_or_default();
+    kind.trim_ascii().eq_ignore_ascii_case("attachment")
+}
+
+fn content(request: &Get, response: Response) -> Result<(MediaType, Vec<u8>), StaticError> {
+    let status = response.status;
+    let fields = Fields(&response.headers);
+    let declared = fields
+        .all("content-type")
+        .filter_map(media::Declared::parse);
+    let declared = declared.last();
+    let body = response.body;
+    match request.kind() {
+        None => {
+            // Sites explain a missing page in the page itself. Show that
+            // text, and report the bare status only when there is none.
+            if !(200..600).contains(&status) || body.is_empty() || matches!(status, 204 | 205) {
+                return Err(StaticError::Status(status));
+            }
+            let kind = declared
+                .as_ref()
+                .map_or_else(|| media::sniff_text(&body), |d| d.text())
+                .ok_or(StaticError::MediaType)?;
+            let label = declared.as_ref().and_then(|d| d.charset.as_deref());
+            let text = charset::decode(&body, label, true);
+            Ok((
+                MediaType::Html,
+                match kind {
+                    media::Text::Markup => text.into_bytes(),
+                    media::Text::Plain => media::plain_page(&text).into_bytes(),
+                },
+            ))
+        }
+        Some(_) if !(200..300).contains(&status) => Err(StaticError::Status(status)),
+        Some(Subresource::Style) => {
+            // INVARIANT: Another kind of file never becomes style rules, even
+            // when its bytes happen to parse.
+            let sheet = declared.filter(|d| d.essence == "text/css");
+            let sheet = sheet.ok_or(StaticError::MediaType)?;
+            let text = charset::decode(&body, sheet.charset.as_deref(), false);
+            Ok((MediaType::Css, text.into_bytes()))
+        }
+        Some(Subresource::Image) => {
+            let essence = declared.as_ref().map_or("", |d| &d.essence);
+            let media = media::sniff_image(&body, essence).ok_or(StaticError::MediaType)?;
+            Ok((media, body))
+        }
+    }
 }

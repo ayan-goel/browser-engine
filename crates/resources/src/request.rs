@@ -27,6 +27,18 @@ pub struct Get {
     url: Url,
     subresource: Option<Subresource>,
     redirects: u8,
+    reach: Reach,
+}
+
+/// Which destinations the parts and redirects of one plan may name. Fixed by
+/// the first document, so a page can never widen it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Reach {
+    /// The synthetic peer. Every URL stays on the first origin.
+    Fixture,
+    /// Any public HTTPS name. Each hop is resolved, pinned and
+    /// authenticated on its own (ADR 318).
+    Web,
 }
 
 // Fetch §2.9 also covers HTTPS. Decide before queueing so even DNS
@@ -53,17 +65,21 @@ impl Get {
             url,
             subresource: None,
             redirects: 0,
+            reach: Reach::Fixture,
         })
     }
 
     /// Public loads need a DNS name. The TLS profile authenticates names
     /// only, so refuse a numeric host before any lookup or connection.
-    pub(crate) fn public_document(url: Url) -> Result<Self, RequestError> {
+    pub fn public_document(url: Url) -> Result<Self, RequestError> {
         let get = Self::document(url)?;
         if is_literal(get.url.origin().host()) {
             return Err(RequestError::LiteralHost);
         }
-        Ok(get)
+        Ok(Self {
+            reach: Reach::Web,
+            ..get
+        })
     }
 
     pub fn url(&self) -> &Url {
@@ -80,9 +96,10 @@ impl Get {
 
     pub fn subresource(&self, kind: Subresource, reference: &str) -> Result<Self, RequestError> {
         Ok(Self {
-            url: self.same_origin(reference)?,
+            url: self.resolve(reference)?,
             subresource: Some(kind),
             redirects: 0,
+            reach: self.reach,
         })
     }
 
@@ -93,13 +110,20 @@ impl Get {
             return Err(RequestError::RedirectLimit);
         }
         Ok(Self {
-            url: self.same_origin(location)?,
+            url: self.resolve(location)?,
             subresource: self.subresource,
             redirects: self.redirects + 1,
+            reach: self.reach,
         })
     }
 
-    fn same_origin(&self, reference: &str) -> Result<Url, RequestError> {
+    fn resolve(&self, reference: &str) -> Result<Url, RequestError> {
+        if self.reach == Reach::Web {
+            // INVARIANT: The same admission as an address the person typed.
+            // Never send in the clear, to a private name or to a bare number.
+            let url = self.url.join_web(reference).map_err(RequestError::Url)?;
+            return Ok(Self::public_document(url)?.url);
+        }
         let url = self.url.join(reference).map_err(RequestError::Url)?;
         if url.origin() != self.url.origin() {
             return Err(RequestError::OriginChange);
@@ -153,11 +177,31 @@ impl PinnedGet {
         // No caller-supplied headers or body. The validated target omits the
         // fragment and the authority retains the original HTTPS identity.
         let url = self.request.url();
+        let (target, host) = (url.request_target(), url.origin().authority());
+        let extra = match self.request.reach {
+            Reach::Fixture => "Accept-Encoding: identity\r\n".into(),
+            Reach::Web => self.request.public_fields(),
+        };
+        format!("GET {target} HTTP/1.1\r\nHost: {host}\r\n{extra}Connection: close\r\n\r\n")
+            .into_bytes()
+    }
+}
+
+impl Get {
+    /// The same for every person and page. INVARIANT: no Referer, cookie or
+    /// device detail, so a request says only which file is wanted. Servers
+    /// commonly refuse a client that names neither itself nor a language.
+    fn public_fields(&self) -> String {
+        let accept = match self.subresource {
+            None => "text/html,application/xhtml+xml,text/plain;q=0.8,*/*;q=0.5",
+            Some(Subresource::Style) => "text/css,*/*;q=0.1",
+            Some(Subresource::Image) => {
+                "image/webp,image/svg+xml,image/png,image/*;q=0.8,*/*;q=0.5"
+            }
+        };
         format!(
-            "GET {} HTTP/1.1\r\nHost: {}\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
-            url.request_target(),
-            url.origin().authority()
+            "User-Agent: Mozilla/5.0 (Macintosh; arm64) BrowserEngine/0.1\r\nAccept: {accept}\r\n\
+             Accept-Language: en-US,en;q=0.9\r\nAccept-Encoding: gzip, deflate\r\n"
         )
-        .into_bytes()
     }
 }

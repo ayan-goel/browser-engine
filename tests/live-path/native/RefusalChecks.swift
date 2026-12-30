@@ -17,7 +17,7 @@ final class RefusalChecks: LiveCase {
             ("/private", Self.refused, false), ("/peer", Self.refused, false),
             ("/certificate", Self.certificate, false), ("/expired", Self.certificate, false),
             ("/large", "The page is too large.", false),
-            ("/refresh", Self.refused, false), ("/unknown", Self.refused, false), ("/partial", Self.refused, false),
+            ("/download", Self.refused, false), ("/archive", Self.refused, false),
             ("/status", "HTTP error 503.", true),
             ("/trickle", "The site took too long to answer.", true)
         ]

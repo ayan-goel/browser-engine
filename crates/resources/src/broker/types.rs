@@ -74,6 +74,9 @@ pub struct Dispatch {
 #[derive(Debug)]
 pub enum Completion {
     Redirect(Url),
+    /// A document redirect to another origin. This broker's document is
+    /// over. The owner may open the new address as a document of its own.
+    Moved(Url),
     Loaded(Resource),
 }
 

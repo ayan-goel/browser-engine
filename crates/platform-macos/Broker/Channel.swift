@@ -38,7 +38,12 @@ typealias BrokerReply = (UInt64, UInt64, UInt64, UInt32, UInt16, UInt16, UInt8, 
 
 enum BrokerLimits {
     static let url = 8192
-    static let packet = 1 << 20
+    // The same numbers as resources::page. Rust checks every body again.
+    static let packet = 12 << 20
+    static let document = 2 << 20
+    static let sheet = 2 << 20
+    static let parts: ClosedRange<UInt64> = 2...129
+    static let name = 2048
     static let exchange: UInt64 = 35_000_000_000
 
     static func valid(_ deadline: UInt64) -> Bool {
@@ -50,7 +55,7 @@ enum BrokerLimits {
                         _ role: UInt8, _ length: Int) -> Bool {
         guard tab > 0, document > 0 else { return false }
         if role == 0 { return operation == 1 && (1...url).contains(length) }
-        return (1...2).contains(role) && (2...65).contains(operation) && (1...256).contains(length)
+        return (1...2).contains(role) && parts.contains(operation) && (1...name).contains(length)
     }
 
     static func validReply(role: UInt8, status: UInt32, http: UInt16, media: UInt16,
@@ -65,9 +70,9 @@ enum BrokerLimits {
         switch role {
         case 0:
             // Only the document may add the broker's site search permission.
-            return media == 1 && (blocks & ~0x43) == 0 && body <= 64 * 1024
-        case 1: return media == 2 && blocks == 0 && body <= 64 * 1024
-        case 2: return (3...5).contains(media) && blocks == 0 && body <= packet
+            return media == 1 && (blocks & ~0x43) == 0 && body <= document
+        case 1: return media == 2 && blocks == 0 && body <= sheet
+        case 2: return (3...6).contains(media) && blocks == 0 && body <= packet
         default: return false
         }
     }

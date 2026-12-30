@@ -1,51 +1,6 @@
 //! Clickable and blocking regions shared by every frame version.
-use super::{MAX_NAME, local_target, resource_name, take, text, word};
-use crate::Error;
-
-pub(crate) const MAX_HITS: usize = 1024;
-pub(crate) const MAX_HIT_BYTES: usize = 64 * 1024;
-
-#[derive(Clone, Copy)]
-pub(crate) enum Targets {
-    Fixture,
-    Page,
-}
-
-impl Targets {
-    pub(crate) fn accepts(self, value: &str) -> bool {
-        if local_target(value) {
-            return true;
-        }
-        if matches!(self, Self::Fixture) || value.len() > MAX_NAME {
-            return false;
-        }
-        if crate::search_target(value).is_some() {
-            return true;
-        }
-        // INVARIANT: This filters wire syntax only. Never call a resolver
-        // here. The session parses the selected link on a real click and
-        // the broker independently applies all public destination checks.
-        let (before, fragment) = value.split_once('#').unwrap_or((value, ""));
-        if !fragment.bytes().all(super::segment) {
-            return false;
-        }
-        if let Some((scheme, rest)) = before.split_once("://") {
-            let authority = rest.split(['/', '?']).next().unwrap_or("");
-            return scheme.eq_ignore_ascii_case("https")
-                && !authority.is_empty()
-                && authority
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b".-:".contains(&b))
-                && rest.bytes().all(|b| b.is_ascii_graphic() && b != b'\\');
-        }
-        // Accept named parameters while leaving relative paths, network
-        // paths and fragments subject to the existing local grammar.
-        before
-            .split_once('?')
-            .is_some_and(|(_, query)| query.contains('='))
-            && resource_name(before)
-    }
-}
+use super::{take, text, word};
+use crate::{Error, Grammar};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HitRegion {
@@ -58,7 +13,7 @@ pub struct HitRegion {
 }
 
 impl HitRegion {
-    fn validate(&self, width: u16, height: u16, targets: Targets) -> Result<(), Error> {
+    fn validate(&self, width: u16, height: u16, targets: Grammar) -> Result<(), Error> {
         if self.left >= self.right
             || self.right > width
             || self.top >= self.bottom
@@ -69,7 +24,7 @@ impl HitRegion {
         if self
             .target
             .as_deref()
-            .is_some_and(|value| !targets.accepts(value))
+            .is_some_and(|value| !targets.names_target(value))
         {
             return Err(Error::Malformed);
         }
@@ -85,19 +40,19 @@ pub(crate) fn test(hits: &[HitRegion], x: u16, y: u16) -> Option<&str> {
 }
 
 pub(crate) fn encode(
-    targets: Targets,
+    targets: Grammar,
     hits: &[HitRegion],
     width: u16,
     height: u16,
 ) -> Result<Vec<u8>, Error> {
-    if hits.len() > MAX_HITS {
+    if hits.len() > targets.hits() {
         return Err(Error::Limit);
     }
     let mut bytes = Vec::new();
     for hit in hits {
         hit.validate(width, height, targets)?;
         let name = hit.target.as_deref().unwrap_or("");
-        if bytes.len() + 10 + name.len() > MAX_HIT_BYTES {
+        if bytes.len() + 10 + name.len() > targets.hit_bytes() {
             return Err(Error::Limit);
         }
         for n in [hit.left, hit.top, hit.right, hit.bottom, name.len() as u16] {
@@ -109,14 +64,14 @@ pub(crate) fn encode(
 }
 
 pub(crate) fn decode(
-    targets: Targets,
+    targets: Grammar,
     mut data: &[u8],
     width: u16,
     height: u16,
 ) -> Result<Vec<HitRegion>, Error> {
     let mut hits = Vec::new();
     while !data.is_empty() {
-        if hits.len() == MAX_HITS {
+        if hits.len() == targets.hits() {
             return Err(Error::Limit);
         }
         let left = word(&mut data)?;
@@ -124,7 +79,7 @@ pub(crate) fn decode(
         let right = word(&mut data)?;
         let bottom = word(&mut data)?;
         let size = usize::from(word(&mut data)?);
-        if size > MAX_NAME {
+        if size > targets.name() {
             return Err(Error::Limit);
         }
         let name = text(take(&mut data, size)?)?;

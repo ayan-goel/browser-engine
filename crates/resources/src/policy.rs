@@ -1,4 +1,6 @@
+mod charset;
 mod date;
+mod media;
 mod metadata;
 mod public;
 
@@ -25,6 +27,8 @@ pub enum MediaType {
     Png,
     Gif,
     Jpeg,
+    /// Only a public image reply. The controlled path never admits one.
+    Svg,
 }
 
 impl MediaType {
@@ -32,7 +36,7 @@ impl MediaType {
         match self {
             Self::Html => None,
             Self::Css => Some(Subresource::Style),
-            Self::Png | Self::Gif | Self::Jpeg => Some(Subresource::Image),
+            Self::Png | Self::Gif | Self::Jpeg | Self::Svg => Some(Subresource::Image),
         }
     }
 }
@@ -117,10 +121,11 @@ impl<'a> Fields<'a> {
 
     fn redirect(&self, request: &Get) -> Result<Get, StaticError> {
         let mut targets = self.all("location");
-        let (Some(target), None) = (targets.next(), targets.next()) else {
+        let Some(target) = targets.next() else {
             return Err(StaticError::Location);
         };
-        if target.is_empty() {
+        // Never pick a winner between two different destinations.
+        if target.is_empty() || targets.any(|other| other != target) {
             return Err(StaticError::Location);
         }
         request.redirect(target).map_err(StaticError::Request)

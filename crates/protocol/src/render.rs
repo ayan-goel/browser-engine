@@ -1,13 +1,16 @@
 //! The caller owns the transport. Only bounded messages describe document work.
 #![forbid(unsafe_code)]
 mod discover;
+mod preamble;
 mod raster;
+mod sheets;
 use crate::{Error, Failure, Frame, Operation, Phase, Reply, Request, TextRun};
 use engine::{
     css,
     html::{self, Document, NodeKind},
     styled,
 };
+use preamble::Preamble;
 use std::io::{Read, Write};
 
 #[derive(Clone, Copy)]
@@ -23,6 +26,7 @@ pub enum Mode {
     PagePanned,
 }
 
+/// A fixture document. A declaration outside its reviewed subset is an error.
 fn static_document(bytes: &[u8]) -> Result<Document, Failure> {
     // INVARIANT: A direct raster request cannot rely on a previous scan.
     // Refuse unsupported policy and encoding declarations before the first
@@ -52,6 +56,22 @@ fn static_document(bytes: &[u8]) -> Result<Document, Failure> {
         }
     }
     Ok(doc)
+}
+
+/// Public bytes are UTF-8 already, so an encoding they declare is history.
+/// Like any browser, ignore what has no effect here instead of refusing.
+fn page_document(bytes: &[u8]) -> Result<(Document, Preamble), Failure> {
+    let doc = html::parse([bytes], None).map_err(|_| Failure::Document)?;
+    let preamble = Preamble::read(&doc);
+    Ok((doc, preamble))
+}
+
+/// Both the response and the page can block inline styles. Neither can
+/// restore what the other took away.
+fn restrict(policy: &mut css::InlinePolicy, preamble: &Preamble) {
+    let blocks = preamble.style_blocks();
+    policy.block_elements |= blocks & 1 != 0;
+    policy.block_attributes |= blocks & 2 != 0;
 }
 
 fn layout(request: Request) -> Reply {

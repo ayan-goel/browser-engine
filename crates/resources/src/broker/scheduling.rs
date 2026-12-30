@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use super::{Broker, BrokerError, Dispatch, Failure, Fetch, Flight, Ticket};
+use super::{Broker, BrokerError, Dispatch, Failure, Fetch, Flight, Mode, Ticket};
 use crate::{ResponseDecoder, Subresource};
 
 const ACTIVE_LIMIT: usize = 16;
@@ -8,6 +8,9 @@ const DOCUMENT_LIMIT: usize = 8;
 const ORIGIN_LIMIT: usize = 8;
 const HEADER_TIME: Duration = Duration::from_secs(10);
 const TOTAL_TIME: Duration = Duration::from_secs(30);
+/// A page waits for its parts, so one dead host must not hold it for long.
+const PART_HEADERS: Duration = Duration::from_secs(5);
+const PART_TOTAL: Duration = Duration::from_secs(10);
 
 impl Flight {
     fn awaiting_headers(&self) -> bool {
@@ -71,11 +74,20 @@ impl Broker {
     /// longer than this cannot sleep through the header or total deadline.
     pub fn remaining(&self, ticket: Ticket) -> Result<Duration, BrokerError> {
         let flight = &self.active[self.slot(ticket)?];
-        let total = TOTAL_TIME.saturating_sub(self.now - flight.fetch.queued);
+        let (headers, total) = self.limits(&flight.fetch);
+        let total = total.saturating_sub(self.now - flight.fetch.queued);
         if flight.awaiting_headers() {
-            return Ok(total.min(HEADER_TIME.saturating_sub(self.now - flight.dispatched)));
+            return Ok(total.min(headers.saturating_sub(self.now - flight.dispatched)));
         }
         Ok(total)
+    }
+
+    /// The longest wait for a complete header and for the whole response.
+    fn limits(&self, fetch: &Fetch) -> (Duration, Duration) {
+        match (&self.mode, fetch.get.kind()) {
+            (Mode::Public, Some(_)) => (PART_HEADERS, PART_TOTAL),
+            _ => (HEADER_TIME, TOTAL_TIME),
+        }
     }
 
     /// Set elapsed time since the controlled run began, including idle ticks.
@@ -88,7 +100,7 @@ impl Broker {
         self.now = now;
         let mut failures = Vec::new();
         for fetch in &self.pending {
-            if now - fetch.queued > TOTAL_TIME {
+            if now - fetch.queued > self.limits(fetch).1 {
                 failures.push(Failure {
                     request: fetch.id,
                     error: BrokerError::TotalTimeout,
@@ -98,9 +110,10 @@ impl Broker {
         for flight in &self.active {
             // Inclusive limits permit a final byte exactly at the deadline.
             // Total time takes precedence when a tick crosses both limits.
-            let error = if now - flight.fetch.queued > TOTAL_TIME {
+            let (headers, total) = self.limits(&flight.fetch);
+            let error = if now - flight.fetch.queued > total {
                 BrokerError::TotalTimeout
-            } else if now - flight.dispatched > HEADER_TIME && flight.awaiting_headers() {
+            } else if now - flight.dispatched > headers && flight.awaiting_headers() {
                 BrokerError::HeaderTimeout
             } else {
                 continue;

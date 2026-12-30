@@ -1,7 +1,7 @@
-use super::records::{self, MAX_REQUEST};
+use super::records;
 use super::{VERSION, pixel_bytes, take, word};
 use crate::wire::{MAX_HTML, read_exact_message};
-use crate::{Error, Operation};
+use crate::{Error, Grammar, Operation};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
 
@@ -28,7 +28,7 @@ impl RasterRequest {
         if self.html.len() > MAX_HTML {
             return Err(Error::Limit);
         }
-        records::size(6 + self.html.len(), &self.resources)
+        records::size(Grammar::Fixture, 6 + self.html.len(), &self.resources)
     }
 
     pub fn write(&self, output: impl Write, id: Operation) -> Result<(), Error> {
@@ -64,7 +64,7 @@ impl RasterRequest {
         if tag != role {
             return Err(Error::Unauthorized);
         }
-        if size > MAX_REQUEST {
+        if size > Grammar::Fixture.packet() {
             return Err(Error::Limit);
         }
         // Only the bounded packet gets storage up front. Validate the entire
@@ -80,7 +80,7 @@ impl RasterRequest {
             return Err(Error::Limit);
         }
         let html = take(&mut data, length)?;
-        let resources = records::read(data)?;
+        let resources = records::read(Grammar::Fixture, data)?;
         Ok(Self {
             width,
             height,

@@ -61,6 +61,14 @@ impl Hop<'_> {
                 return Ok(exchange.eof(self.broker)?);
             }
             let outbound = exchange.feed(self.broker, &bytes[..n])?;
+            if exchange.ended() {
+                // The peer may already be gone. Failing to say goodbye must
+                // not discard a message that arrived whole.
+                let _ = self.write(&mut stream, &outbound);
+                // A stop or a deadline still counts after the last byte.
+                self.checkpoint()?;
+                return Ok(exchange.eof(self.broker)?);
+            }
             self.write(&mut stream, &outbound)?;
         }
     }

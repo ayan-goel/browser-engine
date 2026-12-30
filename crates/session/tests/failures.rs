@@ -9,7 +9,7 @@ use support::{Host, SMALL, received, size};
 fn a_refused_address_replaces_the_load_without_repeating_the_text() {
     for (address, shown) in [
         ("two words", None),
-        ("http://fixture.test/", None),
+        ("ftp://fixture.test/", None),
         ("https://me@fixture.test/", None),
         ("https://127.0.0.1/", None),
         (
@@ -71,10 +71,12 @@ fn a_failed_resource_is_left_out_unless_the_broker_has_stopped() {
             Ok((MediaType::Css, "a.css#fragment")),
             Err(Reason::Unavailable),
         ),
-        (Err(BrokerFailure::Timeout), Err(Reason::TimedOut)),
-        (Err(BrokerFailure::Protocol), Err(Reason::Connection)),
+        (Err(BrokerFailure::Timeout), Ok(Reason::TimedOut)),
+        (Err(BrokerFailure::Protocol), Ok(Reason::Connection)),
+        (Err(BrokerFailure::Limit), Err(Reason::TooLarge)),
+        (Err(BrokerFailure::Lost), Err(Reason::Unavailable)),
         (
-            Ok((MediaType::Css, "https://other.test/a")),
+            Ok((MediaType::Css, "https://93.184.216.34/a")),
             Err(Reason::Unavailable),
         ),
     ];
@@ -108,7 +110,7 @@ fn a_document_must_match_the_request_and_fit() {
     let long = vec![b' '; protocol::PageRequest::MAX_HTML + 1];
     for (url, media, body, reason) in [
         (
-            "https://other.test/a",
+            "https://93.184.216.34/a",
             MediaType::Html,
             &b""[..],
             Reason::Unavailable,
@@ -139,12 +141,12 @@ fn a_document_must_match_the_request_and_fit() {
     }
     for (names, reason) in [
         (
-            (0..65).map(|n| format!("{n}.css")).collect(),
+            (0..129).map(|n| format!("{n}.css")).collect(),
             Reason::TooLarge,
         ),
         (vec!["a.css".into(), "a.css".into()], Reason::Renderer),
-        (vec!["https://other.test/a.css".into()], Reason::Renderer),
-        (vec!["../a.css".into()], Reason::Renderer),
+        (vec!["javascript:x".into()], Reason::Renderer),
+        (vec!["a\nb.css".into()], Reason::Renderer),
     ] {
         let mut host = Host::new();
         host.go("/a");
@@ -230,4 +232,16 @@ fn a_sheet_query_reaches_the_broker_but_never_the_omission_notice() {
         result: Err(BrokerFailure::Status(404)),
     });
     assert!(matches!(&effects[0], Effect::Omit{name,..} if name=="a.css"));
+}
+
+#[test]
+fn a_moved_document_commits_and_resolves_under_its_last_address() {
+    let mut host = Host::new();
+    host.go("/a#part");
+    let page = received("https://www.other.test/b", MediaType::Html, b"");
+    let effects = host.send(broker(&host, 1, Ok(page)));
+    assert_eq!(kinds(&effects), ["scan"]);
+    host.waiting.remove(0);
+    host.settle();
+    assert_eq!(host.url(), "https://www.other.test/b#part");
 }

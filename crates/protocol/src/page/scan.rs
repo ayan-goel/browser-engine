@@ -1,6 +1,5 @@
 use super::{PageRequest, VERSION, frame::failure};
-use crate::raster::records::MAX_REQUEST;
-use crate::{Error, Operation, Phase, References, Resource, wire::read_exact_message};
+use crate::{Error, Grammar, Operation, Phase, References, Resource, wire::read_exact_message};
 use std::io::{Read, Write};
 
 pub struct PageScan {
@@ -34,7 +33,7 @@ impl PageScan {
         id: Operation,
         phase: Phase,
     ) -> Result<(), Error> {
-        let bytes = names.encode()?;
+        let bytes = names.encode(Grammar::Page)?;
         output.write_all(&id.header(VERSION, phase as u8 + 3, bytes.len()))?;
         output.write_all(&bytes)?;
         Ok(())
@@ -50,12 +49,12 @@ impl PageScan {
         if tag != phase as u8 + 3 {
             return Err(Error::Unauthorized);
         }
-        if size > References::MAX_BYTES.min(MAX_REQUEST) {
+        if size > Grammar::Page.name_bytes() {
             return Err(Error::Limit);
         }
         let mut bytes = vec![0; size];
         read_exact_message(input, &mut bytes)?;
-        References::decode(&bytes)
+        References::decode(Grammar::Page, &bytes)
     }
 }
 

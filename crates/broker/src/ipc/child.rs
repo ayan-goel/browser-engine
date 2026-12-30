@@ -84,7 +84,7 @@ fn serve_as(
         let result = result.map_err(|error| rules.report(kind.is_none(), error));
         let retire = result
             .as_ref()
-            .is_err_and(|err| kind.is_none() || !err.local());
+            .is_err_and(|err| kind.is_none() || !err.local_to(rules));
         id.write_reply(&mut output, kind, result)?;
         if retire || input.fill_buf()?.is_empty() {
             return Ok(());
@@ -142,6 +142,7 @@ fn load(
         }
         match outcome.result {
             Ok(Completion::Redirect(_)) => continue,
+            Ok(Completion::Moved(url)) => return Err(Error::Moved(url)),
             Ok(Completion::Loaded(resource))
                 if resource.request == request && resource.url == target =>
             {

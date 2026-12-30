@@ -83,12 +83,11 @@ fn check(memory: &Memory, step: Step, ids: [u16; 2]) {
     let peers: Vec<_> = peer.map(SocketAddr::from).into_iter().collect();
     assert_eq!(memory.connections, peers);
     if step.act.response().is_some() {
-        let request = format!(
-            "GET {} HTTP/1.1\r\nHost: fixture.test\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
-            step.target
-        );
+        let start = format!("GET {} HTTP/1.1\r\nHost: fixture.test\r\n", step.target);
+        let request = std::str::from_utf8(&memory.request).unwrap();
         assert_eq!(memory.server_name.as_deref(), Some("fixture.test"));
-        assert!(memory.request == request.as_bytes());
+        assert!(request.starts_with(&start) && request.ends_with("Connection: close\r\n\r\n"));
+        assert!(!request.contains("Cookie") && !request.contains("Referer"));
     } else {
         // INVARIANT: A peer that failed any check never receives a request.
         assert!(memory.request.is_empty());

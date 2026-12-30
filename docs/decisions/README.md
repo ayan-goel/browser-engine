@@ -298,6 +298,7 @@
 | [315 · macOS trust](315-macos-trust.md) | Private HTTPS app | M4, F03, S01–S04, same-path validation in the network worker |
 | [316 · Public page typography](316-public-type.md) | Implemented | R05, R07–R09, P03, pinned sans-serif type and private link styling |
 | [317 · Deliberate site search](317-site-search.md) | Site search sheet | M4, B06–B09, F01–F02, P01, single-field GET |
+| [318 · Load ordinary sites](318-ordinary-sites.md) | Ordinary sites | M4, F01–F04, R01, S03, cross-host moves and parts, larger pages |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

@@ -2,9 +2,10 @@
 mod admission;
 mod regions;
 
+use super::sheets::Sheets;
 use crate::{
-    Error, Failure, Operation, PageFrame, PageRequest, RasterFrame, RasterRequest, Resource, Scale,
-    Window,
+    Error, Failure, Grammar, Operation, PageFrame, PageRequest, RasterFrame, RasterRequest,
+    Resource, Scale, Window,
 };
 use engine::css;
 use engine::html::{Document, NodeKind};
@@ -12,7 +13,7 @@ use engine::image::Images;
 use engine::layout::Scene;
 use engine::paint::{Painter, View};
 use engine::styled::{self, Picture};
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::io::{Read, Write};
 
@@ -111,29 +112,29 @@ fn render(
     html: &[u8],
     resources: &BTreeMap<String, Resource>,
     (window, scale, left): (Window, Scale, Option<u32>),
-    policy: css::InlinePolicy,
+    mut policy: css::InlinePolicy,
     page: bool,
 ) -> Result<Drawn, Failure> {
-    let doc = super::static_document(html)?;
+    let (doc, preamble) = if page {
+        let (doc, preamble) = super::page_document(html)?;
+        super::restrict(&mut policy, &preamble);
+        (doc, Some(preamble))
+    } else {
+        (super::static_document(html)?, None)
+    };
+    let grammar = if page {
+        Grammar::Page
+    } else {
+        Grammar::Fixture
+    };
     let width = f64::from(scale.columns(window.width));
-    // Repeated references can expand a small packet into many copies of
-    // parsed rules. Stop supplying bytes on overflow and discard the cascade.
-    let remaining = Cell::new(Some(64 * 1024_usize));
+    let sheets = Sheets::new(grammar, resources, preamble.as_ref());
     // Each fresh band uses the full viewport width. The scroll offset
     // and slice height affect paint only, never media selection.
-    let (styles, _) = css::compute_for_width(
-        &doc,
-        &|name| {
-            let Resource::Sheet(css) = resources.get(name)? else {
-                return None;
-            };
-            remaining.set(remaining.get()?.checked_sub(css.len()));
-            remaining.get().map(|_| css.as_str())
-        },
-        policy,
-        width,
-    );
-    remaining.get().ok_or(Failure::Layout)?;
+    let (styles, _) = css::compute_for_width(&doc, &|name| sheets.get(name), policy, width);
+    if !sheets.complete() {
+        return Err(Failure::Layout);
+    }
 
     let mut painter = Painter::new().map_err(|_| Failure::Layout)?;
     let mut images = Images::default();
@@ -145,10 +146,14 @@ fn render(
     // Layout asks synchronously for visible images only. Cache failures
     // as well as successes, so each name costs at most one decode.
     let lookup = RefCell::new(|src: &str| {
-        let Resource::Image(bytes) = resources.get(src)? else {
+        let src = match &preamble {
+            Some(preamble) => preamble.name(src),
+            None => src.to_owned(),
+        };
+        let Resource::Image(bytes) = resources.get(&src)? else {
             return None;
         };
-        *decoded.entry(src.to_owned()).or_insert_with(|| {
+        *decoded.entry(src).or_insert_with(|| {
             #[cfg(target_arch = "wasm32")]
             let index = admission.decode(&mut images, bytes)?;
             #[cfg(not(target_arch = "wasm32"))]
@@ -195,6 +200,14 @@ fn render(
     let rgba = painter
         .render_window(&scene, &images, view, window.offset as usize)
         .map_err(|_| Failure::Layout)?;
+    // Clicks report the same spelling as the scans.
+    if let Some(preamble) = &preamble {
+        for link in &mut scene.links {
+            if crate::search_target(link).is_none() {
+                *link = preamble.name(link);
+            }
+        }
+    }
     Ok(Drawn {
         pan,
         title: title(&doc),

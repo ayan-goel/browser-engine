@@ -1,3 +1,5 @@
+mod web;
+
 use std::fmt;
 
 use crate::Origin;
@@ -69,6 +71,17 @@ impl Url {
             return Self::parse(reference);
         }
         Self::resolve(self.origin.clone(), self.request_target(), reference)
+    }
+
+    /// Resolve a reference as public pages write them. Nothing here sends in
+    /// the clear: `http` becomes `https`, and a site without it fails there.
+    pub fn join_web(&self, reference: &str) -> Result<Self, UrlError> {
+        self.join(&web::normalize(reference)?)
+    }
+
+    /// An absolute address with the same allowances.
+    pub fn parse_web(address: &str) -> Result<Self, UrlError> {
+        Self::parse(&web::normalize(address)?)
     }
 
     fn resolve(origin: Origin, base: &str, reference: &str) -> Result<Self, UrlError> {

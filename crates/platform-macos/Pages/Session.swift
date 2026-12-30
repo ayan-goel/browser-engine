@@ -26,7 +26,7 @@ struct PageEffect {
         text = try copy(SessionText, effect.text_length, BrokerLimits.url)
         title = try copy(SessionTitle, effect.title_length, 512)
         let frame = effect.kind == EffectCommit || effect.kind == EffectShow
-        bytes = try copy(SessionData, effect.data_length, frame ? 16 << 20 : (1 << 20) + 32)
+        bytes = try copy(SessionData, effect.data_length, frame ? 16 << 20 : (14 << 20) + 32)
         if frame {
             let width = Int(effect.width), height = Int(effect.height)
             guard (1...2048).contains(width), (1...2048).contains(height),

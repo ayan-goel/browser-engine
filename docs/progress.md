@@ -9,6 +9,26 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Ordinary sites
+
+**2026-12-30 · Revision 1.75 · M4, F01–F04, R01, S03**
+
+Drove the shipping broker, session and sealed renderer against 32 live
+sites from Linux with plain sockets and the Mozilla roots. Four opened. The
+refusals had about ten causes, listed with their fixes in
+[ADR 318](decisions/318-ordinary-sites.md). Afterwards 29 opened, among
+them Wikipedia, Python, Rust, MDN, BBC, GitHub and DuckDuckGo results.
+CERN failed path verification, Craigslist reset the connection and GNU
+timed out. Several others answer unknown browsers with a block page.
+
+A server that closes without a TLS goodbye used to lose a page that had
+arrived whole. That matches the intermittent Back failure, which still needs
+a live check. Tests cover early tickets, cut and unlabelled bodies, moves,
+foreign parts, private destinations at every step, encodings, base and meta
+policy. All tests of the resources, transport, protocol, session and broker
+crates passed. The Mac channels carry the new sizes, with ten CPU seconds, 384 MiB
+and twelve seconds for one drawing. They still need a build on the Mac.
+
 ## Site search sheet
 
 **2026-12-29 · Revision 1.74 · M4, D01, B06–B09, P01, F02**

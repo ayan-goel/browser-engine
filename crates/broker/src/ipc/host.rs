@@ -1,12 +1,10 @@
-use super::wire::{ATTEMPTS, Id, REFERENCE_LIMIT, URL_LIMIT};
+use super::wire::{ATTEMPTS, Id, URL_LIMIT};
 use super::worker::Worker;
 use super::{Budget, Confirm, Contract, Delivery, Error, Process, Subresource, Url};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-/// Controlled harness only. Use a fresh tab number, an absolute path to
-/// the trusted example and a background thread. Keep committed frames in
-/// the caller and recheck the foreground generation before installing them.
+/// Use a fresh tab number, the trusted program's path and a background thread.
 pub struct Tab {
     contract: Contract,
     path: PathBuf,
@@ -21,6 +19,8 @@ pub struct Tab {
     base: Option<Url>,
     pub(crate) style_blocks: Option<u8>,
     attempts: u64,
+    /// The last child ended by naming another origin for this document.
+    moved: bool,
 }
 
 impl Tab {
@@ -46,6 +46,7 @@ impl Tab {
             base: None,
             style_blocks: None,
             attempts: 0,
+            moved: false,
         })
     }
 
@@ -79,7 +80,19 @@ impl Tab {
         url: &str,
         mut budget: Budget<'_>,
     ) -> Result<Delivery, Error> {
-        if document <= self.last {
+        self.open(document, url, &mut budget)
+    }
+
+    pub(crate) fn open(
+        &mut self,
+        document: u64,
+        url: &str,
+        budget: &mut Budget<'_>,
+    ) -> Result<Delivery, Error> {
+        // INVARIANT: A generation is used once, except that a redirect to
+        // another origin continues the same one in a child of its own.
+        let continues = std::mem::take(&mut self.moved) && document == self.last;
+        if document <= self.last && !continues {
             return Err(Error::Stale);
         }
         // Burn the generation before launch. Failure cannot restore old
@@ -100,7 +113,7 @@ impl Tab {
         // fixed file identity reaches the worker, never this requested URL.
         let record = if let Some(source) = &self.security {
             let confirm = self.confirm.ok_or(Error::Untrusted)?;
-            Some(source.current(&self.path, confirm, &mut budget)?)
+            Some(source.current(&self.path, confirm, budget)?)
         } else {
             None
         };
@@ -114,16 +127,18 @@ impl Tab {
         });
         self.attempts = 0;
         if let Some(confirm) = self.confirm
-            && let Err(error) = worker.admit(confirm, &budget)
+            && let Err(error) = worker.admit(confirm, budget)
         {
             return Err(self.retire(error));
         }
         if let Some(bytes) = record
-            && let Err(error) = worker.install(&bytes, &mut budget)
+            && let Err(error) = worker.install(&bytes, budget)
         {
             return Err(self.retire(error));
         }
-        let delivery = self.exchange(None, url.document_key(), &url, budget)?;
+        let delivery = self
+            .exchange(None, url.document_key(), &url, budget)
+            .inspect_err(|error| self.moved = matches!(error, Error::Moved(_)))?;
         self.base = Some(delivery.final_url.clone());
         Ok(delivery)
     }
@@ -158,7 +173,7 @@ impl Tab {
         document: u64,
         kind: Subresource,
         reference: &str,
-        budget: Budget<'_>,
+        mut budget: Budget<'_>,
     ) -> Result<Delivery, Error> {
         if document != self.last {
             return Err(Error::Stale);
@@ -169,19 +184,19 @@ impl Tab {
         }
         // Count local refusals against the same budget. Only transmitted
         // requests advance the child sequence, keeping the pipe in sync.
-        if self.attempts >= ATTEMPTS || !(1..=REFERENCE_LIMIT).contains(&reference.len()) {
+        if self.attempts >= ATTEMPTS || !(1..=self.contract.reference()).contains(&reference.len())
+        {
             return Err(self.retire(Error::Limit));
         }
         self.attempts += 1;
-        let initial = base.join(reference).map_err(|_| Error::Denied)?;
-        self.contract.admit(&initial)?;
+        let initial = self.contract.resolve(base, reference)?;
         let name = reference.split('#').next().unwrap();
-        if name.is_empty() || initial.origin() != base.origin() {
+        if name.is_empty() {
             return Err(Error::Denied);
         }
         let worker = self.worker.as_mut().ok_or(Error::Stale)?;
         worker.id = worker.id.next()?;
-        self.exchange(Some(kind), name, &initial, budget)
+        self.exchange(Some(kind), name, &initial, &mut budget)
     }
 
     #[cfg(test)]
@@ -189,11 +204,11 @@ impl Tab {
         &mut self,
         worker: Worker,
         target: &str,
-        budget: Budget<'_>,
+        mut budget: Budget<'_>,
     ) -> Result<Delivery, Error> {
         self.last = worker.id.document;
         self.worker = Some(worker);
-        self.exchange(None, target, &Url::parse(target).unwrap(), budget)
+        self.exchange(None, target, &Url::parse(target).unwrap(), &mut budget)
     }
 
     fn exchange(
@@ -201,10 +216,10 @@ impl Tab {
         kind: Option<Subresource>,
         target: &str,
         initial: &Url,
-        mut budget: Budget<'_>,
+        budget: &mut Budget<'_>,
     ) -> Result<Delivery, Error> {
         let worker = self.worker.as_mut().ok_or(Error::Stale)?;
-        let result = worker.exchange(kind, target, initial.origin(), &mut budget);
+        let result = worker.exchange(kind, target, initial.origin(), budget);
         match budget.accept(result) {
             Ok((delivery, blocks)) => {
                 if kind.is_none() {
@@ -213,7 +228,7 @@ impl Tab {
                 worker.remaining -= delivery.body.len();
                 Ok(delivery)
             }
-            Err(error) if kind.is_some() && error.local() => Err(error),
+            Err(error) if kind.is_some() && error.local_to(self.contract) => Err(error),
             Err(error) => Err(self.retire(error)),
         }
     }

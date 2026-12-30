@@ -4,6 +4,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// The guest's memory, the packet, its reply and the interpreter together.
+/// The launcher compares the same number at reap.
+const PEAK: libc::c_long = 384 << 20;
+
 #[allow(unsafe_code)]
 pub fn check_peak() {
     let mut usage = std::mem::MaybeUninit::uninit();
@@ -11,7 +15,7 @@ pub fn check_peak() {
     // A failed sample or excessive high-water mark invalidates the child.
     unsafe {
         if libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr()) != 0
-            || !(1..=256 << 20).contains(&usage.assume_init().ru_maxrss)
+            || !(1..=PEAK).contains(&usage.assume_init().ru_maxrss)
         {
             process::exit(1);
         }

@@ -21,6 +21,8 @@ pub struct Profile {
     pub tickets: usize,
     /// Bytes per record. None uses the size that ordinary servers send.
     pub fragment: Option<usize>,
+    /// Let the server write before it has seen the client's Finished.
+    pub half_rtt: bool,
 }
 
 impl Default for Profile {
@@ -34,6 +36,7 @@ impl Default for Profile {
             tickets: 0,
             // Small records exercise encrypted handshake fragmentation.
             fragment: Some(256),
+            half_rtt: false,
         }
     }
 }
@@ -99,6 +102,7 @@ impl Peer {
         }
         config.max_fragment_size = profile.fragment;
         config.send_tls13_tickets = profile.tickets;
+        config.send_half_rtt_data = profile.half_rtt;
         // Exercise the ticket extension without sending any early data.
         if profile.tickets > 0 {
             config.max_early_data_size = 1024;

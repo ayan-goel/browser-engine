@@ -43,7 +43,7 @@ fn serve() -> Result<(), Error> {
 
 fn main() -> ExitCode {
     #[cfg(target_os = "macos")]
-    if !limits::install() {
+    if !limits::install(3) {
         return ExitCode::FAILURE;
     }
     #[cfg(all(target_os = "macos", feature = "sandbox-test"))]

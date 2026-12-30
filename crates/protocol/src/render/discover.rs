@@ -1,10 +1,12 @@
+use super::sheets::Sheets;
 use crate::{
-    Discovery, Error, Failure, Operation, PageFrame, PageScan, Phase, References, Resource,
+    Discovery, Error, Failure, Grammar, Operation, PageFrame, PageScan, Phase, References, Resource,
 };
 use engine::{
     css::{self, Display},
     html::NodeKind,
 };
+use resources::Subresource;
 use std::{
     cell::RefCell,
     collections::BTreeMap,
@@ -19,6 +21,7 @@ pub(super) fn serve(
 ) -> Result<(), Error> {
     let packet = Discovery::read(input, id, phase)?.request;
     references(
+        Grammar::Fixture,
         &packet.html,
         &packet.resources,
         phase,
@@ -36,6 +39,7 @@ pub(super) fn page(
 ) -> Result<(), Error> {
     let packet = PageScan::read(input, id, phase)?.request;
     match references(
+        Grammar::Page,
         &packet.html,
         &packet.resources,
         phase,
@@ -51,48 +55,69 @@ pub(super) fn page(
 }
 
 fn references(
+    grammar: Grammar,
     html: &[u8],
     resources: &BTreeMap<String, Resource>,
     phase: Phase,
-    policy: css::InlinePolicy,
+    mut policy: css::InlinePolicy,
     width: u16,
 ) -> Result<References, Error> {
-    let doc = super::static_document(html).map_err(Error::Rejected)?;
+    let (doc, preamble) = match grammar {
+        Grammar::Fixture => {
+            let doc = super::static_document(html).map_err(Error::Rejected)?;
+            (doc, None)
+        }
+        Grammar::Page => {
+            let (doc, preamble) = super::page_document(html).map_err(Error::Rejected)?;
+            super::restrict(&mut policy, &preamble);
+            (doc, Some(preamble))
+        }
+    };
     let names = RefCell::new(References::default());
-    let record = |name: &str| -> Result<(), Error> {
+    let kind = match phase {
+        Phase::Sheets => Subresource::Style,
+        Phase::Images => Subresource::Image,
+    };
+    let record = |reference: &str| -> Result<(), Error> {
         let mut list = names.borrow_mut();
-        // A page keeps its first pictures and goes on without the rest. It
-        // cannot go on without a sheet, which could hide or move anything.
-        if phase == Phase::Images && list.full() {
+        // A page keeps its first pictures and goes on without the rest. A
+        // fixture cannot go on without a sheet, which could move anything.
+        if list.full(grammar) && (preamble.is_some() || phase == Phase::Images) {
             return Ok(());
         }
-        if References::eligible(name) && !list.names.iter().any(|entry| entry == name) {
-            list.add(name)?;
+        let name = match &preamble {
+            Some(page) => page.name(reference),
+            None => reference.into(),
+        };
+        if grammar.names_resource(&name)
+            && !list.names.contains(&name)
+            && preamble
+                .as_ref()
+                .is_none_or(|page| page.permits(kind, &name))
+        {
+            list.add(grammar, &name)?;
         }
         Ok(())
     };
-    let remaining = std::cell::Cell::new(Some(64 * 1024usize));
+    let sheets = Sheets::new(grammar, resources, preamble.as_ref());
+    let failed = std::cell::Cell::new(false);
     // The image scan must use the same CSS width as its raster.
     // A mismatched breakpoint can request a hidden resource instead.
     let (styles, _) = css::compute_for_width(
         &doc,
         &|name| {
             if phase == Phase::Sheets {
-                if record(name).is_err() {
-                    remaining.set(None);
-                }
+                failed.set(failed.get() || record(name).is_err());
                 return None;
             }
-            let Resource::Sheet(css) = resources.get(name)? else {
-                return None;
-            };
-            remaining.set(remaining.get()?.checked_sub(css.len()));
-            remaining.get().map(|_| css.as_str())
+            sheets.get(name)
         },
         policy,
         width.into(),
     );
-    remaining.get().ok_or(Error::Limit)?;
+    if failed.get() || !sheets.complete() {
+        return Err(Error::Limit);
+    }
     let mut stack = vec![(doc.root(), true)];
     while let Some((id, parent_visible)) = stack.pop() {
         let node = doc.get(id).ok_or(Error::Malformed)?;

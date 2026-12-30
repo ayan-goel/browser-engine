@@ -1,13 +1,10 @@
 use crate::{
-    Error, Operation, RasterRequest, exchange::Exchange, raster::resource_name,
-    wire::read_exact_message,
+    Error, Grammar, Operation, RasterRequest, exchange::Exchange, wire::read_exact_message,
 };
 use std::io::{Read, Write};
 use std::process::{ChildStdin, ChildStdout};
 
 const VERSION: u8 = 3;
-const MAX_NAMES: usize = 64;
-const MAX_NAME: usize = 256;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -70,35 +67,29 @@ pub struct References {
 }
 
 impl References {
-    pub(crate) const MAX_BYTES: usize = (2 + MAX_NAME) * MAX_NAMES;
-
-    pub fn eligible(name: &str) -> bool {
-        name.len() <= MAX_NAME && resource_name(name)
-    }
-
     /// Whether another name would exceed what one document may ask for.
-    pub fn full(&self) -> bool {
-        self.names.len() >= MAX_NAMES
+    pub fn full(&self, grammar: Grammar) -> bool {
+        self.names.len() >= grammar.names()
     }
 
-    pub fn add(&mut self, name: &str) -> Result<(), Error> {
-        if !Self::eligible(name) || self.names.iter().any(|n| n == name) {
+    pub fn add(&mut self, grammar: Grammar, name: &str) -> Result<(), Error> {
+        if !grammar.names_resource(name) || self.names.iter().any(|n| n == name) {
             return Err(Error::Malformed);
         }
-        if self.full() {
+        if self.full(grammar) {
             return Err(Error::Limit);
         }
         self.names.push(name.to_owned());
         Ok(())
     }
 
-    pub(crate) fn encode(&self) -> Result<Vec<u8>, Error> {
+    pub(crate) fn encode(&self, grammar: Grammar) -> Result<Vec<u8>, Error> {
         let mut bytes = Vec::new();
-        if self.names.len() > MAX_NAMES {
+        if self.names.len() > grammar.names() {
             return Err(Error::Limit);
         }
         for name in &self.names {
-            if !Self::eligible(name) {
+            if !grammar.names_resource(name) {
                 return Err(Error::Malformed);
             }
             bytes.extend((name.len() as u16).to_le_bytes());
@@ -108,7 +99,7 @@ impl References {
     }
 
     pub fn write(&self, mut output: impl Write, id: Operation, phase: Phase) -> Result<(), Error> {
-        let bytes = self.encode()?;
+        let bytes = self.encode(Grammar::Fixture)?;
         output.write_all(&id.header(VERSION, phase as u8 + 2, bytes.len()))?;
         output.write_all(&bytes)?;
         Ok(())
@@ -121,22 +112,25 @@ impl References {
         if tag != phase as u8 + 2 {
             return Err(Error::Unauthorized);
         }
-        if n > Self::MAX_BYTES {
+        if n > Grammar::Fixture.name_bytes() {
             return Err(Error::Limit);
         }
         let mut bytes = vec![0; n];
         read_exact_message(input, &mut bytes)?;
-        Self::decode(&bytes)
+        Self::decode(Grammar::Fixture, &bytes)
     }
 
-    pub(crate) fn decode(mut rest: &[u8]) -> Result<Self, Error> {
+    pub(crate) fn decode(grammar: Grammar, mut rest: &[u8]) -> Result<Self, Error> {
         let mut result = Self::default();
         while !rest.is_empty() {
             let (raw, tail) = rest.split_first_chunk().ok_or(Error::Malformed)?;
             rest = tail;
             let len = u16::from_le_bytes(*raw);
             let name = rest.split_off(..usize::from(len)).ok_or(Error::Malformed)?;
-            result.add(std::str::from_utf8(name).map_err(|_| Error::Malformed)?)?;
+            result.add(
+                grammar,
+                std::str::from_utf8(name).map_err(|_| Error::Malformed)?,
+            )?;
         }
         Ok(result)
     }

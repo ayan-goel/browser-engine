@@ -66,18 +66,22 @@ fn no_override_of_the_final_policy() {
 }
 
 #[test]
-fn no_switches_message_framing_or_unhandled_fields() {
+fn no_hint_changes_the_final_message_and_no_switch_is_accepted() {
     for line in [
         "Content-Length: 0",
         "Transfer-Encoding: chunked",
-        "Trailer: X",
         "Content-Encoding: gzip",
         "Location: /moved",
-        "Bad name: yes",
-        "Upgrade: h2c",
         "Set-Cookie: id=1",
-        "Link: a\nLink: b",
     ] {
+        // An ignored field must not frame, decode or redirect what follows.
+        let (mut broker, ticket) = start();
+        let bytes = format!("HTTP/1.1 103 Test\r\n{line}\r\n\r\n{PAGE}");
+        assert_eq!(broker.push(ticket, bytes.as_bytes()), Ok(true), "{line}");
+        assert!(matches!(broker.finish(ticket), Ok(Completion::Loaded(_))));
+        assert!(broker.dispatch().is_none());
+    }
+    for line in ["Bad name: yes", "Link: a\nLink: b", ": none"] {
         let (mut broker, ticket) = start();
         let bytes = format!("HTTP/1.1 103 Test\r\n{line}\r\n\r\n{PAGE}");
         assert!(broker.push(ticket, bytes.as_bytes()).is_err(), "{line}");
@@ -133,14 +137,14 @@ fn limits_are_cumulative_even_across_empty_blocks() {
             assert_eq!(result, Err(framed(HttpError::InvalidStatus)))
         }
     }
-    for count in [98, 99] {
+    for count in [254, 255] {
         let (mut broker, ticket) = start();
         let wire = format!(
             "HTTP/1.1 103 Hints\r\n{}\r\n{PAGE}",
             "Link: </a>\r\n".repeat(count)
         );
         let result = broker.push(ticket, wire.as_bytes());
-        if count == 98 {
+        if count == 254 {
             assert_eq!(result, Ok(true))
         } else {
             assert_eq!(result, Err(framed(HttpError::FieldLimit)))
@@ -149,7 +153,7 @@ fn limits_are_cumulative_even_across_empty_blocks() {
     let (mut broker, ticket) = start();
     let wire = format!(
         "HTTP/1.1 103 Hints\r\nLink: {}\r\n\r\n{PAGE}",
-        "x".repeat(65500)
+        "x".repeat((1 << 20) - 36)
     );
     assert_eq!(
         broker.push(ticket, wire.as_bytes()),

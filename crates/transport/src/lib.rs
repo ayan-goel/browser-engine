@@ -32,6 +32,8 @@ impl From<tls::Error> for Error {
 enum State {
     Handshake(Box<Handshake>),
     Reading(Box<Session>),
+    /// The complete HTTP message arrived in authenticated records.
+    Complete,
     AwaitEof,
     Retired,
 }
@@ -104,6 +106,12 @@ impl Exchange {
         self.pinned.peer()
     }
 
+    /// Nothing more is expected from the peer. Call `eof` without waiting
+    /// for its socket, which a server may hold open, reset or close bare.
+    pub fn ended(&self) -> bool {
+        matches!(self.state, State::Complete | State::AwaitEof)
+    }
+
     /// Deliver returned bytes to the peer before feeding another read.
     /// A partial record cannot trigger authentication or body processing.
     pub fn feed(&mut self, broker: &mut Broker, mut input: &[u8]) -> Result<Vec<u8>, Error> {
@@ -123,9 +131,14 @@ impl Exchange {
             return Err(Error::Closed);
         }
         broker.check_pinned(self.ticket)?;
+        let mut outbound = Vec::new();
         while !input.is_empty() {
-            if matches!(self.state, State::AwaitEof) {
-                return Err(Error::Closed);
+            match self.state {
+                State::AwaitEof => return Err(Error::Closed),
+                // INVARIANT: The message ended at its own HTTP boundary.
+                // Later bytes on this connection belong to no request.
+                State::Complete => break,
+                _ => {}
             }
             // The fixed header must pass the record ceiling before any
             // declared payload can influence the size of this buffer.
@@ -139,19 +152,15 @@ impl Exchange {
                 break;
             }
             let state = std::mem::replace(&mut self.state, State::Retired);
-            let (next, bytes) = self.step(state, broker, &self.partial)?;
+            // The GET leaves only when this call returns. Until then a server
+            // may send session tickets (RFC 8446 §4.6.1) but not a response.
+            let unsent = !outbound.is_empty();
+            let (next, bytes) = self.step(state, broker, &self.partial, unsent)?;
             self.state = next;
             self.partial.clear();
-            if !bytes.is_empty() {
-                // No early data or unsolicited traffic. A response cannot
-                // precede the GET, and no bytes may follow peer shutdown.
-                if !input.is_empty() {
-                    return Err(Error::Tls(tls::Error::Unexpected));
-                }
-                return Ok(bytes);
-            }
+            outbound.extend(bytes);
         }
-        Ok(Vec::new())
+        Ok(outbound)
     }
 
     fn step(
@@ -159,6 +168,7 @@ impl Exchange {
         state: State,
         broker: &mut Broker,
         record: &[u8],
+        unsent: bool,
     ) -> Result<(State, Vec<u8>), Error> {
         match state {
             State::Handshake(mut handshake) => {
@@ -172,8 +182,15 @@ impl Exchange {
                 Ok((State::Reading(Box::new(auth.session)), bytes))
             }
             State::Reading(mut session) => {
-                if let Some(plain) = session.receive(record)? {
-                    broker.push(self.ticket, &plain)?;
+                let plain = session.receive(record)?;
+                if unsent && plain.as_ref().is_none_or(|bytes| !bytes.is_empty()) {
+                    return Err(Error::Tls(tls::Error::Unexpected));
+                }
+                if let Some(plain) = plain {
+                    // Even an empty span asks whether the message is done.
+                    if broker.push(self.ticket, &plain)? {
+                        return Ok((State::Complete, session.close()?));
+                    }
                     Ok((State::Reading(session), vec![]))
                 } else {
                     let close = session.close()?;
@@ -181,15 +198,16 @@ impl Exchange {
                     Ok((State::AwaitEof, close))
                 }
             }
-            State::AwaitEof | State::Retired => Err(Error::Closed),
+            State::Complete | State::AwaitEof | State::Retired => Err(Error::Closed),
         }
     }
 
     pub fn eof(self, broker: &mut Broker) -> Result<Completion, Error> {
         broker.check_pinned(self.ticket)?;
-        // A complete Content-Length does not authenticate transport closure.
-        // Conversely, a TLS close cannot replace a missing HTTP boundary.
-        if !matches!(self.state, State::AwaitEof) {
+        // A bare EOF never ends a message. Either HTTP framing completed in
+        // authenticated records, or close_notify ended the stream and the
+        // decoder then decides whether that is a legal boundary.
+        if !self.ended() {
             broker.transport_failed(self.ticket)?;
             return Err(Error::Tls(tls::Error::Truncated));
         }

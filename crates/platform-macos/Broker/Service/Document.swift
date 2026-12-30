@@ -33,7 +33,10 @@ final class BrokerOwner {
             // Report cleanup before the reply. The caller may load another
             // tab on that reply and never request a release for this one.
             finished(released)
-            let status: UInt32 = released && BrokerPipe.now >= lease.deadline ? 9 : 10
+            // Only a document can fail as late. A lost part would look omitted
+            // while the owner behind it is already closed.
+            let late = role == 0 && BrokerPipe.now >= lease.deadline
+            let status: UInt32 = released && late ? 9 : 10
             reply(tab, document, operation, status, 0, 0, 0, 0, 0, nil)
         }
         guard let name = BrokerPipe.read(input, count: length, limit: BrokerLimits.url,
@@ -57,8 +60,9 @@ final class BrokerOwner {
                                       media: result.media, blocks: result.style_blocks, url: url, body: body),
               lease.check() == .live else { fail(); return }
         // A local omission leaves the document usable. All other failures
-        // must close the Rust owner before the acknowledgement.
-        if result.status != 0 && (role == 0 || ![1, 3, 5, 6, 7].contains(result.status)) {
+        // must close the Rust owner before the acknowledgement. The child
+        // reports a slow or broken part itself, well before this lease ends.
+        if result.status != 0 && (role == 0 || ![1, 3, 4, 5, 6, 7, 9].contains(result.status)) {
             guard close() else { fail(); return }
         }
         output.count = url + body

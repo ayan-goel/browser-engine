@@ -4,9 +4,10 @@ use resources::{Delivery, RequestError, Subresource, Url, UrlError};
 use std::net::IpAddr;
 use std::time::Duration;
 
-const PAGE: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\n\r\n";
+const PAGE: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 1\r\n\r\nx";
 const SHEET: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: text/css\r\nContent-Length: 0\r\n\r\n";
-const PICTURE: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 0\r\n\r\n";
+const PICTURE: &[u8] =
+    b"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 6\r\n\r\nGIF89a";
 
 fn url(input: &str) -> Url {
     Url::parse(input).unwrap()
@@ -113,12 +114,81 @@ fn queries_survive_the_document_a_redirect_and_dependent_requests() {
         assert_eq!(work.url.request_target(), target);
         assert!(reply(&mut broker, work.ticket, bytes).is_ok());
     }
-    for foreign in ["//cdn.example.net/a.css", "https://www.example.org/a.css"] {
+    // Files commonly live on a second host. Each is its own hop, and its
+    // redirects may leave that host again but never leave public HTTPS.
+    for (foreign, host) in [
+        ("//cdn.example.net/a.css", "cdn.example.net"),
+        ("http://www.example.org/a.css", "www.example.org"),
+    ] {
+        broker
+            .enqueue(document, Subresource::Style, foreign)
+            .unwrap();
+        let work = broker.dispatch().unwrap();
+        assert_eq!(broker.unresolved_host(work.ticket), Ok(host));
+        let away = b"HTTP/1.1 302 Found\r\nLocation: https://b.example.com/a.css\r\nContent-Length: 0\r\n\r\n";
+        reply(&mut broker, work.ticket, away).unwrap();
+        let work = broker.dispatch().unwrap();
+        assert_eq!(broker.unresolved_host(work.ticket), Ok("b.example.com"));
+        assert!(reply(&mut broker, work.ticket, SHEET).is_ok());
+    }
+    for (foreign, error) in [
+        (
+            "https://10.0.0.1/a.css",
+            RequestError::Url(UrlError::ForbiddenAddress),
+        ),
+        ("https://93.184.216.34/a.css", RequestError::LiteralHost),
+        ("https://a.test:25/a.css", RequestError::BlockedPort),
+        (
+            "ftp://a.test/a.css",
+            RequestError::Url(UrlError::UnsupportedScheme),
+        ),
+    ] {
         assert_eq!(
             broker.enqueue(document, Subresource::Style, foreign),
-            Err(BrokerError::Request(RequestError::OriginChange))
+            Err(BrokerError::Request(error))
         );
     }
+    assert!(broker.dispatch().is_none());
+}
+
+#[test]
+fn a_document_that_moves_to_another_origin_ends_instead_of_following() {
+    let mut broker = Broker::public();
+    for (location, moved) in [
+        ("https://www.example.org/", Some("https://www.example.org/")),
+        (
+            "http://example.net/x?y=1",
+            Some("https://example.net/x?y=1"),
+        ),
+        (
+            "https://example.org:8443/",
+            Some("https://example.org:8443/"),
+        ),
+        ("http://example.org/same", None),
+    ] {
+        let work = open(&mut broker, "https://example.org/");
+        let wire =
+            format!("HTTP/1.1 301 Moved\r\nLocation: {location}\r\nContent-Length: 0\r\n\r\n");
+        let result = reply(&mut broker, work.ticket, wire.as_bytes()).unwrap();
+        let document = work.ticket.request().document();
+        match (result, moved) {
+            (Completion::Moved(url), Some(expected)) => {
+                assert_eq!(url.as_str(), expected);
+                assert!(broker.dispatch().is_none());
+                assert_eq!(broker.style_blocks(document), Err(BrokerError::Stale));
+            }
+            (Completion::Redirect(url), None) => {
+                assert_eq!(url.as_str(), "https://example.org/same");
+                assert_eq!(broker.dispatch().unwrap().url, url);
+                broker.close(document).unwrap();
+            }
+            _ => panic!("{location}"),
+        }
+    }
+    let work = open(&mut broker, "https://example.org/");
+    let inside =
+        b"HTTP/1.1 302 Found\r\nLocation: https://192.168.0.1/\r\nContent-Length: 0\r\n\r\n";
+    assert!(reply(&mut broker, work.ticket, inside).is_err());
 }
 
 #[test]
@@ -167,4 +237,28 @@ fn remaining_time_tracks_both_deadlines() {
     let failures = broker.advance(ms(10_001)).unwrap();
     assert_eq!(failures[0].error, BrokerError::HeaderTimeout);
     assert_eq!(broker.remaining(work.ticket), Err(BrokerError::Stale));
+}
+
+#[test]
+fn a_part_gets_less_time_than_the_page_that_waits_for_it() {
+    let ms = Duration::from_millis;
+    let mut broker = Broker::public();
+    let work = open(&mut broker, "https://example.org/");
+    let document = work.ticket.request().document();
+    reply(&mut broker, work.ticket, PAGE).unwrap();
+    broker
+        .enqueue(document, Subresource::Image, "a.png")
+        .unwrap();
+    let work = broker.dispatch().unwrap();
+    assert_eq!(broker.remaining(work.ticket), Ok(ms(5_000)));
+    broker.pin(work.ticket, &public()).unwrap();
+    let head = b"HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: 9\r\n\r\n";
+    broker.push(work.ticket, head).unwrap();
+    assert!(broker.advance(ms(10_000)).unwrap().is_empty());
+    let failures = broker.advance(ms(10_001)).unwrap();
+    assert_eq!(failures[0].error, BrokerError::TotalTimeout);
+    // The page itself is untouched and may still ask for something else.
+    broker
+        .enqueue(document, Subresource::Image, "b.png")
+        .unwrap();
 }

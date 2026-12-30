@@ -16,8 +16,8 @@ static bool owns_wait(void) {
 
 static bool valid_time(struct timeval value) {
     // Bound both operands before converting or adding them. Either alone
-    // over three CPU seconds already exceeds the per-process limit.
-    return value.tv_sec >= 0 && value.tv_sec <= 3 &&
+    // over ten CPU seconds already exceeds the per-process limit.
+    return value.tv_sec >= 0 && value.tv_sec <= 10 &&
            value.tv_usec >= 0 && value.tv_usec < 1000000;
 }
 
@@ -26,7 +26,8 @@ static bool measured(Measurement *sample, const struct rusage *usage) {
     if (!valid_time(user) || !valid_time(system)) return false;
     sample->cpu_us = (user.tv_sec + system.tv_sec) * 1000000L + user.tv_usec + system.tv_usec;
     sample->peak_bytes = usage->ru_maxrss;
-    return (sample->held || sample->cpu_us > 0) && within_budget(sample);
+    return (sample->held || sample->cpu_us > 0) && sample->peak_bytes > 0 &&
+           sample->peak_bytes <= (384L << 20) && sample->cpu_us <= 10000000L;
 }
 
 bool page_still_pending(pid_t pid) {

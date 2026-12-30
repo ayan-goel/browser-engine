@@ -3,6 +3,9 @@ use crate::ipc::{Budget, Contract, Delivery, Error};
 use resources::{Subresource, Url};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// Origins one navigation may pass through. Sites commonly use two or three.
+const MOVES: usize = 6;
+
 impl Client<'_> {
     pub fn id(&self) -> u64 {
         self.id
@@ -21,7 +24,7 @@ impl Client<'_> {
         &mut self,
         document: u64,
         target: &str,
-        budget: Budget<'_>,
+        mut budget: Budget<'_>,
     ) -> Result<Delivery, Error> {
         if document <= self.last {
             return Err(Error::Stale);
@@ -39,11 +42,20 @@ impl Client<'_> {
         }
         // A slot lasts through dependent fetches. Reserving while idle
         // sacrifices some throughput but also bounds the process count.
-        let slot = self.pool.wait(url.origin(), &budget)?;
-        self.current = Some((document, slot));
-        let result = self.channel.navigate_with(document, url.as_str(), budget);
-        self.release_after(result.as_ref().err());
-        result
+        let mut url = url;
+        for _ in 0..MOVES {
+            let slot = self.pool.wait(url.origin(), &budget)?;
+            self.current = Some((document, slot));
+            let result = self.channel.open(document, url.as_str(), &mut budget);
+            self.release_after(result.as_ref().err());
+            match result {
+                // The old child is gone. Its reply chose an address, and
+                // everything about that address is decided again from here.
+                Err(Error::Moved(next)) => url = next,
+                result => return result,
+            }
+        }
+        Err(Error::Policy)
     }
 
     /// A bodyless failure must match the document assembler as well as

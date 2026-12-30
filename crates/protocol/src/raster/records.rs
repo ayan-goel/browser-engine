@@ -1,13 +1,11 @@
 //! Named resource records shared by every packet version.
-use super::{MAX_NAME, Resource, resource_name, take, text, word};
-use crate::Error;
+use super::{Resource, take, text, word};
+use crate::{Error, Grammar};
 use std::collections::BTreeMap;
 use std::io::Write;
 
 const SHEET: u8 = 1;
 const IMAGE: u8 = 2;
-pub(crate) const MAX_REQUEST: usize = 1 << 20;
-const MAX_RESOURCES: usize = 64;
 
 enum Borrowed<'a> {
     Sheet(&'a str),
@@ -23,27 +21,31 @@ impl Resource {
     }
 }
 
-fn check_name(name: &str) -> Result<(), Error> {
-    if name.len() > MAX_NAME {
+fn check_name(grammar: Grammar, name: &str) -> Result<(), Error> {
+    if name.len() > grammar.name() {
         return Err(Error::Limit);
     }
-    if !resource_name(name) {
+    if !grammar.names_resource(name) {
         return Err(Error::Malformed);
     }
     Ok(())
 }
 
 /// Add the records to a payload prefix within the shared request ceiling.
-pub(crate) fn size(prefix: usize, resources: &BTreeMap<String, Resource>) -> Result<usize, Error> {
-    if prefix > MAX_REQUEST || resources.len() > MAX_RESOURCES {
+pub(crate) fn size(
+    grammar: Grammar,
+    prefix: usize,
+    resources: &BTreeMap<String, Resource>,
+) -> Result<usize, Error> {
+    if prefix > grammar.packet() || resources.len() > grammar.names() {
         return Err(Error::Limit);
     }
     let mut size = prefix;
     for (name, resource) in resources {
-        check_name(name)?;
+        check_name(grammar, name)?;
         size = (size + 7 + name.len())
             .checked_add(resource.fields().1.len())
-            .filter(|&total| total <= MAX_REQUEST)
+            .filter(|&total| total <= grammar.packet())
             .ok_or(Error::Limit)?;
     }
     Ok(size)
@@ -65,17 +67,17 @@ pub(crate) fn write(
 }
 
 /// Validate the entire map in borrowed slices before copying any resource.
-pub(crate) fn read(mut data: &[u8]) -> Result<BTreeMap<String, Resource>, Error> {
+pub(crate) fn read(grammar: Grammar, mut data: &[u8]) -> Result<BTreeMap<String, Resource>, Error> {
     let mut entries = BTreeMap::new();
     while !data.is_empty() {
-        if entries.len() == MAX_RESOURCES {
+        if entries.len() == grammar.names() {
             return Err(Error::Limit);
         }
         let role = take(&mut data, 1)?[0];
         let key_len = usize::from(word(&mut data)?);
         let size = u32::from_le_bytes(take(&mut data, 4)?.try_into().unwrap());
         let key = text(take(&mut data, key_len)?)?;
-        check_name(key)?;
+        check_name(grammar, key)?;
         let bytes = take(&mut data, size as usize)?;
         let resource = match role {
             SHEET => Borrowed::Sheet(text(bytes)?),

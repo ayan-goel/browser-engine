@@ -34,10 +34,10 @@ fn stop_cancels_before_io_and_after_blocking_operations() {
         run.assert_retired();
     }
 
+    // The stop arrives together with the last bytes of a whole message.
     let mut run = Run::new();
-    run.io.fault = Fault::CancelEof;
+    run.io.fault = Fault::CancelAnswer;
     assert_eq!(run.drive().result.unwrap_err(), Error::Cancelled);
-    assert!(run.io.closed);
     run.assert_retired();
 }
 
@@ -154,7 +154,7 @@ fn per_operation_deadline_is_inclusive() {
 }
 
 #[test]
-fn queued_time_and_the_last_eof_count_towards_the_total() {
+fn queued_time_and_the_last_read_count_towards_the_total() {
     use resources::{Url, broker::Intent};
 
     for millis in [499, 500, 501] {
@@ -175,9 +175,8 @@ fn queued_time_and_the_last_eof_count_towards_the_total() {
         );
         run.ticket = run.broker.dispatch().unwrap().ticket;
         run.io.now.set(Duration::from_millis(29500));
-        run.io.eof_delay = Duration::from_millis(millis);
+        run.io.answer_delay = Duration::from_millis(millis);
         let result = run.drive().result;
-        assert!(run.io.closed);
         if millis <= 500 {
             assert!(result.is_ok());
         } else {

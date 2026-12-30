@@ -97,7 +97,7 @@ impl Tab {
         }
         match event {
             Event::Navigate { address } => {
-                let url = Url::parse(&address).map_err(|_| None);
+                let url = Url::parse_web(&address).map_err(|_| None);
                 self.submit(url, &mut out);
             }
             Event::Activate {

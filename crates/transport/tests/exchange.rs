@@ -5,7 +5,7 @@ use resources::Url;
 use resources::broker::{Broker, BrokerError, Completion, Intent};
 use std::io::{Read, Write};
 use std::time::Duration;
-use support::{NAME, Peer};
+use support::{NAME, Peer, Profile};
 use transport::{Error, Exchange};
 
 fn start(path: &str, peer: &mut Peer) -> (Broker, Exchange) {
@@ -63,7 +63,51 @@ fn authenticated_response_is_released_once_after_close() {
         panic!("Expected a document")
     };
     assert_eq!(resource.body, body);
-    assert_eq!(peer.server.reader().read(&mut [0]).unwrap(), 0);
+}
+
+#[test]
+fn a_whole_message_needs_no_goodbye_and_ignores_what_follows() {
+    // Servers reset, close bare or keep the socket open after the last byte.
+    let mut peer = Peer::new(false, true);
+    let (mut broker, mut channel) = start("/", &mut peer);
+    request(&mut broker, &mut channel, &mut peer);
+    peer.server
+        .writer()
+        .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 1\r\n\r\n")
+        .unwrap();
+    for part in peer.outgoing() {
+        channel.feed(&mut broker, &part).unwrap();
+        assert!(!channel.ended());
+    }
+    peer.server.writer().write_all(b"a").unwrap();
+    for part in peer.outgoing() {
+        channel.feed(&mut broker, &part).unwrap();
+    }
+    assert!(channel.ended());
+    assert_eq!(channel.feed(&mut broker, b"junk"), Ok(vec![]));
+    let Completion::Loaded(page) = channel.eof(&mut broker).unwrap() else {
+        panic!("Expected a document")
+    };
+    assert_eq!(page.body, b"a");
+}
+
+#[test]
+fn a_response_cannot_arrive_before_its_request() {
+    let mut peer = Peer::configured(Profile {
+        half_rtt: true,
+        ..Profile::default()
+    });
+    let (mut broker, mut channel) = start("/", &mut peer);
+    peer.server
+        .writer()
+        .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\n\r\n")
+        .unwrap();
+    // One read can hold the server's flight and whatever followed it.
+    let flight = peer.outgoing().concat();
+    assert_eq!(
+        channel.feed(&mut broker, &flight),
+        Err(Error::Tls(tls::Error::Unexpected))
+    );
 }
 
 #[test]
@@ -87,7 +131,7 @@ fn wrong_identity_and_incomplete_tls_never_release_a_document() {
     request(&mut broker, &mut channel, &mut peer);
     peer.server
         .writer()
-        .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 1\r\n\r\na")
+        .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 2\r\n\r\na")
         .unwrap();
     for part in peer.outgoing() {
         channel.feed(&mut broker, &part).unwrap();
@@ -140,7 +184,7 @@ fn cancellation_ends_the_hop_before_delivery() {
     request(&mut broker, &mut channel, &mut peer);
     peer.server
         .writer()
-        .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 1\r\n\r\na")
+        .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 2\r\n\r\na")
         .unwrap();
     peer.server.send_close_notify();
     for part in peer.outgoing() {
@@ -178,15 +222,13 @@ fn encrypted_hints_never_request_a_preload_or_replace_the_final_message() {
     ] {
         peer.server.writer().write_all(bytes).unwrap();
         for record in peer.outgoing() {
-            assert!(channel.feed(&mut broker, &record).unwrap().is_empty());
+            // Only the final message earns a goodbye.
+            let sent = channel.feed(&mut broker, &record).unwrap();
+            assert_eq!(sent.is_empty(), !channel.ended());
         }
         assert!(broker.dispatch().is_none());
     }
     assert_eq!(broker.decoded_bytes(id.document()), Ok(2));
-    peer.server.send_close_notify();
-    for record in peer.outgoing() {
-        peer.deliver(&channel.feed(&mut broker, &record).unwrap());
-    }
     let Completion::Loaded(result) = channel.eof(&mut broker).unwrap() else {
         panic!("expected final page");
     };

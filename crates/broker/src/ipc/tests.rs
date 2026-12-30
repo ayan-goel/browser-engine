@@ -132,12 +132,12 @@ fn request_body_and_attempt_ceilings_are_inclusive() {
             );
         }
     }
-    for sequence in [64, 65, 66] {
+    for sequence in [128, 129, 130] {
         let previous = Id {
             sequence: sequence - 1,
             ..DOC
         };
-        assert_eq!(previous.next().is_ok(), sequence <= 65);
+        assert_eq!(previous.next().is_ok(), sequence <= 129);
     }
 }
 

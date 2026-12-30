@@ -36,9 +36,8 @@ pub fn run() {
         ("/certificate", Error::Certificate),
         ("/expired", Error::Certificate),
         ("/large", Error::Limit),
-        ("/refresh", Error::Policy),
-        ("/unknown", Error::Policy),
-        ("/partial", Error::Policy),
+        ("/download", Error::Policy),
+        ("/archive", Error::Policy),
         ("/status", Error::HttpStatus(503)),
     ] {
         document += 1;
@@ -56,7 +55,7 @@ pub fn run() {
 
     document += 1;
     tab.navigate(document, &address("/foreign"), &stop).unwrap();
-    for name in ["https://other.test/a.css", "http://fixture.test/c.css"] {
+    for name in ["https://10.0.0.1/a.css", "ftp://fixture.test/c.css"] {
         let refused = tab.fetch(document, Style, name, &stop);
         assert_eq!(refused.err(), Some(Error::Denied));
     }
@@ -107,20 +106,21 @@ fn ceilings(tab: &mut broker::pool::Client<'_>, mut document: u64) -> u64 {
     tab.close().unwrap();
 
     let (id, html) = open(tab, "/brim");
+    let first = tab.fetch(id, Image, "half.png", &stop).unwrap();
     let image = tab.fetch(id, Image, "brim.png", &stop).unwrap();
-    assert_eq!(html + image.body.len(), PACKET);
+    assert_eq!(html + first.body.len() + image.body.len(), PACKET);
     // The page goes on without a part that no longer fits.
     let more = tab.fetch(id, Image, "logo.png", &stop);
     assert_eq!(more.err(), Some(Error::Oversize));
     tab.close().unwrap();
 
     let (id, _) = open(tab, "/crowd");
-    for n in 0..64 {
+    for n in 0..128 {
         assert!(tab.fetch(id, Image, &format!("{n}.png"), &stop).is_ok());
     }
     // The child refuses the next one before its ledger could see it.
     assert_eq!(
-        tab.fetch(id, Image, "64.png", &stop).err(),
+        tab.fetch(id, Image, "128.png", &stop).err(),
         Some(Error::Limit)
     );
     let _ = tab.close();

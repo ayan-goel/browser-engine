@@ -19,8 +19,8 @@ enum PageReceipt: Int32 {
 }
 
 enum PageChannel {
-    static let duration: UInt64 = 5_000_000_000
-    static let requestSizes = 45...((1 << 20) + 32)
+    static let duration: UInt64 = 12_000_000_000
+    static let requestSizes = 45...((14 << 20) + 32)
 
     static func admits(_ deadline: UInt64) -> Bool {
         let now = MessagePipe.now

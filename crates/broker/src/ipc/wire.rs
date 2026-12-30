@@ -2,9 +2,9 @@ use super::contract::Contract;
 use super::{Error, Subresource};
 use std::io::{Read, Write};
 
-pub(super) const ATTEMPTS: u64 = 64;
+/// As many parts as one page may name (`protocol::Grammar`).
+pub(super) const ATTEMPTS: u64 = 128;
 pub(super) const URL_LIMIT: usize = 8192;
-pub(super) const REFERENCE_LIMIT: usize = 256;
 
 #[derive(Clone, Copy)]
 pub(super) struct Id {
@@ -74,7 +74,7 @@ impl Id {
         let cap = if kind.is_none() {
             URL_LIMIT
         } else {
-            REFERENCE_LIMIT
+            self.contract.reference()
         };
         if !(1..=cap).contains(&len) {
             return Err(Error::Limit);

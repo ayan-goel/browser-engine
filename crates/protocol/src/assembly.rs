@@ -1,7 +1,8 @@
 //! The trusted driver accepts names from one phase before asking the broker.
 //! A reply never confers authority to add an unrelated resource to the packet.
 use crate::{
-    Discovery, Error, Operation, PageRequest, PageScan, Phase, RasterRequest, References, Window,
+    Discovery, Error, Grammar, Operation, PageRequest, PageScan, Phase, RasterRequest, References,
+    Window,
 };
 use resources::MediaType;
 
@@ -22,7 +23,7 @@ impl Assembly {
         height: u16,
         html: Vec<u8>,
     ) -> Result<Self, Error> {
-        let manifest = Manifest::new(tab, document)?;
+        let manifest = Manifest::new(Grammar::Fixture, tab, document)?;
         let packet = RasterRequest {
             width,
             height,
@@ -95,7 +96,7 @@ impl PageAssembly {
         html: Vec<u8>,
         style_blocks: u8,
     ) -> Result<Self, Error> {
-        let manifest = Manifest::new(tab, document)?;
+        let manifest = Manifest::new(Grammar::Page, tab, document)?;
         let packet = PageRequest {
             window,
             style_blocks,
