@@ -1,9 +1,27 @@
 # Browser Engine
 
+[**Watch the demo**](https://ayan-goel.github.io/browser-engine/) · [Run locally](#run)
+
 Browser Engine is a native web browser for Apple Silicon Macs. It uses a
 from-scratch Rust rendering engine to turn HTML and CSS into pixels in an
 AppKit window. The engine handles layout, text selection, TrueType glyph
 rasterization, and PNG, JPEG, and GIF decoding.
+
+![Hacker News open in Browser Engine](docs/images/hacker-news.webp)
+
+## Live sites
+
+The local signed build opens ordinary public HTTPS pages. You can follow
+links, go Back and Forward, search from the address field, and use many
+sites' own search boxes.
+
+| | |
+| --- | --- |
+| ![A Wikipedia article](docs/images/wikipedia.webp) | ![BBC News](docs/images/bbc.webp) |
+| ![A GitHub repository](docs/images/github.webp) | ![The search sheet over python.org](docs/images/site-search.webp) |
+
+Public pages run no JavaScript and load no web fonts yet, so pages that need
+either look plainer or stay blank.
 
 ## Inside the browser
 
@@ -14,8 +32,8 @@ rasterization, and PNG, JPEG, and GIF decoding.
   browser handles navigation, zoom, bookmarks, and opt-in history and saved
   tabs. Private windows keep their records out of the Library.
 - **Networking.** The engine separates fetching from rendering. A broker
-  handles resource requests. A signed Mac build loaded a public HTTPS page.
-  [Reusable browsing](docs/decisions/311-reusable-https.md) is in progress.
+  handles resource requests and is the only part of the app with network
+  permission. It checks certificates with webpki and macOS.
 - **Scripting.** An isolated QuickJS worker runs interactive fixtures with
   DOM updates, events, forms, and in-memory fetch. The broker checks
   [inline script policy](docs/decisions/272-inline-script-policy.md)
@@ -40,11 +58,10 @@ worker requires both webpki and macOS server trust. It uses local
 revocation information and makes no per-site status requests.
 Keep this build private.
 
-Click a supported [site search](docs/decisions/317-site-search.md)
-field or its button. Check the destination shown in the window sheet,
-type a query, then press Return or choose Search. Escape cancels.
-Only simple one-field GET forms are supported. Results that need
-JavaScript may be blank. Never enter credentials or payment details.
+Type words in the address field to search with DuckDuckGo. On a page, click
+a supported [site search](docs/decisions/321-back-and-search.md) field, check
+the destination in the window sheet and press Return. Never enter credentials
+or payment details.
 
 Use `make local-browser` to build the separate package that can
 [open one local HTML file](docs/decisions/235-local-file.md). See the

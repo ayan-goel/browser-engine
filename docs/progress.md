@@ -9,6 +9,18 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Demo page
+
+**2026-12-31 · Revision 1.83 · M4**
+
+A [recording](https://ayan-goel.github.io/browser-engine/) shows the signed
+app at `9be3844d` on seven live sites. It joins captures of the app's own
+window, cuts the waits and marks each click. The page lives on the `gh-pages`
+branch and holds no build of the app. The README shows five of the captures.
+
+The portfolio's headline now wraps in the app. On Wikipedia the space beside
+an article stayed empty where its information box belongs.
+
 ## Shrinking pictures
 
 **2026-12-31 · Revision 1.82 · M4, R05–R07, N03**
