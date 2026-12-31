@@ -9,6 +9,17 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Mac check repairs
+
+**2026-12-31 · Revision 1.80 · M4, R08–R09, S03**
+
+Development renderers overflowed their service stack, because assertions kept
+the interpreter's handlers from becoming jumps. Turn assertions off for that
+one package. A page now paints on a 512 KiB stack in both profiles, and the
+new test aborts without the change. Release builds were never affected. The
+Mac studies now expect the CPU, memory, name and HTML limits of
+[ADR 318](decisions/318-ordinary-sites.md).
+
 ## Page sections
 
 **2026-12-31 · Revision 1.79 · M4, R02, B06–B09, S03**

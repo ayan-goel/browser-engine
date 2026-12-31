@@ -28,7 +28,7 @@ static pid_t observe(pid_t pid, int *status, int flags, struct rusage *usage) {
     if (!usage) return pid;
     usage->ru_utime.tv_usec = scenario == Missing ? 0 : 1;
     if (scenario == Malformed) usage->ru_utime.tv_usec = 1000000;
-    usage->ru_maxrss = (256L << 20) + (scenario == Excess);
+    usage->ru_maxrss = (384L << 20) + (scenario == Excess);
     return pid;
 }
 
@@ -92,10 +92,10 @@ int main(void) {
     assert(!page_still_pending(42));
     assert(!signals);
 
-    // Pin the three-second boundary independently of real CPU scheduling.
-    struct rusage usage = {.ru_maxrss = 1, .ru_utime.tv_sec = 2, .ru_stime.tv_sec = 1};
+    // Pin the ten-second boundary independently of real CPU scheduling.
+    struct rusage usage = {.ru_maxrss = 1, .ru_utime.tv_sec = 9, .ru_stime.tv_sec = 1};
     Measurement sample = {0};
-    assert(measured(&sample, &usage) && sample.cpu_us == 3000000);
+    assert(measured(&sample, &usage) && sample.cpu_us == 10000000);
     usage.ru_stime.tv_usec = 1;
     assert(!measured(&sample, &usage));
     usage.ru_stime.tv_usec = -1;

@@ -46,7 +46,7 @@ fn bridge_requires_an_exact_operation_and_releases_once() {
         assert_eq!((result.url_length, result.body_length), (page.len(), 1));
         assert_eq!(call(1, 0, page).status, LOST);
         assert_eq!(call(2, 1, "color.css").status, 7);
-        assert_eq!(call(3, 2, &"x".repeat(257)).status, LOST);
+        assert_eq!(call(3, 2, &"x".repeat(2049)).status, LOST);
         assert_eq!(call(3, 2, "pattern.png").status, 7);
         assert_eq!(&output[..page.len()], page.as_bytes());
         assert!(broker_release(doc));

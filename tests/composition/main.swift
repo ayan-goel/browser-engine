@@ -94,10 +94,13 @@ func verify() throws {
     let restored = try one(back, EffectCommit)
     try expect(restored.text == page.text && restored.title == page.title)
     try expect(restored.record.can_go_forward && !restored.record.can_go_back)
-    try expect(restored.record.document > next.record.document)
+    // The page never left memory, so Back asked neither service for it.
+    try expect(restored.record.document == page.record.document)
+    try expect(!back.contains { $0.record.kind == EffectOpen || $0.record.kind == EffectFetch })
     try expect(restored.record.scroll == 256 && restored.bytes == second.bytes)
     let closed = try collect(session.command(SessionClose))
-    try expect(closed.count == 1 && closed[0].record.kind == EffectCancel)
+    // The visible page and the one that Forward could still show both end.
+    try expect(closed.count == 2 && closed.allSatisfy { $0.record.kind == EffectCancel })
     print("Signed session preserved failures, rejected a stopped reply, enforced style policy and restored Back")
 }
 

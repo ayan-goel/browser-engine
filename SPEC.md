@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.79 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
+**Revision 1.80 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1978,6 +1978,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.80 | 2026-12-31 | [Mac check repairs](docs/progress.md#mac-check-repairs) keep interpreter steps off the native stack in development builds (M4, R08–R09, S03). |
 | 1.79 | 2026-12-31 | [Page sections](docs/progress.md#page-sections) open and close on a press without a request (M4, R02, B06–B09, S03). |
 | 1.78 | 2026-12-31 | [Back and search](docs/progress.md#back-and-search) keep pages with a query in history, search from the address field and offer more site searches (M4, D01, B06–B09, F01–F02, P01). |
 | 1.77 | 2026-12-30 | [Recent pages](docs/progress.md#recent-pages) let Back and Forward draw from memory without a request (M4, B06–B09, F02). |

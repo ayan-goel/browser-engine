@@ -80,10 +80,10 @@ func run() {
     if mode == "normal" { checkReplyOwnership() }
     require(!BrokerLimits.validReply(role: 0, status: 0, http: 0, media: 1,
                                      blocks: 4, url: 1, body: 0), "unknown CSP bits")
-    for length in [65535, 65536, 65537] {
+    for length in [-1, 0, 1].map({ BrokerLimits.document + $0 }) {
         let accepted = BrokerLimits.validReply(role: 0, status: 0, http: 0, media: 1,
                                                blocks: 0, url: 1, body: length)
-        require(accepted == (length <= 65536), "HTML limit")
+        require(accepted == (length <= 2 << 20), "HTML limit")
     }
     require(send(1, 1, 1, 0, page, nanos: 0).take().status == 9, "expired submission")
     let first = send(1, 1, 1, 0, page)

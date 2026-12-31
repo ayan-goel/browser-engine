@@ -72,7 +72,7 @@ fn paint(deadline: Instant) -> Option<()> {
 
 fn main() -> ExitCode {
     let deadline = Instant::now() + Duration::from_secs(5);
-    if !limits::install() {
+    if !limits::install(3) {
         return ExitCode::FAILURE;
     }
     if !resident::start(deadline) {

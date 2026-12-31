@@ -12,11 +12,15 @@ publish = false
 [profile.dev.package.rquickjs-sys]
 opt-level = 2
 
-# The interpreter must finish a full page inside the worker's three CPU
+# The interpreter must finish a full page inside the worker's ten CPU
 # seconds in development too. Unoptimized, it reaches that limit and the OS
 # stops the worker. Our own crates stay unoptimized and keep every check.
+# Assertions stop LLVM from turning wasmi's handler chain into jumps, and
+# Cargo before 1.93 hides them from its build script. Each guest step would
+# then keep a native frame and overflow the service thread's small stack.
 [profile.dev.package.wasmi]
 opt-level = 2
+debug-assertions = false
 
 [profile.dev.package.wasmi_core]
 opt-level = 2

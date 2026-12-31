@@ -32,7 +32,7 @@ fn main() -> std::io::Result<()> {
     // INVARIANT: Limits precede even the test opens. No input reaches the
     // interpreter if a control is missing or a denial is inconclusive.
     let deadline = Instant::now() + Duration::from_secs(5);
-    if !limits::install()
+    if !limits::install(3)
         || !resident::start(deadline)
         || !access::check(Some(io::ErrorKind::PermissionDenied))
     {
