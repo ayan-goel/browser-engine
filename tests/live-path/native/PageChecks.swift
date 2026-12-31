@@ -86,9 +86,11 @@ final class PageChecks: LiveCase {
         try require(hub.opened.count == opens + 1, "a redirect opened twice")
         try await load("/heavy")
         try require(host.back.isEnabled && !host.forward.isEnabled, "no way back")
+        let asked = hub.opened.count
         host.goBack()
-        try await until("back") { try frame.pending == nil }
-        try require(try frame.url == Self.site + "/" && host.forward.isEnabled && !host.back.isEnabled, "back")
+        try await until("back") { try frame.url == Self.site + "/" }
+        try require(try frame.pending == nil && host.forward.isEnabled && !host.back.isEnabled, "back")
+        try require(hub.opened.count == asked, "back asked the server again")
         // The page names three parts elsewhere. Its scan drops them, and
         // the sheet that redirects elsewhere is left out by the child.
         let parts = hub.fetched

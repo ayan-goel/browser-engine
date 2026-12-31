@@ -98,10 +98,10 @@ fn exact_budgets_leave_room_for_implied_nodes() {
         parse(["<br>".repeat(n).as_bytes()], None).unwrap();
     }
     check("<br>".repeat(99_997), "nodes");
-    for n in [(1 << 20) - 1, 1 << 20] {
+    for n in [(2 << 20) - 1, 2 << 20] {
         parse(["x".repeat(n).as_bytes()], None).unwrap();
     }
-    check("x".repeat((1 << 20) + 1), "token bytes");
+    check("x".repeat((2 << 20) + 1), "token bytes");
 }
 
 #[test]

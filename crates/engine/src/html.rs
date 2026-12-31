@@ -16,7 +16,8 @@ pub use token::inline::inline_document;
 
 const MAX_DEPTH: usize = 256;
 const MAX_ATTRIBUTES: usize = 256;
-const MAX_TOKEN: usize = 1 << 20;
+// A whole page can be one run of text or one script.
+const MAX_TOKEN: usize = 2 << 20;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ParseError {

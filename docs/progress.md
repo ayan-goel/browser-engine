@@ -22,6 +22,9 @@ requests, limits and releases.
 The first signed Mac build with these revisions passed its bundle inspection.
 Its page checks then stopped at the page meant to exceed the renderer's
 budget, which the larger budget now draws in full. That page became costlier.
+The size checks then found that one run of text could hold only 1 MiB, half of
+a permitted page. It now holds 2 MiB. All native page, limit, release,
+privacy, restart and sandbox checks passed on the Mac after that.
 
 ## Page appearance
 
