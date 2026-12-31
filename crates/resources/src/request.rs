@@ -174,6 +174,15 @@ impl PinnedGet {
     }
 
     pub fn serialize(&self) -> Vec<u8> {
+        self.fields("close")
+    }
+
+    /// The same request, asking the server to leave the connection open.
+    pub fn serialize_open(&self) -> Vec<u8> {
+        self.fields("keep-alive")
+    }
+
+    fn fields(&self, connection: &str) -> Vec<u8> {
         // No caller-supplied headers or body. The validated target omits the
         // fragment and the authority retains the original HTTPS identity.
         let url = self.request.url();
@@ -182,7 +191,7 @@ impl PinnedGet {
             Reach::Fixture => "Accept-Encoding: identity\r\n".into(),
             Reach::Web => self.request.public_fields(),
         };
-        format!("GET {target} HTTP/1.1\r\nHost: {host}\r\n{extra}Connection: close\r\n\r\n")
+        format!("GET {target} HTTP/1.1\r\nHost: {host}\r\n{extra}Connection: {connection}\r\n\r\n")
             .into_bytes()
     }
 }

@@ -10,6 +10,7 @@ use std::time::{Instant, UNIX_EPOCH};
 mod child;
 mod local;
 mod preflight;
+mod reuse;
 mod trial;
 use local::{answer, local};
 #[path = "../../../tls/tests/support/mod.rs"]
@@ -22,6 +23,26 @@ const GET: &[u8] = b"GET /read?q=3 HTTP/1.1\r\nHost: fixture.test\r\n\
     User-Agent: Mozilla/5.0 (Macintosh; arm64) BrowserEngine/0.1\r\n\
     Accept: text/html,application/xhtml+xml,text/plain;q=0.8,*/*;q=0.5\r\n\
     Accept-Language: en-US,en;q=0.9\r\nAccept-Encoding: gzip, deflate\r\nConnection: close\r\n\r\n";
+
+/// One hop on a connection of its own.
+fn drive(
+    broker: &mut Broker,
+    ticket: Ticket,
+    clocks: Clocks<'_>,
+    io: &mut impl PublicIo,
+) -> Outcome {
+    super::drive(broker, ticket, clocks, io, None)
+}
+
+fn drive_with(
+    broker: &mut Broker,
+    ticket: Ticket,
+    clocks: Clocks<'_>,
+    io: &mut impl PublicIo,
+    trust: Result<tls::Trust<'_>, Error>,
+) -> Outcome {
+    super::drive_with(broker, ticket, clocks, io, trust, None)
+}
 
 // Inside the reviewed trust window whenever these tests run.
 fn plausible() -> SystemTime {

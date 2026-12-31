@@ -9,6 +9,15 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Kept connections
+
+**2026-12-31 · Revision 1.86 · M4, N01–N05, F01, S01–S04**
+
+The parts of a page now share one verified connection to each site, as
+[ADR 323](decisions/323-kept-connections.md) describes. Tests over loopback
+cover a shared connection, one that the server closed, four doubtful endings
+and a cut answer.
+
 ## Picture-heavy pages
 
 **2026-12-31 · Revision 1.85 · M4, B06–B09, F02, R08–R09**

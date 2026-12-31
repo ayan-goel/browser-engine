@@ -4,7 +4,7 @@ use std::io::{self, ErrorKind};
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-use transport::Exchange;
+use transport::{Exchange, Idle};
 
 // A stalled peer gets one bounded wait per call. The broker separately
 // charges the full hop and queue time, including successful short reads.
@@ -44,10 +44,42 @@ impl Hop<'_> {
 
     pub fn transfer(
         &mut self,
-        mut stream: impl Channel,
-        mut exchange: Exchange,
+        stream: impl Channel,
+        exchange: Exchange,
         hello: &[u8],
     ) -> Result<Completion, Error> {
+        Ok(self.converse(stream, exchange, hello)?.0)
+    }
+
+    /// Transfer one response. A connection that can go on comes back with
+    /// the number its adapter gave it.
+    pub fn converse(
+        &mut self,
+        stream: impl Channel,
+        mut exchange: Exchange,
+        opening: &[u8],
+    ) -> Result<(Completion, Option<(Idle, u64)>), Error> {
+        let result = self.exchange(stream, &mut exchange, opening);
+        match result {
+            // The server closed a kept connection. The driver may ask again,
+            // but never after a stop or a deadline.
+            Err(Error::Io(kind))
+                if exchange.unanswered()
+                    && !matches!(kind, ErrorKind::TimedOut | ErrorKind::Interrupted) =>
+            {
+                Err(Error::Exchange(transport::Error::Stale))
+            }
+            Err(error) => Err(error),
+            Ok(kept) => Ok((exchange.eof(self.broker)?, kept)),
+        }
+    }
+
+    fn exchange(
+        &mut self,
+        mut stream: impl Channel,
+        exchange: &mut Exchange,
+        hello: &[u8],
+    ) -> Result<Option<(Idle, u64)>, Error> {
         // INVARIANT: Only the numeric pin selected from both answers can
         // receive TLS bytes. The broker retains the original DNS identity.
         let peer = exchange.peer();
@@ -58,7 +90,10 @@ impl Hop<'_> {
         loop {
             let n = self.read(&mut stream, peer, &mut bytes)?;
             if n == 0 {
-                return Ok(exchange.eof(self.broker)?);
+                if exchange.unanswered() {
+                    return Err(Error::Exchange(transport::Error::Stale));
+                }
+                return Ok(None);
             }
             let outbound = exchange.feed(self.broker, &bytes[..n])?;
             if exchange.ended() {
@@ -67,7 +102,8 @@ impl Hop<'_> {
                 let _ = self.write(&mut stream, &outbound);
                 // A stop or a deadline still counts after the last byte.
                 self.checkpoint()?;
-                return Ok(exchange.eof(self.broker)?);
+                let idle = exchange.rest();
+                return Ok(idle.and_then(|idle| Some((idle, stream.park()?))));
             }
             self.write(&mut stream, &outbound)?;
         }

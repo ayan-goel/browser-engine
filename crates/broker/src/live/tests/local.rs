@@ -33,6 +33,10 @@ impl<C: Channel> Channel for Posing<C> {
         let (n, peer) = self.0.receive(bytes, wait)?;
         Ok((n, self.1.unwrap_or(peer)))
     }
+
+    fn park(self) -> Option<u64> {
+        self.0.park()
+    }
 }
 
 impl PublicIo for Local<'_> {
@@ -45,6 +49,12 @@ impl PublicIo for Local<'_> {
         self.pins.push(pinned);
         let stream = self.sockets.connect(self.listener, wait)?;
         Ok(Posing(stream, self.posing.then_some(pinned)))
+    }
+
+    fn reopen(&mut self, id: u64) -> io::Result<impl Channel + '_> {
+        let stream = self.sockets.reopen(id)?;
+        let pinned = self.posing.then(|| self.pins[self.pins.len() - 1]);
+        Ok(Posing(stream, pinned))
     }
 }
 

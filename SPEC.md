@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.85 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
+**Revision 1.86 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1978,6 +1978,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.86 | 2026-12-31 | [Kept connections](docs/progress.md#kept-connections) carry the parts of a page to one site (M4, N01–N05, F01, S01–S04). |
 | 1.85 | 2026-12-31 | [Picture-heavy pages](docs/progress.md#picture-heavy-pages) open in the app, and a load no longer waits for the page it replaces (M4, B06–B09, F02, R08–R09). |
 | 1.84 | 2026-12-31 | [Floats in relative boxes](docs/progress.md#floats-in-relative-boxes) move and paint with their ancestor (M4, R05–R07). |
 | 1.83 | 2026-12-31 | [Demo page](docs/progress.md#demo-page) shows the signed app on live sites, with captures in the README (M4). |

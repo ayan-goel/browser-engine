@@ -1,8 +1,10 @@
 //! The outbound TCP adapter. It has no UDP path, so a raw DNS packet cannot
 //! leave this process beside the system resolver.
 use crate::Channel;
+use std::cell::RefCell;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -57,11 +59,26 @@ impl Authority {
 pub(crate) struct Sockets<'a> {
     authority: Authority,
     stopped: &'a dyn Fn() -> bool,
+    parked: Rc<RefCell<Parked>>,
 }
+
+/// Open connections between two requests. A number is never used twice.
+#[derive(Default)]
+struct Parked {
+    last: u64,
+    sockets: Vec<(u64, TcpStream, SocketAddr)>,
+}
+
+/// More sites than this on one page close their oldest connection.
+const PARKED: usize = 6;
 
 impl<'a> Sockets<'a> {
     pub fn new(authority: Authority, stopped: &'a dyn Fn() -> bool) -> Self {
-        Self { authority, stopped }
+        Self {
+            authority,
+            stopped,
+            parked: Rc::default(),
+        }
     }
 
     pub fn stopped(&self) -> &'a dyn Fn() -> bool {
@@ -85,6 +102,21 @@ impl<'a> Sockets<'a> {
             socket,
             peer,
             stopped: self.stopped,
+            parked: self.parked.clone(),
+        })
+    }
+
+    /// Take back a parked connection. It opened under the authority and
+    /// still leads to the peer that the kernel named then.
+    pub fn reopen(&mut self, id: u64) -> io::Result<Stream<'a>> {
+        let sockets = &mut self.parked.borrow_mut().sockets;
+        let at = sockets.iter().position(|entry| entry.0 == id);
+        let (_, socket, peer) = sockets.remove(at.ok_or(ErrorKind::NotConnected)?);
+        Ok(Stream {
+            socket,
+            peer,
+            stopped: self.stopped,
+            parked: self.parked.clone(),
         })
     }
 }
@@ -93,6 +125,7 @@ pub(crate) struct Stream<'a> {
     socket: TcpStream,
     peer: SocketAddr,
     stopped: &'a dyn Fn() -> bool,
+    parked: Rc<RefCell<Parked>>,
 }
 
 impl Stream<'_> {
@@ -131,5 +164,15 @@ impl Channel for Stream<'_> {
         // A TCP stream has one sender. The driver checked it before writing,
         // and Darwin can no longer name it once the peer has closed.
         Ok((n, self.peer))
+    }
+
+    fn park(self) -> Option<u64> {
+        let parked = &mut *self.parked.borrow_mut();
+        parked.last += 1;
+        if parked.sockets.len() == PARKED {
+            parked.sockets.remove(0);
+        }
+        parked.sockets.push((parked.last, self.socket, self.peer));
+        Some(parked.last)
     }
 }

@@ -11,7 +11,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
-use transport::Exchange;
+use transport::{Exchange, Idle};
 
 #[cfg(browser_seed)]
 compile_error!("Legacy startup data is no longer a worker mode");
@@ -40,7 +40,33 @@ pub(crate) trait PublicIo {
     /// Return every address of both families, or an error.
     fn resolve(&mut self, host: &str, wait: Duration) -> io::Result<Vec<IpAddr>>;
     fn tcp(&mut self, pinned: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_>;
+
+    /// Take back the connection that `Channel::park` numbered. An adapter
+    /// that keeps nothing has none.
+    fn reopen(&mut self, _id: u64) -> io::Result<impl Channel + '_> {
+        Err::<Closed, _>(ErrorKind::NotConnected.into())
+    }
 }
+
+/// No connection. This type has no value, so nothing can use it as one.
+pub(crate) enum Closed {}
+
+impl Channel for Closed {
+    fn peer_addr(&self) -> io::Result<SocketAddr> {
+        match *self {}
+    }
+    fn send(&mut self, _: &[u8], _: Duration) -> io::Result<usize> {
+        match *self {}
+    }
+    fn receive(&mut self, _: &mut [u8], _: Duration) -> io::Result<(usize, SocketAddr)> {
+        match *self {}
+    }
+}
+
+/// Connections that this page's child keeps between its requests. They end
+/// with the child, so no page, tab or later visit can share one.
+#[derive(Default)]
+pub(crate) struct Kept(Vec<(Idle, u64)>);
 
 impl PublicIo for Sockets<'_> {
     fn resolve(&mut self, host: &str, wait: Duration) -> io::Result<Vec<IpAddr>> {
@@ -49,6 +75,10 @@ impl PublicIo for Sockets<'_> {
 
     fn tcp(&mut self, pinned: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
         self.connect(pinned, wait)
+    }
+
+    fn reopen(&mut self, id: u64) -> io::Result<impl Channel + '_> {
+        Sockets::reopen(self, id)
     }
 }
 
@@ -66,6 +96,7 @@ pub(crate) fn drive(
     ticket: Ticket,
     clocks: Clocks<'_>,
     io: &mut impl PublicIo,
+    kept: Option<&mut Kept>,
 ) -> Outcome {
     // Judge the clock first. A wrong clock must not even cause a lookup.
     let trust = tls::Moment::check(clocks.wall)
@@ -82,7 +113,7 @@ pub(crate) fn drive(
             }
         })
         .map_err(|error| Error::Exchange(transport::Error::Tls(error)));
-    drive_with(broker, ticket, clocks, io, trust)
+    drive_with(broker, ticket, clocks, io, trust, kept)
 }
 
 fn drive_with(
@@ -91,6 +122,7 @@ fn drive_with(
     clocks: Clocks<'_>,
     io: &mut impl PublicIo,
     trust: Result<tls::Trust<'_>, Error>,
+    kept: Option<&mut Kept>,
 ) -> Outcome {
     let mut hop = Hop {
         broker,
@@ -102,20 +134,35 @@ fn drive_with(
         wait: Broker::remaining,
         other_timeouts: Vec::new(),
     };
-    let result = trust.and_then(|trust| run(&mut hop, io, trust));
+    let result = trust.and_then(|trust| run(&mut hop, io, trust, kept));
     settle(hop, result)
 }
 
+/// Without `kept`, a hop asks the server to close and keeps nothing.
 fn run(
     hop: &mut Hop<'_>,
     io: &mut impl PublicIo,
     trust: tls::Trust<'_>,
+    mut kept: Option<&mut Kept>,
 ) -> Result<Completion, Error> {
-    let host = hop.broker.unresolved_host(hop.ticket)?.to_owned();
+    let origin = hop.broker.unresolved_origin(hop.ticket)?.clone();
+    if let Some(kept) = &mut kept
+        && let Some(at) = kept.0.iter().position(|(idle, _)| idle.serves(&origin))
+    {
+        let (idle, id) = kept.0.remove(at);
+        match again(hop, io, idle, id) {
+            Err(Error::Exchange(transport::Error::Stale)) => hop.broker.unpin(hop.ticket)?,
+            Err(error) => return Err(error),
+            Ok((completion, next)) => {
+                kept.0.extend(next);
+                return Ok(completion);
+            }
+        }
+    }
     // Keep a name that leads nowhere apart from a server that is down.
     // Someone can act on the difference, and neither reveals an answer.
     let answers = hop
-        .attempt(|wait| io.resolve(&host, wait))
+        .attempt(|wait| io.resolve(origin.host(), wait))
         .map_err(|error| match error {
             Error::Io(kind) => Error::Lookup(kind),
             other => other,
@@ -123,10 +170,35 @@ fn run(
     if answers.is_empty() {
         return Err(Error::Lookup(ErrorKind::NotFound));
     }
-    let (exchange, hello) = Exchange::from_answers(hop.broker, hop.ticket, &answers, trust)?;
+    let (mut exchange, hello) = Exchange::from_answers(hop.broker, hop.ticket, &answers, trust)?;
+    if kept.is_some() {
+        exchange = exchange.keep();
+    }
     let peer = exchange.peer();
     let stream = hop.attempt(|wait| io.tcp(peer, wait))?;
-    hop.transfer(stream, exchange, &hello)
+    let (completion, next) = hop.converse(stream, exchange, &hello)?;
+    if let Some(kept) = kept {
+        kept.0.extend(next);
+    }
+    Ok(completion)
+}
+
+/// Ask over a kept connection.
+fn again(
+    hop: &mut Hop<'_>,
+    io: &mut impl PublicIo,
+    idle: Idle,
+    id: u64,
+) -> Result<(Completion, Option<(Idle, u64)>), Error> {
+    let (exchange, request) = Exchange::resume(hop.broker, hop.ticket, idle)?;
+    let stream = hop
+        .attempt(|_| io.reopen(id))
+        .map_err(|error| match error {
+            // The adapter closed its oldest connection to make room.
+            Error::Io(ErrorKind::NotConnected) => Error::Exchange(transport::Error::Stale),
+            other => other,
+        })?;
+    hop.converse(stream, exchange, &request)
 }
 
 #[cfg(any(test, not(all(feature = "trial-evidence", trial_evidence))))]
@@ -138,8 +210,9 @@ fn serve(
     wall: fn() -> SystemTime,
     io: &mut impl PublicIo,
 ) -> Result<(), ipc::Error> {
+    let mut kept = Kept::default();
     serve_with(ids, input, output, stopped, wall, |broker, work, clocks| {
-        drive(broker, work.ticket, clocks, io)
+        drive(broker, work.ticket, clocks, io, Some(&mut kept))
     })
 }
 

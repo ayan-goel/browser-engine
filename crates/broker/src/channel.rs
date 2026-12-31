@@ -16,4 +16,13 @@ pub trait Channel {
     fn peer_addr(&self) -> io::Result<SocketAddr>;
     fn send(&mut self, bytes: &[u8], wait: Duration) -> io::Result<usize>;
     fn receive(&mut self, bytes: &mut [u8], wait: Duration) -> io::Result<(usize, SocketAddr)>;
+
+    /// Leave the connection open with its adapter, which names it. Adapters
+    /// that keep nothing close it.
+    fn park(self) -> Option<u64>
+    where
+        Self: Sized,
+    {
+        None
+    }
 }

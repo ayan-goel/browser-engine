@@ -109,6 +109,23 @@ impl ResponseDecoder {
             .is_ok_and(|parser| !matches!(parser.phase, Phase::Status | Phase::Fields))
     }
 
+    /// The response is complete and its connection can carry another one.
+    pub(crate) fn reusable(&self) -> bool {
+        self.0.as_ref().is_ok_and(|parser| {
+            matches!(parser.phase, Phase::Done)
+                && parser.limits.public
+                && !parser.limits.old
+                && head::reusable(&parser.response)
+        })
+    }
+
+    /// Not one byte of a response has been processed.
+    pub(crate) fn untouched(&self) -> bool {
+        self.0
+            .as_ref()
+            .is_ok_and(|parser| parser.metadata == 0 && matches!(parser.phase, Phase::Status))
+    }
+
     pub fn cancel(&mut self) {
         if self.0.is_ok() {
             self.0 = Err(HttpError::Cancelled);

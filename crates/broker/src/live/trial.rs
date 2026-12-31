@@ -74,7 +74,7 @@ pub(super) fn serve<'a>(
         let trust = tls::Moment::check(clocks.wall)
             .map_err(|error| Error::Exchange(transport::Error::Tls(error)))
             .and_then(|_| admit(&work));
-        drive_with(broker, work.ticket, clocks, io, trust)
+        drive_with(broker, work.ticket, clocks, io, trust, None)
     })
 }
 

@@ -2,7 +2,7 @@ use std::net::IpAddr;
 
 use super::{Broker, BrokerError, Completion, Failure, Fetch, Mode, Resource, Ticket};
 use crate::policy::Demands;
-use crate::{PinnedGet, ResponseDecoder, StaticError, StaticResponse};
+use crate::{Origin, PinnedGet, ResponseDecoder, StaticError, StaticResponse};
 
 impl Broker {
     pub(super) fn slot(&self, ticket: Ticket) -> Result<usize, BrokerError> {
@@ -25,9 +25,13 @@ impl Broker {
             .ok_or(BrokerError::NotPinned)
     }
 
+    pub fn unresolved_host(&self, ticket: Ticket) -> Result<&str, BrokerError> {
+        Ok(self.unresolved_origin(ticket)?.host())
+    }
+
     /// The name a system resolver may look up for this exact hop. Refuse a
     /// second resolution so two answer sets can never compete for one pin.
-    pub fn unresolved_host(&self, ticket: Ticket) -> Result<&str, BrokerError> {
+    pub fn unresolved_origin(&self, ticket: Ticket) -> Result<&Origin, BrokerError> {
         let flight = &self.active[self.slot(ticket)?];
         if flight.decoder.is_some() {
             return Err(BrokerError::AlreadyPinned);
@@ -35,7 +39,7 @@ impl Broker {
         if flight.queries.is_some() {
             return Err(BrokerError::Resolving);
         }
-        Ok(flight.fetch.get.url().origin().host())
+        Ok(flight.fetch.get.url().origin())
     }
 
     /// Retain the exact pair in the active hop. Ticket retirement drops both
@@ -116,6 +120,27 @@ impl Broker {
                 Err(error)
             }
         }
+    }
+
+    /// Whether the connection of this finished hop can carry another request.
+    pub fn reusable(&self, ticket: Ticket) -> Result<bool, BrokerError> {
+        let decoder = &self.active[self.slot(ticket)?].decoder;
+        Ok(decoder.as_ref().is_some_and(ResponseDecoder::reusable))
+    }
+
+    /// Give up a pin whose kept connection turned out to be closed. The hop
+    /// then resolves and connects anew under its original deadlines.
+    ///
+    /// INVARIANT: Only before the first byte of a response. Afterwards two
+    /// connections could both contribute to one answer.
+    pub fn unpin(&mut self, ticket: Ticket) -> Result<(), BrokerError> {
+        let index = self.slot(ticket)?;
+        let decoder = &mut self.active[index].decoder;
+        if !decoder.as_ref().is_some_and(ResponseDecoder::untouched) {
+            return Err(BrokerError::NotPinned);
+        }
+        *decoder = None;
+        Ok(())
     }
 
     pub fn transport_failed(&mut self, ticket: Ticket) -> Result<Failure, BrokerError> {

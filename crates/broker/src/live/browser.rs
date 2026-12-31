@@ -23,6 +23,6 @@ pub(super) fn serve(
                 Ok(Trust::Browser(snapshot))
             })
             .map_err(|error| Error::Exchange(transport::Error::Tls(error)));
-        drive_with(broker, work.ticket, clocks, io, trust)
+        drive_with(broker, work.ticket, clocks, io, trust, None)
     })
 }

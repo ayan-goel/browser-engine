@@ -5,6 +5,9 @@
 mod publisher;
 pub use publisher::Update;
 
+mod idle;
+pub use idle::Idle;
+
 use resources::PinnedGet;
 use resources::broker::{Broker, BrokerError, Completion, Ticket};
 use std::net::{IpAddr, SocketAddr};
@@ -15,6 +18,8 @@ pub enum Error {
     Broker(BrokerError),
     Tls(tls::Error),
     Closed,
+    /// A kept connection ended before it answered. Nothing was consumed.
+    Stale,
 }
 
 impl From<BrokerError> for Error {
@@ -34,6 +39,8 @@ enum State {
     Reading(Box<Session>),
     /// The complete HTTP message arrived in authenticated records.
     Complete,
+    /// As above, on a connection that can carry another request.
+    Resting(Box<Session>),
     AwaitEof,
     Retired,
 }
@@ -44,6 +51,10 @@ pub struct Exchange {
     pinned: PinnedGet,
     state: State,
     partial: Vec<u8>,
+    /// Ask the server to leave the connection open.
+    keep: bool,
+    /// On a kept connection until its first response byte.
+    unanswered: bool,
 }
 
 impl Exchange {
@@ -97,6 +108,8 @@ impl Exchange {
                 pinned,
                 partial: Vec::new(),
                 state: State::Handshake(Box::new(handshake)),
+                keep: false,
+                unanswered: false,
             },
             hello,
         ))
@@ -109,16 +122,23 @@ impl Exchange {
     /// Nothing more is expected from the peer. Call `eof` without waiting
     /// for its socket, which a server may hold open, reset or close bare.
     pub fn ended(&self) -> bool {
-        matches!(self.state, State::Complete | State::AwaitEof)
+        matches!(
+            self.state,
+            State::Complete | State::Resting(_) | State::AwaitEof
+        )
     }
 
     /// Deliver returned bytes to the peer before feeding another read.
     /// A partial record cannot trigger authentication or body processing.
     pub fn feed(&mut self, broker: &mut Broker, mut input: &[u8]) -> Result<Vec<u8>, Error> {
         let result = self.consume(broker, &mut input);
-        if result.is_err() {
+        if let Err(error) = &result {
             self.state = State::Retired;
             self.partial.clear();
+            // The same hop can start again on a connection of its own.
+            if *error == Error::Stale {
+                return result;
+            }
             // HTTP errors may already have retired the ticket. Its exact hop
             // identity prevents this cleanup from touching a replacement.
             let _ = broker.transport_failed(self.ticket);
@@ -138,6 +158,11 @@ impl Exchange {
                 // INVARIANT: The message ended at its own HTTP boundary.
                 // Later bytes on this connection belong to no request.
                 State::Complete => break,
+                // Bytes that nobody asked for. Do not ask here again.
+                State::Resting(_) => {
+                    self.state = State::Complete;
+                    break;
+                }
                 _ => {}
             }
             // The fixed header must pass the record ceiling before any
@@ -155,16 +180,16 @@ impl Exchange {
             // The GET leaves only when this call returns. Until then a server
             // may send session tickets (RFC 8446 §4.6.1) but not a response.
             let unsent = !outbound.is_empty();
-            let (next, bytes) = self.step(state, broker, &self.partial, unsent)?;
+            let record = std::mem::take(&mut self.partial);
+            let (next, bytes) = self.step(state, broker, &record, unsent)?;
             self.state = next;
-            self.partial.clear();
             outbound.extend(bytes);
         }
         Ok(outbound)
     }
 
     fn step(
-        &self,
+        &mut self,
         state: State,
         broker: &mut Broker,
         record: &[u8],
@@ -178,7 +203,7 @@ impl Exchange {
                 // Certificate and Finished verification precede the only
                 // serialization point. The 8 KiB URL fits a single record.
                 let mut bytes = auth.finished;
-                bytes.extend(auth.session.send(&self.pinned.serialize())?);
+                bytes.extend(auth.session.send(&self.request())?);
                 Ok((State::Reading(Box::new(auth.session)), bytes))
             }
             State::Reading(mut session) => {
@@ -186,9 +211,18 @@ impl Exchange {
                 if unsent && plain.as_ref().is_none_or(|bytes| !bytes.is_empty()) {
                     return Err(Error::Tls(tls::Error::Unexpected));
                 }
+                if self.unanswered {
+                    match &plain {
+                        None => return Err(Error::Stale),
+                        Some(bytes) => self.unanswered = bytes.is_empty(),
+                    }
+                }
                 if let Some(plain) = plain {
                     // Even an empty span asks whether the message is done.
                     if broker.push(self.ticket, &plain)? {
+                        if self.keep && broker.reusable(self.ticket)? {
+                            return Ok((State::Resting(session), vec![]));
+                        }
                         return Ok((State::Complete, session.close()?));
                     }
                     Ok((State::Reading(session), vec![]))
@@ -198,7 +232,9 @@ impl Exchange {
                     Ok((State::AwaitEof, close))
                 }
             }
-            State::Complete | State::AwaitEof | State::Retired => Err(Error::Closed),
+            State::Complete | State::Resting(_) | State::AwaitEof | State::Retired => {
+                Err(Error::Closed)
+            }
         }
     }
 

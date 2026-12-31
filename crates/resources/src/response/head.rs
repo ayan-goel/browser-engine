@@ -7,6 +7,8 @@ pub(super) struct Limits {
     /// Accept the deviations that ordinary servers rely on. Framing stays
     /// unambiguous because each connection carries exactly one response.
     pub(super) public: bool,
+    /// HTTP/1.0 closes by default, so nothing may follow on its connection.
+    pub(super) old: bool,
 }
 
 /// Public pages with long policies and many cookies pass the fixture's 100.
@@ -19,6 +21,7 @@ impl Limits {
             hints_left: 4,
             fields: 0,
             public: true,
+            old: false,
         }
     }
 
@@ -27,6 +30,7 @@ impl Limits {
             .strip_prefix("HTTP/1.1 ")
             .or_else(|| line.strip_prefix("HTTP/1.0 ").filter(|_| self.public))
             .ok_or(HttpError::InvalidStatus)?;
+        self.old = line.starts_with("HTTP/1.0");
         let (code, reason) = match rest.split_once(' ') {
             Some(parts) => parts,
             None if self.public => (rest, ""),
@@ -137,6 +141,25 @@ pub(super) fn framing(response: &Response, public: bool) -> Result<(Phase, Codin
         None => return Err(HttpError::InvalidFraming),
     };
     Ok((phase, coding))
+}
+
+/// Whether another request may follow this complete response.
+///
+/// INVARIANT: Stricter than what one response may use. Two framings or a
+/// doubtful length could end this message at another byte than the server
+/// meant, and its rest would answer the next request.
+pub(super) fn reusable(response: &Response) -> bool {
+    let count = |name: &str| response.headers.iter().filter(|h| h.0 == name).count();
+    let closes = response.headers.iter().any(|(name, value)| {
+        name == "connection"
+            && value
+                .split(',')
+                .any(|token| !token.trim_ascii().eq_ignore_ascii_case("keep-alive"))
+    });
+    !closes
+        && count("upgrade") == 0
+        && count("content-length") + count("transfer-encoding") == 1
+        && !matches!(response.status, 204 | 205 | 304)
 }
 
 pub(super) fn security(
