@@ -33,9 +33,11 @@ fn a_load_runs_in_order_and_commits_the_final_address_with_its_fragment() {
         ("Fixture", 0, 35)
     );
     assert_eq!(host.tab.pending(), None);
-    // A query added by a redirect is subject to the same exclusion.
+    // The address after a redirect is the one that Back returns to.
     host.load("/after");
-    assert!(!host.tab.can_go_back());
+    host.send(Event::Back);
+    host.settle();
+    assert_eq!(host.url(), "https://fixture.test/new?x#part");
 }
 
 #[test]
@@ -142,42 +144,34 @@ fn a_link_needs_a_frame_on_screen_and_an_open_hit() {
 }
 
 #[test]
-fn leaving_a_query_never_creates_a_replayable_address() {
+fn back_returns_to_a_page_with_a_query() {
     let mut host = Host::new();
     host.load("/first");
-    host.load("/middle?private=1");
-    assert_eq!(host.url(), "https://fixture.test/middle?private=1");
+    host.load("/item?id=42");
     let reload = host.send(Event::Reload);
     let Effect::Open { url, .. } = &reload[0] else {
         panic!("missing reload")
     };
-    assert_eq!(url.request_target(), "/middle?private=1");
+    assert_eq!(url.request_target(), "/item?id=42");
     host.settle();
     host.load("/last");
-    host.send(Event::Back);
-    host.settle();
-    assert_eq!(host.url(), "https://fixture.test/first");
+    for expected in ["/item?id=42", "/first"] {
+        host.send(Event::Back);
+        host.settle();
+        assert_eq!(host.url(), format!("https://fixture.test{expected}"));
+    }
     assert!(!host.tab.can_go_back());
-    host.send(Event::Forward);
-    host.settle();
-    assert_eq!(host.url(), "https://fixture.test/last");
 }
 
 #[test]
-fn branching_from_a_sensitive_page_forgets_both_it_and_the_old_future() {
+fn a_new_branch_forgets_the_old_future_and_close_forgets_everything() {
     let mut host = Host::new();
     host.load("/a");
     host.load("/b?");
-    host.load("/c");
     host.send(Event::Back);
     host.settle();
-    assert_eq!(host.url(), "https://fixture.test/a");
     host.load("/d?new");
     assert!(!host.tab.can_go_forward());
-    host.send(Event::Back);
-    host.settle();
-    assert!(!host.tab.can_go_forward());
-    host.load("/x?current");
     host.send(Event::Close);
     assert!(host.tab.address().is_none());
     assert!(!host.tab.can_go_back() && !host.tab.can_go_forward());

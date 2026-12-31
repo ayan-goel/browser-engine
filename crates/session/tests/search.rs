@@ -102,7 +102,7 @@ fn failed_search_never_offers_retry_or_includes_text_in_an_error() {
 }
 
 #[test]
-fn no_reload_or_forward_after_a_search_even_if_redirected() {
+fn a_result_returns_from_memory_and_is_never_submitted_again() {
     for end in [None, Some("https://fixture.test/results")] {
         let (mut host, ticket) = form(SEARCH, "\u{1f}get:query:search");
         host.send(submit(ticket));
@@ -115,14 +115,35 @@ fn no_reload_or_forward_after_a_search_even_if_redirected() {
             host.waiting.remove(0);
         }
         host.settle();
+        let result = host.url().to_owned();
         assert!(host.send(Event::Reload).is_empty());
-        assert!(host.tab.can_go_back());
+        host.load("/b");
+        // Only a raster runs, so no words leave a second time.
+        assert_eq!(kinds(&host.send(Event::Back)), ["raster"]);
+        host.settle();
+        assert_eq!(host.url(), result);
+        host.load("/c");
+        host.send(Event::Back);
+        // Giving up the copy gives up the entry as well.
+        assert_eq!(kinds(&host.send(Event::Stop)), ["cancel"]);
+        assert_eq!(kinds(&host.send(Event::Back)), ["raster"]);
+        host.settle();
+        assert_eq!(host.url(), "https://fixture.test/dir/start");
+    }
+}
+
+#[test]
+fn a_result_that_left_memory_leaves_history() {
+    let (mut host, ticket) = form(SEARCH, "\u{1f}get:query:search");
+    host.send(submit(ticket));
+    host.settle();
+    for n in 0..8 {
+        host.load(&format!("/{n}"));
+    }
+    while host.tab.can_go_back() {
         host.send(Event::Back);
         host.settle();
-        assert_eq!(
-            host.tab.address().unwrap().as_str(),
-            "https://fixture.test/dir/start"
-        );
-        assert!(!host.tab.can_go_forward());
+        assert!(!host.url().contains("query="));
     }
+    assert_eq!(host.url(), "https://fixture.test/dir/start");
 }

@@ -25,7 +25,7 @@ fn one_utf8_field_replaces_queries_without_accepting_extra_pairs() {
 #[test]
 fn refuse_sensitive_fields_invalid_authorities_and_multiline_input() {
     for action in [
-        "http://docs.example.org",
+        "http://127.0.0.1/",
         "https://user@docs.example.org",
         "//8.8.8.8/",
         "//internal.local",

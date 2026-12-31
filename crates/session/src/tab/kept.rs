@@ -63,6 +63,7 @@ impl Tab {
             .collect();
         held.reverse();
         self.kept = held;
+        self.settle();
     }
 
     /// A load that already has every byte, if this movement returns to one.
@@ -85,6 +86,15 @@ impl Tab {
             kept.surface,
             kept.search_allowed,
         ))
+    }
+
+    /// A submitted page leaves history together with its copy in memory.
+    pub(super) fn settle(&mut self) {
+        let kept = &self.kept;
+        self.history.retain_submitted(|url| {
+            kept.iter()
+                .any(|k| k.url.document_key() == url.document_key())
+        });
     }
 
     pub(super) fn forget(&mut self, out: &mut Vec<Effect>) {

@@ -173,6 +173,22 @@ fn a_visible_field_and_submit_button_offer_the_same_empty_search() {
 }
 
 #[test]
+fn a_page_keeps_its_own_values_to_itself() {
+    let html = b"<form action=/w><input type=hidden name=title value=secret><input name=search>\
+        <label><input type=checkbox name=all checked>All</label><a href=/help>Help</a>\
+        <button name=go value=1>Go</button><button name=fulltext>Search</button></form>";
+    let page = frame(&request(html, 400, 0), 10, 0);
+    let mut targets: Vec<_> = page
+        .hits
+        .iter()
+        .filter_map(|h| h.target.as_deref())
+        .collect();
+    targets.sort_unstable();
+    targets.dedup();
+    assert_eq!(targets, ["\u{1f}get:search:/w", "/help"]);
+}
+
+#[test]
 fn other_controls_cannot_make_search_targets() {
     for html in [
         "<input name=q>",
@@ -180,7 +196,8 @@ fn other_controls_cannot_make_search_targets() {
         "<form><input name=q disabled></form>",
         "<form><input name=q style='display:none'></form>",
         "<form><input type=password name=q></form>",
-        "<form><input name=q><input type=hidden name=next></form>",
+        "<form><input name=q><input type=email name=mail></form>",
+        "<form><input name=q><textarea name=note></textarea></form>",
         "<form><input name=q><button formaction='else'>Go</button></form>",
         "<form><input name=q autocomplete=cc-number></form>",
         "<form><input name=q><input name=q></form>",

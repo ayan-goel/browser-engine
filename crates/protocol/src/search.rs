@@ -36,11 +36,6 @@ pub(super) fn controls(doc: &Document) -> HashMap<NodeId, String> {
     while let Some(id) = stack.pop() {
         let Some(node) = doc.get(id) else { continue };
         if let NodeKind::Element { name, attributes } = &node.kind {
-            // External ownership would require reassociating controls in
-            // tree order, including controls outside the form's subtree.
-            if attributes.contains_key("form") {
-                return HashMap::new();
-            }
             if attributes.contains_key("hidden")
                 || (name == "fieldset" && attributes.contains_key("disabled"))
             {
@@ -60,6 +55,8 @@ pub(super) fn controls(doc: &Document) -> HashMap<NodeId, String> {
     out
 }
 
+/// A form with one field for words. Controls outside its subtree that name it
+/// are left out, since nothing but that field is ever sent.
 fn single(doc: &Document, form: &Attributes, children: &[NodeId]) -> Option<(Vec<NodeId>, String)> {
     if !value(form, "method", "get").eq_ignore_ascii_case("get")
         || !value(form, "target", "_self").eq_ignore_ascii_case("_self")
@@ -79,34 +76,54 @@ fn single(doc: &Document, form: &Attributes, children: &[NodeId]) -> Option<(Vec
             continue;
         };
         stack.extend_from_slice(&node.children);
-        match name.as_str() {
-            "input" | "button" if allowed(attributes) => {
-                let button = name == "button";
-                let kind = value(attributes, "type", if button { "submit" } else { "text" });
-                if !button
-                    && (kind.eq_ignore_ascii_case("text") || kind.eq_ignore_ascii_case("search"))
-                {
-                    if key.is_some() || attributes.contains_key("dirname") {
-                        return None;
-                    }
-                    key = Some(attributes.get("name")?);
-                } else if !kind.eq_ignore_ascii_case("submit") || attributes.contains_key("name") {
-                    return None;
-                }
-                // One field and at most one submitter bound both copies
-                // of the metadata, even on an oversized malformed form.
-                if ids.len() == 2 {
-                    return None;
-                }
-                ids.push(id);
-            }
-            "input" | "button" | "select" | "textarea" | "object" | "form" | "a" => return None,
-            _ if attributes.contains_key("hidden") || attributes.contains_key("disabled") => {
+        // It belongs to the form it names, wherever it stands.
+        if attributes.contains_key("form") {
+            continue;
+        }
+        let press = |ids: &mut Vec<NodeId>| {
+            // A button can send the form elsewhere, and pressing Return
+            // would follow it.
+            if attributes.keys().any(|key| key.starts_with("form")) {
                 return None;
             }
+            if !attributes.contains_key("disabled") {
+                ids.push(id);
+            }
+            Some(())
+        };
+        match name.as_str() {
+            "input" => {
+                let kind = value(attributes, "type", "text").to_ascii_lowercase();
+                match kind.as_str() {
+                    "text" | "search" => {
+                        if key.is_some()
+                            || !allowed(attributes)
+                            || attributes.contains_key("dirname")
+                        {
+                            return None;
+                        }
+                        key = Some(attributes.get("name")?);
+                        ids.insert(0, id);
+                    }
+                    // The page's own values stay behind. A person approves
+                    // the words and the recipient, and nothing else is sent.
+                    "hidden" | "checkbox" | "radio" | "reset" | "button" => {}
+                    "submit" | "image" => press(&mut ids)?,
+                    // Anything else asks for more than a search does.
+                    _ => return None,
+                }
+            }
+            "button" => {
+                if value(attributes, "type", "submit").eq_ignore_ascii_case("submit") {
+                    press(&mut ids)?;
+                }
+            }
+            "textarea" | "object" | "form" => return None,
             _ => {}
         }
     }
+    // The field and its first button. A longer list would only repeat them.
+    ids.truncate(2);
     let target = format!("{PREFIX}{}:{}", key?, value(form, "action", ""));
     search_target(&target)?;
     Some((ids, target))

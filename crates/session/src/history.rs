@@ -88,9 +88,6 @@ impl History {
         if plan.movement == Movement::Append {
             self.future.clear();
         }
-        if previous.submitted || previous.url.request_target().contains('?') {
-            return;
-        }
         match plan.movement {
             Movement::Back => self.future.push(previous),
             Movement::Forward | Movement::Append => self.past.push(previous),
@@ -100,6 +97,14 @@ impl History {
         if self.past.len() > MAX_ENTRIES {
             self.past.remove(0);
         }
+    }
+
+    /// Forget submitted pages that are no longer in memory. Returning to one
+    /// would send its words again, which only a person may do.
+    pub fn retain_submitted(&mut self, kept: impl Fn(&Url) -> bool) {
+        let stays = |entry: &Entry| !entry.submitted || kept(&entry.url);
+        self.past.retain(stays);
+        self.future.retain(stays);
     }
 
     /// Whether Back or Forward can still reach this document.
@@ -133,34 +138,40 @@ fn the_oldest_entry_leaves_first() {
 }
 
 #[test]
-fn a_redirected_reload_cannot_restore_a_query_from_either_stack() {
-    for movement in [Movement::Forward, Movement::Back, Movement::Append] {
-        let mut history = History::default();
-        let url = |path| Url::parse(&format!("https://fixture.test/{path}")).unwrap();
-        for path in ["a%3Fb", "b", "c#fragment?"] {
-            history.commit(History::append(url(path)));
-        }
-        history.commit(history.back().unwrap());
-        history.commit(Plan {
-            entry: Entry {
-                url: url("b?q=1"),
-                scroll: 0,
-                submitted: false,
-            },
-            movement: Movement::Reload,
-        });
-        assert_eq!(history.past.len(), 1);
-        assert_eq!(history.future.len(), 1);
-        match movement {
-            Movement::Forward => history.commit(history.forward().unwrap()),
-            Movement::Back => history.commit(history.back().unwrap()),
-            Movement::Append => history.commit(History::append(url("new"))),
-            Movement::Reload => unreachable!(),
-        }
-        assert_eq!(history.past.len(), usize::from(movement != Movement::Back));
-        assert_eq!(
-            history.future.len(),
-            usize::from(movement == Movement::Back)
-        );
+fn a_redirected_reload_replaces_the_entry_it_reloaded() {
+    let mut history = History::default();
+    let url = |path| Url::parse(&format!("https://fixture.test/{path}")).unwrap();
+    for path in ["a?b", "b", "c"] {
+        history.commit(History::append(url(path)));
     }
+    history.commit(history.back().unwrap());
+    history.commit(Plan {
+        entry: Entry {
+            url: url("d"),
+            scroll: 0,
+            submitted: false,
+        },
+        movement: Movement::Reload,
+    });
+    assert_eq!((history.past.len(), history.future.len()), (1, 1));
+    assert_eq!(history.address().unwrap().request_target(), "/d");
+    // A query is part of an ordinary address, so Back returns to it.
+    let back = history.back().unwrap();
+    assert_eq!(back.entry.url.request_target(), "/a?b");
+}
+
+#[test]
+fn a_submitted_page_stays_only_as_long_as_its_copy() {
+    let mut history = History::default();
+    let url = |path| Url::parse(&format!("https://fixture.test/{path}")).unwrap();
+    let mut find = History::append(url("find?q=words"));
+    find.entry.submitted = true;
+    history.commit(History::append(url("a")));
+    history.commit(find);
+    history.commit(History::append(url("b")));
+    history.retain_submitted(|_| true);
+    assert!(history.leads_to(&url("find?q=words")));
+    history.retain_submitted(|_| false);
+    assert_eq!(history.past.len(), 1);
+    assert_eq!(history.back().unwrap().entry.url.request_target(), "/a");
 }

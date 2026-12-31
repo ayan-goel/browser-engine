@@ -28,7 +28,7 @@ impl Search {
             return None;
         }
         Get::public_document(base.clone()).ok()?;
-        let action = base.join(action).ok()?;
+        let action = base.join_web(action).ok()?;
         Get::public_document(action.clone()).ok()?;
         Some(Self {
             action,

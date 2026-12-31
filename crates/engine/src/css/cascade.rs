@@ -33,6 +33,9 @@ struct Rule<'a> {
 
 type Index = u32;
 
+/// Stands for the element's own style attribute where a rule is expected.
+const INLINE: Index = u32::MAX;
+
 #[derive(Default)]
 pub(super) struct Rules<'a> {
     faces: Faces,
@@ -49,6 +52,7 @@ pub(super) struct Rules<'a> {
     sided: bool,
     // Siblings match a similar number of rules. Reuse the capacity.
     matches: Vec<Match>,
+    ordered: Vec<(Index, Index)>,
     recent: Recent<'a>,
 }
 
@@ -160,28 +164,36 @@ impl<'a> Rules<'a> {
             reversed.sort_unstable_by_key(|&(layer, score, rule)| (!layer, score, rule));
         }
         let strong = if self.layered { &reversed } else { &matches };
-        let level = |list: &'_ [Match], important: bool| {
-            list.iter()
-                .flat_map(|&(.., rule)| self.declarations(rule))
-                .filter(move |d| d.important == important)
-                .collect::<Vec<_>>()
+        // Places of declarations in the order they apply. The buffer serves
+        // every element, because a page has far more of those than rules.
+        let mut ordered = std::mem::take(&mut self.ordered);
+        ordered.clear();
+        for (list, important) in [(&matches, false), (strong, true)] {
+            for &(.., rule) in list {
+                let body = self.declarations(rule).iter().enumerate();
+                let kept = body.filter(|(_, d)| d.important == important);
+                ordered.extend(kept.map(|(at, _)| (rule, at as Index)));
+            }
+            let own = inline.iter().enumerate();
+            let kept = own.filter(|(_, d)| d.important == important);
+            ordered.extend(kept.map(|(at, _)| (INLINE, at as Index)));
+        }
+        let at = |&(rule, at): &(Index, Index)| match rule {
+            INLINE => &inline[at as usize],
+            rule => &self.declarations(rule)[at as usize],
         };
-        let mut ordered = level(&matches, false);
-        ordered.extend(inline.iter().filter(|d| !d.important));
-        ordered.extend(level(strong, true));
-        ordered.extend(inline.iter().filter(|d| d.important));
         // A reference can precede its definition.
-        let env = if ordered.iter().any(|d| d.custom().is_some()) {
+        let env = if ordered.iter().any(|place| at(place).custom().is_some()) {
             let own = inline.iter().any(|d| d.custom().is_some());
             let recent = (!own).then_some(&mut recent);
-            parent.cascade(ordered.iter().filter_map(|d| d.custom()), recent)
+            parent.cascade(ordered.iter().filter_map(|p| at(p).custom()), recent)
         } else {
             parent.clone()
         };
-        for declaration in &ordered {
-            declaration.apply(style, &env, element, &self.faces);
+        for place in &ordered {
+            at(place).apply(style, &env, element, &self.faces);
         }
-        drop(ordered);
+        self.ordered = ordered;
         self.matches = matches;
         self.recent = recent;
         env

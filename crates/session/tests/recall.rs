@@ -71,12 +71,10 @@ fn only_a_few_pages_stay_and_a_branch_drops_the_ones_it_cuts_off() {
 }
 
 #[test]
-fn a_page_that_cannot_be_reached_again_is_released_at_once() {
+fn stopping_a_recalled_page_gives_up_the_copy_and_not_the_way_back() {
     let mut host = Host::new();
-    host.load("/a?private=1");
-    assert_eq!(cancelled(&host.load("/b")), 1);
+    host.load("/a");
     host.load("/c");
-    // Stopping after going back gives up the copy, not the way back.
     host.send(Event::Back);
     assert_eq!(kinds(&host.send(Event::Stop)), ["cancel"]);
     assert_eq!(host.url(), "https://fixture.test/c");

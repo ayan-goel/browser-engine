@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.77 · 2026-12-30 · One Rust engine on Apple Silicon macOS**
+**Revision 1.78 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1978,6 +1978,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.78 | 2026-12-31 | [Back and search](docs/progress.md#back-and-search) keep pages with a query in history, search from the address field and offer more site searches (M4, D01, B06–B09, F01–F02, P01). |
 | 1.77 | 2026-12-30 | [Recent pages](docs/progress.md#recent-pages) let Back and Forward draw from memory without a request (M4, B06–B09, F02). |
 | 1.76 | 2026-12-30 | [Page appearance](docs/progress.md#page-appearance) covers modern CSS, vector drawings, layered backgrounds and WebP in the sealed renderer (M4, B06–B09, R02–R09, S03). |
 | 1.75 | 2026-12-30 | [Ordinary sites](docs/progress.md#ordinary-sites) load across hosts, encodings and unknown metadata under larger page limits (M4, F01–F04, R01, S03). |

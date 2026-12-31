@@ -4,20 +4,44 @@ extern crate browser;
 extern crate session;
 
 use browser::entry::{Decision, Event, classify};
-use resources::Url;
+use resources::{Search, Url};
 
 const HOME: &str = "fixture://reader/index.html";
 /// The longest text the address field may submit, as in the reader.
 const MAX_TEXT: usize = 4096;
 
-/// The offline classifier alone decides. No provider is passed, so words
-/// are never searched and never leave this call.
+/// Results that need no script. The page names itself, so a person always
+/// sees where the words went.
+const PROVIDER: &str = "https://html.duckduckgo.com/html/";
+
+/// The offline classifier decides what is an address. Words that could not
+/// be one go to the search provider instead.
 fn remote(text: &str) -> Option<Url> {
     let home = Url::parse(HOME).ok()?;
-    match classify(&home, text, Event::Submit) {
+    let text = text.trim_ascii();
+    // Nothing here speaks plain HTTP, and most sites answer on both.
+    let secure = text
+        .get(..7)
+        .filter(|scheme| scheme.eq_ignore_ascii_case("http://"))
+        .map(|_| format!("https://{}", &text[7..]));
+    match classify(&home, secure.as_deref().unwrap_or(text), Event::Submit) {
         Ok(Decision::Https(url)) => Some(url),
-        _ => None,
+        Ok(_) => None,
+        Err(_) => words(text),
     }
+}
+
+/// INVARIANT: A mistyped or refused address never reaches the provider. Text
+/// counts as words only if no spelling of it could name a host or a file.
+fn words(text: &str) -> Option<Url> {
+    let plain = |c: char| c.is_alphanumeric() || " '\",?!&+()-".contains(c);
+    let several = text.contains(' ');
+    let one = text.chars().all(char::is_alphanumeric) && !text.eq_ignore_ascii_case("localhost");
+    if !(text.chars().all(plain) && (several || one) && text.chars().any(char::is_alphabetic)) {
+        return None;
+    }
+    let provider = Url::parse(PROVIDER).ok()?;
+    Search::new(&provider, "", "q")?.destination(text)
 }
 
 /// # Safety
@@ -60,6 +84,7 @@ mod tests {
         for (text, expected) in [
             ("https://fixture.test/", "https://fixture.test/"),
             (" fixture.test/a?b#c ", "https://fixture.test/a?b#c"),
+            ("http://fixture.test/", "https://fixture.test/"),
         ] {
             assert_eq!(remote(text).unwrap().as_str(), expected);
         }
@@ -68,8 +93,7 @@ mod tests {
             "guide.html",
             "/index.html",
             "fixture://reader/color.html",
-            "http://fixture.test/",
-            "two words",
+            "http://127.0.0.1/",
             "https://user@fixture.test/",
             "https://127.0.0.1/",
             "https://localhost/",
@@ -77,6 +101,31 @@ mod tests {
             "file:///etc/hosts",
             "javascript:void(0)",
             "https://fixture.test/\u{1}",
+        ] {
+            assert!(remote(text).is_none(), "{text}");
+        }
+    }
+
+    #[test]
+    fn only_words_that_cannot_be_an_address_are_searched() {
+        for (text, query) in [
+            ("two words", "two+words"),
+            ("rust", "rust"),
+            ("what's new, today?", "what%27s+new%2C+today%3F"),
+            ("caf\u{e9} near me", "caf%C3%A9+near+me"),
+        ] {
+            let expected = format!("{PROVIDER}?q={query}");
+            assert_eq!(remote(text).unwrap().as_str(), expected);
+        }
+        for text in [
+            "localhost",
+            "router.local",
+            "10.0.0.1",
+            "12345",
+            "see router.local now",
+            "a/b c",
+            "name: value",
+            "me@fixture.test now",
         ] {
             assert!(remote(text).is_none(), "{text}");
         }

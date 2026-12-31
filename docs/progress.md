@@ -9,6 +9,22 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Back and search
+
+**2026-12-31 · Revision 1.78 · M4, D01, B06–B09, F01–F02, P01**
+
+Applied [ADR 321](decisions/321-back-and-search.md). Tests cover Back to a
+page with a query, a submitted result that returns from memory without a
+request, its removal once that copy is gone, and the text that may and may not
+reach the search provider.
+
+Raising the page limits had left older checks at their previous values. The
+native packet, script, session, isolated exchange, renderer and allocation
+checks now use the current ones. The page that may run scripts stays at
+64 KiB. Applying rules allocates nothing for each element again. The reviewed
+package list gained the WebP decoder and its two helpers, none of which holds
+unsafe code or performs I/O.
+
 ## Recent pages
 
 **2026-12-30 · Revision 1.77 · M4, B06–B09, F02**

@@ -74,6 +74,11 @@ impl Tab {
                 None => {}
             };
         }
+        // INVARIANT: Only a person submits words. Moving through history
+        // shows their result from memory or not at all.
+        if plan.entry.submitted && plan.movement != Movement::Append {
+            return self.settle();
+        }
         match self.documents.allocate() {
             Some(document) => {
                 let (load, open) = Load::open(document, plan);
@@ -94,7 +99,10 @@ impl Tab {
     pub(super) fn retire(&mut self, out: &mut Vec<Effect>) {
         self.offer = None;
         let document = self.load.take().map(|load| load.document);
-        out.extend(document.map(|document| Effect::Cancel { document }));
+        if let Some(document) = document {
+            out.push(Effect::Cancel { document });
+            self.settle();
+        }
     }
 
     fn stays(&self, plan: &Plan) -> bool {

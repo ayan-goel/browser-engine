@@ -135,6 +135,7 @@ impl Tab {
         // Keep the movement, not just the URL. Repeating a failed Back as a
         // new visit would erase the forward entries.
         self.offer = retryable.then_some((document, load.plan));
+        self.settle();
     }
 
     /// The page stays up with the frames it has. Reload is the way out, so

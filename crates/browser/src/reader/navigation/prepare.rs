@@ -133,7 +133,7 @@ mod tests {
         let mut job = reader.dispatch(id, None).unwrap();
         assert!(job.previous.is_some());
         // Inject the same over-limit token after the traversal is admitted.
-        job.page.as_mut().unwrap().html = &[b'x'; (1 << 20) + 1];
+        job.page.as_mut().unwrap().html = &[b'x'; (2 << 20) + 1];
         assert!(!reader.commit(job.prepare(&measure).unwrap(), &measure));
         assert_eq!(reader.document(), guide);
         assert!(reader.snapshot().error.is_some());
@@ -152,7 +152,7 @@ mod tests {
             let mut job = reader.dispatch(id, None).unwrap();
             // Exercise a real parser failure without adding a destination or
             // accepting external bytes through the production job interface.
-            job.page.as_mut().unwrap().html = &[b'x'; (1 << 20) + 1];
+            job.page.as_mut().unwrap().html = &[b'x'; (2 << 20) + 1];
             let result = job.prepare(measure).unwrap();
             if stop {
                 assert!(reader.cancel(id));
