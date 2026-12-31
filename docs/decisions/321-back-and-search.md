@@ -24,3 +24,12 @@ This replaces the exclusions in [ADR 317](317-site-search.md) for hidden
 values, named buttons and an address provider. Its recipient check, sheet,
 length limit and field names stay. The cost is that results depend on one
 provider, and that a site which needs its hidden values can answer differently.
+
+## Result links
+
+**2026-12-31 · Revision 1.81.** Each result leads through a wrapper page that
+moves on by script or a refresh. Neither runs here, so a pressed result showed
+an empty page. When a person presses such a link, open the destination it
+names instead. Only that provider's exact wrapper address is read, strictly
+decoded and unwrapped once. The destination then meets every rule of an
+ordinary link. One that this browser refuses leaves the wrapper as it was.

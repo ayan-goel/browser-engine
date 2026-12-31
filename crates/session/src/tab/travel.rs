@@ -5,7 +5,7 @@ use crate::effect::label;
 use crate::history::{History, Movement, Plan};
 use crate::load::Load;
 use crate::{Effect, Reason};
-use resources::{Get, Url};
+use resources::{Get, Url, outbound};
 
 impl Tab {
     pub(super) fn reload(&self) -> Option<Plan> {
@@ -34,7 +34,7 @@ impl Tab {
             if let Some(place) = protocol::section_target(link) {
                 return self.toggle(place, out);
             }
-            let url = base.join_web(link).map_err(|_| None);
+            let url = base.join_web(link).map(outbound).map_err(|_| None);
             self.submit(url, out);
         }
     }

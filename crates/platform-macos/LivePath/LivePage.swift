@@ -79,6 +79,10 @@ struct LivePage {
     var frames: [NSSize] { bands.values.map { NSSize(width: $0.width, height: $0.height) } }
     #endif
 
+    /// A page without a title goes by its site, as in any browser. Its tab
+    /// must never take the name of the bundled reader.
+    var name: String { title.isEmpty ? URL(string: address)?.host ?? address : title }
+
     mutating func discard(_ operation: UInt64) { bands[operation] = nil }
 
     mutating func move(_ effect: PageEffect) {

@@ -147,3 +147,28 @@ fn a_result_that_left_memory_leaves_history() {
     }
     assert_eq!(host.url(), "https://fixture.test/dir/start");
 }
+
+#[test]
+fn a_result_link_opens_its_destination_but_never_a_private_one() {
+    let wrapper = "https://duckduckgo.com/l/?uddg=https%3A%2F%2F127.0.0.1%2Fpage&rut=1";
+    for (link, opened) in [
+        (
+            "//duckduckgo.com/l/?uddg=https%3A%2F%2Fa.example.org%2Fpage&rut=1",
+            "https://a.example.org/page",
+        ),
+        // A destination this browser refuses leaves the public wrapper.
+        (wrapper, wrapper),
+    ] {
+        let (mut host, ticket) = form(0, link);
+        let effects = host.send(Event::Activate {
+            document: ticket.document,
+            operation: ticket.operation,
+            x: 15,
+            y: 0,
+        });
+        let [Effect::Open { url, .. }] = &effects[..] else {
+            panic!("{:?}", kinds(&effects))
+        };
+        assert_eq!(url.as_str(), opened);
+    }
+}

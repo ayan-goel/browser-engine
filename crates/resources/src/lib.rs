@@ -7,6 +7,8 @@ mod csp;
 pub use csp::Policies;
 pub mod dns;
 mod origin;
+mod outbound;
+pub use outbound::outbound;
 mod policy;
 mod request;
 mod response;

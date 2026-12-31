@@ -9,6 +9,20 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Search results
+
+**2026-12-31 · Revision 1.81 · M4, B06–B09, F01–F02, P01**
+
+The signed app opened Hacker News, its comments, Wikipedia, GitHub, BBC News
+and the owner's portfolio on the owner's Mac. Back and Forward returned at
+once, words in the address field reached the result page and a closed section
+opened. A pressed result showed an empty page, so
+[ADR 321](decisions/321-back-and-search.md#result-links) now opens the
+destination it names. A page without a title goes by its site.
+
+Two layouts are still wrong at this width. GitHub's last repository tab wraps
+onto the name below it, and the portfolio's headline runs past the right edge.
+
 ## Mac check repairs
 
 **2026-12-31 · Revision 1.80 · M4, R08–R09, S03**
