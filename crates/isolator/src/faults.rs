@@ -37,7 +37,7 @@ pub fn after(ids: [u64; 3], reply: &mut [u8]) {
         }
         // Touch every page so the high-water mark passes the ceiling.
         Some(44) => {
-            std::hint::black_box(vec![1u8; 300 << 20]);
+            std::hint::black_box(vec![1u8; 400 << 20]);
             std::thread::sleep(Duration::from_secs(5));
         }
         _ => {}

@@ -20,6 +20,11 @@ new test aborts without the change. Release builds were never affected. The
 Mac studies now expect the CPU, memory, name and HTML limits of
 [ADR 318](decisions/318-ordinary-sites.md).
 
+Every Mac check in `make verify` passes, as do the signed composition,
+access, binding, seal, ownership and verified launch studies in both
+profiles. The fault worker now exceeds the current memory ceiling, and the
+spinning worker reaches its CPU limit before the page deadline.
+
 ## Page sections
 
 **2026-12-31 · Revision 1.79 · M4, R02, B06–B09, S03**

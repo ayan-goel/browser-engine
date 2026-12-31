@@ -10,6 +10,10 @@ struct RasterCase {
     var stop = false
 }
 
+// The kernel stops a spinning worker after ten CPU seconds. A shorter wait
+// would end it first and prove only the deadline.
+let longest = PageChannel.duration
+
 let folder = Bundle.main.executableURL!.deletingLastPathComponent()
 private let window = PageWindow(width: 320, height: 240, offset: 0)
 private let html = "<title>Local</title><body style='margin:0;background:#112233;height:600px'>" +
@@ -88,7 +92,7 @@ let rasterCases = [
     RasterCase(name: "early-exit", tool: "FaultyRaster", rule: .faults, operation: 41),
     RasterCase(name: "stale", tool: "FaultyRaster", rule: .faults, operation: 42),
     RasterCase(name: "resist", tool: "FaultyRaster", rule: .faults, operation: 43, stop: true),
-    RasterCase(name: "cpu", tool: "FaultyRaster", rule: .faults, operation: 43),
+    RasterCase(name: "cpu", tool: "FaultyRaster", rule: .faults, operation: 43, wait: longest),
     RasterCase(name: "memory", tool: "FaultyRaster", rule: .faults, operation: 44),
     RasterCase(name: "fork", tool: "FaultyRaster", rule: .faults, operation: 45),
     RasterCase(name: "exec", tool: "FaultyRaster", rule: .faults, operation: 46),

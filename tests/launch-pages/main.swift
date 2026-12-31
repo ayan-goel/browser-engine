@@ -42,10 +42,9 @@ private func exercise() {
     check(invalid, .failed, invalid.fixture(blocks: 4))
     check(invalid, .refused)
     let denied = PageCall(6, mode: 1)
-    check(denied, .documentFailed, denied.fixture("<base href=x>"))
-    let overflow = PageCall(7, mode: 1)
-    let links = (0...64).map { "<link rel=stylesheet href=s\($0).css>" }.joined()
-    check(overflow, .layoutFailed, overflow.fixture(links))
+    check(denied, .documentFailed, denied.fixture(String(repeating: "<i>", count: 255)))
+    let overflow = PageCall(7)
+    check(overflow, .layoutFailed, overflow.fixture(String(repeating: "a", count: 4097)))
     for n in 8...9 {
         // Close the lease only after the real service has delivered input.
         // A preclosed writer or a completed response cannot satisfy Stop.
@@ -56,10 +55,10 @@ private func exercise() {
     require(band[36..<40] == Data([64, 1, 0, 0]))
     for n in 12...13 {
         let call = PageCall(UInt64(n))
-        check(call, .accepted, call.fixture(padding: (1 << 20) + 32 + n - 13))
+        check(call, .accepted, call.fixture(padding: (14 << 20) + 32 + n - 13))
     }
     let tooLarge = PageCall(14)
-    check(tooLarge, .refused, tooLarge.fixture(padding: (1 << 20) + 33))
+    check(tooLarge, .refused, tooLarge.fixture(padding: (14 << 20) + 33))
     let wrongWindow = PageCall(15, offset: 1)
     check(wrongWindow, .invalid, PageCall(15).fixture())
     let cancelled = PageLease()

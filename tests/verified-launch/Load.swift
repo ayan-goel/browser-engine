@@ -38,7 +38,8 @@ func storm() {
     }
     for operation: UInt64 in [43, 44] {
         worker {
-            let trial = RasterCase(name: "limit", tool: "FaultyRaster", rule: .faults, operation: operation)
+            let trial = RasterCase(name: "limit", tool: "FaultyRaster", rule: .faults, operation: operation,
+                                   wait: longest)
             let result = render(trial, Confirmation(Rule.faults.text(.raster)))
             guard result.receipt == 6, result.bytes == nil else { fatal("limit under load") }
             lock.withLock { limited += 1 }

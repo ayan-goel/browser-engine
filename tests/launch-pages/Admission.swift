@@ -48,7 +48,7 @@ func admission() {
     refuse(PageCall(1))
     refuse(PageCall(13), count: -1)
     refuse(PageCall(14), count: 44)
-    refuse(PageCall(15), count: (1 << 20) + 33)
+    refuse(PageCall(15), count: (14 << 20) + 33)
     let short = PageCall(16)
     refuse(short, bytes: short.fixture().dropLast(), count: short.fixture().count)
     let extra = PageCall(17)
