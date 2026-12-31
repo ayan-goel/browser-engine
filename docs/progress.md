@@ -9,6 +9,24 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Shrinking pictures
+
+**2026-12-31 · Revision 1.82 · M4, R05–R07, N03**
+
+A picture with a percentage width kept its natural width as the least a flex
+box could be. The photo on the owner's portfolio made its column wider than
+the page. Such a picture now counts its percentage as zero while the box is
+measured, as CSS Sizing 3 asks and as a percentage maximum already did.
+
+The offline trial's server shares a thread with the browser child. It sealed
+a 12 MiB reply inside one read, which may take one second, so a slow machine
+reported a timeout. Two of about 25 runs failed, and every run did with three
+busy loops on its core. Its own work is now off the clock. A run under the
+same load passes, and no browser limit changed.
+
+An inline drawing with a percentage width still vanishes in a box that sizes
+to its content.
+
 ## Search results
 
 **2026-12-31 · Revision 1.81 · M4, B06–B09, F01–F02, P01**
@@ -20,8 +38,7 @@ opened. A pressed result showed an empty page, so
 [ADR 321](decisions/321-back-and-search.md#result-links) now opens the
 destination it names. A page without a title goes by its site.
 
-Two layouts are still wrong at this width. GitHub's last repository tab wraps
-onto the name below it, and the portfolio's headline runs past the right edge.
+GitHub's last repository tab still wraps onto the name below it.
 
 ## Mac check repairs
 

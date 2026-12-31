@@ -166,3 +166,29 @@ fn auto_margins_use_spare_space_after_fitting_the_item() {
 }
 
 mod replay;
+
+#[test]
+fn a_percentage_picture_in_a_flex_box_never_widens_its_column() {
+    // The text ends where the column does, so it reports the column's width.
+    for (width, used) in [("90%", 270.), ("clamp(160px,90%,224px)", 224.)] {
+        for direction in ["row", "column"] {
+            let page = format!(
+                "<body style='margin:0;line-height:20px'><main style='display:grid;\
+                grid-template-columns:1fr;width:300px'><aside style='display:flex;\
+                flex-direction:{direction}'><img style='width:{width}'></aside>\
+                <p style='margin:0;text-align:right'>X</p></main>"
+            );
+            let doc = parse([page.as_bytes()], None).unwrap();
+            let styles = crate::css::compute(&doc, &|_| None);
+            let scene = with_images(&doc, &styles, 800., &|_, _| 10., &|_| {
+                Some(Picture {
+                    index: 0,
+                    width: 900,
+                    height: 900,
+                })
+            });
+            assert_eq!(scene.items[0].bounds.width, used, "{width} {direction}");
+            assert_eq!(scene.runs[0].x, 290., "{width} {direction}");
+        }
+    }
+}

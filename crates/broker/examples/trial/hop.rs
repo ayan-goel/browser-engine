@@ -3,6 +3,7 @@ use super::site::{Act, Step};
 use super::support::{Fault, Memory, Peer, Profile};
 use broker::{Channel, ControlledIo, Controls, Outcome};
 use resources::broker::{Broker, Dispatch};
+use std::cell::Cell;
 use std::io;
 use std::net::{Ipv6Addr, SocketAddr};
 use std::time::{Duration, Instant};
@@ -52,10 +53,14 @@ pub fn drive(
         _ => {}
     }
     let stop = memory.stop.clone();
+    // A real server encrypts on its own machine. This one shares our thread
+    // and seals a whole body inside one read, which must not use up the
+    // second that a single wait may take. Every other cost still counts.
+    let served = Cell::new(Duration::ZERO);
     let controls = Controls {
         resolver: "192.0.2.1:53".parse().unwrap(),
         ids,
-        elapsed: &|| start.elapsed(),
+        elapsed: &|| start.elapsed() - served.get(),
         cancelled: &stop,
     };
     let pause = Duration::from_millis(400);
@@ -63,7 +68,8 @@ pub fn drive(
         let mut slow = Slow(&mut memory, pause);
         broker::drive_fixture(broker, work.ticket, controls, &mut slow, &root)
     } else {
-        broker::drive_fixture(broker, work.ticket, controls, &mut memory, &root)
+        let mut peer = Served(&mut memory, &served);
+        broker::drive_fixture(broker, work.ticket, controls, &mut peer, &root)
     };
     check(&memory, step, ids);
     outcome
@@ -94,6 +100,42 @@ fn check(memory: &Memory, step: Step, ids: [u16; 2]) {
     }
     if matches!(step.act, Act::PrivateAnswer | Act::OtherPeer) {
         assert_eq!(memory.writes, 0);
+    }
+}
+
+/// Keeps the synthetic server's own work off the clock.
+struct Served<'a, T>(T, &'a Cell<Duration>);
+
+impl<T> Served<'_, T> {
+    fn timed<R>(&mut self, act: impl FnOnce(&mut T) -> R) -> R {
+        let begin = Instant::now();
+        let result = act(&mut self.0);
+        self.1.set(self.1.get() + begin.elapsed());
+        result
+    }
+}
+
+impl ControlledIo for Served<'_, &mut Memory> {
+    fn udp(&mut self, resolver: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
+        Ok(Served(self.0.udp(resolver, wait)?, self.1))
+    }
+
+    fn tcp(&mut self, pinned: SocketAddr, wait: Duration) -> io::Result<impl Channel + '_> {
+        Ok(Served(self.0.tcp(pinned, wait)?, self.1))
+    }
+}
+
+impl<T: Channel> Channel for Served<'_, T> {
+    fn peer_addr(&self) -> io::Result<SocketAddr> {
+        self.0.peer_addr()
+    }
+
+    fn send(&mut self, bytes: &[u8], wait: Duration) -> io::Result<usize> {
+        self.timed(|peer| peer.send(bytes, wait))
+    }
+
+    fn receive(&mut self, bytes: &mut [u8], wait: Duration) -> io::Result<(usize, SocketAddr)> {
+        self.timed(|peer| peer.receive(bytes, wait))
     }
 }
 

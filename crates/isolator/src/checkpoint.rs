@@ -6,7 +6,7 @@ const HTML: &[u8] = b"<body style='margin:0;background:#112233;height:240px'>\
                    <a href='guide.html' style='display:block;background:#174e56;width:64px;height:32px'></a>";
 // The richer style pass costs a little more before each paint. Center
 // both samples inside the unfinished rows independently (ADR 071).
-const FIRST_PAUSE: u64 = 6_672_000;
+const FIRST_PAUSE: u64 = 6_673_000;
 const PAGE_PAUSE: u64 = 6_768_000;
 const SECOND_SLICE: u64 = 5_000;
 const PIXELS: usize = 320 * 240;

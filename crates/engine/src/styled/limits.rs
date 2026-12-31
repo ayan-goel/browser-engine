@@ -43,12 +43,16 @@ impl Phase {
     }
 }
 
-/// CSS Sizing 3 §5.2.2 compresses replaced boxes with a percentage maximum.
-/// Otherwise the natural image width would widen the very container that
-/// max-width:100% is meant to follow.
+/// CSS Sizing 3 §5.2.2 compresses replaced boxes whose width or maximum is a
+/// percentage. Otherwise the natural image width would widen the very
+/// container that the percentage is meant to follow.
 pub(super) fn replaced_minimum(style: &Computed, width: f64) -> f64 {
+    let range = style.width_range(None);
     if style.percent_max_width() {
-        style.width_range(None).min
+        range.min
+    } else if style.width().needs_basis() {
+        // A percentage counts as zero here, so clamp() keeps its floor.
+        range.fit(style.content_width(Some(0.)).unwrap_or(0.))
     } else {
         width
     }
