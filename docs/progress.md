@@ -9,6 +9,21 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Picture-heavy pages
+
+**2026-12-31 · Revision 1.85 · M4, B06–B09, F02, R08–R09**
+
+The app refused pages that name many pictures, such as Wikipedia's Mount
+Everest, with "The page could not be drawn". The session's C boundary kept
+the fixture ceiling of 64 short names after public pages moved to 128 long
+ones. Every reader now takes that ceiling from one constant.
+
+The notice of a new load makes the page a little shorter. The old page drew
+itself again at that size, in the queue that the new page's scans share. On
+the owner's Mac that held a load after a long article back by 2.6 s. A load
+now leaves the old frames in place, which still cover the shorter view, and
+the page catches up if the load ends without replacing it.
+
 ## Floats in relative boxes
 
 **2026-12-31 · Revision 1.84 · M4, R05–R07**

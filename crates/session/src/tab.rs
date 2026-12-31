@@ -25,6 +25,8 @@ pub struct Tab {
     /// A failed movement kept for one explicit repeat.
     offer: Option<(u64, Plan)>,
     closed: bool,
+    /// The page still has the view from before the current load began.
+    behind: bool,
 }
 
 /// What a renderer reply must contain, for the code that decodes it.
@@ -51,6 +53,7 @@ impl Tab {
             load: None,
             offer: None,
             closed: false,
+            behind: false,
         })
     }
 
@@ -156,6 +159,10 @@ impl Tab {
                 load.scanned(ticket, result, context, out)
             }),
             Event::Painted { ticket, result } => self.painted(ticket, result, &mut out),
+        }
+        // However the load ended, the page on screen now needs this view.
+        if self.behind && self.load.is_none() && !self.closed {
+            self.fit(&mut out);
         }
         out
     }

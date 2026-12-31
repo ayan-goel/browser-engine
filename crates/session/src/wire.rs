@@ -3,11 +3,10 @@
 use crate::{Awaiting, Band, Effect, Event, Reason, Ticket};
 use protocol::{Error, Failure, Operation, PageFrame, PageScan, Phase, Scale};
 
-/// Bound the caller's slice before decoding. A scan has at most 64 names
-/// with a two-byte length and 256 bytes each, plus the common header.
+/// Bound the caller's slice before decoding.
 pub(crate) fn max_reply(awaiting: Awaiting) -> usize {
     match awaiting {
-        Awaiting::Names(_) => 32 + 64 * (2 + 256),
+        Awaiting::Names(_) => PageScan::MAX_REPLY,
         Awaiting::Pixels(band) => PageFrame::max_reply(band.window()).unwrap_or(0),
     }
 }

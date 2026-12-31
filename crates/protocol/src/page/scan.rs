@@ -8,6 +8,10 @@ pub struct PageScan {
 }
 
 impl PageScan {
+    /// INVARIANT: The one ceiling for a reply of names. Every reader takes
+    /// it from here, so none can refuse a list that another one admits.
+    pub const MAX_REPLY: usize = super::HEADER + Grammar::Page.name_bytes();
+
     pub fn write(&self, output: impl Write, id: Operation) -> Result<(), Error> {
         self.preflight()?;
         self.request.write_as(output, id, self.phase as u8)

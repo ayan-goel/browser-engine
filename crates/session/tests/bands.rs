@@ -198,3 +198,38 @@ fn a_scrolled_away_result_cannot_change_the_extent_or_halt_painting() {
     host.settle();
     assert_eq!(offsets(&host), [20, 30]);
 }
+
+#[test]
+fn a_load_is_not_delayed_by_drawing_the_old_page_for_its_notice() {
+    let view = |height| Event::Resize(size((SMALL.0, height)));
+    for ending in ["commit", "fail", "stop", "replace"] {
+        let mut host = Host::new();
+        host.load("/a");
+        host.go("/b");
+        // The notice takes a row, and the held frame still covers the rest.
+        assert_eq!(rasters(&host.send(view(8))).len(), 0, "{ending}");
+        match ending {
+            "commit" => {
+                host.settle();
+                assert_eq!(
+                    host.tab.address().unwrap().as_str(),
+                    "https://fixture.test/b"
+                );
+            }
+            "fail" => assert_eq!(rasters(&host.answer(true, 0, false)).len(), 1),
+            "stop" => assert_eq!(rasters(&host.send(Event::Stop)).len(), 1),
+            _ => {
+                assert_eq!(rasters(&host.go("/c")).len(), 0);
+                assert_eq!(rasters(&host.send(Event::Stop)).len(), 1);
+            }
+        }
+        // A width or a taller view needs new frames even during a load.
+        host.settle();
+        host.go("/d");
+        assert_eq!(
+            rasters(&host.send(Event::Resize(size((SMALL.0 + 1, 8))))).len(),
+            1,
+            "{ending}"
+        );
+    }
+}

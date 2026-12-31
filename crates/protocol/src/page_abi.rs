@@ -1,6 +1,6 @@
 //! Native Pages.h boundary. The caller supplies its own pending operation,
 //! role and window. No reply chooses its allocation budget or authority.
-use crate::{Error, Failure, Grammar, Operation, PageFrame, PageScan, Phase, Window};
+use crate::{Error, Failure, Operation, PageFrame, PageScan, Phase, Window};
 use std::ptr;
 
 mod owned;
@@ -18,7 +18,6 @@ const INVALID: i32 = 1;
 const DOCUMENT_FAILED: i32 = 2;
 const LAYOUT_FAILED: i32 = 3;
 const HEADER: usize = 32;
-const SCAN_LIMIT: usize = HEADER + Grammar::Page.name_bytes();
 
 fn phase(mode: u32) -> Result<Phase, Error> {
     match mode {
@@ -34,7 +33,7 @@ extern "C" fn page_reply_limit(mode: u32, window: Window) -> usize {
     match mode {
         // Drawing densely changes no size. The window already counts pixels.
         3 | 9 | 10 => PageFrame::max_reply(window).unwrap_or(0),
-        _ if phase(mode).is_ok() && window.pixel_bytes().is_ok() => SCAN_LIMIT,
+        _ if phase(mode).is_ok() && window.pixel_bytes().is_ok() => PageScan::MAX_REPLY,
         _ => 0,
     }
 }
@@ -132,7 +131,7 @@ unsafe extern "C" fn page_names_read(
 ) -> i32 {
     // SAFETY: Both pointers are borrowed only for this call.
     unsafe {
-        read(id, bytes, count, SCAN_LIMIT, out, |input, op| {
+        read(id, bytes, count, PageScan::MAX_REPLY, out, |input, op| {
             Owned::names(PageScan::read_names(input, op, phase(mode)?)?)
         })
     }

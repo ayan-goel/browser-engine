@@ -240,3 +240,23 @@ fn an_unbound_editor_never_receives_an_origin_or_opens_a_request() {
         assert!(!session_next(tab.0, &mut record));
     }
 }
+
+/// A page with many pictures failed in the app alone, since this boundary
+/// kept a smaller ceiling than the renderer it reads from.
+#[test]
+fn the_longest_list_of_names_crosses_this_boundary() {
+    use protocol::{Operation, PageScan, Phase, References};
+    let name = |n: usize| format!("{n:0>2048}");
+    let names = References {
+        names: (0..128).map(name).collect(),
+    };
+    let id = Operation::new(1, 2, 3).unwrap();
+    let mut reply = Vec::new();
+    PageScan::write_names(&names, &mut reply, id, Phase::Images).unwrap();
+    let limit = crate::wire::max_reply(crate::tab::Awaiting::Names(Phase::Images));
+    assert_eq!(reply.len(), limit);
+    assert_eq!(
+        PageScan::read_names(&reply[..], id, Phase::Images),
+        Ok(names)
+    );
+}

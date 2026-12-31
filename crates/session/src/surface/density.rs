@@ -35,6 +35,14 @@ impl Surface {
         }
     }
 
+    /// Whether the frames of this view also fill a slightly shorter one.
+    pub fn covers(&self, next: Viewport) -> bool {
+        self.asked == next.scale()
+            && self.viewport.scale() == next.scale()
+            && self.viewport.width() == next.width()
+            && next.height() <= self.viewport.height()
+    }
+
     /// Frames at the old size stay on screen until one at the new size is
     /// ready. Blanking the page on every step of a resize would flash.
     pub fn resize(&mut self, viewport: Viewport) {

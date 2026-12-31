@@ -219,12 +219,26 @@ impl Rules {
 
     fn publish(&mut self, document: u64, view: View, frame: &Frame) {
         let band = frame.band;
-        assert_eq!(band.viewport, self.viewport, "an obsolete size was shown");
+        assert!(self.current(&band), "an obsolete size was shown");
         let height = u32::from(band.viewport.height());
         assert!(band.offset < view.scroll + height && view.scroll < band.offset + height);
         self.view = Some(view);
         let frames = &mut self.live_mut(document).frames;
         assert!(frames.insert(frame.operation, band).is_none());
+    }
+
+    /// A frame at the view's own size, or a taller one of the same width while
+    /// another page loads. Its notice shortens the view for that time only.
+    fn current(&self, band: &Band) -> bool {
+        let (frame, view) = (band.viewport, self.viewport);
+        let loading = || {
+            let mut documents = self.documents.values();
+            documents.any(|d| !d.committed && !d.kept && !d.cancelled)
+        };
+        frame == view
+            || (frame.width(), frame.scale()) == (view.width(), view.scale())
+                && frame.height() >= view.height()
+                && loading()
     }
 
     /// With nothing left to paint, every visible row has a current frame.
@@ -240,7 +254,8 @@ impl Rules {
         let top = self.view.unwrap().scroll.min(extent.saturating_sub(height));
         for row in top..(top + height).min(extent) {
             let covers = |band: &Band| {
-                band.viewport == self.viewport && (band.offset..band.offset + height).contains(&row)
+                let end = band.offset + u32::from(band.viewport.height());
+                self.current(band) && (band.offset..end).contains(&row)
             };
             assert!(page.frames.values().any(covers), "row {row} is blank");
         }

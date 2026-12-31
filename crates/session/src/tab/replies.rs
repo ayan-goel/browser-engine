@@ -24,8 +24,24 @@ impl Tab {
         if let Some(surface) = self.load.as_mut().and_then(Load::surface) {
             surface.resize(viewport);
         }
+        // Announcing a load makes the page a little shorter. Drawing the old
+        // page again for that would delay the new one, whose scans share the
+        // renderer's queue. Its frames still cover the shorter view.
+        self.behind = self.load.is_some()
+            && self
+                .page
+                .as_ref()
+                .is_some_and(|page| page.covers(self.context.viewport));
+        if !self.behind {
+            self.fit(out);
+        }
+    }
+
+    /// Bring the visible page to the current view.
+    pub(super) fn fit(&mut self, out: &mut Vec<Effect>) {
+        self.behind = false;
         if let Some(page) = &mut self.page {
-            page.resize(viewport);
+            page.resize(self.context.viewport);
         }
         self.paint(out);
     }
