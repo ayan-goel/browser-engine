@@ -1,11 +1,14 @@
 //! Markers that HTML gives lists, their items and collapsible sections.
 use super::*;
 
-/// Nothing on a page can open a closed section yet. Every section is shown
-/// open, since text that cannot be reached would be lost to the reader.
-pub(in crate::css) fn disclosure(style: &mut Specified) {
+/// The triangle beside the summary of a section.
+pub(in crate::css) fn disclosure(style: &mut Specified, open: bool) {
     style.ua.list = Draft {
-        kind: Value(ListStyleType::DisclosureOpen),
+        kind: Value(if open {
+            ListStyleType::DisclosureOpen
+        } else {
+            ListStyleType::DisclosureClosed
+        }),
         inside: Value(true),
     };
     style.list = style.ua.list;

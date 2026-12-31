@@ -62,8 +62,10 @@ fn static_document(bytes: &[u8]) -> Result<Document, Failure> {
 /// Public bytes are UTF-8 already, so an encoding they declare is history.
 /// Like any browser, ignore what has no effect here instead of refusing.
 fn page_document(bytes: &[u8]) -> Result<(Document, Preamble), Failure> {
-    let doc = html::parse([bytes], None).map_err(|_| Failure::Document)?;
-    let preamble = Preamble::read(&doc);
+    let mut doc = html::parse([bytes], None).map_err(|_| Failure::Document)?;
+    // A policy counts wherever it stands, even inside a closed section.
+    let mut preamble = Preamble::read(&doc);
+    preamble.sections = doc.fold();
     Ok((doc, preamble))
 }
 

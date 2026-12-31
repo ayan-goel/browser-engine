@@ -9,6 +9,20 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Page sections
+
+**2026-12-31 · Revision 1.79 · M4, R02, B06–B09, S03**
+
+Closed `details` sections stay closed and open on a press, as
+[ADR 322](decisions/322-sections.md) describes. BBC News no longer draws its
+menu over the page. Tests cover nested and broken markup, the kept frame and
+the absence of a request.
+
+Drove the session against live sites from Linux. On Hacker News a story, its
+comments, the second page, Back and Forward all worked, as did searches on
+Wikipedia and Python and results from DuckDuckGo. Google's results and
+Hacker News search need scripts and stay almost empty.
+
 ## Back and search
 
 **2026-12-31 · Revision 1.78 · M4, D01, B06–B09, F01–F02, P01**

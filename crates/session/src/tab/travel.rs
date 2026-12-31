@@ -31,8 +31,19 @@ impl Tab {
             if protocol::search_target(link).is_some() {
                 return;
             }
+            if let Some(place) = protocol::section_target(link) {
+                return self.toggle(place, out);
+            }
             let url = base.join_web(link).map_err(|_| None);
             self.submit(url, out);
+        }
+    }
+
+    /// Open or close a section of the visible page. Its other parts and its
+    /// place in history stay, and nothing is asked of the site.
+    fn toggle(&mut self, place: usize, out: &mut Vec<Effect>) {
+        if self.page.as_mut().is_some_and(|page| page.toggle(place)) {
+            self.paint(out);
         }
     }
 

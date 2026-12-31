@@ -146,7 +146,12 @@ pub(super) fn apply(
             return;
         }
         "li" => return list_style::hint(name, attributes, style),
-        "summary" => return list_style::disclosure(style),
+        "summary" => {
+            let owner = owner.and_then(|id| doc.get(id));
+            let open = |kind: &NodeKind| matches!(kind, NodeKind::Element { attributes, .. } if attributes.contains_key("open"));
+            let open = !doc.folds() || owner.is_some_and(|node| open(&node.kind));
+            return list_style::disclosure(style, open);
+        }
         "dialog" if !attributes.contains_key("open") => style.display = Value(super::Display::None),
         "sub" => style.ua.vertical = Value(VerticalAlign::Sub),
         "sup" => style.ua.vertical = Value(VerticalAlign::Super),

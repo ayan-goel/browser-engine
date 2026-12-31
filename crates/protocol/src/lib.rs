@@ -13,7 +13,9 @@ mod page_abi;
 mod raster;
 pub mod render;
 mod search;
+mod section;
 pub use search::search_target;
+pub use section::{section_target, toggle_section};
 mod supervisor;
 mod wire;
 

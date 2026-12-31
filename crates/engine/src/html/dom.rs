@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use super::{ParseError, Quirks};
 
 mod build;
+mod fold;
 mod mutation;
 mod overlay;
 pub use mutation::EditError;
@@ -56,6 +57,7 @@ pub struct Document {
     edit_bytes: usize,
     dirty: bool,
     quirks: Quirks,
+    folded: bool,
 }
 
 impl Document {
@@ -76,6 +78,7 @@ impl Document {
                 children: Vec::new(),
                 parent: None,
             }],
+            folded: false,
         })
     }
 

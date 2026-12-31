@@ -302,6 +302,7 @@
 | [319 · Page appearance](319-page-appearance.md) | Ordinary sites | M4, B06–B09, R02–R09, S03, modern CSS, vector drawings, WebP |
 | [320 · Recent pages in memory](320-recent-pages.md) | Ordinary sites | M4, B06–B09, F02, Back and Forward without a request |
 | [321 · Back and search](321-back-and-search.md) | Ordinary sites | M4, D01, B06–B09, F01–F02, P01, queries in history, words in the address field |
+| [322 · Page sections](322-sections.md) | Ordinary sites | M4, R02, B06–B09, S03, closed sections open on a press |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

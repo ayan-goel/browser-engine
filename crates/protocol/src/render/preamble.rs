@@ -1,6 +1,6 @@
 //! What a public document declares about its own references. The host knows
 //! the address and decides every load, so nothing here can grant one.
-use engine::html::{Document, NodeKind};
+use engine::html::{Document, NodeId, NodeKind};
 use resources::{Policies, Subresource, Url};
 use std::collections::BTreeMap;
 
@@ -13,6 +13,8 @@ pub(super) struct Preamble {
     base: Option<Url>,
     based: bool,
     policies: Policies,
+    /// Summaries that open or close a section, by its place in the page.
+    pub sections: Vec<(NodeId, usize)>,
 }
 
 impl Preamble {

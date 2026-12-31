@@ -208,3 +208,23 @@ fn other_controls_cannot_make_search_targets() {
         assert!(page.hits.iter().all(|h| h.target.is_none()), "{html}");
     }
 }
+
+#[test]
+fn a_closed_section_shows_its_summary_and_offers_to_open() {
+    let closed = "<body style='margin:0'><details><summary>Question</summary>\
+        <a href=answer>Answer</a><img src=x.png></details>after";
+    let page = frame(&request(closed.as_bytes(), 200, 0), 10, 0);
+    let opens = |page: &PageFrame| page.hit_test(40, 5).map(str::to_owned);
+    assert_eq!(opens(&page).as_deref(), Some("\u{1f}open:0"));
+    let names = |page: &PageFrame| {
+        page.hits
+            .iter()
+            .any(|h| h.target.as_deref() == Some("answer"))
+    };
+    assert!(!names(&page));
+    let mut html = closed.as_bytes().to_vec();
+    assert!(protocol::toggle_section(&mut html, 0));
+    let open = frame(&request(&html, 200, 0), 10, 0);
+    assert!(names(&open) && open.content_height > page.content_height);
+    assert_eq!(opens(&open), opens(&page));
+}

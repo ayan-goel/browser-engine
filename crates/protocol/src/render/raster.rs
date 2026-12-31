@@ -186,11 +186,15 @@ fn render(
             height: whole(height),
         })
     };
-    let targets = if page && html.windows(5).any(|s| s.eq_ignore_ascii_case(b"<form")) {
+    let mut targets = if page && html.windows(5).any(|s| s.eq_ignore_ascii_case(b"<form")) {
         crate::search::controls(&doc)
     } else {
         HashMap::new()
     };
+    if let Some(preamble) = &preamble {
+        let sections = preamble.sections.iter();
+        targets.extend(sections.map(|(id, place)| (*id, crate::section::section(*place))));
+    }
     let mut scene = styled::with_targets(
         &doc,
         &styles,
@@ -225,7 +229,7 @@ fn render(
     // Clicks report the same spelling as the scans.
     if let Some(preamble) = &preamble {
         for link in &mut scene.links {
-            if crate::search_target(link).is_none() {
+            if !link.starts_with('\u{1f}') {
                 *link = preamble.name(link);
             }
         }

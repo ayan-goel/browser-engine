@@ -25,6 +25,9 @@ pub(crate) struct Surface {
     title: Option<String>,
     scroll: u32,
     held: Vec<Held>,
+    /// Frames from before the page itself changed. They stay on screen until
+    /// the first new one, and nothing in them can be pressed.
+    stale: Vec<Held>,
     running: Option<(u64, Band)>,
     renders: Counter,
     halted: bool,
@@ -62,6 +65,7 @@ impl Surface {
             title: None,
             scroll,
             held: vec![],
+            stale: vec![],
             running: None,
             renders,
             halted: false,
@@ -93,12 +97,26 @@ impl Surface {
     /// Let go of every frame once another page covers this one.
     pub fn rest(&mut self) -> Vec<Effect> {
         let document = self.document;
-        let held = self.held.drain(..);
+        let held = self.stale.drain(..).chain(self.held.drain(..));
         held.map(|frame| Effect::Discard {
             document,
             operation: frame.operation,
         })
         .collect()
+    }
+
+    /// Change one section in the copy of the page that later frames use.
+    pub fn toggle(&mut self, place: usize) -> bool {
+        // An answer on its way would describe the page as it was.
+        if self.halted
+            || self.running.is_some()
+            || !protocol::toggle_section(&mut self.packet.0.html, place)
+        {
+            return false;
+        }
+        self.stale.append(&mut self.held);
+        (self.height, self.right) = (None, None);
+        true
     }
 
     pub fn running(&self, ticket: Ticket) -> Option<Band> {
@@ -169,6 +187,12 @@ impl Surface {
 
     pub fn prune(&mut self, resized: bool) -> Vec<Effect> {
         let mut dropped = vec![];
+        if resized && !self.held.is_empty() {
+            dropped.extend(self.stale.drain(..).map(|frame| Effect::Discard {
+                document: self.document,
+                operation: frame.operation,
+            }));
+        }
         let held = std::mem::take(&mut self.held);
         for frame in held {
             let old_size = frame.band.viewport != self.viewport;

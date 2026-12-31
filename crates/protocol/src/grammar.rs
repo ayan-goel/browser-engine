@@ -77,7 +77,9 @@ impl Grammar {
             Self::Fixture => raster::local_target(value),
             Self::Page => {
                 value.len() <= self.name()
-                    && (crate::search_target(value).is_some() || web_reference(value))
+                    && (crate::search_target(value).is_some()
+                        || crate::section_target(value).is_some()
+                        || web_reference(value))
             }
         }
     }
