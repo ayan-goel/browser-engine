@@ -95,9 +95,9 @@ fn check_attempts(pool: &Pool) {
     assert_eq!(denied, Error::Denied);
     assert!(!denied.can_omit_resource());
     // A local refusal spent an attempt but did not advance the pipe.
-    for seq in 2..=64 {
+    for seq in 2..=128 {
         assert_eq!(fetch(seq, "absent.png"), Error::Missing);
     }
-    assert_eq!(fetch(65, "pattern.png"), Error::Limit);
-    assert_eq!(fetch(65, "pattern.png"), Error::Stale);
+    assert_eq!(fetch(129, "pattern.png"), Error::Limit);
+    assert_eq!(fetch(129, "pattern.png"), Error::Stale);
 }
