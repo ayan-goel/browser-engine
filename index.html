@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browser Engine · Demo</title>
+  <meta name="description" content="A recording of a web browser built from scratch in Rust, loading live sites on a Mac.">
+  <meta property="og:title" content="Browser Engine">
+  <meta property="og:description" content="A web browser built from scratch in Rust, loading live sites on a Mac.">
+  <meta property="og:image" content="https://ayan-goel.github.io/browser-engine/poster.jpg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Browser Engine</h1>
+    <a href="https://github.com/ayan-goel/browser-engine">Source on GitHub</a>
+  </header>
+  <main>
+    <video id="demo" src="demo.mp4" poster="poster.jpg" width="1600" height="1188" controls muted playsinline preload="metadata"
+      aria-describedby="about"></video>
+    <aside>
+      <p id="about">A web browser for Apple Silicon Macs, built from scratch in Rust. Its own engine turns HTML and CSS into every pixel of the page. There is no WebKit or Chromium inside.</p>
+      <h2>In this recording</h2>
+      <ol id="chapters"></ol>
+      <p class="note">Edited together from captures of the app’s own window on live sites, Dec 31, 2026. Waits are cut and a ring marks each click. Pages load without JavaScript or web fonts.</p>
+    </aside>
+  </main>
+  <script src="main.js"></script>
+</body>
+</html>
