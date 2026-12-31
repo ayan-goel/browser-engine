@@ -21,7 +21,8 @@ the absence of a request.
 Drove the session against live sites from Linux. On Hacker News a story, its
 comments, the second page, Back and Forward all worked, as did searches on
 Wikipedia and Python and results from DuckDuckGo. Google's results and
-Hacker News search need scripts and stay almost empty.
+Hacker News search need scripts and stay almost empty. All eight groups of the
+Linux suite passed, as did every native live path check on the Mac.
 
 ## Back and search
 

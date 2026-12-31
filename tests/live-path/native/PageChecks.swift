@@ -177,7 +177,7 @@ final class PageChecks: LiveCase {
         try await load("/")
         let before = try pixels(), opens = hub.opened.count
         // The bundled reader still refuses all it refused, over this page.
-        for address in ["http://fixture.test/", "file:///etc/hosts", "https://127.0.0.1/", "https://router.local/",
+        for address in ["http://127.0.0.1/", "file:///etc/hosts", "https://127.0.0.1/", "https://router.local/",
                         "javascript:void(0)", "see router.local now"] {
             submit(address)
             try require(try frame.error != nil && frame.url == Self.site + "/", "accepted " + address)
