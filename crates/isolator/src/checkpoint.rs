@@ -4,10 +4,10 @@ use wasmi::{TypedResumableCall, TypedResumableCallOutOfFuel};
 
 const HTML: &[u8] = b"<body style='margin:0;background:#112233;height:240px'>\
                    <a href='guide.html' style='display:block;background:#174e56;width:64px;height:32px'></a>";
-// Deferred font caches reduced setup cost before each paint. Center
+// The richer style pass costs a little more before each paint. Center
 // both samples inside the unfinished rows independently (ADR 071).
-const FIRST_PAUSE: u64 = 6_303_000;
-const PAGE_PAUSE: u64 = 6_316_000;
+const FIRST_PAUSE: u64 = 6_681_000;
+const PAGE_PAUSE: u64 = 6_762_000;
 const SECOND_SLICE: u64 = 5_000;
 const PIXELS: usize = 320 * 240;
 const FILL: [u8; 4] = [17, 34, 51, 255];
