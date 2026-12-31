@@ -12,14 +12,15 @@ pub(super) struct Prepared {
     pub styles: InlinePolicy,
 }
 
+/// A page whose inline scripts may run. Pages that only display can be larger
+/// (ADR 318), but nothing about that widens what this worker accepts.
+pub(super) const HTML: usize = 64 * 1024;
+
 impl Prepared {
     pub fn read(bytes: &[u8], decision: InlineScripts, blocks: u8) -> Option<Self> {
         // INVARIANT: no style bit or document claim substitutes for the
         // response check. Unsupported restrictions cannot be ignored.
-        if decision != InlineScripts::Candidate
-            || blocks & !3 != 0
-            || bytes.len() > resources::page::HTML
-        {
+        if decision != InlineScripts::Candidate || blocks & !3 != 0 || bytes.len() > HTML {
             return None;
         }
         let (document, scripts) = html::inline_document(bytes)?;

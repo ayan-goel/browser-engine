@@ -118,7 +118,8 @@ static void malformed(void) {
     memcpy(extra, names, sizeof names);
     memcpy(extra + 38, extra + 34, 2);
     reject_names(extra, sizeof names);
-    extra[34] = '/';
+    // A public page may name another host, but never with a space in front.
+    extra[34] = ' ';
     extra[35] = '/';
     reject_names(extra, sizeof names);
     memcpy(extra, frame, sizeof frame);
@@ -131,14 +132,14 @@ static void malformed(void) {
 }
 
 static void bounds(void) {
-    assert(page_reply_limit(PageRaster, window) == 32 + 14 + 512 + 8 + 65536);
-    assert(page_reply_limit(PageScanImages, window) == 32 + 64 * 258);
-    assert(page_reply_limit(PageScanSheets, window) == 32 + 64 * 258);
+    assert(page_reply_limit(PageRaster, window) == 32 + 14 + 512 + 8 + 524288);
+    assert(page_reply_limit(PageScanImages, window) == 32 + 128 * 2050);
+    assert(page_reply_limit(PageScanSheets, window) == 32 + 128 * 2050);
     assert(!page_reply_limit(4, window));
     assert(!page_reply_limit(1, (PageWindow){2, 0, 0}));
     assert(!page_reply_limit(2, (PageWindow){2049, 1, 0}));
     assert(!page_reply_limit(3, (PageWindow){1, 1, 1048577}));
-    assert(page_reply_limit(3, (PageWindow){2048, 2048, 1048576}) == 16843310);
+    assert(page_reply_limit(3, (PageWindow){2048, 2048, 1048576}) == 17302062);
     reject_frame(NULL, sizeof frame);
     reject_names(NULL, sizeof names);
     reject_frame(frame, SIZE_MAX);

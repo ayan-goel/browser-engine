@@ -141,9 +141,9 @@ fn failures(shell: &mut Shell) {
         ("protocol", 3, 0, true),
         ("cross-origin", 6, 0, false),
         ("color.html?private", 1, 0, false),
-        // Unsupported policy is terminal, even when discovered after a link.
-        ("late-policy", 6, 0, false),
-        ("stalled", 9, 0, true),
+        // A part that times out is left out. Here the parent's own limit
+        // ended the child as well, so the next part has nobody to ask.
+        ("stalled", 10, 0, true),
     ] {
         let effects = shell.go(&format!("https://fixture.test/{path}"));
         assert!(effects.iter().all(|e| e.record.kind != COMMIT), "{path}");

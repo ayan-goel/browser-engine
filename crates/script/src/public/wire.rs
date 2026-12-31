@@ -1,7 +1,7 @@
 //! A single opening over private pipes. A header can confirm an expected
 //! operation, but only the future launch owner can authenticate a peer.
-use super::document::Prepared;
-use resources::{broker::InlineScripts, page};
+use super::document::{HTML, Prepared};
+use resources::broker::InlineScripts;
 use std::io::Read;
 
 pub const HEADER: usize = 40;
@@ -43,7 +43,7 @@ pub struct Binding {
 
 impl Binding {
     pub fn new(view: View, blocks: u8, length: usize) -> Option<Self> {
-        if blocks & !3 != 0 || !(1..=page::HTML).contains(&length) {
+        if blocks & !3 != 0 || !(1..=HTML).contains(&length) {
             return None;
         }
         Some(Self {
