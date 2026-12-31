@@ -89,8 +89,7 @@ fn corners_expose_the_previous_link_only_outside_the_curve() {
 }
 
 #[test]
-fn repeated_curves_reject_excess_regions_and_recover() {
-    use protocol::{Error, Failure};
+fn repeated_curves_keep_a_bounded_number_of_regions() {
     let draw = |count| {
         let style = "<style>body{margin:0}a{display:block;height:10px;border-radius:50%;background:blue}a:not(:first-child){margin-top:-10px}</style>";
         let request = PageRequest {
@@ -108,10 +107,11 @@ fn repeated_curves_reject_excess_regions_and_recover() {
         request.write(&mut input, id).unwrap();
         PageFrame::read(&compare(Mode::Page, 8, id, &input)[..], id, request.window)
     };
-    // A 10 px disk has five distinct consecutive row spans. The 205th
-    // overlapping link needs 1,025 records, one beyond the wire limit.
-    let limit = draw(204).unwrap();
-    assert_eq!(limit.hits.len(), 1020);
-    assert!(matches!(draw(205), Err(Error::Rejected(Failure::Layout))));
-    assert!(draw(204).unwrap() == limit);
+    // A 10 px disk has five distinct consecutive row spans. The 820th
+    // overlapping link needs 4,100 records. Four fit, and the page still
+    // opens with the regions that do.
+    let limit = draw(819).unwrap();
+    assert_eq!(limit.hits.len(), 4095);
+    assert!((4095..=4096).contains(&draw(820).unwrap().hits.len()));
+    assert!(draw(819).unwrap() == limit);
 }

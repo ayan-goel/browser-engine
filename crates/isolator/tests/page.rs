@@ -14,6 +14,10 @@ fn id() -> Operation {
     Operation::new(7, 80, 900).unwrap()
 }
 
+/// Text in the document. Spaces fill the rest of the permitted length, since
+/// that much markup would pass the limit on nodes first.
+const PROSE: usize = 128 * 1024;
+
 /// Mixed prose, links, code and lists up to the exact document ceiling.
 fn document() -> Vec<u8> {
     let mut html = String::from(
@@ -26,7 +30,7 @@ fn document() -> Vec<u8> {
              buffer <em>without</em> another copy.</p><pre><code><span class=k>let</span> v{n} = \
              read(<span class=s>\"key-{n}\"</span>);\n</code></pre><ul><li>One<li>Two</ul></section>"
         );
-        if html.len() + part.len() > PageRequest::MAX_HTML {
+        if html.len() + part.len() > PROSE {
             break;
         }
         html += &part;
@@ -90,7 +94,7 @@ fn both_scans_fit_and_a_bad_page_is_a_typed_failure() {
         assert_eq!(names, expected);
     }
     let mut request = request(WINDOW);
-    request.html = b"<meta charset=latin1><p>x".to_vec();
+    request.html = "<div>".repeat(300).into_bytes();
     let mut packet = Vec::new();
     request.write(&mut packet, id()).unwrap();
     let reply = isolator::serve(8, id().ids(), &packet).unwrap();
@@ -103,7 +107,7 @@ fn both_scans_fit_and_a_bad_page_is_a_typed_failure() {
 
 #[test]
 fn every_mode_rejects_the_first_byte_over_the_html_limit() {
-    assert_eq!(PageRequest::MAX_HTML, 64 * 1024);
+    assert_eq!(PageRequest::MAX_HTML, 2 << 20);
     let mut request = request(WINDOW);
     request.resources.clear();
     let mut packet = Vec::new();

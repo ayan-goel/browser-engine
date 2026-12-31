@@ -1,7 +1,7 @@
 //! A document band carries a row offset, never a new sticky viewport.
 #![cfg(feature = "embedded")]
 
-use protocol::{Error, Failure, Operation, PageFrame, PageRequest, Resource, Window, render::Mode};
+use protocol::{Error, Operation, PageFrame, PageRequest, Resource, Window, render::Mode};
 
 fn paint(page: &PageRequest) -> Result<PageFrame, Error> {
     let id = Operation::new(1, 1, 8).unwrap();
@@ -66,14 +66,14 @@ fn style_masks_and_offsets_preserve_one_shifted_document() {
 }
 
 #[test]
-fn sticky_hits_keep_the_existing_region_ceiling() {
+fn sticky_hits_fill_the_longest_window() {
     // Exactly one linked surface per header. At zero scroll, flow keeps
     // every box on its own row, even at the document boundary.
-    for count in [1023, 1024, 1025, 1] {
+    for count in [1024, 2047, 2048, 1] {
         let page = PageRequest {
             window: Window {
                 width: 4,
-                height: 1025,
+                height: 2048,
                 offset: 0,
             },
             style_blocks: 0,
@@ -86,13 +86,10 @@ fn sticky_hits_keep_the_existing_region_ceiling() {
             resources: Default::default(),
         };
         let reply = paint(&page);
-        if count == 1025 {
-            assert!(matches!(reply, Err(Error::Rejected(Failure::Layout))));
-        } else {
-            let frame = reply.unwrap();
-            assert_eq!(frame.hit_test(0, count as u16 - 1), Some("x"));
-            assert_eq!(frame.hit_test(0, count as u16), None);
-        }
+        // The longest window holds fewer rows than a page has regions.
+        let frame = reply.unwrap();
+        assert_eq!(frame.hit_test(0, count as u16 - 1), Some("x"));
+        assert_eq!(frame.hit_test(0, count as u16), None);
     }
 }
 

@@ -56,9 +56,9 @@ fn expanded_math_and_a_doubling_chain_stay_bounded_in_the_guest() {
     for i in 1..31 {
         chain.push_str(&format!("--v{i}:var(--v{0})var(--v{0});", i - 1));
     }
-    // The nested value takes the final slot. An over-budget expansion
-    // must use the blue fallback before executing the 32 nested signs.
-    let nested = format!("{}1em{}", "sign(".repeat(32), ")".repeat(32));
+    // An over-budget expansion must use the blue fallback before it
+    // executes the nested signs.
+    let nested = format!("{}1em{}", "sign(".repeat(24), ")".repeat(24));
     let html = format!(
         "<style>body{{background:rgb(255 0 0 / .5)}}</style>\
         <body style='{chain}--sign:{nested};background:blue;\

@@ -8,6 +8,10 @@ fn id() -> Operation {
     Operation::new(7, 80, 900).unwrap()
 }
 
+/// Text in the document. Spaces fill the rest of the permitted length, since
+/// that much markup would pass the limit on nodes first.
+const PROSE: usize = 128 * 1024;
+
 /// Prose, links, code and lists up to the exact document ceiling.
 fn prose() -> PageRequest {
     let mut html = String::from("<title>Dense</title><link rel=stylesheet href=theme.css>");
@@ -18,7 +22,7 @@ fn prose() -> PageRequest {
              <em>without</em> another copy.</p><pre><code>let v{n} = read(\"key-{n}\");\n</code>\
              </pre><ul><li>One<li>Two</ul>"
         );
-        if html.len() + part.len() > PageRequest::MAX_HTML {
+        if html.len() + part.len() > PROSE {
             break;
         }
         html += &part;
@@ -74,7 +78,8 @@ fn work_that_only_a_plain_frame_can_afford_is_refused_when_dense() {
     // four times the fuel. The session then asks for the plain frame.
     let mut request = prose();
     request.html = "<style>body{margin:0}div{height:400px;\
-        background:linear-gradient(to right,rgba(9,9,9,.1),rgba(200,9,9,.1))}</style>"
+        --g:repeating-conic-gradient(rgba(9,9,9,.02),rgba(200,9,9,.02) 9deg);\
+        background:var(--g),var(--g),var(--g),var(--g),var(--g),var(--g),var(--g),var(--g),var(--g)}</style>"
         .bytes()
         .chain("<div></div>".bytes())
         .collect();

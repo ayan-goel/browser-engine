@@ -73,7 +73,9 @@ def main():
     check_graph(workspace, "broker", broker)
     check_graph(workspace, "broker", broker, edges="normal,dev", allowed={"rcgen", "rustls"})
     check_graph(workspace, "isolator", "isolator:embedded", features="embedded", allowed={"wasmi"})
-    check_graph(workspace, "render-module", "render-module protocol engine inflate", target=GUEST)
+    # The address rules in resources do no I/O. A page reads its own policy
+    # and base address with them inside the sealed module.
+    check_graph(workspace, "render-module", "render-module protocol engine inflate resources", target=GUEST)
 
     check_inline_target(metadata["packages"])
     runtime = {"rquickjs", "rquickjs-core", "rquickjs-sys"}

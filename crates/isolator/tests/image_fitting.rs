@@ -50,14 +50,25 @@ fn style_policy_controls_crop_without_changing_links() {
                     2 => Some(((x as f64 + 0.5) * 1.5, (y as f64 - 19.5) * 1.5)),
                     _ => Some(((x as f64 + 0.5) * 1.5, (y as f64 + 0.5) * 0.75)),
                 };
-                let expected = if let Some((u, v)) = src {
-                    let offset = 4 * (v as usize * 120 + u as usize);
-                    &full.rgba[offset..offset + 4]
-                } else {
-                    &[0, 0, 0, 255]
-                };
                 let at = 4 * (y * 120 + x);
-                assert_eq!(&page.rgba[at..at + 4], expected, "mask {mask} at {x},{y}");
+                let got = &page.rgba[at..at + 4];
+                // Scaling mixes neighbors, so each channel lies between the
+                // extremes of the source cells around the sample.
+                let Some((u, v)) = src else {
+                    assert_eq!(got, [0, 0, 0, 255], "mask {mask} at {x},{y}");
+                    continue;
+                };
+                let near = |at: f64, count: usize| {
+                    (at - 1.5).max(0.) as usize..=((at + 1.5) as usize).min(count - 1)
+                };
+                for c in 0..3 {
+                    let cells = near(v, 60)
+                        .flat_map(|j| near(u, 120).map(move |i| 4 * (j * 120 + i) + c))
+                        .map(|at| full.rgba[at]);
+                    let (low, high) = cells.fold((255, 0), |(l, h), n| (n.min(l), n.max(h)));
+                    let (low, high) = (low.saturating_sub(2), high.saturating_add(2));
+                    assert!((low..=high).contains(&got[c]), "mask {mask} at {x},{y}");
+                }
             }
         }
         assert_eq!(page.hit_test(0, 0), Some("photo"));

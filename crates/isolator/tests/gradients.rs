@@ -26,7 +26,7 @@ fn masks_keep_gradient_endpoints_local_to_the_link() {
     let sheet = "body{margin:0}a{display:block;width:4px;height:4px;background:blue;\
                background-image:linear-gradient(to right, red,blue)}";
     let html = b"<link rel=stylesheet href=base><style>\
-        a{background-image:linear-gradient(to top,blue,red);background:url(ignored)}</style>\
+        a{background-image:linear-gradient(to top,blue,red);background:url(ignored) url(twice)}</style>\
         <a href=next style='background-image:linear-gradient(transparent,red)'></a>";
     let rows = [
         [223, 0, 32, 255],

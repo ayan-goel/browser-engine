@@ -4,7 +4,7 @@ use protocol::{Operation, PageFrame, PageRequest, Resource, Window, render::Mode
 
 const HTML: &[u8] = b"<title>Shelves</title><link rel=stylesheet href=base>\
     <style>a:where([href],.pick):not(:first-child,#missing){background:red}\
-    a,a:not(:is(nav a, .skip)){width:1px!important}</style>\
+    a,a:not(:bad, .skip){width:1px!important}</style>\
     <nav><a href=top class=pick></a><!--gap--><a href=mid data-key='x,y' style='width:15px'></a>\
     <a href=end class=pick></a></nav>";
 const BASE: &str = "body{margin:0}nav,a{display:block}a{width:4px;height:3px;background:blue}\

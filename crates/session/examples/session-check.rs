@@ -35,15 +35,15 @@ fn main() {
     partial(&mut shell);
     late_reply(&mut shell);
     let last = shell.command(6, 0);
-    assert_eq!(
-        last.iter().map(|e| e.record.kind).collect::<Vec<_>>(),
-        [CANCEL]
-    );
+    // The visible page and the ones that Back could still show all end.
+    assert!((1..=7).contains(&last.len()));
+    assert!(last.iter().all(|e| e.record.kind == CANCEL));
     // The wire 3 example runs the same in-memory peers as the wire 2 one.
     let pool = Pool::public(Path::new(synthetic)).unwrap();
     let mut shell = Shell::new(&pool, renderer, (WIDTH, 256));
     windows::check(&mut shell, &frame);
-    only(&shell.command(6, 0), CANCEL);
+    let last = shell.command(6, 0);
+    assert!(!last.is_empty() && last.iter().all(|e| e.record.kind == CANCEL));
     println!("Session reached every outcome over the controlled services");
 }
 
@@ -183,7 +183,7 @@ fn partial(shell: &mut Shell) {
     let commit = only(&effects, COMMIT);
     assert_eq!(commit.text, "https://fixture.test/color.html#sample");
     assert!(commit.record.can_go_forward && !commit.record.can_go_back);
-    println!("Six local failures kept their page and Back loaded a fresh copy");
+    println!("Six local failures kept their page and Back drew its page again");
 }
 
 fn late_reply(shell: &mut Shell) {

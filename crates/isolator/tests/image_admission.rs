@@ -186,9 +186,24 @@ fn sparse_screens_still_reach_the_full_store_with_mixed_codecs() {
         page.html.extend(tag.as_bytes());
         page.resources.insert(name, image);
     }
-    let mut pixels = [255; 400];
-    pixels[120..124].copy_from_slice(&[249, 200, 79, 255]);
-    pixels[160..164].copy_from_slice(&[249, 200, 78, 255]);
-    pixels[240..244].copy_from_slice(&[255, 0, 0, 255]);
-    assert_eq!(raster(&page, true).rgba, pixels);
+    let frame = raster(&page, true).rgba;
+    let first = |row: usize| <[u8; 3]>::try_from(&frame[row * 40..row * 40 + 3]).unwrap();
+    // One pixel averages each whole picture. A single red pixel only tints
+    // a large screen, and the two photographs settle near their mean.
+    for row in 0..3 {
+        assert!(
+            first(row)[1] > 240 && first(row)[0] == 255,
+            "{row}: {:?}",
+            first(row)
+        );
+    }
+    for row in 3..5 {
+        let [r, g, b] = first(row);
+        assert!(r > g && g > b && b < 200, "{row}: {:?}", first(row));
+    }
+    // Row 5 no longer fits, row 6 does and row 7 is refused again.
+    assert_eq!(
+        [first(5), first(6), first(7)],
+        [[255; 3], [255, 0, 0], [255; 3]]
+    );
 }
