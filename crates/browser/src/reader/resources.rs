@@ -2,8 +2,8 @@ use super::*;
 use engine::css::{self, Computed};
 use engine::html::{NodeId, NodeKind};
 use engine::image::Images;
+use engine::map::HashMap;
 use engine::styled::{self, Picture};
-use std::collections::HashMap;
 
 mod restore;
 pub(super) use restore::PreviousLayout;
@@ -38,7 +38,7 @@ impl Assets {
             return assets;
         }
         let (styles, width_dependent) = styles_for_width(page, doc, width);
-        let mut decoded = HashMap::new();
+        let mut decoded = HashMap::default();
         let mut pending = vec![doc.root()];
         while let Some(id) = pending.pop() {
             let Some(node) = doc.get(id) else { continue };

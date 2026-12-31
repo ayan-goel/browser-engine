@@ -11,8 +11,9 @@ use super::{
     token::Token,
 };
 use crate::html::{Document, NodeId, NodeKind};
+use crate::map::HashMap;
 use counters::{List, Ops};
-use std::{collections::HashMap, rc::Rc};
+use std::rc::Rc;
 use text::Piece;
 
 // A short sheet can address every element and copy a string into each.

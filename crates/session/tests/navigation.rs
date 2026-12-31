@@ -65,6 +65,8 @@ fn retry_repeats_a_failed_back_once_and_keeps_forward() {
     host.load("/a");
     host.load("/b");
     host.send(Event::Back);
+    // With its pictures first and then without them.
+    assert_eq!(kinds(&host.answer(true, 0, false)), ["raster"]);
     let effects = host.answer(true, 0, false);
     let offer = failure(&effects).2.unwrap();
     assert!(host.send(Event::Retry { offer: offer + 1 }).is_empty());
@@ -82,6 +84,7 @@ fn retry_repeats_a_failed_back_once_and_keeps_forward() {
     assert!(host.tab.can_go_forward() && !host.tab.can_go_back());
 
     host.send(Event::Forward);
+    host.answer(true, 0, false);
     let offer = failure(&host.answer(true, 0, false)).2.unwrap();
     host.send(Event::Stop);
     assert!(host.send(Event::Retry { offer }).is_empty());

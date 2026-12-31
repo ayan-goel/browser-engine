@@ -1,7 +1,7 @@
 //! Sparse tables. The source walk fixes link and anchor
 //! ownership before visual ordering can move a header or footer.
 use super::*;
-use std::collections::HashSet;
+use crate::map::HashSet;
 
 mod captions;
 pub(super) use captions::Captions;

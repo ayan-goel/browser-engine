@@ -4,7 +4,7 @@ use super::{Area, Art, Layer, Size, Stack, Tiling};
 use crate::css::{Computed, gradient::Ramp, object::Offset};
 use crate::html::NodeId;
 use crate::image::Images;
-use std::collections::HashMap;
+use crate::map::HashMap;
 use std::sync::Arc;
 
 #[derive(Clone)]

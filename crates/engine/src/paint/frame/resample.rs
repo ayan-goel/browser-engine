@@ -1,6 +1,8 @@
 //! Pictures at another size. Each pixel averages everything it covers when
 //! shrinking and mixes its neighbors when growing.
 
+use std::cell::RefCell;
+
 /// Source pixels averaged along one axis for one result.
 const MAX_REACH: usize = 8;
 
@@ -9,6 +11,17 @@ pub(super) struct Scaled<'a> {
     size: (usize, usize),
     /// Source pixels per device pixel.
     step: (f64, f64),
+    memo: RefCell<Memo>,
+}
+
+/// Weights of the current line and of every column so far. Callers walk
+/// lines of equal columns, and working these out costs far more than the
+/// average itself.
+#[derive(Default)]
+struct Memo {
+    line: Option<(f64, Taps, usize)>,
+    columns: Vec<(f64, Taps, usize)>,
+    next: usize,
 }
 
 impl<'a> Scaled<'a> {
@@ -17,14 +30,31 @@ impl<'a> Scaled<'a> {
             pixels,
             size,
             step: (size.0 as f64 / shown.0, size.1 as f64 / shown.1),
+            memo: RefCell::default(),
         }
     }
 
     /// The color at a point measured from the corner of the shown picture.
     pub fn at(&self, x: f64, y: f64) -> [u8; 4] {
-        let (u, v) = (x * self.step.0, y * self.step.1);
-        let (across, columns) = taps(u, self.step.0, self.size.0);
-        let (down, rows) = taps(v, self.step.1, self.size.1);
+        let memo = &mut *self.memo.borrow_mut();
+        if memo.line.is_none_or(|line| line.0 != y) {
+            let (down, rows) = taps(y * self.step.1, self.step.1, self.size.1);
+            memo.line = Some((y, down, rows));
+            memo.next = 0;
+        }
+        let place = memo.next;
+        memo.next += 1;
+        if memo.columns.get(place).is_none_or(|column| column.0 != x) {
+            let (across, columns) = taps(x * self.step.0, self.step.0, self.size.0);
+            // A line that starts elsewhere replaces what the last one left.
+            memo.columns.truncate(place);
+            memo.columns.push((x, across, columns));
+        }
+        let (Some((_, down, rows)), (_, across, columns)) = (&memo.line, &memo.columns[place])
+        else {
+            unreachable!("the line was set above");
+        };
+        let (rows, columns) = (*rows, *columns);
         if columns == 1 && rows == 1 {
             return self.pixels[down[0].0 * self.size.0 + across[0].0];
         }

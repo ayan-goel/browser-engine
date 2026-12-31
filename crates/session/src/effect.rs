@@ -107,6 +107,15 @@ impl Packet {
     pub fn request(&self) -> &PageRequest {
         &self.0
     }
+
+    /// Leave the pictures out of every later frame. False if there are none.
+    pub(crate) fn drop_pictures(&mut self) -> bool {
+        let before = self.0.resources.len();
+        self.0
+            .resources
+            .retain(|_, part| !matches!(part, protocol::Resource::Image(_)));
+        self.0.resources.len() < before
+    }
 }
 
 // Page content must stay out of diagnostics, including test failures.

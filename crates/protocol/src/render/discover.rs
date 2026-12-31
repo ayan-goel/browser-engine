@@ -1,15 +1,19 @@
-use super::{pictures::source, sheets::Sheets};
+use super::{
+    pictures::{Fit, source},
+    sheets::Sheets,
+};
 use crate::{
     Discovery, Error, Failure, Grammar, Operation, PageFrame, PageScan, Phase, References, Resource,
 };
 use engine::{
     css::{self, Display},
     html::NodeKind,
+    map::HashSet,
 };
 use resources::Subresource;
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, HashSet},
+    collections::BTreeMap,
     io::{Read, Write},
 };
 
@@ -73,6 +77,7 @@ fn references(
             (doc, Some(preamble))
         }
     };
+    let fit = preamble.is_some().then(|| Fit::new(view, html.len()));
     let names = RefCell::new(References::default());
     let kind = match phase {
         Phase::Sheets => Subresource::Style,
@@ -114,14 +119,14 @@ fn references(
         return Err(Error::Limit);
     }
     let mut stack = vec![(doc.root(), true)];
-    let mut shown = HashSet::new();
+    let mut shown = HashSet::default();
     while let Some((id, parent_visible)) = stack.pop() {
         let node = doc.get(id).ok_or(Error::Malformed)?;
         let visible = parent_visible && styles.get(&id).is_none_or(|s| s.display != Display::None);
         if let NodeKind::Element { name, attributes } = &node.kind {
             if visible
                 && name == "img"
-                && let Some(src) = source(attributes, preamble.is_some())
+                && let Some(src) = source(attributes, fit)
             {
                 record(src)?;
             }

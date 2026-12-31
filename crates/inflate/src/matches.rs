@@ -1,4 +1,4 @@
-use super::{Bits, Malformed, Result};
+use super::{Malformed, Result, bits::Bits};
 
 pub(super) fn match_length(bits: &mut Bits, symbol: usize) -> Result<usize> {
     const BASE: [usize; 29] = [

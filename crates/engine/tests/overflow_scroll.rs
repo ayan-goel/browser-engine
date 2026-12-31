@@ -57,11 +57,7 @@ fn padding_clips_descendants_but_leaves_the_border_and_sibling_in_place() {
     }
 }
 
-fn node(
-    doc: &Document,
-    styles: &std::collections::HashMap<NodeId, css::Computed>,
-    key: &str,
-) -> NodeId {
+fn node(doc: &Document, styles: &engine::map::HashMap<NodeId, css::Computed>, key: &str) -> NodeId {
     *styles
         .keys()
         .find(|&&id| {
@@ -112,7 +108,7 @@ fn authored_overflow_matrix() {
         let styles = css::compute(&doc, &|_| None);
         let id = node(&doc, &styles, "p");
         let child = node(&doc, &styles, "c");
-        let offsets = [(id, ScrollOffset { x: 15., y: 2. })].into();
+        let offsets = [(id, ScrollOffset { x: 15., y: 2. })].into_iter().collect();
         let scene =
             styled::with_scroll_offsets(&doc, &styles, 16., &|_, _| 0., &|_| None, &offsets);
         // A 9 × 10 child in 4 × 3 has five spare columns and seven rows.

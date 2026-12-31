@@ -9,7 +9,7 @@ pub struct Library<'d> {
 
 impl<'d> Library<'d> {
     pub fn new(doc: &'d Document) -> Self {
-        let mut ids = HashMap::new();
+        let mut ids = HashMap::default();
         let mut stack = vec![doc.root()];
         while let Some(node) = stack.pop().and_then(|id| Some((id, doc.get(id)?))) {
             let (at, node) = node;

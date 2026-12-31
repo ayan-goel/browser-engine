@@ -19,6 +19,7 @@ use super::{
     typography::{Faces, Text},
     variables::{self, Custom, Environment, Template},
 };
+use std::rc::Rc;
 
 #[derive(Clone, Copy, Default)]
 pub(super) enum Choice<T> {
@@ -172,7 +173,8 @@ impl Specified {
 
 enum Value<'a> {
     Ready(Property),
-    Custom(Custom<'a>),
+    /// Shared with the environments of the elements that it applies to.
+    Custom(Rc<Custom<'a>>),
     Pending(String, Template<'a>),
 }
 
@@ -197,7 +199,7 @@ fn substituted(name: &str, parts: &[variables::Component<'_>], faces: &Faces) ->
 }
 
 impl<'a> Declaration<'a> {
-    pub(super) fn custom(&self) -> Option<&Custom<'a>> {
+    pub(super) fn custom(&self) -> Option<&Rc<Custom<'a>>> {
         match &self.value {
             Value::Custom(value) => Some(value),
             _ => None,

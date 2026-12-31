@@ -9,6 +9,14 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Renderer cost
+
+**2026-12-31 · Revision 1.87 · M4, R02–R09, F03, S03**
+
+The New York Times and The Verge open now. Decoding, styles and scaling cost
+less, pictures fit their place and their budget, and a page that still fails
+is drawn without them, as [ADR 324](decisions/324-renderer-cost.md) records.
+
 ## Kept connections
 
 **2026-12-31 · Revision 1.86 · M4, N01–N05, F01, S01–S04**

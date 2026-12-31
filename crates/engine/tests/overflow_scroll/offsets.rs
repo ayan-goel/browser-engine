@@ -173,8 +173,10 @@ fn foreign_requests_have_no_effect_and_a_gradient_keeps_its_origin() {
     let other = html::parse([page.as_bytes()], None).unwrap();
     let styles = css::compute(&doc, &|_| None);
     let stale = node(&other, &css::compute(&other, &|_| None), "p");
-    let mut offsets = [(stale, ScrollOffset { x: 4., y: 1. })].into();
-    let layout = |map: &std::collections::HashMap<_, _>| {
+    let mut offsets = [(stale, ScrollOffset { x: 4., y: 1. })]
+        .into_iter()
+        .collect();
+    let layout = |map: &engine::map::HashMap<_, _>| {
         styled::with_scroll_offsets(&doc, &styles, 20., &|_, _| 0., &|_| None, map)
     };
     assert_eq!(

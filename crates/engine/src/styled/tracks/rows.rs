@@ -1,14 +1,14 @@
 //! Size rows from formatted items, then move each item into its area.
 use super::demand::{Demand, Floor};
 use super::*;
-use std::collections::HashMap;
+use crate::map::HashMap;
 
 impl Cursor<'_> {
     // Distance that moves each baseline item down to the lowest baseline
     // among those that start in the same row.
     fn shims(&self, layers: &[flex::Layer]) -> Vec<f64> {
         let mut shims = vec![0.; self.items.len()];
-        let mut lowest: HashMap<usize, f64> = HashMap::new();
+        let mut lowest: HashMap<usize, f64> = HashMap::default();
         let aligned = || {
             let pairs = self.order.iter().zip(layers);
             pairs.filter(|(i, _)| self.items[**i].on_baseline())

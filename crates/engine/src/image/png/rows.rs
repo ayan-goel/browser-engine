@@ -15,40 +15,64 @@ pub(super) fn decode(
     // Filters need the previous unfiltered row, independent of DEFLATE history.
     let stride = format.row_bytes(width);
     let mut previous = vec![0; stride];
-    let mut row = Vec::with_capacity(stride);
-    let mut filter = None;
-    inflate::decode(compressed, filtered, |byte| {
-        let Some(kind) = filter else {
-            if byte > 4 {
-                return Err(Malformed);
+    // One filter byte and then the row. The decoder hands over spans of any
+    // length, so collect a whole row before undoing its filter.
+    let mut line = Vec::with_capacity(stride + 1);
+    inflate::decode(compressed, filtered, |mut bytes| {
+        while !bytes.is_empty() {
+            let count = bytes.len().min(stride + 1 - line.len());
+            line.extend_from_slice(&bytes[..count]);
+            bytes = &bytes[count..];
+            if let [kind, row @ ..] = &mut line[..]
+                && row.len() == stride
+            {
+                restore(*kind, row, &previous, format.channels)?;
+                format.expand_row(row, width, &mut rgba)?;
+                previous.copy_from_slice(row);
+                line.clear();
             }
-            filter = Some(byte);
-            return Ok(());
-        };
-        let index = row.len();
-        // The only packed formats have one channel. Their predictors use
-        // the preceding byte, including any padding in the previous row.
-        let left = index.checked_sub(format.channels);
-        let a = left.map_or(0, |i| row[i]);
-        let b = previous[index];
-        let c = left.map_or(0, |i| previous[i]);
-        let predictor = match kind {
-            0 => 0,
-            1 => a,
-            2 => b,
-            3 => u8::midpoint(a, b),
-            _ => paeth(a, b, c),
-        };
-        row.push(byte.wrapping_add(predictor));
-        if row.len() == stride {
-            format.expand_row(&row, width, &mut rgba)?;
-            std::mem::swap(&mut previous, &mut row);
-            row.clear();
-            filter = None;
         }
         Ok(())
     })?;
     Ok(rgba)
+}
+
+/// Undo one row's filter in place. The only packed formats have one channel.
+/// Their predictors use the preceding byte, including any padding.
+fn restore(kind: u8, row: &mut [u8], above: &[u8], step: usize) -> Result<()> {
+    // The first pixel has nothing to its left, which counts as zero.
+    let first = step.min(row.len());
+    match kind {
+        0 => {}
+        1 => {
+            for i in first..row.len() {
+                row[i] = row[i].wrapping_add(row[i - step]);
+            }
+        }
+        2 => {
+            for (byte, up) in row.iter_mut().zip(above) {
+                *byte = byte.wrapping_add(*up);
+            }
+        }
+        3 => {
+            for i in 0..first {
+                row[i] = row[i].wrapping_add(above[i] / 2);
+            }
+            for i in first..row.len() {
+                row[i] = row[i].wrapping_add(u8::midpoint(row[i - step], above[i]));
+            }
+        }
+        4 => {
+            for i in 0..first {
+                row[i] = row[i].wrapping_add(above[i]);
+            }
+            for i in first..row.len() {
+                row[i] = row[i].wrapping_add(paeth(row[i - step], above[i], above[i - step]));
+            }
+        }
+        _ => return Err(Malformed),
+    }
+    Ok(())
 }
 
 fn paeth(a: u8, b: u8, c: u8) -> u8 {

@@ -12,7 +12,7 @@ fn decode(bytes: &[u8]) -> Result<Vec<u8>, Invalid> {
     let mut output = Vec::new();
     for byte in bytes.chunks(1) {
         decoder.push(byte, |b| {
-            output.push(b);
+            output.extend(b);
             Ok::<_, Invalid>(())
         })?;
     }

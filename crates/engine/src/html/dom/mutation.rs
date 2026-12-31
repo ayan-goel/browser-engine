@@ -1,6 +1,6 @@
 use super::{BTreeMap, Document, Node, NodeId, NodeKind};
 use crate::html::{MAX_ATTRIBUTES, MAX_DEPTH};
-use std::collections::HashSet;
+use crate::map::HashSet;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum EditError {
@@ -158,7 +158,7 @@ impl Document {
         children: &[NodeId],
     ) -> Result<(), EditError> {
         self.element(parent)?;
-        let mut moving = HashSet::new();
+        let mut moving = HashSet::default();
         for &child in children {
             self.element(child)?;
             moving.insert(child);
@@ -193,7 +193,7 @@ impl Document {
         }
         // Detach the whole set before attachment to avoid transient excess
         // depth. Repeated arguments take their final position in the batch.
-        let mut parents = HashSet::new();
+        let mut parents = HashSet::default();
         for &id in &moving {
             if let Some(old) = self.nodes[id.index].parent.take() {
                 parents.insert(old);

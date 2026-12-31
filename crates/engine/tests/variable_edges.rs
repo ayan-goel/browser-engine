@@ -1,6 +1,7 @@
 //! Each authored declaration is paired with its expected literal longhands.
+use engine::map::HashMap;
 use engine::{css, html, styled};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 const SIZE: [(&str, &str); 12] = [
     ("width:var(--space)", "width:8px"),

@@ -11,7 +11,7 @@ use crate::css::variables::tokens;
 
 fn value<'a>(name: &'a str, values: &[Token<'a>], faces: &Faces) -> Option<Value<'a>> {
     if name.starts_with("--") || name.contains('\\') {
-        return Custom::parse(name, values).map(Value::Custom);
+        return Custom::parse(name, values).map(|custom| Value::Custom(custom.into()));
     }
     let key = name.to_ascii_lowercase();
     // The exact spelling first, so nothing this engine reads is rewritten.

@@ -75,11 +75,20 @@ impl Surface {
     /// A dense frame can run out of fuel or meet a paint limit that a plain
     /// one stays inside. No ceiling moves. Try once more at one pixel per CSS
     /// pixel, and leave the shell to see the smaller frame and say so.
+    ///
+    /// A page that still fails is drawn once without its pictures. Its text
+    /// is worth more than nothing, and pictures are the likeliest cost.
     pub(super) fn lower_or_halt(&mut self, reason: Reason) -> Arrival {
         match self.viewport.lowered() {
             Some(lower) if reason == Reason::Renderer && !self.lowered => {
                 self.lowered = true;
                 self.set_viewport(lower);
+                Arrival::Obsolete
+            }
+            _ if reason == Reason::Renderer && self.packet.drop_pictures() => {
+                // The page can take another shape now, as after a toggle.
+                self.stale.append(&mut self.held);
+                (self.height, self.right) = (None, None);
                 Arrival::Obsolete
             }
             _ => self.halt(reason),

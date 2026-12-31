@@ -1,4 +1,8 @@
-use super::{Bits, Malformed, Result, huffman::Table};
+use super::{
+    Malformed, Result,
+    bits::Bits,
+    huffman::{DISTANCES, LITERALS, Table},
+};
 
 const ORDER: [usize; 19] = [
     16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
@@ -38,7 +42,7 @@ impl Dynamic {
             self.lengths[ORDER[self.pos]] = bits.read(3)? as u8;
             self.pos += 1;
             if self.pos == self.codes {
-                self.alphabet = Some(Table::build(&self.lengths[..19], true)?);
+                self.alphabet = Some(Table::build(&self.lengths[..19], true, 7)?);
                 self.pos = 0;
             }
             return Ok(None);
@@ -64,8 +68,8 @@ impl Dynamic {
             return Err(Malformed);
         }
         Ok(Some((
-            Table::build(&self.lengths[..self.literals], false)?,
-            Table::build(&self.lengths[self.literals..self.total], false)?,
+            Table::build(&self.lengths[..self.literals], false, LITERALS)?,
+            Table::build(&self.lengths[self.literals..self.total], false, DISTANCES)?,
         )))
     }
 }

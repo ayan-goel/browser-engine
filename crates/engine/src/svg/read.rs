@@ -11,10 +11,10 @@ use super::{
     style::{Rules, Source, Style},
 };
 use crate::html::{Document, NodeId, NodeKind};
+use crate::map::HashMap;
 pub use library::Library;
 use library::{fit, view};
-use std::collections::{BTreeMap, HashMap};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 type Attributes = BTreeMap<String, String>;
 

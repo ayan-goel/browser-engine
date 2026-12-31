@@ -71,11 +71,11 @@ impl Payload {
         // allowance. Compressed spans can produce more or fewer bytes.
         self.encoded += bytes.len();
         if let Some(decoder) = &mut self.decoder {
-            decoder.push(bytes, |byte| {
+            decoder.push(bytes, |bytes| {
                 // INVARIANT: Even output discarded after a bad trailer or
                 // cancellation spends the document allowance immediately.
-                budget.charge(body.len(), 1)?;
-                body.push(byte);
+                budget.charge(body.len(), bytes.len())?;
+                body.extend_from_slice(bytes);
                 Ok::<_, HttpError>(())
             })
         } else {

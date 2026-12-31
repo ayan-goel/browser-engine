@@ -2,7 +2,7 @@
 use crate::css::{Computed, Display, Float, Length, Natural, WhiteSpace};
 use crate::html::{Insertion, NodeId, NodeKind, Overlay};
 use crate::layout::{Font, Item, Paint, Rect, Run, Scene};
-use std::collections::HashMap;
+use crate::map::HashMap;
 
 mod aspect;
 mod atomic;

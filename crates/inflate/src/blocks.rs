@@ -1,8 +1,10 @@
 use super::{
-    Bits, Fault, Malformed, Result,
+    Fault, Malformed, Result,
+    bits::Bits,
     dynamic::Dynamic,
     huffman::{self, Table},
     matches::{match_distance, match_length},
+    window::Window,
 };
 
 #[derive(Default)]
@@ -25,35 +27,73 @@ enum Phase {
     Compressed,
 }
 
-pub(super) enum Token {
-    Continue,
-    Literal(u8),
-    Copy { length: usize, distance: usize },
+/// Why the blocks stopped.
+pub(super) enum Stop {
+    /// Every token that the input completes is in the window.
+    Input,
+    /// The caller has to take what the window holds.
+    Output,
+    /// The last block ended.
     End,
 }
 
 impl Blocks {
-    // INVARIANT: Only complete tokens consume bits. Even the longest match
-    // needs at most 15 + 5 + 15 + 13 bits, so one more byte fits in u64.
-    pub(super) fn feed(&mut self, byte: u8) {
-        self.bits.value |= u64::from(byte) << self.bits.count;
-        self.bits.count += 8;
+    /// INVARIANT: Only complete tokens consume bits. Each step works on a
+    /// copy and commits it, so a stream can be cut between any two bytes.
+    pub(super) fn run(&mut self, input: &mut &[u8], window: &mut Window) -> Result<Stop> {
+        loop {
+            if !window.ready() {
+                return Ok(Stop::Output);
+            }
+            self.bits.refill(input);
+            let step = match self.phase {
+                Phase::Fixed => {
+                    let trees = self.fixed.as_ref().ok_or(Malformed)?;
+                    symbols(&mut self.bits, trees, input, window)
+                }
+                Phase::Compressed => {
+                    let trees = self.trees.as_ref().ok_or(Malformed)?;
+                    symbols(&mut self.bits, trees, input, window)
+                }
+                Phase::Stored(remaining) if remaining > 0 => self.stored(remaining, input, window),
+                _ => {
+                    let mut bits = self.bits;
+                    let step = self.header(&mut bits);
+                    if step.is_ok() {
+                        self.bits = bits;
+                    }
+                    step
+                }
+            };
+            match step {
+                Ok(false) => {}
+                Ok(true) => {
+                    self.phase = Phase::Header;
+                    if self.last {
+                        return Ok(Stop::End);
+                    }
+                }
+                Err(Fault::NeedInput) if input.is_empty() => return Ok(Stop::Input),
+                Err(Fault::NeedInput) => {}
+                Err(Malformed) => return Err(Malformed),
+            }
+        }
     }
 
-    pub(super) fn next(&mut self) -> Result<Token> {
-        let mut bits = self.bits;
-        let token = self.read(&mut bits)?;
-        self.bits = bits;
-        Ok(token)
+    /// One whole byte that arrived together with the end of the last block.
+    pub(super) fn leftover(&mut self) -> Option<u8> {
+        self.bits.align();
+        self.bits.read(8).ok().map(|byte| byte as u8)
     }
 
-    fn read(&mut self, bits: &mut Bits) -> Result<Token> {
+    /// One step outside compressed data. True ends the block.
+    fn header(&mut self, bits: &mut Bits) -> Result<bool> {
         match self.phase {
             Phase::Header => {
                 let last = bits.read(1)? == 1;
                 self.phase = match bits.read(2)? {
                     0 => {
-                        bits.read(bits.count % 8)?;
+                        bits.align();
                         let length = bits.read(16)?;
                         if length ^ bits.read(16)? != 0xffff {
                             return Err(Malformed);
@@ -73,7 +113,7 @@ impl Blocks {
                     _ => return Err(Malformed),
                 };
                 self.last = last;
-                Ok(Token::Continue)
+                Ok(false)
             }
             Phase::Lengths => {
                 let header = self.dynamic.as_mut().ok_or(Malformed)?;
@@ -81,56 +121,65 @@ impl Blocks {
                     self.trees = Some(trees);
                     self.phase = Phase::Compressed;
                 }
-                Ok(Token::Continue)
+                Ok(false)
             }
-            Phase::Stored(0) => Ok(self.end_block()),
-            Phase::Stored(remaining) => {
-                let byte = bits.read(8)? as u8;
-                self.phase = Phase::Stored(remaining - 1);
-                Ok(Token::Literal(byte))
-            }
-            Phase::Fixed | Phase::Compressed => {
-                let trees = if matches!(self.phase, Phase::Fixed) {
-                    &self.fixed
-                } else {
-                    &self.trees
-                }
-                .as_ref()
-                .ok_or(Malformed)?;
-                let symbol = trees.0.read(bits)?;
-                match symbol {
-                    0..=255 => Ok(Token::Literal(symbol as u8)),
-                    256 => Ok(self.end_block()),
-                    257..=285 => {
-                        let length = match_length(bits, symbol)?;
-                        let code = trees.1.read(bits)?;
-                        let distance = match_distance(bits, code)?;
-                        Ok(Token::Copy { length, distance })
-                    }
-                    _ => Err(Malformed),
-                }
-            }
+            _ => Ok(true),
         }
     }
 
-    fn end_block(&mut self) -> Token {
-        self.phase = Phase::Header;
-        if self.last {
-            Token::End
-        } else {
-            Token::Continue
+    fn stored(
+        &mut self,
+        mut remaining: usize,
+        input: &mut &[u8],
+        window: &mut Window,
+    ) -> Result<bool> {
+        // Bytes that were taken ahead come first.
+        while remaining > 0
+            && window.ready()
+            && let Ok(byte) = self.bits.read(8)
+        {
+            window.literal(byte as u8);
+            remaining -= 1;
         }
+        if self.bits.count() == 0 {
+            let count = window.stored(&input[..input.len().min(remaining)]);
+            *input = &input[count..];
+            remaining -= count;
+        }
+        self.phase = Phase::Stored(remaining);
+        if remaining > 0 && window.ready() {
+            return Err(Fault::NeedInput);
+        }
+        Ok(false)
     }
 }
 
-impl Bits {
-    pub(super) fn read(&mut self, count: usize) -> Result<usize> {
-        if count > self.count {
-            return Err(Fault::NeedInput);
+/// Decode until the block ends or either side has to wait.
+fn symbols(
+    bits: &mut Bits,
+    (literals, distances): &(Table, Table),
+    input: &mut &[u8],
+    window: &mut Window,
+) -> Result<bool> {
+    while window.ready() {
+        bits.refill(input);
+        let mut next = *bits;
+        let symbol = literals.read(&mut next)?;
+        match symbol {
+            0..=255 => window.literal(symbol as u8),
+            256 => {
+                *bits = next;
+                return Ok(true);
+            }
+            257..=285 => {
+                let length = match_length(&mut next, symbol)?;
+                let code = distances.read(&mut next)?;
+                let distance = match_distance(&mut next, code)?;
+                window.copy(length, distance).map_err(|_| Malformed)?;
+            }
+            _ => return Err(Malformed),
         }
-        let value = self.value & ((1 << count) - 1);
-        self.value >>= count;
-        self.count -= count;
-        Ok(value as usize)
+        *bits = next;
     }
+    Ok(false)
 }

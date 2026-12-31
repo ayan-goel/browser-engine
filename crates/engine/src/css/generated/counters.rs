@@ -5,7 +5,8 @@ use crate::css::{
     token::Token::{self, *},
 };
 use crate::html::{Document, NodeId, NodeKind};
-use std::{collections::HashMap, rc::Rc};
+use crate::map::HashMap;
+use std::rc::Rc;
 
 // Bound one declaration and the instances any lookup can scan.
 const MAX_NAMES: usize = 8;
@@ -123,13 +124,13 @@ pub(super) fn resolve(
     styles: &HashMap<NodeId, Computed>,
     boxes: &Boxes,
 ) -> HashMap<usize, Vec<i32>> {
-    let mut values = HashMap::new();
+    let mut values = HashMap::default();
     let uses = |piece: &Piece| matches!(piece, Piece::Counter(_));
     if !boxes.list.iter().any(|b| b.source.content.iter().any(uses)) {
         return values;
     }
     // Queue order puts an owner's leading box before its trailing one.
-    let mut owners: HashMap<NodeId, [Option<usize>; 2]> = HashMap::new();
+    let mut owners: HashMap<NodeId, [Option<usize>; 2]> = HashMap::default();
     for (index, entry) in boxes.list.iter().enumerate() {
         owners.entry(entry.owner).or_default()[entry.side as usize] = Some(index);
     }

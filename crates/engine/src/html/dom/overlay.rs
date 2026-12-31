@@ -2,7 +2,7 @@
 //! The document itself never changes, so scripts, selectors, titles and
 //! resource discovery cannot observe a generated node.
 use super::{BTreeMap, Document, Node, NodeId, NodeKind};
-use std::collections::HashMap;
+use crate::map::HashMap;
 
 /// One generated element and its text.
 pub(crate) struct Insertion<'a> {
@@ -37,7 +37,7 @@ impl<'a> Overlay<'a> {
         let mut overlay = Self {
             base,
             targets: None,
-            owners: HashMap::new(),
+            owners: HashMap::default(),
             added: Vec::new(),
         };
         insertions.sort_unstable_by_key(|entry| entry.id.index);

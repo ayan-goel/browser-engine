@@ -1,6 +1,7 @@
 //! The page renderer can suggest a GET field. It never receives typed text.
 use engine::html::{Document, NodeId, NodeKind};
-use std::collections::{BTreeMap, HashMap};
+use engine::map::HashMap;
+use std::collections::BTreeMap;
 
 const PREFIX: &str = "\u{1f}get:";
 type Attributes = BTreeMap<String, String>;
@@ -31,7 +32,7 @@ fn allowed(attrs: &Attributes) -> bool {
 }
 
 pub(super) fn controls(doc: &Document) -> HashMap<NodeId, String> {
-    let mut out = HashMap::new();
+    let mut out = HashMap::default();
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
         let Some(node) = doc.get(id) else { continue };

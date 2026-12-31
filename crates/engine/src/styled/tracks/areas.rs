@@ -2,8 +2,9 @@
 //! §8.5 for sparse automatic placement, with one bound on both.
 use super::occupied::Occupied;
 use crate::css::{Flow, Line, MAX_TRACKS};
+use crate::map::HashMap;
 use crate::styled::table::Slots;
-use std::{collections::HashMap, ops::Range};
+use std::ops::Range;
 
 /// The columns and rows that one item covers.
 pub(super) type Area = [Range<usize>; 2];
@@ -162,7 +163,7 @@ impl Search {
             }
         }
         // Then those locked to a row, each after the previous one there.
-        let mut cursors: HashMap<usize, usize> = HashMap::new();
+        let mut cursors: HashMap<usize, usize> = HashMap::default();
         for (item, range) in ranges.iter().enumerate() {
             if let (Some(major), None) = (&range[a], &range[b]) {
                 let span = positions[item][b].span as usize;

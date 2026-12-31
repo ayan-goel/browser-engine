@@ -103,6 +103,14 @@ fn a_failed_band_keeps_the_page_and_waits_for_reload() {
     let mut host = Host::new();
     host.load("/a");
     scroll(&mut host, 4);
+    // One more try leaves the pictures out. The held frame stays meanwhile.
+    let effects = host.answer(true, 0, false);
+    assert_eq!(rasters(&effects), [0]);
+    let [Effect::Raster { packet, .. }] = &effects[..] else {
+        panic!("Expected one raster")
+    };
+    let kept = packet.request().resources.keys();
+    assert_eq!(kept.collect::<Vec<_>>(), ["s.css"]);
     let effects = host.answer(true, 0, false);
     assert!(matches!(
         effects[..],

@@ -18,7 +18,7 @@ mod sheet;
 mod supports;
 #[cfg(test)]
 mod tests;
-pub(super) use media::View;
+pub(super) use media::{View, matches as holds};
 pub(super) use sheet::{references, stylesheets};
 
 /// Rules outside every layer override all layered ones.

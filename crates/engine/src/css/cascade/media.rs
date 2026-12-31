@@ -33,7 +33,7 @@ impl View {
 /// a condition this engine cannot judge into a match.
 type Answer = Option<bool>;
 
-pub(super) fn matches(query: &[Token<'_>], view: View) -> bool {
+pub(in crate::css) fn matches(query: &[Token<'_>], view: View) -> bool {
     trim(query).is_empty()
         || query
             .split(|t| *t == Delim(','))

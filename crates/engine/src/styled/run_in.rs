@@ -2,7 +2,7 @@
 //! before moving prefixes so a later block cannot claim an earlier ID,
 //! counter value or keyboard link index.
 use super::*;
-use std::collections::HashSet;
+use crate::map::HashSet;
 
 #[derive(Clone, Copy)]
 struct Entry<'a> {

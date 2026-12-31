@@ -165,8 +165,7 @@ fn chunk<'a>(chunks: &mut &'a [u8]) -> Result<(&'a [u8; 4], &'a [u8])> {
 
 fn crc(tag: &[u8], data: &[u8]) -> u32 {
     let mut crc = ::inflate::Crc32::default();
-    for &byte in tag.iter().chain(data) {
-        crc.update(byte);
-    }
+    crc.update(tag);
+    crc.update(data);
     crc.value()
 }

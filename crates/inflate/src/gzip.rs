@@ -30,7 +30,7 @@ impl Header {
     // retain names or comments, interpret paths or reserve from XLEN.
     pub(super) fn push(&mut self, byte: u8) -> Result<bool, Invalid> {
         if !matches!(self.field, Field::Checksum | Field::Last) {
-            self.crc.update(byte);
+            self.crc.update(&[byte]);
         }
         match self.field {
             Field::Fixed => {

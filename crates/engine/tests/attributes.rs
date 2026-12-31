@@ -1,3 +1,4 @@
+use engine::map::HashMap;
 use engine::{
     css::{self, Computed, Length},
     html::{self, Document, NodeId, NodeKind},
@@ -6,7 +7,7 @@ use engine::{
     paint::{PaintError, Painter, View},
     styled,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 const NAV: &str = "<nav lang=EN-us data-zone=top><a id=probe HREF='Guide.pdf' \
     class='quick\tJump\nnav' aria-current=page data-kind='A,b]c' title='Été &amp; Tea' \

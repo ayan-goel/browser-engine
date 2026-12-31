@@ -3,9 +3,12 @@
 pub struct Crc32(u32);
 
 impl Crc32 {
-    pub fn update(&mut self, byte: u8) {
-        let crc = !self.0;
-        self.0 = !(TABLE[usize::from(crc as u8 ^ byte)] ^ (crc >> 8));
+    pub fn update(&mut self, bytes: &[u8]) {
+        let mut crc = !self.0;
+        for &byte in bytes {
+            crc = TABLE[usize::from(crc as u8 ^ byte)] ^ (crc >> 8);
+        }
+        self.0 = !crc;
     }
 
     pub fn value(&self) -> u32 {
@@ -37,13 +40,20 @@ pub(super) enum Checksum {
 }
 
 impl Checksum {
-    pub(super) fn update(&mut self, byte: u8) {
+    pub(super) fn update(&mut self, bytes: &[u8]) {
         match self {
+            // The most bytes whose sums fit in 32 bits before a reduction.
             Self::Adler { a, b } => {
-                *a = (*a + u32::from(byte)) % 65521;
-                *b = (*b + *a) % 65521;
+                for span in bytes.chunks(5552) {
+                    for &byte in span {
+                        *a += u32::from(byte);
+                        *b += *a;
+                    }
+                    *a %= 65521;
+                    *b %= 65521;
+                }
             }
-            Self::Crc(crc) => crc.update(byte),
+            Self::Crc(crc) => crc.update(bytes),
         }
     }
 

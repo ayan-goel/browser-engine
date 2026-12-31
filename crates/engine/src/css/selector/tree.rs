@@ -3,36 +3,13 @@
 //! document never uses has no number, and its selector is dropped unread.
 use crate::html::{Document, NodeId, NodeKind, Quirks};
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap};
-use std::hash::{BuildHasherDefault, Hasher};
+use std::collections::BTreeMap;
 
 /// Position in the preorder of elements, counted from one. Zero is none.
 pub(in crate::css) type Spot = u32;
 pub(in crate::css) type Atom = u32;
 
-/// A multiplicative hash. Fuel already bounds what a hostile page can spend
-/// on collisions, and the default hash costs far more in the guest.
-#[derive(Default)]
-pub(in crate::css) struct Fast(u64);
-
-impl Hasher for Fast {
-    fn write(&mut self, bytes: &[u8]) {
-        for &b in bytes {
-            self.0 = (self.0 ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
-        }
-    }
-
-    fn write_u32(&mut self, n: u32) {
-        self.0 = (self.0 ^ u64::from(n)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
-    }
-
-    fn finish(&self) -> u64 {
-        // The table reads the low bits for a bucket and the high for a tag.
-        self.0 ^ (self.0 >> 29)
-    }
-}
-
-pub(in crate::css) type Map<K, V> = HashMap<K, V, BuildHasherDefault<Fast>>;
+pub(in crate::css) use crate::map::HashMap as Map;
 
 #[derive(Clone, Copy)]
 pub(in crate::css) struct Element {

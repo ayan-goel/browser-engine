@@ -1,3 +1,4 @@
+use engine::map::HashMap;
 use engine::{
     css::{self, Computed, Length},
     html::{self, Document, NodeId, NodeKind},
@@ -5,7 +6,7 @@ use engine::{
     paint::{PaintError, Painter, View},
     styled,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 const LIST: &str = "<ul>intro<!--lead--><li id=a></li>\n<li id=b hidden></li>\
     <li id=c class=hot></li>gap<li id=d></li><!--note--><li id=e></li>\

@@ -1,3 +1,4 @@
+use engine::map::HashMap;
 use engine::{
     css::{self, Length},
     html::{self, Document, NodeId, NodeKind},
@@ -5,7 +6,7 @@ use engine::{
     paint::{PaintError, Painter, View},
     styled,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 const SHELVES: &str = "<main><nav class=front>text<a id=a class=pick data-key='X,Y'></a>\
     <!--gap--><a id=b hidden></a><a id=c class='pick last' data-key='end)'></a></nav>\

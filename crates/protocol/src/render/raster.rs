@@ -3,7 +3,7 @@ pub(super) mod admission;
 mod regions;
 
 use super::{
-    pictures::{Pictures, source},
+    pictures::{Fit, Pictures},
     sheets::Sheets,
 };
 use crate::{
@@ -14,11 +14,12 @@ use engine::css;
 use engine::html::{Document, NodeId, NodeKind};
 use engine::image::Images;
 use engine::layout::Scene;
+use engine::map::HashMap;
 use engine::paint::{Painter, View};
 use engine::styled::{self, Picture};
 use engine::svg::{Inherited, Library};
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, hash_map::Entry};
+use std::collections::{BTreeMap, hash_map::Entry};
 use std::io::{Read, Write};
 
 pub(super) fn serve(id: Operation, input: impl Read, mut output: impl Write) -> Result<(), Error> {
@@ -144,7 +145,7 @@ fn render(
 
     let mut painter = Painter::new().map_err(|_| Failure::Layout)?;
     let mut images = Images::default();
-    let mut pictures = Pictures::new(resources, preamble.as_ref());
+    let mut pictures = Pictures::new(resources, preamble.as_ref(), html.len());
     if page {
         css::attach(&mut styles, &mut images, &mut |images, name| {
             pictures.load(images, name)
@@ -154,7 +155,7 @@ fn render(
     // Layout asks synchronously for visible images only.
     let store = RefCell::new((images, pictures));
     let library = std::cell::OnceCell::new();
-    let drawn = RefCell::new(HashMap::new());
+    let drawn = RefCell::new(HashMap::default());
     let picture = |id: NodeId| {
         let NodeKind::Element { name, attributes } = &doc.get(id)?.kind else {
             return None;
@@ -176,7 +177,7 @@ fn render(
                 }
             }
         } else {
-            pictures.load(images, source(attributes, page)?)?
+            pictures.element(images, attributes, page.then(|| Fit::new(view, html.len())))?
         };
         let (width, height) = images.size(index)?;
         let whole = |n: f64| n.round().clamp(1., 16_384.) as u32;
@@ -189,7 +190,7 @@ fn render(
     let mut targets = if page && html.windows(5).any(|s| s.eq_ignore_ascii_case(b"<form")) {
         crate::search::controls(&doc)
     } else {
-        HashMap::new()
+        HashMap::default()
     };
     if let Some(preamble) = &preamble {
         let sections = preamble.sections.iter();

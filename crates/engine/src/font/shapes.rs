@@ -9,7 +9,7 @@ use super::{
     outline::Budget,
     scan::{Scanner, Span},
 };
-use std::collections::HashMap;
+use crate::map::HashMap;
 use std::sync::Arc;
 
 /// Limit live cache storage independently of run masks. At 24 bytes per

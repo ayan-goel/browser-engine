@@ -31,7 +31,7 @@ fn styles<'a>(
     let tree = Tree::new(doc, &ids);
     let (mut sheets, has_media) = cascade::stylesheets(doc, &tree, &ids, linked, policy, view);
     let initial = Computed::default();
-    let mut styles = HashMap::with_capacity(ids.len());
+    let mut styles = HashMap::with_capacity_and_hasher(ids.len(), Default::default());
     let mut rem = INITIAL_SIZE;
     let mut tables = table_model::Inherited::default();
     // Preorder keeps the inheritance stack bounded by HTML nesting depth.

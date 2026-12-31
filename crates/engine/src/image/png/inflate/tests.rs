@@ -5,13 +5,19 @@ fn fixed_overlapping_matches_stop_at_the_exact_output_limit() {
     // The complete stream produces 21 bytes using a distance of three.
     let bytes = [120, 156, 75, 76, 74, 78, 196, 64, 0, 88, 117, 8, 11];
     for expected in [20, 21, 22] {
-        let mut result = Vec::new();
-        let status = decode(&bytes, expected, |byte| {
-            result.push(byte);
+        let mut result: Vec<u8> = Vec::new();
+        let status = decode(&bytes, expected, |bytes| {
+            result.extend(bytes);
             Ok(())
         });
         assert_eq!(status.is_ok(), expected == 21);
-        assert_eq!(result, &b"abcabcabcabcabcabcabc"[..expected.min(21)]);
+        // A span past the limit is refused as a whole.
+        let kept: &[u8] = if expected < 21 {
+            b""
+        } else {
+            b"abcabcabcabcabcabcabc"
+        };
+        assert_eq!(result, kept);
     }
 }
 
@@ -37,9 +43,9 @@ fn dynamic_stream_wraps_history_and_propagates_early_stop() {
     ];
     stream.resize(60, 85);
     stream.extend([255, 1, 144, 203, 152, 249]);
-    let mut output = Vec::new();
-    decode(&stream, 40_000, |byte| {
-        output.push(byte);
+    let mut output: Vec<u8> = Vec::new();
+    decode(&stream, 40_000, |bytes| {
+        output.extend(bytes);
         Ok(())
     })
     .unwrap();
@@ -59,9 +65,9 @@ fn history_crosses_block_boundaries_but_never_precedes_the_stream() {
     let stream = [
         120, 1, 0, 3, 0, 252, 255, 97, 98, 99, 3, 34, 0, 8, 12, 2, 77,
     ];
-    let mut output = Vec::new();
-    decode(&stream, 6, |byte| {
-        output.push(byte);
+    let mut output: Vec<u8> = Vec::new();
+    decode(&stream, 6, |bytes| {
+        output.extend(bytes);
         Ok(())
     })
     .unwrap();

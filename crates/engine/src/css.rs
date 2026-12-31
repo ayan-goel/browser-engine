@@ -1,7 +1,7 @@
 //! Computed styles for trusted offline fixtures, independent of reader layout.
 
 use crate::html::{Document, NodeId, NodeKind};
-use std::collections::HashMap;
+use crate::map::HashMap;
 
 mod aspect;
 pub(crate) use aspect::Aspect;
@@ -217,6 +217,33 @@ pub fn compute_for_view<'a>(
         height: Some(height),
     };
     resolve(doc, linked, policy, view.valid()).0
+}
+
+/// The width of a picture's place that its `sizes` attribute states, for a
+/// window of this size. HTML §4.8.4.2.2 uses the first condition that holds.
+pub fn stated_width(sizes: &str, view: (f64, f64)) -> f64 {
+    let window = cascade::View {
+        width: view.0,
+        height: Some(view.1),
+    };
+    units::within(Some((view.0, Some(view.1))), || {
+        let tokens = token::tokenize(sizes);
+        let mut entries = tokens.split(|t| *t == token::Token::Delim(','));
+        entries
+            .find_map(|entry| {
+                let (length, condition) = token::trim(entry).split_last()?;
+                let holds = condition.is_empty() || cascade::holds(condition, window);
+                // Units of the window become pixels here, as in a sheet.
+                let simple = simplify::simplify(&[*length]);
+                let size = match &simple {
+                    Some(parts) => dimensions::edge(&variables::tokens(parts)?, true)?,
+                    None => dimensions::edge(&[*length], true)?,
+                };
+                let px = size.resolve(16., 16.).pixels(Some(view.0))?;
+                (holds && px > 0.).then_some(px)
+            })
+            .unwrap_or(view.0)
+    })
 }
 
 /// References of the sheets this view needs, without computing any style.
