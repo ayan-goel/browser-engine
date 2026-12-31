@@ -300,6 +300,7 @@
 | [317 · Deliberate site search](317-site-search.md) | Site search sheet | M4, B06–B09, F01–F02, P01, single-field GET |
 | [318 · Load ordinary sites](318-ordinary-sites.md) | Ordinary sites | M4, F01–F04, R01, S03, cross-host moves and parts, larger pages |
 | [319 · Page appearance](319-page-appearance.md) | Ordinary sites | M4, B06–B09, R02–R09, S03, modern CSS, vector drawings, WebP |
+| [320 · Recent pages in memory](320-recent-pages.md) | Ordinary sites | M4, B06–B09, F02, Back and Forward without a request |
 
 [Superseded records](https://github.com/ayan-goel/browser-engine/tree/ff739d5/docs/decisions)
 remain available at the original revision. Numbers 009–012 were reserved for

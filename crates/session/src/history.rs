@@ -102,6 +102,12 @@ impl History {
         }
     }
 
+    /// Whether Back or Forward can still reach this document.
+    pub fn leads_to(&self, url: &Url) -> bool {
+        let mut all = self.past.iter().chain(&self.future);
+        all.any(|entry| entry.url.document_key() == url.document_key())
+    }
+
     /// Every kept position follows the caller to a new density.
     pub fn rescale(&mut self, from: Scale, to: Scale) {
         let all = self.past.iter_mut().chain(&mut self.current);

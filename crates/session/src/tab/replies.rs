@@ -68,8 +68,7 @@ impl Tab {
         let (load, outcome) = load.painted(result, out);
         match outcome {
             Ok(Some(ready)) => {
-                self.search_allowed = load.search_allowed;
-                self.commit(load.document, ready, out);
+                self.commit(&load, ready, out);
             }
             Ok(None) => self.load = Some(load),
             Err(reason) => {
@@ -97,8 +96,11 @@ impl Tab {
     }
 
     /// Address, history, frame and links change in this one step.
-    fn commit(&mut self, document: u64, ready: Ready, out: &mut Vec<Effect>) {
+    fn commit(&mut self, load: &Load, ready: Ready, out: &mut Vec<Effect>) {
         self.remember();
+        let document = load.document;
+        let before = self.address().cloned();
+        let allowed = std::mem::replace(&mut self.search_allowed, load.search_allowed);
         let mut plan = ready.plan;
         let view = ready.surface.view();
         plan.entry.scroll = view.scroll;
@@ -112,14 +114,12 @@ impl Tab {
         self.history.commit(plan);
         // Release the old frames only after the new page can be drawn.
         if let Some(old) = self.page.replace(ready.surface) {
-            out.push(Effect::Cancel {
-                document: old.document(),
-            });
+            self.keep(old, before, allowed, out);
         }
         self.paint(out);
     }
 
-    fn load_failed(&mut self, reason: Reason, out: &mut Vec<Effect>) {
+    pub(super) fn load_failed(&mut self, reason: Reason, out: &mut Vec<Effect>) {
         let Some(load) = self.load.take() else { return };
         // Discard failed submissions immediately, even after a transient
         // transport failure. Only a fresh edit may submit the text again.

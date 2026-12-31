@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 struct Document {
     cancelled: bool,
     committed: bool,
+    /// Covered by a later page that Back can uncover again.
+    kept: bool,
     halted: bool,
     /// Names from this document's own scans that no fetch has used.
     admitted: Vec<(bool, String)>,
@@ -101,7 +103,13 @@ impl Rules {
         if failed {
             assert_eq!(history(tab), self.before, "a failure moved history");
         }
-        let live: Vec<_> = self.documents.values().filter(|d| !d.cancelled).collect();
+        let open = self.documents.values().filter(|d| !d.cancelled);
+        let (kept, live): (Vec<_>, Vec<_>) = open.partition(|d| d.kept);
+        assert!(kept.len() <= 6, "covered pages accumulate");
+        assert!(
+            kept.iter()
+                .all(|d| d.frames.is_empty() && d.running.is_empty())
+        );
         let committed = live.iter().filter(|d| d.committed).count();
         assert_eq!(committed, usize::from(self.page.is_some()));
         assert_eq!(live.len() - committed, usize::from(tab.pending().is_some()));
@@ -137,8 +145,12 @@ impl Rules {
             Effect::Scan { ticket, .. } | Effect::Raster { ticket, .. } => {
                 assert!(self.renders < ticket.operation, "an operation went back");
                 self.renders = ticket.operation;
+                let asked = self.asked;
                 let document = self.live_mut(ticket.document);
                 assert!(!document.halted, "work after a renderer failure");
+                // Going back uncovers it. Only a person can ask for that.
+                assert!(asked || !document.kept, "a reply uncovered a page");
+                document.kept = false;
                 document.running.insert((false, ticket.operation));
             }
             Effect::Fetch { ticket, role, name } => {
@@ -160,9 +172,11 @@ impl Rules {
                 assert!(!entry.committed, "a second commit");
                 entry.committed = true;
                 let old = self.page.replace(*document);
-                // The old page is released by the cancel that follows.
+                // The old page is released by the cancel that follows, or it
+                // stays without any frame.
                 if let Some(old) = old {
-                    self.documents.get_mut(&old).unwrap().committed = false;
+                    let old = self.documents.get_mut(&old).unwrap();
+                    (old.committed, old.kept) = (false, true);
                 }
                 self.publish(*document, *view, frame);
             }

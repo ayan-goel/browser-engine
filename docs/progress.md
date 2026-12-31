@@ -9,6 +9,20 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Recent pages
+
+**2026-12-30 · Revision 1.77 · M4, B06–B09, F02**
+
+Back and Forward now draw up to six recent pages from memory, as
+[ADR 320](decisions/320-recent-pages.md) describes. Neither asks a server
+again, so a dropped connection cannot lose the way back. The ordering checks
+now cover kept pages in every short sequence of events, and new tests count
+requests, limits and releases.
+
+The first signed Mac build with these revisions passed its bundle inspection.
+Its page checks then stopped at the page meant to exceed the renderer's
+budget, which the larger budget now draws in full. That page became costlier.
+
 ## Page appearance
 
 **2026-12-30 · Revision 1.76 · M4, B06–B09, R02–R09, S03**

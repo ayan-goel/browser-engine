@@ -67,6 +67,23 @@ impl Load {
         )
     }
 
+    /// Everything arrived during an earlier visit. Only a frame is missing.
+    pub fn recalled(plan: Plan, surface: Surface, search_allowed: bool) -> Self {
+        let mut base = plan.entry.url.clone();
+        if let Some(whole) = base.fragment().and_then(|_| base.join_web("").ok()) {
+            base = whole;
+        }
+        Self {
+            document: surface.document(),
+            plan,
+            search_allowed,
+            stage: Stage::Painting {
+                base,
+                surface: Box::new(surface),
+            },
+        }
+    }
+
     pub fn gather(&self) -> Option<&Gather> {
         match &self.stage {
             Stage::Gathering(gather) => Some(gather),

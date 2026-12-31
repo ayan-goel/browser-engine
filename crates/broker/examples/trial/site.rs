@@ -17,7 +17,9 @@ const FOREIGN: &[u8] = b"<title>Foreign parts</title>\
 /// One wide translucent gradient. Its pixels are mixed one by one, which a
 /// plain frame can afford and a dense one cannot.
 const COSTLY: &[u8] = b"<title>Costly</title><style>body{margin:0;background:#e8efe9}\
-    div{height:400px;background:linear-gradient(to right,rgba(9,9,9,.1),rgba(200,9,9,.1))}</style>\
+    div{height:400px;--g:repeating-conic-gradient(rgba(9,9,9,.02),rgba(200,9,9,.02) 9deg);\
+    background:var(--g),var(--g),var(--g),var(--g),var(--g),var(--g),var(--g),var(--g),var(--g)}\
+    </style>\
     <div></div><p>Drawn with less detail";
 const HELD: &[u8] = b"<title>Held</title><p>Waiting<img src=held.png>";
 const EXTRA: &[u8] = b"<title>Extra</title><p>One image too many<img src=logo.png>";

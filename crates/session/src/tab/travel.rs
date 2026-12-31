@@ -65,6 +65,15 @@ impl Tab {
         if self.stays(&plan) {
             return self.shift(plan, out);
         }
+        if let Some(mut load) = self.recall(&plan) {
+            let step = load.surface().map(|surface| surface.paint());
+            self.load = Some(load);
+            return match step {
+                Some(Ok(raster)) => out.extend(raster),
+                Some(Err(reason)) => self.load_failed(reason, out),
+                None => {}
+            };
+        }
         match self.documents.allocate() {
             Some(document) => {
                 let (load, open) = Load::open(document, plan);

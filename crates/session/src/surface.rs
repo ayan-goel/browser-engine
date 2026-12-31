@@ -74,6 +74,33 @@ impl Surface {
         self.document
     }
 
+    /// Whether the page can be drawn again later. One that failed would fail
+    /// again, and an answer still on its way belongs to this visit only.
+    pub fn settled(&self) -> bool {
+        !self.halted && self.running.is_none()
+    }
+
+    /// Bytes that drawing this page again needs.
+    pub fn bytes(&self) -> usize {
+        let request = self.packet.request();
+        let parts = request.resources.values().map(|part| match part {
+            protocol::Resource::Sheet(css) => css.len(),
+            protocol::Resource::Image(bytes) => bytes.len(),
+        });
+        request.html.len() + parts.sum::<usize>()
+    }
+
+    /// Let go of every frame once another page covers this one.
+    pub fn rest(&mut self) -> Vec<Effect> {
+        let document = self.document;
+        let held = self.held.drain(..);
+        held.map(|frame| Effect::Discard {
+            document,
+            operation: frame.operation,
+        })
+        .collect()
+    }
+
     pub fn running(&self, ticket: Ticket) -> Option<Band> {
         self.running
             .filter(|(op, _)| (self.document, *op) == (ticket.document, ticket.operation))

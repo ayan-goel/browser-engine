@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod kept;
 mod replies;
 mod search;
 mod travel;
@@ -18,6 +19,7 @@ pub struct Tab {
     documents: Counter,
     history: History,
     page: Option<Surface>,
+    kept: Vec<kept::Kept>,
     search_allowed: bool,
     load: Option<Load>,
     /// A failed movement kept for one explicit repeat.
@@ -44,6 +46,7 @@ impl Tab {
             documents,
             history: History::default(),
             page: None,
+            kept: Vec::new(),
             search_allowed: false,
             load: None,
             offer: None,
@@ -121,6 +124,7 @@ impl Tab {
                 self.retire(&mut out);
                 let page = self.page.take().map(|page| page.document());
                 out.extend(page.map(|document| Effect::Cancel { document }));
+                self.forget(&mut out);
                 // The address for Reload may contain a query. Release it
                 // on Close even if the host retains the session for late replies.
                 self.history = History::default();
