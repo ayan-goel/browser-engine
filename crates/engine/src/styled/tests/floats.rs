@@ -190,3 +190,38 @@ fn fixed_height_contains_exclusions_but_leaves_float_ink_scrollable() {
     assert_eq!(positions(&scene), [("Y", 0., 10.)]);
     assert_eq!(scene.hit_test(99., 59.), Some(0));
 }
+
+/// Backgrounds from the bottom up, by their red channel and left edge.
+fn fills(scene: &Scene) -> Vec<(u8, f64)> {
+    let fill = |item: &Item| match item.paint {
+        Paint::Fill { color } => Some(((color >> 24) as u8, item.bounds.x)),
+        _ => None,
+    };
+    scene.items.iter().filter_map(fill).collect()
+}
+
+#[test]
+fn a_float_moves_and_paints_with_its_relative_ancestor() {
+    // An earlier outer float stays put beneath the later relative box.
+    let html = "<style>body{margin:0;line-height:10px}.f{float:right;width:20px;height:10px}\
+        </style><i class=f style='background:#010000'></i>\
+        <main style='position:relative;left:5px;background:#020000'>\
+        <div style='background:#030000'><b class=f style='background:#040000'></b>X</div>\
+        </main>";
+    let scene = render(html, 100.);
+    assert_eq!(fills(&scene), [(1, 80.), (2, 5.), (3, 5.), (4, 65.)]);
+}
+
+#[test]
+fn an_independent_relative_box_leaves_outer_floats_waiting() {
+    let html = "<style>body{margin:0;line-height:10px}.f{float:right;width:20px;height:30px}\
+        </style><div><i class=f style='background:#010000'></i>\
+        <main style='position:relative;left:5px;display:flow-root;background:#020000'>X</main>\
+        <div style='background:#030000'>Y</div></div>";
+    let scene = render(html, 100.);
+    // The outer float still waits for the block after the relative box.
+    let fills = fills(&scene);
+    let at = |red| fills.iter().position(|fill| fill.0 == red).unwrap();
+    assert!(at(1) > at(3), "{fills:?}");
+    assert_eq!(fills[at(1)].1, 80.);
+}

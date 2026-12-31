@@ -151,6 +151,7 @@ impl<'a> Entry<'a> {
                 id,
                 flow,
                 start.border_start(),
+                independent,
             ))));
         }
         if let Some(transform) = style.block_transform()

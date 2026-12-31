@@ -9,6 +9,16 @@ chains with webpki and macOS. Public scripts and distribution remain disabled.
 See [milestones](../SPEC.md#milestones), [decisions](decisions/README.md) and
 [earlier evidence](progress/2026-12-21.md). Newest entries come first.
 
+## Floats in relative boxes
+
+**2026-12-31 · Revision 1.84 · M4, R05–R07**
+
+Wikipedia's information boxes and thumbnails were laid out but hidden. A
+relative box hands its finished items to a later layer, while its floats were
+still waiting for the end of the surrounding flow. They stayed behind,
+beneath the box's own backgrounds, and ignored its offset. A relative box now
+takes its own floats along. Earlier floats around it wait as before.
+
 ## Demo page
 
 **2026-12-31 · Revision 1.83 · M4**

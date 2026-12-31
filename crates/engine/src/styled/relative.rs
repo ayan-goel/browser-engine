@@ -15,6 +15,7 @@ pub(super) struct Scope {
     padding: Rect,
     border_bottom: f64,
     clipped: bool,
+    floats: Option<floats::Waiting>,
 }
 
 fn offset(near: Length, far: Length, basis: Option<f64>) -> f64 {
@@ -32,7 +33,15 @@ pub(super) fn offsets(style: &Computed, width: f64, height: Option<f64>) -> [f64
 }
 
 impl Scope {
-    pub fn open(input: &Input<'_>, id: NodeId, flow: &mut Flow<'_>, rect: Rect) -> Self {
+    /// An independent box contains its own floats, so none are left waiting.
+    pub fn open(
+        input: &Input<'_>,
+        id: NodeId,
+        flow: &mut Flow<'_>,
+        rect: Rect,
+        independent: bool,
+    ) -> Self {
+        let floats = (!independent).then(|| flow.hold_floats());
         let scene = &mut flow.scene;
         let style = &input.styles[&id];
         let border = style.border_width;
@@ -57,10 +66,16 @@ impl Scope {
             },
             border_bottom: border.bottom,
             clipped: style.clips_block(),
+            floats,
         }
     }
 
     pub fn finish(self, flow: &mut Flow<'_>, layers: &mut sticky::Collector) {
+        // Its floats move and paint with it, wherever that layer goes. Left
+        // behind they would end up beneath its backgrounds.
+        if let Some(outer) = self.floats {
+            flow.release_floats(outer);
+        }
         let [x, y] = self.offset;
         let scene = &mut flow.scene;
         for (key, top) in std::mem::replace(&mut scene.anchors, self.outer) {

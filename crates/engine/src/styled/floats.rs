@@ -29,6 +29,10 @@ impl Default for Exclusions {
     }
 }
 
+/// Painted floats of the surroundings, set aside while a box is open that
+/// takes its own floats along.
+pub(super) struct Waiting(Vec<Item>);
+
 struct Band {
     left: f64,
     right: f64,
@@ -124,6 +128,20 @@ impl Flow<'_> {
     pub(super) fn flush_floats(&mut self) {
         if let Some(floats) = &mut self.floats {
             self.scene.items.append(&mut floats.paint);
+        }
+    }
+
+    /// Set aside the floats that came before a box.
+    pub(super) fn hold_floats(&mut self) -> Waiting {
+        let paint = self.floats.as_mut().map(|f| std::mem::take(&mut f.paint));
+        Waiting(paint.unwrap_or_default())
+    }
+
+    /// Emit the floats placed since, then let the earlier ones wait again.
+    pub(super) fn release_floats(&mut self, Waiting(paint): Waiting) {
+        self.flush_floats();
+        if let Some(floats) = &mut self.floats {
+            floats.paint = paint;
         }
     }
 

@@ -1,6 +1,6 @@
 # Browser Engine specification
 
-**Revision 1.83 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
+**Revision 1.84 · 2026-12-31 · One Rust engine on Apple Silicon macOS**
 
 [Milestones](#milestones) · [Component guides](#component-guides) · [Design](#design) · [Rendering](#rendering) · [Networking](#networking) ·
 [Security](#security) · [Verification](#verification) · [Revision record](#revision-record)
@@ -1978,6 +1978,7 @@ Confirm platform expansion, privacy changes, privileged capabilities and release
 
 | Revision | Date | Change and evidence |
 | --- | --- | --- |
+| 1.84 | 2026-12-31 | [Floats in relative boxes](docs/progress.md#floats-in-relative-boxes) move and paint with their ancestor (M4, R05–R07). |
 | 1.83 | 2026-12-31 | [Demo page](docs/progress.md#demo-page) shows the signed app on live sites, with captures in the README (M4). |
 | 1.82 | 2026-12-31 | [Shrinking pictures](docs/progress.md#shrinking-pictures) with a percentage width no longer widen a flex box, and large test replies cost no browser time (M4, R05–R07, N03). |
 | 1.81 | 2026-12-31 | [Search results](docs/progress.md#search-results) open their own destination, and a page without a title goes by its site (M4, B06–B09, F01–F02, P01). |
